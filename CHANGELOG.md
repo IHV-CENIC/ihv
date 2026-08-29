@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Kept CronJob failure warnings continuous across five-minute kube-state-metrics gaps so one
+  unchanged failed Job cannot rearm its Prometheus email. The shared sender now archives every
+  enabled-owner message as UUID-keyed `prepared` and `smtp-accepted` PostgreSQL events, retries
+  accepted updates through its durable transition-state outbox, and includes a credential-safe
+  JSONL audit query.
+
 - Deployed the external Mac Studio cluster monitor's 420-second Prometheus email-bridge
   freshness threshold over UniFi Teleport, reloaded its 60-second LaunchAgent, and verified a
   healthy live observation. Documented the deployer's host and tunnel-bind overrides for

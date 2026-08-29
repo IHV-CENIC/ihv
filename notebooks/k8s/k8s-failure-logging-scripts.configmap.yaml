@@ -1856,8 +1856,41 @@ data:
 
     from __future__ import annotations
 
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping, Sequence
     import os
+    from typing import TypeVar
+
+
+    _NumberT = TypeVar("_NumberT", int, float)
+
+
+    def comma_separated_env(
+        name: str,
+        default: Sequence[str] = (),
+        environ: Mapping[str, str] | None = None,
+        *,
+        blank_as_missing: bool = False,
+        deduplicate: bool = False,
+    ) -> tuple[str, ...]:
+        """Return trimmed nonempty items from a comma-separated environment setting.
+
+        Args:
+            name: Environment variable to read.
+            default: Items selected when the environment variable is absent.
+            environ: Optional environment mapping; process values are used when omitted.
+            blank_as_missing: Whether a blank explicit value selects ``default``.
+            deduplicate: Whether to remove repeated items while preserving their first-seen order.
+
+        Returns:
+            The normalized items.
+        """
+
+        values = os.environ if environ is None else environ
+        raw_value = values.get(name, ",".join(default))
+        if blank_as_missing and not raw_value.strip():
+            raw_value = ",".join(default)
+        items = tuple(item.strip() for item in raw_value.split(",") if item.strip())
+        return tuple(dict.fromkeys(items)) if deduplicate else items
 
 
     def text_env(
@@ -1905,6 +1938,34 @@ data:
         return value
 
 
+    def required_raw_env(
+        name: str,
+        environ: Mapping[str, str] | None = None,
+    ) -> str:
+        """Return one required environment setting without normalizing its value.
+
+        This variant is for secrets, connection strings, and integrity values whose surrounding
+        whitespace can be significant. Unlike :func:`required_text_env`, a whitespace-only value
+        is nonempty and is therefore preserved.
+
+        Args:
+            name: Environment variable to read and identify in validation errors.
+            environ: Optional environment mapping; process values are used when omitted.
+
+        Returns:
+            The exact nonempty setting value.
+
+        Raises:
+            ValueError: If the environment value is absent or empty.
+        """
+
+        values = os.environ if environ is None else environ
+        value = values.get(name, "")
+        if not value:
+            raise ValueError(f"{name} is required")
+        return value
+
+
     def positive_float_env(
         name: str,
         default: float,
@@ -1927,14 +1988,13 @@ data:
             ValueError: If the selected value is not numeric, zero, or negative.
         """
 
-        values = os.environ if environ is None else environ
-        raw_value = values.get(name, str(default))
-        if blank_as_missing and not raw_value.strip():
-            raw_value = str(default)
-        value = float(raw_value)
-        if value <= 0:
-            raise ValueError(f"{name} must be positive")
-        return value
+        return _positive_number_env(
+            name,
+            default,
+            float,
+            environ,
+            blank_as_missing=blank_as_missing,
+        )
 
 
     def positive_int_env(
@@ -1959,17 +2019,43 @@ data:
             ValueError: If the selected value is not an integer, zero, or negative.
         """
 
+        return _positive_number_env(
+            name,
+            default,
+            int,
+            environ,
+            blank_as_missing=blank_as_missing,
+        )
+
+
+    def _positive_number_env(
+        name: str,
+        default: _NumberT,
+        parser: Callable[[str], _NumberT],
+        environ: Mapping[str, str] | None,
+        *,
+        blank_as_missing: bool,
+    ) -> _NumberT:
+        """Select, parse, and validate one positive numeric environment setting."""
+
         values = os.environ if environ is None else environ
         raw_value = values.get(name, str(default))
         if blank_as_missing and not raw_value.strip():
             raw_value = str(default)
-        value = int(raw_value)
-        if value < 1:
+        value = parser(raw_value)
+        if value <= 0:
             raise ValueError(f"{name} must be positive")
         return value
 
 
-    __all__ = ["positive_float_env", "positive_int_env", "required_text_env", "text_env"]
+    __all__ = [
+        "comma_separated_env",
+        "positive_float_env",
+        "positive_int_env",
+        "required_raw_env",
+        "required_text_env",
+        "text_env",
+    ]
 
   k8s_service_account.py: |
     """Build TLS contexts for Kubernetes service-account API clients.
@@ -2053,6 +2139,225 @@ data:
         "SERVICE_ACCOUNT_CA_PATH",
         "build_service_account_ssl_context",
         "install_urllib3_service_account_ssl_context",
+    ]
+
+  k8s_failure_alert_audit.py: |
+    """Persist SMTP delivery audit records through the authenticated IHV event archive."""
+
+    from __future__ import annotations
+
+    from dataclasses import dataclass
+    from datetime import datetime, timezone
+    import json
+    import time
+    from typing import Any, Mapping
+    import urllib.error
+    import urllib.request
+    from uuid import uuid4
+
+    from scripts.environment import positive_int_env, text_env
+
+
+    AUDIT_OUTBOX_KEY = "alert_delivery_audit_outbox"
+    _AUDIT_URL_ENV = "FAILURE_ALERT_AUDIT_URL"
+    _AUDIT_TOKEN_ENV = "FAILURE_ALERT_AUDIT_TOKEN"
+
+
+    @dataclass(frozen=True)
+    class AlertDeliveryAuditSettings:
+        """Validated authenticated audit-archive transport settings."""
+
+        url: str
+        token: str
+        timeout_seconds: int
+        attempts: int
+        retry_delay_seconds: int
+
+        @classmethod
+        def from_environment(
+            cls,
+            environ: Mapping[str, str] | None = None,
+        ) -> "AlertDeliveryAuditSettings | None":
+            """Return configured audit settings or ``None`` when auditing is not configured.
+
+            A partial URL/token pair is rejected so a notification owner cannot silently believe
+            that it is retaining delivery history.
+            """
+
+            url = text_env(_AUDIT_URL_ENV, environ=environ)
+            token = text_env(_AUDIT_TOKEN_ENV, environ=environ)
+            if not url and not token:
+                return None
+            missing = [
+                name
+                for name, value in ((_AUDIT_URL_ENV, url), (_AUDIT_TOKEN_ENV, token))
+                if not value
+            ]
+            if missing:
+                raise ValueError("Missing alert delivery audit setting: " + ", ".join(missing))
+            return cls(
+                url=url,
+                token=token,
+                timeout_seconds=positive_int_env(
+                    "FAILURE_ALERT_AUDIT_TIMEOUT_SECONDS",
+                    5,
+                    environ,
+                    blank_as_missing=True,
+                ),
+                attempts=positive_int_env(
+                    "FAILURE_ALERT_AUDIT_ATTEMPTS",
+                    2,
+                    environ,
+                    blank_as_missing=True,
+                ),
+                retry_delay_seconds=positive_int_env(
+                    "FAILURE_ALERT_AUDIT_RETRY_DELAY_SECONDS",
+                    1,
+                    environ,
+                    blank_as_missing=True,
+                ),
+            )
+
+
+    def new_delivery_record(
+        *,
+        namespace: str,
+        resource_type: str,
+        resource_name: str,
+        status: str,
+        notification_kind: str,
+        reason: str,
+        observed_at: str,
+        sender: str,
+        recipient: str,
+        subject: str,
+        pod_name: str,
+    ) -> dict[str, Any]:
+        """Return one prepared, uniquely identifiable SMTP delivery audit record."""
+
+        delivery_id = str(uuid4())
+        prepared_at = _utc_now()
+        return {
+            "schemaVersion": 1,
+            "deduplicationId": delivery_id,
+            "deliveryId": delivery_id,
+            "messageId": f"<{delivery_id}@ihv-cenic.org>",
+            "time": prepared_at,
+            "preparedAt": prepared_at,
+            "smtpAcceptedAt": None,
+            "deliveryStatus": "prepared",
+            "transport": "smtp",
+            "namespace": namespace,
+            "resourceType": resource_type,
+            "resourceName": resource_name,
+            "status": status,
+            "notificationKind": notification_kind,
+            "reason": reason,
+            "observedAt": observed_at,
+            "sender": sender,
+            "recipient": recipient,
+            "subject": subject,
+            "podName": pod_name,
+        }
+
+
+    def smtp_accepted_record(record: Mapping[str, Any]) -> dict[str, Any]:
+        """Return the same delivery identity marked accepted by the SMTP server."""
+
+        accepted = dict(record)
+        accepted["deliveryStatus"] = "smtp-accepted"
+        accepted["smtpAcceptedAt"] = _utc_now()
+        return accepted
+
+
+    def enqueue_delivery(state: dict[str, Any], record: Mapping[str, Any]) -> None:
+        """Retain one SMTP-accepted record until its archive update succeeds."""
+
+        outbox = state.get(AUDIT_OUTBOX_KEY)
+        if not isinstance(outbox, dict):
+            outbox = {}
+            state[AUDIT_OUTBOX_KEY] = outbox
+        outbox[str(record["deliveryId"])] = dict(record)
+
+
+    def pending_deliveries(state: Mapping[str, Any]) -> tuple[dict[str, Any], ...]:
+        """Return well-formed pending audit records in stable delivery-ID order."""
+
+        outbox = state.get(AUDIT_OUTBOX_KEY)
+        if not isinstance(outbox, Mapping):
+            return ()
+        return tuple(
+            dict(value)
+            for key, value in sorted(outbox.items())
+            if isinstance(key, str) and isinstance(value, Mapping)
+        )
+
+
+    def acknowledge_delivery(state: dict[str, Any], delivery_id: str) -> None:
+        """Remove one successfully archived delivery from the durable outbox."""
+
+        outbox = state.get(AUDIT_OUTBOX_KEY)
+        if not isinstance(outbox, dict):
+            return
+        outbox.pop(delivery_id, None)
+        if not outbox:
+            state.pop(AUDIT_OUTBOX_KEY, None)
+
+
+    def record_delivery(
+        settings: AlertDeliveryAuditSettings,
+        record: Mapping[str, Any],
+    ) -> None:
+        """Create or update one idempotent delivery record in the audit archive."""
+
+        body = json.dumps(dict(record), separators=(",", ":"), sort_keys=True).encode("utf-8")
+        request = urllib.request.Request(
+            settings.url,
+            data=body,
+            headers={
+                "Accept": "application/json",
+                "Authorization": f"Bearer {settings.token}",
+                "Content-Type": "application/json",
+                "User-Agent": "ihv-alert-delivery-audit/1",
+            },
+            method="POST",
+        )
+        last_error: Exception | None = None
+        for attempt in range(1, settings.attempts + 1):
+            try:
+                with urllib.request.urlopen(
+                    request,
+                    timeout=settings.timeout_seconds,
+                ) as response:
+                    if response.status != 204:
+                        raise RuntimeError(
+                            f"alert delivery audit returned HTTP {response.status}; expected 204"
+                        )
+                return
+            except (OSError, RuntimeError, urllib.error.URLError) as exc:
+                last_error = exc
+                if attempt < settings.attempts:
+                    time.sleep(settings.retry_delay_seconds)
+        raise RuntimeError(
+            f"alert delivery audit failed after {settings.attempts} attempts: {last_error}"
+        ) from last_error
+
+
+    def _utc_now() -> str:
+        """Return a whole-second UTC audit timestamp."""
+
+        return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+    __all__ = [
+        "AUDIT_OUTBOX_KEY",
+        "AlertDeliveryAuditSettings",
+        "acknowledge_delivery",
+        "enqueue_delivery",
+        "new_delivery_record",
+        "pending_deliveries",
+        "record_delivery",
+        "smtp_accepted_record",
     ]
 
   k8s_failure_alert_state.py: |
@@ -2829,11 +3134,16 @@ data:
     from __future__ import annotations
 
     import argparse
-    from dataclasses import dataclass
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass, replace
     from datetime import datetime, timezone
+    import json
     import os
     import sys
+    import tempfile
+    from typing import Any
 
+    from scripts import k8s_failure_alert_audit as _audit
     from scripts import k8s_failure_alert_smtp as _smtp
     from scripts.k8s_failure_alert_notification import (
         AlertMessageContext as _AlertMessageContext,
@@ -2897,6 +3207,66 @@ data:
                 raise ValueError(f"unsupported alert transition status: {self.status}")
 
 
+    def configure_file_alert_environment(
+        *,
+        notifications_enabled: bool,
+        pod_name: str,
+        subject_prefix: str,
+    ) -> None:
+        """Configure the shared sender for a local file-backed monitor.
+
+        File-backed monitors always persist recovery transitions. Notification delivery is an
+        explicit monitor policy, while a caller-supplied process identity or subject prefix keeps
+        precedence over these local defaults.
+
+        Args:
+            notifications_enabled: Whether transition messages may be delivered through SMTP.
+            pod_name: Default local process identity rendered in messages.
+            subject_prefix: Default email subject prefix for the monitor.
+        """
+
+        os.environ["FAILURE_ALERT_STATE_BACKEND"] = "file"
+        os.environ["FAILURE_ALERT_NOTIFICATIONS_ENABLED"] = "1" if notifications_enabled else "0"
+        os.environ["SEND_RECOVERY_ALERTS"] = "1"
+        os.environ.setdefault("POD_NAME", pod_name)
+        os.environ.setdefault("ALERT_EMAIL_SUBJECT_PREFIX", subject_prefix)
+
+
+    def delivery_validation_requested(
+        argv: Sequence[str] | None = None,
+        *,
+        description: str | None,
+        option: str,
+        help_text: str,
+    ) -> bool:
+        """Parse one monitor's explicit failure/recovery delivery-validation action.
+
+        Alert monitors retain their established flag spelling and operator-facing help while the
+        shared alert owner supplies their common dependency-free one-flag command interface.
+
+        Args:
+            argv: Optional command arguments; process arguments are used when omitted.
+            description: Monitor-specific parser description, normally its module docstring.
+            option: Existing long-option spelling that requests delivery validation.
+            help_text: Existing operator-facing explanation for the validation action.
+
+        Returns:
+            Whether the caller should run its intentional failure/recovery delivery validation.
+
+        Raises:
+            SystemExit: If arguments are invalid or command help is requested.
+        """
+
+        parser = argparse.ArgumentParser(description=description)
+        parser.add_argument(
+            option,
+            action="store_true",
+            dest="validate_delivery",
+            help=help_text,
+        )
+        return bool(parser.parse_args(argv).validate_delivery)
+
+
     def _parse_args(argv: list[str] | None = None) -> AlertTransition:
         """Parse the target workload and failure details for one alert.
 
@@ -2956,6 +3326,32 @@ data:
         return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+    def _configured_audit_settings() -> _audit.AlertDeliveryAuditSettings | None:
+        """Return audit transport settings and enforce notification-owner configuration."""
+
+        settings = _audit.AlertDeliveryAuditSettings.from_environment()
+        if settings is None and _env_flag("FAILURE_ALERT_AUDIT_REQUIRED", default=False):
+            raise ValueError("FAILURE_ALERT_AUDIT_URL and FAILURE_ALERT_AUDIT_TOKEN are required")
+        return settings
+
+
+    def _flush_delivery_audit_outbox(
+        state: dict[str, Any],
+        settings: _audit.AlertDeliveryAuditSettings | None,
+    ) -> bool:
+        """Retry SMTP-accepted audit records before evaluating another transition."""
+
+        pending = _audit.pending_deliveries(state)
+        if not pending:
+            return False
+        if settings is None:
+            raise ValueError("Pending alert delivery audits require configured audit transport")
+        for record in pending:
+            _audit.record_delivery(settings, record)
+            _audit.acknowledge_delivery(state, str(record["deliveryId"]))
+        return True
+
+
     def send_transition(transition: AlertTransition) -> int:
         """Persist and optionally notify one structured workload transition.
 
@@ -2976,6 +3372,9 @@ data:
             state_owner_resource_type=transition.state_owner_resource_type,
             state_owner_resource_name=transition.state_owner_resource_name,
         )
+        audit_settings = _configured_audit_settings()
+        if _flush_delivery_audit_outbox(state, audit_settings):
+            _persist_transition_state(state_owner, state)
         previous = previous_status(
             state,
             namespace=transition.namespace,
@@ -3006,29 +3405,64 @@ data:
                     file=sys.stderr,
                 )
             else:
+                if audit_settings is None:
+                    raise ValueError(
+                        "FAILURE_ALERT_AUDIT_URL and FAILURE_ALERT_AUDIT_TOKEN are required "
+                        "before SMTP delivery"
+                    )
                 smtp_settings = _smtp.SmtpSettings.from_env()
-                _smtp.send_message(
-                    _build_message(
-                        _AlertMessageContext(
-                            namespace=transition.namespace,
-                            resource_type=transition.resource_type,
-                            resource_name=transition.resource_name,
-                            status=transition.status,
-                            reason=reason,
-                            exit_code=transition.exit_code,
-                            details_file=transition.details_file,
-                            observed_at=_observed_at(),
-                            pod_name=os.environ.get("POD_NAME", "unknown"),
-                            subject_prefix=os.environ.get(
-                                "ALERT_EMAIL_SUBJECT_PREFIX",
-                                f"[{transition.namespace}]",
-                            ),
+                observed_at = _observed_at()
+                pod_name = os.environ.get("POD_NAME", "unknown")
+                message = _build_message(
+                    _AlertMessageContext(
+                        namespace=transition.namespace,
+                        resource_type=transition.resource_type,
+                        resource_name=transition.resource_name,
+                        status=transition.status,
+                        reason=reason,
+                        exit_code=transition.exit_code,
+                        details_file=transition.details_file,
+                        observed_at=observed_at,
+                        pod_name=pod_name,
+                        subject_prefix=os.environ.get(
+                            "ALERT_EMAIL_SUBJECT_PREFIX",
+                            f"[{transition.namespace}]",
                         ),
-                        notification_kind,
-                        smtp_settings,
                     ),
+                    notification_kind,
                     smtp_settings,
                 )
+                audit_record = _audit.new_delivery_record(
+                    namespace=transition.namespace,
+                    resource_type=transition.resource_type,
+                    resource_name=transition.resource_name,
+                    status=transition.status,
+                    notification_kind=notification_kind,
+                    reason=reason,
+                    observed_at=observed_at,
+                    sender=smtp_settings.from_address,
+                    recipient=smtp_settings.to_address,
+                    subject=str(message["Subject"]),
+                    pod_name=pod_name,
+                )
+                message["Message-ID"] = str(audit_record["messageId"])
+                _audit.record_delivery(audit_settings, audit_record)
+                _smtp.send_message(message, smtp_settings)
+                record_status(
+                    state,
+                    namespace=transition.namespace,
+                    resource_type=transition.resource_type,
+                    resource_name=transition.resource_name,
+                    status=transition.status,
+                    exit_code=transition.exit_code,
+                    reason=reason,
+                )
+                audit_record = _audit.smtp_accepted_record(audit_record)
+                _audit.enqueue_delivery(state, audit_record)
+                _persist_transition_state(state_owner, state)
+                _audit.record_delivery(audit_settings, audit_record)
+                _audit.acknowledge_delivery(state, str(audit_record["deliveryId"]))
+                _persist_transition_state(state_owner, state)
                 if notification_kind == "recovery":
                     print(
                         f"Recovery alert sent to {smtp_settings.to_address}.",
@@ -3039,6 +3473,7 @@ data:
                         f"Failure alert sent to {smtp_settings.to_address}.",
                         file=sys.stderr,
                     )
+                return 0
         elif transition.status == STATUS_FAILING:
             label = resource_label(
                 transition.namespace,
@@ -3068,6 +3503,27 @@ data:
         return 0
 
 
+    def send_transition_with_json_details(
+        transition: AlertTransition,
+        details: Mapping[str, object],
+    ) -> int:
+        """Send one transition with a temporary formatted JSON diagnostic file.
+
+        Args:
+            transition: Alert request whose ``details_file`` is replaced for this dispatch.
+            details: JSON-serializable diagnostic mapping to attach to the notification.
+
+        Returns:
+            The shared transition sender's exit code.
+        """
+
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8") as details_file:
+            json.dump(details, details_file, indent=2, sort_keys=True)
+            details_file.write("\n")
+            details_file.flush()
+            return send_transition(replace(transition, details_file=details_file.name))
+
+
     def main(argv: list[str] | None = None) -> int:
         """Parse the stable shell CLI and dispatch its structured transition.
 
@@ -3081,7 +3537,14 @@ data:
         return send_transition(_parse_args(argv))
 
 
-    __all__ = ["AlertTransition", "main", "send_transition"]
+    __all__ = [
+        "AlertTransition",
+        "configure_file_alert_environment",
+        "delivery_validation_requested",
+        "main",
+        "send_transition",
+        "send_transition_with_json_details",
+    ]
 
 
     if __name__ == "__main__":
@@ -3510,7 +3973,6 @@ data:
 
     from __future__ import annotations
 
-    import argparse
     from dataclasses import replace
     import json
     import os
@@ -3526,10 +3988,14 @@ data:
         resource_key,
     )
     from scripts.k8s_failure_alert_state_kubernetes import KubernetesAnnotationStateStore
-    from scripts.environment import positive_int_env, text_env
+    from scripts.environment import comma_separated_env, positive_int_env, text_env
     from scripts import prometheus_alert_contract
     from scripts import prometheus_alert_query
-    from scripts.send_k8s_failure_alert import AlertTransition, send_transition
+    from scripts.send_k8s_failure_alert import (
+        AlertTransition,
+        delivery_validation_requested as _delivery_validation_requested,
+        send_transition,
+    )
 
 
     DEFAULT_NAMESPACE = "nrp-thingsboard"
@@ -3549,12 +4015,11 @@ data:
     def _namespaces() -> tuple[str, ...]:
         """Return the nonempty, de-duplicated alert namespaces in configured order."""
 
-        configured = text_env(
+        namespaces = comma_separated_env(
             "PROMETHEUS_ALERT_NAMESPACES",
-            ",".join(DEFAULT_NAMESPACES),
-        )
-        namespaces = tuple(
-            dict.fromkeys(value.strip() for value in configured.split(",") if value.strip())
+            DEFAULT_NAMESPACES,
+            blank_as_missing=True,
+            deduplicate=True,
         )
         if not namespaces:
             raise ValueError("PROMETHEUS_ALERT_NAMESPACES must contain at least one namespace")
@@ -3878,21 +4343,23 @@ data:
         return 0
 
 
-    def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-        parser = argparse.ArgumentParser(description=__doc__)
-        parser.add_argument(
-            "--validate-delivery",
-            action="store_true",
-            help="send a clearly labeled SMTP failure/recovery validation pair",
-        )
-        return parser.parse_args(argv)
-
-
     def main(argv: list[str] | None = None) -> int:
-        """Run the production bridge or its explicit delivery validation."""
+        """Run the production bridge or its explicit delivery validation.
 
-        args = _parse_args(argv)
-        return _validate_delivery() if args.validate_delivery else run_bridge()
+        Args:
+            argv: Optional command arguments; process arguments are used when omitted.
+
+        Returns:
+            The bridge or intentional delivery-validation exit status.
+        """
+
+        validate_delivery = _delivery_validation_requested(
+            argv,
+            description=__doc__,
+            option="--validate-delivery",
+            help_text="send a clearly labeled SMTP failure/recovery validation pair",
+        )
+        return _validate_delivery() if validate_delivery else run_bridge()
 
 
     if __name__ == "__main__":

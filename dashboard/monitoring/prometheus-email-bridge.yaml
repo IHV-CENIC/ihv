@@ -133,6 +133,21 @@ spec:
                   value: "1"
                 - name: FAILURE_ALERT_NOTIFICATIONS_ENABLED
                   value: "1"
+                - name: FAILURE_ALERT_AUDIT_REQUIRED
+                  value: "1"
+                - name: FAILURE_ALERT_AUDIT_URL
+                  value: http://map-sensor-ingestion.ihv-cenic.svc.cluster.local:8080/chirpstack-integration?event=alert_delivery
+                - name: FAILURE_ALERT_AUDIT_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: ihv-chirpstack-archive-deadman-token
+                      key: SENSOR_INGESTION_TOKEN
+                - name: FAILURE_ALERT_AUDIT_TIMEOUT_SECONDS
+                  value: "5"
+                - name: FAILURE_ALERT_AUDIT_ATTEMPTS
+                  value: "2"
+                - name: FAILURE_ALERT_AUDIT_RETRY_DELAY_SECONDS
+                  value: "1"
                 - name: ALERT_EMAIL_SUBJECT_PREFIX
                   value: "[IHV Prometheus]"
                 - name: SMTP_TIMEOUT_SECONDS

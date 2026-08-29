@@ -190,14 +190,14 @@ spec:
         - alert: IHVCronJobRunFailed
           expr: >-
             (
-              ihv:cronjob_last_failed_start_time_seconds:max
+              max_over_time(ihv:cronjob_last_failed_start_time_seconds:max[5m])
               > on (namespace, cronjob)
               max by (namespace, cronjob)
               (kube_cronjob_status_last_successful_time{namespace=~"(ihv-cenic|nrp-thingsboard)"})
             )
             or
             (
-              ihv:cronjob_last_failed_start_time_seconds:max
+              max_over_time(ihv:cronjob_last_failed_start_time_seconds:max[5m])
               unless on (namespace, cronjob)
               kube_cronjob_status_last_successful_time{namespace=~"(ihv-cenic|nrp-thingsboard)"}
             )

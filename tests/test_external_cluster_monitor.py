@@ -177,6 +177,10 @@ def test_launchagent_and_deployer_use_minute_level_external_owner() -> None:
     assert "ihv-mac-studio.localdomain" in deployer
     assert "ihv-mac-studio.local" in deployer
     assert "ihv-prometheus-email-smtp" in deployer
+    assert "ihv-chirpstack-archive-deadman-token" in deployer
+    assert '"FAILURE_ALERT_AUDIT_REQUIRED": "1"' in deployer
+    assert '"FAILURE_ALERT_AUDIT_TOKEN"' in deployer
+    assert "event=alert_delivery" in deployer
     assert '"FAILURE_ALERT_NOTIFICATIONS_ENABLED": "1"' in deployer
     assert '"IHV_EXTERNAL_FAILURE_CONFIRMATIONS": "2"' in deployer
     assert '"IHV_EXTERNAL_RECOVERY_CONFIRMATIONS": "3"' in deployer

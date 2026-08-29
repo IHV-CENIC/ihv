@@ -226,6 +226,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
     package_imports = {
         "failure_log_python_commands.py": "DEFAULT_HELPER_MODULE =",
         "k8s_service_account.py": "def build_service_account_ssl_context(",
+        "k8s_failure_alert_audit.py": "class AlertDeliveryAuditSettings:",
         "k8s_failure_capture_client.py": "class KubernetesClient:",
         "k8s_failure_bundle_artifacts.py": "def capture_pod_logs(",
         "k8s_failure_capture.py": "capture_pod_logs as _capture_pod_logs",
@@ -252,6 +253,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
     assert "  failure_log_python_commands.py: |" in configmap_manifest
     assert "  failure_log_upload_settings.py: |" in configmap_manifest
     assert "  k8s_service_account.py: |" in configmap_manifest
+    assert "  k8s_failure_alert_audit.py: |" in configmap_manifest
     assert "  k8s_failure_capture_client.py: |" in configmap_manifest
     assert "  k8s_failure_bundle_artifacts.py: |" in configmap_manifest
     assert "  k8s_failure_alert_notification.py: |" in configmap_manifest
@@ -351,13 +353,20 @@ def test_file_state_write_keeps_shared_persistence_fail_soft(
 
 
 def _set_required_smtp_env(monkeypatch) -> None:
-    """Populate the minimum SMTP environment required by the alert helper."""
+    """Populate the minimum audited SMTP environment required by the alert helper."""
 
     monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
     monkeypatch.setenv("SMTP_PORT", "587")
     monkeypatch.setenv("SMTP_SECURITY", "none")
     monkeypatch.setenv("SMTP_FROM", "alerts@example.test")
     monkeypatch.setenv("ALERT_EMAIL_TO", "ops@example.test")
+    monkeypatch.setenv("FAILURE_ALERT_AUDIT_URL", "https://audit.example.test/events")
+    monkeypatch.setenv("FAILURE_ALERT_AUDIT_TOKEN", "audit-token")
+    monkeypatch.setattr(
+        send_k8s_failure_alert._audit,
+        "record_delivery",
+        lambda _settings, _record: None,
+    )
     monkeypatch.delenv("SEND_RECOVERY_ALERTS", raising=False)
     monkeypatch.delenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", raising=False)
     monkeypatch.delenv("ALERT_EMAIL_SUBJECT_PREFIX", raising=False)

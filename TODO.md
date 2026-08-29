@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Prevent transient kube-state-metrics gaps from rearming CronJob failure emails and retain
+      a durable audit record for every alert delivery.
+
 - [x] Deploy the external Mac Studio monitor's 420-second bridge-freshness threshold after
       `ihv-mac-studio.localdomain` resolves again, then verify LaunchAgent state and one
       healthy observation.

@@ -19,7 +19,9 @@ import json
 import os
 import sys
 import tempfile
+from typing import Any
 
+from scripts import k8s_failure_alert_audit as _audit
 from scripts import k8s_failure_alert_smtp as _smtp
 from scripts.k8s_failure_alert_notification import (
     AlertMessageContext as _AlertMessageContext,
@@ -202,6 +204,32 @@ def _observed_at() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def _configured_audit_settings() -> _audit.AlertDeliveryAuditSettings | None:
+    """Return audit transport settings and enforce notification-owner configuration."""
+
+    settings = _audit.AlertDeliveryAuditSettings.from_environment()
+    if settings is None and _env_flag("FAILURE_ALERT_AUDIT_REQUIRED", default=False):
+        raise ValueError("FAILURE_ALERT_AUDIT_URL and FAILURE_ALERT_AUDIT_TOKEN are required")
+    return settings
+
+
+def _flush_delivery_audit_outbox(
+    state: dict[str, Any],
+    settings: _audit.AlertDeliveryAuditSettings | None,
+) -> bool:
+    """Retry SMTP-accepted audit records before evaluating another transition."""
+
+    pending = _audit.pending_deliveries(state)
+    if not pending:
+        return False
+    if settings is None:
+        raise ValueError("Pending alert delivery audits require configured audit transport")
+    for record in pending:
+        _audit.record_delivery(settings, record)
+        _audit.acknowledge_delivery(state, str(record["deliveryId"]))
+    return True
+
+
 def send_transition(transition: AlertTransition) -> int:
     """Persist and optionally notify one structured workload transition.
 
@@ -222,6 +250,9 @@ def send_transition(transition: AlertTransition) -> int:
         state_owner_resource_type=transition.state_owner_resource_type,
         state_owner_resource_name=transition.state_owner_resource_name,
     )
+    audit_settings = _configured_audit_settings()
+    if _flush_delivery_audit_outbox(state, audit_settings):
+        _persist_transition_state(state_owner, state)
     previous = previous_status(
         state,
         namespace=transition.namespace,
@@ -252,29 +283,64 @@ def send_transition(transition: AlertTransition) -> int:
                 file=sys.stderr,
             )
         else:
+            if audit_settings is None:
+                raise ValueError(
+                    "FAILURE_ALERT_AUDIT_URL and FAILURE_ALERT_AUDIT_TOKEN are required "
+                    "before SMTP delivery"
+                )
             smtp_settings = _smtp.SmtpSettings.from_env()
-            _smtp.send_message(
-                _build_message(
-                    _AlertMessageContext(
-                        namespace=transition.namespace,
-                        resource_type=transition.resource_type,
-                        resource_name=transition.resource_name,
-                        status=transition.status,
-                        reason=reason,
-                        exit_code=transition.exit_code,
-                        details_file=transition.details_file,
-                        observed_at=_observed_at(),
-                        pod_name=os.environ.get("POD_NAME", "unknown"),
-                        subject_prefix=os.environ.get(
-                            "ALERT_EMAIL_SUBJECT_PREFIX",
-                            f"[{transition.namespace}]",
-                        ),
+            observed_at = _observed_at()
+            pod_name = os.environ.get("POD_NAME", "unknown")
+            message = _build_message(
+                _AlertMessageContext(
+                    namespace=transition.namespace,
+                    resource_type=transition.resource_type,
+                    resource_name=transition.resource_name,
+                    status=transition.status,
+                    reason=reason,
+                    exit_code=transition.exit_code,
+                    details_file=transition.details_file,
+                    observed_at=observed_at,
+                    pod_name=pod_name,
+                    subject_prefix=os.environ.get(
+                        "ALERT_EMAIL_SUBJECT_PREFIX",
+                        f"[{transition.namespace}]",
                     ),
-                    notification_kind,
-                    smtp_settings,
                 ),
+                notification_kind,
                 smtp_settings,
             )
+            audit_record = _audit.new_delivery_record(
+                namespace=transition.namespace,
+                resource_type=transition.resource_type,
+                resource_name=transition.resource_name,
+                status=transition.status,
+                notification_kind=notification_kind,
+                reason=reason,
+                observed_at=observed_at,
+                sender=smtp_settings.from_address,
+                recipient=smtp_settings.to_address,
+                subject=str(message["Subject"]),
+                pod_name=pod_name,
+            )
+            message["Message-ID"] = str(audit_record["messageId"])
+            _audit.record_delivery(audit_settings, audit_record)
+            _smtp.send_message(message, smtp_settings)
+            record_status(
+                state,
+                namespace=transition.namespace,
+                resource_type=transition.resource_type,
+                resource_name=transition.resource_name,
+                status=transition.status,
+                exit_code=transition.exit_code,
+                reason=reason,
+            )
+            audit_record = _audit.smtp_accepted_record(audit_record)
+            _audit.enqueue_delivery(state, audit_record)
+            _persist_transition_state(state_owner, state)
+            _audit.record_delivery(audit_settings, audit_record)
+            _audit.acknowledge_delivery(state, str(audit_record["deliveryId"]))
+            _persist_transition_state(state_owner, state)
             if notification_kind == "recovery":
                 print(
                     f"Recovery alert sent to {smtp_settings.to_address}.",
@@ -285,6 +351,7 @@ def send_transition(transition: AlertTransition) -> int:
                     f"Failure alert sent to {smtp_settings.to_address}.",
                     file=sys.stderr,
                 )
+            return 0
     elif transition.status == STATUS_FAILING:
         label = resource_label(
             transition.namespace,

@@ -17,14 +17,18 @@ outside their Kubernetes failure domain.
 
 The SMTP Secret carries the legacy suppression flag so every wrapper retains the same behavior.
 The Prometheus email bridge and external monitor explicitly override it to `1` because they are
-notification owners.
+notification owners. Both owners also require the authenticated PostgreSQL delivery-audit path;
+every SMTP message is archived under its UUID/`Message-ID` as `prepared` and then
+`smtp-accepted`.
 
 ## Kubernetes CronJobs
 
 Every listed CronJob is covered by `IHVCronJobRunFailed` when its newest failed Job started
 after its last successful run and that condition persists for two minutes. Retained failures
-that have already been followed by success do not keep warning. Jobs with
-`activeDeadlineSeconds` are also covered by `IHVCronJobRunNearDeadline` after consuming 80
+that have already been followed by success do not keep warning. A five-minute range over the
+latest terminal-failure recording preserves the pending/firing series across short
+kube-state-metrics scrape gaps, preventing one unchanged failure from rearming its email. Jobs
+with `activeDeadlineSeconds` are also covered by `IHVCronJobRunNearDeadline` after consuming 80
 percent of their deadline, aggregated by CronJob rather than ephemeral Job name. The email
 bridge is excluded from that warning because its independent freshness monitor owns stalled
 execution. Near-deadline warnings remain Prometheus diagnostics but are excluded from bridge

@@ -892,7 +892,9 @@ and 37, after the quarter-hour metadata snapshot has finished writing its `OK` m
 Run `make thingsboard-influxdb-monitoring-reconcile` to install the central Prometheus scrape
 and alert contract. It warns at 70% memory, becomes critical at 85%, detects OOM kills,
 evictions, and restarts, and monitors Influx query HTTP 5xx responses plus persistent
-compaction queues. See `dashboard/monitoring/README.md` for thresholds and live verification.
+compaction queues. Its two email notification owners retain UUID-keyed prepared and
+SMTP-accepted delivery records in the authenticated PostgreSQL event archive. See
+`dashboard/monitoring/README.md` for thresholds, audit queries, and live verification.
 
 The 2026-08-11 replica repair removed the Dragino float/string split rather than preserving it.
 SE01-LS and SE0X-LS now emit numeric fixed-point sensor values, matching ThingsBoard numeric

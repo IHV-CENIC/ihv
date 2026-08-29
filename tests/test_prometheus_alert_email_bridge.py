@@ -19,6 +19,7 @@ RECONCILER = ROOT / "dashboard" / "monitoring" / "reconcile_thingsboard_influxdb
 VALIDATOR = ROOT / "dashboard" / "monitoring" / "validate_prometheus_email_delivery.sh"
 MAKEFILE = ROOT / "Makefile"
 ASSET_OWNER = ROOT / "scripts" / "failure_logging_asset_paths.sh"
+AUDIT_QUERY = ROOT / "dashboard" / "monitoring" / "query_alert_delivery_audit.sh"
 
 
 class _FakeStore:
@@ -456,10 +457,14 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     fetch_attempts = int(environment["PROMETHEUS_ALERT_FETCH_ATTEMPTS"]["value"])
     fetch_timeout = int(environment["PROMETHEUS_ALERT_TIMEOUT_SECONDS"]["value"])
     retry_delay = int(environment["PROMETHEUS_ALERT_RETRY_DELAY_SECONDS"]["value"])
+    audit_attempts = int(environment["FAILURE_ALERT_AUDIT_ATTEMPTS"]["value"])
+    audit_timeout = int(environment["FAILURE_ALERT_AUDIT_TIMEOUT_SECONDS"]["value"])
+    audit_retry_delay = int(environment["FAILURE_ALERT_AUDIT_RETRY_DELAY_SECONDS"]["value"])
     bounded_network_seconds = (
         fetch_attempts * fetch_timeout
         + (fetch_attempts - 1) * retry_delay
         + int(environment["SMTP_TIMEOUT_SECONDS"]["value"])
+        + 2 * (audit_attempts * audit_timeout + (audit_attempts - 1) * audit_retry_delay)
     )
     assert job_spec["activeDeadlineSeconds"] == 360
     assert job_spec["activeDeadlineSeconds"] >= bounded_network_seconds + 250
@@ -493,6 +498,14 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     assert environment["FAILURE_ALERT_STATE_BACKEND"]["value"] == ("kubernetes-annotation")
     assert environment["SEND_RECOVERY_ALERTS"]["value"] == "1"
     assert environment["FAILURE_ALERT_NOTIFICATIONS_ENABLED"]["value"] == "1"
+    assert environment["FAILURE_ALERT_AUDIT_REQUIRED"]["value"] == "1"
+    assert environment["FAILURE_ALERT_AUDIT_URL"]["value"].endswith(
+        "/chirpstack-integration?event=alert_delivery"
+    )
+    assert environment["FAILURE_ALERT_AUDIT_TOKEN"]["valueFrom"]["secretKeyRef"] == {
+        "name": "ihv-chirpstack-archive-deadman-token",
+        "key": "SENSOR_INGESTION_TOKEN",
+    }
     assert container["envFrom"] == [{"secretRef": {"name": "ihv-prometheus-email-smtp"}}]
 
 
@@ -505,6 +518,7 @@ def test_reconciler_stages_shared_alert_harness_and_copies_smtp_secret() -> None
     assert "failure_alert_asset_paths" in source
     assert "scripts/prometheus_alert_contract.py" in asset_owner
     assert "scripts/prometheus_alert_query.py" in asset_owner
+    assert "scripts/k8s_failure_alert_audit.py" in asset_owner
     assert "ihv-prometheus-alert-email-scripts" in source
     assert "jhub-hub-restart-email" in source
     assert "ihv-prometheus-email-smtp" in source
@@ -513,3 +527,15 @@ def test_reconciler_stages_shared_alert_harness_and_copies_smtp_secret() -> None
     assert ".metadata.ownerReferences" in validator
     assert "ttlSecondsAfterFinished = 3600" in validator
     assert "thingsboard-influxdb-monitoring-email-test:" in makefile
+
+
+def test_delivery_audit_query_is_bounded_and_credential_safe() -> None:
+    source = AUDIT_QUERY.read_text(encoding="utf-8")
+
+    assert "event_type = 'alert_delivery'" in source
+    assert "deliveryStatus" in source
+    assert "smtpAcceptedAt" in source
+    assert "--limit must be an integer from 1 through 1000" in source
+    assert 'exec -i "$postgres_resource"' in source
+    assert "map-postgis-credentials" not in source
+    assert "PGPASSWORD" not in source

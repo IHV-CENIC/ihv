@@ -10,6 +10,9 @@ identity=${IHV_EXTERNAL_MONITOR_SSH_IDENTITY:-/Users/josephording/.ssh/id_ed2551
 bind_address=${IHV_EXTERNAL_MONITOR_SSH_BIND_ADDRESS:-}
 smtp_namespace=${IHV_EXTERNAL_MONITOR_SMTP_NAMESPACE:-nrp-thingsboard}
 smtp_secret=${IHV_EXTERNAL_MONITOR_SMTP_SECRET:-ihv-prometheus-email-smtp}
+audit_namespace=${IHV_EXTERNAL_MONITOR_AUDIT_NAMESPACE:-nrp-thingsboard}
+audit_secret=${IHV_EXTERNAL_MONITOR_AUDIT_SECRET:-ihv-chirpstack-archive-deadman-token}
+audit_url=${IHV_EXTERNAL_MONITOR_AUDIT_URL:-https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration?event=alert_delivery}
 remote_bundle=/Users/ihv/.local/share/ihv/external-cluster-monitor/repo
 remote_env=/Users/ihv/.config/ihv/external-cluster-monitor.env
 remote_runner=/Users/ihv/Library/Scripts/ihv/run-external-cluster-monitor.sh
@@ -39,17 +42,20 @@ cd "$repo_root"
 source scripts/failure_logging_asset_paths.sh
 
 secret_json="$temporary_directory/smtp-secret.json"
+audit_secret_json="$temporary_directory/audit-secret.json"
 monitor_env="$temporary_directory/external-cluster-monitor.env"
 umask 077
 kubectl -n "$smtp_namespace" get secret "$smtp_secret" -o json >"$secret_json"
-python3 - "$secret_json" "$monitor_env" <<'PY'
+kubectl -n "$audit_namespace" get secret "$audit_secret" -o json >"$audit_secret_json"
+python3 - "$secret_json" "$audit_secret_json" "$monitor_env" "$audit_url" <<'PY'
 import base64
 import json
 import shlex
 import sys
 
-source_path, target_path = sys.argv[1:]
+source_path, audit_source_path, target_path, audit_url = sys.argv[1:]
 data = json.load(open(source_path, encoding="utf-8")).get("data", {})
+audit_data = json.load(open(audit_source_path, encoding="utf-8")).get("data", {})
 keys = (
     "SMTP_HOST",
     "SMTP_PORT",
@@ -62,11 +68,21 @@ keys = (
 missing = [key for key in keys if key not in data]
 if missing:
     raise SystemExit("SMTP Secret is missing required keys: " + ", ".join(missing))
+if "SENSOR_INGESTION_TOKEN" not in audit_data:
+    raise SystemExit("Alert audit Secret is missing SENSOR_INGESTION_TOKEN")
 values = {
     key: base64.b64decode(data[key], validate=True).decode("utf-8") for key in keys
 }
 values.update(
     {
+        "FAILURE_ALERT_AUDIT_REQUIRED": "1",
+        "FAILURE_ALERT_AUDIT_URL": audit_url,
+        "FAILURE_ALERT_AUDIT_TOKEN": base64.b64decode(
+            audit_data["SENSOR_INGESTION_TOKEN"], validate=True
+        ).decode("utf-8"),
+        "FAILURE_ALERT_AUDIT_TIMEOUT_SECONDS": "5",
+        "FAILURE_ALERT_AUDIT_ATTEMPTS": "2",
+        "FAILURE_ALERT_AUDIT_RETRY_DELAY_SECONDS": "1",
         "FAILURE_ALERT_NOTIFICATIONS_ENABLED": "1",
         "SEND_RECOVERY_ALERTS": "1",
         "SMTP_TIMEOUT_SECONDS": "30",

@@ -144,26 +144,32 @@ Each failure bundle includes:
 
 ## Environment Variables
 
-| Variable                              | Default                                 | Description                                     |
-| ------------------------------------- | --------------------------------------- | ----------------------------------------------- |
-| `PERSIST_FAILURE_LOGS`                | `1`                                     | Set to `0` to disable                           |
-| `SEND_FAILURE_ALERTS`                 | `1`                                     | Set to `0` to disable SMTP alerts               |
-| `FAILURE_ALERT_NOTIFICATIONS_ENABLED` | `1`                                     | Set to `0` to update state without sending SMTP |
-| `SEND_RECOVERY_ALERTS`                | `0`                                     | Set to `1` for recovery mail                    |
-| `FAILURE_ALERT_STATE_BACKEND`         | `file`                                  | `file` or `kubernetes-annotation`               |
-| `FAILURE_ALERT_STATE_FILE`            | `/tmp/ihv-k8s-failure-alert-state.json` | JSON alert-dedupe state file                    |
-| `LOG_S3_BUCKET`                       | `ihv-cenic`                             | S3 bucket                                       |
-| `LOG_S3_PREFIX`                       | `_logs`                                 | S3 prefix                                       |
-| `LOG_S3_ENDPOINT_URL`                 | `https://s3-west.nrp-nautilus.io`       | Map from the S3 Secret key                      |
-| `RESOURCE_TYPE`                       | `job`/`pod`                             | Target resource type                            |
-| `RESOURCE_NAME`                       | (derived from pod)                      | Target resource name                            |
-| `ALERT_RESOURCE_TYPE`                 | `RESOURCE_TYPE`                         | Python-wrapper alert identity                   |
-| `ALERT_RESOURCE_NAME`                 | `RESOURCE_NAME`                         | Stable Python-wrapper alert name                |
-| `ALERT_RESOURCE_NAMESPACE`            | capture namespace                       | Alert identity namespace                        |
-| `FAILURE_LOG_TARGET_REQUEST_TIMEOUT`  | `5s`                                    | Pod-owner lookup timeout                        |
-| `KUBECTL_RETRY_ATTEMPTS`              | `6`                                     | Direct kubectl attempt limit                    |
-| `KUBECTL_RETRY_DELAY_SECONDS`         | `10`                                    | Seconds between kubectl attempts                |
-| `KUBECTL_REQUEST_TIMEOUT`             | `30s`                                   | Direct kubectl attempt timeout                  |
+| Variable                                  | Default                                 | Description                                     |
+| ----------------------------------------- | --------------------------------------- | ----------------------------------------------- |
+| `PERSIST_FAILURE_LOGS`                    | `1`                                     | Set to `0` to disable                           |
+| `SEND_FAILURE_ALERTS`                     | `1`                                     | Set to `0` to disable SMTP alerts               |
+| `FAILURE_ALERT_NOTIFICATIONS_ENABLED`     | `1`                                     | Set to `0` to update state without sending SMTP |
+| `SEND_RECOVERY_ALERTS`                    | `0`                                     | Set to `1` for recovery mail                    |
+| `FAILURE_ALERT_STATE_BACKEND`             | `file`                                  | `file` or `kubernetes-annotation`               |
+| `FAILURE_ALERT_STATE_FILE`                | `/tmp/ihv-k8s-failure-alert-state.json` | JSON alert-dedupe state file                    |
+| `FAILURE_ALERT_AUDIT_REQUIRED`            | `0`                                     | Fail before SMTP when audit is not configured   |
+| `FAILURE_ALERT_AUDIT_URL`                 | unset                                   | Authenticated alert-delivery event endpoint     |
+| `FAILURE_ALERT_AUDIT_TOKEN`               | unset                                   | Bearer token for the delivery event archive     |
+| `FAILURE_ALERT_AUDIT_TIMEOUT_SECONDS`     | `5`                                     | Per-attempt audit HTTP timeout                  |
+| `FAILURE_ALERT_AUDIT_ATTEMPTS`            | `2`                                     | Prepared and accepted write attempt count       |
+| `FAILURE_ALERT_AUDIT_RETRY_DELAY_SECONDS` | `1`                                     | Delay between audit attempts                    |
+| `LOG_S3_BUCKET`                           | `ihv-cenic`                             | S3 bucket                                       |
+| `LOG_S3_PREFIX`                           | `_logs`                                 | S3 prefix                                       |
+| `LOG_S3_ENDPOINT_URL`                     | `https://s3-west.nrp-nautilus.io`       | Map from the S3 Secret key                      |
+| `RESOURCE_TYPE`                           | `job`/`pod`                             | Target resource type                            |
+| `RESOURCE_NAME`                           | (derived from pod)                      | Target resource name                            |
+| `ALERT_RESOURCE_TYPE`                     | `RESOURCE_TYPE`                         | Python-wrapper alert identity                   |
+| `ALERT_RESOURCE_NAME`                     | `RESOURCE_NAME`                         | Stable Python-wrapper alert name                |
+| `ALERT_RESOURCE_NAMESPACE`                | capture namespace                       | Alert identity namespace                        |
+| `FAILURE_LOG_TARGET_REQUEST_TIMEOUT`      | `5s`                                    | Pod-owner lookup timeout                        |
+| `KUBECTL_RETRY_ATTEMPTS`                  | `6`                                     | Direct kubectl attempt limit                    |
+| `KUBECTL_RETRY_DELAY_SECONDS`             | `10`                                    | Seconds between kubectl attempts                |
+| `KUBECTL_REQUEST_TIMEOUT`                 | `30s`                                   | Direct kubectl attempt timeout                  |
 
 ## Required Secrets
 
@@ -188,6 +194,14 @@ That Secret supplies `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`,
 `FAILURE_ALERT_NOTIFICATIONS_ENABLED` switch. Setting the switch to `0` differs from
 `SEND_FAILURE_ALERTS=0`: wrappers still invoke the transition owner and persist state, but no
 legacy email is sent.
+
+The two enabled notification owners also require `FAILURE_ALERT_AUDIT_URL` and
+`FAILURE_ALERT_AUDIT_TOKEN`. The shared sender refuses every SMTP delivery when that audit
+transport is absent, even if a future owner enables notifications without setting the explicit
+required flag. It writes a UUID-keyed `prepared` event before SMTP and updates that same
+durable PostgreSQL row to `smtp-accepted` afterward. Accepted updates remain in the
+transition-state outbox until the archive confirms them. Audit payloads retain message
+identity, routing, subject, and transition metadata without credentials or message bodies.
 
 The ThingsBoard/InfluxDB Prometheus bridge stages the alert-only subset of this package in
 `nrp-thingsboard` and mirrors those SMTP values into `ihv-prometheus-email-smtp`. Its logical

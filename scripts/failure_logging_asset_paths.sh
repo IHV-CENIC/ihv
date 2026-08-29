@@ -11,6 +11,7 @@ scripts/__init__.py
 scripts/environment.py
 scripts/json_helpers.py
 scripts/k8s_service_account.py
+scripts/k8s_failure_alert_audit.py
 scripts/k8s_failure_alert_state.py
 scripts/k8s_failure_alert_state_kubernetes.py
 scripts/k8s_failure_alert_state_runtime.py

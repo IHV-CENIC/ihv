@@ -59,25 +59,52 @@ and two-second delays. An outage transition requires three consecutive failed sc
 an isolated failure is persisted and cleared by the next successful poll without sending
 failure or recovery mail. A confirmed query outage is sent through the same path without
 falsely resolving the last known alerts, and the poll completes rather than creating a failed
-Kubernetes Job every minute. Sender or state-persistence errors still fail the Job. Its
-360-second active deadline covers the observed 285-second remote-node Job completion plus
-bounded query, state, and SMTP operations; the independent 420-second last-success rule remains
-the authoritative outage signal. Near-deadline alerts aggregate by CronJob rather than
-ephemeral Job name, and the bridge is omitted from that warning because its external freshness
-owner already covers a stalled run. `scripts.prometheus_alert_query` owns scoped query/rule
-transport, parsing, enrichment, and retry policy; `scripts.prometheus_alert_contract` owns pure
-series identity, filtering, prior-state selection, and operator reasons; the bridge retains
-SMTP, consecutive-failure state, outage, and CLI orchestration.
+Kubernetes Job every minute. Before SMTP, the sender writes a uniquely identified `prepared`
+delivery to the authenticated sensor-ingestion PostgreSQL event archive. After SMTP accepts the
+message, that same record becomes `smtp-accepted`; an accepted-record outbox remains in the
+transition store until the archive confirms the update. Audit, sender, or state-persistence
+errors still fail the Job. Its 360-second active deadline covers the observed 285-second
+remote-node Job completion plus bounded query, state, audit, and SMTP operations; the
+independent 420-second last-success rule remains the authoritative outage signal. Near-deadline
+alerts aggregate by CronJob rather than ephemeral Job name, and the bridge is omitted from that
+warning because its external freshness owner already covers a stalled run.
+`scripts.prometheus_alert_query` owns scoped query/rule transport, parsing, enrichment, and
+retry policy; `scripts.prometheus_alert_contract` owns pure series identity, filtering,
+prior-state selection, and operator reasons; the bridge retains SMTP, consecutive-failure
+state, outage, and CLI orchestration.
 
 The run-failure warning compares the newest terminally failed Job start with the CronJob's last
 successful timestamp and waits two minutes before firing. Active retries are not terminal, and
 a Job that completes after one or more failed Pods is excluded. A later successful run
 therefore clears an isolated node failure immediately instead of leaving a warning active for
-30 minutes. The bridge and dead-man also exclude `k8s-chase-ci-05.calit2.optiputer.net` and the
-two Great Plains Cisco nodes whose observed containerd, ConfigMap cache, Calico, startup, or
-terminal-phase failures have repeatedly prevented these small monitoring Jobs from completing.
-The InfluxDB watchdog runs at minutes 7 and 37 so the quarter-hour metadata snapshot has time
-to write its verification marker before the watchdog evaluates the newest directory.
+30 minutes. The alert compares the last five minutes of the terminal-failure recording so a
+brief kube-state-metrics scrape gap cannot reset the two-minute pending interval and rearm an
+email for one unchanged failed Job. The bridge and dead-man also exclude
+`k8s-chase-ci-05.calit2.optiputer.net` and the two Great Plains Cisco nodes whose observed
+containerd, ConfigMap cache, Calico, startup, or terminal-phase failures have repeatedly
+prevented these small monitoring Jobs from completing. The InfluxDB watchdog runs at minutes 7
+and 37 so the quarter-hour metadata snapshot has time to write its verification marker before
+the watchdog evaluates the newest directory.
+
+## Alert delivery audit
+
+The Prometheus email bridge and independent Mac monitor require the same authenticated audit
+path. Every attempted message has a UUID that is also its email `Message-ID`. The durable
+`chirpstack.events` row stores timestamps, transition identity, failure/recovery kind, subject,
+sender, and recipient, but not SMTP credentials or the email body. `deliveryStatus=prepared`
+means the audit intent was durable before the SMTP call; `smtp-accepted` means the SMTP server
+accepted the message. The shared sender refuses SMTP delivery if this audit path is not
+configured. Query newest-first JSON Lines without exposing database credentials:
+
+```bash
+dashboard/monitoring/query_alert_delivery_audit.sh \
+  --since 2026-08-29T00:00:00Z \
+  --limit 100
+```
+
+The audit starts when these notification owners are deployed. Older Prometheus `ALERTS` time
+series remain available for incident reconstruction, but they cannot prove that SMTP accepted a
+historical message sent before the audit contract existed.
 
 The reconciler stages only the shared alert-harness Python modules and copies the existing
 `ihv-cenic/jhub-hub-restart-email` SMTP configuration into the namespace-scoped

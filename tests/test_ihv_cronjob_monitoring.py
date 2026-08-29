@@ -122,6 +122,10 @@ def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> N
         "ihv:cronjob_last_failed_start_time_seconds:max"
         in alerts["IHVCronJobRunFailed"]["expr"]
     )
+    assert (
+        "max_over_time(ihv:cronjob_last_failed_start_time_seconds:max[5m])"
+        in alerts["IHVCronJobRunFailed"]["expr"]
+    )
     assert "kube_cronjob_status_last_successful_time" in alerts["IHVCronJobRunFailed"]["expr"]
     assert "unless on (namespace, cronjob)" in alerts["IHVCronJobRunFailed"]["expr"]
     assert alerts["IHVCronJobRunFailed"]["for"] == "2m"
