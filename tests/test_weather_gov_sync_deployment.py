@@ -65,6 +65,10 @@ def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> N
             "path": "dashboard/environmental_source_http.py",
         },
         {
+            "key": "numeric_values.py",
+            "path": "dashboard/numeric_values.py",
+        },
+        {
             "key": "weather_gov_observation_sync.py",
             "path": "dashboard/thingsboard/weather_gov_observation_sync.py",
         },
@@ -125,6 +129,10 @@ def test_deployment_stages_every_collector_owner(
         f"{sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH}"
     ) in config_args
     assert (
+        f"--from-file=numeric_values.py={sync_deployment.NUMERIC_VALUES_SOURCE_PATH}"
+        in config_args
+    )
+    assert (
         f"--from-file=weather_gov_observation_sync.py={sync_deployment.SYNC_SCRIPT_PATH}"
         in config_args
     )
@@ -170,6 +178,10 @@ def test_staged_collector_sources_import_as_a_namespace_package(tmp_path: Path) 
     shutil.copy(
         sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH,
         package_dir.parent / sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH.name,
+    )
+    shutil.copy(
+        sync_deployment.NUMERIC_VALUES_SOURCE_PATH,
+        package_dir.parent / sync_deployment.NUMERIC_VALUES_SOURCE_PATH.name,
     )
     for source in (
         sync_deployment.SYNC_SCRIPT_PATH,

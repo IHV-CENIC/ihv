@@ -6,10 +6,10 @@ Vineyard calendar policy and pure record construction belong to their direct sib
 
 from __future__ import annotations
 
-import math
 from collections.abc import Callable, Mapping
 from datetime import date
 
+from dashboard import numeric_values as _numeric_values
 from dashboard.thingsboard.gdd_daily_contract import (
     AIR_TEMPERATURE_KEY as _AIR_TEMPERATURE_KEY,
     ATMOS41_DEVICE_ID as _ATMOS41_DEVICE_ID,
@@ -43,11 +43,7 @@ def parse_daily_average(payload: object) -> float | None:
     row = rows[0]
     if not isinstance(row, Mapping):
         return None
-    try:
-        value = float(row.get("value"))
-    except (TypeError, ValueError):
-        return None
-    return value if math.isfinite(value) else None
+    return _numeric_values.finite_float(row.get("value"))
 
 
 def fetch_daily_average(

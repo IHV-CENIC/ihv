@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-import math
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 from urllib.parse import urlencode
 
+from dashboard import numeric_values as _numeric_values
 from dashboard.environmental_source_http import get_json as _http_get_json
 from dashboard.thingsboard.gdd_daily_contract import TIMEZONE
 from dashboard.thingsboard.ksts_archive_normalization import (
@@ -67,25 +67,6 @@ def daily_summary_url(start_date: date, end_date: date) -> str:
     return f"{NCEI_DATA_URL}?{query}"
 
 
-def _finite_temperature(raw_value: object) -> float | None:
-    """Parse one physically bounded Celsius temperature.
-
-    Args:
-        raw_value: Candidate numeric source value.
-
-    Returns:
-        Finite Celsius value from -80 through 60, or ``None`` when unusable.
-    """
-
-    if isinstance(raw_value, bool):
-        return None
-    try:
-        value = float(raw_value)
-    except (TypeError, ValueError):
-        return None
-    return value if math.isfinite(value) and -80 <= value <= 60 else None
-
-
 def normalize_daily_summaries(payload: object) -> tuple[KstsDailySummary, ...]:
     """Prefer TAVG and otherwise use the equal mean of daily TMIN/TMAX.
 
@@ -112,11 +93,11 @@ def normalize_daily_summaries(payload: object) -> tuple[KstsDailySummary, ...]:
             day = date.fromisoformat(raw_day[:10])
         except ValueError:
             continue
-        temperature = _finite_temperature(item.get("TAVG"))
+        temperature = _numeric_values.finite_float(item.get("TAVG"), minimum=-80, maximum=60)
         source = "NCEI Daily Summaries TAVG"
         if temperature is None:
-            minimum = _finite_temperature(item.get("TMIN"))
-            maximum = _finite_temperature(item.get("TMAX"))
+            minimum = _numeric_values.finite_float(item.get("TMIN"), minimum=-80, maximum=60)
+            maximum = _numeric_values.finite_float(item.get("TMAX"), minimum=-80, maximum=60)
             if minimum is None or maximum is None:
                 continue
             temperature = (minimum + maximum) / 2

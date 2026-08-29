@@ -2,6 +2,12 @@
 
 ## 2026-08-28
 
+- Centralized finite-float normalization in `dashboard.numeric_values`. PurpleAir comparison,
+  block and hybrid GDD, NOAA KSTS archive/gap recovery, and Weather.gov telemetry adapters now
+  share bool rejection, numeric coercion, finiteness, and optional inclusive bounds while
+  retaining source-specific shape and physical-range policy. The Weather.gov ConfigMap stages
+  the new direct dependency explicitly.
+
 - Shared ThingsBoard frame-counter reads across ChirpStack reconciliation workflows.
   `sensor_store_parity.read_thingsboard_frames` now owns the telemetry SQL, typed counter
   decoding, and optional missing-key filter used by Postgres payload repair, including bounded

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -10,6 +9,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from urllib.error import HTTPError
 
+from dashboard import numeric_values as _numeric_values
 from dashboard.thingsboard.block_gdd_materialization import BlockGddPlan
 from dashboard.thingsboard.block_gdd_sources import (
     BlockGddSources,
@@ -39,18 +39,6 @@ DERIVED_READ_LIMIT_PER_KEY = 2_000
 MAX_SOURCE_WORKERS = 8
 
 
-def _finite_value(raw_value: object) -> float | None:
-    """Normalize one ThingsBoard value into a finite float."""
-
-    if isinstance(raw_value, bool):
-        return None
-    try:
-        value = float(raw_value)
-    except (TypeError, ValueError):
-        return None
-    return value if math.isfinite(value) else None
-
-
 def daily_means_from_rows(
     rows_by_key: Mapping[str, Sequence[Mapping[str, Any]]],
     *,
@@ -66,7 +54,7 @@ def daily_means_from_rows(
             if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)):
                 continue
             day = datetime.fromtimestamp(timestamp / 1000, tz=TIMEZONE).date()
-            value = _finite_value(row.get("value"))
+            value = _numeric_values.finite_float(row.get("value"))
             if start_date <= day <= end_date and value is not None:
                 values[key][day].append(value)
     return {
@@ -91,7 +79,7 @@ def ksts_daily_means_from_rows(
             continue
         local = datetime.fromtimestamp(timestamp / 1000, tz=TIMEZONE)
         day = local.date()
-        value = _finite_value(row.get("value"))
+        value = _numeric_values.finite_float(row.get("value"))
         if not start_date <= day <= end_date or value is None:
             continue
         by_day[day].append(value)
@@ -143,7 +131,7 @@ def fetch_device_daily_means(
             rows = payload.get(key)
             if not isinstance(rows, list) or not rows or not isinstance(rows[0], Mapping):
                 continue
-            value = _finite_value(rows[0].get("value"))
+            value = _numeric_values.finite_float(rows[0].get("value"))
             if value is not None:
                 daily_means[key][day] = value
     return dict(daily_means)
@@ -250,7 +238,7 @@ def verify_plan_readback(
             matches = (
                 str(actual_value) == expected_value
                 if isinstance(expected_value, str)
-                else _finite_value(actual_value) == float(expected_value)
+                else _numeric_values.finite_float(actual_value) == float(expected_value)
             )
             if not matches:
                 mismatches.append(

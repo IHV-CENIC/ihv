@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Centralize finite numeric normalization across dashboard source adapters.
+  - `dashboard.numeric_values` now owns bool rejection, float coercion, finiteness, and
+    optional inclusive bounds while PurpleAir, ThingsBoard, Weather.gov, and NOAA adapters
+    retain their source shapes and domain limits.
+
 - [x] Share ThingsBoard frame reads across sensor reconciliation workflows.
   - Packet parity now owns frame-counter SQL, typed decoding, and optional missing-key
     filtering; Postgres payload repair retains only its scalar-source and write-planning

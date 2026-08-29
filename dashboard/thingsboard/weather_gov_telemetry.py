@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from datetime import datetime
-import math
 from typing import Any
+
+from dashboard import numeric_values as _numeric_values
 
 
 TEMPERATURE_KEY = "airTemperature"
@@ -39,10 +40,7 @@ def _finite_measurement(
     value = measurement.get("value")
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    normalized = float(value)
-    if not math.isfinite(normalized) or not minimum <= normalized <= maximum:
-        return None
-    return normalized
+    return _numeric_values.finite_float(value, minimum=minimum, maximum=maximum)
 
 
 def observation_telemetry_records(

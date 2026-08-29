@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import csv
 import io
-import math
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from statistics import fmean
+
+from dashboard import numeric_values as _numeric_values
 
 
 @dataclass(frozen=True)
@@ -77,11 +78,7 @@ def parse_ksts_daily_observations(
 def _finite_number(raw_value: object) -> float | None:
     if not isinstance(raw_value, str) or not raw_value.strip():
         return None
-    try:
-        value = float(raw_value)
-    except ValueError:
-        return None
-    return value if math.isfinite(value) else None
+    return _numeric_values.finite_float(raw_value)
 
 
 def _bounded_number(

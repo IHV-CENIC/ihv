@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import math
+from dashboard import numeric_values as _numeric_values
 
 
 TEMPERATURE_CORRECTION_F = -8.0
@@ -37,11 +37,8 @@ def timeseries_values(payload: object, *, key: str) -> dict[int, float]:
             continue
         if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float, str)):
             continue
-        try:
-            value = float(raw_value)
-        except (TypeError, ValueError):
-            continue
-        if math.isfinite(value):
+        value = _numeric_values.finite_float(raw_value)
+        if value is not None:
             values[timestamp] = value
     return values
 
