@@ -117,9 +117,11 @@ external-tool execution over every object.
 - `map.ingestion.kubernetes_job_identity` owns bounded names, slugs, and stage labels;
   `map.ingestion.kubernetes_job_manifest` owns the shared `batch/v1` Job envelope, resource
   requirements, and volume mounts; and `map.ingestion.kubernetes_rclone_container` owns the
-  transfer image, secret, and S3 bootstrap. Direct-ODM, full-resolution COG, and I360 renderers
-  import those owners directly while retaining pipeline-specific containers, resource-profile
-  choices, PVC contracts, and execution stages.
+  transfer image, secret, S3 bootstrap, generated configuration volume, and common 12-hour
+  one-container transfer Job assembly. Direct-ODM and I360 transfer renderers share that
+  assembly while retaining pipeline-specific names, labels, containers, resource-profile
+  choices, PVC contracts, validation, and scheduling. The multi-container full-resolution COG
+  Job continues to use the generic manifest owner directly.
 - `map.ingestion.direct_odm_batch_job_support` owns the direct-ODM namespace, shared scratch
   PVC, and bounded names. `map.ingestion.direct_odm_batch_process_job` owns the high-resource
   ODM processor, while `map.ingestion.direct_odm_batch_transfer_jobs` owns low-resource source

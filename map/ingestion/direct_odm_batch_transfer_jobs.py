@@ -27,13 +27,12 @@ from map.ingestion.kubernetes_job_identity import (
     kubernetes_stage_labels,
 )
 from map.ingestion.kubernetes_job_manifest import (
-    build_kubernetes_job_manifest,
     kubernetes_job_resources,
     volume_mounts,
 )
 from map.ingestion.kubernetes_rclone_container import (
     build_rclone_container,
-    rclone_config_volume,
+    build_rclone_transfer_job,
 )
 
 
@@ -53,7 +52,7 @@ def build_direct_odm_download_job(
     dataset_id = str(entry["dataset_id"])
     job_id = f"odm-{kubernetes_slug(dataset_id)}"
     profile = direct_odm_resource_profile(entry)
-    return build_kubernetes_job_manifest(
+    return build_rclone_transfer_job(
         name=direct_odm_download_job_name(dataset_id),
         namespace=DIRECT_ODM_JOB_NAMESPACE,
         labels=kubernetes_stage_labels(
@@ -63,18 +62,12 @@ def build_direct_odm_download_job(
             "source-download",
             resource_profile=profile.name,
         ),
-        active_deadline_seconds=43200,
-        containers=[
-            _download_container(
-                str(entry["set_prefix"]).strip("/"),
-                f"/workspace/{job_id}",
-                profile,
-            )
-        ],
-        volumes=[
-            direct_odm_scratch_workspace_volume(),
-            rclone_config_volume(),
-        ],
+        container=_download_container(
+            str(entry["set_prefix"]).strip("/"),
+            f"/workspace/{job_id}",
+            profile,
+        ),
+        workspace_volume=direct_odm_scratch_workspace_volume(),
     )
 
 
@@ -93,23 +86,17 @@ def build_direct_odm_workspace_upload_job(
 
     dataset_id = str(entry["dataset_id"])
     job_id = f"odm-{kubernetes_slug(dataset_id)}"
-    return build_kubernetes_job_manifest(
+    return build_rclone_transfer_job(
         name=direct_odm_workspace_upload_job_name(dataset_id),
         namespace=DIRECT_ODM_JOB_NAMESPACE,
         labels=kubernetes_stage_labels(
             "map-direct-odm-batch", batch_id, dataset_id, "workspace-upload"
         ),
-        active_deadline_seconds=43200,
-        containers=[
-            _workspace_upload_container(
-                str(entry["set_prefix"]).strip("/"),
-                f"/workspace/{job_id}",
-            )
-        ],
-        volumes=[
-            direct_odm_scratch_workspace_volume(),
-            rclone_config_volume(),
-        ],
+        container=_workspace_upload_container(
+            str(entry["set_prefix"]).strip("/"),
+            f"/workspace/{job_id}",
+        ),
+        workspace_volume=direct_odm_scratch_workspace_volume(),
     )
 
 

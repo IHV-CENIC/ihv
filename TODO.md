@@ -73,6 +73,11 @@
 
 ## Maintenance
 
+- [x] Share one-container rclone transfer Job assembly across map pipelines.
+  - Keep Direct ODM and I360 names, labels, container scripts/resources, PVCs, validation, and
+    node-selection policy independent while `map.ingestion.kubernetes_rclone_container` owns
+    their shared 12-hour single-container Job envelope and rclone configuration volume.
+
 - [x] Share map repository migration bootstrapping.
   - Keep Field Capture and sensor-ingestion settings, repositories, and schemas independent
     while `map.postgres_runtime` owns environment-to-repository construction and the existing

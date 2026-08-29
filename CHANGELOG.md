@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Centralized one-container rclone transfer Job assembly in
+  `map.ingestion.kubernetes_rclone_container`. Direct ODM source/workspace transfers and I360
+  source/publication stages retain their names, labels, scripts, resources, PVCs, validation,
+  and node-selection policy while sharing the 12-hour Job envelope and generated configuration
+  volume; the multi-container full-resolution COG path remains distinct.
+
 - Centralized map-service migration bootstrapping in `map.postgres_runtime`. Field Capture and
   sensor ingestion retain their distinct environment settings, repository constructors,
   schemas, and module entrypoints while sharing nested PostgreSQL selection plus the

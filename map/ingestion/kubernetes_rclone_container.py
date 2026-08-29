@@ -1,14 +1,16 @@
-"""Build rclone transfer containers for map-ingestion Kubernetes Jobs.
+"""Build rclone transfer containers and common map-ingestion Kubernetes Jobs.
 
-Transfer-stage owners supply commands, resources, and workspace mounts. This module owns the
-shared rclone image, credential reference, configuration volume/mount, and in-container IHV S3
-bootstrap.
+Transfer-stage owners supply names, labels, commands, resources, workspace volumes, and
+scheduling choices. This module owns the shared one-container Job assembly, rclone image,
+credential reference, configuration volume/mount, and in-container IHV S3 bootstrap.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from typing import Any
+
+from map.ingestion.kubernetes_job_manifest import build_kubernetes_job_manifest
 
 
 _RCLONE_CONFIG_VOLUME_NAME = "rclone-config"
@@ -34,6 +36,44 @@ def rclone_config_script() -> str:
         "[s3]\ntype = s3\nprovider = Other\nenv_auth = true\n"
         "region = ${AWS_DEFAULT_REGION:-us-east-1}\nendpoint = ${AWS_S3_ENDPOINT}\n"
         "force_path_style = true\nEOF\n"
+    )
+
+
+def build_rclone_transfer_job(
+    *,
+    name: str,
+    namespace: str,
+    labels: Mapping[str, str],
+    container: Mapping[str, Any],
+    workspace_volume: Mapping[str, Any],
+    node_selector: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """Build one bounded rclone transfer Job around pipeline-owned content.
+
+    Direct ODM and I360 transfer stages keep their names, labels, containers, workspace PVCs,
+    and optional node selection. This owner supplies their common single-container Job
+    envelope, 12-hour deadline, and generated rclone configuration volume.
+
+    Args:
+        name: Bounded Kubernetes Job name selected by the pipeline.
+        namespace: Kubernetes namespace that owns the transfer Job.
+        labels: Pipeline and stage labels copied to Job and Pod metadata.
+        container: Pipeline-specific rclone container definition.
+        workspace_volume: Pipeline-specific workspace volume definition.
+        node_selector: Optional pipeline-selected Pod node selector.
+
+    Returns:
+        Directly applicable ``batch/v1`` Job manifest for one rclone transfer stage.
+    """
+
+    return build_kubernetes_job_manifest(
+        name=name,
+        namespace=namespace,
+        labels=labels,
+        active_deadline_seconds=43200,
+        containers=[container],
+        volumes=[workspace_volume, rclone_config_volume()],
+        node_selector=node_selector,
     )
 
 
@@ -81,4 +121,9 @@ def build_rclone_container(
     }
 
 
-__all__ = ["build_rclone_container", "rclone_config_script", "rclone_config_volume"]
+__all__ = [
+    "build_rclone_container",
+    "build_rclone_transfer_job",
+    "rclone_config_script",
+    "rclone_config_volume",
+]

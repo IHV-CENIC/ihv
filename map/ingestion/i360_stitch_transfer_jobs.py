@@ -19,13 +19,12 @@ from map.ingestion.i360_stitch_job_support import (
 )
 from map.ingestion.kubernetes_job_identity import kubernetes_stage_labels
 from map.ingestion.kubernetes_job_manifest import (
-    build_kubernetes_job_manifest,
     kubernetes_job_resources,
     volume_mounts,
 )
 from map.ingestion.kubernetes_rclone_container import (
     build_rclone_container,
-    rclone_config_volume,
+    build_rclone_transfer_job,
 )
 
 
@@ -90,7 +89,7 @@ def build_i360_stitch_download_job(
     source_files = validate_i360_stitch_entry(entry)
     dataset_id = str(entry["set_id"])
     job_id = i360_workspace_id(dataset_id, batch_id)
-    return build_kubernetes_job_manifest(
+    return build_rclone_transfer_job(
         name=i360_stitch_download_job_name(dataset_id, batch_id=batch_id),
         namespace=I360_STITCH_JOB_NAMESPACE,
         labels=kubernetes_stage_labels(
@@ -100,18 +99,12 @@ def build_i360_stitch_download_job(
             "source-download",
             resource_profile="transfer",
         ),
-        active_deadline_seconds=43200,
-        containers=[
-            _download_container(
-                str(entry["source_prefix"]).strip("/"),
-                f"/workspace/{job_id}",
-                source_files=source_files,
-            )
-        ],
-        volumes=[
-            i360_scratch_workspace_volume(scratch_claim),
-            rclone_config_volume(),
-        ],
+        container=_download_container(
+            str(entry["source_prefix"]).strip("/"),
+            f"/workspace/{job_id}",
+            source_files=source_files,
+        ),
+        workspace_volume=i360_scratch_workspace_volume(scratch_claim),
         node_selector=i360_transfer_node_selector(transfer_node),
     )
 
@@ -141,7 +134,7 @@ def build_i360_stitch_publish_job(
     validate_i360_stitch_entry(entry)
     dataset_id = str(entry["set_id"])
     job_id = i360_workspace_id(dataset_id, batch_id)
-    return build_kubernetes_job_manifest(
+    return build_rclone_transfer_job(
         name=i360_stitch_publish_job_name(dataset_id, batch_id=batch_id),
         namespace=I360_STITCH_JOB_NAMESPACE,
         labels=kubernetes_stage_labels(
@@ -151,17 +144,11 @@ def build_i360_stitch_publish_job(
             "publish",
             resource_profile="transfer",
         ),
-        active_deadline_seconds=43200,
-        containers=[
-            _publish_container(
-                str(entry["destination_prefix"]).strip("/"),
-                f"/workspace/{job_id}",
-            )
-        ],
-        volumes=[
-            i360_scratch_workspace_volume(scratch_claim),
-            rclone_config_volume(),
-        ],
+        container=_publish_container(
+            str(entry["destination_prefix"]).strip("/"),
+            f"/workspace/{job_id}",
+        ),
+        workspace_volume=i360_scratch_workspace_volume(scratch_claim),
         node_selector=i360_transfer_node_selector(transfer_node),
     )
 

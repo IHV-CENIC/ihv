@@ -265,7 +265,7 @@ def test_direct_odm_modules_keep_recovery_strategies_on_their_owners() -> None:
 
 
 def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
-    """Keep identity, Job fragments, and rclone policy on separate direct owners."""
+    """Keep identity, generic Job fragments, and rclone transfers on direct owners."""
 
     direct_odm_process_source = Path(direct_odm_batch_process_job.__file__).read_text(
         encoding="utf-8"
@@ -298,11 +298,16 @@ def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
     for source in (direct_odm_transfer_source, fullres_cog_source, i360_transfer_source):
         assert '"name": "rclone-config"' not in source
         assert 'volume_mounts("rclone-config"' not in source
+    for source in (direct_odm_transfer_source, i360_transfer_source):
+        assert source.count("build_rclone_transfer_job(") == 2
+        assert "build_kubernetes_job_manifest(" not in source
+    assert "build_rclone_transfer_job(" not in fullres_cog_source
     assert "def kubernetes_stage_labels" in identity_source
     assert "def build_kubernetes_job_manifest" in manifest_source
     assert "def kubernetes_job_resources" in manifest_source
     assert "def volume_mounts" in manifest_source
     assert "def build_rclone_container" in rclone_source
+    assert "def build_rclone_transfer_job" in rclone_source
     assert "def rclone_config_script" in rclone_source
     assert "def rclone_config_volume" in rclone_source
     assert kubernetes_job_identity.__all__ == [
@@ -317,6 +322,7 @@ def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
     ]
     assert kubernetes_rclone_container.__all__ == [
         "build_rclone_container",
+        "build_rclone_transfer_job",
         "rclone_config_script",
         "rclone_config_volume",
     ]
@@ -341,6 +347,39 @@ def test_rclone_container_owns_its_generated_configuration_storage() -> None:
         {"name": "workspace", "mountPath": "/workspace"},
         {"name": "rclone-config", "mountPath": "/config/rclone"},
     ]
+
+
+def test_rclone_transfer_job_owns_common_manifest_and_configuration_volume() -> None:
+    """Wrap pipeline content in the shared bounded single-container transfer Job."""
+
+    container = {"name": "transfer", "image": "example.invalid/rclone"}
+    workspace_volume = {
+        "name": "workspace",
+        "persistentVolumeClaim": {"claimName": "transfer-workspace"},
+    }
+    labels = {"ihv.cenic/stage": "source-download"}
+    manifest = kubernetes_rclone_container.build_rclone_transfer_job(
+        name="map-transfer",
+        namespace="ihv-cenic",
+        labels=labels,
+        container=container,
+        workspace_volume=workspace_volume,
+        node_selector={"kubernetes.io/hostname": "transfer-node"},
+    )
+
+    assert manifest["metadata"] == {
+        "name": "map-transfer",
+        "namespace": "ihv-cenic",
+        "labels": labels,
+    }
+    assert manifest["spec"]["activeDeadlineSeconds"] == 43200
+    pod_spec = manifest["spec"]["template"]["spec"]
+    assert pod_spec["containers"] == [container]
+    assert pod_spec["volumes"] == [
+        workspace_volume,
+        {"name": "rclone-config", "emptyDir": {}},
+    ]
+    assert pod_spec["nodeSelector"] == {"kubernetes.io/hostname": "transfer-node"}
 
 
 def test_kubernetes_stage_labels_owns_optional_resource_profile() -> None:

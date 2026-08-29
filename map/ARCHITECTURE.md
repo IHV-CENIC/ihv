@@ -742,6 +742,11 @@ fields shared by the sorted and unsorted report contracts, along with their comm
 registration and Dagster/namespace translation. The retired mixed `cli_catalog_commands.py`,
 `cli_intake_commands.py`, and `cli_report_commands.py` modules are not compatibility surfaces.
 
+Direct-ODM and I360 one-container transfer stages share a 12-hour Job assembly through
+`kubernetes_rclone_container.py` while retaining pipeline-specific names, labels, containers,
+PVCs, validation, and scheduling. The multi-container full-resolution COG stage continues to
+compose the generic manifest owner directly.
+
 Shared Kubernetes batch mechanics have direct owners: `kubernetes_job_identity.py` owns bounded
 names, slugs, and stage labels; `kubernetes_job_manifest.py` owns the generic `batch/v1`
 envelope, resource requirements, and volume-mount fragments; and
