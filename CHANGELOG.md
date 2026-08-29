@@ -2,6 +2,10 @@
 
 ## 2026-08-28
 
+- Centralized credential-free ChirpStack reconciliation assertions. EM300-DI, EM500-PP, and
+  EM500-CO2 evidence tests now share recursive nested-key inspection with consistent failure
+  diagnostics while retaining their artifact-specific forbidden-key policies.
+
 - Centralized the recording embedded-GPS test loader shared by sorted and unsorted map media
   reports. Five cache, extraction, and limit regressions now reuse one stable H4 fixture owner,
   while scenario-specific GPS behaviors remain local to their tests.

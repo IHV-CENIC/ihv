@@ -119,6 +119,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_postgres_json.py`                               | map-wide psycopg JSON adapter ownership                    |
 | `test_sensor_ingestion.py`                                | ChirpStack auth, history, repository/write owners          |
 | `test_chirpstack_local_archive.py`                        | archive, parity, cutover, replay, deploy guards            |
+| `test_chirpstack_reconciliation_test_support.py`          | credential-free nested reconciliation-key assertions       |
 | `test_map_frontend_interactions.py`                       | app-state, UI-state policy/storage, catalog owners         |
 | `test_map_frontend_catalog.py`                            | raster, GeoJSON-owner, and reference-layer behavior        |
 | `test_map_ingestion_catalog_boundaries.py`                | catalog composition and persistence boundaries             |
@@ -491,6 +492,11 @@ Sorted and unsorted map media report tests reuse the recording embedded-GPS load
 `map_ingestion_unsorted_report_support.py`. The helper captures requested object keys and emits
 the same in-block H4 fixture point, while tests with key-specific points or assertions retain
 local loaders.
+
+Credential-free ChirpStack reconciliation tests use `chirpstack_reconciliation_test_support.py`
+to scan nested JSON keys and report any forbidden credential fields consistently. Each evidence
+test still owns the exact forbidden-key set for its artifact, and the support regression covers
+nested mapping/list detection plus clean scalar values.
 
 ## Running Tests
 

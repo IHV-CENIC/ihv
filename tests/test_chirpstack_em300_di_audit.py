@@ -13,6 +13,7 @@ import pytest
 from dashboard.chirpstack import em300_di_audit_chirpstack as chirpstack_audit
 from dashboard.chirpstack.client import ChirpStackSettings
 from dashboard.chirpstack.em300_di_audit_contract import build_report
+from tests.chirpstack_reconciliation_test_support import assert_no_nested_keys
 
 
 def test_em300_reader_reuses_the_client_application_and_tenant_stubs(
@@ -175,11 +176,4 @@ def test_live_audit_artifact_preserves_the_redacted_delivery_boundary() -> None:
     assert report["influxdb"]["configured_token_probe_http_status"] == 204
     assert report["influxdb"]["token_in_report"] is False
 
-    def all_keys(value: object) -> set[str]:
-        if isinstance(value, dict):
-            return set(value) | {key for item in value.values() for key in all_keys(item)}
-        if isinstance(value, list):
-            return {key for item in value for key in all_keys(item)}
-        return set()
-
-    assert all_keys(report).isdisjoint({"token", "app_key", "nwk_key", "dev_addr"})
+    assert_no_nested_keys(report, {"token", "app_key", "nwk_key", "dev_addr"})

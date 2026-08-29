@@ -68,6 +68,12 @@
 
 ## Maintenance
 
+- [x] Centralize the repeated nested-key assertion used by credential-free ChirpStack
+      reconciliation tests.
+  - `tests.chirpstack_reconciliation_test_support` now owns recursive JSON-key collection and a
+    diagnostic assertion. Four evidence tests retain their artifact-specific forbidden-key sets
+    without copying the traversal implementation.
+
 - [x] Centralize the repeated recording embedded-GPS loader used by sorted and unsorted map
       report tests.
   - `tests.map_ingestion_unsorted_report_support` now owns the stable H4 GPS result and

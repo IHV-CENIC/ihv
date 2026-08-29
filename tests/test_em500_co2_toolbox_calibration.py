@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from dashboard.chirpstack.milesight_reliability_policy import TARGETS
+from tests.chirpstack_reconciliation_test_support import assert_no_nested_keys
 
 
 REPORT_PATH = Path("dashboard/chirpstack/reconciliation/em500-co2-toolbox-calibration.json")
@@ -77,13 +78,6 @@ def test_screenshot_evidence_is_unique_hashed_and_credential_free() -> None:
     assert all(len(item["sha256"]) == 64 for item in screenshots)
     assert all(item["file"].startswith("IMG_") for item in screenshots)
 
-    def all_keys(value: object) -> set[str]:
-        if isinstance(value, dict):
-            return set(value) | {key for item in value.values() for key in all_keys(item)}
-        if isinstance(value, list):
-            return {key for item in value for key in all_keys(item)}
-        return set()
-
-    assert all_keys(report).isdisjoint(
-        {"app_key", "application_key", "nwk_key", "network_key", "password", "token"}
+    assert_no_nested_keys(
+        report, {"app_key", "application_key", "nwk_key", "network_key", "password", "token"}
     )

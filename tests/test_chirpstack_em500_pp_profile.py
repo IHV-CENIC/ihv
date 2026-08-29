@@ -13,6 +13,7 @@ from dashboard.chirpstack.sync_em500_pp_profile import (
     PROFILE_CONTRACT,
     validate_decoder,
 )
+from tests.chirpstack_reconciliation_test_support import assert_no_nested_keys
 
 
 def test_pinned_official_decoder_matches_hash_and_samples() -> None:
@@ -65,17 +66,8 @@ def test_live_rollout_preserves_exact_isolated_profile_evidence() -> None:
     assert snapshot["device_profile"]["id"] == report["profile"]["id"]
     assert snapshot["device_profile"]["uplink_interval"] == 3600
 
-    def all_keys(value: object) -> set[str]:
-        """Collect nested mapping keys from credential-free rollout evidence."""
-
-        if isinstance(value, dict):
-            return set(value) | {key for item in value.values() for key in all_keys(item)}
-        if isinstance(value, list):
-            return {key for item in value for key in all_keys(item)}
-        return set()
-
-    assert all_keys(report).isdisjoint({"token", "app_key", "nwk_key"})
-    assert all_keys(snapshot).isdisjoint({"token", "app_key", "nwk_key"})
+    assert_no_nested_keys(report, {"token", "app_key", "nwk_key"})
+    assert_no_nested_keys(snapshot, {"token", "app_key", "nwk_key"})
 
 
 def test_live_runtime_proves_no_historical_redecode_is_required() -> None:
