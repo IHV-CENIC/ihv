@@ -18,6 +18,7 @@ from scripts.k8s_failure_alert_state import (
     resource_key,
 )
 from scripts.k8s_failure_alert_state_kubernetes import KubernetesAnnotationStateStore
+from scripts.environment import positive_int_env, text_env
 from scripts import prometheus_alert_contract
 from scripts import prometheus_alert_query
 from scripts import send_k8s_failure_alert
@@ -33,20 +34,14 @@ _FETCH_STATE_KEY = "prometheus_alert_fetch"
 _RECOVERY_STATE_KEY = "prometheus_alert_recovery_candidates"
 
 
-def _setting(name: str, default: str) -> str:
-    """Return one non-empty environment setting or its default."""
-
-    return os.environ.get(name, "").strip() or default
-
-
 def _namespace() -> str:
-    return _setting("PROMETHEUS_ALERT_NAMESPACE", DEFAULT_NAMESPACE)
+    return text_env("PROMETHEUS_ALERT_NAMESPACE", DEFAULT_NAMESPACE)
 
 
 def _namespaces() -> tuple[str, ...]:
     """Return the nonempty, de-duplicated alert namespaces in configured order."""
 
-    configured = _setting(
+    configured = text_env(
         "PROMETHEUS_ALERT_NAMESPACES",
         ",".join(DEFAULT_NAMESPACES),
     )
@@ -59,11 +54,11 @@ def _namespaces() -> tuple[str, ...]:
 
 
 def _team() -> str:
-    return _setting("PROMETHEUS_ALERT_TEAM", DEFAULT_TEAM)
+    return text_env("PROMETHEUS_ALERT_TEAM", DEFAULT_TEAM)
 
 
 def _state_owner_name() -> str:
-    return _setting("PROMETHEUS_ALERT_STATE_OWNER", DEFAULT_STATE_OWNER_NAME)
+    return text_env("PROMETHEUS_ALERT_STATE_OWNER", DEFAULT_STATE_OWNER_NAME)
 
 
 def _state_store() -> KubernetesAnnotationStateStore:
@@ -88,19 +83,21 @@ def _fetch_alerts() -> list[dict[str, Any]]:
 def _consecutive_failure_threshold() -> int:
     """Return the number of failed scheduled checks required for an outage alert."""
 
-    value = int(_setting("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES", "3"))
-    if value < 1:
-        raise ValueError("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES must be positive")
-    return value
+    return positive_int_env(
+        "PROMETHEUS_ALERT_CONSECUTIVE_FAILURES",
+        3,
+        blank_as_missing=True,
+    )
 
 
 def _recovery_confirmation_threshold() -> int:
     """Return successful missing-series polls required before sending recovery."""
 
-    value = int(_setting("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS", "3"))
-    if value < 1:
-        raise ValueError("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS must be positive")
-    return value
+    return positive_int_env(
+        "PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS",
+        3,
+        blank_as_missing=True,
+    )
 
 
 def _fetch_failure_count(state: dict[str, Any]) -> int:

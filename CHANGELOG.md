@@ -2,6 +2,14 @@
 
 ## 2026-08-28
 
+- Centralized operational environment parsing in `scripts.environment`. The Mac archive
+  watchdog, external cluster monitor, ChirpStack deadman, Prometheus query owner, and email
+  bridge now share stripped/default text, required text, positive integer, and positive float
+  parsing instead of retaining private copies. Prometheus keeps its historical blank-as-default
+  behavior explicitly, strict consumers still reject blank numeric settings, and the generated
+  failure-logging ConfigMap is synchronized again, including the previously committed
+  self-alert filtering and recovery-debounce bridge logic.
+
 - Stopped continuing Prometheus mail from recovered CronJob failures and transient
   near-deadline diagnostics. Run-failure alerts now fire only when the newest failure remains
   later than the CronJob's last success for two minutes, while near-deadline series remain

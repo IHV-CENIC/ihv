@@ -20,7 +20,11 @@ from dashboard.chirpstack.local_archive.watchdog_checks import (
     collect_checks as _collect_checks,
 )
 from scripts import k8s_failure_alert_smtp
-from scripts.environment import positive_float_env as _positive_float_env
+from scripts.environment import (
+    positive_float_env as _positive_float_env,
+    positive_int_env as _positive_int_env,
+    required_text_env as _required_text_env,
+)
 from scripts.send_k8s_failure_alert import main as send_failure_alert
 from scripts.time_helpers import utc_now_iso
 
@@ -121,9 +125,9 @@ class WatchdogConfig:
             backlog_max_age_seconds=_positive_float_env(
                 "IHV_ARCHIVE_BACKLOG_MAX_AGE_SECONDS", 300
             ),
-            backlog_max_count=_positive_int("IHV_ARCHIVE_BACKLOG_MAX_COUNT", 300),
+            backlog_max_count=_positive_int_env("IHV_ARCHIVE_BACKLOG_MAX_COUNT", 300),
             disk_max_percent=_bounded_percent("IHV_ARCHIVE_DISK_MAX_PERCENT", 85),
-            command_timeout_seconds=_positive_int(
+            command_timeout_seconds=_positive_int_env(
                 "IHV_ARCHIVE_WATCHDOG_COMMAND_TIMEOUT_SECONDS", 15
             ),
             observation_state_file=state_directory / "chirpstack-watchdog-observations.json",
@@ -151,8 +155,8 @@ class WatchdogConfig:
             heartbeat_url=os.environ.get(
                 "IHV_ARCHIVE_HEARTBEAT_URL", DEFAULT_HEARTBEAT_URL
             ).strip(),
-            heartbeat_token=_required_environment("IHV_ARCHIVE_HEARTBEAT_TOKEN"),
-            heartbeat_timeout_seconds=_positive_int(
+            heartbeat_token=_required_text_env("IHV_ARCHIVE_HEARTBEAT_TOKEN"),
+            heartbeat_timeout_seconds=_positive_int_env(
                 "IHV_ARCHIVE_HEARTBEAT_TIMEOUT_SECONDS", 15
             ),
         )
@@ -205,20 +209,6 @@ class CommandRunner:
                 f"command {command[0]!r} exited {result.returncode}: {detail[-1000:]}"
             )
         return result.stdout.strip()
-
-
-def _required_environment(name: str) -> str:
-    value = os.environ.get(name, "").strip()
-    if not value:
-        raise ValueError(f"{name} is required")
-    return value
-
-
-def _positive_int(name: str, default: int) -> int:
-    value = int(os.environ.get(name, str(default)))
-    if value < 1:
-        raise ValueError(f"{name} must be positive")
-    return value
 
 
 def _bounded_percent(name: str, default: int) -> int:

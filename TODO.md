@@ -68,6 +68,14 @@
 
 ## Maintenance
 
+- [x] Centralize operational environment text and positive-integer parsing across Prometheus
+      and ChirpStack monitors while preserving blank/default and validation behavior.
+  - `scripts.environment` now owns stripped/default text, required text, positive integers, and
+    the existing positive floating-point policy. Five monitoring entrypoints import those
+    owners directly, while an explicit blank-as-missing option preserves Prometheus behavior.
+    Regenerating the deployment bundle also closed its drift from the already-committed
+    Prometheus self-alert filtering and recovery-debounce sources.
+
 - [x] Stop Prometheus email-alert recursion and per-Job near-deadline churn; keep the bridge
       within its live deadline.
 

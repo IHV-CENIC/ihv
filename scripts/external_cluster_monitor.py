@@ -13,7 +13,7 @@ from typing import Callable, Sequence
 from urllib.parse import urlencode
 import urllib.request
 
-from scripts.environment import positive_float_env
+from scripts.environment import positive_float_env, positive_int_env, required_text_env
 from scripts.k8s_failure_alert_state import (
     STATUS_FAILING,
     STATUS_OK,
@@ -68,15 +68,15 @@ class ClusterMonitorConfig:
             )
         )
         return cls(
-            prometheus_health_url=_setting(
+            prometheus_health_url=required_text_env(
                 "IHV_EXTERNAL_PROMETHEUS_HEALTH_URL",
                 DEFAULT_PROMETHEUS_HEALTH_URL,
             ),
-            prometheus_query_url=_setting(
+            prometheus_query_url=required_text_env(
                 "IHV_EXTERNAL_PROMETHEUS_QUERY_URL",
                 DEFAULT_PROMETHEUS_QUERY_URL,
             ),
-            alertmanager_health_url=_setting(
+            alertmanager_health_url=required_text_env(
                 "IHV_EXTERNAL_ALERTMANAGER_HEALTH_URL",
                 DEFAULT_ALERTMANAGER_HEALTH_URL,
             ),
@@ -92,11 +92,11 @@ class ClusterMonitorConfig:
                 "IHV_EXTERNAL_EMAIL_BRIDGE_MAX_AGE_SECONDS",
                 420,
             ),
-            failure_confirmations=_positive_int_setting(
+            failure_confirmations=positive_int_env(
                 "IHV_EXTERNAL_FAILURE_CONFIRMATIONS",
                 2,
             ),
-            recovery_confirmations=_positive_int_setting(
+            recovery_confirmations=positive_int_env(
                 "IHV_EXTERNAL_RECOVERY_CONFIRMATIONS",
                 3,
             ),
@@ -112,22 +112,6 @@ class CheckResult:
     ok: bool
     summary: str
     details: dict[str, object]
-
-
-def _setting(name: str, default: str) -> str:
-    value = os.environ.get(name, "").strip() or default
-    if not value:
-        raise ValueError(f"{name} is required")
-    return value
-
-
-def _positive_int_setting(name: str, default: int) -> int:
-    """Return one positive integer environment setting."""
-
-    value = int(os.environ.get(name, str(default)))
-    if value < 1:
-        raise ValueError(f"{name} must be positive")
-    return value
 
 
 def _request_text(url: str, *, timeout_seconds: float) -> str:

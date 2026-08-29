@@ -12,6 +12,7 @@ from typing import Any, Sequence
 from urllib.parse import urlencode
 import urllib.request
 
+from scripts.environment import positive_float_env, positive_int_env, text_env
 from scripts import prometheus_alert_contract
 
 
@@ -48,7 +49,7 @@ class PrometheusAlertQuerySettings:
             if len(namespaces) == 1
             else f"namespace=~{json.dumps(f'({namespace_pattern})')}"
         )
-        state_owner_name = _setting(
+        state_owner_name = text_env(
             "PROMETHEUS_ALERT_STATE_OWNER",
             "ihv-prometheus-alert-email",
         )
@@ -68,17 +69,22 @@ class PrometheusAlertQuerySettings:
         # narrow rule-endpoint selector; the instant ALERTS query and contract enforce the
         # monitored namespace set before delivery.
         rule_matcher = f"{{team={json.dumps(team)}}}"
-        timeout_seconds = _positive_float_setting(
+        timeout_seconds = positive_float_env(
             "PROMETHEUS_ALERT_TIMEOUT_SECONDS",
             10,
+            blank_as_missing=True,
         )
         return cls(
-            query_url=_setting("PROMETHEUS_ALERT_QUERY_URL", DEFAULT_QUERY_URL),
-            rules_url=_setting("PROMETHEUS_ALERT_RULES_URL", DEFAULT_RULES_URL),
+            query_url=text_env("PROMETHEUS_ALERT_QUERY_URL", DEFAULT_QUERY_URL),
+            rules_url=text_env("PROMETHEUS_ALERT_RULES_URL", DEFAULT_RULES_URL),
             query=query,
             rule_matcher=rule_matcher,
             timeout_seconds=timeout_seconds,
-            attempts=_positive_int_setting("PROMETHEUS_ALERT_FETCH_ATTEMPTS", 3),
+            attempts=positive_int_env(
+                "PROMETHEUS_ALERT_FETCH_ATTEMPTS",
+                3,
+                blank_as_missing=True,
+            ),
             retry_delay_seconds=_nonnegative_float_setting(
                 "PROMETHEUS_ALERT_RETRY_DELAY_SECONDS",
                 2,
@@ -86,34 +92,10 @@ class PrometheusAlertQuerySettings:
         )
 
 
-def _setting(name: str, default: str) -> str:
-    """Return one nonempty environment setting or its default."""
-
-    return os.environ.get(name, "").strip() or default
-
-
-def _positive_float_setting(name: str, default: float) -> float:
-    """Return one positive floating-point environment setting."""
-
-    value = float(_setting(name, str(default)))
-    if value <= 0:
-        raise ValueError(f"{name} must be positive")
-    return value
-
-
-def _positive_int_setting(name: str, default: int) -> int:
-    """Return one positive integer environment setting."""
-
-    value = int(_setting(name, str(default)))
-    if value < 1:
-        raise ValueError(f"{name} must be positive")
-    return value
-
-
 def _nonnegative_float_setting(name: str, default: float) -> float:
     """Return one nonnegative floating-point environment setting."""
 
-    value = float(_setting(name, str(default)))
+    value = float(text_env(name, str(default)))
     if value < 0:
         raise ValueError(f"{name} must not be negative")
     return value

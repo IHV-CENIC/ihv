@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 import sys
 import tempfile
@@ -13,7 +12,10 @@ from typing import Any, Mapping
 import urllib.error
 import urllib.request
 
-from scripts.environment import positive_float_env as _positive_float_env
+from scripts.environment import (
+    positive_float_env as _positive_float_env,
+    required_text_env as _required_text_env,
+)
 from scripts.k8s_failure_alert_state import STATUS_FAILING, STATUS_OK
 from scripts import send_k8s_failure_alert
 
@@ -30,19 +32,12 @@ DEFAULT_NAMESPACE = "nrp-thingsboard"
 DEFAULT_STATE_OWNER = "ihv-chirpstack-archive-deadman"
 
 
-def _setting(name: str, default: str = "") -> str:
-    value = os.environ.get(name, "").strip() or default
-    if not value:
-        raise ValueError(f"{name} is required")
-    return value
-
-
 def _fetch_heartbeat_once() -> dict[str, Any]:
     request = urllib.request.Request(
-        _setting("DEADMAN_HEARTBEAT_STATUS_URL", DEFAULT_STATUS_URL),
+        _required_text_env("DEADMAN_HEARTBEAT_STATUS_URL", DEFAULT_STATUS_URL),
         headers={
             "Accept": "application/json",
-            "Authorization": f"Bearer {_setting('SENSOR_INGESTION_TOKEN')}",
+            "Authorization": f"Bearer {_required_text_env('SENSOR_INGESTION_TOKEN')}",
             "User-Agent": "ihv-chirpstack-archive-deadman/1",
         },
     )
@@ -114,8 +109,8 @@ def evaluate_heartbeat(
 
 
 def _send_transition(*, status: str, reason: str, details_file: str = "") -> int:
-    namespace = _setting("DEADMAN_NAMESPACE", DEFAULT_NAMESPACE)
-    owner = _setting("DEADMAN_STATE_OWNER", DEFAULT_STATE_OWNER)
+    namespace = _required_text_env("DEADMAN_NAMESPACE", DEFAULT_NAMESPACE)
+    owner = _required_text_env("DEADMAN_STATE_OWNER", DEFAULT_STATE_OWNER)
     argv = [
         RESOURCE_TYPE,
         RESOURCE_NAME,
