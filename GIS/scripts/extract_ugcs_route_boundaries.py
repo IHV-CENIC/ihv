@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Render UgCS route polygon boundaries into deterministic per-route KML files.
 
-The package CLI delegates local/S3 source selection, coordinate-unit parsing, and output-path
-planning to the focused UgCS route owners before this module writes KML and its export
+The package CLI delegates shared parsing and source selection to the UgCS route CLI owner and
+output-path planning to the route-output owner before this module writes KML and its export
 manifest.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -21,17 +20,13 @@ from GIS.scripts.ugcs_route_boundaries import (
     UgcsBoundaryPolygon,
     UgcsRouteBoundaries,
 )
-from GIS.scripts.ugcs_route_points import add_coordinate_unit_argument
-from GIS.scripts.ugcs_route_source_arguments import add_source_arguments
-from GIS.scripts.ugcs_route_outputs import (
-    DEFAULT_ROUTE_OUTPUT_DIR as _DEFAULT_ROUTE_OUTPUT_DIR,
-    plan_route_boundary_outputs,
+from GIS.scripts.ugcs_route_cli import (
+    build_route_export_parser,
+    parse_route_export_sources,
 )
-from GIS.scripts.ugcs_route_sources import (
-    SourcePayload,
-    load_sources,
-)
-from scripts.json_helpers import write_json
+from GIS.scripts.ugcs_route_outputs import plan_route_boundary_outputs
+from GIS.scripts.ugcs_route_sources import SourcePayload
+from scripts.json_helpers import emit_json_report, write_json
 
 
 def write_route_boundary_kml(route: UgcsRouteBoundaries, output_path: Path) -> None:
@@ -199,20 +194,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
         Parser with shared source and coordinate options plus boundary-export settings.
     """
 
-    parser = argparse.ArgumentParser(
-        description="Extract polygon boundaries from UgCS route JSON exports into KML files."
+    parser = build_route_export_parser(
+        description="Extract polygon boundaries from UgCS route JSON exports into KML files.",
+        output_help="Output directory for per-source KML folders",
     )
-    add_source_arguments(parser)
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=_DEFAULT_ROUTE_OUTPUT_DIR,
-        help=(
-            "Output directory for per-source KML folders "
-            f"(default: {_DEFAULT_ROUTE_OUTPUT_DIR})."
-        ),
-    )
-    add_coordinate_unit_argument(parser)
     parser.add_argument(
         "--clean",
         action="store_true",
@@ -231,34 +216,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         Zero after the KML files and summary manifest are written.
     """
 
-    parser = build_arg_parser()
-    args = parser.parse_args(argv)
-    sources = load_sources(
-        input_path=args.input,
-        s3_uri=args.s3_uri,
-        endpoint_url=args.endpoint_url,
-        aws_cli=args.aws_cli,
-    )
-    if not sources:
-        parser.error("No UgCS JSON source files found")
+    args, sources = parse_route_export_sources(build_arg_parser(), argv)
     manifest = export_route_boundaries(
         sources,
         args.output,
         coordinate_unit=args.coordinate_unit,
         clean=args.clean,
     )
-    print(
-        json.dumps(
-            {
-                "output_dir": str(args.output),
-                "source_count": manifest["source_count"],
-                "boundary_route_count": manifest["boundary_route_count"],
-                "boundary_polygon_count": manifest["boundary_polygon_count"],
-                "kml_file_count": manifest["kml_file_count"],
-            },
-            indent=2,
-            sort_keys=True,
-        )
+    emit_json_report(
+        {
+            "output_dir": str(args.output),
+            "source_count": manifest["source_count"],
+            "boundary_route_count": manifest["boundary_route_count"],
+            "boundary_polygon_count": manifest["boundary_polygon_count"],
+            "kml_file_count": manifest["kml_file_count"],
+        }
     )
     return 0
 

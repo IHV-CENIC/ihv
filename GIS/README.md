@@ -111,20 +111,21 @@ camera actions. Both commands use the same deterministic boundary-output planner
 Run the boundary export before regenerating summaries when rebuilding the output directory.
 
 The route implementation keeps direct ownership boundaries: `ugcs_route_source_arguments.py`
-owns the shared local/S3 CLI flags and environment-backed defaults, `ugcs_route_sources.py`
-owns the source payload contract, JSON filtering, and deterministic local/S3 payload loading,
-and repository-wide `scripts.s3_cli` owns AWS command construction, response validation, and
-paginated raw-object listing, `ugcs_route_points.py` owns the coordinate-unit flag plus
-degree/radian normalization, `ugcs_route_boundaries.py` extracts polygon-bearing route records,
+owns the shared local/S3 flags and environment-backed defaults, `ugcs_route_cli.py` composes
+those flags with the common output/coordinate options and owns argument-to-source loading, and
+`ugcs_route_sources.py` owns the source payload contract, JSON filtering, and deterministic
+local/S3 payload loading. Repository-wide `scripts.s3_cli` owns AWS command construction,
+response validation, and paginated raw-object listing; `ugcs_route_points.py` owns coordinate
+normalization; `ugcs_route_boundaries.py` extracts polygon-bearing route records;
 `ugcs_route_outputs.py` owns path sanitization, the shared default output root, and
-deterministic KML paths, and `ugcs_route_coverage.py` derives vineyard-block evidence. For CSV
+deterministic KML paths; and `ugcs_route_coverage.py` derives vineyard-block evidence. For CSV
 summaries, `ugcs_route_segment_values.py` normalizes one segment's waypoint, polygon, pattern,
 altitude, camera, and action values; `ugcs_route_summary_segments.py` aggregates those typed
 values across a route; `ugcs_route_summary_values.py` renders stable cell values; and
 `ugcs_route_summary_rows.py` selects mission, route, and vehicle fields and assembles each row.
-The boundary and summary package entrypoints retain only their command-specific options and
-rendering. The retired `ugcs_route_geometry.py` catch-all module has no compatibility import
-path.
+The boundary and summary entrypoints retain only command-specific options and rendering, and
+reuse `scripts.json_helpers.emit_json_report` for canonical operator output. The retired
+`ugcs_route_geometry.py` catch-all module has no compatibility import path.
 
 The June 24 CSVs can be regenerated with:
 

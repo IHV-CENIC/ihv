@@ -6,10 +6,13 @@ import argparse
 from importlib.util import find_spec
 from pathlib import Path
 
+import pytest
+
 from GIS.scripts import (
     extract_ugcs_route_boundaries,
     extract_ugcs_route_summaries,
     ugcs_route_boundaries,
+    ugcs_route_cli,
     ugcs_route_coverage,
     ugcs_route_outputs,
     ugcs_route_points,
@@ -68,6 +71,10 @@ def test_ugcs_route_entrypoints_use_shared_direct_cli_owners() -> None:
         "DEFAULT_SOURCE_S3_URI",
         "add_source_arguments",
     ]
+    assert ugcs_route_cli.__all__ == [
+        "build_route_export_parser",
+        "parse_route_export_sources",
+    ]
     assert ugcs_route_outputs.__all__ == [
         "DEFAULT_ROUTE_OUTPUT_DIR",
         "RouteBoundaryOutput",
@@ -80,11 +87,64 @@ def test_ugcs_route_entrypoints_use_shared_direct_cli_owners() -> None:
 
     for module in (extract_ugcs_route_boundaries, extract_ugcs_route_summaries):
         source = Path(module.__file__).read_text(encoding="utf-8")
-        assert "add_source_arguments(parser)" in source
-        assert "add_coordinate_unit_argument(parser)" in source
+        assert "build_route_export_parser(" in source
+        assert "parse_route_export_sources(" in source
+        assert "emit_json_report(" in source
+        assert "add_source_arguments(parser)" not in source
+        assert "add_coordinate_unit_argument(parser)" not in source
         assert "add_mutually_exclusive_group" not in source
         assert "load_local_sources" not in source
         assert "load_s3_sources" not in source
         assert not hasattr(module, "DEFAULT_OUTPUT_DIR")
     summary_source = Path(extract_ugcs_route_summaries.__file__).read_text(encoding="utf-8")
     assert "from GIS.scripts.extract_ugcs_route_boundaries import" not in summary_source
+
+
+def test_ugcs_route_cli_resolves_shared_source_arguments(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Load both route commands through one local-or-S3 argument adapter."""
+
+    source = ugcs_route_sources.SourcePayload(
+        name="mission.json",
+        uri="mission.json",
+        payload={"mission": {"routes": []}},
+    )
+    requests: list[dict[str, object]] = []
+
+    def load_sources(**kwargs: object) -> list[ugcs_route_sources.SourcePayload]:
+        requests.append(kwargs)
+        return [source]
+
+    monkeypatch.setattr(ugcs_route_cli, "load_sources", load_sources)
+    args, sources = ugcs_route_cli.parse_route_export_sources(
+        extract_ugcs_route_boundaries.build_arg_parser(),
+        ["--input", "mission.json", "--coordinate-unit", "degrees"],
+    )
+
+    assert args.coordinate_unit == "degrees"
+    assert sources == [source]
+    assert requests == [
+        {
+            "input_path": Path("mission.json"),
+            "s3_uri": None,
+            "endpoint_url": None,
+            "aws_cli": "aws",
+        }
+    ]
+
+
+def test_ugcs_route_cli_rejects_an_empty_selected_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Retain the shared argparse exit-2 contract when no UgCS JSON is found."""
+
+    monkeypatch.setattr(ugcs_route_cli, "load_sources", lambda **_kwargs: [])
+
+    with pytest.raises(SystemExit) as raised:
+        ugcs_route_cli.parse_route_export_sources(
+            extract_ugcs_route_summaries.build_arg_parser(),
+            ["--input", "empty"],
+        )
+
+    assert raised.value.code == 2

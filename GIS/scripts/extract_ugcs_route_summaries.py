@@ -1,34 +1,30 @@
 #!/usr/bin/env python3
 """Write per-mission CSV summaries from UgCS route JSON exports.
 
-The package CLI shares source selection, coordinate parsing, and deterministic KML output
-planning with the boundary exporter while this module owns summary rows and CSV manifests.
+The package CLI delegates shared parsing and source selection to the UgCS route CLI owner and
+deterministic KML output planning to the route-output owner while this module owns summary rows
+and CSV manifests.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
-import json
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
 
-from GIS.scripts.ugcs_route_points import add_coordinate_unit_argument
-from GIS.scripts.ugcs_route_source_arguments import add_source_arguments
-from GIS.scripts.ugcs_route_outputs import (
-    DEFAULT_ROUTE_OUTPUT_DIR as _DEFAULT_ROUTE_OUTPUT_DIR,
-    plan_route_boundary_outputs,
+from GIS.scripts.ugcs_route_cli import (
+    build_route_export_parser,
+    parse_route_export_sources,
 )
+from GIS.scripts.ugcs_route_outputs import plan_route_boundary_outputs
 from GIS.scripts.ugcs_route_summary_rows import route_summary_rows
-from GIS.scripts.ugcs_route_sources import (
-    SourcePayload,
-    load_sources,
-)
+from GIS.scripts.ugcs_route_sources import SourcePayload
 from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
 from map.ingestion.postgis_reference import load_postgis_block_polygons
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report, write_json
 
 
 CSV_COLUMNS = (
@@ -153,25 +149,15 @@ def build_arg_parser() -> argparse.ArgumentParser:
         Parser with shared source and coordinate options plus summary-export settings.
     """
 
-    parser = argparse.ArgumentParser(
-        description="Write per-mission CSV summaries from UgCS route JSON exports."
-    )
-    add_source_arguments(parser)
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=_DEFAULT_ROUTE_OUTPUT_DIR,
-        help=(
-            "Output directory containing per-source KML folders "
-            f"(default: {_DEFAULT_ROUTE_OUTPUT_DIR})."
-        ),
+    parser = build_route_export_parser(
+        description="Write per-mission CSV summaries from UgCS route JSON exports.",
+        output_help="Output directory containing per-source KML folders",
     )
     parser.add_argument(
         "--archive-boundary-source",
         type=Path,
         help="Explicit archived KML/KMZ source; the default reads live PostGIS boundaries.",
     )
-    add_coordinate_unit_argument(parser)
     parser.add_argument(
         "--csv-name",
         default="route-summary.csv",
@@ -190,16 +176,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         Zero after the per-source CSV files and summary manifest are written.
     """
 
-    parser = build_arg_parser()
-    args = parser.parse_args(argv)
-    sources = load_sources(
-        input_path=args.input,
-        s3_uri=args.s3_uri,
-        endpoint_url=args.endpoint_url,
-        aws_cli=args.aws_cli,
-    )
-    if not sources:
-        parser.error("No UgCS JSON source files found")
+    args, sources = parse_route_export_sources(build_arg_parser(), argv)
     block_polygons = (
         parse_kml_polygons(args.archive_boundary_source)
         if args.archive_boundary_source
@@ -212,17 +189,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         coordinate_unit=args.coordinate_unit,
         csv_name=args.csv_name,
     )
-    print(
-        json.dumps(
-            {
-                "output_dir": str(args.output),
-                "source_count": manifest["source_count"],
-                "route_count": manifest["route_count"],
-                "csv_file_count": manifest["csv_file_count"],
-            },
-            indent=2,
-            sort_keys=True,
-        )
+    emit_json_report(
+        {
+            "output_dir": str(args.output),
+            "source_count": manifest["source_count"],
+            "route_count": manifest["route_count"],
+            "csv_file_count": manifest["csv_file_count"],
+        }
     )
     return 0
 

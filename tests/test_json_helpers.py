@@ -80,6 +80,8 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
 )
 
 REPOSITORY_CANONICAL_JSON_REPORTERS = (
+    "GIS/scripts/extract_ugcs_route_boundaries.py",
+    "GIS/scripts/extract_ugcs_route_summaries.py",
     "dashboard/chirpstack/audit_apogee_uv.py",
     "dashboard/chirpstack/audit_em500_dr2_extension.py",
     "dashboard/chirpstack/audit_em500_history_integrity.py",

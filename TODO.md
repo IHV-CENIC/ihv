@@ -86,6 +86,10 @@
     core owns environment/default selection, optional blank fallback, and strict-positive
     validation.
 
+- [x] Share UgCS route CLI parsing, source loading, and canonical JSON reporting.
+  - Keep boundary KML and summary CSV options/results independent while one focused owner
+    composes their shared source, output, and coordinate arguments and loads selected sources.
+
 - [x] Share stem-based media and sidecar key lookup.
   - Explicit public functions retain both relationship directions while one private primitive
     owns parent/stem normalization, deterministic extension casing/order, prefix assembly, and

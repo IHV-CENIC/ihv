@@ -20,6 +20,10 @@
   and float readers retain their typed conversion behavior while sharing environment/default
   selection, optional blank fallback, and strict-greater-than-zero validation.
 
+- Centralized UgCS route CLI plumbing in `GIS.scripts.ugcs_route_cli`. Boundary KML and summary
+  CSV commands now share parser composition, argument-to-source loading, empty-source errors,
+  and canonical JSON report emission while retaining command-specific options and artifacts.
+
 ## 2026-08-28
 
 - Consolidated sorted-report media/sidecar pairing in `metadata_report_files`. The explicit
