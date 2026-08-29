@@ -2,6 +2,11 @@
 
 ## 2026-08-28
 
+- Centralized structured failure-alert dispatch in `scripts.send_k8s_failure_alert`. The
+  Prometheus bridge, ChirpStack dead-man, Mac archive watchdog, and external cluster monitor
+  now submit one typed `AlertTransition` request instead of rebuilding the sender's internal
+  CLI arguments, while the shell command and transition behavior remain unchanged.
+
 - Centralized credential-free ChirpStack reconciliation assertions. EM300-DI, EM500-PP, and
   EM500-CO2 evidence tests now share recursive nested-key inspection with consistent failure
   diagnostics while retaining their artifact-specific forbidden-key policies.

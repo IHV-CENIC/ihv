@@ -21,7 +21,7 @@ from scripts.k8s_failure_alert_state import (
     previous_status,
     write_state,
 )
-from scripts import send_k8s_failure_alert
+from scripts.send_k8s_failure_alert import AlertTransition, send_transition
 
 
 DEFAULT_PROMETHEUS_HEALTH_URL = "https://prometheus.nrp-nautilus.io/-/healthy"
@@ -245,22 +245,17 @@ def _send_check(config: ClusterMonitorConfig, check: CheckResult) -> int:
         json.dump(asdict(check), details, indent=2, sort_keys=True)
         details.write("\n")
         details.flush()
-        return send_k8s_failure_alert.main(
-            [
-                "external-cluster-monitor",
-                check.name,
-                _ALERT_NAMESPACE,
-                "--status",
-                STATUS_OK if check.ok else STATUS_FAILING,
-                "--reason",
-                check.summary,
-                "--exit-code",
-                "0" if check.ok else "1",
-                "--details-file",
-                details.name,
-                "--state-file",
-                str(config.state_file),
-            ]
+        return send_transition(
+            AlertTransition(
+                resource_type="external-cluster-monitor",
+                resource_name=check.name,
+                namespace=_ALERT_NAMESPACE,
+                status=STATUS_OK if check.ok else STATUS_FAILING,
+                reason=check.summary,
+                exit_code="0" if check.ok else "1",
+                details_file=details.name,
+                state_file=str(config.state_file),
+            )
         )
 
 

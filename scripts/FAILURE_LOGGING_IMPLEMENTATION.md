@@ -82,8 +82,9 @@ Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap con
 - `scripts.k8s_failure_alert_notification` - Explicit transition selection, reason policy,
   captured-stderr rendering, and email composition
 - `scripts.k8s_failure_alert_smtp` - SMTP configuration, security, authentication, and delivery
-- `scripts.send_k8s_failure_alert` - CLI, environment admission, state-backend routing,
-  delivery orchestration, and terminal diagnostics
+- `scripts.send_k8s_failure_alert` - typed Python transition requests, the stable shell CLI,
+  environment admission, state-backend routing, delivery orchestration, and terminal
+  diagnostics
 - `job_failure_logging_common.sh` - Shared helper functions
 - `wrap_k8s_job_with_logging.sh` - Wrapper entrypoint used directly by CronJobs
 - `run_with_python_failure_logging.py` - Wrapper entrypoint for Python-only jobs

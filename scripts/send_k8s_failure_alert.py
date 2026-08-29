@@ -12,6 +12,7 @@ selection belongs to :mod:`scripts.k8s_failure_alert_state_runtime`.
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 from datetime import datetime, timezone
 import os
 import sys
@@ -36,14 +37,57 @@ from scripts.k8s_failure_alert_state_runtime import (
 )
 
 
-def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+@dataclass(frozen=True)
+class AlertTransition:
+    """Describe one logical workload-state transition.
+
+    Python monitoring entrypoints use this request directly instead of rebuilding the sender's
+    command-line arguments. The CLI converts its parsed arguments into the same request.
+
+    Attributes:
+        resource_type: Workload or logical alert kind.
+        resource_name: Workload or logical alert identity.
+        namespace: Namespace used in transition identity and notification rendering.
+        reason: Operator-facing transition explanation.
+        exit_code: Optional command-style exit code included in failure notifications.
+        details_file: Optional bounded diagnostic file rendered into the notification.
+        status: Current ``failing`` or ``ok`` state.
+        state_file: Optional explicit file-backend destination.
+        state_owner_namespace: Optional Kubernetes annotation-owner namespace.
+        state_owner_resource_type: Optional Kubernetes annotation-owner kind.
+        state_owner_resource_name: Optional Kubernetes annotation-owner name.
+
+    Raises:
+        ValueError: If ``status`` is not a supported transition state.
+    """
+
+    resource_type: str
+    resource_name: str
+    namespace: str
+    reason: str = "wrapped command failed"
+    exit_code: str = ""
+    details_file: str = ""
+    status: str = STATUS_FAILING
+    state_file: str = ""
+    state_owner_namespace: str = ""
+    state_owner_resource_type: str = ""
+    state_owner_resource_name: str = ""
+
+    def __post_init__(self) -> None:
+        """Reject unsupported states for direct Python callers."""
+
+        if self.status not in {STATUS_FAILING, STATUS_OK}:
+            raise ValueError(f"unsupported alert transition status: {self.status}")
+
+
+def _parse_args(argv: list[str] | None = None) -> AlertTransition:
     """Parse the target workload and failure details for one alert.
 
     Args:
         argv: Optional command arguments; process arguments are used when omitted.
 
     Returns:
-        Parsed target, status, state path, and failure details.
+        Typed target, status, state destination, and failure details.
     """
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -62,7 +106,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--state-owner-namespace", default="")
     parser.add_argument("--state-owner-resource-type", default="")
     parser.add_argument("--state-owner-resource-name", default="")
-    return parser.parse_args(argv)
+    return AlertTransition(**vars(parser.parse_args(argv)))
 
 
 def _env_flag(name: str, *, default: bool) -> bool:
@@ -95,36 +139,35 @@ def _observed_at() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Send transition-based alerts when SMTP configuration is available.
+def send_transition(transition: AlertTransition) -> int:
+    """Persist and optionally notify one structured workload transition.
 
     Args:
-        argv: Optional command arguments; process arguments are used when omitted.
+        transition: Logical alert identity, state, diagnostics, and persistence owner.
 
     Returns:
         Zero after updating transition state, including soft-skipped delivery.
     """
 
-    args = _parse_args(argv)
     state, state_owner = _load_transition_state(
         backend=os.environ.get("FAILURE_ALERT_STATE_BACKEND", "file"),
-        namespace=args.namespace,
-        resource_type=args.resource_type,
-        resource_name=args.resource_name,
-        explicit_file_path=args.state_file,
-        state_owner_namespace=args.state_owner_namespace,
-        state_owner_resource_type=args.state_owner_resource_type,
-        state_owner_resource_name=args.state_owner_resource_name,
+        namespace=transition.namespace,
+        resource_type=transition.resource_type,
+        resource_name=transition.resource_name,
+        explicit_file_path=transition.state_file,
+        state_owner_namespace=transition.state_owner_namespace,
+        state_owner_resource_type=transition.state_owner_resource_type,
+        state_owner_resource_name=transition.state_owner_resource_name,
     )
     previous = previous_status(
         state,
-        namespace=args.namespace,
-        resource_type=args.resource_type,
-        resource_name=args.resource_name,
+        namespace=transition.namespace,
+        resource_type=transition.resource_type,
+        resource_name=transition.resource_name,
     )
-    reason = _status_reason(args.status, args.reason)
+    reason = _status_reason(transition.status, transition.reason)
     notification_kind = _select_notification_kind(
-        args.status,
+        transition.status,
         previous,
         send_recovery_alerts=_env_flag("SEND_RECOVERY_ALERTS", default=False),
     )
@@ -150,18 +193,18 @@ def main(argv: list[str] | None = None) -> int:
             _smtp.send_message(
                 _build_message(
                     _AlertMessageContext(
-                        namespace=args.namespace,
-                        resource_type=args.resource_type,
-                        resource_name=args.resource_name,
-                        status=args.status,
+                        namespace=transition.namespace,
+                        resource_type=transition.resource_type,
+                        resource_name=transition.resource_name,
+                        status=transition.status,
                         reason=reason,
-                        exit_code=args.exit_code,
-                        details_file=args.details_file,
+                        exit_code=transition.exit_code,
+                        details_file=transition.details_file,
                         observed_at=_observed_at(),
                         pod_name=os.environ.get("POD_NAME", "unknown"),
                         subject_prefix=os.environ.get(
                             "ALERT_EMAIL_SUBJECT_PREFIX",
-                            f"[{args.namespace}]",
+                            f"[{transition.namespace}]",
                         ),
                     ),
                     notification_kind,
@@ -179,11 +222,14 @@ def main(argv: list[str] | None = None) -> int:
                     f"Failure alert sent to {smtp_settings.to_address}.",
                     file=sys.stderr,
                 )
-    elif args.status == STATUS_FAILING:
+    elif transition.status == STATUS_FAILING:
+        label = resource_label(
+            transition.namespace,
+            transition.resource_type,
+            transition.resource_name,
+        )
         print(
-            "Failure alert suppressed; "
-            f"{resource_label(args.namespace, args.resource_type, args.resource_name)} "
-            "is already failing.",
+            f"Failure alert suppressed; {label} is already failing.",
             file=sys.stderr,
         )
     elif previous == STATUS_FAILING:
@@ -194,15 +240,31 @@ def main(argv: list[str] | None = None) -> int:
 
     record_status(
         state,
-        namespace=args.namespace,
-        resource_type=args.resource_type,
-        resource_name=args.resource_name,
-        status=args.status,
-        exit_code=args.exit_code,
+        namespace=transition.namespace,
+        resource_type=transition.resource_type,
+        resource_name=transition.resource_name,
+        status=transition.status,
+        exit_code=transition.exit_code,
         reason=reason,
     )
     _persist_transition_state(state_owner, state)
     return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Parse the stable shell CLI and dispatch its structured transition.
+
+    Args:
+        argv: Optional command arguments; process arguments are used when omitted.
+
+    Returns:
+        Zero after updating transition state, including soft-skipped delivery.
+    """
+
+    return send_transition(_parse_args(argv))
+
+
+__all__ = ["AlertTransition", "main", "send_transition"]
 
 
 if __name__ == "__main__":

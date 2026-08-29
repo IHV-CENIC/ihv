@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -21,7 +22,7 @@ from scripts.k8s_failure_alert_state_kubernetes import KubernetesAnnotationState
 from scripts.environment import positive_int_env, text_env
 from scripts import prometheus_alert_contract
 from scripts import prometheus_alert_query
-from scripts import send_k8s_failure_alert
+from scripts.send_k8s_failure_alert import AlertTransition, send_transition
 
 
 DEFAULT_NAMESPACE = "nrp-thingsboard"
@@ -180,24 +181,19 @@ def _send_transition(
     """Invoke the existing SMTP sender with a shared CronJob annotation owner."""
 
     alert_namespace = namespace or _namespace()
-    argv = [
-        resource_type,
-        resource_name,
-        alert_namespace,
-        "--status",
-        status,
-        "--reason",
-        reason,
-        "--state-owner-namespace",
-        _namespace(),
-        "--state-owner-resource-type",
-        "cronjob",
-        "--state-owner-resource-name",
-        _state_owner_name(),
-    ]
-    if details_file:
-        argv.extend(["--details-file", details_file])
-    return send_k8s_failure_alert.main(argv)
+    return send_transition(
+        AlertTransition(
+            resource_type=resource_type,
+            resource_name=resource_name,
+            namespace=alert_namespace,
+            status=status,
+            reason=reason,
+            details_file=details_file,
+            state_owner_namespace=_namespace(),
+            state_owner_resource_type="cronjob",
+            state_owner_resource_name=_state_owner_name(),
+        )
+    )
 
 
 def _write_alert_details(path: Path, alert: dict[str, Any]) -> None:
@@ -219,28 +215,24 @@ def _validate_delivery() -> int:
             prefix="ihv-prometheus-email-validation-"
         ) as temp_dir:
             state_file = str(Path(temp_dir) / "state.json")
-            base = [
-                "prometheus-alert-validation",
-                "intentional-delivery-test",
-                _namespace(),
-                "--state-file",
-                state_file,
-            ]
-            failure = send_k8s_failure_alert.main(
-                [
-                    *base,
-                    "--reason",
-                    "Intentional SMTP delivery validation; no production alert fired.",
-                ]
+            base = AlertTransition(
+                resource_type="prometheus-alert-validation",
+                resource_name="intentional-delivery-test",
+                namespace=_namespace(),
+                state_file=state_file,
             )
-            recovery = send_k8s_failure_alert.main(
-                [
-                    *base,
-                    "--status",
-                    STATUS_OK,
-                    "--reason",
-                    "Intentional SMTP delivery validation completed successfully.",
-                ]
+            failure = send_transition(
+                replace(
+                    base,
+                    reason="Intentional SMTP delivery validation; no production alert fired.",
+                )
+            )
+            recovery = send_transition(
+                replace(
+                    base,
+                    status=STATUS_OK,
+                    reason="Intentional SMTP delivery validation completed successfully.",
+                )
             )
             return max(failure, recovery)
     finally:

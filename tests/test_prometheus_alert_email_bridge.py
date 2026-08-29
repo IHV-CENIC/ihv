@@ -404,18 +404,19 @@ def test_bridge_propagates_api_outage_transition_failure(monkeypatch) -> None:
 def test_delivery_validation_uses_shared_sender_for_failure_and_recovery(
     monkeypatch,
 ) -> None:
-    calls: list[list[str]] = []
+    calls: list[bridge.AlertTransition] = []
     monkeypatch.setattr(
-        bridge.send_k8s_failure_alert,
-        "main",
-        lambda argv: calls.append(argv) or 0,
+        bridge,
+        "send_transition",
+        lambda transition: calls.append(transition) or 0,
     )
 
     assert bridge.main(["--validate-delivery"]) == 0
     assert len(calls) == 2
-    assert "--status" not in calls[0]
-    assert calls[1][calls[1].index("--status") + 1] == "ok"
-    assert "intentional-delivery-test" in calls[0]
+    assert calls[0].status == "failing"
+    assert calls[1].status == "ok"
+    assert calls[0].resource_name == "intentional-delivery-test"
+    assert calls[1].state_file == calls[0].state_file
 
 
 def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:

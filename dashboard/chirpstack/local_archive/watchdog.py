@@ -25,7 +25,7 @@ from scripts.environment import (
     positive_int_env as _positive_int_env,
     required_text_env as _required_text_env,
 )
-from scripts.send_k8s_failure_alert import main as send_failure_alert
+from scripts.send_k8s_failure_alert import AlertTransition, send_transition
 from scripts.time_helpers import utc_now_iso
 
 
@@ -279,22 +279,17 @@ def _send_check(config: WatchdogConfig, check: _CheckResult) -> None:
         json.dump(asdict(check), details, indent=2, sort_keys=True)
         details.write("\n")
         details.flush()
-        send_failure_alert(
-            [
-                "chirpstack-archive-watchdog",
-                check.name,
-                "ihv-mac-studio",
-                "--status",
-                "ok" if check.ok else "failing",
-                "--reason",
-                check.summary,
-                "--exit-code",
-                "0" if check.ok else "1",
-                "--details-file",
-                details.name,
-                "--state-file",
-                str(config.alert_state_file),
-            ]
+        send_transition(
+            AlertTransition(
+                resource_type="chirpstack-archive-watchdog",
+                resource_name=check.name,
+                namespace="ihv-mac-studio",
+                status="ok" if check.ok else "failing",
+                reason=check.summary,
+                exit_code="0" if check.ok else "1",
+                details_file=details.name,
+                state_file=str(config.alert_state_file),
+            )
         )
 
 

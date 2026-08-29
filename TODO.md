@@ -68,6 +68,12 @@
 
 ## Maintenance
 
+- [x] Centralize structured failure-alert transition dispatch across Python monitors.
+  - `scripts.send_k8s_failure_alert.AlertTransition` now carries logical identity, state,
+    diagnostics, and persistence ownership for the Prometheus bridge, ChirpStack dead-man, Mac
+    archive watchdog, and external cluster monitor. The stable shell CLI dispatches the same
+    request owner.
+
 - [x] Centralize the repeated nested-key assertion used by credential-free ChirpStack
       reconciliation tests.
   - `tests.chirpstack_reconciliation_test_support` now owns recursive JSON-key collection and a

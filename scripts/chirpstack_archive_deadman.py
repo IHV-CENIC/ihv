@@ -17,7 +17,7 @@ from scripts.environment import (
     required_text_env as _required_text_env,
 )
 from scripts.k8s_failure_alert_state import STATUS_FAILING, STATUS_OK
-from scripts import send_k8s_failure_alert
+from scripts.send_k8s_failure_alert import AlertTransition, send_transition
 
 
 DEFAULT_STATUS_URL = (
@@ -111,26 +111,20 @@ def evaluate_heartbeat(
 def _send_transition(*, status: str, reason: str, details_file: str = "") -> int:
     namespace = _required_text_env("DEADMAN_NAMESPACE", DEFAULT_NAMESPACE)
     owner = _required_text_env("DEADMAN_STATE_OWNER", DEFAULT_STATE_OWNER)
-    argv = [
-        RESOURCE_TYPE,
-        RESOURCE_NAME,
-        namespace,
-        "--status",
-        status,
-        "--reason",
-        reason,
-        "--exit-code",
-        "0" if status == STATUS_OK else "1",
-        "--state-owner-namespace",
-        namespace,
-        "--state-owner-resource-type",
-        "cronjob",
-        "--state-owner-resource-name",
-        owner,
-    ]
-    if details_file:
-        argv.extend(["--details-file", details_file])
-    return send_k8s_failure_alert.main(argv)
+    return send_transition(
+        AlertTransition(
+            resource_type=RESOURCE_TYPE,
+            resource_name=RESOURCE_NAME,
+            namespace=namespace,
+            status=status,
+            reason=reason,
+            exit_code="0" if status == STATUS_OK else "1",
+            details_file=details_file,
+            state_owner_namespace=namespace,
+            state_owner_resource_type="cronjob",
+            state_owner_resource_name=owner,
+        )
+    )
 
 
 def run_deadman() -> int:

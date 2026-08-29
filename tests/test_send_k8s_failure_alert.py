@@ -10,6 +10,8 @@ from email.message import EmailMessage
 from importlib.util import find_spec
 from pathlib import Path
 
+import pytest
+
 from scripts import k8s_failure_alert_notification
 from scripts import k8s_failure_alert_smtp
 from scripts import k8s_failure_alert_state
@@ -18,6 +20,79 @@ from scripts import send_k8s_failure_alert
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_structured_transition_request_owns_python_sender_dispatch(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Persist direct Python requests without rebuilding sender CLI arguments."""
+
+    state_file = tmp_path / "structured-alert-state.json"
+    monkeypatch.setenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", "0")
+
+    transition = send_k8s_failure_alert.AlertTransition(
+        resource_type="external-monitor",
+        resource_name="prometheus-health",
+        namespace="nrp-cluster",
+        reason="Prometheus health check failed",
+        exit_code="1",
+        state_file=str(state_file),
+    )
+
+    assert send_k8s_failure_alert.send_transition(transition) == 0
+    state = json.loads(state_file.read_text(encoding="utf-8"))
+    record = next(iter(state["resources"].values()))
+    assert {
+        key: record[key]
+        for key in (
+            "namespace",
+            "resource_type",
+            "resource_name",
+            "status",
+            "last_exit_code",
+            "last_reason",
+        )
+    } == {
+        "namespace": "nrp-cluster",
+        "resource_type": "external-monitor",
+        "resource_name": "prometheus-health",
+        "status": "failing",
+        "last_exit_code": "1",
+        "last_reason": "Prometheus health check failed",
+    }
+    assert isinstance(record["status_since"], str)
+    assert isinstance(record["last_seen_at"], str)
+    assert "FAILURE_ALERT_NOTIFICATIONS_ENABLED is disabled" in capsys.readouterr().err
+
+    with pytest.raises(ValueError, match="unsupported alert transition status"):
+        send_k8s_failure_alert.AlertTransition(
+            resource_type="external-monitor",
+            resource_name="prometheus-health",
+            namespace="nrp-cluster",
+            status="unknown",
+        )
+
+
+def test_python_monitors_use_the_structured_transition_boundary() -> None:
+    """Keep Python alert producers off the sender's shell-oriented adapter."""
+
+    assert send_k8s_failure_alert.__all__ == [
+        "AlertTransition",
+        "main",
+        "send_transition",
+    ]
+    for relative_path in (
+        "dashboard/chirpstack/local_archive/watchdog.py",
+        "scripts/chirpstack_archive_deadman.py",
+        "scripts/external_cluster_monitor.py",
+        "scripts/prometheus_alert_email_bridge.py",
+    ):
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        assert "AlertTransition(" in source
+        assert "send_k8s_failure_alert.main(" not in source
+        assert "from scripts.send_k8s_failure_alert import main" not in source
 
 
 def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
