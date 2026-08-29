@@ -58,6 +58,7 @@ REPOSITORY_OBJECT_DOCUMENT_READERS = (
     "dashboard/purpleair/historical_cache.py",
     "dashboard/purpleair/verify_historical.py",
     "dashboard/thingsboard/thingsboard_generated_dashboard_export.py",
+    "map/sensor_ingestion/merge_backfill_reports.py",
     "scripts/ihv_sorter/scan_inventory_reports.py",
     "storage/scripts/align_local_sorted_to_s3_report.py",
     "storage/scripts/preupload_reconcile_unsorted_report.py",

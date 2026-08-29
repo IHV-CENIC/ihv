@@ -3,19 +3,17 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping
 import json
 import os
 from pathlib import Path
 import sys
-from typing import Any
 
 import psycopg2
 
 from map.sensor_ingestion import backfill_reports
 from map.sensor_ingestion.repository import SensorRepository
 from map.sensor_ingestion.settings import PostgresSettings
-from scripts.json_helpers import write_json
+from scripts.json_helpers import load_json_object, write_json
 from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import parse_rfc3339_utc
 
@@ -46,7 +44,7 @@ def main() -> int:
         password = os.getenv(args.postgres_password_env, "")
         if not password:
             raise ValueError(f"{args.postgres_password_env} is required")
-        parts = [_read_report(path) for path in args.reports]
+        parts = [load_json_object(path) for path in args.reports]
         report = backfill_reports.merge_report_parts(parts)
         start = parse_rfc3339_utc(report["window_start"])
         end = parse_rfc3339_utc(report["window_end"])
@@ -83,13 +81,6 @@ def main() -> int:
     finally:
         if repository is not None:
             repository.close()
-
-
-def _read_report(path: Path) -> Mapping[str, Any]:
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError(f"report must contain a JSON object: {path}")
-    return payload
 
 
 if __name__ == "__main__":

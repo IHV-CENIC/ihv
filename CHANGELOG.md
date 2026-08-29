@@ -2,6 +2,11 @@
 
 ## 2026-08-28
 
+- Routed sensor backfill report-part loading through the canonical
+  `scripts.json_helpers.load_json_object` owner. The in-cluster merger now shares object-shape
+  validation with other repository report consumers while retaining its contiguity and
+  persisted-parity policy.
+
 - Routed S3 operation-lock ordering and lease expiry through the canonical
   `scripts.time_helpers.parse_aware_rfc3339_utc` owner. The queued lease keeps its existing
   fail-closed handling for malformed expiry candidates without maintaining a private parser.

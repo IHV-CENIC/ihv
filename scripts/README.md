@@ -100,19 +100,19 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   durable batch-manifest audit. Run it with
   `PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.retry_direct_odm_batch`.
 - `scripts.json_helpers`: canonical object-shaped JSON readers and writers for reusable Python
-  workflows. Map ingestion plus dashboard, GIS, sorter, and storage report/source readers use
-  its object validator directly instead of decoding files independently. Standalone mounted
-  scripts and custom lock/atomic-state formats retain their colocated readers. Canonically
-  formatted GIS, dashboard, map, sorter, failure-bundle, storage, and YOLO artifact writers use
-  its two-space, newline-terminated serializer, with optional readable Unicode and stable key
-  ordering. Dashboard, InfluxDB, and map-ingestion commands use its canonical report emitter to
-  keep sorted pretty stdout byte-for-byte aligned, and optionally align durable artifacts when
-  their path contract includes parent creation. Callers retain separate artifact-path,
-  serialization-extension, and exit decisions. The shared atomic object writer uses a unique
-  same-directory temporary file, so concurrent direct-ODM lifecycle and PurpleAir cache/report
-  writes cannot share a replace target. Optional directory and file modes let the Mac archive
-  watchdog keep observation state owner-only, while local failure-alert state reuses the same
-  writer under its fail-soft policy.
+  workflows. Map and sensor ingestion plus dashboard, GIS, sorter, and storage report/source
+  readers use its object validator directly instead of decoding files independently. Standalone
+  mounted scripts and custom lock/atomic-state formats retain their colocated readers.
+  Canonically formatted GIS, dashboard, map, sorter, failure-bundle, storage, and YOLO artifact
+  writers use its two-space, newline-terminated serializer, with optional readable Unicode and
+  stable key ordering. Dashboard, InfluxDB, and map-ingestion commands use its canonical report
+  emitter to keep sorted pretty stdout byte-for-byte aligned, and optionally align durable
+  artifacts when their path contract includes parent creation. Callers retain separate
+  artifact-path, serialization-extension, and exit decisions. The shared atomic object writer
+  uses a unique same-directory temporary file, so concurrent direct-ODM lifecycle and PurpleAir
+  cache/report writes cannot share a replace target. Optional directory and file modes let the
+  Mac archive watchdog keep observation state owner-only, while local failure-alert state
+  reuses the same writer under its fail-soft policy.
 - `scripts.time_helpers`: canonical current-UTC report rendering, timezone-qualified UTC window
   and operation-lock parsing, exact nanosecond event identity, and strict Unix-millisecond
   conversion shared by dashboard, ChirpStack, storage, map-ingestion, and cluster-audit

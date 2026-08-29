@@ -68,6 +68,10 @@
 
 ## Maintenance
 
+- [x] Reuse the canonical object-JSON loader for sensor backfill report merging.
+  - Every report part now passes through `scripts.json_helpers.load_json_object` while the
+    merger retains its ordering, contiguity, persisted-parity, and error-exit policy.
+
 - [x] Reuse the canonical aware RFC 3339 parser in the shared S3 operation lock.
   - `storage.scripts.s3_operation_lock` now routes server ordering and lease-expiry timestamps
     through `scripts.time_helpers` while retaining fail-closed handling for malformed expiry

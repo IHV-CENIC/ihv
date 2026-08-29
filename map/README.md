@@ -193,7 +193,9 @@ identity count exactly matches Postgres. The sensor image includes this CLI's ex
 transport, notebook runtime and source-contract dependencies, and report helpers so large
 recovery ranges run beside their cluster services. Long date ranges may be run as contiguous
 Jobs; the in-cluster-only merger validates every part and rereads the full persisted range
-before writing the canonical report.
+before writing the canonical report. Each part first passes through the repository-wide
+object-JSON loader, so arrays and scalar documents fail at the same boundary as other map and
+sensor-ingestion report consumers.
 
 Live HTTP delivery and Influx history use different timestamps for the same radio frame, so
 historical overlap is not defined by timestamp equality alone. Exact device/timestamp identity

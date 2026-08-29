@@ -659,6 +659,7 @@ def test_backfill_reports_have_one_shared_direct_owner() -> None:
     assert report["credentials_in_report"] is False
     assert not hasattr(sensor_backfill, "build_backfill_report")
     assert not hasattr(merge_backfill_reports, "merge_report_parts")
+    assert not hasattr(merge_backfill_reports, "_read_report")
 
 
 class _StatsCursor:
