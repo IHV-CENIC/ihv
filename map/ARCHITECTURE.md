@@ -787,7 +787,9 @@ payload handling and report rounding consistent without changing those owners' r
 behavior. `path_helpers.py` owns relative-parent normalization shared by sorted reports,
 scanners, and unsorted grouping. `filename_metadata.py` owns capture-token parsing,
 date/timestamp rendering, and stable report-file ordering for scanners, review tables, and
-split-candidate planning. `sorted_split_media_assignment.py` owns typed media/sidecar
+split-candidate planning. `metadata_report_files.py` owns common scanned-file records and one
+parent/stem/extension lookup primitive shared by the explicit media-to-sidecar and
+sidecar-to-media relationships. `sorted_split_media_assignment.py` owns typed media/sidecar
 inventory, capture-point grouping, section-path resolution, and assignment-gap evidence;
 `sorted_split_candidate_plan.py` owns route and combination safety gates, status selection,
 lineage markers, and the stable review plan. `sorted_metadata_report_merge.py` owns partial

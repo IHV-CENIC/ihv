@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping as _Mapping, Sequence as _Sequence
+from collections.abc import Iterable as _Iterable
+from collections.abc import Mapping as _Mapping
+from collections.abc import Sequence as _Sequence
 from pathlib import Path as _Path
 from typing import Any as _Any
 
@@ -83,15 +85,12 @@ def sidecars_for_media(
     sidecar_keys: set[str],
 ) -> list[str]:
     """Collect matching sidecar keys for one media object."""
-    parent = _relative_parent_path(relative_path)
-    stem = _Path(relative_path).stem
-    keys = []
-    for ext in sorted(_SIDECAR_EXTENSIONS):
-        for suffix in (ext, ext.upper()):
-            key = f"{sorted_prefix}/{parent}/{stem}{suffix}".strip("/")
-            if key in sidecar_keys:
-                keys.append(key)
-    return keys
+    return _matching_stem_keys(
+        relative_path,
+        sorted_prefix=sorted_prefix,
+        candidate_keys=sidecar_keys,
+        extensions=_SIDECAR_EXTENSIONS,
+    )
 
 
 def media_for_sidecar(
@@ -101,13 +100,30 @@ def media_for_sidecar(
     media_keys: set[str],
 ) -> list[str]:
     """Collect matching media keys for one sidecar object."""
+    return _matching_stem_keys(
+        relative_path,
+        sorted_prefix=sorted_prefix,
+        candidate_keys=media_keys,
+        extensions=_MEDIA_EXTENSIONS,
+    )
+
+
+def _matching_stem_keys(
+    relative_path: str,
+    *,
+    sorted_prefix: str,
+    candidate_keys: set[str],
+    extensions: _Iterable[str],
+) -> list[str]:
+    """Collect candidate keys sharing one relative parent and filename stem."""
+
     parent = _relative_parent_path(relative_path)
     stem = _Path(relative_path).stem
     keys = []
-    for ext in sorted(_MEDIA_EXTENSIONS):
+    for ext in sorted(extensions):
         for suffix in (ext, ext.upper()):
             key = f"{sorted_prefix}/{parent}/{stem}{suffix}".strip("/")
-            if key in media_keys:
+            if key in candidate_keys:
                 keys.append(key)
     return keys
 

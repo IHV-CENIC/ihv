@@ -7,6 +7,7 @@ import importlib.util
 import pytest
 from map.ingestion import (
     metadata_report,
+    metadata_report_files,
     sorted_metadata_report_builder,
     sorted_metadata_report_fanout,
 )
@@ -48,6 +49,7 @@ def test_metadata_report_owners_expose_only_direct_operations() -> None:
     assert "build_sorted_metadata_report_from_objects" not in (
         sorted_metadata_report_fanout.__dict__
     )
+    assert callable(metadata_report_files._matching_stem_keys)
 
 
 def test_metadata_report_options_exposes_only_the_configuration_contract() -> None:

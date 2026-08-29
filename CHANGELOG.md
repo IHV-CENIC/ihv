@@ -2,6 +2,10 @@
 
 ## 2026-08-28
 
+- Consolidated sorted-report media/sidecar pairing in `metadata_report_files`. The explicit
+  directional functions now share relative-parent and stem normalization, deterministic
+  extension casing/order, prefix construction, and candidate membership checks.
+
 - Centralized NOAA KSTS hourly fallback aggregation. Temperature and humidity retain their
   source-specific conversions and physical bounds while sharing date validation, day/hour
   bucketing, duplicate-report averaging, and equal weighting across represented hours.

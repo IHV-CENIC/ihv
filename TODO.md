@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share stem-based media and sidecar key lookup.
+  - Explicit public functions retain both relationship directions while one private primitive
+    owns parent/stem normalization, deterministic extension casing/order, prefix assembly, and
+    candidate membership.
+
 - [x] Share equal-weighted hourly KSTS aggregation across temperature and humidity.
   - Temperature conversion/bounds and humidity bounds remain independent extractors while one
     helper owns date validation, day/hour bucketing, duplicate-report averaging, and
