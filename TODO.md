@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share equal-weighted hourly KSTS aggregation across temperature and humidity.
+  - Temperature conversion/bounds and humidity bounds remain independent extractors while one
+    helper owns date validation, day/hour bucketing, duplicate-report averaging, and
+    mean-of-hourly-means projection.
+
 - [x] Share finite KSTS offset projection across GDD fallback series.
   - The soil and CO2 public builders retain their named offset contracts while one private
     projector owns finite-value filtering and per-day Celsius adjustment.

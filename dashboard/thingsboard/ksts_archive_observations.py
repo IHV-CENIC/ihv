@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import io
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from statistics import fmean
 
@@ -94,22 +94,14 @@ def _bounded_number(
 
 
 def _hourly_humidity_by_day(rows: Iterable[dict[str, str]]) -> dict[str, float]:
-    by_day_and_hour: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
-    for row in rows:
-        date_text = row.get("DATE", "")
-        humidity = _bounded_number(
+    return _hourly_mean_by_day(
+        rows,
+        value_from_row=lambda row: _bounded_number(
             row.get("HourlyRelativeHumidity"),
             minimum=0,
             maximum=100,
-        )
-        if len(date_text) < 13 or humidity is None:
-            continue
-        by_day_and_hour[date_text[:10]][date_text[:13]].append(humidity)
-    return {
-        day: fmean(fmean(values) for values in sorted(hourly.values()))
-        for day, hourly in by_day_and_hour.items()
-        if hourly
-    }
+        ),
+    )
 
 
 def _temperature_celsius(
@@ -129,16 +121,29 @@ def _hourly_temperature_by_day(
     *,
     source_version: str,
 ) -> dict[str, float]:
+    return _hourly_mean_by_day(
+        rows,
+        value_from_row=lambda row: _temperature_celsius(
+            row.get("HourlyDryBulbTemperature"),
+            source_version=source_version,
+        ),
+    )
+
+
+def _hourly_mean_by_day(
+    rows: Iterable[dict[str, str]],
+    *,
+    value_from_row: Callable[[dict[str, str]], float | None],
+) -> dict[str, float]:
+    """Build daily means with equal weight for each represented station hour."""
+
     by_day_and_hour: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
     for row in rows:
         date_text = row.get("DATE", "")
-        temperature = _temperature_celsius(
-            row.get("HourlyDryBulbTemperature"),
-            source_version=source_version,
-        )
-        if len(date_text) < 13 or temperature is None:
+        value = value_from_row(row)
+        if len(date_text) < 13 or value is None:
             continue
-        by_day_and_hour[date_text[:10]][date_text[:13]].append(temperature)
+        by_day_and_hour[date_text[:10]][date_text[:13]].append(value)
     return {
         day: fmean(fmean(values) for values in sorted(hourly.values()))
         for day, hourly in by_day_and_hour.items()

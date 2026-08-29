@@ -2,6 +2,10 @@
 
 ## 2026-08-28
 
+- Centralized NOAA KSTS hourly fallback aggregation. Temperature and humidity retain their
+  source-specific conversions and physical bounds while sharing date validation, day/hour
+  bucketing, duplicate-report averaging, and equal weighting across represented hours.
+
 - Consolidated soil and CO2 KSTS fallback projection in `dashboard.thingsboard.block_gdd`. Both
   public builders retain their explicit offset constants while sharing finite-value filtering
   and per-day offset application.

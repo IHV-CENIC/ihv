@@ -155,8 +155,8 @@ credentials.
 - `dashboard/numeric_values.py`: shared non-boolean finite-float coercion and optional
   inclusive bounds for PurpleAir, ThingsBoard, Weather.gov, and NOAA source adapters
 - `dashboard/thingsboard/ksts_archive_observations.py`: pure NOAA KSTS CSV parsing, unit
-  conversion, daily-summary selection, equal-weighted hourly fallback, and typed precipitation
-  trace recovery
+  conversion, daily-summary selection, one equal-weighted day/hour aggregator shared by
+  temperature and humidity fallbacks, and typed precipitation trace recovery
 - `dashboard/thingsboard/ksts_archive_normalization.py`: local-day timestamp, telemetry-key,
   rounding, and cumulative GDD serialization for recovered KSTS observations
 - `dashboard/thingsboard/ksts_archive_source.py`: official LCD version/URL selection, NOAA

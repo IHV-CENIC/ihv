@@ -300,6 +300,7 @@ def test_ksts_archive_owners_do_not_restore_the_aggregate_import_surface() -> No
     """Protect the direct source and normalization boundaries from recombination."""
 
     retired_owner = Path("dashboard/thingsboard/ksts_historical_import.py")
+    observation_source = Path(ksts_observations.__file__).read_text(encoding="utf-8")
     consumer_source = "\n".join(
         Path(path).read_text(encoding="utf-8")
         for path in (
@@ -316,4 +317,6 @@ def test_ksts_archive_owners_do_not_restore_the_aggregate_import_surface() -> No
     assert not hasattr(ksts_normalization, "TIMEZONE")
     assert not hasattr(hybrid_gdd, "KSTS_CUMULATIVE_GDD_KEY")
     assert not hasattr(hybrid_gdd, "KSTS_DAILY_GDD_KEY")
+    assert "def _hourly_mean_by_day" in observation_source
+    assert observation_source.count("defaultdict(lambda") == 1
     assert "ksts_historical_import" not in consumer_source
