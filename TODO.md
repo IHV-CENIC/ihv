@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share ThingsBoard rule-chain command lifecycle.
+  - Keep normalizer and sanitizer test inputs, graph planners, and exact operator messages
+    independent while one command owner handles common credentials/snapshot/apply arguments,
+    authenticated session setup, test-result JSON, reconciliation dispatch, and status output.
+
 - [x] Share dashboard inventory command lifecycle across InfluxDB and ThingsBoard.
   - Keep service credentials, domain arguments, collectors, console summaries, and Markdown
     renderers independent while one dashboard owner handles configuration arguments, parsing,

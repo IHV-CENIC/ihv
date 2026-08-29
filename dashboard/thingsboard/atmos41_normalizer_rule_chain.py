@@ -1,9 +1,9 @@
 """Plan the idempotent ATMOS 41 root rule-chain branch.
 
 This module owns checked-in script loading, fail-closed device filtering, consolidated
-rule-node reconciliation, and required graph connections. Tenant script tests, snapshots,
-mutation, and CLI output belong to
-:mod:`dashboard.thingsboard.sync_atmos41_telemetry_normalizer`.
+rule-node reconciliation, and required graph connections. The synchronizer retains tenant test
+input and exact messages, while the shared command and reconciliation owners handle common CLI,
+authentication, snapshots, mutation, and status dispatch.
 """
 
 from __future__ import annotations

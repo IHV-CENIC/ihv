@@ -1,9 +1,9 @@
 """Plan the idempotent sensor-sanitizer root rule-chain update.
 
 This direct owner loads the checked-in transform, reconciles its rule node and required graph
-connections, and removes the known obsolete TEROS child route. Authenticated tenant tests,
-snapshots, mutation, and CLI output belong to
-:mod:`dashboard.thingsboard.sync_sensor_telemetry_sanitizer`.
+connections, and removes the known obsolete TEROS child route. The synchronizer retains tenant
+test input and exact messages, while the shared command and reconciliation owners handle common
+CLI, authentication, snapshots, mutation, and status dispatch.
 """
 
 from __future__ import annotations

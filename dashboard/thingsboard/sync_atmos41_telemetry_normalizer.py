@@ -1,31 +1,27 @@
 """Test or install the narrowly scoped ATMOS 41 telemetry normalizer.
 
 Rule-node reconciliation and graph planning belong to
-:mod:`dashboard.thingsboard.atmos41_normalizer_rule_chain`. The shared reconciliation owner
-handles root metadata and snapshot-protected mutation; this command retains authentication
-setup, JavaScript-engine test inputs, CLI flags, output, and exit flow.
+:mod:`dashboard.thingsboard.atmos41_normalizer_rule_chain`. This command retains its
+JavaScript-engine test input, graph planner, and exact messages while the shared command owner
+handles authentication, common flags, output, and reconciliation dispatch.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
-from pathlib import Path
 from typing import Any
 
 from dashboard.thingsboard import atmos41_normalizer_rule_chain
-from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
-from dashboard.thingsboard.thingsboard_rule_chain_reconciliation import (
-    RuleChainReconciliationStatus as _RuleChainReconciliationStatus,
+from dashboard.thingsboard.thingsboard_rule_chain_command import (
+    RuleChainCommandMessages as _RuleChainCommandMessages,
 )
-from dashboard.thingsboard.thingsboard_rule_chain_reconciliation import (
-    reconcile_root_rule_chain as _reconcile_root_rule_chain,
+from dashboard.thingsboard.thingsboard_rule_chain_command import (
+    build_rule_chain_command as _build_rule_chain_command,
 )
 from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
     run_update_script_test as _run_update_script_test,
 )
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 def test_normalizer_script(
@@ -53,58 +49,40 @@ def test_normalizer_script(
     )
 
 
-def main() -> None:
-    """Test or install the ATMOS normalizer from command-line arguments.
+def _normalizer_test_result(
+    args: argparse.Namespace,
+    session: ThingsBoardSession,
+) -> dict[str, Any] | None:
+    """Run the requested ATMOS tenant test or select reconciliation.
 
-    Applying a rule-chain change requires a local snapshot of the prior metadata. Dry runs and
-    tenant-side JavaScript tests do not mutate the rule chain.
+    Args:
+        args: Parsed command arguments containing the optional raw response.
+        session: Authenticated ThingsBoard connection for a requested test.
 
-    Raises:
-        OSError: If the checked-in script or requested snapshot cannot be read or written.
-        ValueError: If an apply lacks a snapshot or the tenant rule-chain contract is invalid.
+    Returns:
+        Tenant test output, or ``None`` when no test was requested.
     """
 
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--config",
-        type=Path,
-        default=THINGSBOARD_CREDENTIALS_PATH,
-        help="ThingsBoard credentials file (default: %(default)s)",
-    )
-    parser.add_argument(
-        "--snapshot",
-        type=Path,
-        help="Write the pre-change root-chain JSON before --apply.",
-    )
-    parser.add_argument(
-        "--test-raw",
-        help="Run this raw R0! response through the live ThingsBoard JavaScript engine.",
-    )
-    parser.add_argument(
-        "--apply",
-        action="store_true",
-        help="Persist the idempotent root-chain update.",
-    )
-    args = parser.parse_args()
+    if args.test_raw is None:
+        return None
+    return test_normalizer_script(session, raw_response=args.test_raw)
 
-    session = load_authenticated_session(args.config)
-    if args.test_raw is not None:
-        result = test_normalizer_script(session, raw_response=args.test_raw)
-        print(json.dumps(result, indent=2))
-        return
-    status = _reconcile_root_rule_chain(
-        session,
-        plan_update=atmos41_normalizer_rule_chain.normalizer_metadata_update,
-        apply=args.apply,
-        snapshot_path=args.snapshot,
-    )
-    if status is _RuleChainReconciliationStatus.CURRENT:
-        print("ATMOS 41 normalizer is already current")
-        return
-    if status is _RuleChainReconciliationStatus.READY:
-        print("ATMOS 41 normalizer update is ready; rerun with --apply to persist it")
-        return
-    print(f"Applied ATMOS 41 normalizer; prior metadata saved to {args.snapshot}")
+
+_parser = argparse.ArgumentParser(description=__doc__)
+_parser.add_argument(
+    "--test-raw",
+    help="Run this raw R0! response through the live ThingsBoard JavaScript engine.",
+)
+main = _build_rule_chain_command(
+    _parser,
+    test_runner=_normalizer_test_result,
+    plan_update=atmos41_normalizer_rule_chain.normalizer_metadata_update,
+    messages=_RuleChainCommandMessages(
+        current="ATMOS 41 normalizer is already current",
+        ready="ATMOS 41 normalizer update is ready; rerun with --apply to persist it",
+        applied_template="Applied ATMOS 41 normalizer; prior metadata saved to {snapshot}",
+    ),
+)
 
 
 __all__ = ["main", "test_normalizer_script"]

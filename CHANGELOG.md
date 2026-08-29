@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Centralized ThingsBoard rule-chain command orchestration in `thingsboard_rule_chain_command`.
+  The ATMOS normalizer and sensor sanitizer retain their independent tenant test inputs and
+  validation, graph planners, and exact messages while sharing credentials/snapshot/apply
+  arguments, authenticated session setup, test-result JSON, reconciliation dispatch, and
+  terminal status selection.
+
 - Consolidated the separate ThingsBoard summary and cross-service variable inventory command
   owners in `dashboard.inventory_command`. InfluxDB and ThingsBoard probes now share
   configuration arguments, parsing, expected collection failures, canonical JSON, and output

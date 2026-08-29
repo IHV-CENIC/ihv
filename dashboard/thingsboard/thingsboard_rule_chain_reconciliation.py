@@ -1,8 +1,9 @@
 """Apply root-rule-chain plans through one snapshot-protected transaction.
 
-Rule-chain modules own branch-specific graph planning, and command modules own tenant test
-inputs and operator messages. This module owns the reusable authenticated read, dry-run/apply
-decision, recovery snapshot, and root-metadata mutation lifecycle between those boundaries.
+Rule-chain modules own branch-specific graph planning, command modules own tenant test inputs
+and operator messages, and the shared command owner handles common CLI dispatch. This module
+owns the reusable authenticated read, dry-run/apply decision, recovery snapshot, and
+root-metadata mutation lifecycle between those boundaries.
 """
 
 from __future__ import annotations

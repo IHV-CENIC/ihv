@@ -117,6 +117,9 @@ def test_synchronizers_use_the_shared_rule_chain_owners() -> None:
     reconciliation_source = Path(
         "dashboard/thingsboard/thingsboard_rule_chain_reconciliation.py"
     ).read_text(encoding="utf-8")
+    command_owner_source = Path(
+        "dashboard/thingsboard/thingsboard_rule_chain_command.py"
+    ).read_text(encoding="utf-8")
     normalizer_plan_source = Path(
         "dashboard/thingsboard/atmos41_normalizer_rule_chain.py"
     ).read_text(encoding="utf-8")
@@ -137,11 +140,14 @@ def test_synchronizers_use_the_shared_rule_chain_owners() -> None:
         assert "rule_chain_node as _rule_chain_node" in source
         assert "rule_node_index as _rule_node_index" in source
     for source in (normalizer_command_source, sanitizer_command_source):
-        assert "reconcile_root_rule_chain as _reconcile_root_rule_chain" in source
+        assert "build_rule_chain_command as _build_rule_chain_command" in source
         assert "run_update_script_test as _run_update_script_test" in source
+        assert "reconcile_root_rule_chain as _reconcile_root_rule_chain" not in source
         assert "fetch_root_rule_chain_metadata" not in source
         assert "/api/ruleChain/testScript" not in source
         assert "/api/ruleChain/metadata" not in source
+    assert "reconcile_root_rule_chain as _reconcile_root_rule_chain" in command_owner_source
+    assert "load_authenticated_session as _load_authenticated_session" in command_owner_source
     assert "rule_chain_connection_exists as _rule_chain_connection_exists" not in (
         normalizer_plan_source
     )
