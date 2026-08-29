@@ -61,6 +61,21 @@ def _alert(
     }
 
 
+def test_bridge_namespace_list_preserves_blank_default_and_stable_deduplication(
+    monkeypatch,
+) -> None:
+    """Keep the bridge's historical blank default while sharing list normalization."""
+
+    monkeypatch.setenv("PROMETHEUS_ALERT_NAMESPACES", "   ")
+    assert bridge._namespaces() == bridge.DEFAULT_NAMESPACES
+
+    monkeypatch.setenv(
+        "PROMETHEUS_ALERT_NAMESPACES",
+        " ihv-cenic, nrp-thingsboard,ihv-cenic ",
+    )
+    assert bridge._namespaces() == ("ihv-cenic", "nrp-thingsboard")
+
+
 def test_bridge_selects_only_firing_owned_ihv_alert_series() -> None:
     alerts = [
         _alert("IHVWorkloadMemoryWarning"),

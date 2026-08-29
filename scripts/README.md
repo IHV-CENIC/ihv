@@ -34,10 +34,12 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `failure_logging_asset_paths.sh`: owns the exact shared failure-logging package inventory
   used by ConfigMap generation and by service-image build contexts that execute those Python
   modules.
-- `scripts.environment`: parses shared text, required text, positive integers, and positive
-  floating-point process settings. Its explicit blank-as-missing option preserves the
-  Prometheus commands' existing blank/default policy without duplicating numeric validation in
-  each operational entrypoint.
+- `scripts.environment`: parses shared comma-separated lists, text, required text, positive
+  integers, and positive floating-point process settings. List consumers share trimming,
+  empty-item removal, default selection, and optional stable de-duplication while retaining
+  their own blank/default and empty-list validation. Its explicit blank-as-missing option
+  preserves the Prometheus commands' existing policy without duplicating validation in each
+  operational entrypoint.
 - `scripts.failure_log_upload_settings` and `scripts.failure_log_upload`: resolve the
   Python-native destination, credentials, and canonical object prefix separately from direct
   path-style SigV4 upload transport.

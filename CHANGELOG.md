@@ -2,6 +2,12 @@
 
 ## 2026-08-28
 
+- Added repository-wide comma-separated environment parsing to `scripts.environment`.
+  Prometheus namespaces, ChirpStack archive topics and replay sinks, sensor-reconciliation
+  selections, Field Capture origins, and Dagster node exclusions now share trimming, empty-item
+  removal, caller-controlled blank/default selection, and opt-in stable de-duplication;
+  isolated runtime images stage the shared owner explicitly.
+
 - Moved the generated rclone configuration volume and `/config/rclone` mount into
   `map.ingestion.kubernetes_rclone_container`. Direct ODM, full-resolution COG, and I360
   transfer Jobs now reuse the same image, credential, bootstrap, mount, and `emptyDir` contract

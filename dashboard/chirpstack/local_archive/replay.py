@@ -20,6 +20,7 @@ from dashboard.chirpstack.local_archive.integration_repository import (
 )
 from dashboard.chirpstack.local_archive import schema as archive_schema
 from dashboard.chirpstack.local_archive.schema import SINKS
+from scripts.environment import comma_separated_env
 
 
 @dataclass(frozen=True)
@@ -40,10 +41,10 @@ class ReplaySettings:
         """Load replay policy while defaulting to no external network access."""
 
         source = os.environ if env is None else env
-        selected = tuple(
-            part.strip()
-            for part in source.get("ARCHIVE_REPLAY_SINKS", ",".join(SINKS)).split(",")
-            if part.strip()
+        selected = comma_separated_env(
+            "ARCHIVE_REPLAY_SINKS",
+            SINKS,
+            source,
         )
         if not selected or not set(selected).issubset(SINKS):
             raise ValueError("ARCHIVE_REPLAY_SINKS contains an unsupported sink")

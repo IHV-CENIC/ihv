@@ -2,14 +2,66 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from scripts.environment import (
+    comma_separated_env,
     positive_float_env,
     positive_int_env,
     required_text_env,
     text_env,
 )
+
+
+def test_comma_separated_env_normalizes_defaults_and_explicit_values() -> None:
+    """Share list defaults, trimming, empty removal, and stable optional de-duplication."""
+
+    assert comma_separated_env("NODES", ("node-a", "node-b"), {}) == (
+        "node-a",
+        "node-b",
+    )
+    assert comma_separated_env("NODES", ("fallback",), {"NODES": "  "}) == ()
+    assert comma_separated_env(
+        "NODES",
+        ("fallback",),
+        {"NODES": "  "},
+        blank_as_missing=True,
+    ) == ("fallback",)
+    assert comma_separated_env("NODES", environ={"NODES": " node-a,,node-b "}) == (
+        "node-a",
+        "node-b",
+    )
+    assert comma_separated_env(
+        "NODES",
+        environ={"NODES": "node-b,node-a,node-b"},
+        deduplicate=True,
+    ) == ("node-b", "node-a")
+
+
+def test_runtime_list_settings_use_the_shared_environment_owner() -> None:
+    """Keep repository runtimes and their isolated images on the shared list parser."""
+
+    consumers = (
+        Path("scripts/prometheus_alert_email_bridge.py"),
+        Path("map/field_capture/settings.py"),
+        Path("map/ingestion/dagster_step_config.py"),
+        Path("dashboard/chirpstack/local_archive/mqtt_archive.py"),
+        Path("dashboard/chirpstack/local_archive/replay.py"),
+        Path("dashboard/chirpstack/sensor_store_reconciliation_job.py"),
+    )
+    for path in consumers:
+        source = path.read_text(encoding="utf-8")
+        assert "comma_separated_env" in source
+        assert '.split(",")' not in source
+
+    for path in (
+        Path("map/k8s/Dockerfile.dagster"),
+        Path("map/k8s/Dockerfile.field-capture"),
+        Path("map/k8s/Dockerfile.field-capture-stt"),
+    ):
+        assert "scripts/environment.py" in path.read_text(encoding="utf-8")
 
 
 def test_text_env_strips_explicit_values_and_preserves_default_selection() -> None:

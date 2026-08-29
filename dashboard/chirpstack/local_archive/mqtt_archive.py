@@ -10,6 +10,7 @@ from typing import Any, Mapping
 from dashboard.chirpstack.local_archive import schema as archive_schema
 from dashboard.chirpstack.local_archive.contracts import application_event, gateway_event
 from dashboard.chirpstack.local_archive.receipt_repository import ArchiveReceiptRepository
+from scripts.environment import comma_separated_env
 
 
 DEFAULT_TOPICS = (
@@ -41,10 +42,10 @@ class MqttArchiveSettings:
         port = int(source.get("MQTT_PORT", "1883"))
         if not 1 <= port <= 65_535:
             raise ValueError("MQTT_PORT must be between 1 and 65535")
-        topics = tuple(
-            part.strip()
-            for part in source.get("MQTT_ARCHIVE_TOPICS", ",".join(DEFAULT_TOPICS)).split(",")
-            if part.strip()
+        topics = comma_separated_env(
+            "MQTT_ARCHIVE_TOPICS",
+            DEFAULT_TOPICS,
+            source,
         )
         if not topics:
             raise ValueError("MQTT_ARCHIVE_TOPICS must not be empty")

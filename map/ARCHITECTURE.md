@@ -149,6 +149,10 @@ connection-pool overrides. Strict mapping readers enforce required text and depl
 integer ranges while retaining each consumer's public configuration exception. Runtime
 consumers import that map-wide owner directly; there is no ingestion-specific environment
 facade, Dagster-specific facade, or per-runtime required-value or bounded parser copy.
+Comma-separated process lists instead use the repository-wide `scripts.environment` owner so
+Dagster node exclusions, Field Capture origins, Prometheus namespaces, ChirpStack archive
+topics/sinks, and reconciliation selections share trimming and empty-item policy. The Dagster
+and both Field Capture images stage that direct dependency explicitly.
 
 `map.s3_client` is the direct boto3 construction owner shared by Field Capture, embedded-GPS
 cache transport, and review actions. Each consumer retains its own environment, credential,

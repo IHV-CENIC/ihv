@@ -2,8 +2,37 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 import os
+
+
+def comma_separated_env(
+    name: str,
+    default: Sequence[str] = (),
+    environ: Mapping[str, str] | None = None,
+    *,
+    blank_as_missing: bool = False,
+    deduplicate: bool = False,
+) -> tuple[str, ...]:
+    """Return trimmed nonempty items from a comma-separated environment setting.
+
+    Args:
+        name: Environment variable to read.
+        default: Items selected when the environment variable is absent.
+        environ: Optional environment mapping; process values are used when omitted.
+        blank_as_missing: Whether a blank explicit value selects ``default``.
+        deduplicate: Whether to remove repeated items while preserving their first-seen order.
+
+    Returns:
+        The normalized items.
+    """
+
+    values = os.environ if environ is None else environ
+    raw_value = values.get(name, ",".join(default))
+    if blank_as_missing and not raw_value.strip():
+        raw_value = ",".join(default)
+    items = tuple(item.strip() for item in raw_value.split(",") if item.strip())
+    return tuple(dict.fromkeys(items)) if deduplicate else items
 
 
 def text_env(
@@ -115,4 +144,10 @@ def positive_int_env(
     return value
 
 
-__all__ = ["positive_float_env", "positive_int_env", "required_text_env", "text_env"]
+__all__ = [
+    "comma_separated_env",
+    "positive_float_env",
+    "positive_int_env",
+    "required_text_env",
+    "text_env",
+]

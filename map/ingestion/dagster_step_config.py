@@ -9,9 +9,9 @@ reader remains a private implementation dependency.
 from __future__ import annotations
 
 from dataclasses import dataclass as _dataclass
-import os as _os
 
 from map.environment import int_env as _int_env
+from scripts.environment import comma_separated_env as _comma_separated_env
 
 _SORTED_MEDIA_STEP_AVOID_NODES_ENV = "MAP_SORTED_MEDIA_STEP_AVOID_NODES"
 _UNSORTED_MEDIA_STEP_AVOID_NODES_ENV = "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES"
@@ -94,8 +94,7 @@ def _step_pod_settings(
 def _node_avoidance_env_nodes(env_name: str) -> tuple[str, ...]:
     """Return trimmed node hostnames from a comma-separated environment variable."""
 
-    value = _os.environ.get(env_name)
-    return tuple(node.strip() for node in (value or "").split(",") if node.strip())
+    return _comma_separated_env(env_name)
 
 
 __all__ = [

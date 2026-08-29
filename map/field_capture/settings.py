@@ -8,6 +8,7 @@ from functools import partial
 from typing import Mapping
 
 from map.environment import bounded_int, required_text
+from scripts.environment import comma_separated_env
 
 
 class ConfigurationError(ValueError):
@@ -135,10 +136,9 @@ class FieldCaptureSettings:
                 error_type=ConfigurationError,
             ),
         )
-        origins = tuple(
-            origin.strip()
-            for origin in values.get("FIELD_CAPTURE_ALLOWED_ORIGINS", "").split(",")
-            if origin.strip()
+        origins = comma_separated_env(
+            "FIELD_CAPTURE_ALLOWED_ORIGINS",
+            environ=values,
         )
         return cls(
             better_auth=better_auth,

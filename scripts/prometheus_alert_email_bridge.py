@@ -19,7 +19,7 @@ from scripts.k8s_failure_alert_state import (
     resource_key,
 )
 from scripts.k8s_failure_alert_state_kubernetes import KubernetesAnnotationStateStore
-from scripts.environment import positive_int_env, text_env
+from scripts.environment import comma_separated_env, positive_int_env, text_env
 from scripts import prometheus_alert_contract
 from scripts import prometheus_alert_query
 from scripts.send_k8s_failure_alert import AlertTransition, send_transition
@@ -42,12 +42,11 @@ def _namespace() -> str:
 def _namespaces() -> tuple[str, ...]:
     """Return the nonempty, de-duplicated alert namespaces in configured order."""
 
-    configured = text_env(
+    namespaces = comma_separated_env(
         "PROMETHEUS_ALERT_NAMESPACES",
-        ",".join(DEFAULT_NAMESPACES),
-    )
-    namespaces = tuple(
-        dict.fromkeys(value.strip() for value in configured.split(",") if value.strip())
+        DEFAULT_NAMESPACES,
+        blank_as_missing=True,
+        deduplicate=True,
     )
     if not namespaces:
         raise ValueError("PROMETHEUS_ALERT_NAMESPACES must contain at least one namespace")

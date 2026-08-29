@@ -68,6 +68,12 @@
 
 ## Maintenance
 
+- [x] Share comma-separated environment parsing across runtime owners.
+  - `scripts.environment` now owns trimming, empty-item removal, default selection, and
+    optional blank-as-missing and stable de-duplication for Prometheus, ChirpStack, Field
+    Capture, and Dagster settings. Format-specific CSV/Kafka/GIS parsers and isolated MCP/Yolo
+    packages retain their independent contracts.
+
 - [x] Share the rclone configuration volume contract across map transfer Jobs.
   - The shared Kubernetes rclone renderer now appends its own `/config/rclone` mount and owns
     the matching `emptyDir`; direct ODM, full-resolution COG, and I360 Jobs retain only their

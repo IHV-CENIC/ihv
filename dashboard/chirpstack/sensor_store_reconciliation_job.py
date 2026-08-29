@@ -29,6 +29,7 @@ from dashboard.chirpstack.reconcile_thingsboard_payload_fields import (
 from dashboard.chirpstack.sensor_store_parity import audit_sensor_store_parity
 from dashboard.influxdb.sensor_notebook import DEFAULT_BUCKET, DEFAULT_ORG
 from map.sensor_ingestion.repository import SensorRepository
+from scripts.environment import comma_separated_env
 from scripts.incluster_runtime import require_incluster_runtime
 from scripts.json_helpers import emit_json_report, load_json_object
 from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
@@ -80,14 +81,12 @@ def _enabled(name: str) -> bool:
 
 
 def _selected_devices() -> set[str] | None:
-    value = os.getenv("RECONCILIATION_DEVICES", "")
-    devices = {item.strip() for item in value.split(",") if item.strip()}
+    devices = set(comma_separated_env("RECONCILIATION_DEVICES"))
     return devices or None
 
 
 def _selected_payload_keys() -> set[str] | None:
-    value = os.getenv("RECONCILIATION_PAYLOAD_KEYS", "")
-    keys = {item.strip() for item in value.split(",") if item.strip()}
+    keys = set(comma_separated_env("RECONCILIATION_PAYLOAD_KEYS"))
     return keys or None
 
 

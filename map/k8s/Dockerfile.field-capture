@@ -20,6 +20,7 @@ COPY map/postgres_json.py /workspace/map/postgres_json.py
 COPY map/postgres_runtime.py /workspace/map/postgres_runtime.py
 COPY map/s3_client.py /workspace/map/s3_client.py
 COPY map/field_capture/ /workspace/map/field_capture/
+COPY scripts/__init__.py scripts/environment.py /workspace/scripts/
 
 USER fieldcapture
 EXPOSE 8080
