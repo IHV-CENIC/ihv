@@ -127,6 +127,12 @@ Deploy the independent monitor:
 make ihv-external-cluster-monitor-deploy
 ```
 
+The deployer normally uses `ihv-mac-studio.localdomain`. When UniFi Teleport is connected but
+another VPN prevents macOS from resolving that name, query the Studio address through UniFi DNS
+and set `IHV_EXTERNAL_MONITOR_SSH_HOST` to that address. Also set
+`IHV_EXTERNAL_MONITOR_SSH_BIND_ADDRESS` to the local IPv4 address on the UniFi tunnel so SSH
+and rsync cannot take the other VPN route.
+
 For a controlled rule test, create a short-lived fixture CronJob or temporarily evaluate the
 rule expression against a fixture metric. Do not suspend or delay a production CronJob merely
 to manufacture staleness. Confirm both the firing series and its later recovery through the

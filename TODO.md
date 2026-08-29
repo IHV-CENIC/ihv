@@ -66,11 +66,9 @@
 
 ## Pending Tasks
 
-## Maintenance
-
-- [/] Deploy the external Mac Studio monitor's 420-second bridge-freshness threshold after
-  `ihv-mac-studio.localdomain` resolves again, then verify LaunchAgent state and one healthy
-  observation.
+- [x] Deploy the external Mac Studio monitor's 420-second bridge-freshness threshold after
+      `ihv-mac-studio.localdomain` resolves again, then verify LaunchAgent state and one
+      healthy observation.
 
 - [/] Replace the legacy VS Code default interpreter with explicit Python Environments projects
   for the repository root and `map`.

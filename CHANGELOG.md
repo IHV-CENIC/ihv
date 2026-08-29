@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Deployed the external Mac Studio cluster monitor's 420-second Prometheus email-bridge
+  freshness threshold over UniFi Teleport, reloaded its 60-second LaunchAgent, and verified a
+  healthy live observation. Documented the deployer's host and tunnel-bind overrides for
+  systems where another VPN masks UniFi hostname resolution.
+
 - Restored direct Mypy coverage for the Field Capture and sensor-ingestion PostgreSQL migration
   entrypoints. The development environment now declares maintained `psycopg2` stubs, and the
   shared map environment readers accept runtime-specific exception classes through a concrete
