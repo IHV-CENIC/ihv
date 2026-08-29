@@ -4,11 +4,12 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Sequence
-from pathlib import Path
 
-from dashboard.variable_inventory_command import (
-    run_variable_inventory_cli as _run_variable_inventory_cli,
+from dashboard.inventory_command import (
+    add_inventory_config_argument as _add_inventory_config_argument,
+)
+from dashboard.inventory_command import (
+    build_variable_inventory_command as _build_variable_inventory_command,
 )
 from dashboard.influxdb.influxdb_variable_inventory import (
     collect_inventory as _collect_inventory,
@@ -19,31 +20,19 @@ from dashboard.influxdb.influxdb_variable_markdown import (
 from dashboard.influxdb.influxdb_auth import INFLUXDB_CREDENTIALS_PATH
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the InfluxDB variable probe through the shared command owner.
-
-    Args:
-        argv: Optional command arguments. Process arguments are used when omitted.
-
-    Returns:
-        Zero after a successful probe, or one after a handled collection failure.
-    """
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--config",
-        default=INFLUXDB_CREDENTIALS_PATH,
-        type=Path,
-    )
-    parser.add_argument("--bucket", default="ihv")
-    parser.add_argument("--range-start", default="-365d")
-    return _run_variable_inventory_cli(
-        parser,
-        lambda args: _collect_inventory(args.config, args.bucket, args.range_start),
-        _render_variables_markdown,
-        failure_label="InfluxDB variable probe",
-        argv=argv,
-    )
+_parser = argparse.ArgumentParser()
+_add_inventory_config_argument(
+    _parser,
+    default=INFLUXDB_CREDENTIALS_PATH,
+)
+_parser.add_argument("--bucket", default="ihv")
+_parser.add_argument("--range-start", default="-365d")
+main = _build_variable_inventory_command(
+    _parser,
+    lambda args: _collect_inventory(args.config, args.bucket, args.range_start),
+    lambda inventory: _render_variables_markdown(inventory),
+    failure_label="InfluxDB variable probe",
+)
 
 
 __all__ = ["main"]

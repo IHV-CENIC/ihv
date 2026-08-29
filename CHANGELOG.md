@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Consolidated the separate ThingsBoard summary and cross-service variable inventory command
+  owners in `dashboard.inventory_command`. InfluxDB and ThingsBoard probes now share
+  configuration arguments, parsing, expected collection failures, canonical JSON, and output
+  dispatch through declarative command factories while retaining service-specific collectors,
+  summaries, Markdown, and domain flags; the two narrower command modules are retired.
+
 - Centralized normalized environment-driven backend selection in `yolo.cvat_shim_support`. SAM3
   and YOLO26 now declare their independent environment names, defaults, constructors, and exact
   unknown-value errors to one shared factory while retaining model-specific inference.

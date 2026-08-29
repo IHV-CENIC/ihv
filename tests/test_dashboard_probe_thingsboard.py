@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 from importlib.util import find_spec
 from pathlib import Path
 import subprocess
@@ -9,12 +10,13 @@ from types import SimpleNamespace
 
 import pytest
 
+from dashboard import inventory_command
 from dashboard.thingsboard import (
     thingsboard_auth,
     thingsboard_dashboards,
     thingsboard_entities,
     thingsboard_inventory,
-    thingsboard_inventory_command,
+    thingsboard_telemetry_keys,
     thingsboard_transport,
     thingsboard_variables,
 )
@@ -37,9 +39,15 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
     ):
         assert name not in thingsboard_inventory.__dict__
     assert set(thingsboard_inventory.__all__) == {"collect_inventory", "print_summary"}
-    assert thingsboard_inventory_command.__all__ == ["run_inventory_cli"]
+    assert inventory_command.__all__ == [
+        "add_inventory_config_argument",
+        "build_summary_inventory_command",
+        "build_variable_inventory_command",
+    ]
 
     assert find_spec("dashboard.thingsboard.thingsboard_api") is None
+    assert find_spec("dashboard.thingsboard.thingsboard_inventory_command") is None
+    assert find_spec("dashboard.variable_inventory_command") is None
     for name in ("ThingsBoardSession", "api_request", "session_request"):
         assert name not in thingsboard_auth.__dict__
     assert set(thingsboard_auth.__all__) == {
@@ -81,12 +89,21 @@ def test_inventory_command_owns_shared_success_and_failure_flow(
         calls.append((config, page_size))
         return {"base_url": "https://thingsboard.example", "count": 2}
 
+    parser = argparse.ArgumentParser()
+    inventory_command.add_inventory_config_argument(
+        parser,
+        default=Path("default.yaml"),
+    )
+    parser.add_argument("--page-size", default=100, type=int)
+    command = inventory_command.build_summary_inventory_command(
+        parser,
+        lambda args: collect(args.config, args.page_size),
+        summaries.append,
+        failure_label="Test inventory probe",
+    )
     assert (
-        thingsboard_inventory_command.run_inventory_cli(
-            collect,
-            summaries.append,
-            failure_label="Test inventory probe",
-            argv=(
+        command(
+            (
                 "--config",
                 "credentials.yaml",
                 "--page-size",
@@ -106,16 +123,51 @@ def test_inventory_command_owns_shared_success_and_failure_flow(
     def fail(_config: Path, _page_size: int) -> dict[str, object]:
         raise ValueError("invalid credentials")
 
-    assert (
-        thingsboard_inventory_command.run_inventory_cli(
-            fail,
-            summaries.append,
-            failure_label="Test inventory probe",
-            argv=(),
-        )
-        == 1
+    failure_parser = argparse.ArgumentParser()
+    inventory_command.add_inventory_config_argument(
+        failure_parser,
+        default=Path("default.yaml"),
     )
+    failure_parser.add_argument("--page-size", default=100, type=int)
+    failure_command = inventory_command.build_summary_inventory_command(
+        failure_parser,
+        lambda args: fail(args.config, args.page_size),
+        summaries.append,
+        failure_label="Test inventory probe",
+    )
+    assert failure_command(()) == 1
     assert "Test inventory probe failed: invalid credentials" in capsys.readouterr().err
+
+
+def test_thingsboard_inventory_commands_keep_domain_arguments(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Pass ThingsBoard configuration and page size through both shared command callers."""
+
+    access_calls: list[tuple[Path, int]] = []
+    telemetry_calls: list[tuple[Path, int]] = []
+    monkeypatch.setattr(
+        thingsboard_inventory,
+        "collect_inventory",
+        lambda config, page_size: (
+            access_calls.append((config, page_size)) or {"service": "thingsboard"}
+        ),
+    )
+    monkeypatch.setattr(thingsboard_inventory, "print_summary", lambda _inventory: None)
+    monkeypatch.setattr(
+        thingsboard_telemetry_keys,
+        "_collect_telemetry_inventory",
+        lambda config, page_size: (
+            telemetry_calls.append((config, page_size)) or {"service": "telemetry"}
+        ),
+    )
+    monkeypatch.setattr(thingsboard_telemetry_keys, "print_summary", lambda _inventory: None)
+
+    arguments = ("--config", "thingsboard.yaml", "--page-size", "25")
+    assert thingsboard_inventory.main(arguments) == 0
+    assert thingsboard_telemetry_keys.main(arguments) == 0
+    assert access_calls == [(Path("thingsboard.yaml"), 25)]
+    assert telemetry_calls == [(Path("thingsboard.yaml"), 25)]
 
 
 def test_thingsboard_entity_ids_accept_only_nonempty_flat_or_nested_ids() -> None:

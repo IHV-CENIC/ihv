@@ -4,12 +4,14 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from dashboard.variable_inventory_command import (
-    run_variable_inventory_cli as _run_variable_inventory_cli,
+from dashboard.inventory_command import (
+    add_inventory_config_argument as _add_inventory_config_argument,
+)
+from dashboard.inventory_command import (
+    build_variable_inventory_command as _build_variable_inventory_command,
 )
 from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
@@ -63,30 +65,18 @@ def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
     }
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the ThingsBoard variable probe through the shared command owner.
-
-    Args:
-        argv: Optional command arguments. Process arguments are used when omitted.
-
-    Returns:
-        Zero after a successful probe, or one after a handled collection failure.
-    """
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--config",
-        default=THINGSBOARD_CREDENTIALS_PATH,
-        type=Path,
-    )
-    parser.add_argument("--page-size", default=100, type=int)
-    return _run_variable_inventory_cli(
-        parser,
-        lambda args: collect_inventory(args.config, args.page_size),
-        render_markdown,
-        failure_label="ThingsBoard variable probe",
-        argv=argv,
-    )
+_parser = argparse.ArgumentParser()
+_add_inventory_config_argument(
+    _parser,
+    default=THINGSBOARD_CREDENTIALS_PATH,
+)
+_parser.add_argument("--page-size", default=100, type=int)
+main = _build_variable_inventory_command(
+    _parser,
+    lambda args: collect_inventory(args.config, args.page_size),
+    lambda inventory: render_markdown(inventory),
+    failure_label="ThingsBoard variable probe",
+)
 
 
 if __name__ == "__main__":

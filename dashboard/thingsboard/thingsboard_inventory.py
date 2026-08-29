@@ -3,10 +3,17 @@
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError
 
+from dashboard.inventory_command import (
+    add_inventory_config_argument as _add_inventory_config_argument,
+)
+from dashboard.inventory_command import (
+    build_summary_inventory_command as _build_summary_inventory_command,
+)
 from dashboard.thingsboard.thingsboard_entities import (
     entity_id_from_value as _entity_id_from_value,
 )
@@ -20,9 +27,7 @@ from dashboard.thingsboard.thingsboard_dashboards import (
 from dashboard.thingsboard.thingsboard_dashboards import (
     fetch_all_dashboards as _fetch_all_dashboards,
 )
-from dashboard.thingsboard.thingsboard_inventory_command import (
-    run_inventory_cli as _run_inventory_cli,
-)
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
@@ -89,13 +94,18 @@ def print_summary(inventory: dict[str, Any]) -> None:
         print(f"- {item.get('title')} [{item.get('id')}]")
 
 
-def main() -> int:
-    """Run the CLI inventory probe and return a process-style exit code."""
-    return _run_inventory_cli(
-        collect_inventory,
-        print_summary,
-        failure_label="ThingsBoard inventory probe",
-    )
+_parser = argparse.ArgumentParser()
+_add_inventory_config_argument(
+    _parser,
+    default=THINGSBOARD_CREDENTIALS_PATH,
+)
+_parser.add_argument("--page-size", default=100, type=int)
+main = _build_summary_inventory_command(
+    _parser,
+    lambda args: collect_inventory(args.config, args.page_size),
+    lambda inventory: print_summary(inventory),
+    failure_label="ThingsBoard inventory probe",
+)
 
 
 __all__ = ["collect_inventory", "print_summary"]

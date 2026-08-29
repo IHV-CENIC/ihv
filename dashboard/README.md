@@ -411,8 +411,8 @@ credentials.
   test-engine request and object-result validation used by both rule-chain synchronizers
 - `dashboard/thingsboard/thingsboard_dashboards.py`: direct dashboard endpoint operations for
   summary/definition reads, exact-title lookup, and create/update saves
-- `dashboard/thingsboard/thingsboard_inventory_command.py`: shared credentials/page/output CLI,
-  handled operational failures, summary dispatch, and canonical JSON writing for redacted
+- `dashboard/inventory_command.py`: shared service-configuration arguments, expected collection
+  failures, canonical JSON writes, and summary/Markdown output dispatch for InfluxDB and
   ThingsBoard inventory commands
 - `dashboard/thingsboard/thingsboard_inventory.py`: redacted access/dashboard collection and
   summary policy, composed by the shared command owner without re-exporting client internals
@@ -1102,9 +1102,11 @@ refreshed by `dashboard/influxdb/influxdb_variables.py`. That package command co
 `influxdb_variable_inventory` for live measurement/tag collection and
 `influxdb_variable_markdown` for report rendering without forwarding either API. Its common
 JSON/Markdown output and handled-failure lifecycle is shared with the ThingsBoard variable
-probe through `dashboard.variable_inventory_command`. Likewise,
+probe through `dashboard.inventory_command`. Likewise,
 `dashboard/influxdb/influxdb_inventory.py` composes `influxdb_bucket_inventory` for live
-bucket, measurement, and field collection with `influxdb_inventory_summary` for console output.
+bucket, measurement, and field collection with `influxdb_inventory_summary` for console output,
+then uses the same command owner for configuration parsing, expected failures, and optional
+canonical JSON output.
 
 ### ChirpStack Outage Recovery
 
@@ -1238,8 +1240,8 @@ The full live-backed inventory is tracked in `dashboard/thingsboard/VARIABLES`, 
 then passes the collected payload to `thingsboard_variable_markdown.py` for review output. The
 InfluxDB and ThingsBoard variable probes share only their output arguments, expected-failure
 handling, canonical JSON, and Markdown destination behavior through
-`dashboard.variable_inventory_command`; their direct collection and rendering owners remain
-separate from authenticated client and transport behavior.
+`dashboard.inventory_command`; their direct collection and rendering owners remain separate
+from authenticated client and transport behavior.
 
 ### Root Rule-Chain Health
 

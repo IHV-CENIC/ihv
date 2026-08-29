@@ -4,40 +4,32 @@
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
-import sys
-from urllib.error import HTTPError, URLError
 
+from dashboard.inventory_command import (
+    add_inventory_config_argument as _add_inventory_config_argument,
+)
+from dashboard.inventory_command import (
+    build_summary_inventory_command as _build_summary_inventory_command,
+)
 from dashboard.influxdb.influxdb_bucket_inventory import (
     collect_inventory as _collect_inventory,
 )
 from dashboard.influxdb.influxdb_inventory_summary import print_summary as _print_summary
-from scripts.json_helpers import write_json
 from dashboard.influxdb.influxdb_auth import INFLUXDB_CREDENTIALS_PATH
 
 
-def main() -> int:
-    """Run the CLI inventory probe and return a process-style exit code."""
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--config",
-        default=INFLUXDB_CREDENTIALS_PATH,
-        type=Path,
-    )
-    parser.add_argument("--range-start", default="-90d")
-    parser.add_argument("--output", type=Path)
-    args = parser.parse_args()
-
-    try:
-        inventory = _collect_inventory(args.config, args.range_start)
-    except (HTTPError, URLError, OSError, ValueError) as exc:
-        print(f"InfluxDB inventory probe failed: {exc}", file=sys.stderr)
-        return 1
-
-    _print_summary(inventory)
-    if args.output:
-        write_json(args.output, inventory)
-    return 0
+_parser = argparse.ArgumentParser()
+_add_inventory_config_argument(
+    _parser,
+    default=INFLUXDB_CREDENTIALS_PATH,
+)
+_parser.add_argument("--range-start", default="-90d")
+main = _build_summary_inventory_command(
+    _parser,
+    lambda args: _collect_inventory(args.config, args.range_start),
+    lambda inventory: _print_summary(inventory),
+    failure_label="InfluxDB inventory probe",
+)
 
 
 __all__ = ["main"]

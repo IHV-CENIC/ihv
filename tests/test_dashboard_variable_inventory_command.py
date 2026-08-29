@@ -1,4 +1,4 @@
-"""Coverage for the shared dashboard variable-inventory command lifecycle."""
+"""Coverage for the shared dashboard inventory command lifecycle."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard import variable_inventory_command
+from dashboard import inventory_command
 from dashboard.influxdb import influxdb_variables
 from dashboard.thingsboard import thingsboard_variables
 
@@ -21,12 +21,14 @@ def test_shared_command_writes_canonical_json_and_markdown(tmp_path: Path) -> No
     parser = argparse.ArgumentParser()
     parser.add_argument("--scope", required=True)
 
-    result = variable_inventory_command.run_variable_inventory_cli(
+    command = inventory_command.build_variable_inventory_command(
         parser,
         lambda args: calls.append(args.scope) or {"scope": args.scope},
         lambda inventory: f"# Variables\n\n- Scope: `{inventory['scope']}`\n",
         failure_label="Test variable probe",
-        argv=(
+    )
+    result = command(
+        (
             "--scope",
             "vineyard",
             "--json-output",
@@ -50,13 +52,12 @@ def test_shared_command_prints_markdown_and_handles_collection_failures(
     """Preserve stdout success and stderr failure behavior without service copies."""
 
     assert (
-        variable_inventory_command.run_variable_inventory_cli(
+        inventory_command.build_variable_inventory_command(
             argparse.ArgumentParser(),
             lambda _args: {"status": "ready"},
             lambda _inventory: "# Ready\n",
             failure_label="Test variable probe",
-            argv=(),
-        )
+        )(())
         == 0
     )
     assert capsys.readouterr().out == "# Ready\n"
@@ -67,13 +68,12 @@ def test_shared_command_prints_markdown_and_handles_collection_failures(
         raise ValueError("invalid credentials")
 
     assert (
-        variable_inventory_command.run_variable_inventory_cli(
+        inventory_command.build_variable_inventory_command(
             argparse.ArgumentParser(),
             fail,
             lambda _inventory: "unused",
             failure_label="Test variable probe",
-            argv=(),
-        )
+        )(())
         == 1
     )
     assert capsys.readouterr().err == "Test variable probe failed: invalid credentials\n"

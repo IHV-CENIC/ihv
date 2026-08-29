@@ -9,13 +9,18 @@ delegating its collector to the shared inventory command owner.
 
 from __future__ import annotations
 
+import argparse
 from typing import Any
 
+from dashboard.inventory_command import (
+    add_inventory_config_argument as _add_inventory_config_argument,
+)
+from dashboard.inventory_command import (
+    build_summary_inventory_command as _build_summary_inventory_command,
+)
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 from dashboard.thingsboard.thingsboard_telemetry_inventory import (
     collect_telemetry_inventory as _collect_telemetry_inventory,
-)
-from dashboard.thingsboard.thingsboard_inventory_command import (
-    run_inventory_cli as _run_inventory_cli,
 )
 
 
@@ -29,13 +34,18 @@ def print_summary(inventory: dict[str, Any]) -> None:
         print(f"- {key}")
 
 
-def main() -> int:
-    """Parse CLI arguments, collect telemetry keys, and optionally write JSON output."""
-    return _run_inventory_cli(
-        _collect_telemetry_inventory,
-        print_summary,
-        failure_label="ThingsBoard telemetry key probe",
-    )
+_parser = argparse.ArgumentParser()
+_add_inventory_config_argument(
+    _parser,
+    default=THINGSBOARD_CREDENTIALS_PATH,
+)
+_parser.add_argument("--page-size", default=100, type=int)
+main = _build_summary_inventory_command(
+    _parser,
+    lambda args: _collect_telemetry_inventory(args.config, args.page_size),
+    lambda inventory: print_summary(inventory),
+    failure_label="ThingsBoard telemetry key probe",
+)
 
 
 if __name__ == "__main__":

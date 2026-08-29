@@ -629,6 +629,27 @@ def test_influxdb_bucket_owners_are_direct_without_command_forwarding() -> None:
     assert "print_summary as _print_summary" in command_source
 
 
+def test_influxdb_inventory_command_keeps_domain_arguments(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Pass InfluxDB configuration and range through the shared command lifecycle."""
+
+    calls: list[tuple[Path, str]] = []
+    summaries: list[dict[str, object]] = []
+    monkeypatch.setattr(
+        influxdb_inventory,
+        "_collect_inventory",
+        lambda config, range_start: (
+            calls.append((config, range_start)) or {"service": "influxdb"}
+        ),
+    )
+    monkeypatch.setattr(influxdb_inventory, "_print_summary", summaries.append)
+
+    assert influxdb_inventory.main(("--config", "influx.yaml", "--range-start", "-30d")) == 0
+    assert calls == [(Path("influx.yaml"), "-30d")]
+    assert summaries == [{"service": "influxdb"}]
+
+
 def test_operator_read_token_rollout_proves_least_privilege_and_fresh_readback() -> None:
     """Retain credential-free live proof for the installed operator authorization."""
 

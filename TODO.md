@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share dashboard inventory command lifecycle across InfluxDB and ThingsBoard.
+  - Keep service credentials, domain arguments, collectors, console summaries, and Markdown
+    renderers independent while one dashboard owner handles configuration arguments, parsing,
+    expected collection failures, canonical JSON, and output dispatch.
+
 - [x] Share direct CVAT shim backend selection.
   - Keep SAM3 and YOLO26 backend classes, defaults, environment names, and exact unknown-value
     errors independent while the existing CVAT support owner normalizes values and dispatches
