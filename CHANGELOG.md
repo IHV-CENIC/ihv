@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Reused the generated-dashboard command lifecycle for the device-health generator's required
+  template, telemetry inventory, and parent-creating output. Device-health widget and metric
+  policy remain in its dedicated builder.
+
 - Reused the alert sender's temporary formatted-JSON diagnostic lifecycle for the ChirpStack
   archive dead-man. Heartbeat evaluation, transition identity, state ownership, status, reason,
   and exit policy remain local while attachment creation and cleanup use the shared owner.

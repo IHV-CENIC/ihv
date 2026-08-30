@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
+
+from GIS.scripts import generate_device_health_dashboard as dashboard_command
 from dashboard.thingsboard.thingsboard_device_health_generation import generate_dashboard
 
 
@@ -67,3 +72,44 @@ def test_generate_device_health_dashboard_uses_shared_data_key_builder() -> None
     assert data_key["units"] == "%"
     assert data_key["decimals"] == 0
     assert "_hash" not in data_key
+
+
+def test_device_health_command_reuses_generated_dashboard_cli(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Load both objects and create output parents through the shared command owner."""
+
+    template_path = tmp_path / "template.json"
+    inventory_path = tmp_path / "inventory.json"
+    output_path = tmp_path / "generated" / "device-health.json"
+    template_path.write_text('{"template": true}\n', encoding="utf-8")
+    inventory_path.write_text('{"devices": ["sensor-1"]}\n', encoding="utf-8")
+    calls: list[tuple[dict[str, object], dict[str, object]]] = []
+
+    def generate(
+        template: dict[str, object],
+        telemetry_inventory: dict[str, object],
+    ) -> dict[str, object]:
+        """Record ordered inputs and return one generated payload."""
+
+        calls.append((template, telemetry_inventory))
+        return {"generated": True}
+
+    monkeypatch.setattr(dashboard_command, "generate_device_health_dashboard", generate)
+
+    assert (
+        dashboard_command.main(
+            (
+                "--template",
+                str(template_path),
+                "--telemetry-inventory",
+                str(inventory_path),
+                "--output",
+                str(output_path),
+            )
+        )
+        == 0
+    )
+    assert calls == [({"template": True}, {"devices": ["sensor-1"]})]
+    assert output_path.read_text(encoding="utf-8") == '{\n  "generated": true\n}\n'

@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse the generated-dashboard CLI lifecycle for the device-health generator while
+      retaining device-health payload policy.
+
 - [x] Reuse the shared temporary JSON alert-detail lifecycle for the ChirpStack archive
       dead-man while retaining its heartbeat and transition policy.
 
