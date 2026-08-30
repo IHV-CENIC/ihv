@@ -104,12 +104,11 @@ class ChirpStackEm300Reader:
             ValueError: If the canonical name and DevEUI do not identify exactly one device.
         """
 
-        response = self.client.devices.List(
-            device_pb2.ListDevicesRequest(limit=100, application_id=application_id),
-            metadata=self.settings.metadata,
-            timeout=20,
-        )
-        matches = [item for item in response.result if item.dev_eui == DEV_EUI]
+        matches = [
+            item
+            for item in self.client.device_items(application_id)
+            if item.dev_eui == DEV_EUI
+        ]
         if len(matches) != 1 or matches[0].name != DEVICE_NAME:
             raise ValueError("Expected one EM300-DI with the canonical DevEUI")
         item = matches[0]
@@ -143,12 +142,7 @@ class ChirpStackEm300Reader:
             raise ValueError("EM300-DI has no ThingsBoard access-token variable")
         collisions: list[str] = []
         for application in applications:
-            listed = self.client.devices.List(
-                device_pb2.ListDevicesRequest(limit=100, application_id=application.id),
-                metadata=self.settings.metadata,
-                timeout=20,
-            )
-            for item in listed.result:
+            for item in self.client.device_items(application.id):
                 if item.dev_eui == DEV_EUI:
                     continue
                 peer = self.client.devices.Get(

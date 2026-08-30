@@ -40,12 +40,7 @@ class ChirpStackDeviceManager(ChirpStackDeviceClient):
         """Yield tenant application names and their listed devices in server order."""
 
         for application in self.application_items():
-            devices = self.devices.List(
-                device_pb2.ListDevicesRequest(limit=100, application_id=application.id),
-                metadata=self.settings.metadata,
-                timeout=20,
-            )
-            for device in devices.result:
+            for device in self.device_items(application.id):
                 yield application.name, device
 
     def inventory(

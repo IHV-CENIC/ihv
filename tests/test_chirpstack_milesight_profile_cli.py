@@ -169,6 +169,7 @@ def test_chirpstack_manager_owns_shared_profile_operations(
     assert manager.profile_response(contract.profile_name) is profile_response
     assert manager.assigned_devices("profile-id") == contract.expected_assignment()
     assert "application_items" not in ChirpStackDeviceManager.__dict__
+    assert "device_items" not in ChirpStackDeviceManager.__dict__
     applications.List.assert_called_once_with(
         chirpstack_client.application_pb2.ListApplicationsRequest(
             limit=100,
@@ -177,6 +178,16 @@ def test_chirpstack_manager_owns_shared_profile_operations(
         metadata=settings.metadata,
         timeout=20,
     )
+    assert [call.args[0].application_id for call in devices.List.call_args_list] == [
+        "app-z",
+        "app-a",
+    ]
+    for call in devices.List.call_args_list:
+        assert call.args[0].limit == 100
+        assert call.kwargs == {
+            "metadata": settings.metadata,
+            "timeout": 20,
+        }
     profile = device_profile_pb2.DeviceProfile(id="profile-id")
     manager.update_profile(profile)
     assert profiles.Update.call_args.args[0].device_profile == profile

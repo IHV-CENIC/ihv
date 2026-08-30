@@ -1,4 +1,4 @@
-"""Own authenticated ChirpStack gRPC setup, application, device, tenant, and queue reads."""
+"""Own authenticated ChirpStack gRPC setup and reusable resource reads."""
 
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ class ChirpStackApplicationClient:
 
 
 class ChirpStackDeviceClient(ChirpStackApplicationClient):
-    """Own application, device, and tenant stubs on one authenticated channel.
+    """Own application, device, and tenant reads on one authenticated channel.
 
     Attributes:
         devices: Device-service stub used for inventory and queue operations.
@@ -125,6 +125,23 @@ class ChirpStackDeviceClient(ChirpStackApplicationClient):
         super().__init__(settings)
         self.devices = device_pb2_grpc.DeviceServiceStub(self.channel)
         self.tenants = tenant_pb2_grpc.TenantServiceStub(self.channel)
+
+    def device_items(self, application_id: str) -> list[device_pb2.DeviceListItem]:
+        """Return one application's device summaries in ChirpStack response order.
+
+        Args:
+            application_id: Stable ChirpStack application identifier.
+
+        Returns:
+            Device summaries from the application's bounded inventory request.
+        """
+
+        response = self.devices.List(
+            device_pb2.ListDevicesRequest(limit=100, application_id=application_id),
+            metadata=self.settings.metadata,
+            timeout=20,
+        )
+        return list(response.result)
 
     def _tenant(self) -> tenant_pb2.Tenant:
         """Return the configured tenant through the shared authenticated request lifecycle.

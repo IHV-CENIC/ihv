@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Centralized per-application ChirpStack device listing on `ChirpStackDeviceClient`. Profile
+  assignment and the EM300-DI audit retain their exact target, DevEUI, and token-collision
+  policies while sharing one bounded, authenticated device inventory request.
+
 - Centralized tenant-scoped ChirpStack application listing on `ChirpStackApplicationClient`.
   Device/profile management, integration inventory, and the EM300-DI audit retain their own
   selection and reporting policy while sharing one bounded, authenticated inventory request.
