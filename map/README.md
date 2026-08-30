@@ -1743,9 +1743,9 @@ terminal `Succeeded` and `Failed` pod phases before downloading pod JSON so reta
 history does not turn the health check into a large completed-pod scan.
 `check_dagster_run_pods.sh` owns service-account kubeconfig, bounded `kubectl` retries, and
 temporary payload files; `dagster_run_pod_freshness.py` owns scheduled-run and token-age
-classification; `dagster_run_pod_health.py` owns pure pod/event analysis; and
-`dagster_run_pod_health_cli.py` owns payload loading, deterministic diagnostics, and process
-status. Mount all four files from `map-dagster-health-scripts`.
+classification plus their shared CLI dispatch lifecycle; `dagster_run_pod_health.py` owns pure
+pod/event analysis; and `dagster_run_pod_health_cli.py` owns payload loading, deterministic
+diagnostics, and process status. Mount all four files from `map-dagster-health-scripts`.
 
 The health CronJob uses replacement concurrency, so a pod left terminating on an unreachable
 node cannot block every later ten-minute check. It excludes the Chase node already omitted by

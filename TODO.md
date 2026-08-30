@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one Dagster freshness CLI classification lifecycle while retaining token- and
+      schedule-specific subjects and policy functions.
+
 - [x] Reuse one pgSTAC JSON-cell read lifecycle while retaining public collection/item SQL and
       key-parameter contracts.
 

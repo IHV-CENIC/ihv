@@ -13,7 +13,7 @@ import base64
 import json
 import re
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 
@@ -88,6 +88,32 @@ def projected_token_state(
     return "current"
 
 
+def _state_command(
+    arguments: argparse.Namespace,
+    *,
+    subject: str | Path,
+    classifier: Callable[..., str],
+) -> int:
+    """Classify and print one freshness subject for the shell wrapper.
+
+    Args:
+        arguments: Parsed age bound and optional current time.
+        subject: Projected-token path or scheduled-workload name to classify.
+        classifier: Token- or schedule-specific freshness policy.
+
+    Returns:
+        Zero after writing the state to standard output.
+    """
+    raw_now_epoch = str(arguments.now_epoch)
+    state = classifier(
+        subject,
+        max_age_seconds=int(arguments.max_age_seconds),
+        now_epoch=int(raw_now_epoch) if raw_now_epoch else None,
+    )
+    print(state)
+    return 0
+
+
 def _token_state_command(arguments: argparse.Namespace) -> int:
     """Print projected-token state for the shell wrapper.
 
@@ -97,14 +123,11 @@ def _token_state_command(arguments: argparse.Namespace) -> int:
     Returns:
         Zero after writing the state to standard output.
     """
-    raw_now_epoch = str(arguments.now_epoch)
-    state = projected_token_state(
-        arguments.token_path,
-        max_age_seconds=int(arguments.max_age_seconds),
-        now_epoch=int(raw_now_epoch) if raw_now_epoch else None,
+    return _state_command(
+        arguments,
+        subject=arguments.token_path,
+        classifier=projected_token_state,
     )
-    print(state)
-    return 0
 
 
 def _schedule_state_command(arguments: argparse.Namespace) -> int:
@@ -116,14 +139,11 @@ def _schedule_state_command(arguments: argparse.Namespace) -> int:
     Returns:
         Zero after writing the state to standard output.
     """
-    raw_now_epoch = str(arguments.now_epoch)
-    state = scheduled_job_state(
-        str(arguments.workload_name),
-        max_age_seconds=int(arguments.max_age_seconds),
-        now_epoch=int(raw_now_epoch) if raw_now_epoch else None,
+    return _state_command(
+        arguments,
+        subject=str(arguments.workload_name),
+        classifier=scheduled_job_state,
     )
-    print(state)
-    return 0
 
 
 def _build_argument_parser() -> argparse.ArgumentParser:

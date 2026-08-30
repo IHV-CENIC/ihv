@@ -2,6 +2,10 @@
 
 ## 2026-08-29
 
+- Reused one Dagster freshness CLI dispatch lifecycle for optional current-time parsing,
+  classifier invocation, state output, and success status. Token paths and scheduled-workload
+  names still flow through their independent freshness policies and subject coercion.
+
 - Reused one private pgSTAC JSON-cell read lifecycle for collection and item lookups. Both
   public readers retain their distinct pgSTAC functions and key-parameter order while sharing
   cursor execution, missing/null normalization, and defensive payload copying.

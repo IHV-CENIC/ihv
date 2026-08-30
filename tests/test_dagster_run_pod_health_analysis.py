@@ -244,6 +244,8 @@ def test_shell_wrapper_delegates_to_direct_policy_owners() -> None:
     assert "from __future__ import annotations" not in source
     assert "def projected_token_state" in freshness_source
     assert "def scheduled_job_state" in freshness_source
+    assert "def _state_command" in freshness_source
+    assert freshness_source.count("return _state_command(") == 2
     assert "def projected_token_state" not in health_source
     assert "def scheduled_job_state" not in health_source
     assert "from dagster_run_pod_health import health_problems" in health_cli_source

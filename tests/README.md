@@ -268,7 +268,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_run_with_python_failure_logging.py`                 | Python wrapper failure bundle and alerts                   |
 | `test_run_with_rclone_failure_logging.py`                 | rclone wrapper failure bundle and alerts                   |
 | `test_wrap_k8s_job_with_logging.py`                       | wrapper fallback, temp cleanup, bundle, and alerts         |
-| `test_dagster_run_pod_health_analysis.py`                 | direct freshness, health, and shared JWT fixtures          |
+| `test_dagster_run_pod_health_analysis.py`                 | shared freshness CLI, health, and JWT fixtures             |
 | `test_map_dagster_run_pod_health.py`                      | shell health runtime and projected-token behavior          |
 | `test_map_dagster_run_pod_health_manifest.py`             | Dagster health schedule, alert identity, and RBAC          |
 | `test_validate_mcp_restart_cronjob_logging.py`            | restart CronJob failure-logging manifest                   |
