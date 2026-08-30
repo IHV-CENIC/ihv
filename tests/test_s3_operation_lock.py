@@ -86,6 +86,40 @@ def test_operation_lock_reuses_strict_shared_timestamp_parser() -> None:
     assert not hasattr(s3_operation_lock, "_parse_timestamp")
 
 
+def test_aws_cli_store_reuses_shared_command_transport(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep lock operations on the repository AWS CLI base and text runner."""
+
+    store = s3_operation_lock.AwsCliOperationLockStore(
+        bucket="ihv-cenic",
+        key="IHV_UPLOAD/_coordination/media-inventory.lock",
+        endpoint_url="https://s3.example.test",
+    )
+    calls: list[list[str]] = []
+
+    def fake_run(command: list[str]) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, "{}", "")
+
+    monkeypatch.setattr(s3_operation_lock._s3_cli, "run_aws_cli", fake_run)
+
+    result = store._run(["s3api", "list-objects-v2", "--bucket", "ihv-cenic"])
+
+    assert result.returncode == 0
+    assert calls == [
+        [
+            "aws",
+            "--endpoint-url",
+            "https://s3.example.test",
+            "s3api",
+            "list-objects-v2",
+            "--bucket",
+            "ihv-cenic",
+        ]
+    ]
+
+
 def test_lock_acquire_and_owned_release_use_observed_s3_version() -> None:
     store = _MemoryStore()
     timer = _FakeTimer()

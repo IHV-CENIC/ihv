@@ -8,12 +8,12 @@ from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
-import subprocess
 import tempfile
 import time
 from typing import Any, Callable, Mapping, Protocol, Sequence
 from uuid import uuid4
 
+import scripts.s3_cli as _s3_cli
 from scripts.time_helpers import (
     parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc,
 )
@@ -185,18 +185,21 @@ class AwsCliOperationLockStore:
         self.key = key
         self.endpoint_url = endpoint_url
 
-    def _base_command(self) -> list[str]:
-        command = ["aws"]
-        if self.endpoint_url:
-            command.extend(["--endpoint-url", self.endpoint_url])
-        return command
+    def _run(self, arguments: Sequence[str]) -> _s3_cli.AwsCliTextResult:
+        """Run one lock-store command through the repository AWS CLI transport.
 
-    def _run(self, arguments: Sequence[str]) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            [*self._base_command(), *arguments],
-            check=False,
-            capture_output=True,
-            text=True,
+        Args:
+            arguments: Operation-specific arguments to append to the AWS CLI base command.
+
+        Returns:
+            The captured text-mode process result for local error handling.
+        """
+
+        return _s3_cli.run_aws_cli(
+            [
+                *_s3_cli.aws_cli_base(self.endpoint_url, executable="aws"),
+                *arguments,
+            ]
         )
 
     def create(self, payload: bytes, token: str) -> None:

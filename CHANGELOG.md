@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Routed the queued S3 operation-lock fallback through the canonical AWS CLI base-command and
+  captured-text runner. Token/version handling, missing-candidate behavior, operation-specific
+  diagnostics, and lease policy remain in the lock store.
+
 - Centralized lowercase ASCII identifier slugging in the neutral map-ingestion value owner.
   Dataset, boundary, sensor, set, workspace, and Kubernetes Job identities retain their
   caller-specific fallbacks, hashes, length limits, and path policy while sharing delimiter

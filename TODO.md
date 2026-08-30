@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse the repository AWS CLI command transport for queued S3 operation locks while
+      retaining token/version handling, operation-specific diagnostics, and lease policy.
+
 - [x] Reuse one ASCII identifier-slug owner across map dataset, boundary, sensor, set, and
       Kubernetes identities while retaining caller-specific fallback and length policy.
 
