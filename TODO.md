@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Right-size ThingsBoard core, rule-engine, and primary InfluxDB reservations from the NRP
+      utilization report plus multi-day Prometheus peaks while retaining JVM, query, and HPA
+      headroom; leave stateful services with workload-significant peaks unchanged.
+
 - [x] Replace repeated KMZ parser construction with the shared command parser factory while
       retaining command-specific arguments and reporting.
 

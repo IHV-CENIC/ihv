@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Reconcile the standby-first InfluxDB 2.7.12 upgrade and Guaranteed QoS
+# Reconcile the standby-first InfluxDB 2.7.12 upgrade and bounded resource
 # budgets without scaling either persistent database to zero. Backup, replica
 # replay, metadata snapshots, restore drills, and watchdog work already run in
 # separate Kubernetes Jobs.

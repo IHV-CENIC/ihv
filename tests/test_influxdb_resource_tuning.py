@@ -21,7 +21,7 @@ def _container(relative_path: str) -> dict[str, Any]:
 
 
 def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
-    """Retain measured limits while reserving Guaranteed-QoS headroom."""
+    """Keep bounded query headroom while reserving measured steady-state capacity."""
 
     primary = _container("dashboard/influxdb/influxdb-primary-resource-patch.yaml")
     standby = _container("dashboard/influxdb/influxdb-standby-resource-patch.yaml")
@@ -42,11 +42,11 @@ def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
         ],
         "resources": {
             "requests": {
-                "cpu": "1200m",
-                "memory": "4800Mi",
+                "cpu": "500m",
+                "memory": "2Gi",
                 "ephemeral-storage": "0",
             },
-            "limits": {"cpu": "1200m", "memory": "4800Mi", "ephemeral-storage": "10Gi"},
+            "limits": {"cpu": "600m", "memory": "2400Mi", "ephemeral-storage": "10Gi"},
         },
     }
     assert standby == {
@@ -69,15 +69,7 @@ def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
         },
     }
 
-    for container in (primary, standby):
-        assert (
-            container["resources"]["requests"]["cpu"]
-            == container["resources"]["limits"]["cpu"]
-        )
-        assert (
-            container["resources"]["requests"]["memory"]
-            == container["resources"]["limits"]["memory"]
-        )
+    assert standby["resources"]["requests"] == standby["resources"]["limits"]
 
 
 def test_timescaledb_bridge_uses_the_standby_first_read_proxy() -> None:

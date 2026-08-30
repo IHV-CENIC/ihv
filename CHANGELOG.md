@@ -2,6 +2,14 @@
 
 ## 2026-08-29
 
+- Right-sized the live ThingsBoard core and rule-engine workers from 1.5 CPU/5 GiB to 250m/3584
+  MiB requests with 300m/4 GiB limits after four-day maxima of 114m CPU and 2.11 GiB. The
+  smaller requests keep HPA sensitivity while the limits preserve the 3 GiB JVM heap and
+  measured transient headroom. Reduced the primary InfluxDB budget to 500m/2 GiB requests and
+  600m/2400 MiB limits after eight-day maxima of 108m and 678 MiB, retaining its 1 GiB query
+  ceiling. PostgreSQL and Kafka remain unchanged because their observed peaks require their own
+  stateful sizing review.
+
 - Replaced repeated ElementTree KMZ parser construction with
   `GIS.kmz.kmz_command.build_kmz_argument_parser`. The block-label, sensor/block, sensor-label,
   normalization, and presentation commands now share parser creation plus input/output options

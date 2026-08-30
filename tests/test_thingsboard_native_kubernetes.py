@@ -41,7 +41,11 @@ def test_images_are_pinned_and_nested_docker_is_gone():
                 assert "dind" not in container.get("name", "").lower()
 
 
-def test_critical_pods_have_guaranteed_qos_resources():
+def test_critical_pods_have_bounded_resources():
+    burstable_workloads = {
+        "thingsboard-native-core",
+        "thingsboard-native-rule-engine",
+    }
     for path, document in _documents():
         for pod_spec in _pod_specs(document):
             for container in pod_spec.get("containers", []):
@@ -49,11 +53,16 @@ def test_critical_pods_have_guaranteed_qos_resources():
                 assert resources, (path, document["kind"], container.get("name"))
                 requests = resources.get("requests", {})
                 limits = resources.get("limits", {})
-                assert requests.get("cpu") == limits.get("cpu"), (path, container.get("name"))
-                assert requests.get("memory") == limits.get("memory"), (
-                    path,
-                    container.get("name"),
-                )
+                assert requests.get("cpu"), (path, container.get("name"))
+                assert requests.get("memory"), (path, container.get("name"))
+                assert limits.get("cpu"), (path, container.get("name"))
+                assert limits.get("memory"), (path, container.get("name"))
+                if document["metadata"]["name"] not in burstable_workloads:
+                    assert requests["cpu"] == limits["cpu"], (path, container.get("name"))
+                    assert requests["memory"] == limits["memory"], (
+                        path,
+                        container.get("name"),
+                    )
                 assert requests.get("ephemeral-storage"), (
                     path,
                     container.get("name"),
@@ -62,6 +71,42 @@ def test_critical_pods_have_guaranteed_qos_resources():
                     path,
                     container.get("name"),
                 )
+
+
+def test_autoscaled_java_workers_keep_measured_resource_headroom():
+    documents = {
+        (document["kind"], document["metadata"]["name"]): document
+        for _, document in _documents()
+    }
+
+    for deployment_name, container_name in (
+        ("thingsboard-native-core", "core"),
+        ("thingsboard-native-rule-engine", "rule-engine"),
+    ):
+        container = documents[("Deployment", deployment_name)]["spec"]["template"]["spec"][
+            "containers"
+        ][0]
+        assert container["name"] == container_name
+        assert container["resources"] == {
+            "requests": {
+                "cpu": "250m",
+                "memory": "3584Mi",
+                "ephemeral-storage": "512Mi",
+            },
+            "limits": {
+                "cpu": "300m",
+                "memory": "4Gi",
+                "ephemeral-storage": "2Gi",
+            },
+        }
+        assert (
+            next(
+                entry["value"]
+                for entry in container["env"]
+                if entry["name"] == "JAVA_HEAP_OPTS"
+            )
+            == "-Xms2g -Xmx3g"
+        )
 
 
 def test_databases_and_kafka_are_not_hpa_targets():
