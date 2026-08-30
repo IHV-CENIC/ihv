@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from threading import Lock
 from typing import Any, Protocol, TypeVar
 
 
@@ -37,6 +38,69 @@ class PostgresConnectionSettings(Protocol):
 
     @property
     def password(self) -> str: ...
+
+
+class ReconnectablePostgresRepository:
+    """Share locked connection replacement and closure across map repositories.
+
+    Service repositories provide their initial connection, optional reconnect factory, and
+    lock as dataclass fields. This base owns only closed-state detection and process-level
+    connection lifecycle; SQL, transaction retry, settings, and schema policy remain with each
+    repository.
+
+    Attributes:
+        _connection: Current psycopg2-compatible connection.
+        _reconnect: Optional factory for replacing a closed connection.
+        _lock: Lock shared with repository operations that require connection stability.
+    """
+
+    _connection: Any
+    _reconnect: Callable[[], Any] | None
+    _lock: Lock
+
+    @property
+    def connection(self) -> Any:
+        """Return the current connection, replacing it once after observed closure.
+
+        Returns:
+            Current open connection, or the original closed connection when no reconnect
+            factory was configured.
+        """
+
+        if not self._connection_is_closed(self._connection) or self._reconnect is None:
+            return self._connection
+        with self._lock:
+            return self._ensure_connection_locked()
+
+    def _ensure_connection_locked(self) -> Any:
+        """Return a live connection while the caller holds the repository lock.
+
+        Returns:
+            Current connection, replaced through the configured factory when it was closed.
+        """
+
+        if self._connection_is_closed(self._connection) and self._reconnect is not None:
+            self._connection = self._reconnect()
+        return self._connection
+
+    @staticmethod
+    def _connection_is_closed(connection: Any) -> bool:
+        """Return whether a psycopg2-compatible connection reports itself closed.
+
+        Args:
+            connection: Connection or test double exposing an optional ``closed`` value.
+
+        Returns:
+            ``True`` when the connection's closed state is truthy.
+        """
+
+        return bool(getattr(connection, "closed", False))
+
+    def close(self) -> None:
+        """Close the process-owned connection when it is still open."""
+
+        if not self._connection_is_closed(self._connection):
+            self._connection.close()
 
 
 class _PostgresBackedSettings(Protocol[_PostgresSettingsT_co]):
@@ -151,6 +215,7 @@ def initialize_repository_from_environment(
 
 
 __all__ = [
+    "ReconnectablePostgresRepository",
     "initialize_repository",
     "initialize_repository_from_environment",
     "open_postgres_connection",

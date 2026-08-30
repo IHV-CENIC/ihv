@@ -19,11 +19,11 @@ from map.field_capture.scout_event_queries import ScoutEventQueryRepository
 from map.field_capture.scout_event_visibility import ScoutEventVisibilityRepository
 from map.field_capture.scout_routes import ScoutRouteRepository
 from map.field_capture.settings import PostgresSettings
-from map.postgres_runtime import open_postgres_connection
+from map.postgres_runtime import ReconnectablePostgresRepository, open_postgres_connection
 
 
 @dataclass
-class FieldCaptureRepository:
+class FieldCaptureRepository(ReconnectablePostgresRepository):
     """Compose connection-bound Field Capture persistence owners.
 
     This aggregate owns reconnection and schema setup only. Callers obtain focused persistence
@@ -32,12 +32,14 @@ class FieldCaptureRepository:
     Attributes:
         _connection: Process-owned psycopg2 connection, possibly recreated after a disconnect.
         schema: Trusted PostGIS schema containing the Field Capture tables.
+        _reconnect: Optional factory for recreating an API-owned closed connection.
+        _lock: Lock shared by closed-state observation and connection replacement.
     """
 
     _connection: Any
     schema: str = "gis"
     _reconnect: Callable[[], Any] | None = field(default=None, repr=False)
-    _reconnect_lock: Lock = field(default_factory=Lock, repr=False)
+    _lock: Lock = field(default_factory=Lock, repr=False)
 
     @classmethod
     def from_settings(cls, settings: PostgresSettings) -> "FieldCaptureRepository":
@@ -67,43 +69,6 @@ class FieldCaptureRepository:
         """
 
         return open_postgres_connection(settings)
-
-    @property
-    def connection(self) -> Any:
-        """Return a live connection, recreating an API-owned one after a disconnect.
-
-        Returns:
-            Current open psycopg2-compatible connection.
-        """
-
-        if not self._connection_is_closed(self._connection):
-            return self._connection
-        if self._reconnect is None:
-            return self._connection
-        with self._reconnect_lock:
-            if self._connection_is_closed(self._connection):
-                self._connection = self._reconnect()
-        return self._connection
-
-    @staticmethod
-    def _connection_is_closed(connection: Any) -> bool:
-        """Return whether a psycopg2-compatible connection reports itself closed.
-
-        Args:
-            connection: Database connection or test double exposing an optional ``closed``
-                value.
-
-        Returns:
-            ``True`` when the connection's closed state is truthy.
-        """
-
-        return bool(getattr(connection, "closed", False))
-
-    def close(self) -> None:
-        """Close the process-owned database connection when it is still open."""
-
-        if not self._connection_is_closed(self._connection):
-            self._connection.close()
 
     def initialize(self) -> None:
         """Apply the additive Field Capture schema before serving traffic."""

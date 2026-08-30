@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse one locked reconnectable PostgreSQL lifecycle across Field Capture and
+      sensor-ingestion repositories while retaining service-specific connection and transaction
+      policy.
+
 - [x] Reuse one ordered Docker Compose command builder across local-archive installation and
       watchdog checks while retaining runner and file-selection policy.
 

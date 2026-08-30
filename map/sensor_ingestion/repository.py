@@ -8,7 +8,7 @@ from threading import Lock
 from typing import Any, Callable, Mapping, cast
 from uuid import UUID
 
-from map.postgres_runtime import open_postgres_connection
+from map.postgres_runtime import ReconnectablePostgresRepository, open_postgres_connection
 from map.sensor_ingestion.contracts import SensorUplink
 from map.sensor_ingestion.event_records import project_event
 from map.sensor_ingestion.repository_writes import (
@@ -67,8 +67,14 @@ class WatchdogHeartbeatStatus:
 
 
 @dataclass
-class SensorRepository:
-    """Own connection recovery, transactions, and sensor-event queries."""
+class SensorRepository(ReconnectablePostgresRepository):
+    """Own sensor transactions and queries over the shared reconnectable lifecycle.
+
+    Attributes:
+        _connection: Current process-owned psycopg2-compatible connection.
+        _reconnect: Optional factory for replacing a closed connection.
+        _lock: Lock shared by connection replacement and complete transaction attempts.
+    """
 
     _connection: Any
     _reconnect: Callable[[], Any] | None = field(default=None, repr=False)
@@ -108,6 +114,18 @@ class SensorRepository:
         statement_timeout_ms: int | None,
         lock_timeout_ms: int | None,
     ) -> Any:
+        """Open one sensor-ingestion connection with its runtime identity and deadlines.
+
+        Args:
+            settings: Validated sensor-ingestion PostgreSQL settings.
+            connect_timeout_seconds: Connection-establishment deadline in seconds.
+            statement_timeout_ms: Optional server-side statement deadline in milliseconds.
+            lock_timeout_ms: Optional server-side lock-wait deadline in milliseconds.
+
+        Returns:
+            UUID-enabled psycopg2-compatible connection.
+        """
+
         return open_postgres_connection(
             settings,
             application_name="ihv-sensor-ingestion",
@@ -115,22 +133,6 @@ class SensorRepository:
             statement_timeout_ms=statement_timeout_ms,
             lock_timeout_ms=lock_timeout_ms,
         )
-
-    @property
-    def connection(self) -> Any:
-        """Return a live process-owned connection, reconnecting after closure."""
-
-        if not bool(getattr(self._connection, "closed", False)):
-            return self._connection
-        if self._reconnect is None:
-            return self._connection
-        with self._lock:
-            return self._ensure_connection_locked()
-
-    def _ensure_connection_locked(self) -> Any:
-        if bool(getattr(self._connection, "closed", False)) and self._reconnect is not None:
-            self._connection = self._reconnect()
-        return self._connection
 
     def _run_transaction(self, operation: Callable[[Any], Any]) -> Any:
         """Run one transaction and reconnect once after a transport-level failure."""
@@ -146,7 +148,7 @@ class SensorRepository:
                 except (psycopg2.InterfaceError, psycopg2.OperationalError):
                     if attempt or self._reconnect is None:
                         raise
-                    if not bool(getattr(connection, "closed", False)):
+                    if not self._connection_is_closed(connection):
                         connection.close()
         raise AssertionError("transaction retry loop exhausted")
 
@@ -159,12 +161,6 @@ class SensorRepository:
         """Raise when the configured database cannot serve a trivial query."""
 
         self._run_transaction(lambda cursor: cursor.execute("select 1"))
-
-    def close(self) -> None:
-        """Close the process-owned connection."""
-
-        if not bool(getattr(self._connection, "closed", False)):
-            self._connection.close()
 
     def write_raw_event(
         self,

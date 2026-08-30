@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Added a locked reconnectable repository lifecycle to `map.postgres_runtime`. Field Capture
+  and sensor ingestion retain their service-specific connection settings, schemas, direct
+  persistence owners, and transaction retry policy while sharing closed-state detection,
+  one-at-a-time replacement, and process-owned closure.
+
 - Added one ordered Docker Compose command owner for the ChirpStack local archive.
   Installation, cutover, and watchdog checks retain their own project-file selection,
   subprocess runner, deadlines, and result validation while sharing shell-free base-to-overlay

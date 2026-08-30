@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+from threading import Lock
 from types import SimpleNamespace
 
 import pytest
 
 from map.postgres_runtime import (
+    ReconnectablePostgresRepository,
     initialize_repository,
     initialize_repository_from_environment,
     open_postgres_connection,
@@ -32,6 +34,47 @@ class Repository:
         """Record connection closure."""
 
         self.calls.append("close")
+
+
+class Connection:
+    """Expose psycopg-compatible closed state for shared lifecycle tests."""
+
+    def __init__(self) -> None:
+        self.closed = 0
+        self.close_calls = 0
+
+    def close(self) -> None:
+        """Record one connection close."""
+
+        self.closed = 1
+        self.close_calls += 1
+
+
+def test_reconnectable_repository_replaces_and_closes_one_connection() -> None:
+    """Share locked closed-connection replacement without service-specific policy."""
+
+    initial = Connection()
+    replacement = Connection()
+    reconnect_calls = 0
+
+    def reconnect() -> Connection:
+        nonlocal reconnect_calls
+        reconnect_calls += 1
+        return replacement
+
+    repository = ReconnectablePostgresRepository()
+    repository._connection = initial
+    repository._reconnect = reconnect
+    repository._lock = Lock()
+
+    assert repository.connection is initial
+    initial.closed = 1
+    assert repository.connection is replacement
+    assert reconnect_calls == 1
+
+    repository.close()
+    repository.close()
+    assert replacement.close_calls == 1
 
 
 def test_open_postgres_connection_applies_optional_runtime_identity(
