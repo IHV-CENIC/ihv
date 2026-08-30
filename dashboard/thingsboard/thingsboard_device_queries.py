@@ -22,8 +22,8 @@ from dashboard.thingsboard.thingsboard_entities import (
 )
 from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
+    session_list_request as _session_list_request,
     session_object_request as _session_object_request,
-    session_request as _session_request,
 )
 
 
@@ -108,19 +108,18 @@ def fetch_device_attributes(
         ValueError: If ThingsBoard does not return an attribute list.
     """
 
-    payload = _session_request(
+    payload = _session_list_request(
         session,
         path=(
             f"/api/plugins/telemetry/DEVICE/{current_device_id}"
             f"/values/attributes?keys={','.join(keys)}"
         ),
         method="GET",
-    )
-    if not isinstance(payload, list):
-        raise ValueError(
+        error_message=(
             "ThingsBoard attribute values for device "
             f"{current_device_id} did not return a list"
-        )
+        ),
+    )
 
     attributes: dict[str, Any] = {}
     for item in payload:

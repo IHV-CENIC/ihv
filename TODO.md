@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one ThingsBoard list-response transport across device attributes and telemetry-key
+      discovery while retaining endpoint diagnostics and item filtering.
+
 - [x] Reuse map-ingestion non-negative integer normalization for direct-ODM source inventory
       facts while retaining resource-tier policy.
 

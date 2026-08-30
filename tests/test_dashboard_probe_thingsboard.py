@@ -35,6 +35,7 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
         "fetch_dashboards",
         "fetch_all_dashboards",
         "load_authenticated_session",
+        "session_list_request",
         "session_object_request",
         "session_request",
     ):
@@ -52,6 +53,7 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
     for name in (
         "ThingsBoardSession",
         "api_request",
+        "session_list_request",
         "session_object_request",
         "session_request",
     ):
@@ -67,6 +69,7 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
     assert set(thingsboard_transport.__all__) == {
         "ThingsBoardSession",
         "api_request",
+        "session_list_request",
         "session_object_request",
         "session_request",
     }
@@ -386,6 +389,59 @@ def test_thingsboard_session_object_request_reuses_dispatch_and_requires_an_obje
         (
             session,
             {"path": "/api/dashboard", "method": "GET", "payload": None},
+        ),
+    ]
+
+
+def test_thingsboard_session_list_request_reuses_dispatch_and_requires_a_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Share required-list validation without losing endpoint diagnostics."""
+
+    responses: list[object] = [["temperature"], {}]
+    calls: list[tuple[ThingsBoardSession, dict[str, object]]] = []
+
+    def fake_session_request(
+        session: ThingsBoardSession,
+        **kwargs: object,
+    ) -> object:
+        calls.append((session, dict(kwargs)))
+        return responses.pop(0)
+
+    patch_function_globals(
+        monkeypatch,
+        thingsboard_transport.session_list_request,
+        {"session_request": fake_session_request},
+    )
+    session = ThingsBoardSession(
+        base_url="https://thingsboard.example.invalid",
+        headers={"X-Authorization": "Bearer test"},
+        ssl_context=None,
+        auth_mode="token",
+        has_refresh_token=False,
+    )
+
+    assert thingsboard_transport.session_list_request(
+        session,
+        path="/api/telemetry/keys",
+        method="GET",
+        error_message="telemetry keys are not a list",
+    ) == ["temperature"]
+    with pytest.raises(ValueError, match="telemetry keys are not a list"):
+        thingsboard_transport.session_list_request(
+            session,
+            path="/api/telemetry/keys",
+            method="GET",
+            error_message="telemetry keys are not a list",
+        )
+    assert calls == [
+        (
+            session,
+            {"path": "/api/telemetry/keys", "method": "GET", "payload": None},
+        ),
+        (
+            session,
+            {"path": "/api/telemetry/keys", "method": "GET", "payload": None},
         ),
     ]
 

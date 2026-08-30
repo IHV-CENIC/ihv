@@ -150,9 +150,45 @@ def session_object_request(
     return response
 
 
+def session_list_request(
+    session: ThingsBoardSession,
+    *,
+    path: str,
+    method: str,
+    error_message: str,
+    payload: _Any | None = None,
+) -> list[_Any]:
+    """Issue an authenticated request and require a list-shaped JSON response.
+
+    Args:
+        session: Authenticated ThingsBoard connection for the request.
+        path: API path, including any query string.
+        method: HTTP method to send.
+        error_message: Endpoint-specific diagnostic used for a non-list response.
+        payload: Optional JSON object encoded as the request body.
+
+    Returns:
+        List-shaped decoded JSON from the endpoint.
+
+    Raises:
+        ValueError: If the endpoint response is not a JSON list.
+    """
+
+    response = session_request(
+        session,
+        path=path,
+        method=method,
+        payload=payload,
+    )
+    if not isinstance(response, list):
+        raise ValueError(error_message)
+    return response
+
+
 __all__ = [
     "ThingsBoardSession",
     "api_request",
+    "session_list_request",
     "session_object_request",
     "session_request",
 ]

@@ -12,8 +12,8 @@ from urllib.parse import urlencode
 
 from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
+    session_list_request as _session_list_request,
     session_object_request as _session_object_request,
-    session_request as _session_request,
 )
 
 
@@ -35,15 +35,14 @@ def fetch_timeseries_keys(
         ValueError: If ThingsBoard does not return a list of telemetry keys.
     """
 
-    payload = _session_request(
+    payload = _session_list_request(
         session,
         path=f"/api/plugins/telemetry/DEVICE/{device_id}/keys/timeseries",
         method="GET",
-    )
-    if not isinstance(payload, list):
-        raise ValueError(
+        error_message=(
             f"ThingsBoard timeseries key list for device {device_id} did not return a list"
-        )
+        ),
+    )
     return sorted(key for key in payload if isinstance(key, str))
 
 

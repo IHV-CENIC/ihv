@@ -184,8 +184,8 @@ def test_device_queries_use_the_authenticated_session_transport(
         monkeypatch,
         thingsboard_device_queries.fetch_device_infos,
         {
+            "_session_list_request": fake_session_request,
             "_session_object_request": fake_session_request,
-            "_session_request": fake_session_request,
         },
     )
 
@@ -227,6 +227,9 @@ def test_device_queries_use_the_authenticated_session_transport(
                     "keys=device_name,latitude"
                 ),
                 "method": "GET",
+                "error_message": (
+                    "ThingsBoard attribute values for device device-1 did not return a list"
+                ),
             },
         ),
     ]

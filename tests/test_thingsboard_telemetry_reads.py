@@ -105,7 +105,11 @@ def test_timeseries_read_owner_fetches_keys_and_latest_values(
             "missing": [{"ts": 2, "value": None}],
         }
 
-    monkeypatch.setattr(thingsboard_telemetry_snapshot_reads, "_session_request", fake_request)
+    monkeypatch.setattr(
+        thingsboard_telemetry_snapshot_reads,
+        "_session_list_request",
+        fake_request,
+    )
     monkeypatch.setattr(
         thingsboard_telemetry_snapshot_reads,
         "_session_object_request",

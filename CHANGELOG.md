@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Added required-list response validation to the authenticated ThingsBoard transport. Device
+  attribute and telemetry-key readers retain their endpoint-specific diagnostics and item
+  filtering while sharing top-level response-shape enforcement.
+
 - Reused the neutral map-ingestion non-negative integer parser for direct-ODM source inventory
   facts. Resource profile selection retains its own tier thresholds and conservative
   full-profile fallback while sharing malformed count and byte handling with report owners.

@@ -411,8 +411,8 @@ credentials.
 - `dashboard/thingsboard/thingsboard_auth.py`: credential-mode selection, login, configured
   session construction, and current-user identity validation for ThingsBoard scripts
 - `dashboard/thingsboard/thingsboard_transport.py`: typed authenticated sessions, generic JSON
-  REST dispatch, and required-object response validation shared by authenticated domain clients
-  and device-token telemetry sinks
+  REST dispatch, and required object/list response validation shared by authenticated domain
+  clients and device-token telemetry sinks
 - `dashboard/thingsboard/thingsboard_entities.py`: strict flat-or-nested entity-ID
   normalization at ThingsBoard domain boundaries
 - `dashboard/thingsboard/thingsboard_telemetry_snapshot_reads.py`: telemetry-key discovery and
