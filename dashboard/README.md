@@ -321,8 +321,9 @@ credentials.
   audits, profile management, and fleet backfill discovery
 - `dashboard/chirpstack/device_management.py`: exact profile discovery, assignment inventory,
   and complete device/profile mutation owner
-- `dashboard/chirpstack/milesight_profile_decoder.py`: reviewed decoder hash verification and
-  isolated JavaScript payload execution
+- `dashboard/chirpstack/milesight_profile_decoder.py`: reviewed decoder hash verification plus
+  isolated single-payload and labeled sample-set JavaScript execution shared by device
+  validators
 - `dashboard/chirpstack/milesight_profile_sync.py`: rollback-safe mutation, persisted readback,
   evidence report, and dry-run-first CLI composition over the shared resource owner and exact
   Milesight contract

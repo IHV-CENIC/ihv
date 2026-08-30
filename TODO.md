@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one labeled decoder-sample execution path across Milesight profile validators while
+      retaining device-specific expected outputs, errors, identity, and sync policy.
+
 - [x] Reuse one candidate-list adapter across boto3 and AWS CLI S3 operation-lock stores while
       retaining backend pagination, command execution, version reads, and diagnostics.
 

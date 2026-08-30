@@ -45,14 +45,11 @@ def validate_decoder(script: str) -> dict[str, dict[str, Any]]:
         ValueError: If any sample differs from the reviewed EM500-PP contract.
     """
 
-    outputs = {
-        label: _profile_decoder.execute_decoder(
-            script,
-            payload,
-            device_label=PROFILE_CONTRACT.device_label,
-        )["data"]
-        for label, payload in SAMPLE_PAYLOADS.items()
-    }
+    outputs = _profile_decoder.execute_decoder_samples(
+        script,
+        SAMPLE_PAYLOADS,
+        device_label=PROFILE_CONTRACT.device_label,
+    )
     if outputs["milesight_readme"] != {"battery": 100, "pressure": 10}:
         raise ValueError("Milesight README sample did not decode exactly")
     if outputs["current_pressure"] != {"pressure": 216}:

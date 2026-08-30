@@ -6,7 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
-from typing import Any
+from typing import Any, Mapping
 
 from dashboard.chirpstack.milesight_profile_contracts import MilesightProfileContract
 
@@ -84,4 +84,37 @@ process.stdout.write(JSON.stringify(output));
     return output
 
 
-__all__ = ["execute_decoder", "load_pinned_decoder"]
+def execute_decoder_samples(
+    script: str,
+    payloads: Mapping[str, bytes],
+    *,
+    device_label: str,
+    f_port: int = 85,
+) -> dict[str, dict[str, Any]]:
+    """Execute labeled decoder samples and return their decoded data objects.
+
+    Args:
+        script: Complete JavaScript source defining ``decodeUplink``.
+        payloads: Stable sample labels mapped to raw LoRaWAN payload bytes.
+        device_label: Operator-facing label included in invalid-output errors.
+        f_port: LoRaWAN application port supplied to every sample.
+
+    Returns:
+        Decoded data objects keyed by their input sample labels.
+
+    Raises:
+        ValueError: If Node rejects a sample or its output lacks decoded data.
+    """
+
+    return {
+        label: execute_decoder(
+            script,
+            payload,
+            device_label=device_label,
+            f_port=f_port,
+        )["data"]
+        for label, payload in payloads.items()
+    }
+
+
+__all__ = ["execute_decoder", "execute_decoder_samples", "load_pinned_decoder"]

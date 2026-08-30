@@ -318,9 +318,10 @@ rolling collector composition, reference-device ownership, and Kubernetes provis
 deployment suite proves every direct Python owner is staged in the mounted namespace package,
 and the package command does not rebuild their former aggregate helper surface.
 
-Milesight profile coverage imports typed contracts, ChirpStack gRPC access, reviewed decoder
-execution, and guarded transaction/CLI orchestration from their direct owners. Boundary tests
-keep the synchronizer and device commands free of moved compatibility exports.
+Milesight profile coverage imports typed contracts, ChirpStack gRPC access, reviewed single and
+labeled sample-set decoder execution, and guarded transaction/CLI orchestration from their
+direct owners. Boundary tests keep the synchronizer and device commands free of moved
+compatibility exports.
 
 Map frontend regressions are separated by deployment, private Field Capture, public-map
 interaction, and catalog-rendering ownership. Each module reads its checked-in contract

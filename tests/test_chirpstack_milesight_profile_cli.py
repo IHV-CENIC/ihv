@@ -37,7 +37,11 @@ def test_milesight_profile_owners_are_direct_without_sync_reexports() -> None:
         "MilesightProfileContract",
     ]
     assert device_management.__all__ == ["ChirpStackDeviceManager"]
-    assert milesight_profile_decoder.__all__ == ["execute_decoder", "load_pinned_decoder"]
+    assert milesight_profile_decoder.__all__ == [
+        "execute_decoder",
+        "execute_decoder_samples",
+        "load_pinned_decoder",
+    ]
     assert milesight_profile_sync.__all__ == ["prepare_profile", "run_profile_sync_cli"]
     moved_names = {
         *milesight_profile_contracts.__all__,
@@ -295,6 +299,7 @@ def test_device_commands_do_not_forward_shared_profile_operations() -> None:
         "Em500PpProfileManager",
         "MilesightProfileContract",
         "execute_decoder",
+        "execute_decoder_samples",
     }
     for module in (sync_em300_di_profile, sync_em500_pp_profile):
         assert removed_names.isdisjoint(vars(module))

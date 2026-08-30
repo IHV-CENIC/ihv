@@ -44,14 +44,11 @@ def validate_decoder(script: str) -> dict[str, dict[str, Any]]:
         ValueError: If any sample differs from the reviewed EM300-DI contract.
     """
 
-    outputs = {
-        label: _profile_decoder.execute_decoder(
-            script,
-            payload,
-            device_label=PROFILE_CONTRACT.device_label,
-        )["data"]
-        for label, payload in SAMPLE_PAYLOADS.items()
-    }
+    outputs = _profile_decoder.execute_decoder_samples(
+        script,
+        SAMPLE_PAYLOADS,
+        device_label=PROFILE_CONTRACT.device_label,
+    )
     readme = outputs["milesight_readme"]
     if (
         readme.get("battery") != 92

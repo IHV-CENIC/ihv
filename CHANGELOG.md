@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Centralized labeled Milesight decoder-sample execution in the direct decoder owner. The
+  EM300-DI and EM500-PP validators now share sample iteration, device/FPort context, and
+  decoded data projection while retaining their exact device-specific expected outputs and
+  errors.
+
 - Centralized S3 operation-lock candidate listing adaptation across the boto3 and AWS CLI
   stores. Both backends now share candidate-key filtering, current-payload reads,
   missing-object filtering, and server-timestamp enrichment while retaining their own

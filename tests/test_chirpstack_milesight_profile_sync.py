@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 from chirpstack_api.api import device_profile_pb2
 import pytest
@@ -19,6 +20,7 @@ from dashboard.chirpstack.milesight_profile_contracts import (
 )
 from dashboard.chirpstack.milesight_profile_decoder import (
     execute_decoder,
+    execute_decoder_samples,
     load_pinned_decoder,
 )
 from dashboard.chirpstack.milesight_profile_sync import prepare_profile
@@ -226,6 +228,43 @@ def test_decoder_execution_rejects_script_and_output_failures() -> None:
             b"",
             device_label="test",
         )
+
+
+def test_decoder_sample_execution_preserves_labels_and_shared_context(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Project labeled samples through one device and FPort execution contract."""
+
+    calls: list[tuple[str, bytes, str, int]] = []
+
+    def fake_execute_decoder(
+        script: str,
+        payload: bytes,
+        *,
+        device_label: str,
+        f_port: int,
+    ) -> dict[str, Any]:
+        calls.append((script, payload, device_label, f_port))
+        return {"data": {"payload": payload.hex()}}
+
+    monkeypatch.setattr(
+        "dashboard.chirpstack.milesight_profile_decoder.execute_decoder",
+        fake_execute_decoder,
+    )
+
+    assert execute_decoder_samples(
+        "reviewed source",
+        {"first": b"\x01", "second": b"\x02"},
+        device_label="EM500-PP",
+        f_port=42,
+    ) == {
+        "first": {"payload": "01"},
+        "second": {"payload": "02"},
+    }
+    assert calls == [
+        ("reviewed source", b"\x01", "EM500-PP", 42),
+        ("reviewed source", b"\x02", "EM500-PP", 42),
+    ]
 
 
 def test_apply_requires_new_snapshot_and_rolls_back_failed_readback(tmp_path: Path) -> None:
