@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Centralize JSON-report command execution for the ChirpStack runtime audits while
+      preserving their command-specific collection, handled errors, output paths, and exit
+      status policies.
+
 - [x] Stop retrying CronJobs from producing false terminal-failure Prometheus alerts.
 
 - [x] Mirror the `map-dagster-run-pod-health` image into the IHV project registry, pin it by

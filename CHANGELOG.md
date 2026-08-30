@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Centralized JSON-report command execution in `scripts.json_helpers`. The Apogee UV, EM500
+  history-integrity, RF, and DR2-extension runtime audits now share expected-failure rendering,
+  canonical report emission, and optional post-emission status selection while retaining their
+  command-specific collection, handled exception types, artifact paths, and completeness
+  policy.
+
 - Required Kubernetes' terminal `Failed=True` Job condition for Prometheus CronJob run-failure
   alerts, preventing a failed Pod followed by an active or successful retry from being retained
   across the five-minute kube-state-metrics continuity window and generating false failure and

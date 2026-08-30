@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-import sys
 from typing import Any
 
 from dashboard.chirpstack import em500_rf_extension_audit, em500_rf_window_analysis
@@ -21,7 +20,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
     load_device_snapshot,
 )
-from scripts.json_helpers import emit_json_report
+from scripts.json_helpers import run_json_report_command
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -134,20 +133,22 @@ def main() -> int:
     )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    try:
-        report = (
-            em500_rf_extension_audit.audit_extension_rf(
+
+    def collect_report() -> dict[str, Any]:
+        """Delegate to the selected fixed-pilot or extension audit owner."""
+
+        if args.extension_proof is not None:
+            return em500_rf_extension_audit.audit_extension_rf(
                 thingsboard_config=args.thingsboard_config,
                 runtime_proof=args.extension_proof,
             )
-            if args.extension_proof is not None
-            else audit_rf(thingsboard_config=args.thingsboard_config)
-        )
-    except (OSError, ValueError) as error:
-        print(f"EM500 RF audit failed: {error}", file=sys.stderr)
-        return 1
-    emit_json_report(report, output_path=args.output)
-    return 0
+        return audit_rf(thingsboard_config=args.thingsboard_config)
+
+    return run_json_report_command(
+        collect_report,
+        output_path=args.output,
+        failure_prefix="EM500 RF audit failed",
+    )
 
 
 __all__ = ["PILOT_STARTED_AT", "audit_rf", "main"]

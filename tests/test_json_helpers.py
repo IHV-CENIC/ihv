@@ -82,10 +82,6 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
 REPOSITORY_CANONICAL_JSON_REPORTERS = (
     "GIS/scripts/extract_ugcs_route_boundaries.py",
     "GIS/scripts/extract_ugcs_route_summaries.py",
-    "dashboard/chirpstack/audit_apogee_uv.py",
-    "dashboard/chirpstack/audit_em500_dr2_extension.py",
-    "dashboard/chirpstack/audit_em500_history_integrity.py",
-    "dashboard/chirpstack/audit_em500_rf.py",
     "dashboard/chirpstack/backfill_atmos41_influx.py",
     "dashboard/chirpstack/milesight_profile_sync.py",
     "dashboard/chirpstack/milesight_reliability.py",
@@ -101,6 +97,13 @@ REPOSITORY_CANONICAL_JSON_REPORTERS = (
     "dashboard/thingsboard/audit_public_transport_contract.py",
     "dashboard/thingsboard/backfill_apogee_uv.py",
     "map/ingestion/cli.py",
+)
+
+REPOSITORY_JSON_REPORT_COMMANDS = (
+    "dashboard/chirpstack/audit_apogee_uv.py",
+    "dashboard/chirpstack/audit_em500_dr2_extension.py",
+    "dashboard/chirpstack/audit_em500_history_integrity.py",
+    "dashboard/chirpstack/audit_em500_rf.py",
 )
 
 
@@ -230,6 +233,50 @@ def test_emit_json_report_allows_stdout_only(
     assert capsys.readouterr().out == '{\n  "status": "planned"\n}\n'
 
 
+def test_run_json_report_command_emits_report_and_selects_exit_code(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Share successful report emission while retaining caller-owned status policy."""
+
+    path = tmp_path / "report.json"
+
+    result = json_helpers.run_json_report_command(
+        lambda: {"status": "pending"},
+        output_path=path,
+        failure_prefix="Probe failed",
+        exit_code=lambda report: 4 if report["status"] == "pending" else 0,
+    )
+
+    assert result == 4
+    assert path.read_text(encoding="utf-8") == '{\n  "status": "pending"\n}\n'
+    assert capsys.readouterr().out == '{\n  "status": "pending"\n}\n'
+
+
+def test_run_json_report_command_maps_only_selected_errors_to_stderr(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Keep expected collection failures out of artifacts and canonical stdout."""
+
+    def fail_collection() -> dict[str, str]:
+        """Raise one command-handled collection error."""
+        raise ValueError("missing evidence")
+
+    path = tmp_path / "report.json"
+    result = json_helpers.run_json_report_command(
+        fail_collection,
+        output_path=path,
+        failure_prefix="Probe failed",
+    )
+
+    captured = capsys.readouterr()
+    assert result == 1
+    assert captured.out == ""
+    assert captured.err == "Probe failed: missing evidence\n"
+    assert not path.exists()
+
+
 def test_report_commands_use_the_shared_json_emitter() -> None:
     """Keep canonical pretty JSON stdout policy in one repository owner."""
 
@@ -241,6 +288,16 @@ def test_report_commands_use_the_shared_json_emitter() -> None:
         source = (repository / relative_path).read_text(encoding="utf-8")
         assert "emit_json_report" in source, relative_path
         assert direct_report_dump.search(source) is None, relative_path
+
+
+def test_runtime_audits_use_the_shared_json_report_command() -> None:
+    """Keep repeated audit collection, failure, emission, and exit flow in one owner."""
+
+    repository = Path(__file__).resolve().parents[1]
+    for relative_path in REPOSITORY_JSON_REPORT_COMMANDS:
+        source = (repository / relative_path).read_text(encoding="utf-8")
+        assert "run_json_report_command" in source, relative_path
+        assert "emit_json_report" not in source, relative_path
 
 
 def test_write_json_object_atomically_uses_unique_temporary_files(

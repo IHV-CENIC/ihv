@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+import sys
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Any
+from typing import Any, TypeVar
+
+
+ReportT = TypeVar("ReportT")
 
 
 def required_json_text(value: object, name: str) -> str:
@@ -110,6 +114,52 @@ def emit_json_report(payload: Any, *, output_path: Path | None = None) -> None:
     if output_path is not None:
         write_json(output_path, payload, create_parents=True, sort_keys=True)
     print(json.dumps(payload, indent=2, sort_keys=True))
+
+
+def run_json_report_command(
+    operation: Callable[[], ReportT],
+    *,
+    output_path: Path | None,
+    failure_prefix: str,
+    handled_errors: tuple[type[Exception], ...] = (OSError, ValueError),
+    exit_code: Callable[[ReportT], int] | None = None,
+) -> int:
+    """Run one report operation with canonical failure and emission behavior.
+
+    Args:
+        operation: Deferred command-specific report collection.
+        output_path: Optional durable report path passed to :func:`emit_json_report`.
+        failure_prefix: Operator-facing context placed before an expected failure.
+        handled_errors: Exception types rendered to standard error as command failures.
+        exit_code: Optional post-emission status selector. Successful commands default to zero.
+
+    Returns:
+        One for a handled operation failure. Otherwise, the selected post-emission status or
+        zero when no selector is provided.
+
+    Raises:
+        OSError: If persisting a successfully collected report fails.
+        TypeError: If a successfully collected report is not JSON serializable.
+
+    Examples:
+        >>> run_json_report_command(
+        ...     lambda: {"status": "ready"},
+        ...     output_path=None,
+        ...     failure_prefix="Audit failed",
+        ... )
+        {
+          "status": "ready"
+        }
+        0
+    """
+
+    try:
+        report = operation()
+    except handled_errors as error:
+        print(f"{failure_prefix}: {error}", file=sys.stderr)
+        return 1
+    emit_json_report(report, output_path=output_path)
+    return exit_code(report) if exit_code is not None else 0
 
 
 def write_json_object_atomically(

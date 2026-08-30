@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 from pathlib import Path
-import sys
 from typing import Any
 
 from dashboard.chirpstack.history_recovery import format_utc_timestamp_ms
@@ -19,7 +18,7 @@ from dashboard.thingsboard.thingsboard_telemetry_window_reads import (
     fetch_timeseries_rows,
     inclusive_time_ranges,
 )
-from scripts.json_helpers import emit_json_report
+from scripts.json_helpers import run_json_report_command
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -157,13 +156,14 @@ def main() -> int:
     )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    try:
-        report = audit_history(thingsboard_config=args.thingsboard_config)
-    except (OSError, ValueError) as error:
-        print(f"EM500 history integrity audit failed: {error}", file=sys.stderr)
-        return 1
-    emit_json_report(report, output_path=args.output)
-    return 0 if report["complete_targets"] == report["target_count"] else 1
+    return run_json_report_command(
+        lambda: audit_history(thingsboard_config=args.thingsboard_config),
+        output_path=args.output,
+        failure_prefix="EM500 history integrity audit failed",
+        exit_code=lambda report: (
+            0 if report["complete_targets"] == report["target_count"] else 1
+        ),
+    )
 
 
 if __name__ == "__main__":

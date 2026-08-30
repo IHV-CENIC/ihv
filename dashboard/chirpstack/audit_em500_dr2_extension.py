@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 from pathlib import Path
-import sys
 from typing import Any
 
 import grpc
@@ -29,7 +28,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     load_device_snapshot,
 )
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
-from scripts.json_helpers import emit_json_report
+from scripts.json_helpers import run_json_report_command
 from scripts.time_helpers import parse_rfc3339_utc
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
@@ -143,19 +142,18 @@ def main() -> int:
     args = parser.parse_args()
     if args.timeout_seconds <= 0:
         parser.error("--timeout-seconds must be positive")
-    try:
-        settings = load_settings(args.env_file)
-        report = audit_extension(
-            settings=settings,
+    return run_json_report_command(
+        lambda: audit_extension(
+            settings=load_settings(args.env_file),
             thingsboard_config=args.thingsboard_config,
             not_before=args.not_before,
             timeout_seconds=args.timeout_seconds,
-        )
-    except (grpc.RpcError, OSError, ValueError) as error:
-        print(f"EM500 DR2 extension audit failed: {error}", file=sys.stderr)
-        return 1
-    emit_json_report(report, output_path=args.report)
-    return 0 if report["result"] == "both-dr2-uplinks-confirmed" else 1
+        ),
+        output_path=args.report,
+        failure_prefix="EM500 DR2 extension audit failed",
+        handled_errors=(grpc.RpcError, OSError, ValueError),
+        exit_code=lambda report: 0 if report["result"] == "both-dr2-uplinks-confirmed" else 1,
+    )
 
 
 __all__ = ["audit_extension", "main"]

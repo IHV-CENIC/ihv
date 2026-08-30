@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-import sys
 from typing import Any
 
 import grpc
@@ -21,7 +20,7 @@ from dashboard.chirpstack.apogee_uv_runtime_sources import (
     latest_thingsboard_telemetry as _latest_thingsboard_telemetry,
 )
 from dashboard.chirpstack.client import load_settings
-from scripts.json_helpers import emit_json_report
+from scripts.json_helpers import run_json_report_command
 from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
@@ -148,18 +147,23 @@ def main() -> int:
         default=Path("dashboard/chirpstack/reconciliation/apogee-uv-runtime-audit.json"),
     )
     args = parser.parse_args()
-    try:
+
+    def collect_report() -> dict[str, Any]:
+        """Collect each live sink through one shared ChirpStack settings object."""
+
         settings = load_settings(args.env_file)
-        report = correlate_runtime(
+        return correlate_runtime(
             chirpstack=_latest_chirpstack_uplink(settings),
             thingsboard=_latest_thingsboard_telemetry(args.thingsboard_config),
             influx_http_status=_influx_write_probe(settings),
         )
-    except (grpc.RpcError, OSError, ValueError) as error:
-        print(f"{THINGSBOARD_DEVICE_NAME} runtime audit failed: {error}", file=sys.stderr)
-        return 1
-    emit_json_report(report, output_path=args.report)
-    return 0
+
+    return run_json_report_command(
+        collect_report,
+        output_path=args.report,
+        failure_prefix=f"{THINGSBOARD_DEVICE_NAME} runtime audit failed",
+        handled_errors=(grpc.RpcError, OSError, ValueError),
+    )
 
 
 if __name__ == "__main__":
