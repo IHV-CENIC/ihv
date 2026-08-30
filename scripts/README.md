@@ -132,9 +132,11 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   conversion in both directions shared by dashboard, ChirpStack, storage, map-ingestion, and
   cluster-audit workflows. `format_aware_rfc3339` supplies timezone-preserving report and query
   rendering, and `format_unix_timestamp_ms` supplies millisecond-precision boundaries while
-  allowing retained public adapters to select legacy automatic precision. `utc_now_iso`
-  directly supplies full-precision reports and caller-selected whole-second catalog, retry, and
-  alert events; `utc_now_compact` supplies filename-safe failure-log, map-alignment, archive,
+  allowing retained public adapters to select legacy automatic precision. Strict aware parsing
+  is also shared by runtime evidence, cutover, recovery, and transfer-confirmation readers
+  while their fail-closed and diagnostic policies remain local. `utc_now_iso` directly supplies
+  full-precision reports and caller-selected whole-second catalog, retry, and alert events;
+  `utc_now_compact` supplies filename-safe failure-log, map-alignment, archive,
   ThingsBoard-backup, and pre-upload reconciliation identities. Standalone ConfigMap commands
   retain colocated rendering when the shared package is not staged; multi-format SigV4 signing
   remains with its direct owner.

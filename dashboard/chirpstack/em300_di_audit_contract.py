@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any
+
+from scripts.time_helpers import parse_aware_rfc3339_utc
 
 
 DEVICE_NAME = "EM300-DI"
@@ -52,10 +53,8 @@ def build_report(
         and chirpstack["queue_count"] == 0
         and set(chirpstack["integrations"]) == {"INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"}
     )
-    latest_uplink = datetime.fromisoformat(
-        thingsboard["latest_uplink_at"].replace("Z", "+00:00")
-    )
-    recorded = datetime.fromisoformat(recorded_at.replace("Z", "+00:00"))
+    latest_uplink = parse_aware_rfc3339_utc(thingsboard["latest_uplink_at"])
+    recorded = parse_aware_rfc3339_utc(recorded_at)
     silent_hours = (recorded - latest_uplink).total_seconds() / 3600
     active_source_matches = thingsboard["application_id"] == chirpstack["application_id"]
     if not active_source_matches:

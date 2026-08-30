@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 import json
 from typing import Any, Protocol
 
+from scripts.time_helpers import parse_aware_rfc3339_utc
+
 
 class _StreamedDeviceEvent(Protocol):
     """Describe the fields emitted by ChirpStack's device event stream."""
@@ -67,12 +69,10 @@ class ParsedDeviceEvent:
         if not isinstance(value, str):
             return False
         try:
-            emitted_at = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            emitted_at = parse_aware_rfc3339_utc(value)
         except ValueError:
             return False
-        if emitted_at.tzinfo is None:
-            return False
-        return emitted_at.astimezone(timezone.utc) >= started_at.astimezone(timezone.utc)
+        return emitted_at >= started_at.astimezone(timezone.utc)
 
     def raw_payload(self) -> bytes:
         """Decode the event's base64 application payload.

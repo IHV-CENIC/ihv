@@ -253,3 +253,20 @@ def test_aware_rfc3339_rendering_has_one_shared_owner() -> None:
         encoding="utf-8"
     )
     assert "def _rfc3339(" not in backfill_source
+
+
+def test_timezone_qualified_runtime_parsing_has_one_shared_owner() -> None:
+    """Keep packaged evidence readers on the strict shared RFC 3339 parser."""
+
+    consumers = (
+        "dashboard/influxdb/dragino_numeric_mutation.py",
+        "dashboard/chirpstack/device_event_capture.py",
+        "dashboard/chirpstack/em500_rf_extension_audit.py",
+        "dashboard/chirpstack/local_archive/cutover.py",
+        "dashboard/chirpstack/local_archive/nextcloud_temp_audit.py",
+        "dashboard/chirpstack/em300_di_audit_contract.py",
+    )
+    for relative_path in consumers:
+        source = (ROOT / relative_path).read_text(encoding="utf-8")
+        assert "parse_aware_rfc3339_utc" in source
+        assert "datetime.fromisoformat" not in source

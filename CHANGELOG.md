@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Reused `scripts.time_helpers.parse_aware_rfc3339_utc` across packaged Dragino mutation,
+  ChirpStack event freshness, RF-extension evidence, local-archive cutover and temporary-file
+  confirmation, and EM300-DI audit readers. Invalid or naive evidence still fails closed, the
+  cutover keeps its operator-specific missing-timezone diagnostic, and intentionally
+  naive-compatible or standalone ConfigMap parsers remain local.
+
 - Centralized timezone-aware RFC 3339 rendering in `scripts.time_helpers`. ChirpStack fleet,
   RF, history, cutover, replay, Influx replication, and sensor-ingestion reports now share the
   offset-preserving formatter, and the private sensor-backfill facade is retired. Standalone

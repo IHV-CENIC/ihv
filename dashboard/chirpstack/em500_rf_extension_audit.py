@@ -19,7 +19,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     load_device_snapshot,
 )
 from scripts.json_helpers import load_json_object
-from scripts.time_helpers import format_aware_rfc3339
+from scripts.time_helpers import format_aware_rfc3339, parse_aware_rfc3339_utc
 
 
 EXTENSION_TARGET_NAMES = ("EM500-CO2-915M-6", "EM500-CO2-915M-8")
@@ -54,7 +54,7 @@ def extension_pilot_starts(path: Path) -> dict[str, datetime]:
         name = device.get("name") if isinstance(device, dict) else None
         start = window.get("start") if isinstance(window, dict) else None
         if name in EXTENSION_TARGET_NAMES and isinstance(start, str):
-            starts[name] = datetime.fromisoformat(start.replace("Z", "+00:00"))
+            starts[name] = parse_aware_rfc3339_utc(start)
     if set(starts) != set(EXTENSION_TARGET_NAMES):
         raise ValueError("DR2 extension runtime proof is missing a confirmed target")
     return starts

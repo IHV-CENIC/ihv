@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from scripts.nextcloud_temp_files import nextcloud_temporary_file_parts
+from scripts.time_helpers import parse_aware_rfc3339_utc
 
 
 @dataclass(frozen=True)
@@ -174,12 +175,12 @@ def _previous_observations(
 
 def _valid_stable_since(value: Any, observed_at: datetime) -> datetime:
     try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        parsed = parse_aware_rfc3339_utc(str(value))
     except (TypeError, ValueError):
         return observed_at
-    if parsed.tzinfo is None or parsed > observed_at:
+    if parsed > observed_at:
         return observed_at
-    return parsed.astimezone(timezone.utc)
+    return parsed
 
 
 __all__ = ["NextcloudTempAudit", "audit_nextcloud_temp_files"]

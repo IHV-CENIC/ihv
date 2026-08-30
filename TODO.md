@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse strict timezone-qualified RFC 3339 parsing across packaged runtime evidence readers
+  while retaining caller-specific fail-closed and diagnostic policy.
+
 - [x] Centralize aware-datetime RFC 3339 rendering in `scripts.time_helpers` while preserving
       UTC normalization, precision, and standalone ConfigMap packaging boundaries.
 

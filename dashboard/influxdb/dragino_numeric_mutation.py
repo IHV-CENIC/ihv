@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import timedelta
 import gzip
 import hashlib
 import json
@@ -19,7 +19,11 @@ from urllib.parse import urlencode
 
 from dashboard.influxdb.write_transport import post_line_protocol, post_payload
 from scripts.json_helpers import load_json_object
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import (
+    format_aware_rfc3339,
+    parse_aware_rfc3339_utc,
+    utc_now_iso,
+)
 
 
 @dataclass(frozen=True)
@@ -131,13 +135,8 @@ def apply_numeric_history(
         raise ValueError("numeric rebuild report has no measurements")
     delete_query = urlencode({"org": settings.org, "bucket": settings.bucket})
     delete_statuses: dict[str, dict[str, int]] = defaultdict(dict)
-    stop = (
-        (
-            datetime.fromisoformat(str(report["window_end"]).replace("Z", "+00:00"))
-            + timedelta(milliseconds=1)
-        )
-        .isoformat()
-        .replace("+00:00", "Z")
+    stop = format_aware_rfc3339(
+        parse_aware_rfc3339_utc(str(report["window_end"])) + timedelta(milliseconds=1)
     )
     for measurement in sorted(measurements):
         body = json.dumps(

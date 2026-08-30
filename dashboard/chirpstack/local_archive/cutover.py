@@ -23,7 +23,7 @@ from dashboard.chirpstack.local_archive.integration_repository import (
     ArchiveIntegrationRepository,
 )
 from dashboard.chirpstack.local_archive import schema as archive_schema
-from scripts.time_helpers import format_aware_rfc3339
+from scripts.time_helpers import format_aware_rfc3339, parse_aware_rfc3339_utc
 
 
 DIRECT_KINDS = ("Http", "InfluxDb", "ThingsBoard")
@@ -32,10 +32,12 @@ DIRECT_KINDS = ("Http", "InfluxDb", "ThingsBoard")
 def parse_cutoff(value: str) -> datetime:
     """Parse one timezone-aware verified boundary."""
 
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
-        raise ValueError("verified cutoff must include a timezone")
-    return parsed
+    try:
+        return parse_aware_rfc3339_utc(value)
+    except ValueError as error:
+        if str(error) == "timestamps must include a timezone":
+            raise ValueError("verified cutoff must include a timezone") from error
+        raise
 
 
 def set_replay_enabled(path: Path, *, enabled: bool) -> None:
