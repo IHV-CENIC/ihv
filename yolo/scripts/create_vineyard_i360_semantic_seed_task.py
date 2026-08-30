@@ -104,7 +104,7 @@ def main() -> int:
         )
         return 0
 
-    _cvat.submit_image_task(
+    created = _cvat.create_image_task(
         cvat_cli,
         labels=labels,
         task_name=arguments.task_name,
@@ -114,9 +114,6 @@ def main() -> int:
         environment=environment,
         cloud_storage_id=arguments.cloud_storage_id,
     )
-    created = _cvat.task_id_by_name(cvat_cli, arguments.task_name, environment)
-    if created is None:
-        raise RuntimeError("CVAT accepted the import but the new task was not listed")
     print(
         f"created CVAT I360 semantic seed task: id={created} name={arguments.task_name} "
         f"images={len(frames)}"

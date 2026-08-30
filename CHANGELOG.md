@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Centralized accepted CVAT seed-image creation and exact-name post-create verification in the
+  shared seed-task client. M3M and I360 creators retain their distinct source discovery,
+  validation, dry-run summaries, existing-task messages, and completion output.
+
 - Centralized GeoJSON-ordered longitude/latitude bounds in the shared KML polygon geometry
   owner. KMZ labels, sorter polygon prefilters, live boundaries, capture geometry, and public
   COG inspection retain their own parsing, invalid-input, and serialization policy while

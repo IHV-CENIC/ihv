@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse one accepted CVAT seed-image creation and post-create verification path across M3M
+      and I360 creators while retaining source-specific discovery, dry-run, and reporting
+      policy.
+
 - [x] Reuse one longitude/latitude bounds primitive across KMZ labels, sorter assignment, live
       boundaries, capture geometry, and public COG metadata while retaining caller-specific
       serialization and invalid-input policy.

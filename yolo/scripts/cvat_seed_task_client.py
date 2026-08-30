@@ -1,4 +1,4 @@
-"""Query and submit idempotent CVAT semantic image tasks through the operator CLI."""
+"""Query and create idempotent CVAT semantic image tasks through the operator CLI."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def task_id_by_name(
     return None
 
 
-def submit_image_task(
+def create_image_task(
     cvat_cli: Path,
     *,
     labels: Path,
@@ -52,8 +52,8 @@ def submit_image_task(
     segment_size: int,
     environment: Mapping[str, str],
     cloud_storage_id: int | None = None,
-) -> None:
-    """Submit one quality-100 cached semantic image task.
+) -> int:
+    """Submit and verify one quality-100 cached semantic image task.
 
     Args:
         cvat_cli: Authenticated CVAT operator wrapper.
@@ -65,9 +65,13 @@ def submit_image_task(
         environment: Wrapper environment, including its organization selection.
         cloud_storage_id: CVAT cloud-storage ID for a remote source.
 
+    Returns:
+        Created task ID from the exact-name listing after CVAT accepts the import.
+
     Raises:
+        RuntimeError: If CVAT accepts the import but does not list the created task.
         ValueError: If the source and cloud-storage ID do not form a valid contract.
-        subprocess.CalledProcessError: If CVAT rejects the task submission.
+        subprocess.CalledProcessError: If CVAT rejects task submission or follow-up listing.
     """
 
     if source == "remote" and cloud_storage_id is None:
@@ -93,6 +97,10 @@ def submit_image_task(
         command.extend(("--cloud_storage_id", str(cloud_storage_id)))
     command.extend((task_name, source, *images))
     subprocess.run(command, check=True, env=environment)
+    created = task_id_by_name(cvat_cli, task_name, environment)
+    if created is None:
+        raise RuntimeError("CVAT accepted the import but the new task was not listed")
+    return created
 
 
-__all__ = ["submit_image_task", "task_id_by_name"]
+__all__ = ["create_image_task", "task_id_by_name"]

@@ -182,7 +182,7 @@ def main() -> int:
         print(json.dumps({"task": arguments.task_name, "images": len(images), "flights": 3}))
         return 0
 
-    _cvat.submit_image_task(
+    created = _cvat.create_image_task(
         cvat_cli,
         labels=labels,
         task_name=arguments.task_name,
@@ -191,9 +191,6 @@ def main() -> int:
         segment_size=arguments.images_per_flight,
         environment=environment,
     )
-    created = _cvat.task_id_by_name(cvat_cli, arguments.task_name, environment)
-    if created is None:
-        raise RuntimeError("CVAT accepted the import but the new task was not listed")
     print(
         f"created CVAT seed task: id={created} name={arguments.task_name} images={len(images)}"
     )

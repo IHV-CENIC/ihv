@@ -261,7 +261,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_submit_scene_execution.py`                          | direct scene submission lifecycle owners and order         |
 | `test_scene_gpu_preflight.py`                             | preflight manifest/execution owners and valid YAML         |
 | `test_k8s_image_build_common.py`                          | image context, manifest, and sequencing owners             |
-| `test_yolo_cvat_seed_task_client.py`                      | direct CVAT seed lookup and submission owner               |
+| `test_yolo_cvat_seed_task_client.py`                      | CVAT seed lookup, creation, and verification owner         |
 | `test_failure_log_upload.py`                              | direct failure-log S3, API, and artifact owners            |
 | `test_job_failure_logging_common.py`                      | bounded target lookup and shared shell helpers             |
 | `test_check_job_failure_logging.py`                       | S3 failure bundles from job inspection                     |

@@ -15,15 +15,16 @@ from yolo.scripts import cvat_seed_task_client as client
 
 
 def test_cvat_seed_task_client_has_one_direct_owner() -> None:
-    """Keep shared CVAT lookup and submission out of both source-specific creators."""
+    """Keep shared CVAT lookup and verified creation out of source-specific creators."""
 
-    assert client.__all__ == ["submit_image_task", "task_id_by_name"]
+    assert client.__all__ == ["create_image_task", "task_id_by_name"]
     for creator in (m3m_creator, i360_creator):
         assert "task_by_name" not in creator.__dict__
         source = Path(creator.__file__).read_text(encoding="utf-8")
         assert "from yolo.scripts import cvat_seed_task_client as _cvat" in source
-        assert source.count("_cvat.task_id_by_name(") == 2
-        assert source.count("_cvat.submit_image_task(") == 1
+        assert source.count("_cvat.task_id_by_name(") == 1
+        assert source.count("_cvat.create_image_task(") == 1
+        assert "_cvat.submit_image_task(" not in source
 
 
 def test_task_id_by_name_uses_exact_json_listing_command(
@@ -96,13 +97,13 @@ def test_task_id_by_name_uses_exact_json_listing_command(
         ),
     ],
 )
-def test_submit_image_task_preserves_source_specific_cli_contract(
+def test_create_image_task_preserves_source_contract_and_verifies_listing(
     monkeypatch: pytest.MonkeyPatch,
     source: Literal["share", "remote"],
     cloud_storage_id: int | None,
     expected_tail: list[str],
 ) -> None:
-    """Submit share and remote image sets with one stable common command prefix.
+    """Create share and remote image sets, then return their exact listed task ID.
 
     Args:
         monkeypatch: Pytest patch fixture.
@@ -115,18 +116,23 @@ def test_submit_image_task_preserves_source_specific_cli_contract(
     environment = {"CVAT_ORGANIZATION": "IHVCENIC"}
 
     def _run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
-        """Record one CVAT task submission.
+        """Record CVAT creation and return the follow-up exact-name listing.
 
         Args:
             command: Executable and arguments supplied by the client.
             **kwargs: Subprocess execution settings.
 
         Returns:
-            Successful task-creation result.
+            Successful task-creation or listing result.
         """
 
         calls.append((command, kwargs))
-        return subprocess.CompletedProcess(command, 0)
+        stdout = (
+            json.dumps([{"id": "42", "name": "semantic-seed"}])
+            if command[1:] == ["task", "ls", "--json"]
+            else ""
+        )
+        return subprocess.CompletedProcess(command, 0, stdout=stdout)
 
     monkeypatch.setattr(client.subprocess, "run", _run)
     images = (
@@ -135,7 +141,7 @@ def test_submit_image_task_preserves_source_specific_cli_contract(
         else ["frames/a.png", "frames/b.png"]
     )
 
-    client.submit_image_task(
+    created = client.create_image_task(
         Path("cvat_cli.sh"),
         labels=Path("labels.json"),
         task_name="semantic-seed",
@@ -146,6 +152,7 @@ def test_submit_image_task_preserves_source_specific_cli_contract(
         cloud_storage_id=cloud_storage_id,
     )
 
+    assert created == 42
     assert calls == [
         (
             [
@@ -164,7 +171,16 @@ def test_submit_image_task_preserves_source_specific_cli_contract(
                 *expected_tail,
             ],
             {"check": True, "env": environment},
-        )
+        ),
+        (
+            ["cvat_cli.sh", "task", "ls", "--json"],
+            {
+                "check": True,
+                "text": True,
+                "capture_output": True,
+                "env": environment,
+            },
+        ),
     ]
 
 
@@ -175,7 +191,7 @@ def test_submit_image_task_preserves_source_specific_cli_contract(
         ("share", 2, "must not set a cloud storage ID"),
     ],
 )
-def test_submit_image_task_rejects_mismatched_storage_contract(
+def test_create_image_task_rejects_mismatched_storage_contract(
     source: Literal["share", "remote"],
     cloud_storage_id: int | None,
     message: str,
@@ -189,7 +205,7 @@ def test_submit_image_task_rejects_mismatched_storage_contract(
     """
 
     with pytest.raises(ValueError, match=message):
-        client.submit_image_task(
+        client.create_image_task(
             Path("cvat_cli.sh"),
             labels=Path("labels.json"),
             task_name="semantic-seed",
@@ -198,4 +214,35 @@ def test_submit_image_task_rejects_mismatched_storage_contract(
             segment_size=60,
             environment={},
             cloud_storage_id=cloud_storage_id,
+        )
+
+
+def test_create_image_task_requires_post_create_listing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Fail when an accepted task does not appear in the exact-name follow-up listing.
+
+    Args:
+        monkeypatch: Pytest patch fixture.
+    """
+
+    def _run(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        """Accept task creation but return an empty task listing."""
+
+        stdout = "[]" if command[1:] == ["task", "ls", "--json"] else ""
+        return subprocess.CompletedProcess(command, 0, stdout=stdout)
+
+    monkeypatch.setattr(client.subprocess, "run", _run)
+
+    with pytest.raises(
+        RuntimeError, match="accepted the import but the new task was not listed"
+    ):
+        client.create_image_task(
+            Path("cvat_cli.sh"),
+            labels=Path("labels.json"),
+            task_name="semantic-seed",
+            source="share",
+            images=["image.png"],
+            segment_size=60,
+            environment={},
         )
