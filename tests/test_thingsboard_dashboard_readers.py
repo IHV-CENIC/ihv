@@ -45,6 +45,7 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
     assert set(generated_exports.__all__) == {
         "DashboardLayoutSections",
         "GeneratedDashboardExport",
+        "GeneratedDashboardJsonInput",
         "prepare_generated_dashboard_export",
         "replace_generated_dashboard_widgets",
         "run_generated_dashboard_cli",
@@ -76,6 +77,56 @@ def test_generated_dashboard_cli_owns_source_build_and_output_io(tmp_path: Path)
 
     assert output.read_text(encoding="utf-8") == (
         '{\n  "sourceTitle": "Template",\n  "generated": true\n}\n'
+    )
+
+
+def test_generated_dashboard_cli_loads_declared_json_inputs_in_order(tmp_path: Path) -> None:
+    """Load required and defaulted JSON inputs before creating a nested output path."""
+
+    source = tmp_path / "source.json"
+    inventory = tmp_path / "inventory.json"
+    mapping = tmp_path / "mapping.json"
+    output = tmp_path / "generated" / "output.json"
+    source.write_text('{"title": "Template"}\n', encoding="utf-8")
+    inventory.write_text('{"devices": ["sensor-1"]}\n', encoding="utf-8")
+    mapping.write_text('{"sensor-1": "Block F"}\n', encoding="utf-8")
+
+    generated_exports.run_generated_dashboard_cli(
+        lambda source_payload, inventory_payload, mapping_payload: {
+            "title": source_payload["title"],
+            "devices": inventory_payload["devices"],
+            "mapping": mapping_payload,
+        },
+        description="Build a multi-input dashboard",
+        json_inputs=(
+            generated_exports.GeneratedDashboardJsonInput("source"),
+            generated_exports.GeneratedDashboardJsonInput(
+                "telemetry_inventory",
+                inventory,
+            ),
+            generated_exports.GeneratedDashboardJsonInput("mapping"),
+        ),
+        create_output_parents=True,
+        argv=(
+            "--source",
+            str(source),
+            "--mapping",
+            str(mapping),
+            "--output",
+            str(output),
+        ),
+    )
+
+    assert output.read_text(encoding="utf-8") == (
+        "{\n"
+        '  "title": "Template",\n'
+        '  "devices": [\n'
+        '    "sensor-1"\n'
+        "  ],\n"
+        '  "mapping": {\n'
+        '    "sensor-1": "Block F"\n'
+        "  }\n"
+        "}\n"
     )
 
 

@@ -42,8 +42,9 @@ credentials.
   selection for builders that consume a widget, layout, datasource, and data key together
 - `dashboard/thingsboard/thingsboard_generated_dashboard_export.py`: canonical generated export
   normalization, live-server field removal, shared metadata, widget/layout replacement, and
-  source/output CLI handling used by the PurpleAir, device-health, GDD, soil, matric, and CO2
-  builders
+  declarative object-JSON input/output CLI handling. PurpleAir, device-health, GDD, soil,
+  matric, and CO2 builders reuse the payload owner; package GDD commands also reuse its CLI
+  lifecycle.
 - `dashboard/thingsboard/thingsboard_telemetry_keys.json`: a redacted live ThingsBoard device
   and telemetry-key inventory used by the grouped dashboard generators and related joins
 - `dashboard/thingsboard/thingsboard_device_queries.py`: authenticated device-info pagination,
@@ -96,8 +97,8 @@ credentials.
 - `dashboard/thingsboard/block_gdd_dashboard_widgets.py`: thin chart/guide composition with
   matching main-layout cells
 - `dashboard/thingsboard/block_gdd_dashboard_generation.py`: source resolution, export
-  metadata, timewindow configuration, generated-widget replacement, and package-command JSON
-  I/O
+  metadata, timewindow configuration, generated-widget replacement, and declarations for the
+  shared package-command JSON lifecycle
 - `dashboard/thingsboard/growing_degree_days_dashboard_generation.py`: the stable generator for
   export metadata, timewindow policy, and package-command orchestration over shared JSON I/O
 - `dashboard/thingsboard/gdd_dashboard_series.py`: the direct owner for GDD post-processing

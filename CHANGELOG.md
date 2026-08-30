@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Extended the generated ThingsBoard dashboard command owner with ordered, declarative JSON
+  inputs and optional output-parent creation. Block GDD retains its source, telemetry
+  inventory, mapping, output, and process-exit policy while sharing parsing, object validation,
+  loading, and canonical export writing with the package GDD generators.
+
 - Centralized accepted CVAT seed-image creation and exact-name post-create verification in the
   shared seed-task client. M3M and I360 creators retain their distinct source discovery,
   validation, dry-run summaries, existing-task messages, and completion output.

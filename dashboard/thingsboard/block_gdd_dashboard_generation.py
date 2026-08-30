@@ -7,7 +7,6 @@ payload surface remains owned by its dedicated module.
 
 from __future__ import annotations
 
-import argparse
 from pathlib import Path
 from typing import Any
 
@@ -20,10 +19,11 @@ from dashboard.thingsboard.thingsboard_dashboard_templates import (
     chart_widget_template_parts as _chart_widget_template_parts,
 )
 from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
+    GeneratedDashboardJsonInput as _GeneratedDashboardJsonInput,
     prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
+    run_generated_dashboard_cli as _run_generated_dashboard_cli,
 )
-from scripts.json_helpers import load_json_object, write_json
 
 
 DASHBOARD_TITLE = "Block Growing Degree Days"
@@ -90,27 +90,22 @@ def main() -> int:
         Zero after the generated JSON is written successfully.
     """
 
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True)
-    parser.add_argument(
-        "--telemetry-inventory",
-        type=Path,
-        default=Path("dashboard/thingsboard/thingsboard_telemetry_keys.json"),
+    _run_generated_dashboard_cli(
+        build_block_gdd_dashboard,
+        description=__doc__,
+        json_inputs=(
+            _GeneratedDashboardJsonInput("source"),
+            _GeneratedDashboardJsonInput(
+                "telemetry_inventory",
+                Path("dashboard/thingsboard/thingsboard_telemetry_keys.json"),
+            ),
+            _GeneratedDashboardJsonInput(
+                "mapping",
+                Path("dashboard/device_block_map.json"),
+            ),
+        ),
+        create_output_parents=True,
     )
-    parser.add_argument(
-        "--mapping",
-        type=Path,
-        default=Path("dashboard/device_block_map.json"),
-    )
-    parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
-    source = load_json_object(args.source)
-    dashboard = build_block_gdd_dashboard(
-        source,
-        load_json_object(args.telemetry_inventory),
-        load_json_object(args.mapping),
-    )
-    write_json(args.output, dashboard, create_parents=True)
     return 0
 
 

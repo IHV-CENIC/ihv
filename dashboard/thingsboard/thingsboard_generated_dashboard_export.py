@@ -46,6 +46,20 @@ class DashboardLayoutSections:
 
 
 @dataclass(frozen=True)
+class GeneratedDashboardJsonInput:
+    """Describe one object-shaped JSON input to a generated-dashboard command.
+
+    Attributes:
+        name: Python parameter name and long-option stem. Underscores become hyphens in the
+            command-line option.
+        default_path: Optional default JSON path. Inputs without a default are required.
+    """
+
+    name: str
+    default_path: Path | None = None
+
+
+@dataclass(frozen=True)
 class GeneratedDashboardExport:
     """Generated dashboard payload plus its mutable configuration sections.
 
@@ -61,32 +75,48 @@ class GeneratedDashboardExport:
 
 
 def run_generated_dashboard_cli(
-    builder: Callable[[dict[str, Any]], dict[str, Any]],
+    builder: Callable[..., dict[str, Any]],
     *,
     description: str | None,
+    json_inputs: Sequence[GeneratedDashboardJsonInput] | None = None,
+    create_output_parents: bool = False,
     argv: Sequence[str] | None = None,
 ) -> None:
     """Read, build, and write one generated ThingsBoard dashboard.
 
     Args:
-        builder: Pure dashboard builder accepting one object-shaped source export.
+        builder: Pure dashboard builder accepting the loaded JSON objects in declared order.
         description: Command description presented by ``argparse``.
+        json_inputs: Ordered input declarations. The default is one required ``--source``.
+        create_output_parents: Create missing output parent directories when ``True``.
         argv: Optional command arguments. Process arguments are used when omitted.
 
     Returns:
         ``None``. The generated dashboard is written to ``--output``.
 
     Raises:
-        ValueError: If ``--source`` does not contain object-shaped JSON or the builder rejects
-            its dashboard contract.
+        ValueError: If an input does not contain object-shaped JSON or the builder rejects its
+            dashboard contract.
     """
 
     parser = argparse.ArgumentParser(description=description)
-    parser.add_argument("--source", type=Path, required=True)
+    resolved_inputs = tuple(json_inputs or (GeneratedDashboardJsonInput("source"),))
+    for json_input in resolved_inputs:
+        parser.add_argument(
+            f"--{json_input.name.replace('_', '-')}",
+            dest=json_input.name,
+            type=Path,
+            default=json_input.default_path,
+            required=json_input.default_path is None,
+        )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
-    source = load_json_object(args.source)
-    write_json(args.output, builder(source))
+    sources = [load_json_object(getattr(args, item.name)) for item in resolved_inputs]
+    write_json(
+        args.output,
+        builder(*sources),
+        create_parents=create_output_parents,
+    )
 
 
 def _dashboard_layout_sections(
@@ -250,6 +280,7 @@ def replace_generated_dashboard_widgets(
 
 __all__ = [
     "DashboardLayoutSections",
+    "GeneratedDashboardJsonInput",
     "GeneratedDashboardExport",
     "prepare_generated_dashboard_export",
     "replace_generated_dashboard_widgets",

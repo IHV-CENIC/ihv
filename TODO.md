@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse the generated ThingsBoard dashboard command lifecycle for block GDD JSON inputs and
+      output while retaining its source-resolution, default-path, parent-directory, and
+      process-exit policy.
+
 - [x] Reuse one accepted CVAT seed-image creation and post-create verification path across M3M
       and I360 creators while retaining source-specific discovery, dry-run, and reporting
       policy.
