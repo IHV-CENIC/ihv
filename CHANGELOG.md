@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Centralized whole-item ThingsBoard entity-ID projection in the direct entity normalizer.
+  Device and dashboard consumers now share that owner instead of separate pass-through helpers;
+  the reference-device client's required-ID error contract remains unchanged.
+
 - Routed the queued S3 operation-lock fallback through the canonical AWS CLI base-command and
   captured-text runner. Token/version handling, missing-candidate behavior, operation-specific
   diagnostics, and lease policy remain in the lock store.

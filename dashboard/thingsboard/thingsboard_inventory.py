@@ -15,14 +15,14 @@ from dashboard.inventory_command import (
     build_summary_inventory_command as _build_summary_inventory_command,
 )
 from dashboard.thingsboard.thingsboard_entities import (
+    entity_id_from_item as _entity_id_from_item,
+)
+from dashboard.thingsboard.thingsboard_entities import (
     entity_id_from_value as _entity_id_from_value,
 )
 from dashboard.thingsboard.thingsboard_auth import fetch_current_user as _fetch_current_user
 from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
-)
-from dashboard.thingsboard.thingsboard_dashboards import (
-    dashboard_id_from_item as _dashboard_id_from_item,
 )
 from dashboard.thingsboard.thingsboard_dashboards import (
     fetch_all_dashboards as _fetch_all_dashboards,
@@ -69,7 +69,7 @@ def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
         "items": [
             {
                 "title": dashboard.get("title"),
-                "id": _dashboard_id_from_item(dashboard),
+                "id": _entity_id_from_item(dashboard),
             }
             for dashboard in dashboards
         ],

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
+from dashboard.thingsboard.thingsboard_entities import (
+    entity_id_from_item as _entity_id_from_item,
+)
 from dashboard.thingsboard.thingsboard_device_queries import (
     DeviceSnapshot,
-    device_id as _device_id,
     device_name as _device_name,
     fetch_device_attributes as _fetch_device_attributes,
 )
@@ -30,7 +32,7 @@ def collect_live_device_identities(snapshot: DeviceSnapshot) -> list[dict[str, s
 
     live_devices: list[dict[str, str]] = []
     for info in snapshot.device_infos:
-        current_device_id = _device_id(info)
+        current_device_id = _entity_id_from_item(info)
         current_device_name = _device_name(info)
         if not current_device_id or not current_device_name:
             continue

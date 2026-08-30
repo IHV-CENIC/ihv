@@ -31,7 +31,8 @@ from dashboard.chirpstack.client import load_settings
 from dashboard.influxdb import atmos41_payload_plan as plan
 from dashboard.influxdb.write_transport import post_line_protocol
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
-from dashboard.thingsboard.thingsboard_device_queries import device_id, fetch_device_infos
+from dashboard.thingsboard.thingsboard_device_queries import fetch_device_infos
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 from scripts.json_helpers import load_json_object, run_json_report_command
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
@@ -50,7 +51,7 @@ def _source_payload(config_path: Path) -> dict[str, list[dict[str, Any]]]:
         raise ValueError(
             f"Expected one ThingsBoard {plan.DEVICE_NAME} device, found {len(matches)}"
         )
-    current_device_id = device_id(matches[0])
+    current_device_id = entity_id_from_item(matches[0])
     if current_device_id is None:
         raise ValueError(f"ThingsBoard {plan.DEVICE_NAME} device has no ID")
     return fetch_timeseries_rows(

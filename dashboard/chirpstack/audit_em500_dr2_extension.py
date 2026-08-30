@@ -23,8 +23,8 @@ from dashboard.chirpstack.milesight_dr2_pilot_planning import (
     PILOT_PROFILE_NAME,
 )
 from dashboard.chirpstack.milesight_reliability_policy import TARGETS
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_device_queries import (
-    device_id,
     load_device_snapshot,
 )
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
@@ -82,7 +82,7 @@ def audit_extension(
     now = datetime.now(timezone.utc)
     devices = []
     for target in EXTENSION_TARGETS:
-        current_id = device_id(infos.get(target.name, {}))
+        current_id = entity_id_from_item(infos.get(target.name, {}))
         if current_id is None:
             raise ValueError(f"ThingsBoard device is missing: {target.name}")
         event = em500_dr2_uplink_evidence.latest_uplink_after(

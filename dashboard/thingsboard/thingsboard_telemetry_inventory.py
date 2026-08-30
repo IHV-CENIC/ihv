@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_device_queries import (
-    device_id,
     device_name,
     load_device_snapshot,
 )
@@ -28,7 +28,7 @@ def collect_telemetry_inventory(config_path: Path, page_size: int) -> dict[str, 
     inventory_devices: list[dict[str, Any]] = []
     global_keys: set[str] = set()
     for info in snapshot.device_infos:
-        current_id = device_id(info)
+        current_id = entity_id_from_item(info)
         if not current_id:
             continue
         keys = fetch_timeseries_keys(snapshot.session, device_id=current_id)

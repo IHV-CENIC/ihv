@@ -120,7 +120,7 @@ def test_latest_thingsboard_telemetry_reads_canonical_device(
     )
     monkeypatch.setattr(
         runtime_sources,
-        "device_id",
+        "entity_id_from_item",
         lambda item: "apogee-id" if item.get("name") == THINGSBOARD_DEVICE_NAME else None,
     )
 

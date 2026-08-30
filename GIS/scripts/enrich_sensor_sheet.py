@@ -26,8 +26,8 @@ from GIS.scripts.sensor_sheet_command import (
     build_sensor_sheet_command as _build_sensor_sheet_command,
 )
 from GIS.scripts.text_normalization import normalize_text
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_device_queries import (
-    device_id,
     device_name,
     fetch_device_attributes,
     load_device_snapshot,
@@ -67,7 +67,7 @@ def load_thingsboard_devices(
     devices_by_dev_eui: dict[str, dict[str, str]] = {}
     snapshot = load_device_snapshot(config_path, page_size)
     for info in snapshot.device_infos:
-        current_id = device_id(info)
+        current_id = entity_id_from_item(info)
         if current_id is None:
             continue
         attributes = fetch_device_attributes(

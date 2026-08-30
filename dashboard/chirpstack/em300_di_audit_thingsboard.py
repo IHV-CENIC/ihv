@@ -12,8 +12,8 @@ from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
     session_request,
 )
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_device_queries import (
-    device_id,
     fetch_device_infos,
 )
 from dashboard.thingsboard.thingsboard_telemetry_snapshot_reads import fetch_timeseries_keys
@@ -119,7 +119,7 @@ def collect_thingsboard(
     if len(matches) != 1:
         raise ValueError(f"Expected one ThingsBoard EM300-DI, found {len(matches)}")
     info = matches[0]
-    current_device_id = device_id(info)
+    current_device_id = entity_id_from_item(info)
     if current_device_id is None:
         raise ValueError("ThingsBoard EM300-DI has no device ID")
     keys = fetch_timeseries_keys(session, device_id=current_device_id)

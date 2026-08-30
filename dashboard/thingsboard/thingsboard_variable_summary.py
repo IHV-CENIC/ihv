@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_dashboards import (
-    dashboard_id_from_item as _dashboard_id_from_item,
+from dashboard.thingsboard.thingsboard_entities import (
+    entity_id_from_item as _entity_id_from_item,
 )
 from dashboard.thingsboard.thingsboard_variable_traversal import (
     collect_string_field_values as _collect_string_field_values,
@@ -186,7 +186,7 @@ def summarize_dashboard(definition: dict[str, Any]) -> dict[str, Any]:
     aliases = summarize_aliases(configuration)
     return {
         "title": definition.get("title"),
-        "id": _dashboard_id_from_item(definition),
+        "id": _entity_id_from_item(definition),
         "toolbar": summarize_toolbar_settings(configuration),
         "aliases": aliases,
         "filters": summarize_filters(configuration),

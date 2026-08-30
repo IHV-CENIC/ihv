@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from GIS.scripts.text_normalization import normalize_text
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_device_queries import (
-    device_id,
     device_name,
     fetch_device_attributes,
     load_device_snapshot,
@@ -52,7 +52,7 @@ def load_device_attribute_records(
     snapshot = load_device_snapshot(config_path, page_size)
     records: list[DeviceAttributeRecord] = []
     for info in snapshot.device_infos:
-        current_device_id = device_id(info)
+        current_device_id = entity_id_from_item(info)
         if not current_device_id:
             continue
         attributes = fetch_device_attributes(

@@ -25,8 +25,8 @@ from dashboard.chirpstack.milesight_reliability_policy import (
     MilesightTarget,
 )
 from dashboard.chirpstack.probe_milesight_history import probe_range
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_device_queries import (
-    device_id,
     load_device_snapshot,
 )
 from scripts.json_helpers import load_json_object, run_json_report_command
@@ -119,7 +119,7 @@ def verify_fleet_history(
     infos = snapshot.by_name
     plans: dict[str, list[dict[str, Any]]] = {}
     for target in EM500_CO2_TARGETS:
-        current_id = device_id(infos.get(target.name, {}))
+        current_id = entity_id_from_item(infos.get(target.name, {}))
         if current_id is None:
             raise ValueError(f"ThingsBoard device is missing: {target.name}")
         observations = history_comparison.recent_complete_observations(

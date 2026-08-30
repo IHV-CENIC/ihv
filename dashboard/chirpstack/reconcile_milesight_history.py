@@ -14,9 +14,9 @@ from dashboard.chirpstack.history_recovery import (
     decode_milesight_history,
     missing_thingsboard_records,
 )
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_device_queries import (
     DeviceSnapshot,
-    device_id,
     device_name,
     load_device_snapshot,
 )
@@ -57,7 +57,7 @@ def _resolve_device(
     matches = [item for item in snapshot.device_infos if device_name(item) == expected_name]
     if len(matches) != 1:
         raise ValueError(f"Expected one ThingsBoard device named {expected_name!r}")
-    current_id = device_id(matches[0])
+    current_id = entity_id_from_item(matches[0])
     if current_id is None:
         raise ValueError(f"ThingsBoard device {expected_name!r} has no ID")
     return snapshot.session, current_id

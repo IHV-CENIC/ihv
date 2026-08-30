@@ -417,7 +417,7 @@ credentials.
   REST dispatch, and required object/list response validation shared by authenticated domain
   clients and device-token telemetry sinks
 - `dashboard/thingsboard/thingsboard_entities.py`: strict flat-or-nested entity-ID
-  normalization at ThingsBoard domain boundaries
+  normalization plus whole-item ID projection shared by device and dashboard consumers
 - `dashboard/thingsboard/thingsboard_telemetry_snapshot_reads.py`: telemetry-key discovery and
   latest-value normalization used by inventory, GIS, and audit workflows
 - `dashboard/thingsboard/thingsboard_telemetry_window_reads.py`: shared inclusive windows,

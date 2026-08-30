@@ -124,7 +124,6 @@ def test_device_owners_expose_narrow_documented_public_surfaces() -> None:
 
     assert set(thingsboard_device_queries.__all__) == {
         "DeviceSnapshot",
-        "device_id",
         "device_name",
         "fetch_device_attributes",
         "fetch_device_infos",

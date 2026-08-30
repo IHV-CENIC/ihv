@@ -16,8 +16,8 @@ from dashboard.inventory_command import (
 from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
 )
-from dashboard.thingsboard.thingsboard_dashboards import (
-    dashboard_id_from_item as _dashboard_id_from_item,
+from dashboard.thingsboard.thingsboard_entities import (
+    entity_id_from_item as _entity_id_from_item,
 )
 from dashboard.thingsboard.thingsboard_dashboards import (
     fetch_dashboard as _fetch_dashboard,
@@ -49,7 +49,7 @@ def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
 
     summaries: list[dict[str, Any]] = []
     for dashboard in dashboards:
-        current_dashboard_id = _dashboard_id_from_item(dashboard)
+        current_dashboard_id = _entity_id_from_item(dashboard)
         if not current_dashboard_id:
             continue
         definition = _fetch_dashboard(session, dashboard_id=current_dashboard_id)

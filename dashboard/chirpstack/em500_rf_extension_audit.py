@@ -14,8 +14,8 @@ from dashboard.chirpstack.em500_rf_window_analysis import (
     MINIMUM_EVALUATION_HOURS,
     collect_rf_window,
 )
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_device_queries import (
-    device_id,
     load_device_snapshot,
 )
 from scripts.json_helpers import load_json_object
@@ -92,7 +92,7 @@ def audit_extension_rf(
         if elapsed.total_seconds() <= 0:
             raise ValueError(f"The DR2 extension has not started for {name}")
         duration = min(elapsed, timedelta(hours=MINIMUM_EVALUATION_HOURS))
-        current_id = device_id(infos.get(name, {}))
+        current_id = entity_id_from_item(infos.get(name, {}))
         if current_id is None:
             raise ValueError(f"ThingsBoard device is missing: {name}")
         pre = collect_rf_window(

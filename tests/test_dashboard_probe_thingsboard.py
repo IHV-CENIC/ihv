@@ -73,10 +73,9 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
         "session_object_request",
         "session_request",
     }
-    assert thingsboard_entities.__all__ == ["entity_id_from_value"]
+    assert thingsboard_entities.__all__ == ["entity_id_from_item", "entity_id_from_value"]
     assert "api_request" not in thingsboard_dashboards.__dict__
     assert set(thingsboard_dashboards.__all__) == {
-        "dashboard_id_from_item",
         "fetch_dashboard",
         "fetch_dashboards",
         "fetch_all_dashboards",
@@ -181,12 +180,17 @@ def test_thingsboard_inventory_commands_keep_domain_arguments(
 
 
 def test_thingsboard_entity_ids_accept_only_nonempty_flat_or_nested_ids() -> None:
-    """Normalize the two ThingsBoard entity-ID shapes without coercing invalid values."""
+    """Normalize value and whole-item entity IDs without coercing invalid values."""
 
     assert thingsboard_entities.entity_id_from_value("device-1") == "device-1"
     assert thingsboard_entities.entity_id_from_value({"id": "device-2"}) == "device-2"
     assert thingsboard_entities.entity_id_from_value({"id": ""}) is None
     assert thingsboard_entities.entity_id_from_value(42) is None
+    assert (
+        thingsboard_entities.entity_id_from_item({"id": {"id": "dashboard-1"}})
+        == "dashboard-1"
+    )
+    assert thingsboard_entities.entity_id_from_item({"name": "No ID"}) is None
 
 
 def test_thingsboard_api_request_applies_an_optional_explicit_timeout(
@@ -577,7 +581,7 @@ def test_thingsboard_variables_collect_inventory_uses_full_dashboard_helper(
         """Stub authenticated session loader returning a test session."""
         return session
 
-    def fake_dashboard_id_from_item(item: dict[str, object]) -> str | None:
+    def fake_entity_id_from_item(item: dict[str, object]) -> str | None:
         """Stub dashboard ID extractor that reads nested or flat IDs."""
         identifier = item.get("id")
         if not isinstance(identifier, dict):
@@ -608,7 +612,7 @@ def test_thingsboard_variables_collect_inventory_uses_full_dashboard_helper(
         thingsboard_variables.collect_inventory,
         {
             "_fetch_all_dashboards": fake_fetch_all_dashboards,
-            "_dashboard_id_from_item": fake_dashboard_id_from_item,
+            "_entity_id_from_item": fake_entity_id_from_item,
             "_load_authenticated_session": fake_load_authenticated_session,
             "_fetch_dashboard": fake_fetch_dashboard,
         },

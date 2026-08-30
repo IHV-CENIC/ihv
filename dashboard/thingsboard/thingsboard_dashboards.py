@@ -10,14 +10,8 @@ from dashboard.thingsboard.thingsboard_transport import (
     session_object_request as _session_object_request,
 )
 from dashboard.thingsboard.thingsboard_entities import (
-    entity_id_from_value as _entity_id_from_value,
+    entity_id_from_item as _entity_id_from_item,
 )
-
-
-def dashboard_id_from_item(item: dict[str, _Any]) -> str | None:
-    """Extract a dashboard UUID from a summary or full dashboard payload."""
-
-    return _entity_id_from_value(item.get("id"))
 
 
 def fetch_dashboard(
@@ -127,7 +121,7 @@ def find_dashboard_id_by_title(
     for item in fetch_all_dashboards(session, page_size=page_size):
         item_title = item.get("title")
         if isinstance(item_title, str) and item_title == title:
-            return dashboard_id_from_item(item)
+            return _entity_id_from_item(item)
     return None
 
 
@@ -158,7 +152,6 @@ def save_dashboard(
 
 
 __all__ = [
-    "dashboard_id_from_item",
     "fetch_dashboard",
     "fetch_dashboards",
     "fetch_all_dashboards",

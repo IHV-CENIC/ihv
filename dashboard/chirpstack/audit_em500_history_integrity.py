@@ -10,8 +10,8 @@ from typing import Any
 
 from dashboard.chirpstack.history_recovery import format_utc_timestamp_ms
 from dashboard.chirpstack.milesight_reliability_policy import EM500_CO2_TARGETS
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_device_queries import (
-    device_id,
     load_device_snapshot,
 )
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import (
@@ -104,7 +104,7 @@ def audit_history(
     devices: list[dict[str, Any]] = []
     for target in EM500_CO2_TARGETS:
         info = infos.get(target.name)
-        current_id = device_id(info or {})
+        current_id = entity_id_from_item(info or {})
         created_time = (info or {}).get("createdTime")
         if current_id is None or not isinstance(created_time, int):
             raise ValueError(f"ThingsBoard device metadata is incomplete: {target.name}")

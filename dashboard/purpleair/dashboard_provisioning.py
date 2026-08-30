@@ -17,11 +17,11 @@ from dashboard.thingsboard.thingsboard_transport import (
 )
 from dashboard.thingsboard.thingsboard_dashboard_payloads import prepare_dashboard_payload
 from dashboard.thingsboard.thingsboard_dashboards import (
-    dashboard_id_from_item,
     fetch_dashboard,
     find_dashboard_id_by_title,
     save_dashboard,
 )
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from scripts.json_helpers import load_json_object, write_json
 
 
@@ -159,7 +159,7 @@ def provision_public_dashboard(
             existing_dashboard=existing_dashboard,
         ),
     )
-    dashboard_id = dashboard_id_from_item(saved)
+    dashboard_id = entity_id_from_item(saved)
     if dashboard_id is None:
         raise ValueError("ThingsBoard did not return the PurpleAir dashboard ID")
 

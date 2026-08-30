@@ -18,9 +18,9 @@ from dashboard.chirpstack.application_integrations import ChirpStackIntegrationC
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
 from dashboard.chirpstack.sync_influxdb_integration_token import probe_v2_token
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_transport import session_request
 from dashboard.thingsboard.thingsboard_device_queries import (
-    device_id,
     fetch_device_infos,
 )
 from scripts.time_helpers import rfc3339_timestamp_ms
@@ -94,7 +94,7 @@ def latest_thingsboard_telemetry(config_path: Path) -> dict[str, Any]:
         raise ValueError(
             f"Expected one ThingsBoard {THINGSBOARD_DEVICE_NAME} device, found {len(matches)}"
         )
-    current_id = device_id(matches[0])
+    current_id = entity_id_from_item(matches[0])
     if current_id is None:
         raise ValueError(f"ThingsBoard {THINGSBOARD_DEVICE_NAME} device has no ID")
     keys = ("data_data_sum", f"data_{UV_FIELD}", "f_cnt")

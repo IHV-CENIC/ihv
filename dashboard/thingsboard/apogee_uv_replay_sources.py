@@ -8,9 +8,10 @@ from typing import Any
 
 from dashboard.chirpstack.apogee_uv_contract import THINGSBOARD_DEVICE_NAME
 from dashboard.thingsboard import apogee_uv_records
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from dashboard.thingsboard.thingsboard_device_queries import device_id, fetch_device_infos
+from dashboard.thingsboard.thingsboard_device_queries import fetch_device_infos
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 
 ROW_LIMIT = 5000
 
@@ -48,7 +49,7 @@ def resolve_device_id(session: ThingsBoardSession) -> str:
         raise ValueError(
             f"Expected one {THINGSBOARD_DEVICE_NAME} device, found {len(matches)}"
         )
-    resolved = device_id(matches[0])
+    resolved = entity_id_from_item(matches[0])
     if resolved is None:
         raise ValueError(f"{THINGSBOARD_DEVICE_NAME} has no ThingsBoard ID")
     return resolved

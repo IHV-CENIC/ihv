@@ -18,8 +18,8 @@ from dashboard.thingsboard.thingsboard_dashboard_payloads import (
 from dashboard.thingsboard.thingsboard_dashboard_payloads import (
     prepare_dashboard_payload as _prepare_dashboard_payload,
 )
-from dashboard.thingsboard.thingsboard_dashboards import (
-    dashboard_id_from_item as _dashboard_id_from_item,
+from dashboard.thingsboard.thingsboard_entities import (
+    entity_id_from_item as _entity_id_from_item,
 )
 from dashboard.thingsboard.thingsboard_dashboards import (
     fetch_dashboard as _fetch_dashboard,
@@ -109,7 +109,7 @@ def save_dashboard_export(
             preserve_live_weather_station_layout=preserve_live_weather_station_layout,
         ),
     )
-    return _dashboard_id_from_item(saved)
+    return _entity_id_from_item(saved)
 
 
 __all__ = ["DashboardExport", "load_dashboard_export", "save_dashboard_export"]

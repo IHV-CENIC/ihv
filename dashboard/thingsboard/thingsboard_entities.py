@@ -1,6 +1,8 @@
-"""Normalize ThingsBoard entity identifiers at domain-client boundaries."""
+"""Normalize ThingsBoard entity identifiers and whole response items at client boundaries."""
 
 from __future__ import annotations
+
+from collections.abc import Mapping
 
 
 def entity_id_from_value(raw_value: object) -> str | None:
@@ -18,4 +20,17 @@ def entity_id_from_value(raw_value: object) -> str | None:
     return raw_value if isinstance(raw_value, str) and raw_value else None
 
 
-__all__ = ["entity_id_from_value"]
+def entity_id_from_item(item: Mapping[str, object]) -> str | None:
+    """Return the normalized identifier from a ThingsBoard entity response item.
+
+    Args:
+        item: Device, dashboard, widget, or other entity payload containing an ``id`` field.
+
+    Returns:
+        The normalized flat or nested identifier, or ``None`` when the item has no usable ID.
+    """
+
+    return entity_id_from_value(item.get("id"))
+
+
+__all__ = ["entity_id_from_item", "entity_id_from_value"]

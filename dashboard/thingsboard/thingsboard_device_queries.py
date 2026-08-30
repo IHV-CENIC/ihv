@@ -1,9 +1,10 @@
 """Read ThingsBoard device inventory resources through one authenticated session.
 
-This module owns device-info pagination, attribute endpoint reads, identity projection, and the
-authenticated device snapshot shared by higher-level GIS and inventory projections. Telemetry
-snapshot reads belong to ``thingsboard_telemetry_snapshot_reads``; this owner does not
-normalize attributes or assemble command-specific reports.
+This module owns device-info pagination, attribute endpoint reads, and the authenticated device
+snapshot shared by higher-level GIS and inventory projections. Entity identity normalization
+belongs to ``thingsboard_entities``; telemetry snapshot reads belong to
+``thingsboard_telemetry_snapshot_reads``. This owner does not normalize attributes or assemble
+command-specific reports.
 """
 
 from __future__ import annotations
@@ -16,9 +17,6 @@ from urllib.parse import urlencode
 
 from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
-)
-from dashboard.thingsboard.thingsboard_entities import (
-    entity_id_from_value as _entity_id_from_value,
 )
 from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
@@ -131,19 +129,6 @@ def fetch_device_attributes(
     return attributes
 
 
-def device_id(device_info: dict[str, Any]) -> str | None:
-    """Extract the identifier from a ThingsBoard device-info payload.
-
-    Args:
-        device_info: Device-info response item from ThingsBoard.
-
-    Returns:
-        Device identifier, or ``None`` when the response lacks a usable ID.
-    """
-
-    return _entity_id_from_value(device_info.get("id"))
-
-
 def device_name(device_info: dict[str, Any]) -> str:
     """Extract the display name from a ThingsBoard device-info payload.
 
@@ -176,7 +161,6 @@ def load_device_snapshot(config_path: Path, page_size: int) -> DeviceSnapshot:
 
 __all__ = [
     "DeviceSnapshot",
-    "device_id",
     "device_name",
     "fetch_device_attributes",
     "fetch_device_infos",

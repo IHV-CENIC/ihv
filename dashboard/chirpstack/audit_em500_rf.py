@@ -16,8 +16,8 @@ from typing import Any
 
 from dashboard.chirpstack import em500_rf_extension_audit, em500_rf_window_analysis
 from dashboard.chirpstack.milesight_reliability_policy import EM500_CO2_TARGETS
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_device_queries import (
-    device_id,
     load_device_snapshot,
 )
 from scripts.json_helpers import run_json_report_command
@@ -63,7 +63,7 @@ def audit_rf(
     devices: list[dict[str, Any]] = []
     for target in EM500_CO2_TARGETS:
         info = infos.get(target.name)
-        current_id = device_id(info or {})
+        current_id = entity_id_from_item(info or {})
         if current_id is None:
             raise ValueError(f"ThingsBoard device is missing: {target.name}")
         devices.append(

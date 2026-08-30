@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one whole-item ThingsBoard entity-ID normalizer across device and dashboard
+      consumers while removing domain pass-through wrappers.
+
 - [x] Reuse the repository AWS CLI command transport for queued S3 operation locks while
       retaining token/version handling, operation-specific diagnostics, and lease policy.
 
