@@ -13,7 +13,7 @@ from dashboard.chirpstack import sensor_store_frame_identity as frame_identity
 from dashboard.chirpstack import sensor_store_payload_reads as payload_reads
 from dashboard.influxdb.fleet_backfill_packets import integer_value, source_value_from_columns
 from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import format_unix_timestamp_ms, utc_now_iso
 
 
 def audit_sensor_store_parity(
@@ -147,8 +147,8 @@ def audit_sensor_store_parity(
     return {
         "schema_version": 1,
         "recorded_at": utc_now_iso(),
-        "window_start": frame_identity.format_frame_timestamp(start_ms),
-        "window_end": frame_identity.format_frame_timestamp(end_ms),
+        "window_start": format_unix_timestamp_ms(start_ms),
+        "window_end": format_unix_timestamp_ms(end_ms),
         "match_tolerance_ms": frame_identity.MATCH_TOLERANCE_MS,
         "scope": (
             "ThingsBoard f_cnt telemetry versus Influx-derived counter-bearing Postgres rows"

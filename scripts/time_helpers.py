@@ -127,7 +127,27 @@ def rfc3339_timestamp_ms(value: str) -> int:
     return int(parse_aware_rfc3339_utc(value).timestamp() * 1_000)
 
 
+def format_unix_timestamp_ms(value: int, *, timespec: _IsoTimespec = "milliseconds") -> str:
+    """Render a Unix-millisecond timestamp as RFC 3339 UTC text.
+
+    Args:
+        value: Unix timestamp in milliseconds.
+        timespec: Precision forwarded to :meth:`datetime.isoformat`. The default preserves
+            an explicit millisecond field for timestamp-window and report boundaries.
+
+    Returns:
+        UTC timestamp text with the requested precision and a ``Z`` suffix.
+    """
+
+    return (
+        datetime.fromtimestamp(value / 1_000, timezone.utc)
+        .isoformat(timespec=timespec)
+        .replace("+00:00", "Z")
+    )
+
+
 __all__ = [
+    "format_unix_timestamp_ms",
     "parse_aware_rfc3339_utc",
     "parse_rfc3339_ns",
     "parse_rfc3339_utc",

@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Centralize Unix-millisecond RFC 3339 rendering in `scripts.time_helpers` while preserving
+  report-specific timestamp precision and optional-value policy.
+
 - [x] Centralize whole-second UTC timestamp rendering in `scripts.time_helpers` while
       preserving each caller's timestamp fields and override policy.
 

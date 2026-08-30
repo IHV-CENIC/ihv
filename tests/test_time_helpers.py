@@ -171,3 +171,41 @@ def test_rfc3339_timestamp_ms_requires_timezone() -> None:
 
     with pytest.raises(ValueError, match="timestamps must include a timezone"):
         time_helpers.rfc3339_timestamp_ms("2026-04-13T12:34:56.123456")
+
+
+def test_format_unix_timestamp_ms_preserves_requested_report_precision() -> None:
+    """Render shared millisecond boundaries without changing legacy auto precision."""
+
+    timestamp_ms = 1_776_083_696_123
+
+    assert time_helpers.format_unix_timestamp_ms(timestamp_ms) == "2026-04-13T12:34:56.123Z"
+    assert (
+        time_helpers.format_unix_timestamp_ms(timestamp_ms, timespec="auto")
+        == "2026-04-13T12:34:56.123000Z"
+    )
+
+
+def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
+    """Keep report and query boundaries off workflow-local datetime conversion."""
+
+    consumers = (
+        "dashboard/chirpstack/em300_di_audit_thingsboard.py",
+        "dashboard/purpleair/verify_historical.py",
+        "dashboard/chirpstack/sensor_store_frame_identity.py",
+        "dashboard/chirpstack/sensor_store_parity.py",
+        "dashboard/chirpstack/history_recovery.py",
+    )
+    for relative_path in consumers:
+        source = (ROOT / relative_path).read_text(encoding="utf-8")
+        assert "format_unix_timestamp_ms" in source
+        assert "datetime.fromtimestamp" not in source
+
+    history_source = (ROOT / "dashboard/chirpstack/history_recovery.py").read_text(
+        encoding="utf-8"
+    )
+    assert 'timespec="auto"' in history_source
+    assert "def format_utc_timestamp_ms(" in history_source
+    frame_source = (ROOT / "dashboard/chirpstack/sensor_store_frame_identity.py").read_text(
+        encoding="utf-8"
+    )
+    assert "def format_frame_timestamp(" not in frame_source

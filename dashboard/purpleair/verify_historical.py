@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -31,7 +30,7 @@ from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 from scripts.json_helpers import load_json_object
 from scripts.incluster_runtime import require_incluster_runtime
-from scripts.time_helpers import rfc3339_timestamp_ms
+from scripts.time_helpers import format_unix_timestamp_ms, rfc3339_timestamp_ms
 
 
 def _record_index(records: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:
@@ -87,16 +86,6 @@ def verify_thingsboard(
     return len(actual)
 
 
-def _utc_timestamp(timestamp_ms: int) -> str:
-    """Render a millisecond timestamp as an Influx-compatible UTC instant."""
-
-    return (
-        datetime.fromtimestamp(timestamp_ms / 1000, timezone.utc)
-        .isoformat(timespec="milliseconds")
-        .replace("+00:00", "Z")
-    )
-
-
 def _convert_influx_value(raw_value: str, expected_value: object) -> int | float | str:
     """Convert one CSV cell using the canonical expected field type."""
 
@@ -125,7 +114,7 @@ def verify_influxdb(
     stop = max(expected) + 1
     query = f'''
 from(bucket: "{bucket}")
-  |> range(start: {_utc_timestamp(start)}, stop: {_utc_timestamp(stop)})
+  |> range(start: {format_unix_timestamp_ms(start)}, stop: {format_unix_timestamp_ms(stop)})
   |> filter(fn: (r) => r._measurement == "purpleair")
   |> filter(fn: (r) => r.sensor_index == "{sensor_index}")
   |> keep(columns: ["_time", "_field", "_value", "sensor_index"])

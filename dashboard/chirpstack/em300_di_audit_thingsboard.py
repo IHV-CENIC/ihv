@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
@@ -19,23 +18,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
 )
 from dashboard.thingsboard.thingsboard_telemetry_snapshot_reads import fetch_timeseries_keys
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
-
-
-def _iso_from_ms(value: int) -> str:
-    """Render a Unix-millisecond timestamp as RFC 3339 UTC text.
-
-    Args:
-        value: Unix timestamp in milliseconds.
-
-    Returns:
-        Millisecond-precision UTC timestamp text.
-    """
-
-    return (
-        datetime.fromtimestamp(value / 1000, tz=timezone.utc)
-        .isoformat(timespec="milliseconds")
-        .replace("+00:00", "Z")
-    )
+from scripts.time_helpers import format_unix_timestamp_ms
 
 
 def _latest_payload(
@@ -163,12 +146,16 @@ def collect_thingsboard(
         "application_id": _application_id(session, current_device_id),
         "active": info.get("active"),
         "telemetry_keys": keys,
-        "latest_uplink_at": _iso_from_ms(latest_uplink_ms),
+        "latest_uplink_at": format_unix_timestamp_ms(latest_uplink_ms),
         "latest_uplink": {key: latest[key].get("value") for key in UPLINK_KEYS},
         "post_chirpstack_last_seen_frame_counter_rows": {
             "count": len(later_rows),
-            "first_at": _iso_from_ms(later_rows[0]["ts"]) if later_rows else None,
-            "last_at": _iso_from_ms(later_rows[-1]["ts"]) if later_rows else None,
+            "first_at": (
+                format_unix_timestamp_ms(later_rows[0]["ts"]) if later_rows else None
+            ),
+            "last_at": (
+                format_unix_timestamp_ms(later_rows[-1]["ts"]) if later_rows else None
+            ),
         },
     }
 

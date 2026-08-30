@@ -6,7 +6,8 @@ from bisect import bisect_left
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+
+from scripts.time_helpers import format_unix_timestamp_ms
 
 
 MATCH_TOLERANCE_MS = 5 * 60 * 1_000
@@ -82,25 +83,14 @@ def frame_identity_record(frame: FrameIdentity) -> dict[str, int | str]:
 
     return {
         "timestamp_ms": frame.timestamp_ms,
-        "observed_at": format_frame_timestamp(frame.timestamp_ms),
+        "observed_at": format_unix_timestamp_ms(frame.timestamp_ms),
         "frame_counter": frame.frame_counter,
     }
-
-
-def format_frame_timestamp(value: int) -> str:
-    """Return one Unix-millisecond frame timestamp as RFC 3339 UTC text."""
-
-    return (
-        datetime.fromtimestamp(value / 1_000, timezone.utc)
-        .isoformat(timespec="milliseconds")
-        .replace("+00:00", "Z")
-    )
 
 
 __all__ = [
     "FrameIdentity",
     "MATCH_TOLERANCE_MS",
-    "format_frame_timestamp",
     "frame_identity_record",
     "match_frame_identities",
 ]

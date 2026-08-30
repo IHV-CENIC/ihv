@@ -129,8 +129,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   policy.
 - `scripts.time_helpers`: canonical current-UTC report rendering, timezone-qualified UTC window
   and operation-lock parsing, exact nanosecond event identity, and strict Unix-millisecond
-  conversion shared by dashboard, ChirpStack, storage, map-ingestion, and cluster-audit
-  workflows. `utc_now_iso` directly supplies full-precision reports and caller-selected
+  conversion in both directions shared by dashboard, ChirpStack, storage, map-ingestion, and
+  cluster-audit workflows. `format_unix_timestamp_ms` supplies millisecond-precision query and
+  report boundaries while allowing retained public adapters to select legacy automatic
+  precision. `utc_now_iso` directly supplies full-precision reports and caller-selected
   whole-second catalog, retry, and alert events; `utc_now_compact` supplies filename-safe
   failure-log, map-alignment, archive, ThingsBoard-backup, and pre-upload reconciliation
   identities. Multi-format SigV4 signing remains with its direct owner.

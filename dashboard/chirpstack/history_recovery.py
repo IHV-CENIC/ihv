@@ -8,11 +8,13 @@ and replay decoding deterministic and unit-testable.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Any
 
-from scripts.time_helpers import parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc
+from scripts.time_helpers import (
+    format_unix_timestamp_ms,
+    parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc,
+)
 
 
 class MilesightFamily(StrEnum):
@@ -61,9 +63,7 @@ def format_utc_timestamp_ms(value: int | None) -> str | None:
 
     if value is None:
         return None
-    return (
-        datetime.fromtimestamp(value / 1000, timezone.utc).isoformat().replace("+00:00", "Z")
-    )
+    return format_unix_timestamp_ms(value, timespec="auto")
 
 
 def milesight_time_point_query(timestamp: int) -> DownlinkQuery:

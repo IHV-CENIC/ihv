@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Centralized Unix-millisecond RFC 3339 rendering in `scripts.time_helpers`. ChirpStack frame
+  reports and the EM300-DI audit plus PurpleAir Influx query windows now use the shared
+  millisecond-precision owner; the history module retains its optional public facade and exact
+  legacy automatic precision without retaining another datetime conversion.
+
 - Centralized whole-second UTC `Z` timestamps in `scripts.time_helpers`. Failure-alert
   observation and delivery audits, direct-ODM retry audits, and local catalog records now
   select second precision from the shared owner while retaining full-precision defaults,
