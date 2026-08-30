@@ -44,6 +44,25 @@ def test_ini_validator_rejects_duplicate_sections(tmp_path: Path) -> None:
         check_ini_files.validate_ini_file(source)
 
 
+def test_file_validator_commands_share_ordered_path_dispatch(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Keep multi-file CLI dispatch on one owner without hiding concrete validators."""
+
+    paths = [tmp_path / "first.conf", tmp_path / "second.conf"]
+    ini_paths: list[Path] = []
+    nginx_paths: list[Path] = []
+    monkeypatch.setattr(check_ini_files, "validate_ini_file", ini_paths.append)
+    monkeypatch.setattr(check_nginx_config, "validate_nginx_config", nginx_paths.append)
+
+    argv = [str(path) for path in paths]
+    assert check_ini_files.main(argv) == 0
+    assert check_nginx_config.main(argv) == 0
+    assert ini_paths == paths
+    assert nginx_paths == paths
+
+
 def test_nginx_validator_wraps_server_fragment_for_local_parsing(tmp_path: Path) -> None:
     """Keep cluster service names out of the local syntax-check dependency boundary."""
 

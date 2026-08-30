@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-import argparse
 from configparser import ConfigParser
 from pathlib import Path
 from typing import Sequence
+
+from scripts.dev.path_validation import run_path_validation_command
 
 
 def validate_ini_file(path: Path) -> None:
@@ -34,12 +35,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         Zero after every file parses successfully.
     """
 
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("paths", nargs="+", type=Path)
-    args = parser.parse_args(argv)
-    for path in args.paths:
-        validate_ini_file(path)
-    return 0
+    return run_path_validation_command(
+        argv,
+        description=__doc__,
+        validator=validate_ini_file,
+    )
 
 
 if __name__ == "__main__":

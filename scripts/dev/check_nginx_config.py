@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import argparse
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
 from typing import Sequence
 
 from ihv.subprocess_helpers import require_binary, run_text_command
+from scripts.dev.path_validation import run_path_validation_command
 
 _UPSTREAM_HOST = re.compile(r"(?<=http://)[a-z][a-z0-9-]*(?=:\d+)")
 
@@ -59,20 +59,20 @@ def validate_nginx_config(path: Path) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Validate the supplied server fragment.
+    """Validate every supplied server fragment.
 
     Args:
         argv: Optional argument vector for tests and embedded callers.
 
     Returns:
-        Zero after Nginx accepts the configuration.
+        Zero after Nginx accepts every configuration.
     """
 
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("path", type=Path)
-    args = parser.parse_args(argv)
-    validate_nginx_config(args.path)
-    return 0
+    return run_path_validation_command(
+        argv,
+        description=__doc__,
+        validator=validate_nginx_config,
+    )
 
 
 if __name__ == "__main__":

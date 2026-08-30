@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Centralized ordered path parsing and validation dispatch for the INI and Nginx development
+  gates in `scripts.dev.path_validation`. The concrete validators retain their independent
+  parsing, external-tool, and diagnostic policy, while both command entrypoints now accept one
+  or more paths and propagate validator failures through the same lifecycle.
+
 - Reused `scripts.time_helpers.parse_aware_rfc3339_utc` across packaged Dragino mutation,
   ChirpStack event freshness, RF-extension evidence, local-archive cutover and temporary-file
   confirmation, and EM300-DI audit readers. Invalid or naive evidence still fails closed, the
