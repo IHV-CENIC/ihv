@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse map-ingestion non-negative integer normalization for direct-ODM source inventory
+      facts while retaining resource-tier policy.
+
 - [x] Reuse one ThingsBoard object-response transport across authenticated domain clients while
       retaining endpoint-specific diagnostics.
 

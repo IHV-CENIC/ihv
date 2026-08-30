@@ -10,6 +10,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from map.ingestion.value_helpers import nonnegative_int_or_none as _nonnegative_int
+
 _GIBIBYTE = 1024**3
 
 
@@ -122,13 +124,3 @@ def direct_odm_resource_profile(entry: Mapping[str, Any]) -> DirectOdmResourcePr
     if file_count <= 1200 and total_size <= 16 * _GIBIBYTE:
         return _BALANCED_PROFILE
     return _FULL_PROFILE
-
-
-def _nonnegative_int(value: object) -> int | None:
-    """Return an integer inventory fact when it is present and nonnegative."""
-
-    try:
-        converted = int(value)
-    except (TypeError, ValueError):
-        return None
-    return converted if converted >= 0 else None

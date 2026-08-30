@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Reused the neutral map-ingestion non-negative integer parser for direct-ODM source inventory
+  facts. Resource profile selection retains its own tier thresholds and conservative
+  full-profile fallback while sharing malformed count and byte handling with report owners.
+
 - Added one required-object response primitive to the authenticated ThingsBoard transport.
   Dashboard, device, telemetry, current-user, rule-chain, and widget-type clients retain their
   endpoint-specific diagnostics while sharing request dispatch and JSON object validation.

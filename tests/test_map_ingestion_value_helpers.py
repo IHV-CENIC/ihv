@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from map.ingestion import (
+    direct_odm_batch_profiles,
     filename_metadata,
     review_table_split_rows,
     review_queue,
@@ -64,6 +65,12 @@ def test_sorted_report_value_helpers_preserve_coercion_contracts() -> None:
         None,
         None,
     ]
+
+
+def test_direct_odm_profiles_share_nonnegative_inventory_normalization() -> None:
+    """Keep resource tiers local while sharing loose inventory-value parsing."""
+
+    assert direct_odm_batch_profiles._nonnegative_int is nonnegative_int_or_none
 
 
 def test_positive_int_or_zero_rejects_invalid_nonpositive_values() -> None:

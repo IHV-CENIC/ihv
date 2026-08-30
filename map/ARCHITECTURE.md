@@ -799,11 +799,13 @@ directly, and the MediaSDK image packages every direct dependency, including
 active contract. `derivative_planning.py` retains set eligibility, canonical source extraction,
 report metadata, events, and summaries without re-exporting the product-policy surface.
 `value_helpers.py` owns neutral value normalization shared by sorted metadata merging,
-source/day/block grouping, review reasons, publish selection, split planning, mismatch
-artifacts, split-candidate reports, and spatial analysis. Its mapping, strict optional-string,
-ordered stripped-text deduplication, false-like text, non-negative integer, zero-clamping
-positive-count, and guarded one-decimal percentage contracts keep malformed payload handling
-and report rounding consistent without changing those owners' report or review behavior.
+source/day/block grouping, review reasons, publish selection, direct-ODM inventory facts, split
+planning, mismatch artifacts, split-candidate reports, and spatial analysis. Its mapping,
+strict optional-string, ordered stripped-text deduplication, false-like text, non-negative
+integer, zero-clamping positive-count, and guarded one-decimal percentage contracts keep
+malformed payload handling and report rounding consistent without changing those owners'
+resource, report, or review policy.
+
 `path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
 unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,
 and stable report-file ordering for scanners, review tables, and split-candidate planning.
