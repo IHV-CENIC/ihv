@@ -13,6 +13,7 @@ from typing import Any
 
 from dashboard.chirpstack.history_recovery import format_utc_timestamp_ms
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
+from scripts.time_helpers import format_aware_rfc3339
 
 
 MINIMUM_EVALUATION_HOURS = 24
@@ -125,8 +126,8 @@ def collect_rf_window(
     if any(len(values) == 10_000 for values in rows.values()):
         raise ValueError("EM500 RF telemetry query reached its safety limit")
     return {
-        "start": start.isoformat().replace("+00:00", "Z"),
-        "end": end.isoformat().replace("+00:00", "Z"),
+        "start": format_aware_rfc3339(start),
+        "end": format_aware_rfc3339(end),
         **analyze_frame_counters(rows.get("f_cnt", [])),
         **_radio_summary(rows),
     }

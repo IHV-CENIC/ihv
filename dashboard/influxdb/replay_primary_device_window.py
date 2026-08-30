@@ -21,7 +21,12 @@ from dashboard.influxdb.write_transport import post_line_protocol
 from scripts.environment import required_raw_env
 from scripts.json_helpers import emit_json_report
 from scripts.incluster_runtime import require_incluster_runtime
-from scripts.time_helpers import parse_aware_rfc3339_utc, parse_rfc3339_ns, utc_now_iso
+from scripts.time_helpers import (
+    format_aware_rfc3339,
+    parse_aware_rfc3339_utc,
+    parse_rfc3339_ns,
+    utc_now_iso,
+)
 
 
 TAG_KEYS = ("application_name", "dev_eui", "device_name", "dr", "f_port", "frequency")
@@ -64,8 +69,8 @@ def line_protocol(row: dict[str, str]) -> str:
 
 
 def _flux_query(start: datetime, stop: datetime, bucket: str) -> str:
-    start_text = start.isoformat().replace("+00:00", "Z")
-    stop_text = stop.isoformat().replace("+00:00", "Z")
+    start_text = format_aware_rfc3339(start)
+    stop_text = format_aware_rfc3339(stop)
     tags = ",\n        ".join(
         f'{key}: if exists r.{key} then r.{key} else ""' for key in TAG_KEYS
     )
@@ -171,8 +176,8 @@ def main() -> int:
             "schema_version": 1,
             "recorded_at": utc_now_iso(),
             "apply": args.apply,
-            "window_start": start.isoformat().replace("+00:00", "Z"),
-            "window_end": end.isoformat().replace("+00:00", "Z"),
+            "window_start": format_aware_rfc3339(start),
+            "window_end": format_aware_rfc3339(end),
             "point_count": counts["point_count"],
             "measurements": {
                 key.removeprefix("measurement:"): value

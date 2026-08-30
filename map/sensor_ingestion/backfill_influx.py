@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 import json
 import os
 from pathlib import Path
@@ -26,7 +26,11 @@ from map.sensor_ingestion.repository import SensorRepository
 from map.sensor_ingestion.settings import PostgresSettings
 from scripts.json_helpers import write_json
 from scripts.incluster_runtime import require_incluster_runtime
-from scripts.time_helpers import parse_aware_rfc3339_utc, utc_now_iso
+from scripts.time_helpers import (
+    format_aware_rfc3339,
+    parse_aware_rfc3339_utc,
+    utc_now_iso,
+)
 
 
 _DEFAULT_START = "2026-01-22T00:00:00Z"
@@ -103,8 +107,8 @@ def main() -> int:
         cursor = start
         while cursor < end:
             stop = min(cursor + timedelta(hours=args.window_hours), end)
-            window_start = _rfc3339(cursor)
-            window_stop = _rfc3339(stop)
+            window_start = format_aware_rfc3339(cursor)
+            window_stop = format_aware_rfc3339(stop)
             source_count: int | None = None
             persisted_before = None
             payload_count = 0
@@ -198,8 +202,8 @@ def main() -> int:
         report = backfill_reports.build_backfill_report(
             apply=args.apply,
             refresh_existing=args.refresh_existing,
-            window_start=_rfc3339(start),
-            window_end=_rfc3339(end),
+            window_start=format_aware_rfc3339(start),
+            window_end=format_aware_rfc3339(end),
             device_name=args.device,
             uplink_count=total,
             payload_count=payload_uplinks,
@@ -229,10 +233,6 @@ def _reuse_existing_window(
     """Reuse a count-matched window unless an explicit metadata refresh was requested."""
 
     return not refresh_existing and persisted_count == source_count
-
-
-def _rfc3339(value: datetime) -> str:
-    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 def _with_retry(

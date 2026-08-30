@@ -22,7 +22,7 @@ from dashboard.chirpstack.milesight_reliability_policy import (
     MilesightTarget,
     milesight_feature_downlink,
 )
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import format_aware_rfc3339, utc_now_iso
 
 
 def apply_feature_to_device(
@@ -61,7 +61,7 @@ def apply_feature_to_device(
         "dev_eui": target.dev_eui,
         "family": target.family,
         "feature": feature,
-        "capture_started_at": started_at.isoformat().replace("+00:00", "Z"),
+        "capture_started_at": format_aware_rfc3339(started_at),
         "queue_item_id": queue_item_id,
         "f_port": query.f_port,
         "payload": query.payload.hex(),

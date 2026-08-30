@@ -26,7 +26,7 @@ from dashboard.chirpstack.milesight_reliability_policy import (
     MilesightTarget,
 )
 from scripts.json_helpers import load_json_object, run_json_report_command
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import format_aware_rfc3339, utc_now_iso
 
 
 STATUS_QUERY = DownlinkQuery(
@@ -67,7 +67,7 @@ def probe_device_status(
     report: dict[str, Any] = {
         "name": target.name,
         "dev_eui": target.dev_eui,
-        "capture_started_at": started_at.isoformat().replace("+00:00", "Z"),
+        "capture_started_at": format_aware_rfc3339(started_at),
         "queue_item_id": queue_item_id,
         "f_port": STATUS_QUERY.f_port,
         "payload": STATUS_QUERY.payload.hex(),

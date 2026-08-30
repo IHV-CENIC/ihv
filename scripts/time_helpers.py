@@ -21,6 +21,25 @@ _IsoTimespec = Literal[
 ]
 
 
+def format_aware_rfc3339(value: datetime, *, timespec: _IsoTimespec = "auto") -> str:
+    """Render one timezone-aware datetime as RFC 3339 text.
+
+    Args:
+        value: Timezone-aware datetime whose offset should be preserved.
+        timespec: Precision forwarded to :meth:`datetime.isoformat`.
+
+    Returns:
+        Timestamp text using ``Z`` for UTC and the original numeric offset otherwise.
+
+    Raises:
+        ValueError: If ``value`` has no timezone.
+    """
+
+    if value.tzinfo is None:
+        raise ValueError("timestamps must include a timezone")
+    return value.isoformat(timespec=timespec).replace("+00:00", "Z")
+
+
 def utc_now_iso(*, timespec: _IsoTimespec = "auto") -> str:
     """Return the current UTC time as an ISO-8601 string with a ``Z`` suffix.
 
@@ -32,7 +51,7 @@ def utc_now_iso(*, timespec: _IsoTimespec = "auto") -> str:
         The current aware UTC timestamp with the requested precision.
     """
 
-    return datetime.now(timezone.utc).isoformat(timespec=timespec).replace("+00:00", "Z")
+    return format_aware_rfc3339(datetime.now(timezone.utc), timespec=timespec)
 
 
 def utc_now_compact() -> str:
@@ -139,14 +158,13 @@ def format_unix_timestamp_ms(value: int, *, timespec: _IsoTimespec = "millisecon
         UTC timestamp text with the requested precision and a ``Z`` suffix.
     """
 
-    return (
-        datetime.fromtimestamp(value / 1_000, timezone.utc)
-        .isoformat(timespec=timespec)
-        .replace("+00:00", "Z")
+    return format_aware_rfc3339(
+        datetime.fromtimestamp(value / 1_000, timezone.utc), timespec=timespec
     )
 
 
 __all__ = [
+    "format_aware_rfc3339",
     "format_unix_timestamp_ms",
     "parse_aware_rfc3339_utc",
     "parse_rfc3339_ns",

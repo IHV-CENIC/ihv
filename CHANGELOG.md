@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Centralized timezone-aware RFC 3339 rendering in `scripts.time_helpers`. ChirpStack fleet,
+  RF, history, cutover, replay, Influx replication, and sensor-ingestion reports now share the
+  offset-preserving formatter, and the private sensor-backfill facade is retired. Standalone
+  ConfigMap commands retain colocated rendering because their deployed source sets do not
+  include the shared package.
+
 - Centralized Unix-millisecond RFC 3339 rendering in `scripts.time_helpers`. ChirpStack frame
   reports and the EM300-DI audit plus PurpleAir Influx query windows now use the shared
   millisecond-precision owner; the history module retains its optional public facade and exact

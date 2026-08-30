@@ -8,7 +8,7 @@ from typing import Any, Iterable, Mapping, Sequence
 from uuid import UUID, uuid5
 
 from map.sensor_ingestion.contracts import SensorUplink
-from scripts.time_helpers import parse_rfc3339_ns
+from scripts.time_helpers import format_aware_rfc3339, parse_rfc3339_ns
 
 
 _EVENT_NAMESPACE = UUID("53e223dd-67d2-474d-9de6-77492226b64f")
@@ -63,7 +63,7 @@ def historical_event_payload(uplink: SensorUplink) -> dict[str, Any]:
     """Project a replayed uplink into the raw-event payload contract."""
 
     return {
-        "time": uplink.observed_at.isoformat().replace("+00:00", "Z"),
+        "time": format_aware_rfc3339(uplink.observed_at),
         "deviceInfo": {
             "applicationName": uplink.application_name,
             "deviceName": uplink.device_name,

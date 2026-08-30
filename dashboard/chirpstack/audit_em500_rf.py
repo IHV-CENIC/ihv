@@ -21,6 +21,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     load_device_snapshot,
 )
 from scripts.json_helpers import run_json_report_command
+from scripts.time_helpers import format_aware_rfc3339
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -99,8 +100,8 @@ def audit_rf(
     return {
         "schema_version": 1,
         "operation": "em500-co2-rf-pilot-audit",
-        "recorded_at": end.isoformat().replace("+00:00", "Z"),
-        "pilot_started_at": PILOT_STARTED_AT.isoformat().replace("+00:00", "Z"),
+        "recorded_at": format_aware_rfc3339(end),
+        "pilot_started_at": format_aware_rfc3339(PILOT_STARTED_AT),
         "elapsed_hours": elapsed.total_seconds() / 3600,
         "minimum_evaluation_hours": em500_rf_window_analysis.MINIMUM_EVALUATION_HOURS,
         "minimum_window_complete": minimum_complete,

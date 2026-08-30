@@ -19,6 +19,7 @@ from dashboard.thingsboard.thingsboard_telemetry_window_reads import (
     inclusive_time_ranges,
 )
 from scripts.json_helpers import run_json_report_command
+from scripts.time_helpers import format_aware_rfc3339
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -135,7 +136,7 @@ def audit_history(
     return {
         "schema_version": 1,
         "operation": "em500-co2-history-integrity-audit",
-        "recorded_at": end.isoformat().replace("+00:00", "Z"),
+        "recorded_at": format_aware_rfc3339(end),
         "scope": "retained ThingsBoard measurement rows",
         "target_count": len(devices),
         "complete_targets": sum(

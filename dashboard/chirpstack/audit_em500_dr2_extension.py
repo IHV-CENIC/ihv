@@ -29,7 +29,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
 )
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 from scripts.json_helpers import run_json_report_command
-from scripts.time_helpers import parse_rfc3339_utc
+from scripts.time_helpers import format_aware_rfc3339, parse_rfc3339_utc
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -112,8 +112,8 @@ def audit_extension(
     return {
         "schema_version": 1,
         "operation": "em500-co2-dr2-extension-runtime-audit",
-        "recorded_at": now.isoformat().replace("+00:00", "Z"),
-        "assignment_not_before": not_before.isoformat().replace("+00:00", "Z"),
+        "recorded_at": format_aware_rfc3339(now),
+        "assignment_not_before": format_aware_rfc3339(not_before),
         "pilot_profile_id": pilot_profile_id,
         "pilot_profile_name": PILOT_PROFILE_NAME,
         "queues": queues,

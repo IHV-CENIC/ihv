@@ -23,6 +23,7 @@ from dashboard.chirpstack.local_archive.integration_repository import (
     ArchiveIntegrationRepository,
 )
 from dashboard.chirpstack.local_archive import schema as archive_schema
+from scripts.time_helpers import format_aware_rfc3339
 
 
 DIRECT_KINDS = ("Http", "InfluxDb", "ThingsBoard")
@@ -119,7 +120,7 @@ def apply_database_cutover(
     return {
         "schema_version": 1,
         "cutover_id": str(cutover_id),
-        "verified_through": cutoff.isoformat().replace("+00:00", "Z"),
+        "verified_through": format_aware_rfc3339(cutoff),
         "verified_events": expected_events,
         "verified_deliveries": verified_deliveries,
         "configuration_snapshots_refreshed": snapshots,

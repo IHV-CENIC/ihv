@@ -19,6 +19,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     load_device_snapshot,
 )
 from scripts.json_helpers import load_json_object
+from scripts.time_helpers import format_aware_rfc3339
 
 
 EXTENSION_TARGET_NAMES = ("EM500-CO2-915M-6", "EM500-CO2-915M-8")
@@ -113,7 +114,7 @@ def audit_extension_rf(
         devices.append(
             {
                 "name": name,
-                "pilot_started_at": start.isoformat().replace("+00:00", "Z"),
+                "pilot_started_at": format_aware_rfc3339(start),
                 "elapsed_hours": elapsed.total_seconds() / 3_600,
                 "minimum_window_complete": complete,
                 "matched_window_hours": duration.total_seconds() / 3_600,
@@ -145,7 +146,7 @@ def audit_extension_rf(
     return {
         "schema_version": 1,
         "operation": "em500-co2-dr2-extension-rf-audit",
-        "recorded_at": end.isoformat().replace("+00:00", "Z"),
+        "recorded_at": format_aware_rfc3339(end),
         "minimum_evaluation_hours": MINIMUM_EVALUATION_HOURS,
         "minimum_windows_complete": complete,
         "conclusion": conclusion,

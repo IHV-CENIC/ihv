@@ -30,7 +30,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     load_device_snapshot,
 )
 from scripts.json_helpers import load_json_object, run_json_report_command
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import format_aware_rfc3339, utc_now_iso
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -131,8 +131,8 @@ def verify_fleet_history(
     report: dict[str, Any] = {
         "schema_version": 1,
         "operation": "em500-co2-local-history-verification",
-        "recorded_at": recorded_at.isoformat().replace("+00:00", "Z"),
-        "thingsboard_cutoff": cutoff.isoformat().replace("+00:00", "Z"),
+        "recorded_at": format_aware_rfc3339(recorded_at),
+        "thingsboard_cutoff": format_aware_rfc3339(cutoff),
         "query": query,
         "target_count": len(EM500_CO2_TARGETS),
         "results": [],

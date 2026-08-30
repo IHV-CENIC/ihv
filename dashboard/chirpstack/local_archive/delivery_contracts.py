@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
+from scripts.time_helpers import format_aware_rfc3339
+
 
 @dataclass(frozen=True)
 class ReplayItem:
@@ -79,7 +81,7 @@ class ReplayItem:
 
         if self.exact_payload is not None:
             return dict(self.exact_payload)
-        timestamp = self.event_time.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+        timestamp = format_aware_rfc3339(self.event_time.astimezone(timezone.utc))
         return {
             "deduplicationId": str(self.deduplication_id),
             "time": timestamp,

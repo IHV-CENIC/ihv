@@ -31,6 +31,21 @@ def test_utc_now_iso_uses_aware_z_timestamp(monkeypatch: pytest.MonkeyPatch) -> 
     assert time_helpers.utc_now_compact() == "20260817T123456Z"
 
 
+def test_format_aware_rfc3339_preserves_offsets_and_rejects_naive_values() -> None:
+    """Share aware formatting without changing a caller's selected timezone or precision."""
+
+    utc = datetime(2026, 8, 17, 12, 34, 56, 123456, tzinfo=timezone.utc)
+    local = utc.astimezone(timezone(-timedelta(hours=7)))
+
+    assert time_helpers.format_aware_rfc3339(utc) == "2026-08-17T12:34:56.123456Z"
+    assert (
+        time_helpers.format_aware_rfc3339(local, timespec="seconds")
+        == "2026-08-17T05:34:56-07:00"
+    )
+    with pytest.raises(ValueError, match="timestamps must include a timezone"):
+        time_helpers.format_aware_rfc3339(utc.replace(tzinfo=None))
+
+
 def test_current_utc_report_rendering_has_one_shared_owner() -> None:
     """Keep dashboard reports and heartbeats off private current-time expressions."""
 
@@ -209,3 +224,32 @@ def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
         encoding="utf-8"
     )
     assert "def format_frame_timestamp(" not in frame_source
+
+
+def test_aware_rfc3339_rendering_has_one_shared_owner() -> None:
+    """Keep packaged reports and query windows off repeated aware-datetime rendering."""
+
+    consumers = (
+        "dashboard/chirpstack/milesight_reliability_rollout.py",
+        "dashboard/chirpstack/audit_em500_history_integrity.py",
+        "dashboard/chirpstack/verify_em500_local_history.py",
+        "dashboard/chirpstack/em500_rf_extension_audit.py",
+        "dashboard/chirpstack/audit_em500_rf.py",
+        "dashboard/chirpstack/em500_rf_window_analysis.py",
+        "dashboard/influxdb/replay_primary_device_window.py",
+        "dashboard/chirpstack/local_archive/cutover.py",
+        "dashboard/chirpstack/audit_em500_dr2_extension.py",
+        "dashboard/chirpstack/probe_em500_status.py",
+        "dashboard/chirpstack/local_archive/delivery_contracts.py",
+        "map/sensor_ingestion/event_records.py",
+        "map/sensor_ingestion/backfill_influx.py",
+    )
+    for relative_path in consumers:
+        source = (ROOT / relative_path).read_text(encoding="utf-8")
+        assert "format_aware_rfc3339" in source
+        assert '.replace("+00:00", "Z")' not in source
+
+    backfill_source = (ROOT / "map/sensor_ingestion/backfill_influx.py").read_text(
+        encoding="utf-8"
+    )
+    assert "def _rfc3339(" not in backfill_source
