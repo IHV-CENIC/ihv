@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Reused the shared JSON-report command lifecycle across Milesight fleet reliability, profile
+  synchronization, status probing, history probing, and local-history verification. The five
+  commands retain their dry-run paths, target selection, resume behavior, handled gRPC and
+  local failures, durable report paths, and operation-specific completeness status.
+
 - Centralized JSON-report command execution in `scripts.json_helpers`. The Apogee UV, EM500
   history-integrity, RF, and DR2-extension runtime audits now share expected-failure rendering,
   canonical report emission, and optional post-emission status selection while retaining their

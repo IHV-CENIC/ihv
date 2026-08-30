@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse the shared JSON-report command lifecycle across Milesight reliability, status,
+      history, local-history verification, and profile synchronization CLIs while retaining
+      their dry-run and completeness policies.
+
 - [x] Centralize JSON-report command execution for the ChirpStack runtime audits while
       preserving their command-specific collection, handled errors, output paths, and exit
       status policies.

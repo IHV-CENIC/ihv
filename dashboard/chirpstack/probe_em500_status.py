@@ -13,7 +13,6 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import json
 from pathlib import Path
-import sys
 from typing import Any
 
 import grpc
@@ -26,7 +25,7 @@ from dashboard.chirpstack.milesight_reliability_policy import (
     EM500_CO2_TARGETS,
     MilesightTarget,
 )
-from scripts.json_helpers import emit_json_report, load_json_object
+from scripts.json_helpers import load_json_object, run_json_report_command
 from scripts.time_helpers import utc_now_iso
 
 
@@ -190,26 +189,33 @@ def main() -> int:
         parser.error("--report is required with --query or --resume")
     if args.capture_timeout <= 0:
         parser.error("--capture-timeout must be positive")
-    try:
+
+    def run_status_operation() -> dict[str, Any]:
+        """Run the selected new-query or retained-report resume path."""
+
         settings = load_settings(args.env_file)
         if args.resume is not None:
             payload = load_json_object(args.resume)
-            report = status_resume.resume_fleet_status(
+            return status_resume.resume_fleet_status(
                 settings=settings,
                 report=payload,
                 capture_timeout=args.capture_timeout,
             )
-        else:
-            report = probe_fleet_status(
-                settings=settings,
-                capture_timeout=args.capture_timeout,
-                targets=selected,
-            )
-    except (grpc.RpcError, OSError, ValueError) as error:
-        print(f"EM500 status probe failed: {error}", file=sys.stderr)
-        return 1
-    emit_json_report(report, output_path=args.report)
-    return 0 if report["completed_targets"] == report["target_count"] else 1
+        return probe_fleet_status(
+            settings=settings,
+            capture_timeout=args.capture_timeout,
+            targets=selected,
+        )
+
+    return run_json_report_command(
+        run_status_operation,
+        output_path=args.report,
+        failure_prefix="EM500 status probe failed",
+        handled_errors=(grpc.RpcError, OSError, ValueError),
+        exit_code=lambda report: (
+            0 if report["completed_targets"] == report["target_count"] else 1
+        ),
+    )
 
 
 if __name__ == "__main__":

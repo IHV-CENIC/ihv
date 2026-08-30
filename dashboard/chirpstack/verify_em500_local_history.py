@@ -12,7 +12,6 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-import sys
 from typing import Any
 
 import grpc
@@ -30,7 +29,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
     load_device_snapshot,
 )
-from scripts.json_helpers import emit_json_report, load_json_object
+from scripts.json_helpers import load_json_object, run_json_report_command
 from scripts.time_helpers import utc_now_iso
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
@@ -204,29 +203,39 @@ def main() -> int:
         parser.error("--report is required with --query or --resume")
     if args.capture_timeout <= 0:
         parser.error("--capture-timeout must be positive")
-    try:
+
+    def run_history_verification() -> dict[str, Any]:
+        """Run the selected verification plan, query, or retained-report resume path."""
+
         settings = load_settings(args.env_file)
         if args.resume is not None:
             payload = load_json_object(args.resume)
-            report = history_resume.resume_fleet_history(
+            return history_resume.resume_fleet_history(
                 settings=settings,
                 report=payload,
                 capture_timeout=args.capture_timeout,
             )
-        else:
-            report = verify_fleet_history(
-                settings=settings,
-                thingsboard_config=args.thingsboard_config,
-                capture_timeout=args.capture_timeout,
-                query=args.query,
-            )
-    except (grpc.RpcError, OSError, ValueError) as error:
-        print(f"EM500 local-history verification failed: {error}", file=sys.stderr)
-        return 1
-    emit_json_report(report, output_path=args.report)
-    if not args.query and args.resume is None:
-        return 0
-    return 0 if report["verified_targets"] == report["target_count"] else 1
+        return verify_fleet_history(
+            settings=settings,
+            thingsboard_config=args.thingsboard_config,
+            capture_timeout=args.capture_timeout,
+            query=args.query,
+        )
+
+    def report_exit_code(report: dict[str, Any]) -> int:
+        """Keep plans successful and require complete evidence from active operations."""
+
+        if not args.query and args.resume is None:
+            return 0
+        return 0 if report["verified_targets"] == report["target_count"] else 1
+
+    return run_json_report_command(
+        run_history_verification,
+        output_path=args.report,
+        failure_prefix="EM500 local-history verification failed",
+        handled_errors=(grpc.RpcError, OSError, ValueError),
+        exit_code=report_exit_code,
+    )
 
 
 if __name__ == "__main__":

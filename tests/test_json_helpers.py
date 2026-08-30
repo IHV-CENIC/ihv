@@ -83,13 +83,8 @@ REPOSITORY_CANONICAL_JSON_REPORTERS = (
     "GIS/scripts/extract_ugcs_route_boundaries.py",
     "GIS/scripts/extract_ugcs_route_summaries.py",
     "dashboard/chirpstack/backfill_atmos41_influx.py",
-    "dashboard/chirpstack/milesight_profile_sync.py",
-    "dashboard/chirpstack/milesight_reliability.py",
-    "dashboard/chirpstack/probe_em500_status.py",
-    "dashboard/chirpstack/probe_milesight_history.py",
     "dashboard/chirpstack/sensor_store_reconciliation_job.py",
     "dashboard/chirpstack/application_integration_command.py",
-    "dashboard/chirpstack/verify_em500_local_history.py",
     "dashboard/influxdb/backfill_thingsboard_fleet.py",
     "dashboard/influxdb/rebuild_dragino_numeric_history.py",
     "dashboard/influxdb/replay_primary_device_window.py",
@@ -104,6 +99,11 @@ REPOSITORY_JSON_REPORT_COMMANDS = (
     "dashboard/chirpstack/audit_em500_dr2_extension.py",
     "dashboard/chirpstack/audit_em500_history_integrity.py",
     "dashboard/chirpstack/audit_em500_rf.py",
+    "dashboard/chirpstack/milesight_profile_sync.py",
+    "dashboard/chirpstack/milesight_reliability.py",
+    "dashboard/chirpstack/probe_em500_status.py",
+    "dashboard/chirpstack/probe_milesight_history.py",
+    "dashboard/chirpstack/verify_em500_local_history.py",
 )
 
 

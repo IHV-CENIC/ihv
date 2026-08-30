@@ -11,7 +11,6 @@ import argparse
 from collections.abc import Sequence
 import hashlib
 from pathlib import Path
-import sys
 from typing import Any, Protocol
 
 import grpc
@@ -22,7 +21,7 @@ from dashboard.chirpstack.client import load_settings
 import dashboard.chirpstack.device_management as _device_management
 import dashboard.chirpstack.milesight_profile_contracts as _contracts
 import dashboard.chirpstack.milesight_profile_decoder as _profile_decoder
-from scripts.json_helpers import emit_json_report, write_json
+from scripts.json_helpers import run_json_report_command, write_json
 from scripts.time_helpers import utc_now_iso
 
 
@@ -194,22 +193,18 @@ def run_profile_sync_cli(
     args = parser.parse_args(argv)
     if args.apply and (args.snapshot is None or args.report is None):
         parser.error("--snapshot and --report are required with --apply")
-    try:
-        report = prepare_profile(
+    return run_json_report_command(
+        lambda: prepare_profile(
             _device_management.ChirpStackDeviceManager(load_settings(args.env_file)),
             contract,
             validate_decoder=validate_decoder,
             apply=args.apply,
             snapshot=args.snapshot,
-        )
-    except (grpc.RpcError, OSError, ValueError) as error:
-        print(
-            f"{contract.device_label} profile synchronization failed: {error}",
-            file=sys.stderr,
-        )
-        return 1
-    emit_json_report(report, output_path=args.report)
-    return 0
+        ),
+        output_path=args.report,
+        failure_prefix=f"{contract.device_label} profile synchronization failed",
+        handled_errors=(grpc.RpcError, OSError, ValueError),
+    )
 
 
 __all__ = ["prepare_profile", "run_profile_sync_cli"]

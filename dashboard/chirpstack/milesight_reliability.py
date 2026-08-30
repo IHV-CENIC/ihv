@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-import sys
 from typing import Any
 
 import grpc
@@ -23,7 +22,7 @@ from dashboard.chirpstack import (
     milesight_reliability_rollout,
 )
 from dashboard.chirpstack.client import load_settings
-from scripts.json_helpers import emit_json_report
+from scripts.json_helpers import run_json_report_command
 
 
 def _operation_succeeded(report: dict[str, Any]) -> bool:
@@ -74,7 +73,10 @@ def main() -> int:
         parser.error("--capture-timeout must be positive")
     if args.apply and args.report is None:
         parser.error("--report is required with --apply")
-    try:
+
+    def run_operation() -> dict[str, Any]:
+        """Dispatch the selected fleet operation through its direct owner."""
+
         settings = load_settings(args.env_file)
         manager = device_management.ChirpStackDeviceManager(settings)
         if args.operation == "dr2-pilot":
@@ -86,31 +88,33 @@ def main() -> int:
                 for item in milesight_reliability_policy.TARGETS
                 if item.name in selected_names
             )
-            report = milesight_dr2_pilot_execution.apply_dr2_pilot(
+            return milesight_dr2_pilot_execution.apply_dr2_pilot(
                 manager,
                 apply=args.apply,
                 targets=targets,
             )
-        else:
-            selected_names = set(args.target or ())
-            targets = tuple(
-                item
-                for item in milesight_reliability_policy.TARGETS
-                if not selected_names or item.name in selected_names
-            )
-            report = milesight_reliability_rollout.apply_fleet_feature(
-                settings=settings,
-                manager=manager,
-                feature=args.operation,
-                apply=args.apply,
-                capture_timeout=args.capture_timeout,
-                targets=targets,
-            )
-    except (grpc.RpcError, OSError, ValueError) as error:
-        print(f"Milesight reliability operation failed: {error}", file=sys.stderr)
-        return 1
-    emit_json_report(report, output_path=args.report)
-    return 0 if _operation_succeeded(report) else 1
+        selected_names = set(args.target or ())
+        targets = tuple(
+            item
+            for item in milesight_reliability_policy.TARGETS
+            if not selected_names or item.name in selected_names
+        )
+        return milesight_reliability_rollout.apply_fleet_feature(
+            settings=settings,
+            manager=manager,
+            feature=args.operation,
+            apply=args.apply,
+            capture_timeout=args.capture_timeout,
+            targets=targets,
+        )
+
+    return run_json_report_command(
+        run_operation,
+        output_path=args.report,
+        failure_prefix="Milesight reliability operation failed",
+        handled_errors=(grpc.RpcError, OSError, ValueError),
+        exit_code=lambda report: 0 if _operation_succeeded(report) else 1,
+    )
 
 
 if __name__ == "__main__":
