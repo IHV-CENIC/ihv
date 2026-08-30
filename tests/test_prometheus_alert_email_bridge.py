@@ -220,6 +220,10 @@ def test_bridge_sends_new_failure_and_resolved_recovery_through_shared_sender(
     monkeypatch,
 ) -> None:
     old_name = "IHVInfluxDBQueryErrorsWarning[service=primary]"
+    current_alert = _alert(
+        "IHVWorkloadMemoryCritical",
+        pod="thingsboard-native-core-abc",
+    )
     state = {
         "version": 1,
         "resources": {
@@ -245,7 +249,7 @@ def test_bridge_sends_new_failure_and_resolved_recovery_through_shared_sender(
             },
         },
     }
-    calls: list[dict[str, str]] = []
+    calls: list[dict[str, object]] = []
 
     class FakeStore:
         def load(self) -> dict[str, object]:
@@ -255,7 +259,7 @@ def test_bridge_sends_new_failure_and_resolved_recovery_through_shared_sender(
     monkeypatch.setattr(
         bridge,
         "_fetch_alerts",
-        lambda: [_alert("IHVWorkloadMemoryCritical", pod="thingsboard-native-core-abc")],
+        lambda: [current_alert],
     )
     monkeypatch.setattr(
         bridge,
@@ -274,7 +278,49 @@ def test_bridge_sends_new_failure_and_resolved_recovery_through_shared_sender(
         "IHVWorkloadMemoryCritical[pod=thingsboard-native-core-abc]"
     )
     assert calls[2]["resource_name"] == old_name
-    assert calls[1]["details_file"]
+    assert calls[1]["details"] == current_alert
+    assert "details_file" not in calls[1]
+
+
+def test_transition_dispatch_delegates_json_artifacts_to_the_shared_sender(
+    monkeypatch,
+) -> None:
+    """Pass firing-record JSON to the sender without creating a bridge-owned file."""
+
+    calls: list[tuple[object, object]] = []
+    direct_calls: list[object] = []
+    details = {"labels": {"alertname": "IHVWorkloadMemoryWarning"}}
+
+    monkeypatch.setattr(
+        bridge,
+        "_send_transition_with_json_details",
+        lambda transition, payload: calls.append((transition, payload)) or 7,
+    )
+    monkeypatch.setattr(
+        bridge,
+        "send_transition",
+        lambda transition: direct_calls.append(transition) or 0,
+    )
+
+    assert (
+        bridge._send_transition(
+            namespace="ihv-cenic",
+            resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+            resource_name="IHVWorkloadMemoryWarning[pod=map-1]",
+            status="failing",
+            reason="memory pressure",
+            details=details,
+        )
+        == 7
+    )
+    assert direct_calls == []
+    assert len(calls) == 1
+    transition, payload = calls[0]
+    assert payload == details
+    assert transition.namespace == "ihv-cenic"
+    assert transition.state_owner_namespace == bridge.DEFAULT_NAMESPACE
+    assert transition.state_owner_resource_type == "cronjob"
+    assert transition.state_owner_resource_name == bridge.DEFAULT_STATE_OWNER_NAME
 
 
 def test_bridge_requires_consecutive_missing_reads_before_recovery(monkeypatch) -> None:

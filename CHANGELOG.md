@@ -2,6 +2,12 @@
 
 ## 2026-08-30
 
+- Reused the alert sender's temporary formatted-JSON diagnostic lifecycle for new firing
+  Prometheus series. The bridge retains its scoped-query outage text, annotation-backed state,
+  failure debounce, recovery confirmation, delivery validation, and per-series transition
+  policy; the firing-series path no longer has a private JSON artifact writer or temporary
+  directory.
+
 - Reused the generated-dashboard command lifecycle for the device-health generator's required
   template, telemetry inventory, and parent-creating output. Device-health widget and metric
   policy remain in its dedicated builder.

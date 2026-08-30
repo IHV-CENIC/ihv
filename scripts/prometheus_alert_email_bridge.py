@@ -3,8 +3,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
-import json
 import os
 from pathlib import Path
 import sys
@@ -25,6 +25,7 @@ from scripts.send_k8s_failure_alert import (
     AlertTransition,
     delivery_validation_requested as _delivery_validation_requested,
     send_transition,
+    send_transition_with_json_details as _send_transition_with_json_details,
 )
 
 
@@ -179,32 +180,39 @@ def _send_transition(
     status: str,
     reason: str,
     details_file: str = "",
+    details: Mapping[str, object] | None = None,
 ) -> int:
-    """Invoke the existing SMTP sender with a shared CronJob annotation owner."""
+    """Invoke the SMTP sender with the bridge's shared CronJob annotation owner.
+
+    Args:
+        namespace: Optional alert-series namespace. The bridge namespace is used when omitted.
+        resource_type: Logical alert kind used in transition identity.
+        resource_name: Logical alert-series identity.
+        status: Current transition status.
+        reason: Operator-facing transition explanation.
+        details_file: Optional caller-owned diagnostic file, used for plain-text outage
+            details.
+        details: Optional JSON diagnostic mapping whose temporary artifact is sender-owned.
+
+    Returns:
+        The shared transition sender's exit code.
+    """
 
     alert_namespace = namespace or _namespace()
-    return send_transition(
-        AlertTransition(
-            resource_type=resource_type,
-            resource_name=resource_name,
-            namespace=alert_namespace,
-            status=status,
-            reason=reason,
-            details_file=details_file,
-            state_owner_namespace=_namespace(),
-            state_owner_resource_type="cronjob",
-            state_owner_resource_name=_state_owner_name(),
-        )
+    transition = AlertTransition(
+        resource_type=resource_type,
+        resource_name=resource_name,
+        namespace=alert_namespace,
+        status=status,
+        reason=reason,
+        details_file=details_file,
+        state_owner_namespace=_namespace(),
+        state_owner_resource_type="cronjob",
+        state_owner_resource_name=_state_owner_name(),
     )
-
-
-def _write_alert_details(path: Path, alert: dict[str, Any]) -> None:
-    """Persist one bounded Prometheus API record for the existing email renderer."""
-
-    path.write_text(
-        json.dumps(alert, indent=2, sort_keys=True, ensure_ascii=True) + "\n",
-        encoding="utf-8",
-    )
+    if details is not None:
+        return _send_transition_with_json_details(transition, details)
+    return send_transition(transition)
 
 
 def _validate_delivery() -> int:
@@ -345,29 +353,26 @@ def run_bridge() -> int:
     )
     if recovery_state_changed:
         store.write(state)
-    with tempfile.TemporaryDirectory(prefix="ihv-prometheus-alerts-") as temp_dir:
-        new_alerts = [
-            (identity, current[identity]) for identity in sorted(current.keys() - previous)
-        ]
-        for index, ((namespace, resource_name), alert) in enumerate(new_alerts):
-            details_path = Path(temp_dir) / f"alert-{index}.json"
-            _write_alert_details(details_path, alert)
-            _send_transition(
-                namespace=namespace,
-                resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
-                resource_name=resource_name,
-                status=STATUS_FAILING,
-                reason=prometheus_alert_contract.alert_reason(alert),
-                details_file=str(details_path),
-            )
-        for namespace, resource_name in sorted(recoveries):
-            _send_transition(
-                namespace=namespace,
-                resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
-                resource_name=resource_name,
-                status=STATUS_OK,
-                reason="The Prometheus alert is no longer firing.",
-            )
+    new_alerts = [
+        (identity, current[identity]) for identity in sorted(current.keys() - previous)
+    ]
+    for (namespace, resource_name), alert in new_alerts:
+        _send_transition(
+            namespace=namespace,
+            resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+            resource_name=resource_name,
+            status=STATUS_FAILING,
+            reason=prometheus_alert_contract.alert_reason(alert),
+            details=alert,
+        )
+    for namespace, resource_name in sorted(recoveries):
+        _send_transition(
+            namespace=namespace,
+            resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+            resource_name=resource_name,
+            status=STATUS_OK,
+            reason="The Prometheus alert is no longer firing.",
+        )
 
     print(f"Prometheus email bridge reconciled {len(current)} firing IHV alert series.")
     return 0

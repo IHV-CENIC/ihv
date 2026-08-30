@@ -49,6 +49,8 @@ diagnostics also remain queryable in Prometheus without generating email; actual
 failures and stale last-success signals retain delivery. When the query finds a firing series,
 a separately scoped rule read preserves its operator-authored summary and description. The
 bridge then invokes the repository's existing `scripts.send_k8s_failure_alert` harness.
+Firing-series records use the sender-owned temporary formatted-JSON attachment lifecycle;
+plain-text query-outage diagnostics and all bridge-specific state policy remain local.
 
 Each alert series gets independent transition state on the stable CronJob annotation, so
 repeated evaluations bypass the sender and do not rewrite state or resend email. A resolved

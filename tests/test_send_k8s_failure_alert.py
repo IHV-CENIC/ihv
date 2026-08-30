@@ -213,6 +213,13 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
     assert "tempfile" not in deadman_source
     assert "send_transition_with_json_details" in deadman_source
 
+    prometheus_source = (REPO_ROOT / "scripts/prometheus_alert_email_bridge.py").read_text(
+        encoding="utf-8"
+    )
+    assert "_write_alert_details" not in prometheus_source
+    assert "ihv-prometheus-alerts-" not in prometheus_source
+    assert "send_transition_with_json_details" in prometheus_source
+
     for relative_path in (
         "dashboard/chirpstack/local_archive/watchdog.py",
         "scripts/external_cluster_monitor.py",

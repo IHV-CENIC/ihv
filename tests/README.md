@@ -278,7 +278,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_send_k8s_failure_alert.py`                          | typed/file/JSON dispatch and validation CLI owner          |
 | `test_k8s_failure_alert_state_kubernetes.py`              | CronJob annotation alert-state API contract                |
 | `test_k8s_failure_alert_smtp.py`                          | direct SMTP configuration and delivery owner               |
-| `test_prometheus_alert_email_bridge.py`                   | Prometheus filtering, SMTP transitions, and manifest       |
+| `test_prometheus_alert_email_bridge.py`                   | Prometheus filtering, shared JSON dispatch, and manifest   |
 | `test_chirpstack_archive_deadman.py`                      | external heartbeat, SMTP state, and least privilege        |
 | `test_ihv_cronjob_monitoring.py`                          | CronJob, deadline, freshness, and CephFS rule coverage     |
 | `test_external_cluster_monitor.py`                        | Mac-side Prometheus and Alertmanager failure-domain checks |

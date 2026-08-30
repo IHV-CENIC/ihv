@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse the sender-owned temporary JSON diagnostic lifecycle for firing Prometheus alert
+      records while retaining bridge state, outage, recovery, and delivery policy.
+
 - [x] Reuse the generated-dashboard CLI lifecycle for the device-health generator while
       retaining device-health payload policy.
 
