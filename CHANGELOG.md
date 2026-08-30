@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Reused the alert sender's temporary formatted-JSON diagnostic lifecycle for the ChirpStack
+  archive dead-man. Heartbeat evaluation, transition identity, state ownership, status, reason,
+  and exit policy remain local while attachment creation and cleanup use the shared owner.
+
 - Centralized detached JSON-round-trip object cloning in the repository JSON helper owner.
   ChirpStack status/history workflows and map review actions retain their completion, retry,
   matching, split, and candidate-mutation policy while sharing JSON-safe cloning.

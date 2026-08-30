@@ -160,7 +160,7 @@ def test_heartbeat_fetch_does_not_retry_a_missing_heartbeat(
 def test_deadman_sends_failure_and_recovery_through_shared_sender(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    transitions: list[dict[str, str]] = []
+    transitions: list[dict[str, object]] = []
     monkeypatch.setenv("DEADMAN_MAX_AGE_SECONDS", "180")
     monkeypatch.setattr(
         deadman,
@@ -193,7 +193,44 @@ def test_deadman_sends_failure_and_recovery_through_shared_sender(
     )
     assert deadman.run_deadman() == 0
     assert [transition["status"] for transition in transitions] == ["failing", "ok"]
-    assert all(transition["details_file"] for transition in transitions)
+    assert [transition["details"]["ageSeconds"] for transition in transitions] == [181, 1]
+
+
+def test_deadman_transition_uses_shared_json_detail_dispatch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep temporary diagnostic-file ownership inside the shared alert sender."""
+
+    calls: list[tuple[deadman.AlertTransition, object]] = []
+    monkeypatch.setenv("DEADMAN_NAMESPACE", "monitoring")
+    monkeypatch.setenv("DEADMAN_STATE_OWNER", "archive-deadman")
+    monkeypatch.setattr(
+        deadman,
+        "send_transition_with_json_details",
+        lambda transition, details: calls.append((transition, details)) or 7,
+    )
+
+    details = {"healthy": False, "failedChecks": ["receipt"]}
+    result = deadman._send_transition(
+        status="failing",
+        reason="heartbeat stale",
+        details=details,
+    )
+
+    assert result == 7
+    transition, captured_details = calls[0]
+    assert transition == deadman.AlertTransition(
+        resource_type=deadman.RESOURCE_TYPE,
+        resource_name=deadman.RESOURCE_NAME,
+        namespace="monitoring",
+        status="failing",
+        reason="heartbeat stale",
+        exit_code="1",
+        state_owner_namespace="monitoring",
+        state_owner_resource_type="cronjob",
+        state_owner_resource_name="archive-deadman",
+    )
+    assert captured_details is details
 
 
 def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> None:

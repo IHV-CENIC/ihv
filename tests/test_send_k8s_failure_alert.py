@@ -207,6 +207,12 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
         assert "configure_file_alert_environment" in source
         assert "send_transition_with_json_details" in source
 
+    deadman_source = (REPO_ROOT / "scripts/chirpstack_archive_deadman.py").read_text(
+        encoding="utf-8"
+    )
+    assert "tempfile" not in deadman_source
+    assert "send_transition_with_json_details" in deadman_source
+
     for relative_path in (
         "dashboard/chirpstack/local_archive/watchdog.py",
         "scripts/external_cluster_monitor.py",

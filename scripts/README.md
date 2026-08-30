@@ -61,9 +61,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   notifications, run SMTP delivery, retain the prepared/SMTP-accepted delivery audit, and
   orchestrate optional wrapper alerts through separate direct owners. Python monitors submit
   one typed `AlertTransition` request directly, while shell callers retain the stable
-  command-line adapter. Local monitors also share file-backed state/recovery environment setup
-  and the temporary formatted-JSON diagnostic lifecycle. The archive watchdog, external cluster
-  monitor, and Prometheus bridge also share delivery-validation argument parsing while
+  command-line adapter. Local monitors also share file-backed state/recovery environment setup.
+  The local archive watchdog, external cluster monitor, and cluster archive dead-man reuse the
+  sender-owned temporary formatted-JSON diagnostic lifecycle. The local archive watchdog,
+  external cluster monitor, and Prometheus bridge also share delivery-validation parsing while
   retaining their established flag spelling, help text, configuration, and enabled or
   suppressed notification policy. The sender can keep a logical alert identity distinct from
   the stable Kubernetes annotation owner. `scripts.prometheus_alert_contract` owns stable

@@ -4,9 +4,7 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import sys
-import tempfile
 import time
 from typing import Any, Mapping
 import urllib.error
@@ -17,7 +15,10 @@ from scripts.environment import (
     required_text_env as _required_text_env,
 )
 from scripts.k8s_failure_alert_state import STATUS_FAILING, STATUS_OK
-from scripts.send_k8s_failure_alert import AlertTransition, send_transition
+from scripts.send_k8s_failure_alert import (
+    AlertTransition,
+    send_transition_with_json_details,
+)
 
 
 DEFAULT_STATUS_URL = (
@@ -108,10 +109,26 @@ def evaluate_heartbeat(
     return age_seconds <= maximum_age_seconds and reported_healthy, summary
 
 
-def _send_transition(*, status: str, reason: str, details_file: str = "") -> int:
+def _send_transition(
+    *,
+    status: str,
+    reason: str,
+    details: Mapping[str, object],
+) -> int:
+    """Send one dead-man transition with sender-owned temporary JSON details.
+
+    Args:
+        status: Current alert transition state.
+        reason: Operator-facing heartbeat evaluation summary.
+        details: JSON-serializable heartbeat evidence attached to the notification.
+
+    Returns:
+        The shared transition sender's exit code.
+    """
+
     namespace = _required_text_env("DEADMAN_NAMESPACE", DEFAULT_NAMESPACE)
     owner = _required_text_env("DEADMAN_STATE_OWNER", DEFAULT_STATE_OWNER)
-    return send_transition(
+    return send_transition_with_json_details(
         AlertTransition(
             resource_type=RESOURCE_TYPE,
             resource_name=RESOURCE_NAME,
@@ -119,11 +136,11 @@ def _send_transition(*, status: str, reason: str, details_file: str = "") -> int
             status=status,
             reason=reason,
             exit_code="0" if status == STATUS_OK else "1",
-            details_file=details_file,
             state_owner_namespace=namespace,
             state_owner_resource_type="cronjob",
             state_owner_resource_name=owner,
-        )
+        ),
+        details,
     )
 
 
@@ -151,17 +168,11 @@ def run_deadman() -> int:
         )
         details = {"errorType": type(exc).__name__, "error": str(exc)}
 
-    with tempfile.TemporaryDirectory(prefix="ihv-chirpstack-deadman-") as temp_dir:
-        details_path = Path(temp_dir) / "heartbeat-status.json"
-        details_path.write_text(
-            json.dumps(details, indent=2, sort_keys=True, ensure_ascii=True) + "\n",
-            encoding="utf-8",
-        )
-        _send_transition(
-            status=STATUS_OK if healthy else STATUS_FAILING,
-            reason=reason,
-            details_file=str(details_path),
-        )
+    _send_transition(
+        status=STATUS_OK if healthy else STATUS_FAILING,
+        reason=reason,
+        details=details,
+    )
     print(
         json.dumps(
             {"healthy": healthy, "reason": reason, "details": details},

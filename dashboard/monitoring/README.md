@@ -130,16 +130,17 @@ failures three times, and fails closed when all reads fail or the heartbeat is o
 seconds.
 
 The dead-man retains shared transition state and diagnostic rendering but suppresses its direct
-SMTP path during migration. Its ServiceAccount and state Role remain limited to `get` and
-`patch` on `ihv-chirpstack-archive-deadman`. Reconciliation copies only
-`SENSOR_INGESTION_TOKEN` from the source runtime Secret into
-`ihv-chirpstack-archive-deadman-token`; it does not duplicate the source Secret's unrelated
-values. `concurrencyPolicy: Forbid` prevents overlapping minute runs, while a 600-second active
-deadline lets a run recover from a slow cluster sandbox or image start. The 180-second
-last-success alert remains the authoritative outage threshold. Its failed Job, last-success
-age, and recovery are evaluated by `IHVChirpStackArchiveDeadmanStale`. The dead-man uses the
-same unstable-node exclusions as the email bridge so one impaired kubelet cannot suppress both
-monitoring paths.
+SMTP path during migration. It attaches heartbeat evidence through the sender-owned temporary
+formatted-JSON lifecycle, so the CronJob retains no separate diagnostic-file implementation.
+Its ServiceAccount and state Role remain limited to `get` and `patch` on
+`ihv-chirpstack-archive-deadman`. Reconciliation copies only `SENSOR_INGESTION_TOKEN` from the
+source runtime Secret into `ihv-chirpstack-archive-deadman-token`; it does not duplicate the
+source Secret's unrelated values. `concurrencyPolicy: Forbid` prevents overlapping minute runs,
+while a 600-second active deadline lets a run recover from a slow cluster sandbox or image
+start. The 180-second last-success alert remains the authoritative outage threshold. Its failed
+Job, last-success age, and recovery are evaluated by `IHVChirpStackArchiveDeadmanStale`. The
+dead-man uses the same unstable-node exclusions as the email bridge so one impaired kubelet
+cannot suppress both monitoring paths.
 
 The dead-man also fails when a fresh Mac heartbeat reports `healthy=false`, so its successful
 run timestamp is the aggregate contract for the Mac's local Compose, receipt, backlog, disk,

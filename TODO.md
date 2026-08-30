@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse the shared temporary JSON alert-detail lifecycle for the ChirpStack archive
+      dead-man while retaining its heartbeat and transition policy.
+
 - [x] Reuse one JSON-round-trip object clone across ChirpStack resume/comparison workflows and
       map review actions while retaining caller-specific status, retry, matching, and mutation
       policy.
