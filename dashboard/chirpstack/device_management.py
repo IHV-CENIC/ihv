@@ -12,7 +12,6 @@ from collections.abc import Iterator, Mapping
 from chirpstack_api.api import application_pb2
 from chirpstack_api.api import device_pb2
 from chirpstack_api.api import device_profile_pb2, device_profile_pb2_grpc
-from chirpstack_api.api import tenant_pb2
 from google.protobuf import empty_pb2
 
 from dashboard.chirpstack.client import ChirpStackDeviceClient, ChirpStackSettings
@@ -94,11 +93,7 @@ class ChirpStackDeviceManager(ChirpStackDeviceClient):
     def tenant_identity(self) -> dict[str, str]:
         """Return the configured tenant's stable identifier and display name."""
 
-        tenant = self.tenants.Get(
-            tenant_pb2.GetTenantRequest(id=self.settings.tenant_id),
-            metadata=self.settings.metadata,
-            timeout=20,
-        ).tenant
+        tenant = self._tenant()
         return {"id": tenant.id, "name": tenant.name}
 
     def assigned_devices(self, profile_id: str) -> list[dict[str, str]]:

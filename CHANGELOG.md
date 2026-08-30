@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Centralized the configured ChirpStack tenant fetch on `ChirpStackDeviceClient`. History
+  probes still report only the tenant name, while profile synchronization retains its stable
+  tenant ID/name object; both now share request construction, authentication metadata, and the
+  20-second gRPC deadline.
+
 - Completed live verification of the VS Code Python Environments migration. The installed
   extension loads explicit repository-root and `map` projects, discovers both maintained Python
   3.14.7 environments, and selects IHV from `pythonProjects` without a workspace or global

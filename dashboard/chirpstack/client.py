@@ -109,6 +109,19 @@ class ChirpStackDeviceClient(ChirpStackApplicationClient):
         self.devices = device_pb2_grpc.DeviceServiceStub(self.channel)
         self.tenants = tenant_pb2_grpc.TenantServiceStub(self.channel)
 
+    def _tenant(self) -> tenant_pb2.Tenant:
+        """Return the configured tenant through the shared authenticated request lifecycle.
+
+        Returns:
+            Complete tenant resource used by caller-specific identity projections.
+        """
+
+        return self.tenants.Get(
+            tenant_pb2.GetTenantRequest(id=self.settings.tenant_id),
+            metadata=self.settings.metadata,
+            timeout=20,
+        ).tenant
+
 
 class ChirpStackClient(ChirpStackDeviceClient):
     """Expose bounded tenant, queue, and live-event operations used for recovery."""
@@ -126,12 +139,7 @@ class ChirpStackClient(ChirpStackDeviceClient):
     def tenant_name(self) -> str:
         """Authenticate and return the configured tenant's display name."""
 
-        response = self.tenants.Get(
-            tenant_pb2.GetTenantRequest(id=self.settings.tenant_id),
-            metadata=self.settings.metadata,
-            timeout=20,
-        )
-        return response.tenant.name
+        return self._tenant().name
 
     def queue_count(self, dev_eui: str) -> int:
         """Return the current application-downlink queue length for one device."""

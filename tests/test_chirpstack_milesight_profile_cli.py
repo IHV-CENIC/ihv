@@ -19,7 +19,11 @@ from dashboard.chirpstack import (
     sync_em300_di_profile,
     sync_em500_pp_profile,
 )
-from dashboard.chirpstack.client import ChirpStackDeviceClient, ChirpStackSettings
+from dashboard.chirpstack.client import (
+    ChirpStackClient,
+    ChirpStackDeviceClient,
+    ChirpStackSettings,
+)
 from dashboard.chirpstack.device_management import ChirpStackDeviceManager
 from dashboard.chirpstack.milesight_profile_sync import run_profile_sync_cli
 
@@ -59,6 +63,7 @@ def test_chirpstack_manager_owns_shared_profile_operations(
     devices = Mock()
     profiles = Mock()
     tenants = Mock()
+    events = object()
     applications.List.return_value = SimpleNamespace(
         result=[
             SimpleNamespace(id="app-z", name="Other"),
@@ -120,6 +125,11 @@ def test_chirpstack_manager_owns_shared_profile_operations(
         "TenantServiceStub",
         Mock(return_value=tenants),
     )
+    monkeypatch.setattr(
+        chirpstack_client.internal_pb2_grpc,
+        "InternalServiceStub",
+        Mock(return_value=events),
+    )
     settings = ChirpStackSettings(
         api_url="http://chirpstack.example:8080",
         api_key="secret",
@@ -127,6 +137,7 @@ def test_chirpstack_manager_owns_shared_profile_operations(
     )
 
     manager = ChirpStackDeviceManager(settings)
+    recovery_client = ChirpStackClient(settings)
 
     assert issubclass(ChirpStackDeviceManager, ChirpStackDeviceClient)
     assert manager.channel is channel
@@ -134,6 +145,15 @@ def test_chirpstack_manager_owns_shared_profile_operations(
         "id": "tenant-id",
         "name": "Iron Horse Vineyards",
     }
+    assert recovery_client.tenant_name() == "Iron Horse Vineyards"
+    assert recovery_client.events is events
+    assert tenants.Get.call_count == 2
+    for call in tenants.Get.call_args_list:
+        assert call.args[0].id == "tenant-id"
+        assert call.kwargs == {
+            "metadata": settings.metadata,
+            "timeout": 20,
+        }
     assert manager.profile_response(contract.profile_name) is profile_response
     assert manager.assigned_devices("profile-id") == contract.expected_assignment()
     assert manager.queue_count(contract.dev_eui) == 2

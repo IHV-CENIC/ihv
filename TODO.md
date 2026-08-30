@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one ChirpStack tenant-fetch lifecycle while retaining history-probe name output and
+      profile-sync identity output.
+
 - [x] Investigate and stop the alert burst received during the last 10 hours.
 
 - [x] Reuse one Dagster freshness CLI classification lifecycle while retaining token- and
