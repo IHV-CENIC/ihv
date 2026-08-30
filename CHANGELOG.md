@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Added one ordered Docker Compose command owner for the ChirpStack local archive.
+  Installation, cutover, and watchdog checks retain their own project-file selection,
+  subprocess runner, deadlines, and result validation while sharing shell-free base-to-overlay
+  command assembly.
+
 - Centralized authenticated ChirpStack RPC invocation on the shared application client.
   Resource, integration, profile, EM300 audit, queue, and event-stream callers retain their
   protobuf requests, response projections, and bounded stream deadlines while sharing bearer

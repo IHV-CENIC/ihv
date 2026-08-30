@@ -129,6 +129,7 @@ rsync -aR \
   -e "$rsync_ssh" \
   dashboard/chirpstack/__init__.py \
   dashboard/chirpstack/local_archive/__init__.py \
+  dashboard/chirpstack/local_archive/compose_commands.py \
   dashboard/chirpstack/local_archive/watchdog.py \
   dashboard/chirpstack/local_archive/watchdog_checks.py \
   dashboard/chirpstack/local_archive/watchdog_compose_checks.py \

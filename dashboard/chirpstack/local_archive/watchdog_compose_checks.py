@@ -6,6 +6,9 @@ import json
 from typing import Any, Mapping
 
 from dashboard.chirpstack.local_archive import watchdog_contracts
+from dashboard.chirpstack.local_archive.compose_commands import (
+    compose_command as _compose_command,
+)
 
 
 MONITORED_SERVICES = (
@@ -15,27 +18,6 @@ MONITORED_SERVICES = (
     "chirpstack-local-replay",
     "postgres",
 )
-
-
-def compose_command(
-    config: watchdog_contracts.WatchdogCheckConfig,
-    *arguments: str,
-) -> list[str]:
-    """Build a Docker Compose command with the configured project files.
-
-    Args:
-        config: Validated Compose project configuration.
-        *arguments: Docker Compose subcommand and arguments.
-
-    Returns:
-        A shell-free command suitable for the bounded command runner.
-    """
-
-    command = ["docker", "compose"]
-    for compose_file in config.compose_files:
-        command.extend(("-f", str(compose_file)))
-    command.extend(arguments)
-    return command
 
 
 def inspect_services(
@@ -56,7 +38,9 @@ def inspect_services(
         json.JSONDecodeError: If Docker inspection output is not valid JSON.
     """
 
-    ids = runner.run(compose_command(config, "ps", "-q", *MONITORED_SERVICES)).splitlines()
+    ids = runner.run(
+        _compose_command(config.compose_files, "ps", "-q", *MONITORED_SERVICES)
+    ).splitlines()
     if not ids:
         raise RuntimeError("Docker Compose returned no monitored containers")
     inspected = json.loads(runner.run(("docker", "inspect", *ids)))
@@ -113,8 +97,8 @@ def bridge_check(
 
     topic = "$SYS/broker/connection/ihv-archive-bridge/state"
     output = runner.run(
-        compose_command(
-            config,
+        _compose_command(
+            config.compose_files,
             "exec",
             "-T",
             "mosquitto",
@@ -190,8 +174,8 @@ def database_snapshot(
 
     sql = DATABASE_SNAPSHOT_SQL.replace("__QOS_CUTOFF__", config.qos_cutoff)
     output = runner.run(
-        compose_command(
-            config,
+        _compose_command(
+            config.compose_files,
             "exec",
             "-T",
             "postgres",
@@ -315,7 +299,6 @@ __all__ = [
     "MONITORED_SERVICES",
     "backlog_check",
     "bridge_check",
-    "compose_command",
     "database_snapshot",
     "inspect_services",
     "qos_check",

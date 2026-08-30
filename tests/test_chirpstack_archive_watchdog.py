@@ -462,6 +462,7 @@ def test_launchagent_and_deployer_contract() -> None:
     assert "dashboard/chirpstack/local_archive/watchdog_checks.py" in deployer
     assert "dashboard/chirpstack/local_archive/watchdog_compose_checks.py" in deployer
     assert "dashboard/chirpstack/local_archive/watchdog_contracts.py" in deployer
+    assert "dashboard/chirpstack/local_archive/compose_commands.py" in deployer
     assert "dashboard/chirpstack/local_archive/nextcloud_temp_audit.py" in deployer
     assert "scripts/nextcloud_temp_files.py" in deployer
     assert "scripts/time_helpers.py" in deployer
@@ -480,6 +481,7 @@ def test_launchagent_and_deployer_contract() -> None:
     assert not hasattr(watchdog_checks, "CheckResult")
     assert not hasattr(watchdog_checks, "DATABASE_SNAPSHOT_SQL")
     assert not hasattr(watchdog_checks, "service_check")
+    assert not hasattr(watchdog_compose_checks, "compose_command")
     assert watchdog_checks.__all__ == ["collect_checks"]
     assert watchdog_contracts.__all__ == [
         "CheckResult",

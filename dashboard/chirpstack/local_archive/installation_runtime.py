@@ -7,30 +7,10 @@ import subprocess
 import time
 import tomllib
 
+from dashboard.chirpstack.local_archive.compose_commands import (
+    compose_command as _compose_command,
+)
 from dashboard.chirpstack.local_archive.installation_config import InstallationPaths
-
-
-def compose_command(
-    paths: InstallationPaths,
-    *arguments: str,
-    include_overlay: bool = True,
-) -> tuple[str, ...]:
-    """Build one base or base-plus-archive Docker Compose command.
-
-    Args:
-        paths: Resolved live and repository-owned installation paths.
-        *arguments: Docker Compose subcommand and arguments.
-        include_overlay: Whether to include the installed local-archive overlay.
-
-    Returns:
-        Immutable command arguments suitable for ``subprocess.run``.
-    """
-
-    command = ["docker", "compose", "--file", str(paths.base_compose)]
-    if include_overlay:
-        command.extend(("--file", str(paths.overlay)))
-    command.extend(arguments)
-    return tuple(command)
 
 
 def run_compose(
@@ -56,8 +36,11 @@ def run_compose(
         subprocess.SubprocessError: If Docker Compose cannot complete successfully.
     """
 
+    compose_files = (
+        (paths.base_compose, paths.overlay) if include_overlay else (paths.base_compose,)
+    )
     return subprocess.run(
-        compose_command(paths, *arguments, include_overlay=include_overlay),
+        _compose_command(compose_files, *arguments),
         cwd=paths.compose_dir,
         input=input_text,
         text=True,
@@ -290,7 +273,6 @@ def wait_for_mqtt_bridge(
 
 
 __all__ = [
-    "compose_command",
     "read_archive_status",
     "run_compose",
     "run_postgres_sql",

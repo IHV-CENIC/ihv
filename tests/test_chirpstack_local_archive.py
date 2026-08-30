@@ -555,7 +555,6 @@ def test_installer_uses_a_separate_database_and_leaves_replay_off() -> None:
         "postgres_role_sql",
     ]
     assert installation_runtime.__all__ == [
-        "compose_command",
         "read_archive_status",
         "run_compose",
         "run_postgres_sql",

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.chirpstack.local_archive import installation_runtime
+from dashboard.chirpstack.local_archive import compose_commands, installation_runtime
 from dashboard.chirpstack.local_archive.installation_config import InstallationPaths
 
 
@@ -24,7 +24,7 @@ def test_compose_command_and_postgres_sql_select_the_intended_layers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     paths = _paths(tmp_path)
-    assert installation_runtime.compose_command(paths, "config") == (
+    assert compose_commands.compose_command((paths.base_compose, paths.overlay), "config") == (
         "docker",
         "compose",
         "--file",
@@ -33,11 +33,8 @@ def test_compose_command_and_postgres_sql_select_the_intended_layers(
         str(paths.overlay),
         "config",
     )
-    assert installation_runtime.compose_command(
-        paths,
-        "config",
-        include_overlay=False,
-    ) == ("docker", "compose", "--file", str(paths.base_compose), "config")
+    assert compose_commands.__all__ == ["compose_command"]
+    assert not hasattr(installation_runtime, "compose_command")
 
     captured: dict[str, object] = {}
 
@@ -47,6 +44,18 @@ def test_compose_command_and_postgres_sql_select_the_intended_layers(
         return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
 
     monkeypatch.setattr(installation_runtime.subprocess, "run", run)
+    installation_runtime.run_compose(paths, "config")
+    assert captured["command"] == (
+        "docker",
+        "compose",
+        "--file",
+        str(paths.base_compose),
+        "--file",
+        str(paths.overlay),
+        "config",
+    )
+
+    captured.clear()
     installation_runtime.run_postgres_sql(paths, "chirpstack", "select 1;\n")
 
     assert captured == {

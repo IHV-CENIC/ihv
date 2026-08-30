@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one ordered Docker Compose command builder across local-archive installation and
+      watchdog checks while retaining runner and file-selection policy.
+
 - [x] Reuse one authenticated ChirpStack RPC invocation path across resource, integration,
       profile, and EM300 audit clients while retaining request and response policy.
 

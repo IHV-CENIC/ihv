@@ -12,6 +12,9 @@ from typing import Any, Mapping
 
 from dashboard.chirpstack.local_archive import watchdog_compose_checks
 from dashboard.chirpstack.local_archive import watchdog_contracts
+from dashboard.chirpstack.local_archive.compose_commands import (
+    compose_command as _compose_command,
+)
 from dashboard.chirpstack.local_archive.nextcloud_temp_audit import (
     audit_nextcloud_temp_files as _audit_nextcloud_temp_files,
 )
@@ -139,8 +142,8 @@ def _disk_check(
     for service, path in DISK_PATHS.items():
         percentages[service] = _parse_disk_percent(
             runner.run(
-                watchdog_compose_checks.compose_command(
-                    config,
+                _compose_command(
+                    config.compose_files,
                     "exec",
                     "-T",
                     service,
