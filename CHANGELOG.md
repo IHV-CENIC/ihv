@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Completed live verification of the VS Code Python Environments migration. The installed
+  extension loads explicit repository-root and `map` projects, discovers both maintained Python
+  3.14.7 environments, and selects IHV from `pythonProjects` without a workspace or global
+  `python.defaultInterpreterPath` fallback.
+
 - Fixed the Mac Studio nightly-upload lease cleanup for Ceph S3 version identifiers that begin
   with a hyphen. The AWS CLI now receives the version value as a bound option, allowing the
   completed upload lease to be released and the blocked upload to resume.
