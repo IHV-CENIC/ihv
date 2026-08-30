@@ -78,6 +78,7 @@ def test_apply_uses_authenticated_widget_type_endpoint_and_normalizes_saved_id(
         path: str,
         method: str,
         payload: object,
+        error_message: str,
     ) -> dict[str, object]:
         requests.append(
             {
@@ -85,6 +86,7 @@ def test_apply_uses_authenticated_widget_type_endpoint_and_normalizes_saved_id(
                 "path": path,
                 "method": method,
                 "payload": payload,
+                "error_message": error_message,
             }
         )
         return {
@@ -93,7 +95,7 @@ def test_apply_uses_authenticated_widget_type_endpoint_and_normalizes_saved_id(
             "fqn": "ihv_test_widget",
         }
 
-    monkeypatch.setattr(provisioning, "_session_request", fake_session_request)
+    monkeypatch.setattr(provisioning, "_session_object_request", fake_session_request)
     payload = _widget_payload()
 
     report = provisioning.provision_widget_type(
@@ -108,6 +110,7 @@ def test_apply_uses_authenticated_widget_type_endpoint_and_normalizes_saved_id(
             "path": "/api/widgetType?updateExistingByFqn=true",
             "method": "POST",
             "payload": payload,
+            "error_message": "ThingsBoard widget-type save did not return an object",
         }
     ]
     assert report == {
@@ -132,10 +135,21 @@ def test_apply_rejects_invalid_widget_type_save_responses(
         "_load_authenticated_session",
         lambda config_path: object(),
     )
+
+    def fake_session_object_request(
+        _session: object,
+        **kwargs: object,
+    ) -> dict[str, object]:
+        """Apply the shared object boundary to the selected fake response."""
+
+        if not isinstance(saved, dict):
+            raise ValueError(str(kwargs["error_message"]))
+        return saved
+
     monkeypatch.setattr(
         provisioning,
-        "_session_request",
-        lambda session, **kwargs: saved,
+        "_session_object_request",
+        fake_session_object_request,
     )
 
     with pytest.raises(ValueError, match="widget-type save"):

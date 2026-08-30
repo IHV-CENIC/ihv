@@ -7,11 +7,11 @@ from urllib.parse import urlencode as _urlencode
 
 from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
+    session_object_request as _session_object_request,
 )
 from dashboard.thingsboard.thingsboard_entities import (
     entity_id_from_value as _entity_id_from_value,
 )
-from dashboard.thingsboard.thingsboard_transport import session_request as _session_request
 
 
 def dashboard_id_from_item(item: dict[str, _Any]) -> str | None:
@@ -38,14 +38,12 @@ def fetch_dashboard(
         ValueError: If the endpoint does not return an object-shaped dashboard payload.
     """
 
-    payload = _session_request(
+    return _session_object_request(
         session,
         path=f"/api/dashboard/{dashboard_id}",
         method="GET",
+        error_message=f"ThingsBoard dashboard {dashboard_id} did not return JSON",
     )
-    if not isinstance(payload, dict):
-        raise ValueError(f"ThingsBoard dashboard {dashboard_id} did not return JSON")
-    return payload
 
 
 def fetch_dashboards(
@@ -69,14 +67,12 @@ def fetch_dashboards(
     """
 
     query = _urlencode({"pageSize": page_size, "page": page})
-    payload = _session_request(
+    return _session_object_request(
         session,
         path=f"/api/tenant/dashboards?{query}",
         method="GET",
+        error_message="ThingsBoard dashboard list did not return a page payload",
     )
-    if not isinstance(payload, dict):
-        raise ValueError("ThingsBoard dashboard list did not return a page payload")
-    return payload
 
 
 def fetch_all_dashboards(
@@ -152,15 +148,13 @@ def save_dashboard(
     Raises:
         ValueError: If ThingsBoard does not return an object-shaped saved dashboard.
     """
-    saved = _session_request(
+    return _session_object_request(
         session,
         path="/api/dashboard",
         method="POST",
         payload=payload,
+        error_message="ThingsBoard dashboard save did not return JSON",
     )
-    if not isinstance(saved, dict):
-        raise ValueError("ThingsBoard dashboard save did not return JSON")
-    return saved
 
 
 __all__ = [

@@ -13,6 +13,7 @@ from urllib.parse import quote
 
 from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
+    session_object_request as _session_object_request,
     session_request as _session_request,
 )
 from dashboard.thingsboard.thingsboard_device_block_sync_plan import DeviceBlockUpdate
@@ -78,14 +79,12 @@ def _fetch_device_entity(
     Raises:
         ValueError: If ThingsBoard returns a non-object device payload.
     """
-    payload = _session_request(
+    return _session_object_request(
         session,
         path=f"/api/device/{device_id}",
         method="GET",
+        error_message=f"ThingsBoard device payload for {device_id} was not an object",
     )
-    if not isinstance(payload, dict):
-        raise ValueError(f"ThingsBoard device payload for {device_id} was not an object")
-    return payload
 
 
 def _write_device_entity_metadata(

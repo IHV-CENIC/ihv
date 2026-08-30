@@ -33,7 +33,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_influx_query_transport.py`                          | cross-workflow Flux request and CSV stream ownership       |
 | `test_influx_write_transport.py`                          | shared Influx mutation POST ownership                      |
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts                  |
-| `test_dashboard_probe_thingsboard.py`                     | ThingsBoard auth, transport, and shared inventory command  |
+| `test_dashboard_probe_thingsboard.py`                     | ThingsBoard auth, object transport, and inventory command  |
 | `test_dashboard_variable_inventory_command.py`            | shared JSON, summary, and Markdown inventory output        |
 | `test_dashboard_thingsboard_inventory_reporting.py`       | redacted variable summaries and Markdown rendering         |
 | `test_thingsboard_grouped_dashboard_helpers.py`           | layout, template, and soil widget helper owners            |

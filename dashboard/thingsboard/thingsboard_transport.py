@@ -115,4 +115,44 @@ def session_request(
     )
 
 
-__all__ = ["ThingsBoardSession", "api_request", "session_request"]
+def session_object_request(
+    session: ThingsBoardSession,
+    *,
+    path: str,
+    method: str,
+    error_message: str,
+    payload: _Any | None = None,
+) -> dict[str, _Any]:
+    """Issue an authenticated request and require an object-shaped JSON response.
+
+    Args:
+        session: Authenticated ThingsBoard connection for the request.
+        path: API path, including any query string.
+        method: HTTP method to send.
+        error_message: Endpoint-specific diagnostic used for a non-object response.
+        payload: Optional JSON object encoded as the request body.
+
+    Returns:
+        Object-shaped decoded JSON from the endpoint.
+
+    Raises:
+        ValueError: If the endpoint response is not a JSON object.
+    """
+
+    response = session_request(
+        session,
+        path=path,
+        method=method,
+        payload=payload,
+    )
+    if not isinstance(response, dict):
+        raise ValueError(error_message)
+    return response
+
+
+__all__ = [
+    "ThingsBoardSession",
+    "api_request",
+    "session_object_request",
+    "session_request",
+]

@@ -74,7 +74,7 @@ def test_save_dashboard_uses_direct_dashboard_endpoint_owner(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Send dashboard saves through the direct endpoint owner."""
-    calls: list[tuple[ThingsBoardSession, str, str, dict[str, object]]] = []
+    calls: list[tuple[ThingsBoardSession, str, str, dict[str, object], str]] = []
     session = ThingsBoardSession(
         base_url="https://thingsboard.example.invalid",
         headers={"X-Authorization": "Bearer test"},
@@ -90,21 +90,30 @@ def test_save_dashboard_uses_direct_dashboard_endpoint_owner(
         path: str,
         method: str,
         payload: dict[str, object],
+        error_message: str,
     ) -> dict[str, object]:
         """Record one direct dashboard save request."""
-        calls.append((current_session, path, method, payload))
+        calls.append((current_session, path, method, payload, error_message))
         return {"id": {"id": "dash-1"}}
 
     patch_function_globals(
         monkeypatch,
         save_dashboard,
-        {"_session_request": fake_session_request},
+        {"_session_object_request": fake_session_request},
     )
 
     saved = save_dashboard(session, payload=payload)
 
     assert saved == {"id": {"id": "dash-1"}}
-    assert calls == [(session, "/api/dashboard", "POST", payload)]
+    assert calls == [
+        (
+            session,
+            "/api/dashboard",
+            "POST",
+            payload,
+            "ThingsBoard dashboard save did not return JSON",
+        )
+    ]
 
 
 def test_dashboard_commands_do_not_reexport_payload_or_endpoint_owners() -> None:

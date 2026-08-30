@@ -106,6 +106,11 @@ def test_timeseries_read_owner_fetches_keys_and_latest_values(
         }
 
     monkeypatch.setattr(thingsboard_telemetry_snapshot_reads, "_session_request", fake_request)
+    monkeypatch.setattr(
+        thingsboard_telemetry_snapshot_reads,
+        "_session_object_request",
+        fake_request,
+    )
 
     assert thingsboard_telemetry_snapshot_reads.fetch_timeseries_keys(
         object(), device_id="device-1"

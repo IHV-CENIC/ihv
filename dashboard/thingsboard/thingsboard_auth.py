@@ -14,7 +14,7 @@ from typing import Any as _Any
 from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
     api_request as _api_request,
-    session_request as _session_request,
+    session_object_request as _session_object_request,
 )
 from scripts.config_loading import build_ssl_context as _build_ssl_context
 from scripts.config_loading import load_config_section as _load_config_section
@@ -38,14 +38,12 @@ def fetch_current_user(session: _ThingsBoardSession) -> dict[str, _Any]:
         ValueError: If the endpoint does not return an object-shaped user payload.
     """
 
-    payload = _session_request(
+    return _session_object_request(
         session,
         path="/api/auth/user",
         method="GET",
+        error_message="ThingsBoard /api/auth/user did not return a user payload",
     )
-    if not isinstance(payload, dict):
-        raise ValueError("ThingsBoard /api/auth/user did not return a user payload")
-    return payload
 
 
 def login_headers(

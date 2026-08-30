@@ -319,7 +319,10 @@ def test_device_block_sync_uses_the_authenticated_session_transport(
     patch_function_globals(
         monkeypatch,
         sync_execution.apply_device_block_updates,
-        {"_session_request": fake_session_request},
+        {
+            "_session_object_request": fake_session_request,
+            "_session_request": fake_session_request,
+        },
     )
 
     sync_execution.apply_device_block_updates(
@@ -354,7 +357,14 @@ def test_device_block_sync_uses_the_authenticated_session_transport(
                 "payload": {"block": "Cc"},
             },
         ),
-        (session, {"path": "/api/device/device-1", "method": "GET"}),
+        (
+            session,
+            {
+                "path": "/api/device/device-1",
+                "method": "GET",
+                "error_message": ("ThingsBoard device payload for device-1 was not an object"),
+            },
+        ),
         (
             session,
             {

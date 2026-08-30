@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one ThingsBoard object-response transport across authenticated domain clients while
+      retaining endpoint-specific diagnostics.
+
 - [x] Reuse one strict non-negative PurpleAir integer validator across cloud-source validation,
       canonical API records, and Influx serialization while retaining boundary-specific
       diagnostics.

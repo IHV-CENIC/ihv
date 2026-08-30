@@ -11,8 +11,8 @@ from typing import Any as _Any
 
 from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
+    session_object_request as _session_object_request,
 )
-from dashboard.thingsboard.thingsboard_transport import session_request as _session_request
 
 
 def run_update_script_test(
@@ -37,10 +37,11 @@ def run_update_script_test(
         ValueError: If ThingsBoard reports an error or returns malformed response/output data.
     """
 
-    response = _session_request(
+    response = _session_object_request(
         session,
         path="/api/ruleChain/testScript?scriptLang=JS",
         method="POST",
+        error_message="ThingsBoard script test did not return an object",
         payload={
             "script": script,
             "scriptType": "update",
@@ -50,8 +51,6 @@ def run_update_script_test(
             "msgType": "POST_TELEMETRY_REQUEST",
         },
     )
-    if not isinstance(response, dict):
-        raise ValueError("ThingsBoard script test did not return an object")
     if response.get("error"):
         raise ValueError(f"ThingsBoard script test failed: {response['error']}")
     output = response.get("output")

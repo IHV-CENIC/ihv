@@ -14,7 +14,9 @@ from typing import Any as _Any
 from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
 )
-from dashboard.thingsboard.thingsboard_transport import session_request as _session_request
+from dashboard.thingsboard.thingsboard_transport import (
+    session_object_request as _session_object_request,
+)
 
 
 ROOT_RULE_CHAIN_NAME = "Root Rule Chain"
@@ -146,12 +148,13 @@ def fetch_root_rule_chain_metadata(session: _ThingsBoardSession) -> dict[str, _A
         ValueError: If ThingsBoard returns a malformed page, an unexpected root chain, or
             non-object metadata.
     """
-    page = _session_request(
+    page = _session_object_request(
         session,
         path="/api/ruleChains?pageSize=100&page=0&sortProperty=name&sortOrder=ASC",
         method="GET",
+        error_message="ThingsBoard did not return a rule-chain page",
     )
-    if not isinstance(page, dict) or not isinstance(page.get("data"), list):
+    if not isinstance(page.get("data"), list):
         raise ValueError("ThingsBoard did not return a rule-chain page")
     roots = [item for item in page["data"] if item.get("root") is True]
     if len(roots) != 1 or roots[0].get("name") != ROOT_RULE_CHAIN_NAME:
@@ -159,14 +162,12 @@ def fetch_root_rule_chain_metadata(session: _ThingsBoardSession) -> dict[str, _A
     root_id = roots[0].get("id", {}).get("id")
     if not isinstance(root_id, str) or not root_id:
         raise ValueError("Root rule chain has no ID")
-    metadata = _session_request(
+    return _session_object_request(
         session,
         path=f"/api/ruleChain/{root_id}/metadata",
         method="GET",
+        error_message="ThingsBoard root rule-chain metadata is not an object",
     )
-    if not isinstance(metadata, dict):
-        raise ValueError("ThingsBoard root rule-chain metadata is not an object")
-    return metadata
 
 
 __all__ = [

@@ -75,7 +75,7 @@ def test_fetch_root_rule_chain_metadata_uses_the_authenticated_session_transport
         auth_mode="token",
         has_refresh_token=False,
     )
-    calls: list[tuple[ThingsBoardSession, str, str]] = []
+    calls: list[tuple[ThingsBoardSession, str, str, str]] = []
     expected_metadata = {"ruleChainId": {"id": "root-id"}, "nodes": []}
 
     def fake_session_request(
@@ -83,9 +83,10 @@ def test_fetch_root_rule_chain_metadata_uses_the_authenticated_session_transport
         *,
         path: str,
         method: str,
+        error_message: str,
     ) -> dict[str, object]:
         """Return the staged root page and metadata while recording request coordinates."""
-        calls.append((current_session, path, method))
+        calls.append((current_session, path, method, error_message))
         if path.startswith("/api/ruleChains?"):
             return {
                 "data": [{"name": "Root Rule Chain", "root": True, "id": {"id": "root-id"}}]
@@ -95,7 +96,7 @@ def test_fetch_root_rule_chain_metadata_uses_the_authenticated_session_transport
     patch_function_globals(
         monkeypatch,
         fetch_root_rule_chain_metadata,
-        {"_session_request": fake_session_request},
+        {"_session_object_request": fake_session_request},
     )
 
     assert fetch_root_rule_chain_metadata(session) == expected_metadata
@@ -104,8 +105,14 @@ def test_fetch_root_rule_chain_metadata_uses_the_authenticated_session_transport
             session,
             "/api/ruleChains?pageSize=100&page=0&sortProperty=name&sortOrder=ASC",
             "GET",
+            "ThingsBoard did not return a rule-chain page",
         ),
-        (session, "/api/ruleChain/root-id/metadata", "GET"),
+        (
+            session,
+            "/api/ruleChain/root-id/metadata",
+            "GET",
+            "ThingsBoard root rule-chain metadata is not an object",
+        ),
     ]
 
 

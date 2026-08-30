@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 
 from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
+    session_object_request as _session_object_request,
     session_request as _session_request,
 )
 
@@ -70,15 +71,14 @@ def fetch_latest_timeseries_values(
     if not keys:
         return {}
     query = urlencode({"keys": ",".join(keys), "useStrictDataTypes": "true"})
-    payload = _session_request(
+    payload = _session_object_request(
         session,
         path=f"/api/plugins/telemetry/DEVICE/{device_id}/values/timeseries?{query}",
         method="GET",
-    )
-    if not isinstance(payload, dict):
-        raise ValueError(
+        error_message=(
             f"ThingsBoard latest timeseries for device {device_id} did not return an object"
-        )
+        ),
+    )
 
     values: dict[str, Any] = {}
     for key, rows in payload.items():

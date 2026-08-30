@@ -183,7 +183,10 @@ def test_device_queries_use_the_authenticated_session_transport(
     patch_function_globals(
         monkeypatch,
         thingsboard_device_queries.fetch_device_infos,
-        {"_session_request": fake_session_request},
+        {
+            "_session_object_request": fake_session_request,
+            "_session_request": fake_session_request,
+        },
     )
 
     assert thingsboard_device_queries.fetch_device_infos(session, page_size=25) == [
@@ -201,6 +204,9 @@ def test_device_queries_use_the_authenticated_session_transport(
             {
                 "path": "/api/tenant/deviceInfos?pageSize=25&page=0",
                 "method": "GET",
+                "error_message": (
+                    "ThingsBoard device info list did not return a page payload"
+                ),
             },
         ),
         (
@@ -208,6 +214,9 @@ def test_device_queries_use_the_authenticated_session_transport(
             {
                 "path": "/api/tenant/deviceInfos?pageSize=25&page=1",
                 "method": "GET",
+                "error_message": (
+                    "ThingsBoard device info list did not return a page payload"
+                ),
             },
         ),
         (

@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Added one required-object response primitive to the authenticated ThingsBoard transport.
+  Dashboard, device, telemetry, current-user, rule-chain, and widget-type clients retain their
+  endpoint-specific diagnostics while sharing request dispatch and JSON object validation.
+
 - Centralized strict non-negative PurpleAir integer validation in the primitive telemetry value
   owner. Cloud-source checks, real-time and historical API record adapters, and Influx
   serialization retain their exact diagnostics while sharing boolean, type, and range policy.

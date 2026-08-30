@@ -21,7 +21,9 @@ from dashboard.thingsboard.thingsboard_entities import (
 from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
 )
-from dashboard.thingsboard.thingsboard_transport import session_request as _session_request
+from dashboard.thingsboard.thingsboard_transport import (
+    session_object_request as _session_object_request,
+)
 from scripts.json_helpers import write_json as _write_json
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
@@ -59,14 +61,13 @@ def provision_widget_type(
         return report
 
     session = _load_authenticated_session(config_path)
-    saved = _session_request(
+    saved = _session_object_request(
         session,
         path="/api/widgetType?updateExistingByFqn=true",
         method="POST",
         payload=payload,
+        error_message="ThingsBoard widget-type save did not return an object",
     )
-    if not isinstance(saved, dict):
-        raise ValueError("ThingsBoard widget-type save did not return an object")
     widget_id = _entity_id_from_value(saved.get("id"))
     if widget_id is None:
         raise ValueError("ThingsBoard widget-type save returned no widget ID")

@@ -57,7 +57,7 @@ def test_update_script_test_uses_the_shared_endpoint_and_decodes_output(
     patch_function_globals(
         monkeypatch,
         run_update_script_test,
-        {"_session_request": fake_session_request},
+        {"_session_object_request": fake_session_request},
     )
 
     assert run_update_script_test(
@@ -72,6 +72,7 @@ def test_update_script_test_uses_the_shared_endpoint_and_decodes_output(
             {
                 "path": "/api/ruleChain/testScript?scriptLang=JS",
                 "method": "POST",
+                "error_message": "ThingsBoard script test did not return an object",
                 "payload": {
                     "script": ("return {msg: msg, metadata: metadata, msgType: msgType};"),
                     "scriptType": "update",
@@ -150,15 +151,17 @@ def test_update_script_test_rejects_malformed_engine_results(
 ) -> None:
     """Reject transport, engine, and decoded-output shapes outside the object contract."""
 
-    def fake_session_request(*_: object, **__: object) -> object:
+    def fake_session_request(*_: object, **kwargs: object) -> object:
         """Return the malformed response selected by the current parameter set."""
 
+        if not isinstance(response, dict):
+            raise ValueError(str(kwargs["error_message"]))
         return response
 
     patch_function_globals(
         monkeypatch,
         run_update_script_test,
-        {"_session_request": fake_session_request},
+        {"_session_object_request": fake_session_request},
     )
 
     with pytest.raises(ValueError, match=message):

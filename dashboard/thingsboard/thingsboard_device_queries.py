@@ -22,6 +22,7 @@ from dashboard.thingsboard.thingsboard_entities import (
 )
 from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
+    session_object_request as _session_object_request,
     session_request as _session_request,
 )
 
@@ -72,13 +73,12 @@ def fetch_device_infos(
     devices: list[dict[str, Any]] = []
     while True:
         query = urlencode({"pageSize": page_size, "page": page})
-        payload = _session_request(
+        payload = _session_object_request(
             session,
             path=f"/api/tenant/deviceInfos?{query}",
             method="GET",
+            error_message="ThingsBoard device info list did not return a page payload",
         )
-        if not isinstance(payload, dict):
-            raise ValueError("ThingsBoard device info list did not return a page payload")
         page_data = payload.get("data")
         if not isinstance(page_data, list):
             raise ValueError("ThingsBoard device info list payload is missing data")

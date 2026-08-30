@@ -35,6 +35,7 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
         "fetch_dashboards",
         "fetch_all_dashboards",
         "load_authenticated_session",
+        "session_object_request",
         "session_request",
     ):
         assert name not in thingsboard_inventory.__dict__
@@ -48,7 +49,12 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
     assert find_spec("dashboard.thingsboard.thingsboard_api") is None
     assert find_spec("dashboard.thingsboard.thingsboard_inventory_command") is None
     assert find_spec("dashboard.variable_inventory_command") is None
-    for name in ("ThingsBoardSession", "api_request", "session_request"):
+    for name in (
+        "ThingsBoardSession",
+        "api_request",
+        "session_object_request",
+        "session_request",
+    ):
         assert name not in thingsboard_auth.__dict__
     assert set(thingsboard_auth.__all__) == {
         "THINGSBOARD_CREDENTIALS_PATH",
@@ -61,6 +67,7 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
     assert set(thingsboard_transport.__all__) == {
         "ThingsBoardSession",
         "api_request",
+        "session_object_request",
         "session_request",
     }
     assert thingsboard_entities.__all__ == ["entity_id_from_value"]
@@ -325,12 +332,68 @@ def test_thingsboard_session_request_uses_the_shared_rest_transport(
     ]
 
 
+def test_thingsboard_session_object_request_reuses_dispatch_and_requires_an_object(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Share required-object validation without losing endpoint diagnostics."""
+
+    responses: list[object] = [{"accepted": True}, []]
+    calls: list[tuple[ThingsBoardSession, dict[str, object]]] = []
+
+    def fake_session_request(
+        session: ThingsBoardSession,
+        **kwargs: object,
+    ) -> object:
+        calls.append((session, dict(kwargs)))
+        return responses.pop(0)
+
+    patch_function_globals(
+        monkeypatch,
+        thingsboard_transport.session_object_request,
+        {"session_request": fake_session_request},
+    )
+    session = ThingsBoardSession(
+        base_url="https://thingsboard.example.invalid",
+        headers={"X-Authorization": "Bearer test"},
+        ssl_context=None,
+        auth_mode="token",
+        has_refresh_token=False,
+    )
+
+    assert thingsboard_transport.session_object_request(
+        session,
+        path="/api/dashboard",
+        method="POST",
+        payload={"title": "Map"},
+        error_message="dashboard response is not an object",
+    ) == {"accepted": True}
+    with pytest.raises(ValueError, match="dashboard response is not an object"):
+        thingsboard_transport.session_object_request(
+            session,
+            path="/api/dashboard",
+            method="GET",
+            error_message="dashboard response is not an object",
+        )
+    assert calls == [
+        (
+            session,
+            {
+                "path": "/api/dashboard",
+                "method": "POST",
+                "payload": {"title": "Map"},
+            },
+        ),
+        (
+            session,
+            {"path": "/api/dashboard", "method": "GET", "payload": None},
+        ),
+    ]
+
+
 def test_thingsboard_dashboard_client_uses_the_typed_session_transport(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Fetch dashboard pages through the direct dashboard-read client."""
-
-    calls: list[dict[str, object]] = []
 
     calls: list[tuple[ThingsBoardSession, dict[str, object]]] = []
 
@@ -346,7 +409,7 @@ def test_thingsboard_dashboard_client_uses_the_typed_session_transport(
     patch_function_globals(
         monkeypatch,
         thingsboard_dashboards.fetch_dashboards,
-        {"_session_request": fake_session_request},
+        {"_session_object_request": fake_session_request},
     )
 
     session = ThingsBoardSession(
@@ -369,6 +432,7 @@ def test_thingsboard_dashboard_client_uses_the_typed_session_transport(
             {
                 "path": "/api/tenant/dashboards?pageSize=25&page=2",
                 "method": "GET",
+                "error_message": ("ThingsBoard dashboard list did not return a page payload"),
             },
         )
     ]
