@@ -126,7 +126,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_field_capture_record_owners.py`                     | capture, Scout/media-job projection, record owners         |
 | `test_map_postgres_json.py`                               | map-wide psycopg JSON adapter ownership                    |
 | `test_map_postgres_runtime.py`                            | shared connection and repository migration lifecycle       |
-| `test_sensor_ingestion.py`                                | ChirpStack auth, history scopes, JSON, repository owners   |
+| `test_sensor_ingestion.py`                                | ChirpStack auth, typed history, JSON, repository owners    |
 | `test_chirpstack_local_archive.py`                        | archive, parity, cutover, replay, deploy guards            |
 | `test_chirpstack_reconciliation_test_support.py`          | credential-free nested reconciliation-key assertions       |
 | `test_map_frontend_interactions.py`                       | app-state, UI-state policy/storage, catalog owners         |

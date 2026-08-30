@@ -3,6 +3,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import timezone
+import inspect
 from pathlib import Path
 from threading import Event
 import time
@@ -502,6 +503,25 @@ def test_influx_window_merges_typed_payload_with_metadata(
     assert uplinks[0].f_port == 2
     assert uplinks[0].rx_info == ({"rssi": -91, "snr": 8.5},)
     assert uplinks[0].sources == ("influxdb", "thingsboard_reconciled")
+
+
+def test_influx_numeric_parsers_share_conversion_and_keep_typed_errors() -> None:
+    """Reuse numeric conversion without weakening integer or float validation."""
+    assert 'return float(value or "")' in inspect.getsource(influx_history._number)
+    for parser in (influx_history._integer, influx_history._float):
+        assert "_number(value, name)" in inspect.getsource(parser)
+        with pytest.raises(ValueError, match="Influx field must be numeric"):
+            parser("not-a-number", "field")
+
+    assert influx_history._integer("42.0", "field") == 42
+    with pytest.raises(ValueError, match="Influx field must be an exact integer"):
+        influx_history._integer("nan", "field")
+    with pytest.raises(ValueError, match="Influx field must be an exact integer"):
+        influx_history._integer("2.5", "field")
+
+    assert influx_history._float("2.5", "field") == 2.5
+    with pytest.raises(ValueError, match="Influx field must be finite"):
+        influx_history._float("inf", "field")
 
 
 def test_influx_history_queries_have_one_direct_owner() -> None:

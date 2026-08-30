@@ -2,6 +2,10 @@
 
 ## 2026-08-29
 
+- Centralized Influx history CSV numeric conversion behind the typed integer and float readers.
+  Both retain their established nonnumeric diagnostics; integers still reject non-finite or
+  fractional values as non-exact, while floats retain their distinct finite-value diagnostic.
+
 - Reused one private GDD chart data-key constructor for template cloning, post-processing,
   settings validation, axis assignment, and chart type. The public temperature and
   materialized-GDD builders retain their independent telemetry-name, units, and optional-script

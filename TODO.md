@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one Influx history numeric conversion owner while retaining exact-integer and
+      finite-float validation plus their caller-facing diagnostics.
+
 - [x] Reuse one GDD chart data-key constructor for template cloning, post-processing, settings
       validation, axis assignment, and chart-type policy while retaining the public temperature
       and materialized-GDD builders.

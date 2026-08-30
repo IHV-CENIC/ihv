@@ -191,21 +191,34 @@ def _optional_integer(value: str | None, name: str) -> int | None:
     return _integer(value, name)
 
 
-def _integer(value: str | None, name: str) -> int:
+def _number(value: str | None, name: str) -> float:
+    """Parse one Influx CSV value using the shared numeric diagnostic.
+
+    Args:
+        value: Raw CSV field value.
+        name: Operator-facing field name used in validation errors.
+
+    Returns:
+        Parsed number, including non-finite values for the typed caller to reject.
+
+    Raises:
+        ValueError: If ``value`` is not numeric.
+    """
     try:
-        number = float(value or "")
+        return float(value or "")
     except ValueError as exc:
         raise ValueError(f"Influx {name} must be numeric") from exc
+
+
+def _integer(value: str | None, name: str) -> int:
+    number = _number(value, name)
     if not math.isfinite(number) or not number.is_integer():
         raise ValueError(f"Influx {name} must be an exact integer")
     return int(number)
 
 
 def _float(value: str | None, name: str) -> float:
-    try:
-        number = float(value or "")
-    except ValueError as exc:
-        raise ValueError(f"Influx {name} must be numeric") from exc
+    number = _number(value, name)
     if not math.isfinite(number):
         raise ValueError(f"Influx {name} must be finite")
     return number
