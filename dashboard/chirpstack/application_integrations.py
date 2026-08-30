@@ -64,16 +64,13 @@ class ChirpStackIntegrationClient(ChirpStackApplicationClient):
 
         inventory: list[ApplicationIntegrationInventory] = []
         for application in self.application_items():
-            listed = self.applications.ListIntegrations(
-                application_pb2.ListIntegrationsRequest(application_id=application.id),
-                metadata=self.settings.metadata,
-                timeout=20,
-            )
             inventory.append(
                 ApplicationIntegrationInventory(
                     application_name=application.name,
                     application_id=application.id,
-                    integration_kind_numbers=tuple(item.kind for item in listed.result),
+                    integration_kind_numbers=tuple(
+                        item.kind for item in self.integration_items(application.id)
+                    ),
                 )
             )
         return inventory

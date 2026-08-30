@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one ChirpStack application-integration list owner while retaining inventory and
+      EM300 audit presentation policy.
+
 - [x] Reuse one public ChirpStack tenant-resource read across history, profile, and EM300 audit
       projections.
 

@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Centralized per-application ChirpStack integration listing on `ChirpStackApplicationClient`.
+  Integration inventory retains typed response-order records, while the EM300-DI audit retains
+  its sorted enum-name presentation.
+
 - Exposed the configured ChirpStack tenant resource through one documented
   `ChirpStackDeviceClient` read. History recovery, profile synchronization, and the EM300-DI
   audit retain their name and identity projections without rebuilding the authenticated call.

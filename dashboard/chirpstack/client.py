@@ -106,6 +106,26 @@ class ChirpStackApplicationClient:
         )
         return list(response.result)
 
+    def integration_items(
+        self,
+        application_id: str,
+    ) -> list[application_pb2.IntegrationListItem]:
+        """Return one application's integration summaries in ChirpStack response order.
+
+        Args:
+            application_id: Stable ChirpStack application identifier.
+
+        Returns:
+            Integration summaries from the application's bounded inventory request.
+        """
+
+        response = self.applications.ListIntegrations(
+            application_pb2.ListIntegrationsRequest(application_id=application_id),
+            metadata=self.settings.metadata,
+            timeout=20,
+        )
+        return list(response.result)
+
 
 class ChirpStackDeviceClient(ChirpStackApplicationClient):
     """Own application, device, and tenant reads on one authenticated channel.

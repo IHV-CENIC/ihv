@@ -135,6 +135,7 @@ def test_integration_client_owns_inventory_traversal() -> None:
     ]
     assert inventory[0].integration_kind_names == ("HTTP", "INFLUX_DB")
     assert "application_items" not in ChirpStackIntegrationClient.__dict__
+    assert "integration_items" not in ChirpStackIntegrationClient.__dict__
     applications.List.assert_called_once_with(
         application_pb2.ListApplicationsRequest(limit=100, tenant_id="tenant"),
         metadata=settings.metadata,
@@ -143,6 +144,11 @@ def test_integration_client_owns_inventory_traversal() -> None:
     assert [
         call.args[0].application_id for call in applications.ListIntegrations.call_args_list
     ] == ["application-2", "application-1"]
+    for call in applications.ListIntegrations.call_args_list:
+        assert call.kwargs == {"metadata": settings.metadata, "timeout": 20}
+    assert "ListIntegrationsRequest" not in Path(integration_client.__file__).read_text(
+        encoding="utf-8"
+    )
 
 
 def test_integration_client_owns_detail_and_mutation_transport() -> None:

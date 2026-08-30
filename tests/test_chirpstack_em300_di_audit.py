@@ -22,11 +22,9 @@ def test_em300_reader_reuses_shared_client_resource_reads(
     """Do not reconstruct services or requests already owned by the shared client."""
 
     channel = object()
-    applications = object()
     profiles = object()
     shared_client = SimpleNamespace(
         channel=channel,
-        applications=applications,
     )
     client_factory = Mock(return_value=shared_client)
     profile_stub = Mock(return_value=profiles)
@@ -40,13 +38,15 @@ def test_em300_reader_reuses_shared_client_resource_reads(
 
     reader = chirpstack_audit.ChirpStackEm300Reader(settings)
 
-    assert reader.applications is applications
     assert reader.profiles is profiles
+    assert not hasattr(reader, "applications")
     assert not hasattr(reader, "tenants")
     assert not hasattr(reader, "_application_items")
     source = Path(chirpstack_audit.__file__).read_text(encoding="utf-8")
     assert "self.client.application_items()" in source
     assert "ListApplicationsRequest" not in source
+    assert "self.client.integration_items(" in source
+    assert "ListIntegrationsRequest" not in source
     assert "self.client.device_items(" in source
     assert "ListDevicesRequest" not in source
     assert source.count("self.client.get_device(") == 2

@@ -84,7 +84,6 @@ class ChirpStackEm300Reader:
 
         self.settings = settings
         self.client = ChirpStackClient(settings)
-        self.applications = self.client.applications
         self.profiles = device_profile_pb2_grpc.DeviceProfileServiceStub(self.client.channel)
 
     def _device(
@@ -182,16 +181,12 @@ class ChirpStackEm300Reader:
             metadata=self.settings.metadata,
             timeout=20,
         ).device_profile
-        integrations = self.applications.ListIntegrations(
-            application_pb2.ListIntegrationsRequest(application_id=application.id),
-            metadata=self.settings.metadata,
-            timeout=20,
-        )
         integration_kind = application_pb2.IntegrationListItem.DESCRIPTOR.fields_by_name[
             "kind"
         ].enum_type
         integration_names = sorted(
-            integration_kind.values_by_number[item.kind].name for item in integrations.result
+            integration_kind.values_by_number[item.kind].name
+            for item in self.client.integration_items(application.id)
         )
         return (
             {
