@@ -115,11 +115,11 @@ spec:
             failureThreshold: 3
           resources:
             requests:
-              cpu: "250m"
+              cpu: "500m"
               memory: 3584Mi
               ephemeral-storage: 512Mi
             limits:
-              cpu: "300m"
+              cpu: "600m"
               memory: 4Gi
               ephemeral-storage: 2Gi
           volumeMounts:
@@ -204,11 +204,11 @@ spec:
             periodSeconds: 10
           resources:
             requests:
-              cpu: "250m"
+              cpu: "500m"
               memory: 3584Mi
               ephemeral-storage: 512Mi
             limits:
-              cpu: "300m"
+              cpu: "600m"
               memory: 4Gi
               ephemeral-storage: 2Gi
           volumeMounts:

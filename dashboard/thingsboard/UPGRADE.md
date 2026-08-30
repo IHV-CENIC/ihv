@@ -159,8 +159,8 @@ the staging manifests does not change either production Ingress or the public Lo
 | Kafka 4.0           | 3 KRaft broker/controllers | replication factor 3, minimum in-sync replicas 2, PDB 2, 1 CPU and 3 GiB per Guaranteed Pod          |
 | ZooKeeper           | 3 instances                | cross-node anti-affinity, PDB 2, persistent state                                                    |
 | Valkey              | 1 instance                 | persistent append-only cache on an RWO Ceph volume; database truth remains in PostgreSQL             |
-| Core                | 2-4 Pods                   | requests 250m/3584 MiB, limits 300m/4 GiB, slow scale-down, PDB 1                                    |
-| Rule engine         | 2-4 Pods                   | requests 250m/3584 MiB, limits 300m/4 GiB, slow scale-down, PDB 1                                    |
+| Core                | 2-4 Pods                   | requests 500m/3584 MiB, limits 600m/4 GiB, slow scale-down, PDB 1                                    |
+| Rule engine         | 2-4 Pods                   | requests 500m/3584 MiB, limits 600m/4 GiB, slow scale-down, PDB 1                                    |
 | HTTP and MQTT       | 2-5 Pods each              | independent CPU autoscaling with a two-Pod availability floor                                        |
 | CoAP and JavaScript | 1-3 and 1-4 Pods           | independent CPU autoscaling from a low idle floor                                                    |
 | Web UI and gateway  | 2 Pods each                | redundant stateless frontend path; gateway has PDB 1                                                 |
@@ -177,17 +177,17 @@ limit preserves headroom for active connections and `work_mem` spikes.
 The 2026-08-29 NRP utilization report showed core at 4% CPU and 41-42% memory and rule-engine
 at 4-6% CPU and 39-40% memory against their former 1.5 CPU/5 GiB reservations. Four-day
 Prometheus maxima were 111m CPU/2.11 GiB for core and 114m CPU/2.07 GiB for rule-engine. The
-current 250m/3584 MiB requests therefore retain more than twice the observed CPU peak and over
-60% memory headroom; 300m/4 GiB limits preserve the 3 GiB Java heap contract. The primary
-InfluxDB Pod separately uses 500m/2 GiB requests and 600m/2400 MiB limits after eight-day
-maxima of 108m and 678 MiB. Its explicit 1 GiB query ceiling remains unchanged, and the standby
-retains its separate measured Guaranteed budget. The active `thingsboard-native-valkey-v2`
-template excludes `bak-hpc2.csub.edu`, where sustained storage latency left the original cache
-process unreachable despite repeated kubelet liveness kills. Generation 2 uses a fresh RWO
-claim because the cluster identity cannot verify or detach the original node-level CSI
-attachment; the original claim remains untouched as the rollback boundary. The Service selects
-only generation 2, and PostgreSQL remains the database truth. Keep the node exclusion until
-storage and container-runtime health are independently cleared.
+current 500m/3584 MiB requests retain headroom over the 276m CPU observed during a live rolling
+startup as well as over 60% memory headroom; 600m/4 GiB limits preserve that startup margin and
+the 3 GiB Java heap contract. The primary InfluxDB Pod separately uses 500m/2 GiB requests and
+600m/2400 MiB limits after eight-day maxima of 108m and 678 MiB. Its explicit 1 GiB query
+ceiling remains unchanged, and the standby retains its separate measured Guaranteed budget. The
+active `thingsboard-native-valkey-v2` template excludes `bak-hpc2.csub.edu`, where sustained
+storage latency left the original cache process unreachable despite repeated kubelet liveness
+kills. Generation 2 uses a fresh RWO claim because the cluster identity cannot verify or detach
+the original node-level CSI attachment; the original claim remains untouched as the rollback
+boundary. The Service selects only generation 2, and PostgreSQL remains the database truth.
+Keep the node exclusion until storage and container-runtime health are independently cleared.
 
 The Java services use `TB_KAFKA_ACKS=all`, while `tb-js-executor` 4.3.1.3 converts that setting
 with JavaScript `Number(...)` and therefore requires the equivalent numeric value `-1`. Keep

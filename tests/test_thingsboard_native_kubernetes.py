@@ -89,12 +89,12 @@ def test_autoscaled_java_workers_keep_measured_resource_headroom():
         assert container["name"] == container_name
         assert container["resources"] == {
             "requests": {
-                "cpu": "250m",
+                "cpu": "500m",
                 "memory": "3584Mi",
                 "ephemeral-storage": "512Mi",
             },
             "limits": {
-                "cpu": "300m",
+                "cpu": "600m",
                 "memory": "4Gi",
                 "ephemeral-storage": "2Gi",
             },
