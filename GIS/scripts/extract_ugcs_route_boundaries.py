@@ -22,11 +22,11 @@ from GIS.scripts.ugcs_route_boundaries import (
 )
 from GIS.scripts.ugcs_route_cli import (
     build_route_export_parser,
-    parse_route_export_sources,
+    run_route_export_command,
 )
 from GIS.scripts.ugcs_route_outputs import plan_route_boundary_outputs
 from GIS.scripts.ugcs_route_sources import SourcePayload
-from scripts.json_helpers import emit_json_report, write_json
+from scripts.json_helpers import write_json
 
 
 def write_route_boundary_kml(route: UgcsRouteBoundaries, output_path: Path) -> None:
@@ -206,6 +206,35 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _boundary_export_report(
+    args: argparse.Namespace,
+    sources: Sequence[SourcePayload],
+) -> dict[str, Any]:
+    """Run the boundary export and return its concise command report.
+
+    Args:
+        args: Parsed boundary-export arguments.
+        sources: Loaded local or S3 UgCS mission payloads.
+
+    Returns:
+        JSON-ready output path and generated-boundary counts.
+    """
+
+    manifest = export_route_boundaries(
+        sources,
+        args.output,
+        coordinate_unit=args.coordinate_unit,
+        clean=args.clean,
+    )
+    return {
+        "output_dir": str(args.output),
+        "source_count": manifest["source_count"],
+        "boundary_route_count": manifest["boundary_route_count"],
+        "boundary_polygon_count": manifest["boundary_polygon_count"],
+        "kml_file_count": manifest["kml_file_count"],
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the UgCS boundary-export CLI.
 
@@ -216,23 +245,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         Zero after the KML files and summary manifest are written.
     """
 
-    args, sources = parse_route_export_sources(build_arg_parser(), argv)
-    manifest = export_route_boundaries(
-        sources,
-        args.output,
-        coordinate_unit=args.coordinate_unit,
-        clean=args.clean,
+    return run_route_export_command(
+        build_arg_parser(),
+        _boundary_export_report,
+        argv,
     )
-    emit_json_report(
-        {
-            "output_dir": str(args.output),
-            "source_count": manifest["source_count"],
-            "boundary_route_count": manifest["boundary_route_count"],
-            "boundary_polygon_count": manifest["boundary_polygon_count"],
-            "kml_file_count": manifest["kml_file_count"],
-        }
-    )
-    return 0
 
 
 if __name__ == "__main__":

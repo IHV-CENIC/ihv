@@ -80,8 +80,6 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
 )
 
 REPOSITORY_CANONICAL_JSON_REPORTERS = (
-    "GIS/scripts/extract_ugcs_route_boundaries.py",
-    "GIS/scripts/extract_ugcs_route_summaries.py",
     "dashboard/chirpstack/sensor_store_reconciliation_job.py",
     "dashboard/influxdb/backfill_thingsboard_fleet.py",
     "dashboard/influxdb/rebuild_dragino_numeric_history.py",
@@ -89,6 +87,11 @@ REPOSITORY_CANONICAL_JSON_REPORTERS = (
     "dashboard/influxdb/rotate_operator_read_token.py",
     "dashboard/thingsboard/backfill_apogee_uv.py",
     "map/ingestion/cli.py",
+)
+
+REPOSITORY_ROUTE_EXPORT_COMMANDS = (
+    "GIS/scripts/extract_ugcs_route_boundaries.py",
+    "GIS/scripts/extract_ugcs_route_summaries.py",
 )
 
 REPOSITORY_JSON_REPORT_COMMANDS = (
@@ -297,6 +300,16 @@ def test_report_commands_use_the_shared_json_report_command() -> None:
     for relative_path in REPOSITORY_JSON_REPORT_COMMANDS:
         source = (repository / relative_path).read_text(encoding="utf-8")
         assert "run_json_report_command" in source, relative_path
+        assert "emit_json_report" not in source, relative_path
+
+
+def test_route_exports_use_the_shared_domain_command_lifecycle() -> None:
+    """Keep UgCS source resolution and canonical report emission in one CLI owner."""
+
+    repository = Path(__file__).resolve().parents[1]
+    for relative_path in REPOSITORY_ROUTE_EXPORT_COMMANDS:
+        source = (repository / relative_path).read_text(encoding="utf-8")
+        assert "run_route_export_command" in source, relative_path
         assert "emit_json_report" not in source, relative_path
 
 

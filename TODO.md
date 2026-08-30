@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse one UgCS route-export command lifecycle for argument/source resolution, export
+      execution, JSON reporting, and success status while retaining boundary- and
+      summary-specific data policies.
+
 - [x] Right-size ThingsBoard core, rule-engine, and primary InfluxDB reservations from the NRP
       utilization report plus multi-day Prometheus peaks while retaining JVM, query, and HPA
       headroom; leave stateful services with workload-significant peaks unchanged.

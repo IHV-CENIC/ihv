@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Centralized the UgCS boundary and summary command lifecycle in
+  `GIS.scripts.ugcs_route_cli.run_route_export_command`. Both entrypoints now share argument
+  parsing, local or S3 source resolution, export dispatch, canonical JSON report emission, and
+  success status while retaining their independent geometry, PostGIS, CSV, manifest,
+  command-option, and fail-fast policies.
+
 - Right-sized the live ThingsBoard core and rule-engine workers from 1.5 CPU/5 GiB to 500m/3584
   MiB requests with 600m/4 GiB limits after four-day steady-state maxima of 114m CPU and 2.11
   GiB plus a 276m live rolling-startup observation. The smaller requests keep HPA sensitivity

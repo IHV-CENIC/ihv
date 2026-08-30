@@ -1,19 +1,22 @@
 """Compose shared CLI plumbing for UgCS route export commands.
 
 Boundary and summary entrypoints retain their command-specific options and rendering while
-this module owns their common parser setup, source resolution, and empty-source error.
+this module owns their common parser setup, source resolution, empty-source error, report
+emission, and success status.
 """
 
 from __future__ import annotations
 
 import argparse
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 from GIS.scripts.ugcs_route_outputs import DEFAULT_ROUTE_OUTPUT_DIR
 from GIS.scripts.ugcs_route_points import add_coordinate_unit_argument
 from GIS.scripts.ugcs_route_source_arguments import add_source_arguments
 from GIS.scripts.ugcs_route_sources import SourcePayload, load_sources
+from scripts.json_helpers import emit_json_report
 
 
 def build_route_export_parser(
@@ -73,4 +76,37 @@ def parse_route_export_sources(
     return args, sources
 
 
-__all__ = ["build_route_export_parser", "parse_route_export_sources"]
+def run_route_export_command(
+    parser: argparse.ArgumentParser,
+    operation: Callable[
+        [argparse.Namespace, Sequence[SourcePayload]],
+        Mapping[str, Any],
+    ],
+    argv: Sequence[str] | None = None,
+) -> int:
+    """Run one UgCS route export and emit its command-specific JSON report.
+
+    Args:
+        parser: Parser containing shared and command-specific route-export options.
+        operation: Command-specific export accepting parsed arguments and loaded sources.
+        argv: Optional arguments excluding the executable name.
+
+    Returns:
+        Zero after the operation completes and its report is emitted.
+
+    Raises:
+        SystemExit: If argument parsing fails or the selected source contains no UgCS JSON.
+        Exception: Any command-specific export failure, preserving each caller's existing
+            fail-fast behavior.
+    """
+
+    args, sources = parse_route_export_sources(parser, argv)
+    emit_json_report(operation(args, sources))
+    return 0
+
+
+__all__ = [
+    "build_route_export_parser",
+    "parse_route_export_sources",
+    "run_route_export_command",
+]

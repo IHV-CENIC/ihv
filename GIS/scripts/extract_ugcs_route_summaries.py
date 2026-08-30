@@ -17,14 +17,14 @@ from typing import Any, cast
 
 from GIS.scripts.ugcs_route_cli import (
     build_route_export_parser,
-    parse_route_export_sources,
+    run_route_export_command,
 )
 from GIS.scripts.ugcs_route_outputs import plan_route_boundary_outputs
 from GIS.scripts.ugcs_route_summary_rows import route_summary_rows
 from GIS.scripts.ugcs_route_sources import SourcePayload
 from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
 from map.ingestion.postgis_reference import load_postgis_block_polygons
-from scripts.json_helpers import emit_json_report, write_json
+from scripts.json_helpers import write_json
 
 
 CSV_COLUMNS = (
@@ -166,17 +166,20 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the UgCS route-summary CLI.
+def _route_summary_report(
+    args: argparse.Namespace,
+    sources: Sequence[SourcePayload],
+) -> dict[str, Any]:
+    """Run the route-summary export and return its concise command report.
 
     Args:
-        argv: Optional arguments excluding the executable name.
+        args: Parsed route-summary arguments.
+        sources: Loaded local or S3 UgCS mission payloads.
 
     Returns:
-        Zero after the per-source CSV files and summary manifest are written.
+        JSON-ready output path and generated-summary counts.
     """
 
-    args, sources = parse_route_export_sources(build_arg_parser(), argv)
     block_polygons = (
         parse_kml_polygons(args.archive_boundary_source)
         if args.archive_boundary_source
@@ -189,15 +192,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         coordinate_unit=args.coordinate_unit,
         csv_name=args.csv_name,
     )
-    emit_json_report(
-        {
-            "output_dir": str(args.output),
-            "source_count": manifest["source_count"],
-            "route_count": manifest["route_count"],
-            "csv_file_count": manifest["csv_file_count"],
-        }
+    return {
+        "output_dir": str(args.output),
+        "source_count": manifest["source_count"],
+        "route_count": manifest["route_count"],
+        "csv_file_count": manifest["csv_file_count"],
+    }
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the UgCS route-summary CLI.
+
+    Args:
+        argv: Optional arguments excluding the executable name.
+
+    Returns:
+        Zero after the per-source CSV files and summary manifest are written.
+    """
+
+    return run_route_export_command(
+        build_arg_parser(),
+        _route_summary_report,
+        argv,
     )
-    return 0
 
 
 if __name__ == "__main__":

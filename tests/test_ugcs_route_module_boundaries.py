@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 from importlib.util import find_spec
+import json
 from pathlib import Path
 
 import pytest
@@ -74,6 +76,7 @@ def test_ugcs_route_entrypoints_use_shared_direct_cli_owners() -> None:
     assert ugcs_route_cli.__all__ == [
         "build_route_export_parser",
         "parse_route_export_sources",
+        "run_route_export_command",
     ]
     assert ugcs_route_outputs.__all__ == [
         "DEFAULT_ROUTE_OUTPUT_DIR",
@@ -88,8 +91,9 @@ def test_ugcs_route_entrypoints_use_shared_direct_cli_owners() -> None:
     for module in (extract_ugcs_route_boundaries, extract_ugcs_route_summaries):
         source = Path(module.__file__).read_text(encoding="utf-8")
         assert "build_route_export_parser(" in source
-        assert "parse_route_export_sources(" in source
-        assert "emit_json_report(" in source
+        assert "run_route_export_command(" in source
+        assert "parse_route_export_sources(" not in source
+        assert "emit_json_report(" not in source
         assert "add_source_arguments(parser)" not in source
         assert "add_coordinate_unit_argument(parser)" not in source
         assert "add_mutually_exclusive_group" not in source
@@ -148,3 +152,40 @@ def test_ugcs_route_cli_rejects_an_empty_selected_source(
         )
 
     assert raised.value.code == 2
+
+
+def test_ugcs_route_cli_runs_one_shared_report_lifecycle(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Resolve sources, run the command-specific export, and emit its JSON report once."""
+
+    source = ugcs_route_sources.SourcePayload(
+        name="mission.json",
+        uri="mission.json",
+        payload={"mission": {"routes": []}},
+    )
+    monkeypatch.setattr(ugcs_route_cli, "load_sources", lambda **_kwargs: [source])
+    observed: list[tuple[str, Sequence[ugcs_route_sources.SourcePayload]]] = []
+
+    def operation(
+        args: argparse.Namespace,
+        sources: Sequence[ugcs_route_sources.SourcePayload],
+    ) -> dict[str, object]:
+        """Capture the adapter inputs and return a command-specific report."""
+
+        observed.append((args.coordinate_unit, sources))
+        return {"coordinate_unit": args.coordinate_unit, "source_count": len(sources)}
+
+    status = ugcs_route_cli.run_route_export_command(
+        extract_ugcs_route_boundaries.build_arg_parser(),
+        operation,
+        ["--input", "mission.json", "--coordinate-unit", "degrees"],
+    )
+
+    assert status == 0
+    assert observed == [("degrees", [source])]
+    assert json.loads(capsys.readouterr().out) == {
+        "coordinate_unit": "degrees",
+        "source_count": 1,
+    }
