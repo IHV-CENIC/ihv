@@ -7,7 +7,7 @@ plans belongs to the calling module.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
 
 from chirpstack_api.api import device_pb2
 from chirpstack_api.api import device_profile_pb2
@@ -26,13 +26,6 @@ class ChirpStackDeviceManager(ChirpStackDeviceProfileClient):
         settings: Authenticated ChirpStack endpoint and tenant configuration.
     """
 
-    def _listed_devices(self) -> Iterator[tuple[str, device_pb2.DeviceListItem]]:
-        """Yield tenant application names and their listed devices in server order."""
-
-        for application in self.application_items():
-            for device in self.device_items(application.id):
-                yield application.name, device
-
     def inventory(
         self,
         expected_devices: Mapping[str, str],
@@ -50,7 +43,7 @@ class ChirpStackDeviceManager(ChirpStackDeviceProfileClient):
         """
 
         found: dict[str, device_pb2.Device] = {}
-        for _application_name, item in self._listed_devices():
+        for _application, item in self.application_device_items():
             expected_dev_eui = expected_devices.get(item.name)
             if expected_dev_eui is None:
                 continue
@@ -80,11 +73,11 @@ class ChirpStackDeviceManager(ChirpStackDeviceProfileClient):
 
         assigned = [
             {
-                "application_name": application_name,
+                "application_name": application.name,
                 "device_name": device.name,
                 "dev_eui": device.dev_eui,
             }
-            for application_name, device in self._listed_devices()
+            for application, device in self.application_device_items()
             if device.device_profile_id == profile_id
         ]
         return sorted(assigned, key=lambda item: item["dev_eui"])

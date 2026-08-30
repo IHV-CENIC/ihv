@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 import os
 from pathlib import Path
@@ -163,6 +163,19 @@ class ChirpStackDeviceClient(ChirpStackApplicationClient):
             timeout=20,
         )
         return list(response.result)
+
+    def application_device_items(
+        self,
+    ) -> Iterator[tuple[application_pb2.ApplicationListItem, device_pb2.DeviceListItem]]:
+        """Yield every tenant application paired with each listed device.
+
+        Yields:
+            Application and device summaries in nested ChirpStack response order.
+        """
+
+        for application in self.application_items():
+            for device in self.device_items(application.id):
+                yield application, device
 
     def get_device(self, dev_eui: str) -> device_pb2.Device:
         """Return one complete ChirpStack device resource.

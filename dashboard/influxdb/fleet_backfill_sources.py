@@ -24,29 +24,13 @@ def discover_chirpstack_targets(settings: ChirpStackSettings) -> list[ChirpStack
         grpc.RpcError: If application or device discovery fails.
     """
 
-    import grpc
-    from chirpstack_api.api import application_pb2, application_pb2_grpc
-    from chirpstack_api.api import device_pb2, device_pb2_grpc
+    from dashboard.chirpstack.client import ChirpStackDeviceClient
 
-    channel = grpc.insecure_channel(settings.endpoint)
-    applications = application_pb2_grpc.ApplicationServiceStub(channel)
-    devices = device_pb2_grpc.DeviceServiceStub(channel)
-    response = applications.List(
-        application_pb2.ListApplicationsRequest(limit=100, tenant_id=settings.tenant_id),
-        metadata=settings.metadata,
-        timeout=20,
-    )
-    targets: list[ChirpStackTarget] = []
-    for application in response.result:
-        listed = devices.List(
-            device_pb2.ListDevicesRequest(limit=100, application_id=application.id),
-            metadata=settings.metadata,
-            timeout=20,
-        )
-        targets.extend(
-            ChirpStackTarget(application.name, item.name, item.dev_eui)
-            for item in listed.result
-        )
+    client = ChirpStackDeviceClient(settings)
+    targets = [
+        ChirpStackTarget(application.name, device.name, device.dev_eui)
+        for application, device in client.application_device_items()
+    ]
     return sorted(targets, key=lambda item: item.device_name)
 
 

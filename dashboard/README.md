@@ -312,8 +312,11 @@ credentials.
   for an out-of-project device scheduled for future removal
 - `dashboard/chirpstack/milesight_profile_contracts.py`: typed device/profile identity,
   validator contracts shared by isolated Milesight commands
-- `dashboard/chirpstack/device_management.py`: shared ChirpStack tenant identity, exact profile
-  discovery, assignment inventory, downlink queue, and complete device/profile mutation owner
+- `dashboard/chirpstack/client.py`: shared authenticated application, device, tenant,
+  integration, queue, and complete-profile reads plus tenant-device traversal for recovery,
+  audits, profile management, and fleet backfill discovery
+- `dashboard/chirpstack/device_management.py`: exact profile discovery, assignment inventory,
+  and complete device/profile mutation owner
 - `dashboard/chirpstack/milesight_profile_decoder.py`: reviewed decoder hash verification and
   isolated JavaScript payload execution
 - `dashboard/chirpstack/milesight_profile_sync.py`: rollback-safe mutation, persisted readback,
@@ -912,9 +915,12 @@ pending bytes on the direct standby URL and the temporary normalization proxy is
 typed source-packet projection in `fleet_backfill_packets.py`, safe frame-counter correlation
 and missing-point selection in `fleet_backfill_planning.py`, shared strict RFC 3339 conversion
 in `scripts.time_helpers`, and shared repair-safe scalar semantics in `payload_scalars.py`.
-Primary-device line-protocol replay uses the same shared parser to retain full nanosecond
-identity without a second regex contract. Matched ThingsBoard composition stays in
-`fleet_backfill_source_planning.py`; canonical Influx rendering stays in
+`fleet_backfill_sources.py` projects the shared ChirpStack tenant-device traversal into
+recovery targets while retaining ThingsBoard source reads and identity matching. Its ChirpStack
+import remains discovery-local so the database-only helpers stay available in the slim
+sensor-reconciliation image. Primary-device line-protocol replay uses the same shared parser to
+retain full nanosecond identity without a second regex contract. Matched ThingsBoard
+composition stays in `fleet_backfill_source_planning.py`; canonical Influx rendering stays in
 `fleet_backfill_serialization.py`. Primitive Influx transport stays in
 `fleet_backfill_influx.py`, while `fleet_backfill_reconciliation.py` owns fleet-window reads
 and exact post-write identity comparison; `fleet_backfill_execution.py` retains ThingsBoard

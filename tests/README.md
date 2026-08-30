@@ -91,7 +91,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_dev_validation_gates.py`                            | tracked-file parser and lint-gate ownership                |
 | `test_sync_thingsboard_device_blocks.py`                  | block inventory, plan, preview, and execution owners       |
 | `test_thingsboard_device_owners.py`                       | direct query, indexed snapshot, and inventory owners       |
-| `test_thingsboard_fleet_influx_backfill.py`               | live execution, replay admission, owner boundaries         |
+| `test_thingsboard_fleet_influx_backfill.py`               | shared fleet discovery, execution, and owner boundaries    |
 | `test_thingsboard_fleet_influx_planning.py`               | packet, source, time, point, and line policy               |
 | `test_dragino_numeric_history_rebuild.py`                 | artifact assembly, cleanup, and mutation guards            |
 | `test_extract_ugcs_route_boundaries.py`                   | UgCS route-boundary KML extraction helpers                 |

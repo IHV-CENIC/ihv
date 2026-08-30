@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one ChirpStack tenant-device traversal across profile management and fleet backfill
+      discovery while retaining caller-specific validation, sorting, and reporting policy.
+
 - [x] Reuse one ChirpStack device-profile resource owner while retaining profile-management and
       EM300 audit policies.
 

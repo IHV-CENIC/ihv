@@ -1,10 +1,13 @@
 """Fleet backfill live execution, replay admission, and owner-boundary regressions."""
 
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 
+from dashboard.chirpstack import client as chirpstack_client
 from dashboard.influxdb import (
     fleet_backfill_contracts,
     fleet_backfill_execution,
@@ -12,6 +15,7 @@ from dashboard.influxdb import (
     fleet_backfill_reconciliation,
     fleet_backfill_reporting,
     fleet_backfill_source_planning,
+    fleet_backfill_sources,
 )
 from dashboard.influxdb.fleet_backfill_contracts import FleetBackfillSettings
 from dashboard.influxdb.fleet_backfill_execution import execute_fleet_backfill
@@ -23,6 +27,47 @@ from dashboard.influxdb.fleet_backfill_planning import PlannedPoint
 
 
 TARGET = ChirpStackTarget("soil-app", "soil-1", "a840410000000001")
+
+
+def test_fleet_discovery_reuses_shared_chirpstack_device_traversal(
+    monkeypatch: Any,
+) -> None:
+    """Project shared tenant-device reads without rebuilding gRPC transport."""
+
+    settings = chirpstack_client.ChirpStackSettings(
+        "http://chirpstack:8080",
+        "key",
+        "tenant",
+    )
+    traversal = Mock(
+        return_value=[
+            (
+                SimpleNamespace(name="weather-app"),
+                SimpleNamespace(name="weather-2", dev_eui="a840410000000002"),
+            ),
+            (
+                SimpleNamespace(name="soil-app"),
+                SimpleNamespace(name="soil-1", dev_eui="a840410000000001"),
+            ),
+        ]
+    )
+    client_factory = Mock(return_value=SimpleNamespace(application_device_items=traversal))
+    monkeypatch.setattr(chirpstack_client, "ChirpStackDeviceClient", client_factory)
+
+    targets = fleet_backfill_sources.discover_chirpstack_targets(settings)
+
+    assert targets == [
+        TARGET,
+        ChirpStackTarget("weather-app", "weather-2", "a840410000000002"),
+    ]
+    client_factory.assert_called_once_with(settings)
+    traversal.assert_called_once_with()
+    source = Path(fleet_backfill_sources.__file__).read_text(encoding="utf-8")
+    module_imports = source.partition("def discover_chirpstack_targets")[0]
+    assert "ChirpStackDeviceClient" not in module_imports
+    assert "grpc.insecure_channel" not in source
+    assert "ApplicationServiceStub" not in source
+    assert "DeviceServiceStub" not in source
 
 
 def test_fleet_execution_owns_live_planning_write_and_verification(

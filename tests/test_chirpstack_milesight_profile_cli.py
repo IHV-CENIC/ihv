@@ -184,6 +184,8 @@ def test_chirpstack_manager_owns_shared_profile_operations(
     }
     assert "application_items" not in ChirpStackDeviceManager.__dict__
     assert "device_items" not in ChirpStackDeviceManager.__dict__
+    assert "application_device_items" not in ChirpStackDeviceManager.__dict__
+    assert "_listed_devices" not in ChirpStackDeviceManager.__dict__
     assert "get_device" not in ChirpStackDeviceManager.__dict__
     assert "get_profile" not in ChirpStackDeviceManager.__dict__
     assert applications.List.call_count == 2

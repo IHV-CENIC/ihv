@@ -2,6 +2,12 @@
 
 ## 2026-08-30
 
+- Reused `ChirpStackDeviceClient.application_device_items` for tenant-wide device traversal.
+  Profile management retains exact target and assignment policy, while Influx fleet discovery
+  retains target projection and device-name sorting without rebuilding gRPC transport. The
+  client import remains discovery-local so database-only helpers still load in the slim sensor
+  reconciliation image.
+
 - Centralized complete ChirpStack device-profile reads on `ChirpStackDeviceProfileClient`.
   Profile management retains exact-name discovery and timestamp-bearing response reads, while
   the EM300-DI audit retains its report projection.
