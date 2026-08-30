@@ -151,6 +151,8 @@ def test_chirpstack_manager_owns_shared_profile_operations(
         "name": "Iron Horse Vineyards",
     }
     assert recovery_client.tenant_name() == "Iron Horse Vineyards"
+    assert "tenant" not in ChirpStackClient.__dict__
+    assert "tenant" not in ChirpStackDeviceManager.__dict__
     assert recovery_client.events is events
     assert manager.queue_count(contract.dev_eui) == 2
     assert recovery_client.queue_count(contract.dev_eui) == 2

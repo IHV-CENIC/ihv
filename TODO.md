@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one public ChirpStack tenant-resource read across history, profile, and EM300 audit
+      projections.
+
 - [x] Reuse one ChirpStack complete-device read owner while retaining inventory target
       validation and EM300 token-collision policy.
 

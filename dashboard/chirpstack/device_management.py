@@ -75,7 +75,7 @@ class ChirpStackDeviceManager(ChirpStackDeviceClient):
     def tenant_identity(self) -> dict[str, str]:
         """Return the configured tenant's stable identifier and display name."""
 
-        tenant = self._tenant()
+        tenant = self.tenant()
         return {"id": tenant.id, "name": tenant.name}
 
     def assigned_devices(self, profile_id: str) -> list[dict[str, str]]:

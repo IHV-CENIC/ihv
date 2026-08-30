@@ -16,19 +16,17 @@ from dashboard.chirpstack.em300_di_audit_contract import build_report
 from tests.chirpstack_reconciliation_test_support import assert_no_nested_keys
 
 
-def test_em300_reader_reuses_the_client_application_and_tenant_stubs(
+def test_em300_reader_reuses_shared_client_resource_reads(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Do not reconstruct services already owned by the shared device client."""
+    """Do not reconstruct services or requests already owned by the shared client."""
 
     channel = object()
     applications = object()
     profiles = object()
-    tenants = object()
     shared_client = SimpleNamespace(
         channel=channel,
         applications=applications,
-        tenants=tenants,
     )
     client_factory = Mock(return_value=shared_client)
     profile_stub = Mock(return_value=profiles)
@@ -44,7 +42,7 @@ def test_em300_reader_reuses_the_client_application_and_tenant_stubs(
 
     assert reader.applications is applications
     assert reader.profiles is profiles
-    assert reader.tenants is tenants
+    assert not hasattr(reader, "tenants")
     assert not hasattr(reader, "_application_items")
     source = Path(chirpstack_audit.__file__).read_text(encoding="utf-8")
     assert "self.client.application_items()" in source
@@ -53,6 +51,8 @@ def test_em300_reader_reuses_the_client_application_and_tenant_stubs(
     assert "ListDevicesRequest" not in source
     assert source.count("self.client.get_device(") == 2
     assert "GetDeviceRequest" not in source
+    assert "self.client.tenant()" in source
+    assert "GetTenantRequest" not in source
     client_factory.assert_called_once_with(settings)
     profile_stub.assert_called_once_with(channel)
 

@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Exposed the configured ChirpStack tenant resource through one documented
+  `ChirpStackDeviceClient` read. History recovery, profile synchronization, and the EM300-DI
+  audit retain their name and identity projections without rebuilding the authenticated call.
+
 - Centralized complete ChirpStack device reads on `ChirpStackDeviceClient`. Profile inventory
   retains exact name-to-DevEUI validation, and the EM300-DI audit retains canonical-target and
   token-collision policy while both share one bounded, authenticated resource request.

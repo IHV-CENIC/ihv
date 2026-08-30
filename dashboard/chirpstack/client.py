@@ -159,11 +159,11 @@ class ChirpStackDeviceClient(ChirpStackApplicationClient):
             timeout=20,
         ).device
 
-    def _tenant(self) -> tenant_pb2.Tenant:
-        """Return the configured tenant through the shared authenticated request lifecycle.
+    def tenant(self) -> tenant_pb2.Tenant:
+        """Return the configured tenant resource.
 
         Returns:
-            Complete tenant resource used by caller-specific identity projections.
+            Complete tenant resource from the bounded authenticated request.
         """
 
         return self.tenants.Get(
@@ -205,7 +205,7 @@ class ChirpStackClient(ChirpStackDeviceClient):
     def tenant_name(self) -> str:
         """Authenticate and return the configured tenant's display name."""
 
-        return self._tenant().name
+        return self.tenant().name
 
     def enqueue(
         self,

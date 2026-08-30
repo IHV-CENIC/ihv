@@ -9,7 +9,6 @@ from chirpstack_api.api import (
     device_pb2,
     device_profile_pb2,
     device_profile_pb2_grpc,
-    tenant_pb2,
 )
 
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
@@ -87,7 +86,6 @@ class ChirpStackEm300Reader:
         self.client = ChirpStackClient(settings)
         self.applications = self.client.applications
         self.profiles = device_profile_pb2_grpc.DeviceProfileServiceStub(self.client.channel)
-        self.tenants = self.client.tenants
 
     def _device(
         self, application_id: str
@@ -157,11 +155,7 @@ class ChirpStackEm300Reader:
         """
 
         applications = self.client.application_items()
-        tenant = self.tenants.Get(
-            tenant_pb2.GetTenantRequest(id=self.settings.tenant_id),
-            metadata=self.settings.metadata,
-            timeout=20,
-        ).tenant
+        tenant = self.client.tenant()
         application_matches = [item for item in applications if item.name == DEVICE_NAME]
         if len(application_matches) != 1:
             raise ValueError(
