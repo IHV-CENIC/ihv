@@ -10,6 +10,7 @@ failure_alert_asset_paths() {
 scripts/__init__.py
 scripts/environment.py
 scripts/json_helpers.py
+scripts/time_helpers.py
 scripts/k8s_service_account.py
 scripts/k8s_failure_alert_audit.py
 scripts/k8s_failure_alert_state.py
@@ -28,7 +29,6 @@ failure_logging_asset_paths() {
 	cat <<'EOF'
 scripts/__init__.py
 scripts/json_helpers.py
-scripts/time_helpers.py
 scripts/failure_logging_path_common.sh
 scripts/k8s_failure_log_capture.sh
 scripts/failure_log_k8s_credentials.sh

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import subprocess
 from typing import Any, Mapping
 
 import pytest
@@ -107,6 +108,40 @@ def test_lock_acquire_and_owned_release_use_observed_s3_version() -> None:
     assert not release_operation_lock(store, "someone-else")
     assert release_operation_lock(store, lease.token)
     assert store.deleted == [(lease.token, f"version-{lease.token}")]
+
+
+def test_aws_cli_delete_binds_leading_hyphen_version_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep Ceph version IDs from being interpreted as AWS CLI options."""
+
+    store = s3_operation_lock.AwsCliOperationLockStore(
+        bucket="ihv-cenic",
+        key="IHV_UPLOAD/_coordination/media-inventory.lock",
+        endpoint_url="https://s3.example.test",
+    )
+    calls: list[list[str]] = []
+
+    def fake_run(arguments: list[str]) -> subprocess.CompletedProcess[str]:
+        calls.append(arguments)
+        return subprocess.CompletedProcess(arguments, 0, "{}", "")
+
+    monkeypatch.setattr(store, "_run", fake_run)
+
+    store.delete("lease-token", "-leading-hyphen-version")
+
+    assert calls == [
+        [
+            "s3api",
+            "delete-object",
+            "--bucket",
+            "ihv-cenic",
+            "--key",
+            "IHV_UPLOAD/_coordination/media-inventory.lock.d/lease-token.json",
+            "--version-id=-leading-hyphen-version",
+            "--no-cli-pager",
+        ]
+    ]
 
 
 def test_expired_candidate_is_removed_before_new_owner_acquires() -> None:

@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-08-30
+
+- Fixed the Mac Studio nightly-upload lease cleanup for Ceph S3 version identifiers that begin
+  with a hyphen. The AWS CLI now receives the version value as a bound option, allowing the
+  completed upload lease to be released and the blocked upload to resume.
+
+- Added five-minute continuity to the CronJob last-success recording rules so a transient
+  kube-state-metrics scrape gap cannot manufacture dead-man failures. The run-failure and stale
+  checks now consume the same continuous recording.
+
+- Excluded `pas.pitt.net.internet2.edu` from the three small monitoring Jobs after the failed
+  map health run remained in `ContainerCreating` there until its deadline. Alert-harness
+  packaging now includes the shared time helper explicitly, with a deployment-level dependency
+  contract.
+
 ## 2026-08-29
 
 - Reused one Dagster freshness CLI dispatch lifecycle for optional current-time parsing,

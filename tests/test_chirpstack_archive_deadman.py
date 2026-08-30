@@ -225,6 +225,7 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
                 "k8s-chase-ci-05.calit2.optiputer.net",
                 "gpn-cisco1-nautilus.greatplains.net",
                 "gpn-cisco2-nautilus.greatplains.net",
+                "pas.pitt.net.internet2.edu",
             ],
         }
     ]

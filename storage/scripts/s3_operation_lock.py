@@ -307,7 +307,9 @@ class AwsCliOperationLockStore:
             _candidate_key(self.key, token),
         ]
         if version_id:
-            arguments.extend(["--version-id", version_id])
+            # Ceph S3 version identifiers may begin with ``-``. Bind the value to
+            # the option so AWS CLI does not parse that identifier as another flag.
+            arguments.append(f"--version-id={version_id}")
         arguments.append("--no-cli-pager")
         result = self._run(arguments)
         if result.returncode != 0:

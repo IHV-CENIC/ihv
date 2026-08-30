@@ -24,17 +24,19 @@ every SMTP message is archived under its UUID/`Message-ID` as `prepared` and the
 ## Kubernetes CronJobs
 
 Every listed CronJob is covered by `IHVCronJobRunFailed` when its newest failed Job started
-after its last successful run and that condition persists for two minutes. Retained failures
-that have already been followed by success do not keep warning. A five-minute range over the
-latest terminal-failure recording preserves the pending/firing series across short
-kube-state-metrics scrape gaps, preventing one unchanged failure from rearming its email. The
-recording requires Kubernetes' terminal `Failed=True` Job condition, so a failed Pod followed
-by an active or successful retry does not alert. Jobs with `activeDeadlineSeconds` are also
-covered by `IHVCronJobRunNearDeadline` after consuming 80 percent of their deadline, aggregated
-by CronJob rather than ephemeral Job name. The email bridge is excluded from that warning
-because its independent freshness monitor owns stalled execution. Near-deadline warnings remain
-Prometheus diagnostics but are excluded from bridge email; latest-run failures and last-success
-outages retain notification ownership. `IHVCronJobLastSuccessStale` is authoritative for
+after its last successful run and that condition persists for two minutes. Last-success
+recording retains five minutes of observed kube-state-metrics samples, so short scrape gaps do
+not erase success and create false stale or run-failure transitions. Retained failures that
+have already been followed by success do not keep warning. A five-minute range over the latest
+terminal-failure recording preserves the pending/firing series across short kube-state-metrics
+scrape gaps, preventing one unchanged failure from rearming its email. The recording requires
+Kubernetes' terminal `Failed=True` Job condition, so a failed Pod followed by an active or
+successful retry does not alert. Jobs with `activeDeadlineSeconds` are also covered by
+`IHVCronJobRunNearDeadline` after consuming 80 percent of their deadline, aggregated by CronJob
+rather than ephemeral Job name. The email bridge is excluded from that warning because its
+independent freshness monitor owns stalled execution. Near-deadline warnings remain Prometheus
+diagnostics but are excluded from bridge email; latest-run failures and last-success outages
+retain notification ownership. `IHVCronJobLastSuccessStale` is authoritative for
 scheduled-service outages and includes a never-succeeded grace window equal to the listed
 maximum age.
 

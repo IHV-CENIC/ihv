@@ -277,11 +277,14 @@ Dagster report jobs join the same queue before listing media and release their o
 after final artifact publication. The earliest live candidate by S3's server timestamp owns the
 operation; unique keys avoid relying on conditional writes that Ceph RGW does not enforce. This
 makes either side wait while the other is active instead of reporting a partially synchronized
-S3 inventory. Candidate ordering and expiry both use the repository's strict timezone-aware RFC
-3339 parser, so timezone-less lease timestamps are never interpreted as local time. The default
-wait is six hours and the stale lease boundary is 36 hours; override them together with
-`IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS`, `IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS`, and
-`IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS` only for a measured runtime change.
+S3 inventory. Candidate release binds the exact observed object-version identifier to the AWS
+CLI option, including Ceph identifiers that begin with a hyphen, so a completed owner cannot
+leave its lease behind through option misparsing. Candidate ordering and expiry both use the
+repository's strict timezone-aware RFC 3339 parser, so timezone-less lease timestamps are never
+interpreted as local time. The default wait is six hours and the stale lease boundary is 36
+hours; override them together with `IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS`,
+`IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS`, and `IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS` only for
+a measured runtime change.
 
 The nightly wrapper and the 15-minute external-to-NVMe bisync wrapper also enter the same
 internal-disk advisory lock before touching `IHV-UPLOAD`. The lock descriptor survives the

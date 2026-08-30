@@ -66,6 +66,8 @@
 
 ## Pending Tasks
 
+- [x] Investigate and stop the alert burst received during the last 10 hours.
+
 - [x] Reuse one Dagster freshness CLI classification lifecycle while retaining token- and
       schedule-specific subjects and policy functions.
 

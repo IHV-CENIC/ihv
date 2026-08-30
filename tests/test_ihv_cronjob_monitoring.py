@@ -95,7 +95,7 @@ def test_bridge_and_deadman_freshness_are_independent_critical_rules() -> None:
     alerts = {rule["alert"]: rule for rule in _alert_rules()}
     for name in ("IHVChirpStackArchiveDeadmanStale", "IHVPrometheusAlertEmailStale"):
         assert alerts[name]["labels"]["severity"] == "critical"
-        assert "absent(kube_cronjob_status_last_successful_time" in alerts[name]["expr"]
+        assert "absent(ihv:cronjob_last_success_time_seconds:max" in alerts[name]["expr"]
     assert "> 180" in alerts["IHVChirpStackArchiveDeadmanStale"]["expr"]
     assert "> 420" in alerts["IHVPrometheusAlertEmailStale"]["expr"]
 
@@ -108,6 +108,14 @@ def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> N
         for rule in group["rules"]
         if "record" in rule
     }
+    last_success = recording_rules["ihv:cronjob_last_success_time_seconds:max"]
+    assert "max_over_time(" in last_success["expr"]
+    assert "kube_cronjob_status_last_successful_time" in last_success["expr"]
+    assert "[5m]" in last_success["expr"]
+    assert (
+        recording_rules["ihv:cronjob_last_success_age_seconds:max"]["expr"].strip()
+        == "time() - ihv:cronjob_last_success_time_seconds:max"
+    )
     last_failure = recording_rules["ihv:cronjob_last_failed_start_time_seconds:max"]
     assert (
         'kube_job_failed{namespace=~"(ihv-cenic|nrp-thingsboard)", condition="true"}'
@@ -126,7 +134,10 @@ def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> N
         "max_over_time(ihv:cronjob_last_failed_start_time_seconds:max[5m])"
         in alerts["IHVCronJobRunFailed"]["expr"]
     )
-    assert "kube_cronjob_status_last_successful_time" in alerts["IHVCronJobRunFailed"]["expr"]
+    assert "ihv:cronjob_last_success_time_seconds:max" in alerts["IHVCronJobRunFailed"]["expr"]
+    assert (
+        "kube_cronjob_status_last_successful_time" not in alerts["IHVCronJobRunFailed"]["expr"]
+    )
     assert "unless on (namespace, cronjob)" in alerts["IHVCronJobRunFailed"]["expr"]
     assert alerts["IHVCronJobRunFailed"]["for"] == "2m"
     assert (
