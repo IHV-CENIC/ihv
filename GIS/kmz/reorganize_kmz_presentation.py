@@ -8,7 +8,6 @@ bright green for quick visual review.
 
 from __future__ import annotations
 
-import argparse
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -31,7 +30,7 @@ from GIS.kmz.kml_tree_queries import (
     style_url_id,
     visible_name,
 )
-from GIS.kmz.kmz_command import add_kmz_path_arguments, run_kmz_command
+from GIS.kmz.kmz_command import build_kmz_argument_parser, run_kmz_command
 from GIS.kmz.kmz_io import rewrite_kmz_tree
 
 GIS_ROOT = Path(__file__).resolve().parents[1]
@@ -221,11 +220,10 @@ def main() -> int:
     Returns:
         A process-style exit code.
     """
-    parser = argparse.ArgumentParser(description=__doc__)
-    add_kmz_path_arguments(
-        parser,
+    parser = build_kmz_argument_parser(
         default_input=DEFAULT_INPUT,
         default_output=None,
+        description=__doc__,
     )
     parser.add_argument("--bright-green", action="store_true")
     args = parser.parse_args()

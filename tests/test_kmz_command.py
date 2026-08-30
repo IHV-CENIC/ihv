@@ -2,23 +2,21 @@
 
 from __future__ import annotations
 
-import argparse
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
 import pytest
 
-from GIS.kmz.kmz_command import add_kmz_path_arguments, run_kmz_command
+from GIS.kmz.kmz_command import build_kmz_argument_parser, run_kmz_command
 
 
-def test_add_kmz_path_arguments_preserves_defaults_and_overrides() -> None:
-    """Parse shared KMZ paths without constraining command-specific arguments."""
-    parser = argparse.ArgumentParser()
-    add_kmz_path_arguments(
-        parser,
+def test_build_kmz_argument_parser_preserves_defaults_and_overrides() -> None:
+    """Build shared KMZ paths without constraining command-specific arguments."""
+    parser = build_kmz_argument_parser(
         default_input=Path("default-input.kmz"),
         default_output=Path("default-output.kmz"),
+        description="Rewrite a KMZ.",
     )
     parser.add_argument("--mode")
 
@@ -32,13 +30,12 @@ def test_add_kmz_path_arguments_preserves_defaults_and_overrides() -> None:
     assert overrides.input == Path("source.kmz")
     assert overrides.output == Path("result.kmz")
     assert overrides.mode == "review"
+    assert parser.description == "Rewrite a KMZ."
 
 
-def test_add_kmz_path_arguments_allows_input_derived_output() -> None:
+def test_build_kmz_argument_parser_allows_input_derived_output() -> None:
     """Keep ``None`` available to commands that default output to the input archive."""
-    parser = argparse.ArgumentParser()
-    add_kmz_path_arguments(
-        parser,
+    parser = build_kmz_argument_parser(
         default_input=Path("source.kmz"),
         default_output=None,
     )

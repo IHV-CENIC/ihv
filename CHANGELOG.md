@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Replaced repeated ElementTree KMZ parser construction with
+  `GIS.kmz.kmz_command.build_kmz_argument_parser`. The block-label, sensor/block, sensor-label,
+  normalization, and presentation commands now share parser creation plus input/output options
+  while retaining their command-specific arguments, default paths, execution, and reporting.
+
 - Centralized ordered path parsing and validation dispatch for the INI and Nginx development
   gates in `scripts.dev.path_validation`. The concrete validators retain their independent
   parsing, external-tool, and diagnostic policy, while both command entrypoints now accept one

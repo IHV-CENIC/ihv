@@ -3,12 +3,11 @@
 
 from __future__ import annotations
 
-import argparse
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Literal
 
-from GIS.kmz.kmz_command import add_kmz_path_arguments, run_kmz_command
+from GIS.kmz.kmz_command import build_kmz_argument_parser, run_kmz_command
 from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_placemark_normalization import (
     is_device_point_placemark,
@@ -171,11 +170,10 @@ def main() -> int:
     Returns:
         A process-style exit code.
     """
-    parser = argparse.ArgumentParser(description=__doc__)
-    add_kmz_path_arguments(
-        parser,
+    parser = build_kmz_argument_parser(
         default_input=DEFAULT_INPUT,
         default_output=DEFAULT_OUTPUT,
+        description=__doc__,
     )
     parser.add_argument("--sensors-csv", type=Path, default=DEFAULT_SENSORS_CSV)
     args = parser.parse_args()

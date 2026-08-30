@@ -15,22 +15,27 @@ ResultT = TypeVar("ResultT")
 KMZ_COMMAND_ERRORS = (OSError, ValueError, zipfile.BadZipFile, ET.ParseError)
 
 
-def add_kmz_path_arguments(
-    parser: argparse.ArgumentParser,
+def build_kmz_argument_parser(
     *,
     default_input: Path,
     default_output: Path | None,
-) -> None:
-    """Add the common input and output path options to a KMZ command parser.
+    description: str | None = None,
+) -> argparse.ArgumentParser:
+    """Build a KMZ command parser with the common input and output paths.
 
     Args:
-        parser: Parser that owns the command's remaining domain-specific arguments.
         default_input: Default source archive path.
         default_output: Default destination archive path, or ``None`` when the command
             resolves an omitted output from its input path.
+        description: Optional command-specific help text.
+
+    Returns:
+        Parser ready for command-specific arguments and final parsing.
     """
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--input", type=Path, default=default_input)
     parser.add_argument("--output", type=Path, default=default_output)
+    return parser
 
 
 def run_kmz_command(

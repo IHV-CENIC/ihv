@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Replace repeated KMZ parser construction with the shared command parser factory while
+      retaining command-specific arguments and reporting.
+
 - [x] Centralize path-oriented development-validator command execution while preserving each
       validator's parsing and diagnostic policy.
 
