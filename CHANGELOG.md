@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Finished compatible JSON-report command-runner adoption in ChirpStack integration
+  synchronization, ATMOS InfluxDB backfill, and the ThingsBoard public-transport audit. The
+  commands retain exact secret resolution, guarded mutation, handled network and local errors,
+  durable output, and the public audit's post-report unresolved diagnostic.
+
 - Reused the shared JSON-report command lifecycle across Milesight fleet reliability, profile
   synchronization, status probing, history probing, and local-history verification. The five
   commands retain their dry-run paths, target selection, resume behavior, handled gRPC and

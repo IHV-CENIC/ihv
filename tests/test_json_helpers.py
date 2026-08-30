@@ -82,14 +82,11 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
 REPOSITORY_CANONICAL_JSON_REPORTERS = (
     "GIS/scripts/extract_ugcs_route_boundaries.py",
     "GIS/scripts/extract_ugcs_route_summaries.py",
-    "dashboard/chirpstack/backfill_atmos41_influx.py",
     "dashboard/chirpstack/sensor_store_reconciliation_job.py",
-    "dashboard/chirpstack/application_integration_command.py",
     "dashboard/influxdb/backfill_thingsboard_fleet.py",
     "dashboard/influxdb/rebuild_dragino_numeric_history.py",
     "dashboard/influxdb/replay_primary_device_window.py",
     "dashboard/influxdb/rotate_operator_read_token.py",
-    "dashboard/thingsboard/audit_public_transport_contract.py",
     "dashboard/thingsboard/backfill_apogee_uv.py",
     "map/ingestion/cli.py",
 )
@@ -99,11 +96,14 @@ REPOSITORY_JSON_REPORT_COMMANDS = (
     "dashboard/chirpstack/audit_em500_dr2_extension.py",
     "dashboard/chirpstack/audit_em500_history_integrity.py",
     "dashboard/chirpstack/audit_em500_rf.py",
+    "dashboard/chirpstack/application_integration_command.py",
+    "dashboard/chirpstack/backfill_atmos41_influx.py",
     "dashboard/chirpstack/milesight_profile_sync.py",
     "dashboard/chirpstack/milesight_reliability.py",
     "dashboard/chirpstack/probe_em500_status.py",
     "dashboard/chirpstack/probe_milesight_history.py",
     "dashboard/chirpstack/verify_em500_local_history.py",
+    "dashboard/thingsboard/audit_public_transport_contract.py",
 )
 
 
@@ -290,8 +290,8 @@ def test_report_commands_use_the_shared_json_emitter() -> None:
         assert direct_report_dump.search(source) is None, relative_path
 
 
-def test_runtime_audits_use_the_shared_json_report_command() -> None:
-    """Keep repeated audit collection, failure, emission, and exit flow in one owner."""
+def test_report_commands_use_the_shared_json_report_command() -> None:
+    """Keep repeated collection, failure, emission, and exit flow in one owner."""
 
     repository = Path(__file__).resolve().parents[1]
     for relative_path in REPOSITORY_JSON_REPORT_COMMANDS:

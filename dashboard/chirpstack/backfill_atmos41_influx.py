@@ -20,7 +20,6 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 from pathlib import Path
-import sys
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -34,7 +33,7 @@ from dashboard.influxdb.write_transport import post_line_protocol
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_device_queries import device_id, fetch_device_infos
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
-from scripts.json_helpers import emit_json_report, load_json_object
+from scripts.json_helpers import load_json_object, run_json_report_command
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -140,7 +139,10 @@ def main() -> int:
         ),
     )
     args = parser.parse_args()
-    try:
+
+    def run_backfill() -> dict[str, Any]:
+        """Build the guarded plan and optionally write its bounded line batches."""
+
         if args.report.exists():
             existing = load_json_object(args.report)
             if existing.get("apply") is True:
@@ -156,16 +158,18 @@ def main() -> int:
                 lines,
                 args.batch_lines,
             )
-        report = plan.build_report(
+        return plan.build_report(
             apply=args.apply,
             line_count=len(lines),
             statuses=statuses,
         )
-    except (grpc.RpcError, HTTPError, URLError, OSError, ValueError) as error:
-        print(f"ATMOS InfluxDB backfill failed: {error}", file=sys.stderr)
-        return 1
-    emit_json_report(report, output_path=args.report)
-    return 0
+
+    return run_json_report_command(
+        run_backfill,
+        output_path=args.report,
+        failure_prefix="ATMOS InfluxDB backfill failed",
+        handled_errors=(grpc.RpcError, HTTPError, URLError, OSError, ValueError),
+    )
 
 
 if __name__ == "__main__":

@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable, Sequence
 from pathlib import Path
-import sys
 from typing import Any
 
 import grpc
@@ -18,7 +17,7 @@ import grpc
 from dashboard.chirpstack.application_integrations import ChirpStackIntegrationClient
 from dashboard.chirpstack.client import load_settings
 from scripts.environment import required_raw_env
-from scripts.json_helpers import emit_json_report
+from scripts.json_helpers import run_json_report_command
 
 
 IntegrationSyncOperation = Callable[
@@ -74,15 +73,20 @@ def run_integration_sync_command(
     """
 
     args = parser.parse_args(argv)
-    try:
+
+    def run_integration_sync() -> dict[str, Any]:
+        """Resolve credentials and dispatch the protocol-specific synchronization."""
+
         token = required_raw_env(args.token_env)
         synchronizer = ChirpStackIntegrationClient(load_settings(args.chirpstack_env))
-        result = operation(synchronizer, token, args)
-    except (grpc.RpcError, OSError, ValueError) as error:
-        print(f"{failure_label} failed: {error}", file=sys.stderr)
-        return 1
-    emit_json_report(result)
-    return 0
+        return operation(synchronizer, token, args)
+
+    return run_json_report_command(
+        run_integration_sync,
+        output_path=None,
+        failure_prefix=f"{failure_label} failed",
+        handled_errors=(grpc.RpcError, OSError, ValueError),
+    )
 
 
 __all__ = [

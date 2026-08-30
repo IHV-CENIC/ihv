@@ -12,7 +12,7 @@ from typing import Any
 
 from dashboard import kubectl_transport
 from dashboard.thingsboard import public_transport_contract
-from scripts.json_helpers import emit_json_report
+from scripts.json_helpers import run_json_report_command
 from scripts.time_helpers import utc_now_iso
 
 
@@ -173,16 +173,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--namespace", default="nrp-thingsboard")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args(argv)
-    try:
-        report = collect_report(args.namespace)
-    except (OSError, ValueError, json.JSONDecodeError) as error:
-        print(f"ThingsBoard public transport audit failed: {error}", file=sys.stderr)
-        return 1
-    emit_json_report(report, output_path=args.output)
-    if not report["resolved_contract"]["resolved"]:
+
+    def report_exit_code(report: dict[str, Any]) -> int:
+        """Require a resolved contract and retain its post-report diagnostic."""
+
+        if report["resolved_contract"]["resolved"]:
+            return 0
         print("ThingsBoard public transport contract remains unresolved", file=sys.stderr)
         return 1
-    return 0
+
+    return run_json_report_command(
+        lambda: collect_report(args.namespace),
+        output_path=args.output,
+        failure_prefix="ThingsBoard public transport audit failed",
+        handled_errors=(OSError, ValueError, json.JSONDecodeError),
+        exit_code=report_exit_code,
+    )
 
 
 if __name__ == "__main__":
