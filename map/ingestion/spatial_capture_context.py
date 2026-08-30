@@ -19,6 +19,7 @@ from map.ingestion.spatial_capture_boundary_policy import (
     SINGLE_BLOCK_SOURCE_TOKENS,
     filter_route_boundaries_for_capture,
 )
+from map.ingestion.value_helpers import optional_stripped_text as _optional_text
 
 
 @dataclass(frozen=True)
@@ -135,11 +136,6 @@ class SpatialCaptureContext:
 
         source = str(self.source or "").strip().lower()
         return self.asset_class == "i360_row_video" or source in SINGLE_BLOCK_SOURCE_TOKENS
-
-
-def _optional_text(value: object) -> str | None:
-    text = str(value).strip() if value is not None else ""
-    return text or None
 
 
 __all__ = ["SpatialCaptureContext"]

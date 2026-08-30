@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse map-ingestion optional stripped-text normalization for spatial capture contexts
+      while retaining capture-boundary policy.
+
 - [x] Reuse one ThingsBoard list-response transport across device attributes and telemetry-key
       discovery while retaining endpoint diagnostics and item filtering.
 

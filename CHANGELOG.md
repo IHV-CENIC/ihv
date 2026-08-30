@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Reused map-ingestion optional stripped-text normalization when constructing spatial capture
+  contexts. Boundary selection retains its source, asset-class, modality, and altitude policy
+  while sharing blank and non-string metadata handling with the neutral value owner.
+
 - Added required-list response validation to the authenticated ThingsBoard transport. Device
   attribute and telemetry-key readers retain their endpoint-specific diagnostics and item
   filtering while sharing top-level response-shape enforcement.

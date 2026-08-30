@@ -18,6 +18,7 @@ from map.ingestion import (
     sorted_split_candidate_plan,
     sorted_split_media_assignment,
     spatial_best_fit,
+    spatial_capture_context,
     spatial_set_relations,
     split_candidate_policy,
     split_candidate_routes,
@@ -30,6 +31,7 @@ from map.ingestion.value_helpers import (
     mapping_or_empty,
     nonempty_string_or_none,
     nonnegative_int_or_none,
+    optional_stripped_text,
     percentage_or_zero,
     positive_int_or_zero,
     report_text,
@@ -71,6 +73,12 @@ def test_direct_odm_profiles_share_nonnegative_inventory_normalization() -> None
     """Keep resource tiers local while sharing loose inventory-value parsing."""
 
     assert direct_odm_batch_profiles._nonnegative_int is nonnegative_int_or_none
+
+
+def test_spatial_capture_context_shares_optional_text_normalization() -> None:
+    """Keep capture policy local while sharing loose optional text parsing."""
+
+    assert spatial_capture_context._optional_text is optional_stripped_text
 
 
 def test_positive_int_or_zero_rejects_invalid_nonpositive_values() -> None:
