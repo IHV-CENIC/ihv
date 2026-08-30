@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Reused one private GDD chart data-key constructor for template cloning, post-processing,
+  settings validation, axis assignment, and chart type. The public temperature and
+  materialized-GDD builders retain their independent telemetry-name, units, and optional-script
+  policies while sharing the mechanics that must remain aligned.
+
 - Centralized the UgCS boundary and summary command lifecycle in
   `GIS.scripts.ugcs_route_cli.run_route_export_command`. Both entrypoints now share argument
   parsing, local or S3 source resolution, export dispatch, canonical JSON report emission, and

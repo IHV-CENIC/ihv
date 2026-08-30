@@ -83,6 +83,54 @@ return isFinite(temperatureC) ? temperatureC : null;"""
 )
 
 
+def _build_chart_data_key(
+    template: dict[str, Any],
+    *,
+    key_name: str,
+    label: str,
+    color: str,
+    units: str,
+    post_func_body: str | None,
+    axis_id: str,
+    chart_type: str,
+) -> dict[str, Any]:
+    """Build one cloned and configured GDD chart data key.
+
+    Args:
+        template: ThingsBoard data-key payload to clone.
+        key_name: Telemetry key to read.
+        label: Series label rendered in the chart.
+        color: Series color.
+        units: Unit label rendered for values.
+        post_func_body: Optional ThingsBoard JavaScript post-processing body.
+        axis_id: Chart axis assigned to the series.
+        chart_type: ThingsBoard chart type, such as ``"bar"`` or ``"line"``.
+
+    Returns:
+        A cloned data key configured for the requested chart series.
+
+    Raises:
+        ValueError: If the cloned data key has no object-shaped settings payload.
+    """
+    data_key = build_data_key(
+        template,
+        key_name=key_name,
+        label=label,
+        color=color,
+        units=units,
+        decimals=1,
+    )
+    configure_data_key_post_processing(data_key, post_func_body)
+    settings = required_mapping(
+        data_key,
+        "settings",
+        "GDD data-key template has no settings",
+    )
+    settings["yAxisId"] = axis_id
+    settings["type"] = chart_type
+    return data_key
+
+
 def build_post_processed_temperature_key(
     template: dict[str, Any],
     *,
@@ -110,23 +158,16 @@ def build_post_processed_temperature_key(
     Raises:
         ValueError: If the cloned data key has no object-shaped settings payload.
     """
-    data_key = build_data_key(
+    return _build_chart_data_key(
         template,
         key_name="airTemperature",
         label=label,
         color=color,
         units=units,
-        decimals=1,
+        post_func_body=post_func_body,
+        axis_id=axis_id,
+        chart_type=chart_type,
     )
-    configure_data_key_post_processing(data_key, post_func_body)
-    settings = required_mapping(
-        data_key,
-        "settings",
-        "GDD data-key template has no settings",
-    )
-    settings["yAxisId"] = axis_id
-    settings["type"] = chart_type
-    return data_key
 
 
 def build_gdd_data_key(
@@ -156,23 +197,16 @@ def build_gdd_data_key(
     Raises:
         ValueError: If the cloned data key has no object-shaped settings payload.
     """
-    data_key = build_data_key(
+    return _build_chart_data_key(
         template,
         key_name=key_name,
         label=label,
         color=color,
         units="°F-day",
-        decimals=1,
+        post_func_body=post_func_body,
+        axis_id=axis_id,
+        chart_type=chart_type,
     )
-    configure_data_key_post_processing(data_key, post_func_body)
-    settings = required_mapping(
-        data_key,
-        "settings",
-        "GDD data-key template has no settings",
-    )
-    settings["yAxisId"] = axis_id
-    settings["type"] = chart_type
-    return data_key
 
 
 def build_cumulative_gdd_line_key(

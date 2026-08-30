@@ -101,7 +101,8 @@ credentials.
 - `dashboard/thingsboard/growing_degree_days_dashboard_generation.py`: the stable generator for
   export metadata, timewindow policy, and package-command orchestration over shared JSON I/O
 - `dashboard/thingsboard/gdd_dashboard_series.py`: the direct owner for GDD post-processing
-  scripts, telemetry data-key construction, cumulative-line styling, and chart-axis policy
+  scripts, shared chart data-key construction behind the public temperature and
+  materialized-GDD builders, cumulative-line styling, and chart-axis policy
 - `dashboard/thingsboard/gdd_dashboard_widgets.py`: the direct owner for GDD stable widget IDs,
   chart construction, and synchronized selectors embedded in both single-season cards; it binds
   datasources with identities from the shared GDD contract

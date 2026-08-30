@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import inspect
 from pathlib import Path
 
 import pytest
@@ -80,6 +81,21 @@ def test_gdd_data_key_removes_stale_post_processing_for_direct_reads() -> None:
         "yAxisId": "dailyGdd",
         "type": "bar",
     }
+
+
+def test_public_data_key_builders_share_chart_constructor() -> None:
+    """Keep common cloning and chart configuration in one private owner."""
+    constructor_source = inspect.getsource(series._build_chart_data_key)
+
+    assert "build_data_key(" in constructor_source
+    assert "configure_data_key_post_processing(" in constructor_source
+    for builder in (
+        series.build_post_processed_temperature_key,
+        series.build_gdd_data_key,
+    ):
+        builder_source = inspect.getsource(builder)
+        assert "return _build_chart_data_key(" in builder_source
+        assert "build_data_key(" not in builder_source
 
 
 def test_cumulative_gdd_line_key_normalizes_nested_line_style() -> None:

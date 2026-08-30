@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse one GDD chart data-key constructor for template cloning, post-processing, settings
+      validation, axis assignment, and chart-type policy while retaining the public temperature
+      and materialized-GDD builders.
+
 - [x] Reuse one UgCS route-export command lifecycle for argument/source resolution, export
       execution, JSON reporting, and success status while retaining boundary- and
       summary-specific data policies.
