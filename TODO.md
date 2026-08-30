@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one ordered stripped-text deduplication owner across review reasons and dataset
+      publish selection while retaining their independent workflow policy.
+
 - [x] Reuse one ChirpStack tenant-device traversal across profile management and fleet backfill
       discovery while retaining caller-specific validation, sorting, and reporting policy.
 

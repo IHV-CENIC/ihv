@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 
@@ -52,6 +52,27 @@ def stripped_text(value: Any) -> str:
     """
 
     return str(value).strip() if value is not None else ""
+
+
+def unique_stripped_texts(values: Iterable[Any]) -> list[str]:
+    """Return distinct non-empty stripped texts in first-seen order.
+
+    Args:
+        values: Report, catalog, or command-line values to normalize and deduplicate.
+
+    Returns:
+        Normalized texts with blanks removed and the first occurrence retained.
+    """
+
+    selected: list[str] = []
+    seen: set[str] = set()
+    for value in values:
+        text = stripped_text(value)
+        if not text or text in seen:
+            continue
+        selected.append(text)
+        seen.add(text)
+    return selected
 
 
 def optional_stripped_text(value: Any) -> str | None:
@@ -148,4 +169,5 @@ __all__ = [
     "positive_int_or_zero",
     "report_text",
     "stripped_text",
+    "unique_stripped_texts",
 ]

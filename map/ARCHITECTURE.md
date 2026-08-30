@@ -799,20 +799,20 @@ directly, and the MediaSDK image packages every direct dependency, including
 active contract. `derivative_planning.py` retains set eligibility, canonical source extraction,
 report metadata, events, and summaries without re-exporting the product-policy surface.
 `value_helpers.py` owns neutral value normalization shared by sorted metadata merging,
-source/day/block grouping, split planning, mismatch artifacts, split-candidate reports, and
-spatial analysis. Its mapping, strict optional-string, false-like text, non-negative integer,
-zero-clamping positive-count, and guarded one-decimal percentage contracts keep malformed
-payload handling and report rounding consistent without changing those owners' report or review
-behavior. `path_helpers.py` owns relative-parent normalization shared by sorted reports,
-scanners, and unsorted grouping. `filename_metadata.py` owns capture-token parsing,
-date/timestamp rendering, and stable report-file ordering for scanners, review tables, and
-split-candidate planning. `metadata_report_files.py` owns common scanned-file records and one
-parent/stem/extension lookup primitive shared by the explicit media-to-sidecar and
-sidecar-to-media relationships. `sorted_split_media_assignment.py` owns typed media/sidecar
-inventory, capture-point grouping, section-path resolution, and assignment-gap evidence;
-`sorted_split_candidate_plan.py` owns route and combination safety gates, status selection,
-lineage markers, and the stable review plan. `sorted_metadata_report_merge.py` owns partial
-file/set deduplication and the ordered cross-set spatial, combination, grouping, sibling-split,
-and duplicate-lineage reconciliation pipeline. It passes final records to
-`sorted_metadata_report_payload.py`, which owns only the source envelope and aggregate file/set
-summary.
+source/day/block grouping, review reasons, publish selection, split planning, mismatch
+artifacts, split-candidate reports, and spatial analysis. Its mapping, strict optional-string,
+ordered stripped-text deduplication, false-like text, non-negative integer, zero-clamping
+positive-count, and guarded one-decimal percentage contracts keep malformed payload handling
+and report rounding consistent without changing those owners' report or review behavior.
+`path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
+unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,
+and stable report-file ordering for scanners, review tables, and split-candidate planning.
+`metadata_report_files.py` owns common scanned-file records and one parent/stem/extension
+lookup primitive shared by the explicit media-to-sidecar and sidecar-to-media relationships.
+`sorted_split_media_assignment.py` owns typed media/sidecar inventory, capture-point grouping,
+section-path resolution, and assignment-gap evidence; `sorted_split_candidate_plan.py` owns
+route and combination safety gates, status selection, lineage markers, and the stable review
+plan. `sorted_metadata_report_merge.py` owns partial file/set deduplication and the ordered
+cross-set spatial, combination, grouping, sibling-split, and duplicate-lineage reconciliation
+pipeline. It passes final records to `sorted_metadata_report_payload.py`, which owns only the
+source envelope and aggregate file/set summary.

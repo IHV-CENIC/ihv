@@ -15,6 +15,7 @@ from map.ingestion.sorting_candidates import (
     sorting_candidate_review_payload,
 )
 from map.ingestion.summary_helpers import sorted_string_counts
+from map.ingestion.value_helpers import unique_stripped_texts as _unique_stripped_texts
 
 
 def build_unsorted_review_queue(sets: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -109,7 +110,7 @@ def _review_reasons(
         reasons.append("source type is unknown")
     if _gps_point_count(extracted) == 0:
         reasons.append("no GPS sidecar or embedded media points were parsed")
-    return _dedupe(reasons)
+    return _unique_stripped_texts(reasons)
 
 
 def _review_categories(
@@ -205,16 +206,3 @@ def _gps_point_count(extracted: Mapping[str, Any]) -> int:
     if isinstance(capture_geometry, Mapping):
         total += int(capture_geometry.get("point_count") or 0)
     return total
-
-
-def _dedupe(values: Iterable[str]) -> list[str]:
-    """Deduplicate non-empty strings while preserving order."""
-
-    seen: set[str] = set()
-    result = []
-    for value in values:
-        normalized = value.strip()
-        if normalized and normalized not in seen:
-            seen.add(normalized)
-            result.append(normalized)
-    return result

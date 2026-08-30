@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Added ordered stripped-text deduplication to `map.ingestion.value_helpers`. Review-queue
+  reasons and publish-report dataset selection now share blank removal and first-occurrence
+  policy while retaining their independent review and catalog-transition behavior.
+
 - Reused `ChirpStackDeviceClient.application_device_items` for tenant-wide device traversal.
   Profile management retains exact target and assignment policy, while Influx fleet discovery
   retains target projection and device-name sorting without rebuilding gRPC transport. The

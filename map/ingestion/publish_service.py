@@ -8,14 +8,14 @@ flows.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from map.ingestion.catalog_backends import CatalogBackend
 from map.ingestion.pipeline import publish_dataset
 from map.ingestion.summary_helpers import sorted_string_counts
-from map.ingestion.value_helpers import stripped_text
+from map.ingestion.value_helpers import unique_stripped_texts as _unique_stripped_texts
 from scripts.json_helpers import load_json_object
 
 
@@ -157,25 +157,10 @@ def _selected_dataset_ids(
 ) -> list[str]:
     """Return explicit dataset IDs or report-registered IDs in stable order."""
 
-    explicit = _stable_unique(stripped_text(value) for value in dataset_ids)
+    explicit = _unique_stripped_texts(dataset_ids)
     if explicit:
-        return _stable_unique(explicit)
-    return _stable_unique(
-        stripped_text(value) for value in report.get("registered_dataset_ids", [])
-    )
-
-
-def _stable_unique(values: Iterable[str]) -> list[str]:
-    """Return non-empty values with duplicates removed in first-seen order."""
-
-    seen: set[str] = set()
-    selected: list[str] = []
-    for value in values:
-        if not value or value in seen:
-            continue
-        selected.append(value)
-        seen.add(value)
-    return selected
+        return explicit
+    return _unique_stripped_texts(report.get("registered_dataset_ids", []))
 
 
 def _skipped_dataset(dataset_id: str, reason: str) -> dict[str, str]:

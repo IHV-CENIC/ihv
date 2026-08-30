@@ -5,6 +5,7 @@ from __future__ import annotations
 from map.ingestion import (
     filename_metadata,
     review_table_split_rows,
+    review_queue,
     single_block_source_grouping,
     single_block_source_grouping_policy,
     sorting_candidates,
@@ -21,6 +22,7 @@ from map.ingestion import (
     split_candidate_routes,
     split_candidate_sections,
     split_candidates,
+    publish_service,
     value_helpers,
 )
 from map.ingestion.value_helpers import (
@@ -30,6 +32,7 @@ from map.ingestion.value_helpers import (
     percentage_or_zero,
     positive_int_or_zero,
     report_text,
+    unique_stripped_texts,
 )
 
 
@@ -74,6 +77,24 @@ def test_positive_int_or_zero_rejects_invalid_nonpositive_values() -> None:
         0,
         0,
     ]
+
+
+def test_unique_stripped_texts_preserves_first_normalized_occurrence() -> None:
+    """Normalize iterable values once while dropping blanks and later duplicates."""
+
+    values = (value for value in (" first ", "", None, "second", "first", 0, " 0 "))
+
+    assert unique_stripped_texts(values) == ["first", "second", "0"]
+
+
+def test_review_and_publish_owners_share_ordered_text_normalization() -> None:
+    """Keep workflow policy local while retiring duplicate normalization loops."""
+
+    assert "unique_stripped_texts" in value_helpers.__all__
+    assert review_queue._unique_stripped_texts is unique_stripped_texts
+    assert publish_service._unique_stripped_texts is unique_stripped_texts
+    assert not hasattr(review_queue, "_dedupe")
+    assert not hasattr(publish_service, "_stable_unique")
 
 
 def test_percentage_or_zero_preserves_guarded_report_rounding() -> None:
