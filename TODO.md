@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse one strict non-negative PurpleAir integer validator across cloud-source validation,
+      canonical API records, and Influx serialization while retaining boundary-specific
+      diagnostics.
+
 - [x] Reuse one concurrent ChirpStack target collector across reliability rollout, status
       probing, and local-history verification/resumption while retaining workflow-specific
       result policy.

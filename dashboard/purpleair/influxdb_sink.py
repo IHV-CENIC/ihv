@@ -12,6 +12,7 @@ from dashboard.influxdb.line_protocol import (
     render_tags,
 )
 from dashboard.influxdb.write_transport import InfluxResponse, post_line_protocol
+import dashboard.purpleair.telemetry_values as _telemetry_values
 
 
 MEASUREMENT_NAME = "purpleair"
@@ -37,10 +38,11 @@ class LinePoster(Protocol):
 def line_protocol(record: dict[str, Any]) -> str:
     """Serialize one canonical PurpleAir record with stable identity tags."""
 
-    timestamp = record.get("ts")
+    timestamp = _telemetry_values.required_nonnegative_integer(
+        record.get("ts"),
+        error_message="PurpleAir telemetry record requires a non-negative integer ts",
+    )
     values = record.get("values")
-    if not isinstance(timestamp, int) or timestamp < 0:
-        raise ValueError("PurpleAir telemetry record requires a non-negative integer ts")
     if not isinstance(values, dict):
         raise ValueError("PurpleAir telemetry record requires object-shaped values")
     sensor_identity = values.get("sensorIndex", values.get("sensorId"))

@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from dashboard.environmental_source_http import get_json as _http_get_json
+import dashboard.purpleair.telemetry_values as _telemetry_values
 
 
 DEFAULT_SENSOR_URL = "http://192.168.1.32/json"
@@ -187,9 +188,10 @@ def fetch_api_sample(
         raise ValueError("PurpleAir API response has no sensor object")
     if sensor.get("sensor_index") != sensor_index:
         raise ValueError("PurpleAir API returned an unexpected sensor index")
-    last_seen = sensor.get("last_seen")
-    if isinstance(last_seen, bool) or not isinstance(last_seen, int) or last_seen < 0:
-        raise ValueError("PurpleAir API sensor requires a non-negative integer last_seen")
+    _telemetry_values.required_nonnegative_integer(
+        sensor.get("last_seen"),
+        error_message="PurpleAir API sensor requires a non-negative integer last_seen",
+    )
     return sensor
 
 

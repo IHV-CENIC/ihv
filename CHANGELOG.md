@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Centralized strict non-negative PurpleAir integer validation in the primitive telemetry value
+  owner. Cloud-source checks, real-time and historical API record adapters, and Influx
+  serialization retain their exact diagnostics while sharing boolean, type, and range policy.
+
 - Added one shared concurrent ChirpStack target-result collector. Reliability rollout, status
   probing, and local-history verification/resumption retain their own success, failure, and
   report-merge policy while sharing bounded execution, handled operational errors, and stable

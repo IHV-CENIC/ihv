@@ -148,6 +148,49 @@ def test_api_source_and_telemetry_preserve_exact_sensor_and_channels() -> None:
     assert record["values"]["wifiRssiDbm"] == -54.0
 
 
+def test_purpleair_timestamp_boundaries_share_strict_integer_validation() -> None:
+    """Reuse one primitive rule while retaining boundary-specific diagnostics."""
+
+    sample = _api_sample()
+    sample["last_seen"] = -1
+    with pytest.raises(
+        ValueError,
+        match="PurpleAir API sensor requires a non-negative integer last_seen",
+    ):
+        source.fetch_api_sample(
+            "api-key",
+            fetch_json=lambda _url, _key: {"sensor": sample},
+        )
+    with pytest.raises(
+        ValueError,
+        match="PurpleAir API sample requires a non-negative integer last_seen",
+    ):
+        api_telemetry.api_telemetry_record(sample)
+    with pytest.raises(
+        ValueError,
+        match="PurpleAir history row requires a non-negative integer time_stamp",
+    ):
+        api_telemetry.historical_telemetry_record(
+            {"time_stamp": True},
+            sensor_index=286076,
+            average_minutes=60,
+        )
+    with pytest.raises(
+        ValueError,
+        match="PurpleAir telemetry record requires a non-negative integer ts",
+    ):
+        influxdb_sink.line_protocol({"ts": 1.5, "values": {}})
+
+
+def test_shared_purpleair_integer_owner_rejects_coercion() -> None:
+    """Keep booleans, floats, strings, and negative integers outside the timestamp contract."""
+
+    assert telemetry_values.required_nonnegative_integer(0, error_message="invalid") == 0
+    for value in (True, 1.0, "1", -1, None):
+        with pytest.raises(ValueError, match="invalid"):
+            telemetry_values.required_nonnegative_integer(value, error_message="invalid")
+
+
 def test_influx_line_protocol_uses_stable_measurement_tags_and_fields() -> None:
     """Write one queryable measurement without pretending the Wi-Fi sensor has a DevEUI."""
 
@@ -260,6 +303,9 @@ def test_local_and_api_telemetry_owners_do_not_forward_each_other() -> None:
         "api_telemetry_record",
         "historical_telemetry_record",
     ]
-    assert telemetry_values.__all__ == ["finite_number"]
+    assert telemetry_values.__all__ == [
+        "finite_number",
+        "required_nonnegative_integer",
+    ]
     assert not hasattr(telemetry, "api_telemetry_record")
     assert not hasattr(telemetry, "historical_telemetry_record")

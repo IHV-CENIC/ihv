@@ -55,7 +55,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_weather_gov_observation_sync.py`                    | rolling collector composition and owner boundaries         |
 | `test_weather_gov_provisioning.py`                        | KSTS profile, device, backfill, and CLI ownership          |
 | `test_weather_gov_sync_deployment.py`                     | collector manifest, staging, and importability             |
-| `test_purpleair_collection.py`                            | local/API normalization owners and dual-sink flow          |
+| `test_purpleair_collection.py`                            | shared primitive validation and dual-sink normalization    |
 | `test_purpleair_provisioning.py`                          | PurpleAir env, Influx lifecycle, and sink boundaries       |
 | `test_purpleair_deployment.py`                            | Secret-backed Kubernetes collector deployment              |
 | `test_purpleair_backfill.py`                              | shared atomic cache/report and replay owners               |

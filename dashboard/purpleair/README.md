@@ -84,8 +84,10 @@ and
 ## Field contract
 
 `telemetry.py` directly owns local `/json` normalization, while `api_telemetry.py` directly
-owns the real-time and historical API record formats. Both depend on `telemetry_values.py` only
-for finite, non-boolean numeric filtering; neither telemetry owner forwards the other's APIs.
+owns the real-time and historical API record formats. Both use `telemetry_values.py` for
+finite, non-boolean numeric filtering; neither telemetry owner forwards the other's APIs. The
+cloud source, API record adapters, and Influx serializer also share that primitive owner's
+strict non-negative integer validation while retaining their boundary-specific diagnostics.
 `source.py` retains PurpleAir endpoint, credential, header, timeout, and response-validation
 policy, while `dashboard/environmental_source_http.py` owns the shared GET/JSON mechanics used
 by live and historical reads. The deployed ConfigMap stages every transitive source, telemetry,

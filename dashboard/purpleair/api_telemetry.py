@@ -52,7 +52,10 @@ def api_telemetry_record(sensor: dict[str, Any]) -> dict[str, Any]:
     """
 
     sensor_index = _sensor_index(sensor.get("sensor_index"))
-    last_seen = _last_seen(sensor.get("last_seen"))
+    last_seen = _telemetry_values.required_nonnegative_integer(
+        sensor.get("last_seen"),
+        error_message="PurpleAir API sample requires a non-negative integer last_seen",
+    )
     values: dict[str, int | float | str] = {
         "sensorIndex": str(sensor_index),
         **_string_values(sensor),
@@ -87,7 +90,10 @@ def historical_telemetry_record(
         ValueError: If timestamp, identity, average, or measurement evidence is invalid.
     """
 
-    timestamp = _historical_timestamp(row.get("time_stamp"))
+    timestamp = _telemetry_values.required_nonnegative_integer(
+        row.get("time_stamp"),
+        error_message="PurpleAir history row requires a non-negative integer time_stamp",
+    )
     if sensor_index < 0:
         raise ValueError("PurpleAir history requires a non-negative sensor index")
     if average_minutes < 1:
@@ -108,22 +114,6 @@ def _sensor_index(value: object) -> int:
 
     if isinstance(value, bool) or not isinstance(value, int):
         raise ValueError("PurpleAir API sample requires an integer sensor_index")
-    return value
-
-
-def _last_seen(value: object) -> int:
-    """Return a validated real-time API source timestamp."""
-
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ValueError("PurpleAir API sample requires a non-negative integer last_seen")
-    return value
-
-
-def _historical_timestamp(value: object) -> int:
-    """Return a validated historical API source timestamp."""
-
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ValueError("PurpleAir history row requires a non-negative integer time_stamp")
     return value
 
 
