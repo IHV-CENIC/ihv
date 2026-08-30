@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import map.ingestion.sorted_odm_planning as sorted_odm_planning
 import map.ingestion.sorted_odm_contracts as sorted_odm_contracts
@@ -51,6 +54,29 @@ def test_sorted_odm_owners_keep_contracts_planning_and_publication_separate() ->
         "public_cog_spatial_metadata",
         "verify_public_cog",
     ]
+
+
+def test_public_cog_spatial_metadata_serializes_geojson_ordered_bounds(
+    monkeypatch: Any,
+) -> None:
+    """GDAL polygon vertices retain canonical bbox order after numeric normalization."""
+
+    extent = {
+        "type": "Polygon",
+        "coordinates": [[[-122.5, 38.4], [-122.1, 38.2], [-122.3, 38.8]]],
+    }
+    monkeypatch.setattr(
+        sorted_odm_publication.subprocess,
+        "run",
+        lambda *_args, **_kwargs: SimpleNamespace(stdout=json.dumps({"wgs84Extent": extent})),
+    )
+
+    assert sorted_odm_publication.public_cog_spatial_metadata(
+        "https://example.test/cog.tif"
+    ) == {
+        "bbox": [-122.5, 38.2, -122.1, 38.8],
+        "footprint": extent,
+    }
 
 
 def test_selected_ready_m3m_set_plans_odm_and_published_cog_contract() -> None:

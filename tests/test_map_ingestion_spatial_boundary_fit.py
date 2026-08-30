@@ -12,6 +12,7 @@ from map.ingestion import (
     spatial_record_candidates,
 )
 from map.ingestion.spatial_boundary_fit import build_boundary_fit_analysis
+from map.ingestion.spatial_capture_geometry import build_capture_geometry
 from map.ingestion.spatial_kml import SpatialBoundaryPolygons
 
 
@@ -68,6 +69,18 @@ def test_spatial_geometry_owners_are_direct() -> None:
     assert "from map.ingestion.spatial_capture_geometry import" in classifier_source
     assert "from map.ingestion.spatial_record_candidates import" in classifier_source
     assert "spatial_geometry" not in classifier_source
+
+
+def test_capture_geometry_serializes_geojson_ordered_bounds() -> None:
+    """Capture bounds retain min-longitude, min-latitude, max-longitude, max-latitude order."""
+
+    geometry = build_capture_geometry(
+        [(-122.5, 38.4), (-122.1, 38.2)],
+        [(-122.3, 38.8)],
+    )
+
+    assert geometry is not None
+    assert geometry["bbox"] == [-122.5, 38.2, -122.1, 38.8]
 
 
 def test_boundary_fit_selects_smallest_contained_field() -> None:

@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Centralized GeoJSON-ordered longitude/latitude bounds in the shared KML polygon geometry
+  owner. KMZ labels, sorter polygon prefilters, live boundaries, capture geometry, and public
+  COG inspection retain their own parsing, invalid-input, and serialization policy while
+  sharing coordinate extrema.
+
 - Added a locked reconnectable repository lifecycle to `map.postgres_runtime`. Field Capture
   and sensor ingestion retain their service-specific connection settings, schemas, direct
   persistence owners, and transaction retry policy while sharing closed-state detection,

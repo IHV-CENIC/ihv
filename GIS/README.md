@@ -53,8 +53,10 @@ block polygons, preserves the dedicated block-label styles, and consumes any tem
 `<Block> Label Here` point placemarks that operators used as one-off manual anchors.
 
 Internally, `GIS.kmz.kml_polygon_geometry` owns KML ring parsing plus shared planar
-containment, bounds, centroid, and segment-distance primitives used by the sorter and map
-boundary loader. `GIS.kmz.polygon_interior_search` directly owns signed edge distance,
+containment, GeoJSON-ordered coordinate bounds, centroid, and segment-distance primitives. KMZ
+label placement, sorter polygon prefilters, map boundary and capture records, and public COG
+inspection all reuse that coordinate-bounds contract while retaining their own parsing and
+serialization policy. `GIS.kmz.polygon_interior_search` directly owns signed edge distance,
 polylabel search, and sampled target clamping. `GIS.kmz.kmz_label_geometry` retains
 label-anchor and guide-line math, while `GIS.kmz.kmz_label_placement` resolves each placemark's
 point, stacked, or rotated-line representation before rendering.

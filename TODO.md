@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse one longitude/latitude bounds primitive across KMZ labels, sorter assignment, live
+      boundaries, capture geometry, and public COG metadata while retaining caller-specific
+      serialization and invalid-input policy.
+
 - [x] Reuse one locked reconnectable PostgreSQL lifecycle across Field Capture and
       sensor-ingestion repositories while retaining service-specific connection and transaction
       policy.

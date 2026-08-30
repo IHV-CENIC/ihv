@@ -7,6 +7,7 @@ longitude/latitude planes because these helpers operate only on individual viney
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 import math
 import xml.etree.ElementTree as ET
 
@@ -52,18 +53,24 @@ def polygon_outer_rings(placemark: ET.Element) -> list[list[tuple[float, float]]
     return rings
 
 
-def polygon_bounds(polygon: list[tuple[float, float]]) -> tuple[float, float, float, float]:
-    """Return the bounding box for one longitude/latitude polygon.
+def coordinate_bounds(
+    points: Iterable[tuple[float, float]],
+) -> tuple[float, float, float, float]:
+    """Return GeoJSON-ordered bounds for longitude/latitude points.
 
     Args:
-        polygon: Polygon vertices expressed as ``(longitude, latitude)`` tuples.
+        points: Longitude/latitude coordinates.
 
     Returns:
-        ``(min_lon, max_lon, min_lat, max_lat)`` for the supplied vertices.
+        ``(min_lon, min_lat, max_lon, max_lat)`` for the supplied coordinates.
+
+    Raises:
+        ValueError: If no coordinates are supplied.
     """
-    lons = [lon for lon, _ in polygon]
-    lats = [lat for _, lat in polygon]
-    return (min(lons), max(lons), min(lats), max(lats))
+    coordinates = list(points)
+    lons = [lon for lon, _ in coordinates]
+    lats = [lat for _, lat in coordinates]
+    return (min(lons), min(lats), max(lons), max(lats))
 
 
 def point_in_polygon(lon: float, lat: float, polygon: list[tuple[float, float]]) -> bool:
@@ -178,16 +185,16 @@ def bounds_center(points: list[tuple[float, float]]) -> tuple[float, float]:
     Returns:
         Bounding-box center as ``(longitude, latitude)``.
     """
-    min_lon, max_lon, min_lat, max_lat = polygon_bounds(points)
+    min_lon, min_lat, max_lon, max_lat = coordinate_bounds(points)
     return ((min_lon + max_lon) / 2.0, (min_lat + max_lat) / 2.0)
 
 
 __all__ = [
     "bounds_center",
+    "coordinate_bounds",
     "coordinate_rings_from_element",
     "point_in_polygon",
     "point_segment_distance",
-    "polygon_bounds",
     "polygon_centroid",
     "polygon_outer_rings",
     "polygon_signed_area",

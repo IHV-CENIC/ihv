@@ -11,8 +11,8 @@ import math
 
 from GIS.kmz.kml_polygon_geometry import (
     bounds_center,
+    coordinate_bounds,
     point_in_polygon,
-    polygon_bounds,
     polygon_centroid,
 )
 from GIS.kmz.polygon_interior_search import nearest_inside_to_target, polylabel_point
@@ -39,7 +39,7 @@ def line_endpoints_within_polygon(
 
     unit_lon, unit_lat, _ = major_axis_unit(points)
 
-    min_lon, max_lon, min_lat, max_lat = polygon_bounds(points)
+    min_lon, min_lat, max_lon, max_lat = coordinate_bounds(points)
     extent = math.hypot(max_lon - min_lon, max_lat - min_lat)
     if extent <= 0:
         return None

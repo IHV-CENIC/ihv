@@ -7,7 +7,7 @@ storage-format independent.
 
 from __future__ import annotations
 
-from GIS.kmz.kml_polygon_geometry import point_in_polygon, polygon_bounds
+from GIS.kmz.kml_polygon_geometry import coordinate_bounds, point_in_polygon
 
 
 def build_block_bounds(
@@ -19,10 +19,11 @@ def build_block_bounds(
         block_polygons: Block polygons keyed by block name.
 
     Returns:
-        Bounds for each polygon grouped by block name.
+        GeoJSON-ordered ``(min_lon, min_lat, max_lon, max_lat)`` bounds for each polygon,
+        grouped by block name.
     """
     return {
-        block_id: [polygon_bounds(polygon) for polygon in polygons]
+        block_id: [coordinate_bounds(polygon) for polygon in polygons]
         for block_id, polygons in block_polygons.items()
     }
 
@@ -39,7 +40,7 @@ def blocks_for_point(
         lon: Point longitude.
         lat: Point latitude.
         block_polygons: Block polygons keyed by block name.
-        block_bounds: Optional pre-computed polygon bounds.
+        block_bounds: Optional pre-computed GeoJSON-ordered polygon bounds.
 
     Returns:
         Block names that contain the point in deterministic label order.
@@ -49,7 +50,7 @@ def blocks_for_point(
         bounds_list = block_bounds.get(block_id, []) if block_bounds is not None else []
         for index, polygon in enumerate(polygons):
             if block_bounds is not None and index < len(bounds_list):
-                min_lon, max_lon, min_lat, max_lat = bounds_list[index]
+                min_lon, min_lat, max_lon, max_lat = bounds_list[index]
                 if lon < min_lon or lon > max_lon or lat < min_lat or lat > max_lat:
                     continue
             if point_in_polygon(lon, lat, polygon):

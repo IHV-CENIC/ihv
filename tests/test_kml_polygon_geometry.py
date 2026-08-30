@@ -5,6 +5,8 @@ from __future__ import annotations
 from importlib.util import find_spec
 import xml.etree.ElementTree as ET
 
+import pytest
+
 from GIS.kmz import (
     kml_polygon_geometry,
     kml_tree_mutations,
@@ -12,9 +14,9 @@ from GIS.kmz import (
     polygon_interior_search,
 )
 from GIS.kmz.kml_polygon_geometry import (
+    coordinate_bounds,
     coordinate_rings_from_element,
     point_in_polygon,
-    polygon_bounds,
     polygon_centroid,
     polygon_signed_area,
 )
@@ -25,7 +27,7 @@ from GIS.kmz.polygon_interior_search import (
     polylabel_point,
 )
 from scripts.ihv_sorter import block_hit_summaries, block_polygon_lookup
-from scripts.ihv_sorter.block_polygon_lookup import blocks_for_point
+from scripts.ihv_sorter.block_polygon_lookup import blocks_for_point, build_block_bounds
 from tests.kmz_test_support import REPO_ROOT
 
 SQUARE = [(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0)]
@@ -44,7 +46,17 @@ CONCAVE = [
 
 def test_shared_polygon_owner_supports_block_lookup_and_label_math() -> None:
     """Keep bounds, containment, and interior-anchor calculations on one direct contract."""
-    assert polygon_bounds(SQUARE) == (0.0, 4.0, 0.0, 4.0)
+    rectangle = [(-2.0, 3.0), (4.0, 3.0), (4.0, -5.0), (-2.0, -5.0)]
+    assert coordinate_bounds(rectangle) == (-2.0, -5.0, 4.0, 3.0)
+    assert build_block_bounds({"R": [rectangle]}) == {"R": [(-2.0, -5.0, 4.0, 3.0)]}
+    assert blocks_for_point(
+        0.0,
+        0.0,
+        {"R": [rectangle]},
+        {"R": [(-2.0, -5.0, 4.0, 3.0)]},
+    ) == ["R"]
+    with pytest.raises(ValueError):
+        coordinate_bounds([])
     assert polygon_signed_area(SQUARE) == 16.0
     assert polygon_centroid(SQUARE) == (2.0, 2.0)
     assert point_in_polygon(2.0, 2.0, SQUARE)
@@ -77,8 +89,8 @@ def test_label_anchor_consumers_keep_concave_points_inside() -> None:
     assert point_in_polygon(*anchor, CONCAVE)
 
 
-def test_sorter_and_label_modules_do_not_reintroduce_polygon_facades() -> None:
-    """Reject generic polygon definitions or leaked imports from the retired owners."""
+def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> None:
+    """Reject bounds duplication, generic polygon definitions, and retired-owner imports."""
     geometry_source = (REPO_ROOT / "GIS" / "kmz" / "kml_polygon_geometry.py").read_text(
         encoding="utf-8"
     )
@@ -97,12 +109,21 @@ def test_sorter_and_label_modules_do_not_reintroduce_polygon_facades() -> None:
     map_loader_source = (REPO_ROOT / "map" / "ingestion" / "spatial_kml.py").read_text(
         encoding="utf-8"
     )
+    map_bounds_consumers = [
+        REPO_ROOT / "map" / "ingestion" / "boundaries.py",
+        REPO_ROOT / "map" / "ingestion" / "sorted_odm_publication.py",
+        REPO_ROOT / "map" / "ingestion" / "spatial_capture_geometry.py",
+    ]
 
-    assert "from GIS.kmz.kml_polygon_geometry import point_in_polygon, polygon_bounds" in (
+    assert "from GIS.kmz.kml_polygon_geometry import coordinate_bounds, point_in_polygon" in (
         lookup_source
     )
     assert "def point_in_polygon" not in lookup_source
-    assert "def polygon_bounds" not in lookup_source
+    assert "def coordinate_bounds" not in lookup_source
+    for path in map_bounds_consumers:
+        source = path.read_text(encoding="utf-8")
+        assert "coordinate_bounds" in source
+        assert "def _bbox" not in source
     assert block_polygon_lookup.__all__ == ["blocks_for_point", "build_block_bounds"]
     assert block_hit_summaries.__all__ == [
         "PointBlockHits",

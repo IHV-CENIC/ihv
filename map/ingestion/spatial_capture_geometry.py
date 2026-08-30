@@ -6,6 +6,7 @@ from collections.abc import Mapping as _Mapping
 from collections.abc import Sequence as _Sequence
 from typing import Any as _Any
 
+from GIS.kmz.kml_polygon_geometry import coordinate_bounds as _coordinate_bounds
 from map.ingestion.spatial_footprint_geometry import (
     convex_footprint_polygon as _convex_footprint_polygon,
 )
@@ -39,9 +40,8 @@ def build_capture_geometry(
 
     points = [point for _, point in valid]
     path_points = _dedupe_consecutive(points)
-    bbox = _bbox(points)
     geometry: dict[str, _Any] = {
-        "bbox": list(bbox),
+        "bbox": list(_coordinate_bounds(points)),
         "geometry_source": _geometry_source([source for source, _ in valid]),
         "point_count": len(points),
         "sources": sorted({source for source, _ in valid}),
@@ -82,16 +82,6 @@ def points_from_capture_geometry(value: _Any) -> list[_Coordinate]:
     if isinstance(point, _Mapping):
         return _coordinates([point.get("coordinates")])
     return []
-
-
-def _bbox(
-    points: _Sequence[_Coordinate],
-) -> tuple[float, float, float, float]:
-    """Return the minimum bounding box for capture points."""
-
-    lons = [point[0] for point in points]
-    lats = [point[1] for point in points]
-    return min(lons), min(lats), max(lons), max(lats)
 
 
 def _dedupe_consecutive(points: _Sequence[_Coordinate]) -> list[_Coordinate]:

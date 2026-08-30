@@ -5,7 +5,7 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 
 from GIS.kmz.kml_polygon_geometry import (
-    polygon_bounds,
+    coordinate_bounds,
     polygon_centroid,
     polygon_outer_rings,
     polygon_signed_area,
@@ -176,7 +176,7 @@ def _stacked_point_labels(
     lat: float,
 ) -> list[PointLabelEntry]:
     """Build the vertically offset point labels configured for one block."""
-    _, _, min_lat, max_lat = polygon_bounds(ring)
+    _, min_lat, _, max_lat = coordinate_bounds(ring)
     span_lat = max_lat - min_lat
     labels: list[PointLabelEntry] = []
     for index, part in enumerate(BLOCK_STACKED_LABELS[block_name]):

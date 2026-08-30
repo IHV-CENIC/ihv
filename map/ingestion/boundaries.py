@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 from typing import Any
 
+from GIS.kmz.kml_polygon_geometry import coordinate_bounds
 from map.ingestion.spatial_kml import (
     Coordinate,
     UGCS_ROUTE_BOUNDARY_TYPE,
@@ -60,7 +61,13 @@ def boundary_records_from_source(
                     "boundary_type": boundary_type,
                     "source_uri": str(source_path),
                     "geometry": geometry,
-                    "bbox": _bbox(polygons),
+                    "bbox": list(
+                        coordinate_bounds(
+                            (float(lon), float(lat))
+                            for polygon in polygons
+                            for lon, lat in polygon
+                        )
+                    ),
                     "polygon_count": len(polygons),
                 }
             )
@@ -124,22 +131,3 @@ def _closed_ring(polygon: Sequence[Coordinate]) -> list[list[float]] | None:
     if ring[0] != ring[-1]:
         ring.append(list(ring[0]))
     return ring
-
-
-def _bbox(polygons: Sequence[Sequence[Coordinate]]) -> list[float]:
-    """Return the bounding box for parsed boundary polygons.
-
-    Args:
-        polygons: Parsed polygon coordinate rings in ``(lon, lat)`` order.
-
-    Returns:
-        Bounding box as ``[min_lon, min_lat, max_lon, max_lat]``.
-
-    Raises:
-        ValueError: If ``polygons`` contains no coordinates.
-    """
-
-    points = [(float(lon), float(lat)) for polygon in polygons for lon, lat in polygon]
-    lons = [lon for lon, _ in points]
-    lats = [lat for _, lat in points]
-    return [min(lons), min(lats), max(lons), max(lats)]

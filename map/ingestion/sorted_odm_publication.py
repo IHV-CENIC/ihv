@@ -16,6 +16,7 @@ from typing import Any
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from GIS.kmz.kml_polygon_geometry import coordinate_bounds
 from map.ingestion.value_helpers import stripped_text
 
 PublicAssetProbe = Callable[[str], bool]
@@ -69,13 +70,12 @@ def public_cog_spatial_metadata(uri: str) -> dict[str, Any] | None:
     coordinates = geometry.get("coordinates")
     if not isinstance(coordinates, list) or not coordinates or not coordinates[0]:
         return None
-    points = coordinates[0]
+    raw_points = coordinates[0]
     try:
-        xs = [float(point[0]) for point in points]
-        ys = [float(point[1]) for point in points]
+        points = [(float(point[0]), float(point[1])) for point in raw_points]
     except (IndexError, TypeError, ValueError):
         return None
-    return {"bbox": [min(xs), min(ys), max(xs), max(ys)], "footprint": geometry}
+    return {"bbox": list(coordinate_bounds(points)), "footprint": geometry}
 
 
 def verify_public_cog(public_uri: str, titiler_url: str) -> dict[str, Any]:

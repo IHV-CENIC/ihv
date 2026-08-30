@@ -23,7 +23,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_sensor_sheet_command.py`                            | shared GIS sensor-sheet CLI and failure lifecycle          |
 | `test_kmz_command.py`                                     | shared ElementTree KMZ CLI and failure lifecycle           |
 | `test_kmz_io.py`                                          | shared archive and ElementTree rewrite lifecycle           |
-| `test_kml_polygon_geometry.py`                            | polygon, tree-query/mutation, and label owners             |
+| `test_kml_polygon_geometry.py`                            | coordinate-bounds, polygon, tree, and label owners         |
 | `test_map_ingestion_gis_reference_feature_records.py`     | KML query and feature-record projection owners             |
 | `test_map_ingestion_gis_reference_geometry.py`            | direct GIS reference geometry conversion owner             |
 | `test_map_ingestion_live_catalog_owners.py`               | aggregate, dataset, and shared pgSTAC read surfaces        |

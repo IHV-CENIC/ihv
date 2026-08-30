@@ -10,9 +10,9 @@ import math
 
 from GIS.kmz.kml_polygon_geometry import (
     bounds_center,
+    coordinate_bounds,
     point_in_polygon,
     point_segment_distance,
-    polygon_bounds,
 )
 
 _SearchCell = tuple[float, float, float, float]
@@ -52,7 +52,7 @@ def polylabel_point(points: list[tuple[float, float]]) -> tuple[float, float] | 
     Returns:
         A stable interior ``(longitude, latitude)`` point, or ``None`` for a degenerate ring.
     """
-    min_lon, max_lon, min_lat, max_lat = polygon_bounds(points)
+    min_lon, min_lat, max_lon, max_lat = coordinate_bounds(points)
     width = max_lon - min_lon
     height = max_lat - min_lat
     if width <= 0 or height <= 0:
@@ -170,7 +170,7 @@ def nearest_inside_to_target(
     if point_in_polygon(target_lon, target_lat, points):
         return target_lon, target_lat
 
-    min_lon, max_lon, min_lat, max_lat = polygon_bounds(points)
+    min_lon, min_lat, max_lon, max_lat = coordinate_bounds(points)
     best: tuple[float, float] | None = None
     best_distance = math.inf
     for lon_index in range(sample_steps + 1):
