@@ -51,7 +51,16 @@ kubectl -n "$namespace" exec "$gateway_pod" -- wget -qO- http://127.0.0.1:8080/g
 kubectl -n "$namespace" exec "$gateway_pod" -- wget -qO /dev/null http://127.0.0.1:8080/
 
 pod_json=$(kubectl -n "$namespace" get pods -l app.kubernetes.io/part-of=thingsboard-native -o json)
-jq -e 'all(.items[]; .status.qosClass == "Guaranteed")' <<<"$pod_json" >/dev/null
+jq -e '
+  all(
+    .items[];
+    if (.metadata.name | test("^thingsboard-native-(core|rule-engine)-")) then
+      .status.qosClass == "Burstable"
+    else
+      .status.qosClass == "Guaranteed"
+    end
+  )
+' <<<"$pod_json" >/dev/null
 jq -e '
   all(
     .items[].status.containerStatuses[]?;
@@ -68,4 +77,4 @@ jq -e '
   )
 ' <<<"$pod_json" >/dev/null
 
-printf 'native ThingsBoard validation passed: postgres_ready=3 synchronous_replicas=%s qos=Guaranteed gateway=healthy\n' "$sync_replicas"
+printf 'native ThingsBoard validation passed: postgres_ready=3 synchronous_replicas=%s qos=bounded gateway=healthy\n' "$sync_replicas"

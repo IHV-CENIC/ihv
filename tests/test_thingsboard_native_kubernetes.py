@@ -331,3 +331,14 @@ def test_native_validator_requires_live_topic_durability_readback() -> None:
     assert '(.lastState.terminated.reason // "") != "OOMKilled"' in script
     assert "(now - 900)" in script
     assert ".restartCount == 0 and" not in script
+
+
+def test_native_validator_enforces_targeted_burstable_qos() -> None:
+    """Allow Burstable QoS only for the measured Java workers."""
+
+    script = (MANIFEST_DIR / "validate_native_stack.sh").read_text()
+
+    assert 'test("^thingsboard-native-(core|rule-engine)-")' in script
+    assert '.status.qosClass == "Burstable"' in script
+    assert '.status.qosClass == "Guaranteed"' in script
+    assert "qos=bounded" in script

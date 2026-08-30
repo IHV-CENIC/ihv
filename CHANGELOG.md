@@ -8,7 +8,9 @@
   while the limits preserve the 3 GiB JVM heap and lifecycle headroom. Reduced the primary
   InfluxDB budget to 500m/2 GiB requests and 600m/2400 MiB limits after eight-day maxima of
   108m and 678 MiB, retaining its 1 GiB query ceiling. PostgreSQL and Kafka remain unchanged
-  because their observed peaks require their own stateful sizing review.
+  because their observed peaks require their own stateful sizing review. The live native-stack
+  validator now requires Burstable QoS only for the two tuned Java workers and retains
+  Guaranteed QoS enforcement for every other native component.
 
 - Replaced repeated ElementTree KMZ parser construction with
   `GIS.kmz.kmz_command.build_kmz_argument_parser`. The block-label, sensor/block, sensor-label,
