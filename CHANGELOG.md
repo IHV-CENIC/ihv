@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Reused one parser-spec-driven run-settings mapper across the code, image, paper, and video
+  indexer CLIs. Artifact-specific chunking, OCR, caption, ASR, keyframe, and summary policy
+  remain local while common source, state, Qdrant, extension, limit, force, and recreation
+  controls no longer have four independent namespace projections.
+
 - Centralized captured kubectl Job reads and stdin-based JSON creates for the generic and
   direct-ODM retry CLIs. The generic retry retains checked-process failures, while direct ODM
   retains Kubernetes-style 404/409 normalization and durable retry policy.

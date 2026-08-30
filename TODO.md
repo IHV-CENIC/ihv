@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one parsed indexer run-settings mapping across code, image, paper, and video CLIs
+      while retaining artifact-specific controls.
+
 - [x] Reuse one kubectl Job get/create command transport across generic and direct-ODM retry
       CLIs while retaining their distinct failure semantics.
 
