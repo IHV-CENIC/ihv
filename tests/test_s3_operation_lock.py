@@ -120,6 +120,35 @@ def test_aws_cli_store_reuses_shared_command_transport(
     ]
 
 
+def test_listed_candidate_payloads_share_key_filtering_reads_and_metadata() -> None:
+    """Keep both S3 transports on one object-summary adaptation contract."""
+
+    key = "IHV_UPLOAD/_coordination/media-inventory.lock"
+    store = _MemoryStore({"live": {"token": "live", "owner": "backup-mac"}})
+
+    candidates = s3_operation_lock._listed_candidate_payloads(
+        store,
+        key,
+        [
+            {
+                "Key": f"{key}.d/live.json",
+                "LastModified": datetime(2026, 8, 28, 12, tzinfo=timezone.utc),
+            },
+            {"Key": f"{key}.d/missing.json", "LastModified": "ignored"},
+            {"Key": f"{key}.d/not-a-candidate.txt", "LastModified": "ignored"},
+            {"Key": "another-prefix/live.json", "LastModified": "ignored"},
+        ],
+    )
+
+    assert candidates == [
+        {
+            "token": "live",
+            "owner": "backup-mac",
+            "_s3_last_modified": "2026-08-28T12:00:00+00:00",
+        }
+    ]
+
+
 def test_lock_acquire_and_owned_release_use_observed_s3_version() -> None:
     store = _MemoryStore()
     timer = _FakeTimer()

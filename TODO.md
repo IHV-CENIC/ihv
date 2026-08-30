@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one candidate-list adapter across boto3 and AWS CLI S3 operation-lock stores while
+      retaining backend pagination, command execution, version reads, and diagnostics.
+
 - [x] Reuse one whole-item ThingsBoard entity-ID normalizer across device and dashboard
       consumers while removing domain pass-through wrappers.
 

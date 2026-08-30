@@ -282,9 +282,11 @@ CLI option, including Ceph identifiers that begin with a hyphen, so a completed 
 leave its lease behind through option misparsing. Candidate ordering and expiry both use the
 repository's strict timezone-aware RFC 3339 parser, so timezone-less lease timestamps are never
 interpreted as local time. The AWS CLI fallback shares endpoint-aware command construction and
-captured text execution with `scripts.s3_cli`; token/version handling and operation-specific
-errors remain in the queued-lock store. The default wait is six hours and the stale lease
-boundary is 36 hours; override them together with `IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS`,
+captured text execution with `scripts.s3_cli`. The boto3 and CLI stores also share
+candidate-key filtering, current-payload reads, missing-object filtering, and server-timestamp
+enrichment; pagination, token/version handling, command failures, and operation-specific errors
+remain with their backend owners. The default wait is six hours and the stale lease boundary is
+36 hours; override them together with `IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS`,
 `IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS`, and `IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS` only for
 a measured runtime change.
 

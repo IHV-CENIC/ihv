@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Centralized S3 operation-lock candidate listing adaptation across the boto3 and AWS CLI
+  stores. Both backends now share candidate-key filtering, current-payload reads,
+  missing-object filtering, and server-timestamp enrichment while retaining their own
+  pagination, command execution, version reads, and diagnostics.
+
 - Centralized whole-item ThingsBoard entity-ID projection in the direct entity normalizer.
   Device and dashboard consumers now share that owner instead of separate pass-through helpers;
   the reference-device client's required-ID error contract remains unchanged.

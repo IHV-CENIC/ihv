@@ -117,6 +117,8 @@ class Boto3OperationLockStore:
         )
 
     def list(self) -> Sequence[Mapping[str, Any]]:
+        """Return readable candidates across every boto3 listing page."""
+
         candidates: list[Mapping[str, Any]] = []
         continuation_token: str | None = None
         while True:
@@ -127,19 +129,13 @@ class Boto3OperationLockStore:
             if continuation_token:
                 request["ContinuationToken"] = continuation_token
             response = self.client.list_objects_v2(**request)
-            for item in response.get("Contents") or ():
-                token = _token_from_key(self.key, str(item.get("Key") or ""))
-                if token is None:
-                    continue
-                payload = self.read(token)
-                if payload is None:
-                    continue
-                candidates.append(
-                    {
-                        **payload,
-                        _S3_LAST_MODIFIED: _timestamp_text(item.get("LastModified")),
-                    }
+            candidates.extend(
+                _listed_candidate_payloads(
+                    self,
+                    self.key,
+                    response.get("Contents") or (),
                 )
+            )
             continuation_token = response.get("NextContinuationToken")
             if not continuation_token:
                 break
@@ -229,6 +225,8 @@ class AwsCliOperationLockStore:
             raise RuntimeError(f"AWS CLI lock candidate creation failed: {detail[-1000:]}")
 
     def list(self) -> Sequence[Mapping[str, Any]]:
+        """Return readable candidates from the AWS CLI object listing."""
+
         result = self._run(
             [
                 "s3api",
@@ -246,21 +244,11 @@ class AwsCliOperationLockStore:
             detail = result.stderr.strip() or result.stdout.strip()
             raise RuntimeError(f"AWS CLI lock candidate listing failed: {detail[-1000:]}")
         document = json.loads(result.stdout or "{}")
-        candidates: list[Mapping[str, Any]] = []
-        for item in document.get("Contents") or ():
-            token = _token_from_key(self.key, str(item.get("Key") or ""))
-            if token is None:
-                continue
-            payload = self.read(token)
-            if payload is None:
-                continue
-            candidates.append(
-                {
-                    **payload,
-                    _S3_LAST_MODIFIED: str(item.get("LastModified") or ""),
-                }
-            )
-        return candidates
+        return _listed_candidate_payloads(
+            self,
+            self.key,
+            document.get("Contents") or (),
+        )
 
     def read(self, token: str) -> Mapping[str, Any] | None:
         with tempfile.NamedTemporaryFile(
@@ -318,6 +306,39 @@ class AwsCliOperationLockStore:
         if result.returncode != 0:
             detail = result.stderr.strip() or result.stdout.strip()
             raise RuntimeError(f"AWS CLI lock candidate deletion failed: {detail[-1000:]}")
+
+
+def _listed_candidate_payloads(
+    store: OperationLockStore,
+    key: str,
+    items: Sequence[Mapping[str, Any]],
+) -> list[Mapping[str, Any]]:
+    """Read and enrich the current lock candidates from one S3 listing.
+
+    Args:
+        store: Backend used to read each token-specific candidate.
+        key: Base operation-lock object key.
+        items: S3 object summaries to adapt into candidate payloads.
+
+    Returns:
+        Readable candidate payloads with server modification timestamps.
+    """
+
+    candidates: list[Mapping[str, Any]] = []
+    for item in items:
+        token = _token_from_key(key, str(item.get("Key") or ""))
+        if token is None:
+            continue
+        payload = store.read(token)
+        if payload is None:
+            continue
+        candidates.append(
+            {
+                **payload,
+                _S3_LAST_MODIFIED: _timestamp_text(item.get("LastModified")),
+            }
+        )
+    return candidates
 
 
 def acquire_operation_lock(
