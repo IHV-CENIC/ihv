@@ -15,6 +15,7 @@ from map.ingestion.report_sets import report_relative_set_path, report_set_id
 from map.ingestion.review_decisions import split_review_set_id
 from map.ingestion.sorting_candidates import mutable_sorting_candidate
 from map.ingestion.sorted_split_candidate_plan import build_split_candidate_plan
+from scripts.json_helpers import clone_json_object
 
 
 def split_set_candidates(
@@ -67,7 +68,7 @@ def split_set_candidates(
     split_items = []
     for block in requested_blocks:
         block_plan = plan_by_block[block]
-        split_item = _candidate_updates.clone_review_payload(item)
+        split_item = clone_json_object(item)
         original_set_id = report_set_id(item)
         split_item["set_id"] = split_review_set_id(original_set_id, block)
         split_item["split_from_set_id"] = original_set_id

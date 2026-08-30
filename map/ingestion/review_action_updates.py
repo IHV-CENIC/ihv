@@ -13,6 +13,7 @@ from map.ingestion import review_action_candidate_updates as _candidate_updates
 from map.ingestion import review_action_split_sets as _split_sets
 from map.ingestion.report_sets import report_relative_set_path, report_set_id
 from map.ingestion.sorting_candidates import mutable_sorting_candidate
+from scripts.json_helpers import clone_json_object
 
 
 def apply_review_actions(
@@ -64,7 +65,7 @@ def apply_review_actions(
     overrides = dict(block_overrides or {})
     splits = {set_id: list(blocks) for set_id, blocks in (split_block_overrides or {}).items()}
     notes = dict(review_notes or {})
-    amended = _candidate_updates.clone_review_payload(report)
+    amended = clone_json_object(report)
     amended_sets = []
     for item in amended.get("sets", []):
         set_id = report_set_id(item)

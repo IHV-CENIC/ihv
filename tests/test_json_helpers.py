@@ -13,6 +13,7 @@ import pytest
 
 from scripts import json_helpers
 from scripts.json_helpers import (
+    clone_json_object,
     emit_json_report,
     load_json_object,
     load_json_object_if_exists,
@@ -108,6 +109,25 @@ REPOSITORY_JSON_REPORT_COMMANDS = (
     "dashboard/chirpstack/verify_em500_local_history.py",
     "dashboard/thingsboard/audit_public_transport_contract.py",
 )
+
+
+def test_clone_json_object_detaches_and_normalizes_json_values() -> None:
+    """Clone nested objects without retaining mutable aliases or Python-only containers."""
+
+    payload = {"records": [{"coordinates": (1, 2)}]}
+
+    cloned = clone_json_object(payload)
+
+    assert cloned == {"records": [{"coordinates": [1, 2]}]}
+    cloned["records"][0]["coordinates"].append(3)
+    assert payload == {"records": [{"coordinates": (1, 2)}]}
+
+
+def test_clone_json_object_rejects_non_json_values() -> None:
+    """Reject values that could not cross the durable JSON report boundary."""
+
+    with pytest.raises(TypeError, match="not JSON serializable"):
+        clone_json_object({"invalid": object()})
 
 
 def test_required_json_text_strips_and_validates_decoded_values() -> None:

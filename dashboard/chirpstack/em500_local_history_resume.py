@@ -8,7 +8,6 @@ state machine. Fleet verification and CLI dispatch remain in
 from __future__ import annotations
 
 from datetime import datetime
-import json
 from typing import Any
 
 import grpc
@@ -20,6 +19,7 @@ from dashboard.chirpstack.history_recovery import MilesightFamily
 from dashboard.chirpstack.milesight_history_probe_capture import (
     MilesightHistoryProbeCapture,
 )
+from scripts.json_helpers import clone_json_object
 from scripts.time_helpers import utc_now_iso
 
 
@@ -47,7 +47,7 @@ def resume_target_history(
         ValueError: If a captured event violates the history response contract.
     """
 
-    resumed = json.loads(json.dumps(result))
+    resumed = clone_json_object(result)
     probe = resumed["probe"]
     client = ChirpStackClient(settings)
     events = client.stream_device_events(resumed["dev_eui"], timeout=capture_timeout)
@@ -119,7 +119,7 @@ def resume_fleet_history(
     def failed_target(item: dict[str, Any], error: Exception) -> dict[str, Any]:
         """Preserve one pending result with its handled resume failure."""
 
-        failed = json.loads(json.dumps(item))
+        failed = clone_json_object(item)
         failed["resume_error"] = f"{type(error).__name__}: {error}"
         return failed
 

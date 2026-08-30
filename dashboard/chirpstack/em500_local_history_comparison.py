@@ -8,10 +8,10 @@ remain outside this boundary.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-import json
 from typing import Any
 
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
+from scripts.json_helpers import clone_json_object
 
 
 MEASUREMENT_KEYS = (
@@ -153,7 +153,7 @@ def finalize_history_result(result: dict[str, Any]) -> dict[str, Any]:
         A deep-copied report with refreshed matches and verification state.
     """
 
-    finalized = json.loads(json.dumps(result))
+    finalized = clone_json_object(result)
     probe = finalized.get("probe")
     expected = finalized.get("expected_thingsboard_observations")
     if not isinstance(probe, dict) or not isinstance(expected, list):

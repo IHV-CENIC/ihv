@@ -13,6 +13,25 @@ from typing import Any, TypeVar
 ReportT = TypeVar("ReportT")
 
 
+def clone_json_object(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """Return a detached object through JSON serialization and decoding.
+
+    This clone enforces the same JSON-safe value contract as a persisted report instead of
+    preserving arbitrary Python objects.
+
+    Args:
+        payload: Object-shaped JSON-compatible value to clone.
+
+    Returns:
+        Detached mutable object containing decoded JSON values.
+
+    Raises:
+        TypeError: If ``payload`` contains a value that JSON cannot serialize.
+    """
+
+    return json.loads(json.dumps(payload))
+
+
 def required_json_text(value: object, name: str) -> str:
     """Return one required non-empty string from a decoded JSON value.
 

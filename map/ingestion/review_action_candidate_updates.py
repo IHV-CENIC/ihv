@@ -1,32 +1,15 @@
-"""Clone and update sorting candidates for operator review actions.
+"""Update sorting candidates for operator review actions.
 
-This owner retains JSON-style payload cloning plus reviewed-block destination mutation. The
-top-level decision loop and split-child materialization consume these operations directly.
+This owner retains reviewed-block destination mutation. The top-level decision loop and
+split-child materialization consume that operation directly.
 """
 
 from __future__ import annotations
 
-import json
 from typing import Any, Mapping
 
 from map.ingestion.review_decisions import review_path_segment
 from scripts.s3_uri import s3_uri as _s3_uri
-
-
-def clone_review_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
-    """Return a JSON-style deep copy of review-action payload data.
-
-    Args:
-        payload: JSON-serializable review report or set record.
-
-    Returns:
-        Detached mutable payload containing only JSON-compatible values.
-
-    Raises:
-        TypeError: If ``payload`` contains values that cannot be JSON-serialized.
-    """
-
-    return json.loads(json.dumps(payload))
 
 
 def apply_block_override(
@@ -95,4 +78,4 @@ def _destination_prefix_with_block(candidate: Mapping[str, Any], block_id: str) 
     )
 
 
-__all__ = ["apply_block_override", "clone_review_payload"]
+__all__ = ["apply_block_override"]

@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Centralized detached JSON-round-trip object cloning in the repository JSON helper owner.
+  ChirpStack status/history workflows and map review actions retain their completion, retry,
+  matching, split, and candidate-mutation policy while sharing JSON-safe cloning.
+
 - Centralized Torch-style detach/CPU/NumPy conversion and array-like fallback in the shared
   CVAT shim support owner. SAM3 and YOLO26 retain their model-specific score extraction, mask
   reshaping, class filtering, connected-component thresholds, and annotation construction.

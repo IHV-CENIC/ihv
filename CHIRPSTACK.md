@@ -796,6 +796,8 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   observation projection plus exact-value and device-clock-tolerance matching.
 - `dashboard/chirpstack/em500_local_history_resume.py` owns retained queue-item reconnection,
   resumable stream capture, and fleet result finalization without new queue mutation.
+- Status resume and local-history comparison/resume reuse the repository JSON-round-trip object
+  clone before mutation while retaining their distinct completion, retry, and matching policy.
 - `dashboard/chirpstack/verify_em500_local_history.py` owns target selection, guarded new
   queries, fleet concurrency, CLI validation, and durable report output.
 - `dashboard/chirpstack/milesight_dr2_pilot_planning.py` owns read-only fleet discovery, the

@@ -8,13 +8,13 @@ selection, and fleet report finalization. New-query mutation and CLI dispatch re
 from __future__ import annotations
 
 from datetime import datetime
-import json
 from typing import Any
 
 import grpc
 
 from dashboard.chirpstack import em500_status_stream as status_stream
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
+from scripts.json_helpers import clone_json_object
 from scripts.time_helpers import utc_now_iso
 
 
@@ -46,7 +46,7 @@ def resume_device_status(
     """
 
     client = ChirpStackClient(settings)
-    report = json.loads(json.dumps(pending))
+    report = clone_json_object(pending)
     started_at = datetime.fromisoformat(
         str(report["capture_started_at"]).replace("Z", "+00:00")
     )
@@ -128,7 +128,7 @@ def resume_fleet_status(
                 capture_timeout=capture_timeout,
             )
         except (grpc.RpcError, OSError, ValueError) as error:
-            failed = json.loads(json.dumps(item))
+            failed = clone_json_object(item)
             failed["status"] = "resume-error"
             failed["resume_error"] = f"{type(error).__name__}: {error}"
             replacements[str(item["name"])] = failed

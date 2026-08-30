@@ -75,10 +75,7 @@ def test_review_action_mutation_owners_are_direct() -> None:
     source = Path(review_action_updates.__file__).read_text(encoding="utf-8")
 
     assert review_action_updates.__all__ == ["apply_review_actions"]
-    assert review_action_candidate_updates.__all__ == [
-        "apply_block_override",
-        "clone_review_payload",
-    ]
+    assert review_action_candidate_updates.__all__ == ["apply_block_override"]
     assert review_action_split_sets.__all__ == ["split_set_candidates"]
     assert "def _apply_block_override" not in source
     assert "def _split_set_candidates" not in source

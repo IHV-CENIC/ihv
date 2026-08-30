@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse one JSON-round-trip object clone across ChirpStack resume/comparison workflows and
+      map review actions while retaining caller-specific status, retry, matching, and mutation
+      policy.
+
 - [x] Reuse one model-output-to-NumPy conversion across SAM3 and YOLO26 while retaining
       backend-specific score, class, shape, component, and annotation policy.
 
