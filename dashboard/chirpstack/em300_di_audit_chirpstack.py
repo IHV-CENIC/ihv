@@ -112,11 +112,7 @@ class ChirpStackEm300Reader:
         if len(matches) != 1 or matches[0].name != DEVICE_NAME:
             raise ValueError("Expected one EM300-DI with the canonical DevEUI")
         item = matches[0]
-        device = self.client.devices.Get(
-            device_pb2.GetDeviceRequest(dev_eui=DEV_EUI),
-            metadata=self.settings.metadata,
-            timeout=20,
-        ).device
+        device = self.client.get_device(DEV_EUI)
         return item, device
 
     def _token_collisions(
@@ -145,11 +141,7 @@ class ChirpStackEm300Reader:
             for item in self.client.device_items(application.id):
                 if item.dev_eui == DEV_EUI:
                     continue
-                peer = self.client.devices.Get(
-                    device_pb2.GetDeviceRequest(dev_eui=item.dev_eui),
-                    metadata=self.settings.metadata,
-                    timeout=20,
-                ).device
+                peer = self.client.get_device(item.dev_eui)
                 if peer.variables.get(THINGSBOARD_ACCESS_TOKEN_VARIABLE) == target_token:
                     collisions.append(peer.name)
         return sorted(collisions)

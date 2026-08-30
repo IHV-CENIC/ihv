@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one ChirpStack complete-device read owner while retaining inventory target
+      validation and EM300 token-collision policy.
+
 - [x] Reuse one per-application ChirpStack device-list owner while retaining inventory,
       profile-assignment, and EM300 audit policies.
 

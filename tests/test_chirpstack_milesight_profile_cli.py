@@ -7,7 +7,7 @@ from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock
 
-from chirpstack_api.api import device_profile_pb2
+from chirpstack_api.api import device_pb2, device_profile_pb2
 import pytest
 
 from dashboard.chirpstack import (
@@ -92,6 +92,11 @@ def test_chirpstack_manager_owns_shared_profile_operations(
         return SimpleNamespace(result=[])
 
     devices.List.side_effect = listed_devices
+    complete_device = device_pb2.Device(
+        dev_eui=contract.dev_eui,
+        name=contract.device_name,
+    )
+    devices.Get.return_value = SimpleNamespace(device=complete_device)
     devices.GetQueue.return_value = SimpleNamespace(total_count=2)
     profile_response = object()
     profiles.List.return_value = SimpleNamespace(
@@ -168,17 +173,25 @@ def test_chirpstack_manager_owns_shared_profile_operations(
         }
     assert manager.profile_response(contract.profile_name) is profile_response
     assert manager.assigned_devices("profile-id") == contract.expected_assignment()
+    assert manager.inventory({contract.device_name: contract.dev_eui}) == {
+        contract.device_name: complete_device
+    }
     assert "application_items" not in ChirpStackDeviceManager.__dict__
     assert "device_items" not in ChirpStackDeviceManager.__dict__
-    applications.List.assert_called_once_with(
-        chirpstack_client.application_pb2.ListApplicationsRequest(
+    assert "get_device" not in ChirpStackDeviceManager.__dict__
+    assert applications.List.call_count == 2
+    for call in applications.List.call_args_list:
+        assert call.args[0] == chirpstack_client.application_pb2.ListApplicationsRequest(
             limit=100,
             tenant_id="tenant-id",
-        ),
-        metadata=settings.metadata,
-        timeout=20,
-    )
+        )
+        assert call.kwargs == {
+            "metadata": settings.metadata,
+            "timeout": 20,
+        }
     assert [call.args[0].application_id for call in devices.List.call_args_list] == [
+        "app-z",
+        "app-a",
         "app-z",
         "app-a",
     ]
@@ -188,6 +201,14 @@ def test_chirpstack_manager_owns_shared_profile_operations(
             "metadata": settings.metadata,
             "timeout": 20,
         }
+    devices.Get.assert_called_once_with(
+        chirpstack_client.device_pb2.GetDeviceRequest(dev_eui=contract.dev_eui),
+        metadata=settings.metadata,
+        timeout=20,
+    )
+    assert "GetDeviceRequest" not in Path(device_management.__file__).read_text(
+        encoding="utf-8"
+    )
     profile = device_profile_pb2.DeviceProfile(id="profile-id")
     manager.update_profile(profile)
     assert profiles.Update.call_args.args[0].device_profile == profile

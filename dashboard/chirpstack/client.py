@@ -143,6 +143,22 @@ class ChirpStackDeviceClient(ChirpStackApplicationClient):
         )
         return list(response.result)
 
+    def get_device(self, dev_eui: str) -> device_pb2.Device:
+        """Return one complete ChirpStack device resource.
+
+        Args:
+            dev_eui: Canonical hexadecimal device EUI.
+
+        Returns:
+            Complete device resource from the bounded authenticated request.
+        """
+
+        return self.devices.Get(
+            device_pb2.GetDeviceRequest(dev_eui=dev_eui),
+            metadata=self.settings.metadata,
+            timeout=20,
+        ).device
+
     def _tenant(self) -> tenant_pb2.Tenant:
         """Return the configured tenant through the shared authenticated request lifecycle.
 

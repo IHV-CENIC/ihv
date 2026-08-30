@@ -51,6 +51,8 @@ def test_em300_reader_reuses_the_client_application_and_tenant_stubs(
     assert "ListApplicationsRequest" not in source
     assert "self.client.device_items(" in source
     assert "ListDevicesRequest" not in source
+    assert source.count("self.client.get_device(") == 2
+    assert "GetDeviceRequest" not in source
     client_factory.assert_called_once_with(settings)
     profile_stub.assert_called_once_with(channel)
 

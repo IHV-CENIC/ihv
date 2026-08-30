@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Centralized complete ChirpStack device reads on `ChirpStackDeviceClient`. Profile inventory
+  retains exact name-to-DevEUI validation, and the EM300-DI audit retains canonical-target and
+  token-collision policy while both share one bounded, authenticated resource request.
+
 - Centralized per-application ChirpStack device listing on `ChirpStackDeviceClient`. Profile
   assignment and the EM300-DI audit retain their exact target, DevEUI, and token-collision
   policies while sharing one bounded, authenticated device inventory request.

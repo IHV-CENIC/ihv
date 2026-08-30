@@ -66,11 +66,7 @@ class ChirpStackDeviceManager(ChirpStackDeviceClient):
                 continue
             if item.dev_eui != expected_dev_eui:
                 raise ValueError(f"DevEUI mismatch for {item.name}")
-            found[item.name] = self.devices.Get(
-                device_pb2.GetDeviceRequest(dev_eui=item.dev_eui),
-                metadata=self.settings.metadata,
-                timeout=20,
-            ).device
+            found[item.name] = self.get_device(item.dev_eui)
         missing = sorted(set(expected_devices) - set(found))
         if missing:
             raise ValueError(f"Missing ChirpStack targets: {', '.join(missing)}")
