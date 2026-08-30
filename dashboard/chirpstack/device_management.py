@@ -10,13 +10,13 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 
 from chirpstack_api.api import device_pb2
-from chirpstack_api.api import device_profile_pb2, device_profile_pb2_grpc
+from chirpstack_api.api import device_profile_pb2
 from google.protobuf import empty_pb2
 
-from dashboard.chirpstack.client import ChirpStackDeviceClient, ChirpStackSettings
+from dashboard.chirpstack.client import ChirpStackDeviceProfileClient
 
 
-class ChirpStackDeviceManager(ChirpStackDeviceClient):
+class ChirpStackDeviceManager(ChirpStackDeviceProfileClient):
     """Read and mutate tenant devices and device profiles through ChirpStack gRPC.
 
     The manager preserves complete protobuf resources during updates. Callers own
@@ -25,16 +25,6 @@ class ChirpStackDeviceManager(ChirpStackDeviceClient):
     Args:
         settings: Authenticated ChirpStack endpoint and tenant configuration.
     """
-
-    def __init__(self, settings: ChirpStackSettings) -> None:
-        """Add the profile service to the shared device transport.
-
-        Args:
-            settings: Authenticated ChirpStack endpoint and tenant configuration.
-        """
-
-        super().__init__(settings)
-        self.profiles = device_profile_pb2_grpc.DeviceProfileServiceStub(self.channel)
 
     def _listed_devices(self) -> Iterator[tuple[str, device_pb2.DeviceListItem]]:
         """Yield tenant application names and their listed devices in server order."""
@@ -98,22 +88,6 @@ class ChirpStackDeviceManager(ChirpStackDeviceClient):
             if device.device_profile_id == profile_id
         ]
         return sorted(assigned, key=lambda item: item["dev_eui"])
-
-    def get_profile(self, profile_id: str) -> device_profile_pb2.DeviceProfile:
-        """Return one complete device profile.
-
-        Args:
-            profile_id: ChirpStack device-profile identifier.
-
-        Returns:
-            The complete device-profile resource.
-        """
-
-        return self.profiles.Get(
-            device_profile_pb2.GetDeviceProfileRequest(id=profile_id),
-            metadata=self.settings.metadata,
-            timeout=20,
-        ).device_profile
 
     def profile_response(
         self,

@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one ChirpStack device-profile resource owner while retaining profile-management and
+      EM300 audit policies.
+
 - [x] Reuse one ChirpStack application-integration list owner while retaining inventory and
       EM300 audit presentation policy.
 

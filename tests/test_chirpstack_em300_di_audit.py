@@ -21,24 +21,14 @@ def test_em300_reader_reuses_shared_client_resource_reads(
 ) -> None:
     """Do not reconstruct services or requests already owned by the shared client."""
 
-    channel = object()
-    profiles = object()
-    shared_client = SimpleNamespace(
-        channel=channel,
-    )
+    shared_client = SimpleNamespace()
     client_factory = Mock(return_value=shared_client)
-    profile_stub = Mock(return_value=profiles)
     monkeypatch.setattr(chirpstack_audit, "ChirpStackClient", client_factory)
-    monkeypatch.setattr(
-        chirpstack_audit.device_profile_pb2_grpc,
-        "DeviceProfileServiceStub",
-        profile_stub,
-    )
     settings = ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
 
     reader = chirpstack_audit.ChirpStackEm300Reader(settings)
 
-    assert reader.profiles is profiles
+    assert not hasattr(reader, "profiles")
     assert not hasattr(reader, "applications")
     assert not hasattr(reader, "tenants")
     assert not hasattr(reader, "_application_items")
@@ -53,8 +43,10 @@ def test_em300_reader_reuses_shared_client_resource_reads(
     assert "GetDeviceRequest" not in source
     assert "self.client.tenant()" in source
     assert "GetTenantRequest" not in source
+    assert "self.client.get_profile(" in source
+    assert "GetDeviceProfileRequest" not in source
+    assert "DeviceProfileServiceStub" not in source
     client_factory.assert_called_once_with(settings)
-    profile_stub.assert_called_once_with(channel)
 
 
 def _chirpstack_state() -> dict[str, Any]:

@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 import grpc
 from chirpstack_api.api import application_pb2, application_pb2_grpc
 from chirpstack_api.api import device_pb2, device_pb2_grpc
+from chirpstack_api.api import device_profile_pb2, device_profile_pb2_grpc
 from chirpstack_api.api import internal_pb2, internal_pb2_grpc
 from chirpstack_api.api import tenant_pb2, tenant_pb2_grpc
 
@@ -209,8 +210,42 @@ class ChirpStackDeviceClient(ChirpStackApplicationClient):
         ).total_count
 
 
-class ChirpStackClient(ChirpStackDeviceClient):
-    """Expose bounded tenant, queue, and live-event operations used for recovery."""
+class ChirpStackDeviceProfileClient(ChirpStackDeviceClient):
+    """Add complete device-profile reads to the shared authenticated transport.
+
+    Attributes:
+        profiles: Device-profile service stub used for complete resource reads.
+    """
+
+    def __init__(self, settings: ChirpStackSettings) -> None:
+        """Add the device-profile service to the shared device transport.
+
+        Args:
+            settings: Authenticated ChirpStack endpoint and tenant configuration.
+        """
+
+        super().__init__(settings)
+        self.profiles = device_profile_pb2_grpc.DeviceProfileServiceStub(self.channel)
+
+    def get_profile(self, profile_id: str) -> device_profile_pb2.DeviceProfile:
+        """Return one complete ChirpStack device profile.
+
+        Args:
+            profile_id: Stable ChirpStack device-profile identifier.
+
+        Returns:
+            Complete device-profile resource from the authenticated request.
+        """
+
+        return self.profiles.Get(
+            device_profile_pb2.GetDeviceProfileRequest(id=profile_id),
+            metadata=self.settings.metadata,
+            timeout=20,
+        ).device_profile
+
+
+class ChirpStackClient(ChirpStackDeviceProfileClient):
+    """Expose bounded profile, tenant, queue, and live-event recovery operations."""
 
     def __init__(self, settings: ChirpStackSettings) -> None:
         """Add the live-event service to the shared device transport.
@@ -264,6 +299,7 @@ __all__ = [
     "ChirpStackApplicationClient",
     "ChirpStackClient",
     "ChirpStackDeviceClient",
+    "ChirpStackDeviceProfileClient",
     "ChirpStackSettings",
     "load_settings",
 ]

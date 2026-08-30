@@ -4,12 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from chirpstack_api.api import (
-    application_pb2,
-    device_pb2,
-    device_profile_pb2,
-    device_profile_pb2_grpc,
-)
+from chirpstack_api.api import application_pb2, device_pb2
 
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
 from dashboard.chirpstack.em300_di_audit_contract import (
@@ -84,7 +79,6 @@ class ChirpStackEm300Reader:
 
         self.settings = settings
         self.client = ChirpStackClient(settings)
-        self.profiles = device_profile_pb2_grpc.DeviceProfileServiceStub(self.client.channel)
 
     def _device(
         self, application_id: str
@@ -176,11 +170,7 @@ class ChirpStackEm300Reader:
             metadata=self.settings.metadata,
             timeout=20,
         ).device_keys
-        profile = self.profiles.Get(
-            device_profile_pb2.GetDeviceProfileRequest(id=device.device_profile_id),
-            metadata=self.settings.metadata,
-            timeout=20,
-        ).device_profile
+        profile = self.client.get_profile(device.device_profile_id)
         integration_kind = application_pb2.IntegrationListItem.DESCRIPTOR.fields_by_name[
             "kind"
         ].enum_type

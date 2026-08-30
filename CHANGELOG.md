@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Centralized complete ChirpStack device-profile reads on `ChirpStackDeviceProfileClient`.
+  Profile management retains exact-name discovery and timestamp-bearing response reads, while
+  the EM300-DI audit retains its report projection.
+
 - Centralized per-application ChirpStack integration listing on `ChirpStackApplicationClient`.
   Integration inventory retains typed response-order records, while the EM300-DI audit retains
   its sorted enum-name presentation.

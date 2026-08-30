@@ -22,6 +22,7 @@ from dashboard.chirpstack import (
 from dashboard.chirpstack.client import (
     ChirpStackClient,
     ChirpStackDeviceClient,
+    ChirpStackDeviceProfileClient,
     ChirpStackSettings,
 )
 from dashboard.chirpstack.device_management import ChirpStackDeviceManager
@@ -98,7 +99,8 @@ def test_chirpstack_manager_owns_shared_profile_operations(
     )
     devices.Get.return_value = SimpleNamespace(device=complete_device)
     devices.GetQueue.return_value = SimpleNamespace(total_count=2)
-    profile_response = object()
+    profile = device_profile_pb2.DeviceProfile(id="profile-id")
+    profile_response = SimpleNamespace(device_profile=profile)
     profiles.List.return_value = SimpleNamespace(
         result=[
             SimpleNamespace(id="wrong", name="Prefix only"),
@@ -121,7 +123,7 @@ def test_chirpstack_manager_owns_shared_profile_operations(
         Mock(return_value=devices),
     )
     monkeypatch.setattr(
-        device_management.device_profile_pb2_grpc,
+        chirpstack_client.device_profile_pb2_grpc,
         "DeviceProfileServiceStub",
         Mock(return_value=profiles),
     )
@@ -145,6 +147,7 @@ def test_chirpstack_manager_owns_shared_profile_operations(
     recovery_client = ChirpStackClient(settings)
 
     assert issubclass(ChirpStackDeviceManager, ChirpStackDeviceClient)
+    assert issubclass(ChirpStackDeviceManager, ChirpStackDeviceProfileClient)
     assert manager.channel is channel
     assert manager.tenant_identity() == {
         "id": "tenant-id",
@@ -174,6 +177,7 @@ def test_chirpstack_manager_owns_shared_profile_operations(
             "timeout": 20,
         }
     assert manager.profile_response(contract.profile_name) is profile_response
+    assert manager.get_profile("profile-id") is profile
     assert manager.assigned_devices("profile-id") == contract.expected_assignment()
     assert manager.inventory({contract.device_name: contract.dev_eui}) == {
         contract.device_name: complete_device
@@ -181,6 +185,7 @@ def test_chirpstack_manager_owns_shared_profile_operations(
     assert "application_items" not in ChirpStackDeviceManager.__dict__
     assert "device_items" not in ChirpStackDeviceManager.__dict__
     assert "get_device" not in ChirpStackDeviceManager.__dict__
+    assert "get_profile" not in ChirpStackDeviceManager.__dict__
     assert applications.List.call_count == 2
     for call in applications.List.call_args_list:
         assert call.args[0] == chirpstack_client.application_pb2.ListApplicationsRequest(
@@ -211,7 +216,12 @@ def test_chirpstack_manager_owns_shared_profile_operations(
     assert "GetDeviceRequest" not in Path(device_management.__file__).read_text(
         encoding="utf-8"
     )
-    profile = device_profile_pb2.DeviceProfile(id="profile-id")
+    assert (
+        Path(device_management.__file__)
+        .read_text(encoding="utf-8")
+        .count("GetDeviceProfileRequest")
+        == 1
+    )
     manager.update_profile(profile)
     assert profiles.Update.call_args.args[0].device_profile == profile
 
