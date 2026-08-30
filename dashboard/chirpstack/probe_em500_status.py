@@ -9,7 +9,6 @@ direct owner modules.
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -20,6 +19,7 @@ import grpc
 from dashboard.chirpstack import em500_status_resume as status_resume
 from dashboard.chirpstack import em500_status_stream as status_stream
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
+from dashboard.chirpstack.concurrent_targets import collect_target_results
 from dashboard.chirpstack.history_recovery import DownlinkQuery
 from dashboard.chirpstack.milesight_reliability_policy import (
     EM500_CO2_TARGETS,
@@ -117,30 +117,31 @@ def probe_fleet_status(
         "payload": STATUS_QUERY.payload.hex(),
         "results": [],
     }
-    with ThreadPoolExecutor(max_workers=len(targets)) as executor:
-        futures = {
-            executor.submit(
-                probe_device_status,
-                settings=settings,
-                target=target,
-                capture_timeout=capture_timeout,
-            ): target
-            for target in targets
+
+    def probe_target(target: MilesightTarget) -> dict[str, Any]:
+        """Probe one selected fleet target."""
+
+        return probe_device_status(
+            settings=settings,
+            target=target,
+            capture_timeout=capture_timeout,
+        )
+
+    def failed_target(target: MilesightTarget, error: Exception) -> dict[str, Any]:
+        """Project one handled probe failure into the fleet report."""
+
+        return {
+            "name": target.name,
+            "dev_eui": target.dev_eui,
+            "status": "error",
+            "error": f"{type(error).__name__}: {error}",
         }
-        for future in as_completed(futures):
-            target = futures[future]
-            try:
-                report["results"].append(future.result())
-            except (grpc.RpcError, OSError, ValueError) as error:
-                report["results"].append(
-                    {
-                        "name": target.name,
-                        "dev_eui": target.dev_eui,
-                        "status": "error",
-                        "error": f"{type(error).__name__}: {error}",
-                    }
-                )
-    report["results"].sort(key=lambda item: item["name"])
+
+    report["results"] = collect_target_results(
+        targets,
+        probe_target,
+        failed_target,
+    )
     report["completed_targets"] = status_resume.completed_target_count(report["results"])
     report["completed_at"] = utc_now_iso()
     return report

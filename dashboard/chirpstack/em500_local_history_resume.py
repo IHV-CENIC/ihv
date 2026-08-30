@@ -7,7 +7,6 @@ state machine. Fleet verification and CLI dispatch remain in
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 import json
 from typing import Any
@@ -16,6 +15,7 @@ import grpc
 
 from dashboard.chirpstack import em500_local_history_comparison as history_comparison
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
+from dashboard.chirpstack.concurrent_targets import collect_target_results
 from dashboard.chirpstack.history_recovery import MilesightFamily
 from dashboard.chirpstack.milesight_history_probe_capture import (
     MilesightHistoryProbeCapture,
@@ -105,27 +105,26 @@ def resume_fleet_history(
         for item in finalized
         if item["verified"] is not True and isinstance(item.get("probe"), dict)
     ]
-    replacements: dict[str, dict[str, Any]] = {}
-    if pending:
-        with ThreadPoolExecutor(max_workers=len(pending)) as executor:
-            futures = {
-                executor.submit(
-                    resume_target_history,
-                    settings=settings,
-                    result=item,
-                    capture_started_at=capture_started_at,
-                    capture_timeout=capture_timeout,
-                ): item
-                for item in pending
-            }
-            for future in as_completed(futures):
-                item = futures[future]
-                try:
-                    replacements[item["name"]] = future.result()
-                except (grpc.RpcError, OSError, ValueError) as error:
-                    failed = json.loads(json.dumps(item))
-                    failed["resume_error"] = f"{type(error).__name__}: {error}"
-                    replacements[item["name"]] = failed
+
+    def resume_target(item: dict[str, Any]) -> dict[str, Any]:
+        """Resume one pending result without changing its queue identity."""
+
+        return resume_target_history(
+            settings=settings,
+            result=item,
+            capture_started_at=capture_started_at,
+            capture_timeout=capture_timeout,
+        )
+
+    def failed_target(item: dict[str, Any], error: Exception) -> dict[str, Any]:
+        """Preserve one pending result with its handled resume failure."""
+
+        failed = json.loads(json.dumps(item))
+        failed["resume_error"] = f"{type(error).__name__}: {error}"
+        return failed
+
+    resumed = collect_target_results(pending, resume_target, failed_target)
+    replacements = {item["name"]: item for item in resumed}
     report["results"] = sorted(
         [replacements.get(item["name"], item) for item in finalized],
         key=lambda item: item["name"],

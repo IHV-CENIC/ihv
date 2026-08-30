@@ -9,7 +9,6 @@ queued-capture resumption live in their direct owner modules.
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -19,6 +18,7 @@ import grpc
 from dashboard.chirpstack import em500_local_history_comparison as history_comparison
 from dashboard.chirpstack import em500_local_history_resume as history_resume
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
+from dashboard.chirpstack.concurrent_targets import collect_target_results
 from dashboard.chirpstack.history_recovery import MilesightFamily
 from dashboard.chirpstack.milesight_reliability_policy import (
     EM500_CO2_TARGETS,
@@ -147,31 +147,32 @@ def verify_fleet_history(
             for target in EM500_CO2_TARGETS
         ]
         return report
-    with ThreadPoolExecutor(max_workers=len(EM500_CO2_TARGETS)) as executor:
-        futures = {
-            executor.submit(
-                _verify_target,
-                settings=settings,
-                target=target,
-                expected=plans[target.name],
-                capture_timeout=capture_timeout,
-            ): target
-            for target in EM500_CO2_TARGETS
+
+    def verify_target(target: MilesightTarget) -> dict[str, Any]:
+        """Verify local history for one fleet target."""
+
+        return _verify_target(
+            settings=settings,
+            target=target,
+            expected=plans[target.name],
+            capture_timeout=capture_timeout,
+        )
+
+    def failed_target(target: MilesightTarget, error: Exception) -> dict[str, Any]:
+        """Project one handled verification failure into the fleet report."""
+
+        return {
+            "name": target.name,
+            "dev_eui": target.dev_eui,
+            "verified": False,
+            "error": f"{type(error).__name__}: {error}",
         }
-        for future in as_completed(futures):
-            target = futures[future]
-            try:
-                report["results"].append(future.result())
-            except (grpc.RpcError, OSError, ValueError) as error:
-                report["results"].append(
-                    {
-                        "name": target.name,
-                        "dev_eui": target.dev_eui,
-                        "verified": False,
-                        "error": f"{type(error).__name__}: {error}",
-                    }
-                )
-    report["results"].sort(key=lambda item: item["name"])
+
+    report["results"] = collect_target_results(
+        EM500_CO2_TARGETS,
+        verify_target,
+        failed_target,
+    )
     report["verified_targets"] = sum(
         item.get("verified") is True for item in report["results"]
     )

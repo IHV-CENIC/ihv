@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Added one shared concurrent ChirpStack target-result collector. Reliability rollout, status
+  probing, and local-history verification/resumption retain their own success, failure, and
+  report-merge policy while sharing bounded execution, handled operational errors, and stable
+  name ordering.
+
 - Added ordered stripped-text deduplication to `map.ingestion.value_helpers`. Review-queue
   reasons and publish-report dataset selection now share blank removal and first-occurrence
   policy while retaining their independent review and catalog-transition behavior.

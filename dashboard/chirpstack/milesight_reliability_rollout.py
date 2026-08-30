@@ -7,13 +7,13 @@ pure :mod:`dashboard.chirpstack.milesight_reliability_policy` owner.
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from typing import Any
 
 import grpc
 
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
+from dashboard.chirpstack.concurrent_targets import collect_target_results
 from dashboard.chirpstack.device_event_capture import ParsedDeviceEvent as _ParsedDeviceEvent
 from dashboard.chirpstack.device_management import ChirpStackDeviceManager
 from dashboard.chirpstack.milesight_reliability_policy import (
@@ -175,32 +175,33 @@ def apply_fleet_feature(
             for item in targets
         ]
         return report
-    with ThreadPoolExecutor(max_workers=len(targets)) as executor:
-        futures = {
-            executor.submit(
-                apply_feature_to_device,
-                settings=settings,
-                target=target,
-                feature=feature,
-                capture_timeout=capture_timeout,
-            ): target
-            for target in targets
+
+    def apply_target(target: MilesightTarget) -> dict[str, Any]:
+        """Apply the selected feature to one fleet target."""
+
+        return apply_feature_to_device(
+            settings=settings,
+            target=target,
+            feature=feature,
+            capture_timeout=capture_timeout,
+        )
+
+    def failed_target(target: MilesightTarget, error: Exception) -> dict[str, Any]:
+        """Project one handled target failure into the rollout report."""
+
+        return {
+            "name": target.name,
+            "dev_eui": target.dev_eui,
+            "feature": feature,
+            "status": "error",
+            "error": f"{type(error).__name__}: {error}",
         }
-        for future in as_completed(futures):
-            target = futures[future]
-            try:
-                report["results"].append(future.result())
-            except (grpc.RpcError, OSError, ValueError) as error:
-                report["results"].append(
-                    {
-                        "name": target.name,
-                        "dev_eui": target.dev_eui,
-                        "feature": feature,
-                        "status": "error",
-                        "error": f"{type(error).__name__}: {error}",
-                    }
-                )
-    report["results"].sort(key=lambda item: item["name"])
+
+    report["results"] = collect_target_results(
+        targets,
+        apply_target,
+        failed_target,
+    )
     successful = sum(
         item.get("status") == "enabled-and-acknowledged"
         and item.get("confirmed_acknowledged") is True

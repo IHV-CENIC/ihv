@@ -243,8 +243,9 @@ credentials.
   history probing and timestamp-preserving reconciliation, separate read-only DR2 planning,
   guarded DR2 execution, pure fleet/feature policy, authenticated device-feature rollout, thin
   package commands, dedicated application-integration inventory/detail/mutation transport and
-  shared synchronization command lifecycle, durable local receipt/replay ownership, and current
-  runtime audits; see the root [ChirpStack runbook](../CHIRPSTACK.md)
+  shared synchronization command lifecycle, shared concurrent target-result collection, durable
+  local receipt/replay ownership, and current runtime audits; see the root
+  [ChirpStack runbook](../CHIRPSTACK.md)
 - `dashboard/chirpstack/local_archive/`: exact application and gateway MQTT persistence, native
   PostgreSQL receipt storage, per-sink delivery/attempt ledgers, timestamp-safe payload
   rendering, direct receipt, delivery-ledger, integration, schema, and external-sink delivery

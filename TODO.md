@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse one concurrent ChirpStack target collector across reliability rollout, status
+      probing, and local-history verification/resumption while retaining workflow-specific
+      result policy.
+
 - [x] Reuse one ordered stripped-text deduplication owner across review reasons and dataset
       publish selection while retaining their independent workflow policy.
 
