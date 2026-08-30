@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
-import re
 from typing import Any
 
 from GIS.kmz.kml_polygon_geometry import coordinate_bounds
@@ -20,6 +19,7 @@ from map.ingestion.spatial_kml import (
     VINEYARD_BLOCK_BOUNDARY_TYPE,
     parse_spatial_boundary_polygons,
 )
+from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 
 
 def boundary_records_from_source(
@@ -87,7 +87,7 @@ def _boundary_id(boundary_type: str, boundary_name: str) -> str:
         to ``"unnamed"`` when the placemark has no usable name.
     """
 
-    slug = re.sub(r"[^a-z0-9]+", "-", boundary_name.lower()).strip("-")
+    slug = _identifier_slug(boundary_name)
     return f"{boundary_type}:{slug or 'unnamed'}"
 
 

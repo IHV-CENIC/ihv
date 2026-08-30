@@ -22,10 +22,7 @@ from map.ingestion.direct_odm_batch_profiles import (
     DirectOdmResourceProfile,
     direct_odm_resource_profile,
 )
-from map.ingestion.kubernetes_job_identity import (
-    kubernetes_slug,
-    kubernetes_stage_labels,
-)
+from map.ingestion.kubernetes_job_identity import kubernetes_stage_labels
 from map.ingestion.kubernetes_job_manifest import (
     kubernetes_job_resources,
     volume_mounts,
@@ -34,6 +31,7 @@ from map.ingestion.kubernetes_rclone_container import (
     build_rclone_container,
     build_rclone_transfer_job,
 )
+from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 
 
 def build_direct_odm_download_job(
@@ -50,7 +48,7 @@ def build_direct_odm_download_job(
     """
 
     dataset_id = str(entry["dataset_id"])
-    job_id = f"odm-{kubernetes_slug(dataset_id)}"
+    job_id = f"odm-{_identifier_slug(dataset_id)}"
     profile = direct_odm_resource_profile(entry)
     return build_rclone_transfer_job(
         name=direct_odm_download_job_name(dataset_id),
@@ -85,7 +83,7 @@ def build_direct_odm_workspace_upload_job(
     """
 
     dataset_id = str(entry["dataset_id"])
-    job_id = f"odm-{kubernetes_slug(dataset_id)}"
+    job_id = f"odm-{_identifier_slug(dataset_id)}"
     return build_rclone_transfer_job(
         name=direct_odm_workspace_upload_job_name(dataset_id),
         namespace=DIRECT_ODM_JOB_NAMESPACE,

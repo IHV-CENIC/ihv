@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-import re
 from typing import Any
 
 from map.ingestion.spatial_assignment_contract import (
@@ -18,6 +17,7 @@ from map.ingestion.spatial_assignment_contract import (
 )
 from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from map.ingestion.unsorted_intake_paths import set_id_for_path as _set_id_for_path
+from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 from map.ingestion.value_helpers import mapping_or_empty as _mapping
 
 
@@ -134,7 +134,9 @@ def build_unsorted_single_block_source_group(
         capture_date=capture_date,
         block_id=block_id,
         set_name=set_name,
-        relative_set_path=f"{source_root}/{capture_date}/{_slug(block_id)}",
+        relative_set_path=(
+            f"{source_root}/{capture_date}/{_identifier_slug(block_id) or 'unknown'}"
+        ),
         grouped_for="sorting_reports_moves_and_actions",
     )
 
@@ -229,13 +231,7 @@ def _build_group(
 def _set_name(source: str, capture_date: str, block_id: str) -> str:
     """Return the shared source/day/block set name."""
 
-    return f"{source}-{capture_date}-{_slug(block_id)}"
-
-
-def _slug(value: str) -> str:
-    """Normalize a field-block label for stable set paths and names."""
-
-    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "unknown"
+    return f"{source}-{capture_date}-{_identifier_slug(block_id) or 'unknown'}"
 
 
 __all__ = [

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -52,6 +53,20 @@ def stripped_text(value: Any) -> str:
     """
 
     return str(value).strip() if value is not None else ""
+
+
+def identifier_slug(value: Any) -> str:
+    """Normalize an optional identifier value to a lowercase ASCII slug.
+
+    Args:
+        value: Value used to build a stable map-ingestion identifier.
+
+    Returns:
+        Lowercase ASCII letters and digits separated by single hyphens, or an empty string
+        when the value is missing, false-like, or contains no usable characters.
+    """
+
+    return re.sub(r"[^a-z0-9]+", "-", str(value or "").lower()).strip("-")
 
 
 def unique_stripped_texts(values: Iterable[Any]) -> list[str]:
@@ -160,6 +175,7 @@ def positive_int_or_zero(value: Any) -> int:
 
 
 __all__ = [
+    "identifier_slug",
     "mapping_or_empty",
     "nonempty_string_or_none",
     "nonnegative_int_or_none",

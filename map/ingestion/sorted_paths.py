@@ -8,10 +8,10 @@ from typing import Any
 
 from map.ingestion.source_normalization import normalize_source
 from map.ingestion.sorted_media_scan_contracts import SortedMediaSet
+from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 from scripts.s3_uri import s3_uri as _s3_uri
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-DATASET_ID_RE = re.compile(r"[^a-z0-9]+")
 
 
 @dataclass(frozen=True)
@@ -182,5 +182,5 @@ def _dataset_id(
         parts.source or "unknown-source",
         parts.set_name,
     ]
-    slug = DATASET_ID_RE.sub("-", "-".join(fields).lower()).strip("-")
+    slug = _identifier_slug("-".join(fields))
     return slug or "sorted-media-dataset"

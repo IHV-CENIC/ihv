@@ -7,20 +7,8 @@ names and labels while retaining their own pipeline and resource-profile decisio
 from __future__ import annotations
 
 import hashlib
-import re
 
-
-def kubernetes_slug(value: str) -> str:
-    """Normalize a value for Kubernetes Job names and label values.
-
-    Args:
-        value: Source identifier to normalize.
-
-    Returns:
-        Lowercase ASCII text with non-alphanumeric runs replaced by one hyphen.
-    """
-
-    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+from map.ingestion.value_helpers import identifier_slug as kubernetes_slug
 
 
 def bounded_kubernetes_job_name(

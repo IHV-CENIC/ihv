@@ -8,11 +8,11 @@ in :mod:`map.ingestion.sorted_odm_planning`.
 from __future__ import annotations
 
 import copy
-import re
 from collections.abc import Mapping
 from typing import Any
 from urllib.parse import quote as _url_quote
 
+from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 from map.ingestion.value_helpers import stripped_text
 from scripts.s3_uri import s3_uri
 
@@ -47,7 +47,7 @@ def source_dataset_id(set_record: Mapping[str, Any]) -> str:
     asset_class = stripped_text(set_record.get("asset_class")).replace("_", "-")
     date = stripped_text(path.get("capture_date")).replace("-", "")
     block = stripped_text(path.get("block_id")).lower()
-    set_name = _slug(path.get("set_name"))
+    set_name = _identifier_slug(path.get("set_name"))
     return (
         "-".join(part for part in (asset_class, date, block, set_name) if part)
         or "sorted-odm-source"
@@ -188,7 +188,7 @@ def _derived_dataset_id(prepared_set: Mapping[str, Any]) -> str:
     candidate = dict(prepared_set["sorting_candidate"])
     block = stripped_text(candidate.get("block_id")).lower()
     date = stripped_text(candidate.get("capture_date")).replace("-", "")
-    set_name = _slug(candidate.get("set_name"))
+    set_name = _identifier_slug(candidate.get("set_name"))
     if set_name.startswith("dji-"):
         set_name = set_name.removeprefix("dji-")
     date_part = "" if date and set_name.startswith(date) else date
@@ -205,12 +205,6 @@ def _capture_end(extracted: Mapping[str, Any], capture_date: str) -> str:
     """Return capture-end time or the end of the source capture date."""
 
     return stripped_text(extracted.get("capture_end")) or f"{capture_date}T23:59:59Z"
-
-
-def _slug(value: Any) -> str:
-    """Return one lowercase identifier segment suitable for dataset IDs."""
-
-    return re.sub(r"[^a-z0-9]+", "-", str(value or "").lower()).strip("-")
 
 
 __all__ = [

@@ -7,10 +7,8 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from map.ingestion.kubernetes_job_identity import (
-    bounded_kubernetes_job_name,
-    kubernetes_slug,
-)
+from map.ingestion.kubernetes_job_identity import bounded_kubernetes_job_name
+from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 
 I360_STITCH_JOB_NAMESPACE = "ihv-cenic"
 I360_STITCH_SCRATCH_CLAIM = "map-direct-odm-scratch"
@@ -145,7 +143,7 @@ def i360_workspace_id(dataset_id: str, batch_id: str) -> str:
     """
 
     digest = hashlib.sha1(f"{batch_id}:{dataset_id}".encode()).hexdigest()[:8]
-    return f"i360-{kubernetes_slug(dataset_id)[:48]}-{digest}".rstrip("-")
+    return f"i360-{_identifier_slug(dataset_id)[:48]}-{digest}".rstrip("-")
 
 
 __all__ = [

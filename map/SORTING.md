@@ -475,9 +475,9 @@ The behavior in this document is distributed across these focused owners:
   disconnected-boundary evidence, report eligibility/payload assembly, and tunable thresholds.
 - `filename_metadata.py` — capture-token parsing, date/timestamp rendering, and stable
   report-file ordering shared by sorted and unsorted scans, review tables, and split planning.
-- `value_helpers.py` — direct mapping, false-like text, and non-negative integer normalization
-  shared by sorted metadata merging, source/day/block grouping, split planning, and mismatch
-  artifacts.
+- `value_helpers.py` — direct mapping, false-like text, lowercase ASCII identifier-slug, and
+  non-negative integer normalization shared by sorted metadata merging, source/day/block
+  grouping, dataset identity, split planning, and mismatch artifacts.
 - `sorted_media_tag_mismatch_rows.py` and `sorted_media_tag_mismatch_values.py` — flattened
   sorted-path mismatch rows plus domain-specific percentage, block-count, and split-section
   formatting.

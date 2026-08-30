@@ -10,6 +10,7 @@ from map.ingestion.source_normalization import normalize_source
 from map.ingestion.filename_metadata import filename_metadata_date
 from map.ingestion.grouping_helpers import latest_timestamp
 from map.ingestion.s3_media_objects import S3MediaObject
+from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 
 REVIEW_BLOCK = "_review"
 UNKNOWN_DATE = "_unknown_date"
@@ -96,10 +97,10 @@ def set_id_for_path(
     """Build a stable slug identifier for one unsorted media set."""
 
     base = "-".join([source or "unknown", capture_date or "unknown-date", set_name])
-    slug = re.sub(r"[^a-z0-9]+", "-", base.lower()).strip("-")
+    slug = _identifier_slug(base)
     if slug:
         return slug
-    return re.sub(r"[^a-z0-9]+", "-", relative_set_path.lower()).strip("-") or "unsorted-set"
+    return _identifier_slug(relative_set_path) or "unsorted-set"
 
 
 def sorting_destination_prefix(

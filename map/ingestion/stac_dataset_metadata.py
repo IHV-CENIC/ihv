@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -16,10 +15,9 @@ from map.ingestion.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
     ready_sorting_candidate,
 )
+from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 from map.ingestion.value_helpers import stripped_text
 from scripts.s3_uri import s3_uri
-
-DATASET_ID_RE = re.compile(r"[^a-z0-9]+")
 
 
 def build_dataset_metadata(
@@ -164,7 +162,7 @@ def _dataset_id(
     if set_id:
         return set_id
     fields = [asset_class, capture_date, source, report_relative_set_path(item)]
-    slug = DATASET_ID_RE.sub("-", "-".join(fields).lower()).strip("-")
+    slug = _identifier_slug("-".join(fields))
     return slug or "map-ingestion-dataset"
 
 

@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one ASCII identifier-slug owner across map dataset, boundary, sensor, set, and
+      Kubernetes identities while retaining caller-specific fallback and length policy.
+
 - [x] Reuse one parsed indexer run-settings mapping across code, image, paper, and video CLIs
       while retaining artifact-specific controls.
 

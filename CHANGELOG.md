@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Centralized lowercase ASCII identifier slugging in the neutral map-ingestion value owner.
+  Dataset, boundary, sensor, set, workspace, and Kubernetes Job identities retain their
+  caller-specific fallbacks, hashes, length limits, and path policy while sharing delimiter
+  normalization.
+
 - Reused one parser-spec-driven run-settings mapper across the code, image, paper, and video
   indexer CLIs. Artifact-specific chunking, OCR, caption, ASR, keyframe, and summary policy
   remain local while common source, state, Qdrant, extension, limit, force, and recreation

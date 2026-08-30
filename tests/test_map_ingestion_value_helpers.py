@@ -3,13 +3,21 @@
 from __future__ import annotations
 
 from map.ingestion import (
+    boundaries,
+    direct_odm_batch_process_job,
+    direct_odm_batch_transfer_jobs,
     direct_odm_batch_profiles,
     filename_metadata,
+    i360_stitch_job_support,
+    kubernetes_job_identity,
     review_table_split_rows,
     review_queue,
+    sensors,
     single_block_source_grouping,
     single_block_source_grouping_policy,
     sorting_candidates,
+    sorted_odm_contracts,
+    sorted_paths,
     sorted_media_tag_mismatch_rows,
     sorted_media_tag_mismatch_values,
     sorted_media_tag_mismatches,
@@ -24,10 +32,13 @@ from map.ingestion import (
     split_candidate_routes,
     split_candidate_sections,
     split_candidates,
+    stac_dataset_metadata,
     publish_service,
+    unsorted_intake_paths,
     value_helpers,
 )
 from map.ingestion.value_helpers import (
+    identifier_slug,
     mapping_or_empty,
     nonempty_string_or_none,
     nonnegative_int_or_none,
@@ -37,6 +48,35 @@ from map.ingestion.value_helpers import (
     report_text,
     unique_stripped_texts,
 )
+
+
+def test_map_identity_owners_share_ascii_slug_normalization() -> None:
+    """Keep stable ID policy local while sharing the exact slugging primitive."""
+
+    assert [
+        identifier_slug(value)
+        for value in (None, "", "  H4 / North  ", "M3M_2026", "---", 0, 42)
+    ] == ["", "", "h4-north", "m3m-2026", "", "", "42"]
+    assert "identifier_slug" in value_helpers.__all__
+    for owner in (
+        boundaries,
+        direct_odm_batch_process_job,
+        direct_odm_batch_transfer_jobs,
+        i360_stitch_job_support,
+        sensors,
+        single_block_source_grouping_policy,
+        sorted_odm_contracts,
+        sorted_paths,
+        stac_dataset_metadata,
+        unsorted_intake_paths,
+    ):
+        assert owner._identifier_slug is identifier_slug
+    assert kubernetes_job_identity.kubernetes_slug is identifier_slug
+    assert "kubernetes_slug" in kubernetes_job_identity.__all__
+    assert "_slug" not in sorted_odm_contracts.__dict__
+    assert "_slug" not in single_block_source_grouping_policy.__dict__
+    assert "DATASET_ID_RE" not in sorted_paths.__dict__
+    assert "DATASET_ID_RE" not in stac_dataset_metadata.__dict__
 
 
 def test_sorted_report_value_helpers_preserve_coercion_contracts() -> None:

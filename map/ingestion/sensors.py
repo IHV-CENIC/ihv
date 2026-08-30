@@ -11,6 +11,7 @@ from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
 from GIS.scripts.sensor_altitude_policy import derived_altitude_provenance
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.text_normalization import normalize_block, normalize_eui_hint, normalize_text
+from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 
 DEFAULT_SENSOR_SOURCE = "GIS/IHV Sensors.csv"
 DEFAULT_INFLUX_DEVICE_SOURCE = "metadata/influxdb device query.csv"
@@ -138,7 +139,7 @@ def _sensor_coordinates(
 
 
 def _sensor_id(sensor_name: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", sensor_name.lower()).strip("-")
+    slug = _identifier_slug(sensor_name)
     return f"sensor:{slug or 'unnamed'}"
 
 
