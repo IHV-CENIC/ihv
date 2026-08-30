@@ -134,6 +134,7 @@ def test_integration_client_owns_inventory_traversal() -> None:
         ),
     ]
     assert inventory[0].integration_kind_names == ("HTTP", "INFLUX_DB")
+    assert "application_items" not in ChirpStackIntegrationClient.__dict__
     applications.List.assert_called_once_with(
         application_pb2.ListApplicationsRequest(limit=100, tenant_id="tenant"),
         metadata=settings.metadata,

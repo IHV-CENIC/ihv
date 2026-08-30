@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 
-from chirpstack_api.api import application_pb2
 from chirpstack_api.api import device_pb2
 from chirpstack_api.api import device_profile_pb2, device_profile_pb2_grpc
 from google.protobuf import empty_pb2
@@ -40,15 +39,7 @@ class ChirpStackDeviceManager(ChirpStackDeviceClient):
     def _listed_devices(self) -> Iterator[tuple[str, device_pb2.DeviceListItem]]:
         """Yield tenant application names and their listed devices in server order."""
 
-        applications = self.applications.List(
-            application_pb2.ListApplicationsRequest(
-                limit=100,
-                tenant_id=self.settings.tenant_id,
-            ),
-            metadata=self.settings.metadata,
-            timeout=20,
-        )
-        for application in applications.result:
+        for application in self.application_items():
             devices = self.devices.List(
                 device_pb2.ListDevicesRequest(limit=100, application_id=application.id),
                 metadata=self.settings.metadata,

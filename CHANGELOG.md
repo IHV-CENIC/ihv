@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Centralized tenant-scoped ChirpStack application listing on `ChirpStackApplicationClient`.
+  Device/profile management, integration inventory, and the EM300-DI audit retain their own
+  selection and reporting policy while sharing one bounded, authenticated inventory request.
+
 - Moved ChirpStack device-queue counting to `ChirpStackDeviceClient`. History recovery and
   profile management now inherit one exact count-only request, authentication, and deadline
   contract instead of maintaining identical subclass operations.

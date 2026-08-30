@@ -62,16 +62,8 @@ class ChirpStackIntegrationClient(ChirpStackApplicationClient):
             Typed application identities and their configured integration-kind enum values.
         """
 
-        response = self.applications.List(
-            application_pb2.ListApplicationsRequest(
-                limit=100,
-                tenant_id=self.settings.tenant_id,
-            ),
-            metadata=self.settings.metadata,
-            timeout=20,
-        )
         inventory: list[ApplicationIntegrationInventory] = []
-        for application in response.result:
+        for application in self.application_items():
             listed = self.applications.ListIntegrations(
                 application_pb2.ListIntegrationsRequest(application_id=application.id),
                 metadata=self.settings.metadata,

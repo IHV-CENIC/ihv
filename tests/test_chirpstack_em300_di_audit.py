@@ -45,6 +45,10 @@ def test_em300_reader_reuses_the_client_application_and_tenant_stubs(
     assert reader.applications is applications
     assert reader.profiles is profiles
     assert reader.tenants is tenants
+    assert not hasattr(reader, "_application_items")
+    source = Path(chirpstack_audit.__file__).read_text(encoding="utf-8")
+    assert "self.client.application_items()" in source
+    assert "ListApplicationsRequest" not in source
     client_factory.assert_called_once_with(settings)
     profile_stub.assert_called_once_with(channel)
 

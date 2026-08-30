@@ -89,19 +89,6 @@ class ChirpStackEm300Reader:
         self.profiles = device_profile_pb2_grpc.DeviceProfileServiceStub(self.client.channel)
         self.tenants = self.client.tenants
 
-    def _application_items(self) -> list[application_pb2.ApplicationListItem]:
-        """Return all configured applications for the selected tenant."""
-
-        response = self.applications.List(
-            application_pb2.ListApplicationsRequest(
-                limit=100,
-                tenant_id=self.settings.tenant_id,
-            ),
-            metadata=self.settings.metadata,
-            timeout=20,
-        )
-        return list(response.result)
-
     def _device(
         self, application_id: str
     ) -> tuple[device_pb2.DeviceListItem, device_pb2.Device]:
@@ -183,7 +170,7 @@ class ChirpStackEm300Reader:
             ValueError: If canonical application, device, token, or timestamp invariants fail.
         """
 
-        applications = self._application_items()
+        applications = self.client.application_items()
         tenant = self.tenants.Get(
             tenant_pb2.GetTenantRequest(id=self.settings.tenant_id),
             metadata=self.settings.metadata,

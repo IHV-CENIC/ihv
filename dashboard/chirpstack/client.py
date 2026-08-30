@@ -1,4 +1,4 @@
-"""Own authenticated ChirpStack gRPC setup, device, tenant, and queue operations."""
+"""Own authenticated ChirpStack gRPC setup, application, device, tenant, and queue reads."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import grpc
-from chirpstack_api.api import application_pb2_grpc
+from chirpstack_api.api import application_pb2, application_pb2_grpc
 from chirpstack_api.api import device_pb2, device_pb2_grpc
 from chirpstack_api.api import internal_pb2, internal_pb2_grpc
 from chirpstack_api.api import tenant_pb2, tenant_pb2_grpc
@@ -70,7 +70,7 @@ def load_settings(
 
 
 class ChirpStackApplicationClient:
-    """Own one authenticated channel and application-service stub.
+    """Own one authenticated channel and tenant-scoped application reads.
 
     Attributes:
         settings: Secret-backed ChirpStack endpoint and tenant configuration.
@@ -88,6 +88,23 @@ class ChirpStackApplicationClient:
         self.settings = settings
         self.channel = grpc.insecure_channel(settings.endpoint)
         self.applications = application_pb2_grpc.ApplicationServiceStub(self.channel)
+
+    def application_items(self) -> list[application_pb2.ApplicationListItem]:
+        """Return every configured tenant application in ChirpStack response order.
+
+        Returns:
+            Application summaries from the configured tenant's bounded inventory request.
+        """
+
+        response = self.applications.List(
+            application_pb2.ListApplicationsRequest(
+                limit=100,
+                tenant_id=self.settings.tenant_id,
+            ),
+            metadata=self.settings.metadata,
+            timeout=20,
+        )
+        return list(response.result)
 
 
 class ChirpStackDeviceClient(ChirpStackApplicationClient):

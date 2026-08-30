@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one tenant-scoped ChirpStack application-list owner while retaining device,
+      integration, and EM300 audit policies.
+
 - [x] Reuse one ChirpStack tenant-fetch lifecycle while retaining history-probe name output and
       profile-sync identity output.
 
