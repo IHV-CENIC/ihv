@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one pgSTAC JSON-cell read lifecycle while retaining public collection/item SQL and
+      key-parameter contracts.
+
 - [x] Reuse one Influx history numeric conversion owner while retaining exact-integer and
       finite-float validation plus their caller-facing diagnostics.
 

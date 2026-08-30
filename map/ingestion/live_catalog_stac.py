@@ -105,12 +105,34 @@ def upsert_stac_item(connection: Any, schema: str, item: Mapping[str, Any]) -> s
     return f"pgstac.items/{collection_id}/{item_id}"
 
 
+def _pgstac_payload(
+    cursor: Any,
+    query: str,
+    params: tuple[str, ...],
+) -> dict[str, Any] | None:
+    """Load one pgSTAC JSON cell through a transaction-bound cursor.
+
+    Args:
+        cursor: Open database cursor participating in the caller's transaction.
+        query: Trusted pgSTAC lookup statement.
+        params: Collection or item keys in query order.
+
+    Returns:
+        A copied pgSTAC payload, or ``None`` when the row or JSON cell is absent.
+    """
+    cursor.execute(query, params)
+    row = cursor.fetchone()
+    return dict(row[0]) if row and row[0] is not None else None
+
+
 def pgstac_collection(cursor: Any, collection_id: str) -> dict[str, Any] | None:
     """Load an existing pgSTAC collection payload."""
 
-    cursor.execute("select pgstac.get_collection(%s)", (collection_id,))
-    row = cursor.fetchone()
-    return dict(row[0]) if row and row[0] is not None else None
+    return _pgstac_payload(
+        cursor,
+        "select pgstac.get_collection(%s)",
+        (collection_id,),
+    )
 
 
 def pgstac_item(
@@ -120,9 +142,11 @@ def pgstac_item(
 ) -> dict[str, Any] | None:
     """Load an existing pgSTAC item payload."""
 
-    cursor.execute("select pgstac.get_item(%s, %s)", (item_id, collection_id))
-    row = cursor.fetchone()
-    return dict(row[0]) if row and row[0] is not None else None
+    return _pgstac_payload(
+        cursor,
+        "select pgstac.get_item(%s, %s)",
+        (item_id, collection_id),
+    )
 
 
 __all__ = [

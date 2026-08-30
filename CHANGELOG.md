@@ -2,6 +2,10 @@
 
 ## 2026-08-29
 
+- Reused one private pgSTAC JSON-cell read lifecycle for collection and item lookups. Both
+  public readers retain their distinct pgSTAC functions and key-parameter order while sharing
+  cursor execution, missing/null normalization, and defensive payload copying.
+
 - Centralized Influx history CSV numeric conversion behind the typed integer and float readers.
   Both retain their established nonnumeric diagnostics; integers still reject non-finite or
   fractional values as non-exact, while floats retain their distinct finite-value diagnostic.

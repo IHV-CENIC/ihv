@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from importlib import import_module
 from importlib.util import find_spec
+import inspect
 
 
 def test_live_catalog_exposes_only_the_store_owner() -> None:
@@ -59,7 +60,7 @@ def test_live_catalog_dataset_owners_have_direct_surfaces() -> None:
 
 
 def test_live_catalog_stac_writer_exposes_only_its_operations() -> None:
-    """Keep shared audit and JSON helpers private to their defining modules."""
+    """Keep shared pgSTAC reads private and expose only typed operations."""
 
     module = import_module("map.ingestion.live_catalog_stac")
 
@@ -72,3 +73,8 @@ def test_live_catalog_stac_writer_exposes_only_its_operations() -> None:
     ]
     assert not hasattr(module, "write_audit")
     assert not hasattr(module, "json_adapter")
+    assert "cursor.fetchone()" in inspect.getsource(module._pgstac_payload)
+    for reader_name in ("pgstac_collection", "pgstac_item"):
+        reader_source = inspect.getsource(getattr(module, reader_name))
+        assert "return _pgstac_payload(" in reader_source
+        assert "cursor.fetchone()" not in reader_source
