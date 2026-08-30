@@ -11,6 +11,7 @@ from yolo.cvat_shim_support import (
     backend_factory_from_environment as _backend_factory_from_environment,
 )
 from yolo.cvat_shim_support import decode_cvat_image as _decode_image
+from yolo.cvat_shim_support import model_output_array as _model_output_array
 from yolo.sam3_shim.cvat import normalize_first_box, normalize_points, shape_from_mask
 
 
@@ -133,9 +134,7 @@ def _extract_scores(outputs: object) -> list[float]:
 
 
 def _masks_to_response(masks: object, scores: list[float]) -> dict[str, Any]:
-    import numpy as np
-
-    array = masks.detach().cpu().numpy() if hasattr(masks, "detach") else np.asarray(masks)
+    array = _model_output_array(masks)
     if array.ndim == 2:
         array = array.reshape(1, array.shape[0], array.shape[1])
     elif array.ndim > 3:

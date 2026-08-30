@@ -13,6 +13,7 @@ from yolo.cvat_shim_support import (
     backend_factory_from_environment as _backend_factory_from_environment,
 )
 from yolo.cvat_shim_support import decode_cvat_image as _decode_image
+from yolo.cvat_shim_support import model_output_array as _model_output_array
 from yolo.yolo26_shim.cvat import annotation_from_mask, labels_for_kind, model_kind
 from yolo.yolo26_shim.model_artifacts import sha256_file as _sha256_file
 
@@ -155,11 +156,7 @@ class UltralyticsBackend:
         import numpy as np
 
         class_map = result.semantic_mask.data
-        array = (
-            class_map.detach().cpu().numpy()
-            if hasattr(class_map, "detach")
-            else np.asarray(class_map)
-        )
+        array = _model_output_array(class_map)
         annotations: list[dict[str, Any]] = []
         for class_id in sorted(int(value) for value in np.unique(array)):
             label = self._names.get(class_id)
@@ -178,12 +175,10 @@ class UltralyticsBackend:
         return annotations
 
     def _instance_annotations(self, result: Any) -> list[dict[str, Any]]:
-        import numpy as np
-
         if result.masks is None or result.boxes is None:
             return []
         masks = result.masks.data
-        array = masks.detach().cpu().numpy() if hasattr(masks, "detach") else np.asarray(masks)
+        array = _model_output_array(masks)
         classes = result.boxes.cls.detach().cpu().tolist()
         annotations: list[dict[str, Any]] = []
         for mask, class_id in zip(array, classes, strict=True):

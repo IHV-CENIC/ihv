@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Centralized Torch-style detach/CPU/NumPy conversion and array-like fallback in the shared
+  CVAT shim support owner. SAM3 and YOLO26 retain their model-specific score extraction, mask
+  reshaping, class filtering, connected-component thresholds, and annotation construction.
+
 - Extended the generated ThingsBoard dashboard command owner with ordered, declarative JSON
   inputs and optional output-parent creation. Block GDD retains its source, telemetry
   inventory, mapping, output, and process-exit policy while sharing parsing, object validation,

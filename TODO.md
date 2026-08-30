@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one model-output-to-NumPy conversion across SAM3 and YOLO26 while retaining
+      backend-specific score, class, shape, component, and annotation policy.
+
 - [x] Reuse the generated ThingsBoard dashboard command lifecycle for block GDD JSON inputs and
       output while retaining its source-resolution, default-path, parent-directory, and
       process-exit policy.

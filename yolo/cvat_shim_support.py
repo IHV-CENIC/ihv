@@ -2,7 +2,8 @@
 
 SAM3 and YOLO26 own their model-specific labels, annotations, and environment settings. This
 module owns backend selection plus the invariant dashboard document, request-image decoding,
-and full-image mask-RLE shapes that both deployed shims must expose to CVAT.
+model-output array normalization, and full-image mask-RLE shapes that both deployed shims must
+expose to CVAT.
 """
 
 from __future__ import annotations
@@ -167,6 +168,26 @@ def decode_cvat_image(payload: Mapping[str, Any]) -> Any:
     return Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGB")
 
 
+def model_output_array(value: Any) -> Any:
+    """Convert one tensor-like or array-like model output to a CPU NumPy array.
+
+    Tensor outputs are detached from autograd and moved to the CPU before conversion. Plain
+    array-like values use NumPy's ordinary ``asarray`` normalization.
+
+    Args:
+        value: Torch-style tensor or NumPy-compatible model output.
+
+    Returns:
+        NumPy array preserving the input values and dimensions.
+    """
+
+    import numpy as np
+
+    if hasattr(value, "detach"):
+        return value.detach().cpu().numpy()
+    return np.asarray(value)
+
+
 def mask_to_cvat_rle(
     mask: Sequence[int] | Iterable[int],
     width: int,
@@ -213,4 +234,5 @@ __all__ = [
     "cvat_dashboard_versions",
     "decode_cvat_image",
     "mask_to_cvat_rle",
+    "model_output_array",
 ]
