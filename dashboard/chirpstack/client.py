@@ -122,6 +122,22 @@ class ChirpStackDeviceClient(ChirpStackApplicationClient):
             timeout=20,
         ).tenant
 
+    def queue_count(self, dev_eui: str) -> int:
+        """Return the current application-downlink queue length for one device.
+
+        Args:
+            dev_eui: Canonical hexadecimal device EUI.
+
+        Returns:
+            Number of queued application downlinks.
+        """
+
+        return self.devices.GetQueue(
+            device_pb2.GetDeviceQueueItemsRequest(dev_eui=dev_eui, count_only=True),
+            metadata=self.settings.metadata,
+            timeout=20,
+        ).total_count
+
 
 class ChirpStackClient(ChirpStackDeviceClient):
     """Expose bounded tenant, queue, and live-event operations used for recovery."""
@@ -140,16 +156,6 @@ class ChirpStackClient(ChirpStackDeviceClient):
         """Authenticate and return the configured tenant's display name."""
 
         return self._tenant().name
-
-    def queue_count(self, dev_eui: str) -> int:
-        """Return the current application-downlink queue length for one device."""
-
-        response = self.devices.GetQueue(
-            device_pb2.GetDeviceQueueItemsRequest(dev_eui=dev_eui, count_only=True),
-            metadata=self.settings.metadata,
-            timeout=20,
-        )
-        return response.total_count
 
     def enqueue(
         self,

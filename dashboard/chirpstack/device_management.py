@@ -117,22 +117,6 @@ class ChirpStackDeviceManager(ChirpStackDeviceClient):
         ]
         return sorted(assigned, key=lambda item: item["dev_eui"])
 
-    def queue_count(self, dev_eui: str) -> int:
-        """Return the current application-downlink queue size for a device.
-
-        Args:
-            dev_eui: Canonical hexadecimal device EUI.
-
-        Returns:
-            Number of queued application downlinks.
-        """
-
-        return self.devices.GetQueue(
-            device_pb2.GetDeviceQueueItemsRequest(dev_eui=dev_eui, count_only=True),
-            metadata=self.settings.metadata,
-            timeout=20,
-        ).total_count
-
     def get_profile(self, profile_id: str) -> device_profile_pb2.DeviceProfile:
         """Return one complete device profile.
 

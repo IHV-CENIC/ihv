@@ -147,6 +147,18 @@ def test_chirpstack_manager_owns_shared_profile_operations(
     }
     assert recovery_client.tenant_name() == "Iron Horse Vineyards"
     assert recovery_client.events is events
+    assert manager.queue_count(contract.dev_eui) == 2
+    assert recovery_client.queue_count(contract.dev_eui) == 2
+    assert "queue_count" not in ChirpStackClient.__dict__
+    assert "queue_count" not in ChirpStackDeviceManager.__dict__
+    assert devices.GetQueue.call_count == 2
+    for call in devices.GetQueue.call_args_list:
+        assert call.args[0].dev_eui == contract.dev_eui
+        assert call.args[0].count_only is True
+        assert call.kwargs == {
+            "metadata": settings.metadata,
+            "timeout": 20,
+        }
     assert tenants.Get.call_count == 2
     for call in tenants.Get.call_args_list:
         assert call.args[0].id == "tenant-id"
@@ -156,7 +168,6 @@ def test_chirpstack_manager_owns_shared_profile_operations(
         }
     assert manager.profile_response(contract.profile_name) is profile_response
     assert manager.assigned_devices("profile-id") == contract.expected_assignment()
-    assert manager.queue_count(contract.dev_eui) == 2
     profile = device_profile_pb2.DeviceProfile(id="profile-id")
     manager.update_profile(profile)
     assert profiles.Update.call_args.args[0].device_profile == profile

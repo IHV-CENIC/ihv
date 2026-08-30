@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Moved ChirpStack device-queue counting to `ChirpStackDeviceClient`. History recovery and
+  profile management now inherit one exact count-only request, authentication, and deadline
+  contract instead of maintaining identical subclass operations.
+
 - Centralized the configured ChirpStack tenant fetch on `ChirpStackDeviceClient`. History
   probes still report only the tenant name, while profile synchronization retains its stable
   tenant ID/name object; both now share request construction, authentication metadata, and the
