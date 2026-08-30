@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one authenticated ChirpStack RPC invocation path across resource, integration,
+      profile, and EM300 audit clients while retaining request and response policy.
+
 - [x] Reuse map-ingestion optional stripped-text normalization for spatial capture contexts
       while retaining capture-boundary policy.
 

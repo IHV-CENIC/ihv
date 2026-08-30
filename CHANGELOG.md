@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Centralized authenticated ChirpStack RPC invocation on the shared application client.
+  Resource, integration, profile, EM300 audit, queue, and event-stream callers retain their
+  protobuf requests, response projections, and bounded stream deadlines while sharing bearer
+  metadata and the ordinary 20-second request deadline.
+
 - Reused map-ingestion optional stripped-text normalization when constructing spatial capture
   contexts. Boundary selection retains its source, asset-class, modality, and altitude policy
   while sharing blank and non-string metadata handling with the neutral value owner.

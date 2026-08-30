@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 import os
 from pathlib import Path
+from typing import TypeVar
 from urllib.parse import urlsplit
 
 import grpc
@@ -16,6 +17,10 @@ from chirpstack_api.api import internal_pb2, internal_pb2_grpc
 from chirpstack_api.api import tenant_pb2, tenant_pb2_grpc
 
 from dashboard.chirpstack.history_recovery import DownlinkQuery
+
+
+_ResponseT = TypeVar("_ResponseT")
+_RPC_TIMEOUT_SECONDS = 20
 
 
 @dataclass(frozen=True)
@@ -90,6 +95,34 @@ class ChirpStackApplicationClient:
         self.channel = grpc.insecure_channel(settings.endpoint)
         self.applications = application_pb2_grpc.ApplicationServiceStub(self.channel)
 
+    def call_rpc(
+        self,
+        operation: Callable[..., _ResponseT],
+        request: object,
+        *,
+        timeout: float = _RPC_TIMEOUT_SECONDS,
+    ) -> _ResponseT:
+        """Invoke one ChirpStack RPC with the shared authentication and deadline contract.
+
+        Args:
+            operation: Generated gRPC callable for the requested service operation.
+            request: Operation-specific protobuf request.
+            timeout: Request deadline in seconds. Ordinary resource calls use the shared
+                20-second default; streaming callers may provide their bounded deadline.
+
+        Returns:
+            The operation-specific protobuf response or stream returned by ChirpStack.
+
+        Raises:
+            grpc.RpcError: If ChirpStack rejects the request or the deadline expires.
+        """
+
+        return operation(
+            request,
+            metadata=self.settings.metadata,
+            timeout=timeout,
+        )
+
     def application_items(self) -> list[application_pb2.ApplicationListItem]:
         """Return every configured tenant application in ChirpStack response order.
 
@@ -97,13 +130,12 @@ class ChirpStackApplicationClient:
             Application summaries from the configured tenant's bounded inventory request.
         """
 
-        response = self.applications.List(
+        response = self.call_rpc(
+            self.applications.List,
             application_pb2.ListApplicationsRequest(
                 limit=100,
                 tenant_id=self.settings.tenant_id,
             ),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
         return list(response.result)
 
@@ -120,10 +152,9 @@ class ChirpStackApplicationClient:
             Integration summaries from the application's bounded inventory request.
         """
 
-        response = self.applications.ListIntegrations(
+        response = self.call_rpc(
+            self.applications.ListIntegrations,
             application_pb2.ListIntegrationsRequest(application_id=application_id),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
         return list(response.result)
 
@@ -157,10 +188,9 @@ class ChirpStackDeviceClient(ChirpStackApplicationClient):
             Device summaries from the application's bounded inventory request.
         """
 
-        response = self.devices.List(
+        response = self.call_rpc(
+            self.devices.List,
             device_pb2.ListDevicesRequest(limit=100, application_id=application_id),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
         return list(response.result)
 
@@ -187,10 +217,9 @@ class ChirpStackDeviceClient(ChirpStackApplicationClient):
             Complete device resource from the bounded authenticated request.
         """
 
-        return self.devices.Get(
+        return self.call_rpc(
+            self.devices.Get,
             device_pb2.GetDeviceRequest(dev_eui=dev_eui),
-            metadata=self.settings.metadata,
-            timeout=20,
         ).device
 
     def tenant(self) -> tenant_pb2.Tenant:
@@ -200,10 +229,9 @@ class ChirpStackDeviceClient(ChirpStackApplicationClient):
             Complete tenant resource from the bounded authenticated request.
         """
 
-        return self.tenants.Get(
+        return self.call_rpc(
+            self.tenants.Get,
             tenant_pb2.GetTenantRequest(id=self.settings.tenant_id),
-            metadata=self.settings.metadata,
-            timeout=20,
         ).tenant
 
     def queue_count(self, dev_eui: str) -> int:
@@ -216,10 +244,9 @@ class ChirpStackDeviceClient(ChirpStackApplicationClient):
             Number of queued application downlinks.
         """
 
-        return self.devices.GetQueue(
+        return self.call_rpc(
+            self.devices.GetQueue,
             device_pb2.GetDeviceQueueItemsRequest(dev_eui=dev_eui, count_only=True),
-            metadata=self.settings.metadata,
-            timeout=20,
         ).total_count
 
 
@@ -250,10 +277,9 @@ class ChirpStackDeviceProfileClient(ChirpStackDeviceClient):
             Complete device-profile resource from the authenticated request.
         """
 
-        return self.profiles.Get(
+        return self.call_rpc(
+            self.profiles.Get,
             device_profile_pb2.GetDeviceProfileRequest(id=profile_id),
-            metadata=self.settings.metadata,
-            timeout=20,
         ).device_profile
 
 
@@ -271,7 +297,11 @@ class ChirpStackClient(ChirpStackDeviceProfileClient):
         self.events = internal_pb2_grpc.InternalServiceStub(self.channel)
 
     def tenant_name(self) -> str:
-        """Authenticate and return the configured tenant's display name."""
+        """Authenticate and return the configured tenant's display name.
+
+        Returns:
+            Display name of the configured ChirpStack tenant.
+        """
 
         return self.tenant().name
 
@@ -282,9 +312,19 @@ class ChirpStackClient(ChirpStackDeviceProfileClient):
         *,
         confirmed: bool = False,
     ) -> str:
-        """Append one query without flushing unrelated queue state."""
+        """Append one query without flushing unrelated queue state.
 
-        response = self.devices.Enqueue(
+        Args:
+            dev_eui: Canonical hexadecimal device EUI.
+            query: Validated downlink port and payload.
+            confirmed: Whether ChirpStack should request device acknowledgement.
+
+        Returns:
+            Identifier assigned to the queued downlink.
+        """
+
+        response = self.call_rpc(
+            self.devices.Enqueue,
             device_pb2.EnqueueDeviceQueueItemRequest(
                 queue_item=device_pb2.DeviceQueueItem(
                     dev_eui=dev_eui,
@@ -293,17 +333,23 @@ class ChirpStackClient(ChirpStackDeviceProfileClient):
                     data=query.payload,
                 )
             ),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
         return response.id
 
     def stream_device_events(self, dev_eui: str, *, timeout: float) -> object:
-        """Return ChirpStack's retained recent and live events with a deadline."""
+        """Return ChirpStack's retained recent and live events with a deadline.
 
-        return self.events.StreamDeviceEvents(
+        Args:
+            dev_eui: Canonical hexadecimal device EUI.
+            timeout: Bounded stream deadline in seconds.
+
+        Returns:
+            ChirpStack event stream for the requested device.
+        """
+
+        return self.call_rpc(
+            self.events.StreamDeviceEvents,
             internal_pb2.StreamDeviceEventsRequest(dev_eui=dev_eui),
-            metadata=self.settings.metadata,
             timeout=timeout,
         )
 

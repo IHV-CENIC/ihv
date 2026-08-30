@@ -313,8 +313,9 @@ credentials.
   for an out-of-project device scheduled for future removal
 - `dashboard/chirpstack/milesight_profile_contracts.py`: typed device/profile identity,
   validator contracts shared by isolated Milesight commands
-- `dashboard/chirpstack/client.py`: shared authenticated application, device, tenant,
-  integration, queue, and complete-profile reads plus tenant-device traversal for recovery,
+- `dashboard/chirpstack/client.py`: one bearer-metadata and bounded-deadline RPC invocation
+  shared by authenticated application, device, tenant, integration, queue, complete-profile,
+  mutation, audit, and event-stream operations, plus tenant-device traversal for recovery,
   audits, profile management, and fleet backfill discovery
 - `dashboard/chirpstack/device_management.py`: exact profile discovery, assignment inventory,
   and complete device/profile mutation owner

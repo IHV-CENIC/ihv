@@ -137,10 +137,9 @@ class ChirpStackIntegrationClient(ChirpStackApplicationClient):
             The complete InfluxDB integration returned by ChirpStack.
         """
 
-        return self.applications.GetInfluxDbIntegration(
+        return self.call_rpc(
+            self.applications.GetInfluxDbIntegration,
             application_pb2.GetInfluxDbIntegrationRequest(application_id=application_id),
-            metadata=self.settings.metadata,
-            timeout=20,
         ).integration
 
     def update_influxdb_integration(
@@ -153,10 +152,9 @@ class ChirpStackIntegrationClient(ChirpStackApplicationClient):
             integration: Complete desired integration, including its application identifier.
         """
 
-        self.applications.UpdateInfluxDbIntegration(
+        self.call_rpc(
+            self.applications.UpdateInfluxDbIntegration,
             application_pb2.UpdateInfluxDbIntegrationRequest(integration=integration),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
 
     def get_http_integration(
@@ -172,10 +170,9 @@ class ChirpStackIntegrationClient(ChirpStackApplicationClient):
             The complete HTTP integration returned by ChirpStack.
         """
 
-        return self.applications.GetHttpIntegration(
+        return self.call_rpc(
+            self.applications.GetHttpIntegration,
             application_pb2.GetHttpIntegrationRequest(application_id=application_id),
-            metadata=self.settings.metadata,
-            timeout=20,
         ).integration
 
     def create_http_integration(
@@ -188,10 +185,9 @@ class ChirpStackIntegrationClient(ChirpStackApplicationClient):
             integration: Complete desired integration, including its application identifier.
         """
 
-        self.applications.CreateHttpIntegration(
+        self.call_rpc(
+            self.applications.CreateHttpIntegration,
             application_pb2.CreateHttpIntegrationRequest(integration=integration),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
 
     def update_http_integration(
@@ -204,10 +200,9 @@ class ChirpStackIntegrationClient(ChirpStackApplicationClient):
             integration: Complete desired integration, including its application identifier.
         """
 
-        self.applications.UpdateHttpIntegration(
+        self.call_rpc(
+            self.applications.UpdateHttpIntegration,
             application_pb2.UpdateHttpIntegrationRequest(integration=integration),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
 
     def delete_http_integration(self, application_id: str) -> None:
@@ -217,10 +212,9 @@ class ChirpStackIntegrationClient(ChirpStackApplicationClient):
             application_id: Stable ChirpStack application identifier.
         """
 
-        self.applications.DeleteHttpIntegration(
+        self.call_rpc(
+            self.applications.DeleteHttpIntegration,
             application_pb2.DeleteHttpIntegrationRequest(application_id=application_id),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
 
 

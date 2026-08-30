@@ -41,7 +41,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_dashboard_environmental_source_http.py`             | environmental GET and response decoding transport          |
 | `test_dashboard_numeric_values.py`                        | shared finite numeric normalization and bounds             |
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing                |
-| `test_chirpstack_history_recovery.py`                     | shared UTC, client, device, and history contracts          |
+| `test_chirpstack_history_recovery.py`                     | shared UTC, authenticated RPC, device, history contracts   |
 | `test_chirpstack_archive_watchdog.py`                     | split Mac archive checks and LaunchAgent contracts         |
 | `test_chirpstack_influx_token_sync.py`                    | integration command, policy, mutation, and rollback        |
 | `test_chirpstack_milesight_dr2_pilot.py`                  | DR2 profile, rollback, and ADR plugin contracts            |

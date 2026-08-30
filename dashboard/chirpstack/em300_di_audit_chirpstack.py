@@ -66,7 +66,6 @@ class ChirpStackEm300Reader:
     """Read the EM300-DI and its integration contracts without mutating them.
 
     Attributes:
-        settings: Tenant and authentication settings used for bounded gRPC calls.
         client: Shared ChirpStack device and queue client.
     """
 
@@ -77,7 +76,6 @@ class ChirpStackEm300Reader:
             settings: Secret-backed tenant connection settings.
         """
 
-        self.settings = settings
         self.client = ChirpStackClient(settings)
 
     def _device(
@@ -160,15 +158,13 @@ class ChirpStackEm300Reader:
         last_seen_ms = _timestamp_ms(item.last_seen_at)
         if last_seen_ms is None:
             raise ValueError("EM300-DI has no ChirpStack last-seen timestamp")
-        activation = self.client.devices.GetActivation(
+        activation = self.client.call_rpc(
+            self.client.devices.GetActivation,
             device_pb2.GetDeviceActivationRequest(dev_eui=DEV_EUI),
-            metadata=self.settings.metadata,
-            timeout=20,
         ).device_activation
-        keys = self.client.devices.GetKeys(
+        keys = self.client.call_rpc(
+            self.client.devices.GetKeys,
             device_pb2.GetDeviceKeysRequest(dev_eui=DEV_EUI),
-            metadata=self.settings.metadata,
-            timeout=20,
         ).device_keys
         profile = self.client.get_profile(device.device_profile_id)
         integration_kind = application_pb2.IntegrationListItem.DESCRIPTOR.fields_by_name[

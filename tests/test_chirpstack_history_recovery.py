@@ -58,6 +58,32 @@ def test_application_client_owns_authenticated_channel_and_stub(
     application_stub.assert_called_once_with(channel)
 
 
+def test_application_client_owns_authenticated_rpc_invocation() -> None:
+    """Attach bearer metadata and the bounded default deadline at one transport owner."""
+
+    settings = ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
+    client = object.__new__(ChirpStackApplicationClient)
+    client.settings = settings
+    request = object()
+    response = object()
+    operation = Mock(return_value=response)
+
+    assert client.call_rpc(operation, request) is response
+    operation.assert_called_once_with(
+        request,
+        metadata=settings.metadata,
+        timeout=20,
+    )
+
+    operation.reset_mock()
+    assert client.call_rpc(operation, request, timeout=3.5) is response
+    operation.assert_called_once_with(
+        request,
+        metadata=settings.metadata,
+        timeout=3.5,
+    )
+
+
 def test_device_client_adds_device_and_tenant_stubs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

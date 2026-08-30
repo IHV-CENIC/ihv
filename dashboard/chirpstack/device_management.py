@@ -101,10 +101,9 @@ class ChirpStackDeviceManager(ChirpStackDeviceProfileClient):
         matches = self._named_profile_summaries(profile_name)
         if len(matches) != 1:
             raise ValueError(f"Expected one {profile_name} profile, found {len(matches)}")
-        return self.profiles.Get(
+        return self.call_rpc(
+            self.profiles.Get,
             device_profile_pb2.GetDeviceProfileRequest(id=matches[0].id),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
 
     def _named_profile_summaries(
@@ -113,14 +112,13 @@ class ChirpStackDeviceManager(ChirpStackDeviceProfileClient):
     ) -> list[device_profile_pb2.DeviceProfileListItem]:
         """Return exact-name profile summaries in ChirpStack response order."""
 
-        listed = self.profiles.List(
+        listed = self.call_rpc(
+            self.profiles.List,
             device_profile_pb2.ListDeviceProfilesRequest(
                 limit=100,
                 tenant_id=self.settings.tenant_id,
                 search=name,
             ),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
         return [item for item in listed.result if item.name == name]
 
@@ -139,10 +137,9 @@ class ChirpStackDeviceManager(ChirpStackDeviceProfileClient):
     def adr_algorithms(self) -> dict[str, str]:
         """Return registered ADR algorithm IDs mapped to display names."""
 
-        response = self.profiles.ListAdrAlgorithms(
+        response = self.call_rpc(
+            self.profiles.ListAdrAlgorithms,
             empty_pb2.Empty(),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
         return {item.id: item.name for item in response.result}
 
@@ -156,10 +153,9 @@ class ChirpStackDeviceManager(ChirpStackDeviceProfileClient):
             Identifier assigned to the new profile.
         """
 
-        return self.profiles.Create(
+        return self.call_rpc(
+            self.profiles.Create,
             device_profile_pb2.CreateDeviceProfileRequest(device_profile=profile),
-            metadata=self.settings.metadata,
-            timeout=20,
         ).id
 
     def update_profile(self, profile: device_profile_pb2.DeviceProfile) -> None:
@@ -169,10 +165,9 @@ class ChirpStackDeviceManager(ChirpStackDeviceProfileClient):
             profile: Fully populated profile containing the identifier to update.
         """
 
-        self.profiles.Update(
+        self.call_rpc(
+            self.profiles.Update,
             device_profile_pb2.UpdateDeviceProfileRequest(device_profile=profile),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
 
     def delete_profile(self, profile_id: str) -> None:
@@ -182,10 +177,9 @@ class ChirpStackDeviceManager(ChirpStackDeviceProfileClient):
             profile_id: Identifier of the profile to delete.
         """
 
-        self.profiles.Delete(
+        self.call_rpc(
+            self.profiles.Delete,
             device_profile_pb2.DeleteDeviceProfileRequest(id=profile_id),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
 
     def update_device(self, device: device_pb2.Device) -> None:
@@ -195,10 +189,9 @@ class ChirpStackDeviceManager(ChirpStackDeviceProfileClient):
             device: Fully populated device containing the DevEUI to update.
         """
 
-        self.devices.Update(
+        self.call_rpc(
+            self.devices.Update,
             device_pb2.UpdateDeviceRequest(device=device),
-            metadata=self.settings.metadata,
-            timeout=20,
         )
 
 
