@@ -31,16 +31,8 @@ spec:
               label_replace(
                 (
                   (
-                    (
-                      max by (namespace, job_name)
-                      (kube_job_status_failed{namespace=~"(ihv-cenic|nrp-thingsboard)"} > 0)
-                      and on (namespace, job_name)
-                      max by (namespace, job_name)
-                      (kube_job_status_active{namespace=~"(ihv-cenic|nrp-thingsboard)"} == 0)
-                      unless on (namespace, job_name)
-                      max by (namespace, job_name)
-                      (kube_job_complete{namespace=~"(ihv-cenic|nrp-thingsboard)", condition="true"} == 1)
-                    )
+                    max by (namespace, job_name)
+                    (kube_job_failed{namespace=~"(ihv-cenic|nrp-thingsboard)", condition="true"} == 1)
                     * on (namespace, job_name) group_left ()
                     max by (namespace, job_name)
                     (kube_job_status_start_time{namespace=~"(ihv-cenic|nrp-thingsboard)"})

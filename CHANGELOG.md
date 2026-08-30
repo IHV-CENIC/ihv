@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Required Kubernetes' terminal `Failed=True` Job condition for Prometheus CronJob run-failure
+  alerts, preventing a failed Pod followed by an active or successful retry from being retained
+  across the five-minute kube-state-metrics continuity window and generating false failure and
+  recovery email.
+
 - Mirrored the `alpine/k8s:1.34.9` multi-platform image into the IHV project registry without
   changing its upstream digest. The Dagster run-pod health CronJob now uses that immutable
   project-registry reference with `IfNotPresent`, avoiding a Docker Hub dependency on every

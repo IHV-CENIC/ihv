@@ -75,16 +75,17 @@ state, outage, and CLI orchestration.
 
 The run-failure warning compares the newest terminally failed Job start with the CronJob's last
 successful timestamp and waits two minutes before firing. Active retries are not terminal, and
-a Job that completes after one or more failed Pods is excluded. A later successful run
-therefore clears an isolated node failure immediately instead of leaving a warning active for
-30 minutes. The alert compares the last five minutes of the terminal-failure recording so a
-brief kube-state-metrics scrape gap cannot reset the two-minute pending interval and rearm an
-email for one unchanged failed Job. The bridge and dead-man also exclude
-`k8s-chase-ci-05.calit2.optiputer.net` and the two Great Plains Cisco nodes whose observed
-containerd, ConfigMap cache, Calico, startup, or terminal-phase failures have repeatedly
-prevented these small monitoring Jobs from completing. The InfluxDB watchdog runs at minutes 7
-and 37 so the quarter-hour metadata snapshot has time to write its verification marker before
-the watchdog evaluates the newest directory.
+a Job that completes after one or more failed Pods is excluded because the recording rule
+requires Kubernetes' terminal `Failed=True` Job condition rather than a nonzero failed-Pod
+count. A later successful run therefore clears an isolated node failure immediately instead of
+leaving a warning active for 30 minutes. The alert compares the last five minutes of the
+terminal-failure recording so a brief kube-state-metrics scrape gap cannot reset the two-minute
+pending interval and rearm an email for one unchanged failed Job. The bridge and dead-man also
+exclude `k8s-chase-ci-05.calit2.optiputer.net` and the two Great Plains Cisco nodes whose
+observed containerd, ConfigMap cache, Calico, startup, or terminal-phase failures have
+repeatedly prevented these small monitoring Jobs from completing. The InfluxDB watchdog runs at
+minutes 7 and 37 so the quarter-hour metadata snapshot has time to write its verification
+marker before the watchdog evaluates the newest directory.
 
 ## Alert delivery audit
 
