@@ -9,7 +9,7 @@ from map.ingestion.catalog_audit import LocalCatalogAudit
 from map.ingestion.dataset_contracts import DatasetRecord
 from map.ingestion.dataset_review_policy import dataset_review_reasons
 from map.ingestion.local_catalog_layout import LocalCatalogLayout
-from map.ingestion.validation import utc_timestamp
+from scripts.time_helpers import utc_now_iso
 
 
 @dataclass(frozen=True)
@@ -86,7 +86,7 @@ class LocalDatasetWriter:
             "dataset_id": record.dataset_id,
             "reasons": reasons,
             "record": record.to_dict(),
-            "created_at": utc_timestamp(),
+            "created_at": utc_now_iso(timespec="seconds"),
         }
         return self.audit.write_event_json(
             self.layout.review_dir / f"{record.dataset_id}.json",

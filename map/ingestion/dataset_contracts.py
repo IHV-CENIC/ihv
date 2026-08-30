@@ -15,10 +15,8 @@ from map.ingestion.contract_validation import (
     validate_required_fields as _validate_required_fields,
     validate_timestamp as _validate_timestamp,
 )
-from map.ingestion.validation import (
-    ValidationError as _ValidationError,
-    utc_timestamp as _utc_timestamp,
-)
+from map.ingestion.validation import ValidationError as _ValidationError
+from scripts.time_helpers import utc_now_iso as _utc_now_iso
 
 ALLOWED_ASSET_CLASSES = {
     "i360_row_video",
@@ -130,7 +128,7 @@ def validate_dataset_record(record: Mapping[str, Any]) -> DatasetRecord:
     _validate_timestamp("capture_start", str(data["capture_start"]))
     _validate_timestamp("capture_end", str(data["capture_end"]))
     _validate_optional_bbox(data.get("bbox"))
-    now = _utc_timestamp()
+    now = _utc_now_iso(timespec="seconds")
     data.setdefault("created_at", now)
     data.setdefault("updated_at", data["created_at"])
     data.setdefault("processed_date", data["updated_at"])

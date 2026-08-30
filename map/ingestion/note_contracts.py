@@ -15,10 +15,8 @@ from map.ingestion.contract_validation import (
     validate_required_fields as _validate_required_fields,
     validate_timestamp as _validate_timestamp,
 )
-from map.ingestion.validation import (
-    ValidationError as _ValidationError,
-    utc_timestamp as _utc_timestamp,
-)
+from map.ingestion.validation import ValidationError as _ValidationError
+from scripts.time_helpers import utc_now_iso as _utc_now_iso
 
 ALLOWED_NOTE_SCOPES = {"point", "area", "global"}
 ALLOWED_NOTE_SEVERITIES = {"info", "low", "medium", "high", "critical"}
@@ -79,7 +77,7 @@ def validate_note_record(record: Mapping[str, Any]) -> NoteRecord:
     _validate_geometry(scope, data.get("geometry"))
     _validate_media_uris(data.get("media_uris", []))
     data["media_uris"] = [str(uri) for uri in data.get("media_uris", [])]
-    now = _utc_timestamp()
+    now = _utc_now_iso(timespec="seconds")
     data.setdefault("created_at", now)
     data.setdefault("updated_at", data["created_at"])
     data.setdefault("search_text", _note_search_text(data))

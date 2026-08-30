@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Centralize whole-second UTC timestamp rendering in `scripts.time_helpers` while
+      preserving each caller's timestamp fields and override policy.
+
 - [x] Finish compatible JSON-report command-runner adoption in ChirpStack integration sync,
       ATMOS InfluxDB backfill, and the ThingsBoard public-transport audit while retaining their
       mutation, exception, and post-report diagnostic policies.

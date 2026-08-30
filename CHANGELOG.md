@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Centralized whole-second UTC `Z` timestamps in `scripts.time_helpers`. Failure-alert
+  observation and delivery audits, direct-ODM retry audits, and local catalog records now
+  select second precision from the shared owner while retaining full-precision defaults,
+  explicit observation overrides, and their existing persisted field formats; the redundant
+  map-validation timestamp facade and private workflow renderers are retired.
+
 - Finished compatible JSON-report command-runner adoption in ChirpStack integration
   synchronization, ATMOS InfluxDB backfill, and the ThingsBoard public-transport audit. The
   commands retain exact secret resolution, guarded mutation, handled network and local errors,

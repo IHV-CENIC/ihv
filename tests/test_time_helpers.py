@@ -27,6 +27,7 @@ def test_utc_now_iso_uses_aware_z_timestamp(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(time_helpers, "datetime", FixedDateTime)
 
     assert time_helpers.utc_now_iso() == "2026-08-17T12:34:56.123456Z"
+    assert time_helpers.utc_now_iso(timespec="seconds") == "2026-08-17T12:34:56Z"
     assert time_helpers.utc_now_compact() == "20260817T123456Z"
 
 
@@ -44,6 +45,29 @@ def test_current_utc_report_rendering_has_one_shared_owner() -> None:
         source = (ROOT / relative_path).read_text(encoding="utf-8")
         assert "utc_now_iso" in source
         assert duplicate not in source
+
+
+def test_whole_second_utc_rendering_has_one_shared_owner() -> None:
+    """Keep durable whole-second events off workflow-local datetime expressions."""
+
+    consumers = (
+        "scripts/k8s_failure_alert_audit.py",
+        "scripts/send_k8s_failure_alert.py",
+        "map/ingestion/direct_odm_batch_retries.py",
+        "map/ingestion/dataset_contracts.py",
+        "map/ingestion/note_contracts.py",
+        "map/ingestion/local_catalog_dataset_writes.py",
+        "map/ingestion/pipeline.py",
+        "map/ingestion/catalog_audit.py",
+    )
+    for relative_path in consumers:
+        source = (ROOT / relative_path).read_text(encoding="utf-8")
+        assert "utc_now_iso" in source
+        assert 'timespec="seconds"' in source
+        assert "datetime.now(" not in source
+
+    validation_source = (ROOT / "map/ingestion/validation.py").read_text(encoding="utf-8")
+    assert "utc_timestamp" not in validation_source
 
 
 def test_compact_utc_artifact_rendering_has_one_shared_owner() -> None:

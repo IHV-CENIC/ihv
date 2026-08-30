@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
 import json
 import time
 from typing import Any, Mapping
@@ -12,6 +11,7 @@ import urllib.request
 from uuid import uuid4
 
 from scripts.environment import positive_int_env, text_env
+from scripts.time_helpers import utc_now_iso
 
 
 AUDIT_OUTBOX_KEY = "alert_delivery_audit_outbox"
@@ -92,7 +92,7 @@ def new_delivery_record(
     """Return one prepared, uniquely identifiable SMTP delivery audit record."""
 
     delivery_id = str(uuid4())
-    prepared_at = _utc_now()
+    prepared_at = utc_now_iso(timespec="seconds")
     return {
         "schemaVersion": 1,
         "deduplicationId": delivery_id,
@@ -122,7 +122,7 @@ def smtp_accepted_record(record: Mapping[str, Any]) -> dict[str, Any]:
 
     accepted = dict(record)
     accepted["deliveryStatus"] = "smtp-accepted"
-    accepted["smtpAcceptedAt"] = _utc_now()
+    accepted["smtpAcceptedAt"] = utc_now_iso(timespec="seconds")
     return accepted
 
 
@@ -197,12 +197,6 @@ def record_delivery(
     raise RuntimeError(
         f"alert delivery audit failed after {settings.attempts} attempts: {last_error}"
     ) from last_error
-
-
-def _utc_now() -> str:
-    """Return a whole-second UTC audit timestamp."""
-
-    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 __all__ = [

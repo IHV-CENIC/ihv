@@ -130,11 +130,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `scripts.time_helpers`: canonical current-UTC report rendering, timezone-qualified UTC window
   and operation-lock parsing, exact nanosecond event identity, and strict Unix-millisecond
   conversion shared by dashboard, ChirpStack, storage, map-ingestion, and cluster-audit
-  workflows. `utc_now_iso` directly supplies Influx token-rotation reports, archive
-  installation reports and heartbeats, and the public-transport audit; `utc_now_compact`
-  supplies filename-safe failure-log, map-alignment, archive, ThingsBoard-backup, and
-  pre-upload reconciliation identities. Precision-specific retry timestamps and multi-format
-  SigV4 signing remain with their direct owners.
+  workflows. `utc_now_iso` directly supplies full-precision reports and caller-selected
+  whole-second catalog, retry, and alert events; `utc_now_compact` supplies filename-safe
+  failure-log, map-alignment, archive, ThingsBoard-backup, and pre-upload reconciliation
+  identities. Multi-format SigV4 signing remains with its direct owner.
 - `scripts.s3_cli`, `scripts.s3_uri`, and `scripts.s3_object_metadata`: canonical AWS CLI
   command/JSON/paginated raw-listing transport, S3 URI classification/construction/parsing,
   ETag normalization, and Finder/repository-placeholder filtering shared by map ingestion, GIS,

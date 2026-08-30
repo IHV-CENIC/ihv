@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 from collections.abc import Mapping
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +21,7 @@ from map.ingestion.direct_odm_batch_process_job import (
 )
 from scripts.json_helpers import load_json_object as _load_json_object
 from scripts.json_helpers import write_json_object_atomically as _write_json_object_atomically
+from scripts.time_helpers import utc_now_iso as _utc_now_iso
 
 
 def retry_failed_direct_odm_entry(
@@ -91,7 +91,7 @@ def retry_failed_direct_odm_entry(
     job["spec"]["template"]["metadata"]["labels"] = labels
     _kubernetes.create_job(client, job)
 
-    retry_at = retried_at or _utc_now()
+    retry_at = retried_at or _utc_now_iso(timespec="seconds")
     previous_execution = deepcopy(execution)
     execution["direct_odm_job_name"] = retry_name
     execution["direct_odm_job_namespace"] = retry_namespace
@@ -170,16 +170,6 @@ def _slug_label(value: str) -> str:
 
     normalized = "".join(char if char.isalnum() else "-" for char in value.lower()).strip("-")
     return normalized[:63] or "retry"
-
-
-def _utc_now() -> str:
-    """Return a second-precision UTC timestamp for durable retry audit output.
-
-    Returns:
-        ISO-8601 UTC timestamp with a ``Z`` suffix.
-    """
-
-    return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 __all__ = ["retry_failed_direct_odm_entry"]

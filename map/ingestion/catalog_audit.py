@@ -14,8 +14,8 @@ import re
 from typing import Any, Mapping
 
 from map.ingestion.local_catalog_layout import LocalCatalogLayout
-from map.ingestion.validation import utc_timestamp
 from scripts.json_helpers import load_json_object_if_exists, write_json
+from scripts.time_helpers import utc_now_iso
 
 
 def catalog_change_source() -> str:
@@ -126,7 +126,7 @@ class LocalCatalogAudit:
             record_id: Optional record identity distinct from ``dataset_id``.
         """
 
-        created_at = utc_timestamp()
+        created_at = utc_now_iso(timespec="seconds")
         resolved_record_id = record_id or dataset_id
         event = {
             "event_type": event_type,
@@ -170,7 +170,7 @@ class LocalCatalogAudit:
             created_at: Optional timestamp shared with a paired ingestion event.
         """
 
-        timestamp = created_at or utc_timestamp()
+        timestamp = created_at or utc_now_iso(timespec="seconds")
         audit_event = {
             "action": action,
             "created_at": timestamp,

@@ -4,18 +4,35 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import re
+from typing import Literal
 
 
 _RFC3339_NS_PATTERN = re.compile(
     r"^(?P<prefix>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})"
     r"(?:\.(?P<fraction>\d{1,9}))?(?P<zone>Z|[+-]\d{2}:\d{2})$"
 )
+_IsoTimespec = Literal[
+    "auto",
+    "hours",
+    "minutes",
+    "seconds",
+    "milliseconds",
+    "microseconds",
+]
 
 
-def utc_now_iso() -> str:
-    """Return the current UTC time as an ISO-8601 string with a ``Z`` suffix."""
+def utc_now_iso(*, timespec: _IsoTimespec = "auto") -> str:
+    """Return the current UTC time as an ISO-8601 string with a ``Z`` suffix.
 
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    Args:
+        timespec: Precision forwarded to :meth:`datetime.isoformat`. The default retains
+            available microseconds; durable human-facing events may request whole seconds.
+
+    Returns:
+        The current aware UTC timestamp with the requested precision.
+    """
+
+    return datetime.now(timezone.utc).isoformat(timespec=timespec).replace("+00:00", "Z")
 
 
 def utc_now_compact() -> str:

@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
 import json
 import os
 import sys
@@ -40,6 +39,7 @@ from scripts.k8s_failure_alert_state_runtime import (
     load_transition_state as _load_transition_state,
     persist_transition_state as _persist_transition_state,
 )
+from scripts.time_helpers import utc_now_iso
 
 
 @dataclass(frozen=True)
@@ -201,7 +201,7 @@ def _observed_at() -> str:
     override = os.environ.get("FAILURE_ALERT_OBSERVED_AT", "").strip()
     if override:
         return override
-    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    return utc_now_iso(timespec="seconds")
 
 
 def _configured_audit_settings() -> _audit.AlertDeliveryAuditSettings | None:

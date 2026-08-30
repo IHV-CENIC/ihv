@@ -15,8 +15,8 @@ from map.ingestion.stac_collections import (
     stac_collection_id,
 )
 from map.ingestion.stac_items import dataset_to_stac_item
-from map.ingestion.validation import utc_timestamp
 from scripts.json_helpers import load_json_object
+from scripts.time_helpers import utc_now_iso
 
 
 def load_metadata(path: str | Path) -> dict[str, Any]:
@@ -80,7 +80,7 @@ def attach_asset(
         "dataset_id": dataset_id,
         "role": role,
         "asset_uri": asset_uri,
-        "created_at": utc_timestamp(),
+        "created_at": utc_now_iso(timespec="seconds"),
     }
     store.related_record_writes.save_asset(record.dataset_id, asset)
     _write_stac_snapshot(store, record)
@@ -114,12 +114,12 @@ def process_dataset(
         "dataset_id": dataset_id,
         "product_name": product_name,
         "asset_uri": asset_uri or dataset_storage_prefix(record, product_name=product_name),
-        "created_at": utc_timestamp(),
+        "created_at": utc_now_iso(timespec="seconds"),
     }
     store.related_record_writes.save_product(dataset_id, product)
     updated = dict(record.to_dict())
     updated["processing_state"] = "derived"
-    processed_at = utc_timestamp()
+    processed_at = utc_now_iso(timespec="seconds")
     updated["updated_at"] = processed_at
     updated["processed_date"] = processed_at
     updated_record = validate_dataset_record(updated)
@@ -134,7 +134,7 @@ def publish_dataset(store: CatalogBackend, dataset_id: str) -> DatasetRecord:
     record = store.dataset_queries.load(dataset_id)
     updated = dict(record.to_dict())
     updated["processing_state"] = "published"
-    processed_at = utc_timestamp()
+    processed_at = utc_now_iso(timespec="seconds")
     updated["updated_at"] = processed_at
     updated["processed_date"] = processed_at
     published = validate_dataset_record(updated)
