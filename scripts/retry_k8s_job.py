@@ -17,7 +17,7 @@ import json
 import subprocess
 import sys
 
-from ihv.subprocess_helpers import run_text_command
+from scripts.kubectl_job_commands import run_kubectl_job_create, run_kubectl_job_get
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -60,10 +60,7 @@ def load_job(namespace: str, source_job: str) -> dict:
         The decoded Job manifest returned by ``kubectl``.
     """
 
-    result = run_text_command(
-        ["kubectl", "-n", namespace, "get", "job", source_job, "-o", "json"],
-        check=True,
-    )
+    result = run_kubectl_job_get(namespace, source_job, check=True)
     return json.loads(result.stdout)
 
 
@@ -125,11 +122,7 @@ def create_job(namespace: str, job: dict) -> None:
         job: Sanitized Job manifest to pipe into ``kubectl create``.
     """
 
-    run_text_command(
-        ["kubectl", "-n", namespace, "create", "-f", "-"],
-        check=True,
-        input_text=json.dumps(job),
-    )
+    run_kubectl_job_create(namespace, job, check=True)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

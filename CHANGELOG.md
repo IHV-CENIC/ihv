@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Centralized captured kubectl Job reads and stdin-based JSON creates for the generic and
+  direct-ODM retry CLIs. The generic retry retains checked-process failures, while direct ODM
+  retains Kubernetes-style 404/409 normalization and durable retry policy.
+
 - Reused the alert sender's temporary formatted-JSON diagnostic lifecycle for new firing
   Prometheus series. The bridge retains its scoped-query outage text, annotation-backed state,
   failure debounce, recovery confirmation, delivery validation, and per-series transition

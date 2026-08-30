@@ -106,35 +106,36 @@ def test_run_text_command_forwards_an_explicit_timeout(monkeypatch):
     }
 
 
-def test_retry_k8s_job_uses_shared_runner(monkeypatch):
-    """Route retry-job kubectl calls through the shared subprocess helper."""
+def test_retry_k8s_job_uses_shared_job_commands(monkeypatch):
+    """Route retry-job kubectl calls through the shared Job command owner."""
     retry_k8s_job = importlib.import_module("scripts.retry_k8s_job")
     recorded: dict[str, object] = {}
 
-    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        """Record kubectl calls while returning minimal fake Job payloads."""
-        calls = recorded.setdefault("calls", [])
-        if not isinstance(calls, list):
-            raise AssertionError("calls record must be a list")
-        calls.append((args, kwargs))
-        if args[3:6] == ["get", "job", "source-job"]:
-            return subprocess.CompletedProcess(args, 0, stdout='{"kind":"Job"}', stderr="")
-        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+    def fake_get(
+        namespace: str,
+        name: str,
+        *,
+        check: bool,
+    ) -> subprocess.CompletedProcess[str]:
+        """Record the Job read while returning one minimal manifest."""
+        recorded["get"] = (namespace, name, check)
+        return subprocess.CompletedProcess([], 0, stdout='{"kind":"Job"}', stderr="")
 
-    monkeypatch.setattr(retry_k8s_job, "run_text_command", fake_run)
+    def fake_create(namespace: str, job: dict, *, check: bool) -> None:
+        """Record the Job create request and strict failure policy."""
+        recorded["create"] = (namespace, job, check)
+
+    monkeypatch.setattr(retry_k8s_job, "run_kubectl_job_get", fake_get)
+    monkeypatch.setattr(retry_k8s_job, "run_kubectl_job_create", fake_create)
 
     job = retry_k8s_job.load_job("ns", "source-job")
     assert job == {"kind": "Job"}
 
     retry_k8s_job.create_job("ns", {"metadata": {"name": "new-job"}})
 
-    calls = recorded["calls"]
-    assert calls[0][0] == ["kubectl", "-n", "ns", "get", "job", "source-job", "-o", "json"]
-    assert calls[0][1] == {"check": True}
-    assert calls[1][0] == ["kubectl", "-n", "ns", "create", "-f", "-"]
-    assert calls[1][1] == {
-        "check": True,
-        "input_text": '{"metadata": {"name": "new-job"}}',
+    assert recorded == {
+        "get": ("ns", "source-job", True),
+        "create": ("ns", {"metadata": {"name": "new-job"}}, True),
     }
 
 

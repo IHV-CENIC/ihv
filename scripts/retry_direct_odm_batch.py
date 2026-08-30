@@ -17,8 +17,8 @@ import json
 from collections.abc import Sequence
 from typing import Any
 
-from ihv.subprocess_helpers import run_text_command
 from map.ingestion.direct_odm_batch_retries import retry_failed_direct_odm_entry
+from scripts.kubectl_job_commands import run_kubectl_job_create, run_kubectl_job_get
 
 
 class _KubectlApiError(RuntimeError):
@@ -53,9 +53,7 @@ class _KubectlBatchApi:
             _KubectlApiError: If ``kubectl get job`` exits nonzero.
         """
 
-        result = run_text_command(
-            ["kubectl", "-n", namespace, "get", "job", name, "-o", "json"]
-        )
+        result = run_kubectl_job_get(namespace, name)
         if result.returncode:
             raise _kubectl_error(result.stderr)
         return json.loads(result.stdout)
@@ -71,10 +69,7 @@ class _KubectlBatchApi:
             _KubectlApiError: If ``kubectl create`` exits nonzero.
         """
 
-        result = run_text_command(
-            ["kubectl", "-n", namespace, "create", "-f", "-"],
-            input_text=json.dumps(body),
-        )
+        result = run_kubectl_job_create(namespace, body)
         if result.returncode:
             raise _kubectl_error(result.stderr)
 

@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one kubectl Job get/create command transport across generic and direct-ODM retry
+      CLIs while retaining their distinct failure semantics.
+
 - [x] Reuse the sender-owned temporary JSON diagnostic lifecycle for firing Prometheus alert
       records while retaining bridge state, outage, recovery, and delivery policy.
 

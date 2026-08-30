@@ -105,6 +105,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   transport and uploaded through ordered 64 MiB Distribution API chunks so a large layer cannot
   exceed the registry's request-duration ceiling. The immutable default image pin is owned by
   `splat/scripts/manifest_rendering.sh`.
+- `kubectl_job_commands.py`: owns captured Job reads and stdin-based JSON creates shared by
+  local retry workflows while leaving response and failure policy with each caller.
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec; run it as
   `PYTHONPATH=mcp/src python3 -m scripts.retry_k8s_job` from the repo root.
 - `retry_direct_odm_batch.py`: requeues one explicitly selected failed direct-ODM processor
