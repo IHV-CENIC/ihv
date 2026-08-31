@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Centralize the default low-resource rclone container profile across I360 publication,
+      direct-ODM workspace upload, and full-resolution COG publication while retaining each
+      stage's scripts, mounts, bootstrap choice, and rendered resource contract.
+
 - [x] Centralize approved sorting-candidate selection in the direct candidate owner, migrate
       approval summaries, forward-copy requests, rollback plans, and local alignment, and
       remove private or rollback-owned filters while preserving manifest order and policy.

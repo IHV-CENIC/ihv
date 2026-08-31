@@ -1,8 +1,9 @@
 """Build rclone transfer containers and common map-ingestion Kubernetes Jobs.
 
-Transfer-stage owners supply names, labels, commands, resources, workspace volumes, and
-scheduling choices. This module owns the shared one-container Job assembly, rclone image,
-credential reference, configuration volume/mount, and in-container IHV S3 bootstrap.
+Transfer-stage owners supply names, labels, commands, custom resources, workspace volumes, and
+scheduling choices. This module owns the shared one-container Job assembly, default
+low-resource profile, rclone image, credential reference, configuration volume/mount, and
+in-container IHV S3 bootstrap.
 """
 
 from __future__ import annotations
@@ -10,7 +11,10 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from map.ingestion.kubernetes_job_manifest import build_kubernetes_job_manifest
+from map.ingestion.kubernetes_job_manifest import (
+    build_kubernetes_job_manifest,
+    kubernetes_job_resources,
+)
 
 
 _RCLONE_CONFIG_VOLUME_NAME = "rclone-config"
@@ -81,22 +85,24 @@ def build_rclone_container(
     *,
     name: str,
     script: str,
-    resources: Mapping[str, Mapping[str, str]],
     volume_mounts: Sequence[Mapping[str, str]],
+    resources: Mapping[str, Mapping[str, str]] | None = None,
     bootstrap_config: bool = True,
 ) -> dict[str, Any]:
     """Build one rclone transfer container with the IHV storage configuration contract.
 
-    Stage owners provide their command, resources, and mounts. The COG upload stage may disable
-    configuration bootstrap because its preceding init container has already written the shared
-    rclone configuration volume.
+    Stage owners provide their command and mounts. Publication and upload stages share the
+    default low-resource profile; download stages can supply larger reservations. The COG
+    upload stage may disable configuration bootstrap because its preceding init container has
+    already written the shared rclone configuration volume.
 
     Args:
         name: Kubernetes container name for the pipeline stage.
         script: POSIX shell command sequence owned by the calling stage.
-        resources: Kubernetes resource requirements for the transfer container.
         volume_mounts: Workspace and data mounts required by the calling stage. The canonical
             rclone configuration mount is appended automatically.
+        resources: Optional Kubernetes resource requirements. Defaults to the shared
+            low-resource publication and upload profile.
         bootstrap_config: Whether to write the rclone configuration before running ``script``.
 
     Returns:
@@ -110,7 +116,14 @@ def build_rclone_container(
         "command": ["/bin/sh", "-c"],
         "args": [configuration + script],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": dict(resources),
+        "resources": dict(resources)
+        if resources is not None
+        else kubernetes_job_resources(
+            cpu="1",
+            memory="2Gi",
+            ephemeral_request="2Gi",
+            ephemeral_limit="10Gi",
+        ),
         "volumeMounts": [
             *volume_mounts,
             {

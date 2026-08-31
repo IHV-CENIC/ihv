@@ -330,7 +330,7 @@ def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
 
 
 def test_rclone_container_owns_its_generated_configuration_storage() -> None:
-    """Append one canonical configuration mount and expose its matching Job volume."""
+    """Append canonical config storage and apply the low-resource transfer default."""
 
     assert kubernetes_rclone_container.rclone_config_volume() == {
         "name": "rclone-config",
@@ -339,10 +339,21 @@ def test_rclone_container_owns_its_generated_configuration_storage() -> None:
     container = kubernetes_rclone_container.build_rclone_container(
         name="transfer",
         script="true\n",
-        resources={},
         volume_mounts=[{"name": "workspace", "mountPath": "/workspace"}],
     )
 
+    assert container["resources"] == {
+        "requests": {
+            "cpu": "1",
+            "memory": "2Gi",
+            "ephemeral-storage": "2Gi",
+        },
+        "limits": {
+            "cpu": "1",
+            "memory": "2Gi",
+            "ephemeral-storage": "10Gi",
+        },
+    }
     assert container["volumeMounts"] == [
         {"name": "workspace", "mountPath": "/workspace"},
         {"name": "rclone-config", "mountPath": "/config/rclone"},

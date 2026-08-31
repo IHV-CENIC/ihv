@@ -151,9 +151,6 @@ def _workspace_upload_container(source_prefix: str, workdir: str) -> dict[str, A
             + f"rclone copy '{workdir}' 's3:ihv-cenic/{source_prefix}/derivatives/odm/' \\\n  --config /config/rclone/rclone.conf \\\n  --exclude 'images/**'\n"
             + f"rm -rf '{workdir}'\n"
         ),
-        resources=kubernetes_job_resources(
-            cpu="1", memory="2Gi", ephemeral_request="2Gi", ephemeral_limit="10Gi"
-        ),
         volume_mounts=volume_mounts("workspace", "/workspace"),
     )
 

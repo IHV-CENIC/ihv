@@ -154,9 +154,6 @@ def _cog_upload_container(destination_uri: str) -> dict[str, Any]:
             f"rclone copyto /work/odm_orthophoto.cog.tif '{_rclone_uri(destination_uri)}' \\\n  --config /config/rclone/rclone.conf\n"
             f"rclone lsl '{_rclone_uri(destination_uri)}' --config /config/rclone/rclone.conf\n"
         ),
-        resources=kubernetes_job_resources(
-            cpu="1", memory="2Gi", ephemeral_request="2Gi", ephemeral_limit="10Gi"
-        ),
         volume_mounts=volume_mounts("work", "/work"),
         bootstrap_config=False,
     )

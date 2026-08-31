@@ -46,6 +46,18 @@ def test_fullres_cog_job_preserves_resources_paths_and_fail_fast_stages() -> Non
     assert "NUM_THREADS=8" in worker["args"][0]
     assert ".cog-status" not in worker["args"][0]
     assert ".cog-status" not in upload["args"][0]
+    assert upload["resources"] == {
+        "requests": {
+            "cpu": "1",
+            "memory": "2Gi",
+            "ephemeral-storage": "2Gi",
+        },
+        "limits": {
+            "cpu": "1",
+            "memory": "2Gi",
+            "ephemeral-storage": "10Gi",
+        },
+    }
     assert (
         "IHV/PUBLISHED/COG/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002" in upload["args"][0]
     )

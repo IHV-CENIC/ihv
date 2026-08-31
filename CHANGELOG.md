@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Centralized the default low-resource rclone container profile across I360 publication,
+  direct-ODM workspace upload, and full-resolution COG publication. Each stage retains its
+  script, mounts, configuration-bootstrap choice, and rendered resource contract, while larger
+  download reservations remain explicit at their direct owners.
+
 - Centralized ordered approved sorting-candidate selection in
   `map.ingestion.sorting_approval_candidates`. Approval summaries, forward-copy and marker
   requests, rollback plans, and local alignment now share the exact nested-status gate while
