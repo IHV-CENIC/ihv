@@ -440,6 +440,7 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
         "map/postgres_runtime.py",
         "scripts/environment.py",
         "scripts/json_helpers.py",
+        "scripts/numeric_values.py",
         "scripts/time_helpers.py",
     ):
         assert dependency in dockerfile

@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-import math
+
+from scripts.numeric_values import exact_int as _exact_int
 
 
 @dataclass(frozen=True)
@@ -90,9 +91,10 @@ def integer_value(value: SourceValue) -> int:
     """
 
     number = float(value.value)
-    if not math.isfinite(number) or not number.is_integer():
+    integer = _exact_int(number)
+    if integer is None:
         raise ValueError(f"expected integer telemetry, found {value.value!r}")
-    return int(number)
+    return integer
 
 
 def port_value(value: SourceValue) -> str:

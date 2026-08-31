@@ -160,15 +160,16 @@ event/uplink writes, and bounded Influx history reconstruction. `event_records` 
 raw-event projection, reconstructed replay payloads, and historical/live identity
 reconciliation; `influx_history_queries` owns the bounded metadata, decoded-payload, and
 independent source-count Flux contracts, while `influx_history` retains HTTP streaming, typed
-row merging, shared numeric conversion with exact-integer and finite-float validation, and
-canonical uplink materialization. `backfill_reports` owns schema-v1 window and report
-construction, persisted-range projection, and contiguous-part validation; the producer and
-merger CLIs retain database, filesystem, retry, and command orchestration. `repository_writes`
-owns raw-event and bulk-uplink SQL persistence, source-aware conflict merging, and
-stored-identity reuse; `repository` retains connection recovery, transactions, and read queries
-while composing that direct write owner. Its historical aggregate readers share one half-open
-Influx-source window and optional device scope while retaining independent projections and
-result normalization. Build its immutable image with
+row merging, source-specific numeric conversion and diagnostics, and canonical uplink
+materialization while reusing `scripts.numeric_values` for finite-float and exact-integer
+validation. `backfill_reports` owns schema-v1 window and report construction, persisted-range
+projection, and contiguous-part validation; the producer and merger CLIs retain database,
+filesystem, retry, and command orchestration. `repository_writes` owns raw-event and
+bulk-uplink SQL persistence, source-aware conflict merging, and stored-identity reuse;
+`repository` retains connection recovery, transactions, and read queries while composing that
+direct write owner. Its historical aggregate readers share one half-open Influx-source window
+and optional device scope while retaining independent projections and result normalization.
+Build its immutable image with
 `FIELD_CAPTURE_COMPONENT=sensor map/scripts/build_field_capture_image_in_k8s.sh`, create the
 dedicated runtime token Secret documented in `map/k8s/sensor-ingestion.yaml`, and deploy the
 rendered manifest. The public path accepts only the configured Bearer token. The ClusterIP-only

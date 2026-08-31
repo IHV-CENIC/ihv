@@ -9,6 +9,7 @@ from dashboard.influxdb.line_protocol import (
     render_field_value,
     render_tags,
 )
+from scripts.numeric_values import exact_int as _exact_int
 
 
 NUMERIC_CANONICAL_KEYS = frozenset(
@@ -41,9 +42,10 @@ def _field_value(source_key: str, source: _SourceValue) -> str:
         if source.kind not in {"float", "integer"}:
             raise ValueError(f"frame counter used {source.kind} storage: {source.value!r}")
         number = float(source.value)
-        if not number.is_integer():
+        integer = _exact_int(number)
+        if integer is None:
             raise ValueError(f"frame counter is not an integer: {source.value!r}")
-        return render_field_value(int(number))
+        return render_field_value(integer)
     if source_key in NUMERIC_CANONICAL_KEYS:
         if source.kind not in {"float", "integer"}:
             raise ValueError(

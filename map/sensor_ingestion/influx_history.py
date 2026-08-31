@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-import math
 from typing import Any
 
 from dashboard.influxdb.query_transport import stream_flux_csv_rows
@@ -13,6 +12,8 @@ from map.sensor_ingestion.contracts import (
     historical_deduplication_id,
 )
 from map.sensor_ingestion import influx_history_queries as history_queries
+from scripts.numeric_values import exact_int as _exact_int
+from scripts.numeric_values import finite_float as _finite_float
 from scripts.time_helpers import parse_rfc3339_ns
 
 
@@ -212,16 +213,18 @@ def _number(value: str | None, name: str) -> float:
 
 def _integer(value: str | None, name: str) -> int:
     number = _number(value, name)
-    if not math.isfinite(number) or not number.is_integer():
+    integer = _exact_int(number)
+    if integer is None:
         raise ValueError(f"Influx {name} must be an exact integer")
-    return int(number)
+    return integer
 
 
 def _float(value: str | None, name: str) -> float:
     number = _number(value, name)
-    if not math.isfinite(number):
+    finite = _finite_float(number)
+    if finite is None:
         raise ValueError(f"Influx {name} must be finite")
-    return number
+    return finite
 
 
 def _typed_value(value: str | None, value_type: str | None) -> object:

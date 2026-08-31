@@ -48,11 +48,11 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   hexadecimal digest owner, and the Dagster, I360 MediaSDK, and YOLO26 shim image paths stage
   that dependency directly.
 - `scripts.numeric_values`: normalizes non-boolean finite floats with optional inclusive bounds
-  for dashboard source adapters, UgCS routes, sorter/map GPS coordinates, and map altitude
-  samples. Geographic and source-specific physical bounds, tagged-altitude parsing,
-  coordinate-unit conversion, response shapes, and diagnostics remain with their domain owners;
-  the Weather.gov ConfigMap plus Dagster and sorter images stage this direct dependency under
-  the same package path.
+  and finite exact integers for dashboard source adapters, fleet recovery, UgCS routes,
+  sorter/map GPS coordinates, map altitude samples, and bounded sensor-history reconstruction.
+  Source conversion, geographic and physical bounds, tagged-altitude parsing, response shapes,
+  and diagnostics remain with their domain owners; the Weather.gov ConfigMap plus Dagster,
+  sorter, and sensor-ingestion images stage this direct dependency under the same package path.
 - `scripts.summary_values`: counts values after exact string coercion and returns lexical key
   order for map-ingestion reports, fleet-backfill measurement summaries, GDD source evidence,
   and KSTS field coverage. Callers retain field selection and report schemas, while the Dagster

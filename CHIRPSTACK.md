@@ -863,10 +863,12 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   primary-replica replay. Each caller retains its query, timeout, row interpretation, and
   recovery policy.
 - `dashboard/influxdb/fleet_backfill_packets.py` owns typed ThingsBoard column adaptation,
-  packet-correlation field validation, and complete source-packet projection.
+  packet-correlation field validation, and complete source-packet projection while reusing
+  `scripts.numeric_values` for finite exact-integer normalization.
 - `dashboard/influxdb/fleet_backfill_planning.py` owns safe frame-counter timestamp correlation
   and missing-point selection; `fleet_backfill_serialization.py` owns canonical field typing,
-  tags, and Influx line rendering. All three remain free of live service dependencies.
+  tags, and Influx line rendering over the same exact-integer primitive. All three remain free
+  of live service dependencies.
 - `dashboard/influxdb/fleet_backfill_sources.py` owns ChirpStack target discovery, ThingsBoard
   identity matching, telemetry-key selection, and bounded typed source reads.
 - `dashboard/influxdb/fleet_backfill_influx.py` owns canonical frame/payload presence queries,

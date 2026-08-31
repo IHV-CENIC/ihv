@@ -1,4 +1,4 @@
-"""Normalize finite floating-point values across repository source adapters."""
+"""Normalize finite numeric values across repository source adapters."""
 
 from __future__ import annotations
 
@@ -38,4 +38,21 @@ def finite_float(
     return normalized
 
 
-__all__ = ["finite_float"]
+def exact_int(value: object) -> int | None:
+    """Return a finite exact integer or ``None`` for an unusable numeric value.
+
+    Args:
+        value: Candidate number or numeric text. Booleans are always rejected.
+
+    Returns:
+        Integer value when conversion is finite and has no fractional component; otherwise
+        ``None``.
+    """
+
+    normalized = finite_float(value)
+    if normalized is None or not normalized.is_integer():
+        return None
+    return int(normalized)
+
+
+__all__ = ["exact_int", "finite_float"]

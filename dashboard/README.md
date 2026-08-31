@@ -158,9 +158,9 @@ credentials.
 - `dashboard/environmental_source_http.py`: shared GET execution plus JSON/text response
   decoding for PurpleAir, Weather.gov, and NOAA sources; endpoint, header, timeout, credential,
   empty-body, and response-shape policy remain with each source owner
-- `scripts.numeric_values`: repository-wide non-boolean finite-float coercion and optional
-  inclusive bounds reused by PurpleAir, ThingsBoard, Weather.gov, NOAA, UgCS, GPS, and altitude
-  adapters
+- `scripts.numeric_values`: repository-wide non-boolean finite-float coercion, optional
+  inclusive bounds, and finite exact-integer normalization reused by PurpleAir, ThingsBoard,
+  fleet recovery, Weather.gov, NOAA, sensor history, UgCS, GPS, and altitude adapters
 - `dashboard/thingsboard/ksts_archive_observations.py`: pure NOAA KSTS CSV parsing, unit
   conversion, daily-summary selection, one equal-weighted day/hour aggregator shared by
   temperature and humidity fallbacks, and typed precipitation trace recovery
@@ -940,19 +940,21 @@ pending bytes on the direct standby URL and the temporary normalization proxy is
 typed source-packet projection in `fleet_backfill_packets.py`, safe frame-counter correlation
 and missing-point selection in `fleet_backfill_planning.py`, direct shared RFC 3339 and
 Unix-millisecond rendering in `scripts.time_helpers`, and shared repair-safe scalar semantics
-in `payload_scalars.py`. Fleet query, report, and Dragino artifact owners select their exact
-precision directly without a fleet-local timestamp facade. `fleet_backfill_sources.py` projects
-the shared ChirpStack tenant-device traversal into recovery targets while retaining ThingsBoard
-source reads and identity matching. Its ChirpStack import remains discovery-local so the
-database-only helpers stay available in the slim sensor-reconciliation image. Primary-device
-line-protocol replay uses the same shared parser to retain full nanosecond identity without a
-second regex contract. Matched ThingsBoard composition stays in
-`fleet_backfill_source_planning.py`; canonical Influx rendering stays in
-`fleet_backfill_serialization.py`. Primitive Influx transport stays in
-`fleet_backfill_influx.py`, while `fleet_backfill_reconciliation.py` owns fleet-window reads
-and exact post-write identity comparison; `fleet_backfill_execution.py` retains ThingsBoard
-orchestration and guarded writes. Focused tests keep pure packet, source, time, point, and line
-policy separate from effectful execution, replay admission, and direct-owner source guards.
+in `payload_scalars.py`. Packet and line-protocol owners share finite exact-integer
+normalization from `scripts.numeric_values` while retaining ThingsBoard storage and diagnostic
+policy. Fleet query, report, and Dragino artifact owners select their exact precision directly
+without a fleet-local timestamp facade. `fleet_backfill_sources.py` projects the shared
+ChirpStack tenant-device traversal into recovery targets while retaining ThingsBoard source
+reads and identity matching. Its ChirpStack import remains discovery-local so the database-only
+helpers stay available in the slim sensor-reconciliation image. Primary-device line-protocol
+replay uses the same shared parser to retain full nanosecond identity without a second regex
+contract. Matched ThingsBoard composition stays in `fleet_backfill_source_planning.py`;
+canonical Influx rendering stays in `fleet_backfill_serialization.py`. Primitive Influx
+transport stays in `fleet_backfill_influx.py`, while `fleet_backfill_reconciliation.py` owns
+fleet-window reads and exact post-write identity comparison; `fleet_backfill_execution.py`
+retains ThingsBoard orchestration and guarded writes. Focused tests keep pure packet, source,
+time, point, and line policy separate from effectful execution, replay admission, and
+direct-owner source guards.
 
 ### In-cluster sensor-store reconciliation
 

@@ -131,6 +131,7 @@ elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
     cp "${root}/scripts/__init__.py" "${tmpdir}/context/scripts/__init__.py"
     cp "${root}/scripts/environment.py" "${tmpdir}/context/scripts/environment.py"
     cp "${root}/scripts/json_helpers.py" "${tmpdir}/context/scripts/json_helpers.py"
+    cp "${root}/scripts/numeric_values.py" "${tmpdir}/context/scripts/numeric_values.py"
     cp "${root}/scripts/time_helpers.py" "${tmpdir}/context/scripts/time_helpers.py"
     cp "${root}/scripts/incluster_runtime.py" \
         "${tmpdir}/context/scripts/incluster_runtime.py"

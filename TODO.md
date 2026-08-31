@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Reuse repository finite-float normalization and promote exact-integer normalization to
+      `scripts.numeric_values`, migrate sensor history and fleet-backfill packet/serialization
+      paths directly, preserve their conversion and diagnostic policy, and stage the shared
+      owner in the isolated sensor image.
+
 - [x] Promote streaming file SHA-256 hashing to `scripts.file_hashes`, migrate I360 source
       attachments and YOLO26 checkpoint provenance/runtime validation directly, retire the
       YOLO-specific digest owner, and stage the shared helper in every isolated image/build

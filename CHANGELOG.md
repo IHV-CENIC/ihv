@@ -2,6 +2,12 @@
 
 ## 2026-08-31
 
+- Added exact-integer normalization to `scripts.numeric_values` and reused the repository
+  finite-float owner for bounded Influx history reconstruction. Sensor-history parsing and
+  ThingsBoard fleet packet/line projection now share finite/integral checks while retaining
+  source conversion, typed errors, and field policy; the isolated sensor image stages the
+  direct dependency.
+
 - Promoted streaming file SHA-256 calculation to `scripts.file_hashes` for I360 source
   attachments and YOLO26 checkpoint provenance/runtime validation. Both workflows retain
   lowercase digest and file-read failure behavior while the map-private implementation and
