@@ -302,7 +302,8 @@ Spatial evidence follows direct production owners within that sequence.
 `spatial_boundary_source` and `postgis_reference` load typed current rows directly into
 separate physical-vineyard-block and UgCS-mission-envelope namespaces; names never establish
 the category. `spatial_kml` retains the same explicit taxonomy only for KML/KMZ archive import
-and parser tests. `spatial_footprint_points` selects safe contiguous GPS segments;
+and parser tests; direct files and KMZ member streams share one ElementTree parse and
+malformed-document boundary. `spatial_footprint_points` selects safe contiguous GPS segments;
 `spatial_footprint_geometry` constructs and serializes their convex rings;
 `spatial_boundary_geometry` measures explicitly typed boundary coverage and field adjacency;
 and `spatial_boundary_fit` composes category-separated schema-version-three results into the

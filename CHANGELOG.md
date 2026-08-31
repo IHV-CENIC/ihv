@@ -2,6 +2,10 @@
 
 ## 2026-08-31
 
+- Replaced the separate file-backed and in-memory KML boundary parsers with one shared
+  ElementTree source owner. Direct KML files and KMZ members now use the same
+  malformed-document policy while retaining typed block/route taxonomy and fallback naming.
+
 - Collapsed the separate I360 source-download and publication name/Job APIs into
   stage-parameterized transfer owners. The manifest now selects its two transfer stages through
   one path while preserving exact names, labels, containers, validation, PVC and node policy;

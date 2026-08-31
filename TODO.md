@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Share one ElementTree parse and malformed-document boundary across direct KML files and
+      KMZ members, remove the duplicate private parsers, and preserve typed boundary taxonomy,
+      fallback naming, and empty-result behavior.
+
 - [x] Replace separate I360 download/publish name and Job builders with one stage-parameterized
       transfer owner, migrate the manifest and tests directly, preserve exact names, labels,
       containers, validation, PVC/node policy, and remove the old public surfaces.

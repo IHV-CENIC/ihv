@@ -2,17 +2,19 @@
 
 KML placemarks preserve their boundary category here so downstream sorting never has to infer
 whether a polygon is a physical vineyard block or a UgCS mission envelope from its display
-name. Generic coordinate-ring extraction remains owned by
+name. Direct KML files and KML members read from KMZ archives share one document parser and
+malformed-input boundary. Generic coordinate-ring extraction remains owned by
 :mod:`GIS.kmz.kml_polygon_geometry`.
 """
 
 from __future__ import annotations
 
+import xml.etree.ElementTree as ET
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
-import xml.etree.ElementTree as ET
+from typing import BinaryIO
 from zipfile import ZipFile
 
 from GIS.kmz.kml_polygon_geometry import coordinate_rings_from_element
@@ -64,7 +66,7 @@ def parse_spatial_boundary_polygons(kml_source: str | Path) -> SpatialBoundaryPo
     if root.is_file() and root.suffix.lower() == ".kmz":
         return _boundaries_from_kmz(root)
     if root.is_file() and root.suffix.lower() == ".kml":
-        return _boundaries_from_kml_file(root)
+        return _boundaries_from_kml_source(root, root)
 
     vineyard_blocks: dict[str, list[list[Coordinate]]] = {}
     ugcs_route_boundaries: dict[str, list[list[Coordinate]]] = {}
@@ -72,7 +74,7 @@ def parse_spatial_boundary_polygons(kml_source: str | Path) -> SpatialBoundaryPo
         _merge_boundaries(
             vineyard_blocks,
             ugcs_route_boundaries,
-            _boundaries_from_kml_file(kml_file),
+            _boundaries_from_kml_source(kml_file, kml_file),
         )
     return SpatialBoundaryPolygons(vineyard_blocks, ugcs_route_boundaries)
 
@@ -105,31 +107,29 @@ def _boundaries_from_kmz(kmz_file: Path) -> SpatialBoundaryPolygons:
                 _merge_boundaries(
                     vineyard_blocks,
                     ugcs_route_boundaries,
-                    _boundaries_from_kml_document(archive.read(name), kmz_file),
+                    _boundaries_from_kml_source(BytesIO(archive.read(name)), kmz_file),
                 )
     except (OSError, KeyError):
         return SpatialBoundaryPolygons({}, {})
     return SpatialBoundaryPolygons(vineyard_blocks, ugcs_route_boundaries)
 
 
-def _boundaries_from_kml_file(kml_file: Path) -> SpatialBoundaryPolygons:
-    """Extract typed polygon placemarks from one KML file."""
-
-    try:
-        tree = ET.parse(kml_file)
-    except ET.ParseError:
-        return SpatialBoundaryPolygons({}, {})
-    return _boundaries_from_tree(tree, kml_file)
-
-
-def _boundaries_from_kml_document(
-    payload: bytes,
+def _boundaries_from_kml_source(
+    source: Path | BinaryIO,
     source_path: Path,
 ) -> SpatialBoundaryPolygons:
-    """Extract typed polygon placemarks from one in-memory KML document."""
+    """Extract typed polygons from one file-backed or in-memory KML document.
+
+    Args:
+        source: Direct KML path or binary KML member stream.
+        source_path: Stable path used for fallback boundary naming.
+
+    Returns:
+        Typed boundary polygons, or empty categories when the document is malformed.
+    """
 
     try:
-        tree = ET.parse(BytesIO(payload))
+        tree = ET.parse(source)
     except ET.ParseError:
         return SpatialBoundaryPolygons({}, {})
     return _boundaries_from_tree(tree, source_path)

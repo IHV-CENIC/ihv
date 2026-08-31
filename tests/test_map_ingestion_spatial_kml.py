@@ -77,6 +77,22 @@ def test_parse_kml_polygons_loads_block_placemarks_from_kmz(tmp_path: Path) -> N
     assert blocks_for_point(-122.4001, 38.5001, polygons) == ["H4"]
 
 
+def test_kml_and_kmz_members_share_malformed_document_policy(tmp_path: Path) -> None:
+    """Return empty typed categories for malformed direct and archived KML documents."""
+
+    kml_path = tmp_path / "malformed.kml"
+    kml_path.write_text("<kml><Document>", encoding="utf-8")
+    kmz_path = tmp_path / "malformed.kmz"
+    with ZipFile(kmz_path, "w") as archive:
+        archive.writestr("doc.kml", "<kml><Document>")
+
+    for source in (kml_path, kmz_path):
+        boundaries = parse_spatial_boundary_polygons(source)
+
+        assert boundaries.vineyard_blocks == {}
+        assert boundaries.ugcs_route_boundaries == {}
+
+
 def test_current_ihv_kmz_loads_block_boundaries() -> None:
     """Keep map ingestion pointed at the checked-in current vineyard KMZ."""
 
