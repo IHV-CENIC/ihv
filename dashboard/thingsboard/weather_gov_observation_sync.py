@@ -33,6 +33,7 @@ from dashboard.thingsboard.weather_gov_telemetry import (
 from dashboard.thingsboard.weather_gov_telemetry import (
     observation_telemetry_records as _observation_telemetry_records,
 )
+from scripts.time_helpers import parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc
 
 
 DEFAULT_LOOKBACK_DAYS = 8
@@ -47,17 +48,19 @@ def _parse_timestamp(value: str) -> datetime:
         value: ISO-8601 timestamp, optionally ending in ``Z``.
 
     Returns:
-        Parsed timezone-aware timestamp.
+        Parsed timezone-aware UTC timestamp.
 
     Raises:
         argparse.ArgumentTypeError: If the timestamp omits its timezone.
         ValueError: If the value is not a valid ISO timestamp.
     """
 
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
-        raise argparse.ArgumentTypeError("timestamp must include a timezone")
-    return parsed
+    try:
+        return _parse_aware_rfc3339_utc(value)
+    except ValueError as exc:
+        if str(exc) == "timestamps must include a timezone":
+            raise argparse.ArgumentTypeError("timestamp must include a timezone") from exc
+        raise
 
 
 def main() -> int:

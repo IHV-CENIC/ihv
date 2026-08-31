@@ -19,6 +19,7 @@ CONFIG_MAP_NAME = "ihv-weather-gov-observation-sync"
 SECRET_NAME = "ihv-weather-gov-reference"
 ENVIRONMENTAL_SOURCE_HTTP_PATH = Path(__file__).parents[1] / "environmental_source_http.py"
 NUMERIC_VALUES_SOURCE_PATH = Path(__file__).parents[2] / "scripts" / "numeric_values.py"
+TIME_HELPERS_SOURCE_PATH = Path(__file__).parents[2] / "scripts" / "time_helpers.py"
 SYNC_SCRIPT_PATH = Path(__file__).with_name("weather_gov_observation_sync.py")
 OBSERVATION_SOURCE_PATH = Path(__file__).with_name("weather_gov_observations.py")
 OBSERVATION_PAGE_SOURCE_PATH = Path(__file__).with_name("weather_gov_observation_pages.py")
@@ -54,6 +55,7 @@ def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
             CONFIG_MAP_NAME,
             (f"--from-file=environmental_source_http.py={ENVIRONMENTAL_SOURCE_HTTP_PATH}"),
             f"--from-file=numeric_values.py={NUMERIC_VALUES_SOURCE_PATH}",
+            f"--from-file=time_helpers.py={TIME_HELPERS_SOURCE_PATH}",
             f"--from-file=weather_gov_observation_sync.py={SYNC_SCRIPT_PATH}",
             f"--from-file=weather_gov_observations.py={OBSERVATION_SOURCE_PATH}",
             f"--from-file=weather_gov_observation_pages.py={OBSERVATION_PAGE_SOURCE_PATH}",
@@ -116,6 +118,7 @@ __all__ = [
     "SYNC_SCRIPT_PATH",
     "TELEMETRY_ADAPTER_SOURCE_PATH",
     "TELEMETRY_BATCH_SOURCE_PATH",
+    "TIME_HELPERS_SOURCE_PATH",
     "THINGSBOARD_TRANSPORT_SOURCE_PATH",
     "deploy_sync",
 ]

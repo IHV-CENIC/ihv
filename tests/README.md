@@ -52,7 +52,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_em500_co2_reconciliation_proofs.py`                 | persisted EM500 and fleet reconciliation artifacts         |
 | `test_chirpstack_apogee_uv_codec.py`                      | direct UV sources, correlation, retired boundaries         |
 | `test_apogee_uv_backfill.py`                              | direct UV records, sources, and replay runtime             |
-| `test_weather_gov_observation_sync.py`                    | rolling collector composition and owner boundaries         |
+| `test_weather_gov_observation_sync.py`                    | collector composition and RFC3339 owner boundaries         |
 | `test_weather_gov_provisioning.py`                        | KSTS profile, device, backfill, and CLI ownership          |
 | `test_weather_gov_sync_deployment.py`                     | collector manifest, staging, and importability             |
 | `test_purpleair_collection.py`                            | shared primitive validation and dual-sink normalization    |
@@ -318,7 +318,8 @@ keeps both command modules limited to composition without forwarding transport o
 Weather.gov regressions separate observation-page decoding, bounded history orchestration,
 rolling collector composition, reference-device ownership, and Kubernetes provisioning. The
 deployment suite proves every direct Python owner is staged in the mounted namespace package,
-and the package command does not rebuild their former aggregate helper surface.
+including shared numeric and time dependencies, and the package command does not rebuild their
+former aggregate helper surface.
 
 Milesight profile coverage imports typed contracts, ChirpStack gRPC access, reviewed single and
 labeled sample-set decoder execution, and guarded transaction/CLI orchestration from their

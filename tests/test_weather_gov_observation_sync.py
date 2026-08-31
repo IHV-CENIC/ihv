@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import argparse
+from datetime import datetime, timezone
 import json
 import sys
 
@@ -11,6 +13,7 @@ from dashboard.thingsboard import weather_gov_observations as observations
 from dashboard.thingsboard import weather_gov_observation_sync as sync
 from dashboard.thingsboard import weather_gov_station as station_policy
 from dashboard.thingsboard import weather_gov_telemetry as telemetry
+from scripts import time_helpers
 
 
 def test_collector_cli_preserves_dry_run_report_contract(
@@ -65,6 +68,20 @@ def test_collector_cli_preserves_dry_run_report_contract(
     }
     assert report["written"] == 0
     assert report["dryRun"] is True
+
+
+def test_weather_gov_timestamp_paths_use_the_repository_aware_contract() -> None:
+    """Share strict RFC3339 normalization without widening source or CLI policy."""
+
+    assert sync._parse_aware_rfc3339_utc is time_helpers.parse_aware_rfc3339_utc
+    assert observations._parse_aware_rfc3339_utc is time_helpers.parse_aware_rfc3339_utc
+    assert observations._format_aware_rfc3339 is time_helpers.format_aware_rfc3339
+    assert telemetry._rfc3339_timestamp_ms is time_helpers.rfc3339_timestamp_ms
+    assert sync._parse_timestamp("2026-07-22T00:00:00-07:00") == datetime(
+        2026, 7, 22, 7, tzinfo=timezone.utc
+    )
+    with pytest.raises(argparse.ArgumentTypeError, match="timestamp must include a timezone"):
+        sync._parse_timestamp("2026-07-22T00:00:00")
 
 
 def test_collector_cli_does_not_reexport_source_or_sink_contracts() -> None:

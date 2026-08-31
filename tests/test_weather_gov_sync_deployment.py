@@ -69,6 +69,10 @@ def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> N
             "path": "scripts/numeric_values.py",
         },
         {
+            "key": "time_helpers.py",
+            "path": "scripts/time_helpers.py",
+        },
+        {
             "key": "weather_gov_observation_sync.py",
             "path": "dashboard/thingsboard/weather_gov_observation_sync.py",
         },
@@ -133,6 +137,10 @@ def test_deployment_stages_every_collector_owner(
         in config_args
     )
     assert (
+        f"--from-file=time_helpers.py={sync_deployment.TIME_HELPERS_SOURCE_PATH}"
+        in config_args
+    )
+    assert (
         f"--from-file=weather_gov_observation_sync.py={sync_deployment.SYNC_SCRIPT_PATH}"
         in config_args
     )
@@ -184,6 +192,10 @@ def test_staged_collector_sources_import_as_a_namespace_package(tmp_path: Path) 
     shutil.copy(
         sync_deployment.NUMERIC_VALUES_SOURCE_PATH,
         scripts_dir / sync_deployment.NUMERIC_VALUES_SOURCE_PATH.name,
+    )
+    shutil.copy(
+        sync_deployment.TIME_HELPERS_SOURCE_PATH,
+        scripts_dir / sync_deployment.TIME_HELPERS_SOURCE_PATH.name,
     )
     for source in (
         sync_deployment.SYNC_SCRIPT_PATH,

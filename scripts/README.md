@@ -148,13 +148,15 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   cluster-audit workflows. `format_aware_rfc3339` supplies timezone-preserving report and query
   rendering, and `format_unix_timestamp_ms` supplies direct Influx query/report and UgCS CSV
   boundaries while allowing each consumer to select millisecond, whole-second, or retained
-  automatic precision. Strict aware parsing is also shared by runtime evidence, cutover,
-  recovery, and transfer-confirmation readers while their fail-closed and diagnostic policies
-  remain local. `utc_now_iso` directly supplies full-precision reports and caller-selected
-  whole-second catalog, retry, and alert events; `utc_now_compact` supplies filename-safe
-  failure-log, map-alignment, archive, ThingsBoard-backup, and pre-upload reconciliation
-  identities. Standalone ConfigMap commands retain colocated rendering when the shared package
-  is not staged; multi-format SigV4 signing remains with its direct owner.
+  automatic precision. Strict aware parsing and Unix-millisecond conversion are also shared by
+  Weather.gov collection, runtime evidence, cutover, recovery, and transfer-confirmation
+  readers while their source bounds, fail-closed behavior, and diagnostic policies remain
+  local. The Weather.gov ConfigMap stages this dependency under the same package path.
+  `utc_now_iso` directly supplies full-precision reports and caller-selected whole-second
+  catalog, retry, and alert events; `utc_now_compact` supplies filename-safe failure-log,
+  map-alignment, archive, ThingsBoard-backup, and pre-upload reconciliation identities.
+  Standalone ConfigMap commands retain colocated rendering when the shared package is not
+  staged; multi-format SigV4 signing remains with its direct owner.
 - `scripts.s3_cli`, `scripts.s3_uri`, and `scripts.s3_object_metadata`: canonical AWS CLI
   command/JSON/paginated raw-listing transport, S3 URI classification/construction/parsing,
   ETag normalization, and Finder/repository-placeholder filtering shared by map ingestion, GIS,

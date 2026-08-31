@@ -7,10 +7,10 @@ retrieval and device-token writes remain in their direct owners.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import datetime
 from typing import Any
 
 from scripts import numeric_values as _numeric_values
+from scripts.time_helpers import rfc3339_timestamp_ms as _rfc3339_timestamp_ms
 
 
 TEMPERATURE_KEY = "airTemperature"
@@ -61,10 +61,8 @@ def observation_telemetry_records(
         if not isinstance(timestamp, str):
             continue
         try:
-            observed_at = datetime.fromisoformat(timestamp)
+            timestamp_ms = _rfc3339_timestamp_ms(timestamp)
         except ValueError:
-            continue
-        if observed_at.tzinfo is None:
             continue
         values: dict[str, float] = {}
         temperature = _finite_measurement(
@@ -84,7 +82,7 @@ def observation_telemetry_records(
         if values:
             records.append(
                 {
-                    "ts": int(observed_at.timestamp() * 1000),
+                    "ts": timestamp_ms,
                     "values": values,
                 }
             )

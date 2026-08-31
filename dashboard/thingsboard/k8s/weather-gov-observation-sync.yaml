@@ -83,6 +83,8 @@ spec:
                     path: dashboard/environmental_source_http.py
                   - key: numeric_values.py
                     path: scripts/numeric_values.py
+                  - key: time_helpers.py
+                    path: scripts/time_helpers.py
                   - key: weather_gov_observation_sync.py
                     path: dashboard/thingsboard/weather_gov_observation_sync.py
                   - key: weather_gov_observations.py

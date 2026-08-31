@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Reused repository aware-RFC3339 parsing and rendering across the Weather.gov collector CLI,
+  source-window filtering, query timestamps, and ThingsBoard telemetry timestamps. Weather.gov
+  bounds, malformed-row skipping, CLI diagnostics, and explicit ConfigMap staging remain with
+  their direct owners.
+
 - Promoted optional stripped-text normalization from map ingestion to `scripts.text_values` and
   reused it for UgCS route summaries. Map report/catalog fields and UgCS CSV cells retain their
   domain policy, while Dagster and sorter image contexts stage the direct dependency.

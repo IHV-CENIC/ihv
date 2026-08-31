@@ -17,6 +17,8 @@ from dashboard.environmental_source_http import get_json as _http_get_json
 from dashboard.thingsboard.weather_gov_observation_pages import (
     decode_observation_page as _decode_observation_page,
 )
+from scripts.time_helpers import format_aware_rfc3339 as _format_aware_rfc3339
+from scripts.time_helpers import parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc
 
 
 WEATHER_GOV_BASE_URL = "https://api.weather.gov"
@@ -48,7 +50,7 @@ def format_utc_timestamp(value: datetime) -> str:
 
     if value.tzinfo is None:
         raise ValueError("Observation query timestamps must be timezone-aware")
-    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return _format_aware_rfc3339(value.astimezone(timezone.utc))
 
 
 def station_observations_url(
@@ -131,12 +133,10 @@ def fetch_station_observations(
         for properties in page.observations:
             timestamp = properties["timestamp"]
             try:
-                observed_at = datetime.fromisoformat(timestamp)
+                observed_at = _parse_aware_rfc3339_utc(timestamp)
             except ValueError:
                 continue
-            if observed_at.tzinfo is None:
-                continue
-            if start_utc <= observed_at.astimezone(timezone.utc) <= end_utc:
+            if start_utc <= observed_at <= end_utc:
                 observations_by_timestamp[timestamp] = properties
         url = page.next_url
     if url is not None:

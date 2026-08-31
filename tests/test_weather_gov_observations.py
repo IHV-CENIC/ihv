@@ -71,6 +71,12 @@ def test_observations_paginate_deduplicate_and_keep_finite_temperatures() -> Non
                         "temperature": {"value": None},
                     }
                 },
+                {
+                    "properties": {
+                        "timestamp": "2026-07-22T18:30:00",
+                        "temperature": {"value": 99.0},
+                    }
+                },
             ],
             "pagination": {"next": second_url},
         },
@@ -202,6 +208,11 @@ def test_telemetry_adapter_rejects_nonfinite_and_out_of_range_measurements() -> 
                 "timestamp": "2026-07-22T18:00:00+00:00",
                 "temperature": {"value": float("nan")},
                 "relativeHumidity": {"value": 101},
+            },
+            {
+                "timestamp": "2026-07-22T19:00:00",
+                "temperature": {"value": 22.0},
+                "relativeHumidity": {"value": 50},
             },
         ]
     )

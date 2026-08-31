@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse repository aware-RFC3339 parsing and rendering across the Weather.gov CLI,
+      observation filtering, and telemetry timestamps while preserving source bounds,
+      malformed-row skipping, CLI diagnostics, and ConfigMap staging.
+
 - [x] Promote optional stripped-text normalization to `scripts.text_values`, migrate map
       ingestion and UgCS consumers directly, and remove both former owners while preserving
       report, CSV, and packaging policy.

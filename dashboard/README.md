@@ -187,9 +187,11 @@ credentials.
 - `dashboard/thingsboard/weather_gov_observation_pages.py`: Weather.gov observation feature,
   timestamp, and next-page adaptation with explicit response-shape validation
 - `dashboard/thingsboard/weather_gov_observations.py`: Weather.gov request policy,
-  observation-window, bounded pagination, and timestamp-deduplication ownership
+  observation-window, bounded pagination, and timestamp-deduplication ownership over the
+  repository aware-RFC3339 parser and renderer
 - `dashboard/thingsboard/weather_gov_telemetry.py`: the source-object temperature/humidity
-  bounds and ThingsBoard telemetry-record adaptation owner
+  bounds and ThingsBoard telemetry-record adaptation owner using the repository's strict
+  RFC3339-to-Unix-millisecond conversion
 - `dashboard/thingsboard/thingsboard_telemetry_batches.py`: pure positive-size validation and
   order-preserving telemetry partitioning shared by tenant-authenticated and device-token write
   workflows
@@ -200,8 +202,8 @@ credentials.
   idempotent creation, ID extraction, server-attribute writes, access-token reads, and explicit
   Public-customer assignment shared by repository-owned reference devices
 - `dashboard/thingsboard/weather_gov_observation_sync.py`: the thin package command that
-  selects the rolling KSTS window, composes the source and sink owners, and prints the run
-  report
+  selects the rolling KSTS window through the repository aware-RFC3339 parser, composes the
+  source and sink owners, and prints the run report
 - `dashboard/thingsboard/weather_gov_reference_device.py`: the immutable KSTS reference-device
   profile and station/distance provenance-attribute owner
 - `dashboard/kubectl_transport.py`: checked, captured kubectl subprocess execution and
@@ -1649,13 +1651,16 @@ request policy, the bounded page loop, and timestamp deduplication. Shared GET/J
 live in `environmental_source_http`, without a compatibility export from the source owner.
 `weather_gov_telemetry` owns source-object shape and physical bounds, while
 `scripts.numeric_values` owns repository-wide non-boolean finite-float coercion.
-`thingsboard_telemetry_batches` owns positive-size validation and order-preserving request
-partitioning. `thingsboard_device_telemetry` owns device-scoped endpoint adaptation and is also
-consumed directly by the historical archive backfill, while `thingsboard_transport` owns its
-bounded HTTP/JSON execution. Station discovery and vineyard-distance ranking remain in
-`weather_gov_station`. The collector CLI retains only time-window selection and report
-composition. Its ConfigMap stages every direct Python owner used by the mounted namespace
-package, including both shared source and ThingsBoard transports.
+`scripts.time_helpers` owns strict timezone-qualified parsing, UTC query rendering, and exact
+Unix-millisecond conversion; Weather.gov owners retain malformed-row skipping, source-window
+bounds, and CLI diagnostics. `thingsboard_telemetry_batches` owns positive-size validation and
+order-preserving request partitioning. `thingsboard_device_telemetry` owns device-scoped
+endpoint adaptation and is also consumed directly by the historical archive backfill, while
+`thingsboard_transport` owns its bounded HTTP/JSON execution. Station discovery and
+vineyard-distance ranking remain in `weather_gov_station`. The collector CLI retains only
+time-window selection and report composition. Its ConfigMap stages every direct Python owner
+used by the mounted namespace package, including the shared numeric, time, source-transport,
+and ThingsBoard-transport dependencies.
 
 Provision or refresh the device-scoped collector with:
 
@@ -1668,14 +1673,15 @@ python -m dashboard.thingsboard.provision_weather_gov_reference \
 The command never checks the access token into the repository. It stores it in the
 `ihv-weather-gov-reference` Kubernetes Secret, stages the collector CLI and its station,
 observation, telemetry-adaptation, and device-write owners in the
-`ihv-weather-gov-observation-sync` ConfigMap, including the pure telemetry-batch dependency,
-and applies the hourly package-module CronJob. `thingsboard_reference_device` owns the shared
-ThingsBoard lifecycle and is consumed directly by both provisioning and historical backfills;
-`weather_gov_reference_device` owns only the KSTS profile and provenance attributes, while
-`weather_gov_sync_deployment` alone handles the secret-bearing kubectl flow. The live reference
-device ID is `30ce38f0-8b72-11f1-8f07-39f8212df08f`. The explicit `--make-public` flag keeps
-this public NOAA source visible on the already-public comparison dashboard; omit it for a
-private dashboard.
+`ihv-weather-gov-observation-sync` ConfigMap, including the pure telemetry-batch and shared
+time dependencies, and applies the hourly package-module CronJob.
+`thingsboard_reference_device` owns the shared ThingsBoard lifecycle and is consumed directly
+by both provisioning and historical backfills; `weather_gov_reference_device` owns only the
+KSTS profile and provenance attributes, while `weather_gov_sync_deployment` alone handles the
+secret-bearing kubectl flow. The live reference device ID is
+`30ce38f0-8b72-11f1-8f07-39f8212df08f`. The explicit `--make-public` flag keeps this public
+NOAA source visible on the already-public comparison dashboard; omit it for a private
+dashboard.
 
 Regenerate the dashboard from the tracked Weather Station schema with:
 
