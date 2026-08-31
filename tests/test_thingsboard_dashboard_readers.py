@@ -49,6 +49,7 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
         "prepare_generated_dashboard_export",
         "replace_generated_dashboard_widgets",
         "run_generated_dashboard_cli",
+        "write_generated_dashboard_from_json",
     }
     for name in (*dashboard_templates.__all__, *template_payloads.__all__):
         assert name not in dashboard_readers.__dict__
@@ -126,6 +127,38 @@ def test_generated_dashboard_cli_loads_declared_json_inputs_in_order(tmp_path: P
         '  "mapping": {\n'
         '    "sensor-1": "Block F"\n'
         "  }\n"
+        "}\n"
+    )
+
+
+def test_generated_dashboard_writer_passes_domain_kwargs(tmp_path: Path) -> None:
+    """Keep optional builder policy above the shared ordered JSON I/O lifecycle."""
+
+    template = tmp_path / "template.json"
+    inventory = tmp_path / "inventory.json"
+    output = tmp_path / "generated" / "output.json"
+    template.write_text('{"title": "Template"}\n', encoding="utf-8")
+    inventory.write_text('{"devices": ["sensor-1"]}\n', encoding="utf-8")
+
+    generated_exports.write_generated_dashboard_from_json(
+        lambda source, devices, *, metric: {
+            "title": source["title"],
+            "devices": devices["devices"],
+            "metric": metric,
+        },
+        (template, inventory),
+        output_path=output,
+        builder_kwargs={"metric": "soil"},
+        create_output_parents=True,
+    )
+
+    assert output.read_text(encoding="utf-8") == (
+        "{\n"
+        '  "title": "Template",\n'
+        '  "devices": [\n'
+        '    "sensor-1"\n'
+        "  ],\n"
+        '  "metric": "soil"\n'
         "}\n"
     )
 

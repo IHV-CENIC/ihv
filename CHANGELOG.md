@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Routed the layout-preserving soil, matric, and CO2 dashboard generators through the shared
+  generated-dashboard JSON load/build/write lifecycle already used by sibling generators.
+  Metric selection, layout-source fallback, output-path resolution, builder policy, canonical
+  parent creation, and package-only entrypoints remain unchanged.
+
 - Centralized single-line Markdown cell escaping for sorted-media set-relation and tag-mismatch
   derivatives in the direct map-ingestion value owner. Both artifact families retain empty
   false-like values, stripped boundaries, flattened line breaks, and escaped backslashes and

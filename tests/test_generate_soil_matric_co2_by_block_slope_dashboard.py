@@ -2,10 +2,83 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
+from GIS.scripts import generate_soil_matric_co2_by_block_slope_dashboard as dashboard_command
 from GIS.scripts.generate_soil_matric_co2_by_block_slope_dashboard import generate_dashboard
 from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
     widget_id_for_group,
 )
+
+
+def test_metric_dashboard_command_reuses_generated_json_writer(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Retain metric/layout policy while sharing ordered input and output JSON I/O."""
+
+    template = tmp_path / "template.json"
+    inventory = tmp_path / "inventory.json"
+    mapping = tmp_path / "mapping.json"
+    layout = tmp_path / "layout.json"
+    output = tmp_path / "generated" / "co2.json"
+    template.write_text('{"template": true}\n', encoding="utf-8")
+    inventory.write_text('{"devices": ["sensor-1"]}\n', encoding="utf-8")
+    mapping.write_text('{"sensor-1": "F"}\n', encoding="utf-8")
+    layout.write_text('{"layout": "preserved"}\n', encoding="utf-8")
+    calls: list[tuple[object, ...]] = []
+
+    def generate(
+        template_payload: dict[str, object],
+        inventory_payload: dict[str, object],
+        mapping_payload: dict[str, object],
+        *,
+        layout_dashboard: dict[str, object] | None,
+        metric_filter: str,
+    ) -> dict[str, object]:
+        calls.append(
+            (
+                template_payload,
+                inventory_payload,
+                mapping_payload,
+                layout_dashboard,
+                metric_filter,
+            )
+        )
+        return {"metric": metric_filter}
+
+    monkeypatch.setattr(dashboard_command, "generate_dashboard", generate)
+
+    assert (
+        dashboard_command.main(
+            (
+                "--template",
+                str(template),
+                "--telemetry-inventory",
+                str(inventory),
+                "--mapping",
+                str(mapping),
+                "--metric",
+                "co2",
+                "--layout-dashboard",
+                str(layout),
+                "--output",
+                str(output),
+            )
+        )
+        == 0
+    )
+    assert calls == [
+        (
+            {"template": True},
+            {"devices": ["sensor-1"]},
+            {"sensor-1": "F"},
+            {"layout": "preserved"},
+            "co2",
+        )
+    ]
+    assert output.read_text(encoding="utf-8") == '{\n  "metric": "co2"\n}\n'
 
 
 def test_generate_dashboard_groups_sensors_by_metric_and_layout() -> None:

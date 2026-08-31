@@ -1,15 +1,16 @@
-"""Normalize and rewrite generated ThingsBoard dashboard export payloads.
+"""Normalize, build, and write generated ThingsBoard dashboard export payloads.
 
 Dashboard builders use this owner to remove live-server identity fields, apply shared metadata,
-and replace widget/layout maps. Strict chart-template extraction remains in
-``thingsboard_dashboard_templates``.
+and replace widget/layout maps. Generator commands reuse its ordered object-JSON loading and
+canonical export writing while retaining optional-path and builder policy locally. Strict
+chart-template extraction remains in ``thingsboard_dashboard_templates``.
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -74,6 +75,41 @@ class GeneratedDashboardExport:
     layout_sections: DashboardLayoutSections
 
 
+def write_generated_dashboard_from_json(
+    builder: Callable[..., dict[str, Any]],
+    input_paths: Sequence[Path],
+    *,
+    output_path: Path,
+    builder_kwargs: Mapping[str, Any] | None = None,
+    create_output_parents: bool = False,
+) -> None:
+    """Load ordered JSON inputs, build a dashboard, and write its canonical export.
+
+    Args:
+        builder: Pure dashboard builder accepting the loaded objects in ``input_paths`` order.
+        input_paths: Object-shaped JSON documents supplied as positional builder arguments.
+        output_path: Destination for the generated dashboard export.
+        builder_kwargs: Optional domain arguments supplied to ``builder`` after JSON loading.
+        create_output_parents: Create missing output parent directories when ``True``.
+
+    Returns:
+        ``None``. The generated dashboard is written to ``output_path``.
+
+    Raises:
+        OSError: If an input cannot be read or the output cannot be written.
+        ValueError: If an input is not object-shaped or the builder rejects its contract.
+        TypeError: If the generated dashboard is not JSON serializable.
+    """
+
+    sources = [load_json_object(path) for path in input_paths]
+    generated = builder(*sources, **dict(builder_kwargs or {}))
+    write_json(
+        output_path,
+        generated,
+        create_parents=create_output_parents,
+    )
+
+
 def run_generated_dashboard_cli(
     builder: Callable[..., dict[str, Any]],
     *,
@@ -95,8 +131,10 @@ def run_generated_dashboard_cli(
         ``None``. The generated dashboard is written to ``--output``.
 
     Raises:
+        OSError: If an input cannot be read or the output cannot be written.
         ValueError: If an input does not contain object-shaped JSON or the builder rejects its
             dashboard contract.
+        TypeError: If the generated dashboard is not JSON serializable.
     """
 
     parser = argparse.ArgumentParser(description=description)
@@ -111,11 +149,11 @@ def run_generated_dashboard_cli(
         )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
-    sources = [load_json_object(getattr(args, item.name)) for item in resolved_inputs]
-    write_json(
-        args.output,
-        builder(*sources),
-        create_parents=create_output_parents,
+    write_generated_dashboard_from_json(
+        builder,
+        [getattr(args, item.name) for item in resolved_inputs],
+        output_path=args.output,
+        create_output_parents=create_output_parents,
     )
 
 
@@ -285,4 +323,5 @@ __all__ = [
     "prepare_generated_dashboard_export",
     "replace_generated_dashboard_widgets",
     "run_generated_dashboard_cli",
+    "write_generated_dashboard_from_json",
 ]

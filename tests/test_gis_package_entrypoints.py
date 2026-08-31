@@ -26,7 +26,7 @@ DASHBOARD_GENERATOR_MODULES = (
     "GIS.scripts.generate_soil_sensors_by_block_dashboard",
 )
 
-DIRECT_JSON_DASHBOARD_GENERATOR_MODULES = (
+LAYOUT_PRESERVING_DASHBOARD_GENERATOR_MODULES = (
     "GIS.scripts.generate_soil_matric_co2_by_block_slope_dashboard",
     "GIS.scripts.generate_soil_sensors_by_block_dashboard",
 )
@@ -61,13 +61,17 @@ def test_dashboard_generators_use_canonical_json_command_owners_without_a_facade
         source = Path(module_spec.origin).read_text(encoding="utf-8")
         assert "thingsboard_dashboard_generation_io" not in source
 
-    for module_name in DIRECT_JSON_DASHBOARD_GENERATOR_MODULES:
+    for module_name in LAYOUT_PRESERVING_DASHBOARD_GENERATOR_MODULES:
         module_spec = find_spec(module_name)
         assert module_spec is not None
         assert module_spec.origin is not None
 
         source = Path(module_spec.origin).read_text(encoding="utf-8")
-        assert "from scripts.json_helpers import" in source
+        assert (
+            "write_generated_dashboard_from_json as _write_generated_dashboard_from_json"
+            in source
+        )
+        assert "write_json" not in source
 
     device_health_spec = find_spec("GIS.scripts.generate_device_health_dashboard")
     assert device_health_spec is not None

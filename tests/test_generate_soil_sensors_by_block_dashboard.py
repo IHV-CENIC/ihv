@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from importlib.util import find_spec
+from pathlib import Path
 
+import pytest
+from GIS.scripts import generate_soil_sensors_by_block_dashboard as dashboard_command
 from GIS.scripts.generate_soil_sensors_by_block_dashboard import (
     DEFAULT_MAPPING,
     DEFAULT_OUTPUT,
@@ -21,6 +24,65 @@ from dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets import (
     widget_id_for_block,
 )
 from scripts.json_helpers import load_json_object
+
+
+def test_soil_dashboard_command_reuses_generated_json_writer(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Retain existing-layout policy while sharing ordered input and output JSON I/O."""
+
+    template = tmp_path / "template.json"
+    inventory = tmp_path / "inventory.json"
+    mapping = tmp_path / "mapping.json"
+    existing = tmp_path / "existing.json"
+    output = tmp_path / "generated" / "soil.json"
+    template.write_text('{"template": true}\n', encoding="utf-8")
+    inventory.write_text('{"devices": ["sensor-1"]}\n', encoding="utf-8")
+    mapping.write_text('{"sensor-1": "F"}\n', encoding="utf-8")
+    existing.write_text('{"layout": "preserved"}\n', encoding="utf-8")
+    calls: list[tuple[dict[str, object], ...]] = []
+
+    def generate(
+        template_payload: dict[str, object],
+        inventory_payload: dict[str, object],
+        mapping_payload: dict[str, object],
+        *,
+        existing_dashboard: dict[str, object] | None,
+    ) -> dict[str, object]:
+        calls.append(
+            (template_payload, inventory_payload, mapping_payload, existing_dashboard or {})
+        )
+        return {"generated": True}
+
+    monkeypatch.setattr(dashboard_command, "generate_dashboard", generate)
+
+    assert (
+        dashboard_command.main(
+            (
+                "--template",
+                str(template),
+                "--telemetry-inventory",
+                str(inventory),
+                "--mapping",
+                str(mapping),
+                "--existing-dashboard",
+                str(existing),
+                "--output",
+                str(output),
+            )
+        )
+        == 0
+    )
+    assert calls == [
+        (
+            {"template": True},
+            {"devices": ["sensor-1"]},
+            {"sensor-1": "F"},
+            {"layout": "preserved"},
+        )
+    ]
+    assert output.read_text(encoding="utf-8") == '{\n  "generated": true\n}\n'
 
 
 def test_generate_dashboard_preserves_layout_and_adds_quad_sensors() -> None:

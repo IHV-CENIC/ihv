@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Route the layout-preserving soil, matric, and CO2 dashboard generators through the shared
+      generated-dashboard JSON load/build/write owner while retaining their metric,
+      layout-fallback, output-path, and parent-creation policy.
+
 - [x] Centralize sorted-media Markdown cell escaping in the map-ingestion value owner, migrate
       set-relation and tag-mismatch reports directly, and retire both private encoders while
       preserving their single-line and false-like-value policy.

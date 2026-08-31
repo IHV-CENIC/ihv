@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,7 @@ from dashboard.thingsboard.thingsboard_dashboard_templates import (
 from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
+    write_generated_dashboard_from_json as _write_generated_dashboard_from_json,
 )
 from dashboard.thingsboard.thingsboard_grouped_layout_defaults import (
     default_layout_positions,
@@ -39,7 +41,7 @@ from dashboard.thingsboard.thingsboard_metric_entries import (
     group_key_parts,
     grouped_entries,
 )
-from scripts.json_helpers import load_json_object, load_json_object_if_exists, write_json
+from scripts.json_helpers import load_json_object_if_exists
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -204,8 +206,16 @@ def generate_dashboard(
     return generated
 
 
-def main() -> int:
-    """Parse CLI arguments, generate the dashboard, and write the export file."""
+def main(argv: Sequence[str] | None = None) -> int:
+    """Parse CLI arguments, generate the dashboard, and write the export file.
+
+    Args:
+        argv: Optional command arguments; process arguments are used when omitted.
+
+    Returns:
+        Zero after writing the generated dashboard successfully.
+    """
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--template", type=Path, default=DEFAULT_TEMPLATE)
     parser.add_argument("--telemetry-inventory", type=Path, default=DEFAULT_TELEMETRY)
@@ -213,22 +223,21 @@ def main() -> int:
     parser.add_argument("--metric", type=str, choices=["soil", "matric", "co2"], required=True)
     parser.add_argument("--layout-dashboard", type=Path)
     parser.add_argument("--output", type=Path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
-    template = load_json_object(args.template)
-    telemetry_inventory = load_json_object(args.telemetry_inventory)
-    mapping = load_json_object(args.mapping)
     layout_dashboard_path = args.layout_dashboard or default_layout_dashboard(args.metric)
     layout_dashboard = load_json_object_if_exists(layout_dashboard_path)
-    generated = generate_dashboard(
-        template,
-        telemetry_inventory,
-        mapping,
-        layout_dashboard=layout_dashboard,
-        metric_filter=args.metric,
-    )
     output_path = args.output or metric_spec(args.metric).output_path
-    write_json(output_path, generated, create_parents=True)
+    _write_generated_dashboard_from_json(
+        generate_dashboard,
+        (args.template, args.telemetry_inventory, args.mapping),
+        output_path=output_path,
+        builder_kwargs={
+            "layout_dashboard": layout_dashboard,
+            "metric_filter": args.metric,
+        },
+        create_output_parents=True,
+    )
     return 0
 
 
