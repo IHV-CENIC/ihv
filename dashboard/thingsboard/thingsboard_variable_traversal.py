@@ -10,6 +10,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any
 
+from scripts.text_values import (
+    sorted_unique_nonempty_strings as _sorted_unique_nonempty_strings,
+)
+
 DATA_KEY_COLLECTION_FIELDS = ("dataKeys", "additionalDataKeys")
 DATA_KEY_SUMMARY_BUCKETS = ("timeseries", "attributes", "functions")
 DATA_KEY_TYPE_BUCKET = {
@@ -36,19 +40,6 @@ def iter_json_objects(value: Any) -> Iterator[dict[str, Any]]:
     elif isinstance(value, list):
         for child in value:
             yield from iter_json_objects(child)
-
-
-def unique_strings(values: list[str]) -> list[str]:
-    """Return sorted unique non-empty strings from a collection.
-
-    Args:
-        values: String values to normalize.
-
-    Returns:
-        Distinct non-empty strings in stable sorted order.
-    """
-
-    return sorted({value for value in values if value})
 
 
 def iter_data_key_items(configuration: dict[str, Any]) -> Iterator[dict[str, Any]]:
@@ -102,7 +93,7 @@ def collect_string_field_values(
         Distinct non-empty strings in stable sorted order.
     """
 
-    return unique_strings(list(iter_string_field_values(configuration, field_name)))
+    return _sorted_unique_nonempty_strings(iter_string_field_values(configuration, field_name))
 
 
 def empty_data_key_summary() -> dict[str, list[str]]:
@@ -121,7 +112,10 @@ def unique_data_key_summary(values: dict[str, list[str]]) -> dict[str, list[str]
         Distinct non-empty data-key values for every canonical bucket.
     """
 
-    return {bucket: unique_strings(values[bucket]) for bucket in DATA_KEY_SUMMARY_BUCKETS}
+    return {
+        bucket: _sorted_unique_nonempty_strings(values[bucket])
+        for bucket in DATA_KEY_SUMMARY_BUCKETS
+    }
 
 
 def data_key_summary_bucket(item_type: Any) -> str:
@@ -153,5 +147,4 @@ __all__ = [
     "iter_json_objects",
     "iter_string_field_values",
     "unique_data_key_summary",
-    "unique_strings",
 ]

@@ -2,6 +2,16 @@
 
 ## 2026-08-30
 
+- Stabilized the local media-operation lock exec regression with an explicit release sentinel,
+  removing a full-suite scheduling race while retaining the production lock lifecycle and
+  timeout assertions.
+
+- Promoted sorted unique non-empty string normalization to `scripts.text_values` for
+  ThingsBoard dashboard-variable traversal, alias aggregation, and data-key buckets plus UgCS
+  route-summary cells. Dashboard traversal and CSV joining remain with their domain owners,
+  whitespace-only values retain their prior meaning, and the dashboard-local primitive is
+  retired.
+
 - Routed the layout-preserving soil, matric, and CO2 dashboard generators through the shared
   generated-dashboard JSON load/build/write lifecycle already used by sibling generators.
   Metric selection, layout-source fallback, output-path resolution, builder policy, canonical

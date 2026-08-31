@@ -16,6 +16,7 @@ def test_local_operation_lock_serializes_execed_commands(tmp_path: Path) -> None
     """Keep the kernel lock across exec and release it automatically on process exit."""
 
     lock_file = tmp_path / "media-tree-operation.lock"
+    release_file = tmp_path / "release-holder"
     holder = subprocess.Popen(
         [
             sys.executable,
@@ -31,7 +32,15 @@ def test_local_operation_lock_serializes_execed_commands(tmp_path: Path) -> None
             "--",
             sys.executable,
             "-c",
-            "import time; time.sleep(0.6)",
+            (
+                "from pathlib import Path\n"
+                "import sys\n"
+                "import time\n"
+                "release = Path(sys.argv[1])\n"
+                "while not release.exists():\n"
+                "    time.sleep(0.02)\n"
+            ),
+            str(release_file),
         ]
     )
     try:
@@ -71,6 +80,7 @@ def test_local_operation_lock_serializes_execed_commands(tmp_path: Path) -> None
         assert blocked.returncode == 1
         assert "nightly-upload" in blocked.stderr
     finally:
+        release_file.touch()
         holder.wait(timeout=3)
 
     acquired = subprocess.run(

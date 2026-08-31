@@ -1281,9 +1281,11 @@ The full live-backed inventory is tracked in `dashboard/thingsboard/VARIABLES`, 
 `dashboard/thingsboard/thingsboard_variables.py`. Per-dashboard redaction belongs to
 `thingsboard_variable_summary.py`; the command passes those summaries to
 `thingsboard_variable_inventory.py` for fleet-wide alias and canonical data-key aggregation,
-then passes the collected payload to `thingsboard_variable_markdown.py` for review output. The
-InfluxDB and ThingsBoard variable probes share only their output arguments, expected-failure
-handling, canonical JSON, and Markdown destination behavior through
+then passes the collected payload to `thingsboard_variable_markdown.py` for review output.
+`thingsboard_variable_traversal.py` retains recursive field and data-key bucket policy while
+reusing `scripts.text_values` with both aggregation owners for sorted unique non-empty strings.
+The InfluxDB and ThingsBoard variable probes share only their output arguments,
+expected-failure handling, canonical JSON, and Markdown destination behavior through
 `dashboard.inventory_command`; their direct collection and rendering owners remain separate
 from authenticated client and transport behavior.
 

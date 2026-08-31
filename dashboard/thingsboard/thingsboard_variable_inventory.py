@@ -13,8 +13,8 @@ from dashboard.thingsboard.thingsboard_variable_traversal import (
 from dashboard.thingsboard.thingsboard_variable_traversal import (
     unique_data_key_summary as _unique_data_key_summary,
 )
-from dashboard.thingsboard.thingsboard_variable_traversal import (
-    unique_strings as _unique_strings,
+from scripts.text_values import (
+    sorted_unique_nonempty_strings as _sorted_unique_nonempty_strings,
 )
 
 
@@ -41,7 +41,7 @@ def _collect_alias_names(dashboards: list[dict[str, Any]]) -> list[str]:
             alias_name = alias.get("alias")
             if isinstance(alias_name, str):
                 alias_names.append(alias_name)
-    return _unique_strings(alias_names)
+    return _sorted_unique_nonempty_strings(alias_names)
 
 
 def _collect_data_keys(dashboards: list[dict[str, Any]]) -> dict[str, list[str]]:

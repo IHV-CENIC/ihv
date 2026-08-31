@@ -133,9 +133,10 @@ path sanitization, the shared default output root, and deterministic KML paths; 
 `ugcs_route_segment_values.py` normalizes one segment's waypoint, polygon, pattern, altitude,
 camera, and action values; `ugcs_route_summary_segments.py` aggregates those typed values
 across a route; `scripts.text_values` owns present optional text stripping shared with map
-ingestion; `ugcs_route_summary_values.py` renders stable JSON, scalar, and timestamp cells; and
-`ugcs_route_summary_rows.py` selects mission, route, and vehicle fields and assembles each row.
-The summary-value owner retains blank and scalar policy while using
+ingestion and sorted unique non-empty strings shared with dashboard-variable aggregation;
+`ugcs_route_summary_values.py` renders stable JSON, scalar, timestamp, and joined-value cells;
+and `ugcs_route_summary_rows.py` selects mission, route, and vehicle fields and assembles each
+row. The summary-value owner retains blank, scalar, and separator policy while using
 `scripts.time_helpers.format_unix_timestamp_ms` for whole-second UTC mission timestamps. The
 boundary and summary entrypoints retain only command-specific options and rendering, and the
 shared route CLI delegates canonical operator output to

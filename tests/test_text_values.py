@@ -9,6 +9,11 @@ from GIS.scripts import (
     ugcs_route_summary_rows,
     ugcs_route_summary_values,
 )
+from dashboard.thingsboard import (
+    thingsboard_variable_inventory,
+    thingsboard_variable_summary,
+    thingsboard_variable_traversal,
+)
 from map.ingestion import (
     altitude_samples,
     asset_organizer,
@@ -66,10 +71,22 @@ def test_ascii_alphanumeric_key_removes_non_ascii_separators(
     assert text_values.ascii_alphanumeric_key(value) == expected
 
 
+def test_sorted_unique_nonempty_strings_preserves_exact_string_values() -> None:
+    """Drop only empty strings while sorting and deduplicating any string iterable."""
+
+    values = (value for value in ["beta", "", " ", "alpha", "beta"])
+
+    assert text_values.sorted_unique_nonempty_strings(values) == [" ", "alpha", "beta"]
+
+
 def test_map_and_ugcs_consumers_use_the_repository_text_owner() -> None:
     """Keep report and CSV policy local without retaining text-normalization facades."""
 
-    assert text_values.__all__ == ["ascii_alphanumeric_key", "stripped_text"]
+    assert text_values.__all__ == [
+        "ascii_alphanumeric_key",
+        "sorted_unique_nonempty_strings",
+        "stripped_text",
+    ]
     for owner in (
         ugcs_route_segment_values,
         ugcs_route_summary_rows,
@@ -92,6 +109,22 @@ def test_map_and_ugcs_consumers_use_the_repository_text_owner() -> None:
     assert "stripped_text" not in value_helpers.__all__
     assert not hasattr(ugcs_route_summary_values, "text_cell")
     assert "text_cell" not in ugcs_route_summary_values.__all__
+
+
+def test_sorted_unique_consumers_use_the_repository_text_owner() -> None:
+    """Keep traversal and cell rendering local without a dashboard normalization copy."""
+
+    for owner in (
+        ugcs_route_summary_values,
+        thingsboard_variable_inventory,
+        thingsboard_variable_summary,
+        thingsboard_variable_traversal,
+    ):
+        assert (
+            owner._sorted_unique_nonempty_strings is text_values.sorted_unique_nonempty_strings
+        )
+    assert not hasattr(thingsboard_variable_traversal, "unique_strings")
+    assert "unique_strings" not in thingsboard_variable_traversal.__all__
 
 
 def test_matching_key_consumers_use_the_repository_text_owner() -> None:

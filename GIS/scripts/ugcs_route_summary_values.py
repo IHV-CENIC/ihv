@@ -7,6 +7,9 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from GIS.scripts.coordinate_parsing import format_decimal
+from scripts.text_values import (
+    sorted_unique_nonempty_strings as _sorted_unique_nonempty_strings,
+)
 from scripts.time_helpers import format_unix_timestamp_ms
 
 
@@ -63,7 +66,7 @@ def joined_counts(counts: Mapping[str, int]) -> str:
 def joined_unique(values: Sequence[str]) -> str:
     """Render sorted unique non-empty values."""
 
-    return "; ".join(sorted({value for value in values if value}))
+    return "; ".join(_sorted_unique_nonempty_strings(values))
 
 
 def json_cell(value: Any) -> str:

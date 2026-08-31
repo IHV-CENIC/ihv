@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from typing import Any
 
 
@@ -33,4 +34,22 @@ def stripped_text(value: Any) -> str:
     return str(value).strip() if value is not None else ""
 
 
-__all__ = ["ascii_alphanumeric_key", "stripped_text"]
+def sorted_unique_nonempty_strings(values: Iterable[str]) -> list[str]:
+    """Return distinct non-empty strings in sorted order.
+
+    Args:
+        values: Strings to deduplicate and sort. Empty strings are omitted; whitespace-only
+            strings remain present.
+
+    Returns:
+        Distinct non-empty strings in stable sorted order.
+    """
+
+    return sorted({value for value in values if value})
+
+
+__all__ = [
+    "ascii_alphanumeric_key",
+    "sorted_unique_nonempty_strings",
+    "stripped_text",
+]

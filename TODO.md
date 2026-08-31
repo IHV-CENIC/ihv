@@ -66,6 +66,14 @@
 
 ## Pending Tasks
 
+- [x] Replace the local-operation-lock exec test's wall-clock holder with an explicit release
+      sentinel so full-suite scheduling delays cannot let the holder exit before contention is
+      verified.
+
+- [x] Promote sorted unique non-empty string normalization to `scripts.text_values`, migrate
+      ThingsBoard variable aggregation and UgCS route-summary cells directly, and retire the
+      dashboard-local primitive while preserving traversal and CSV-rendering policy.
+
 - [x] Route the layout-preserving soil, matric, and CO2 dashboard generators through the shared
       generated-dashboard JSON load/build/write owner while retaining their metric,
       layout-fallback, output-path, and parent-creation policy.
