@@ -224,7 +224,8 @@ credentials.
 - `dashboard/purpleair/environment.py`: literal dotenv and Kubernetes env-file parsing plus
   newline-safe private mode-0600 runtime-environment persistence
 - `dashboard/purpleair/influxdb_authorization.py`: active PurpleAir authorization selection,
-  recoverable-token validation, and exact bucket-write authorization creation
+  recoverable-token validation, and bucket-write authorization creation over the shared
+  InfluxDB bucket-permission matcher
 - `dashboard/purpleair/provisioning_runtime.py`: authenticated ThingsBoard/InfluxDB sink
   lifecycle, exact bucket resolution, runtime-environment handoff, and credential-free reports
 - `dashboard/purpleair/provision.py`: dry-run-first defaults, arguments, credential admission,
@@ -444,6 +445,8 @@ credentials.
   API request execution
 - `dashboard/influxdb/influxdb_flux.py`: allowlisted annotated-CSV Flux-query transport plus
   shared measurement and response-value extraction for operator inventories
+- `dashboard/influxdb/influxdb_authorization_permissions.py`: shared bucket resource/action
+  matching with caller-selected contained-permission or exact-single-permission policy
 - `dashboard/influxdb/operator_read_token.py` and `rotate_operator_read_token.py`: exact
   bucket-read authorization policy plus dry-run-first, rollback-safe local credential rotation
 - `dashboard/influxdb/operator-read-token-rollout.json`: credential-free authorization scope,

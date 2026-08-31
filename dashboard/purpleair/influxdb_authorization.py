@@ -7,37 +7,11 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 
 from dashboard.influxdb.influxdb_api import api_get_json, api_json_request
+from dashboard.influxdb.influxdb_authorization_permissions import has_bucket_permission
 from dashboard.influxdb.influxdb_auth import InfluxRequestContext
 
 
 AUTHORIZATION_DESCRIPTION = "IHV PurpleAir collector"
-
-
-def _has_bucket_write_permission(authorization: dict[str, Any], bucket_id: str) -> bool:
-    """Return whether an authorization can write to exactly the target bucket.
-
-    Args:
-        authorization: Decoded InfluxDB authorization payload.
-        bucket_id: Exact bucket identifier required by the PurpleAir collector.
-
-    Returns:
-        ``True`` when the payload contains the required bucket-scoped write permission.
-    """
-
-    permissions = authorization.get("permissions")
-    if not isinstance(permissions, list):
-        return False
-    for permission in permissions:
-        if not isinstance(permission, dict) or permission.get("action") != "write":
-            continue
-        resource = permission.get("resource")
-        if (
-            isinstance(resource, dict)
-            and resource.get("type") == "buckets"
-            and resource.get("id") == bucket_id
-        ):
-            return True
-    return False
 
 
 def _existing_bucket_write_token(authorizations: Any, bucket_id: str) -> str | None:
@@ -63,7 +37,11 @@ def _existing_bucket_write_token(authorizations: Any, bucket_id: str) -> str | N
             continue
         if authorization.get("status") == "inactive":
             continue
-        if not _has_bucket_write_permission(authorization, bucket_id):
+        if not has_bucket_permission(
+            authorization,
+            action="write",
+            bucket_id=bucket_id,
+        ):
             raise ValueError(
                 "Existing IHV PurpleAir collector authorization has the wrong permissions"
             )
@@ -119,7 +97,7 @@ def _create_bucket_write_token(
     token = created.get("token")
     if not isinstance(token, str) or not token:
         raise ValueError("Created InfluxDB authorization did not return its token")
-    if not _has_bucket_write_permission(created, bucket_id):
+    if not has_bucket_permission(created, action="write", bucket_id=bucket_id):
         raise ValueError("Created InfluxDB authorization has the wrong permissions")
     return token
 

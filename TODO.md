@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse one bucket-scoped InfluxDB permission matcher across operator-read and PurpleAir
+      write authorization policy while retaining exact-scope versus required-permission
+      semantics and diagnostics.
+
 - [x] Reuse the repository Unix-millisecond timestamp renderer across Influx fleet
       queries/reports and UgCS summary cells while removing the fleet-local facade and
       preserving precision contracts.

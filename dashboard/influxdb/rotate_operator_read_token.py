@@ -17,6 +17,7 @@ from dashboard.influxdb.influxdb_api import (
     api_get_json,
     api_json_request,
 )
+from dashboard.influxdb.influxdb_authorization_permissions import has_bucket_permission
 from dashboard.influxdb.influxdb_auth import (
     INFLUXDB_CREDENTIALS_PATH,
     InfluxRequestContext,
@@ -31,7 +32,6 @@ from dashboard.influxdb.operator_read_token import (
     AUTHORIZATION_DESCRIPTION,
     authorization_payload,
     config_with_read_token,
-    has_exact_bucket_read_permission,
     matching_authorization_ids,
     write_private_config,
 )
@@ -184,7 +184,12 @@ def rotate(
         )
         created_id = _required_text(created.get("id"), "created authorization ID")
         token = _required_text(created.get("token"), "created authorization token")
-        if not has_exact_bucket_read_permission(created, bucket_id):
+        if not has_bucket_permission(
+            created,
+            action="read",
+            bucket_id=bucket_id,
+            exact=True,
+        ):
             raise ValueError("Created operator-read authorization has unexpected permissions")
         proposed_config = config_with_read_token(original_config, token)
         proposed_context = InfluxRequestContext(

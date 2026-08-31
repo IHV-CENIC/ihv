@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Centralized bucket-scoped InfluxDB authorization matching across operator-read rotation and
+  PurpleAir provisioning. Operator credentials still require exactly one bucket-read
+  permission, while PurpleAir retains its required bucket-write containment policy and both
+  workflows preserve their domain-specific failure diagnostics.
+
 - Removed the fleet-backfill Unix-millisecond timestamp facade. Influx query windows, recovery
   reports, Dragino artifacts, and UgCS summary cells now use `scripts.time_helpers` directly
   while retaining their exact millisecond or whole-second output precision.

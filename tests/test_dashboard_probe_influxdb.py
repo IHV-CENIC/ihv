@@ -12,6 +12,7 @@ import pytest
 
 from dashboard.influxdb import (
     influxdb_api,
+    influxdb_authorization_permissions,
     influxdb_auth,
     influxdb_bucket_inventory,
     influxdb_flux,
@@ -226,6 +227,40 @@ def test_operator_read_token_rejects_same_description_with_broader_scope() -> No
             ],
             bucket_id="bucket-1",
         )
+
+
+def test_bucket_permission_matcher_preserves_contained_and_exact_scope_policy() -> None:
+    """Share permission traversal without widening exact operator-read authorization."""
+
+    authorization = {
+        "permissions": [
+            {
+                "action": "write",
+                "resource": {"id": "bucket-1", "type": "buckets"},
+            },
+            {
+                "action": "read",
+                "resource": {"id": "bucket-1", "type": "buckets"},
+            },
+        ]
+    }
+
+    assert influxdb_authorization_permissions.has_bucket_permission(
+        authorization,
+        action="write",
+        bucket_id="bucket-1",
+    )
+    assert not influxdb_authorization_permissions.has_bucket_permission(
+        authorization,
+        action="read",
+        bucket_id="bucket-1",
+        exact=True,
+    )
+    assert not influxdb_authorization_permissions.has_bucket_permission(
+        authorization,
+        action="write",
+        bucket_id="another-bucket",
+    )
 
 
 def test_operator_read_token_write_probe_uses_an_empty_exact_bucket_write(

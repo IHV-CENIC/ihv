@@ -9,29 +9,11 @@ from typing import Any
 
 import yaml  # type: ignore[import-untyped]
 
+from dashboard.influxdb.influxdb_authorization_permissions import has_bucket_permission
+
 
 AUTHORIZATION_DESCRIPTION = "IHV repository operator readback"
 PRIMARY_QUERY_PATH = "/public/api/v2/query"
-
-
-def has_exact_bucket_read_permission(
-    authorization: dict[str, Any],
-    bucket_id: str,
-) -> bool:
-    """Return whether an authorization can read only the requested bucket."""
-
-    permissions = authorization.get("permissions")
-    if not isinstance(permissions, list) or len(permissions) != 1:
-        return False
-    permission = permissions[0]
-    if not isinstance(permission, dict) or permission.get("action") != "read":
-        return False
-    resource = permission.get("resource")
-    return (
-        isinstance(resource, dict)
-        and resource.get("type") == "buckets"
-        and resource.get("id") == bucket_id
-    )
 
 
 def matching_authorization_ids(
@@ -51,7 +33,12 @@ def matching_authorization_ids(
             continue
         if authorization.get("status") == "inactive":
             continue
-        if not has_exact_bucket_read_permission(authorization, bucket_id):
+        if not has_bucket_permission(
+            authorization,
+            action="read",
+            bucket_id=bucket_id,
+            exact=True,
+        ):
             raise ValueError("Existing operator-read authorization has unexpected permissions")
         authorization_id = authorization.get("id")
         if not isinstance(authorization_id, str) or not authorization_id:
@@ -124,7 +111,6 @@ __all__ = [
     "PRIMARY_QUERY_PATH",
     "authorization_payload",
     "config_with_read_token",
-    "has_exact_bucket_read_permission",
     "matching_authorization_ids",
     "write_private_config",
 ]

@@ -123,9 +123,10 @@ the dashboard login is read-only, provide an operator token only through the tra
 written. InfluxDB authorization discovery and creation reuse the authenticated request context
 and JSON transport in `dashboard.influxdb.influxdb_auth` and `dashboard.influxdb.influxdb_api`;
 `influxdb_authorization.py` separately owns active-candidate selection and token recovery,
-least-privilege authorization creation, exact bucket-write validation, and
-authorization-specific error policy. Its public orchestration returns only the token and
-whether it was created.
+least-privilege authorization creation, required bucket-write validation, and
+authorization-specific error policy. It reuses the neutral bucket-permission matcher while the
+operator-read rotation independently requires an exact single permission. Its public
+orchestration returns only the token and whether it was created.
 
 `thingsboard_device.py` owns only the PurpleAir device profile and source attributes. Exact
 lookup, idempotent creation, ID/token access, attribute transport, and Public assignment use
