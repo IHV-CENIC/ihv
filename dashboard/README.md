@@ -459,6 +459,7 @@ credentials.
   matching with caller-selected contained-permission or exact-single-permission policy
 - `dashboard/influxdb/operator_read_token.py` and `rotate_operator_read_token.py`: exact
   bucket-read authorization policy plus dry-run-first, rollback-safe local credential rotation
+  and canonical artifact/stdout JSON emission
 - `dashboard/influxdb/operator-read-token-rollout.json`: credential-free authorization scope,
   token-only local installation, fresh-query, negative-write, and superseded-token evidence
 - `dashboard/influxdb/influxdb-oss-v2-api.yml`: the upstream InfluxDB OSS v2 API reference for

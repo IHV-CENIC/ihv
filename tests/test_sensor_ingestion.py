@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import timezone
 import inspect
+import json
 from pathlib import Path
 from threading import Event
 import time
@@ -678,6 +679,7 @@ def test_backfill_reports_have_one_shared_direct_owner() -> None:
     assert report["device_name"] == "sensor-1"
     assert report["persisted_uplink_count"] is None
     assert report["credentials_in_report"] is False
+    assert json.loads(json.dumps(report)) == report
     assert not hasattr(sensor_backfill, "build_backfill_report")
     assert not hasattr(merge_backfill_reports, "merge_report_parts")
     assert not hasattr(merge_backfill_reports, "_read_report")
@@ -955,6 +957,7 @@ def test_backfill_report_merge_requires_contiguous_verified_parts() -> None:
     assert report["uplinks_without_decoded_payload_count"] == 2
     assert report["merged_part_count"] == 2
     assert report["credentials_in_report"] is False
+    assert json.loads(json.dumps(report)) == report
 
     second["window_start"] = "2026-02-02T00:00:00Z"
     with pytest.raises(ValueError, match="not contiguous"):

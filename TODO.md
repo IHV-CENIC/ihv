@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse canonical artifact/stdout JSON emission across sensor backfill, report merge, and
+      InfluxDB token rotation while removing unreachable stringification fallback and
+      preserving progress output, path policy, and handled failures.
+
 - [x] Reuse repository JSON emission across PurpleAir operational commands, retire the
       historical report facade, and preserve insertion order, atomic evidence, error handling,
       and collector packaging.

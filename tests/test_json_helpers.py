@@ -90,6 +90,14 @@ REPOSITORY_CANONICAL_JSON_REPORTERS = (
     "dashboard/influxdb/rotate_operator_read_token.py",
     "dashboard/thingsboard/backfill_apogee_uv.py",
     "map/ingestion/cli.py",
+    "map/sensor_ingestion/backfill_influx.py",
+    "map/sensor_ingestion/merge_backfill_reports.py",
+)
+
+REPOSITORY_ARTIFACT_STDOUT_JSON_REPORTERS = (
+    ("dashboard/influxdb/rotate_operator_read_token.py", "report"),
+    ("map/sensor_ingestion/backfill_influx.py", "report"),
+    ("map/sensor_ingestion/merge_backfill_reports.py", "output"),
 )
 
 REPOSITORY_EXISTING_PARENT_JSON_REPORTERS = (
@@ -382,6 +390,19 @@ def test_report_commands_use_the_shared_json_emitter() -> None:
         source = (repository / relative_path).read_text(encoding="utf-8")
         assert "emit_json_report" in source, relative_path
         assert direct_report_dump.search(source) is None, relative_path
+
+
+def test_artifact_reporters_emit_the_same_payload_to_file_and_stdout() -> None:
+    """Keep paired report persistence and terminal rendering in one shared call."""
+
+    repository = Path(__file__).resolve().parents[1]
+    for relative_path, argument_name in REPOSITORY_ARTIFACT_STDOUT_JSON_REPORTERS:
+        source = (repository / relative_path).read_text(encoding="utf-8")
+        assert f"emit_json_report(report, output_path=args.{argument_name})" in source, (
+            relative_path
+        )
+        assert f"write_json(args.{argument_name}" not in source, relative_path
+        assert "default=str" not in source, relative_path
 
 
 def test_local_archive_reporters_preserve_existing_parent_policy() -> None:

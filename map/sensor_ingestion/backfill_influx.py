@@ -24,7 +24,7 @@ from map.sensor_ingestion import backfill_reports
 from map.sensor_ingestion.influx_history import count_influx_uplinks, read_influx_window
 from map.sensor_ingestion.repository import SensorRepository
 from map.sensor_ingestion.settings import PostgresSettings
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report
 from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import (
     format_aware_rfc3339,
@@ -38,7 +38,12 @@ _ResultT = TypeVar("_ResultT")
 
 
 def main() -> int:
-    """Stream bounded historical windows into Postgres and record verification."""
+    """Stream bounded historical windows into Postgres and record verification.
+
+    Returns:
+        Zero after successful verification and report emission; one for a handled source,
+        persistence, or report failure.
+    """
 
     require_incluster_runtime("sensor history backfill")
 
@@ -213,8 +218,7 @@ def main() -> int:
             persisted_latest=latest,
             windows=window_reports,
         )
-        write_json(args.report, report, create_parents=True, sort_keys=True)
-        print(json.dumps(report, indent=2, sort_keys=True, default=str))
+        emit_json_report(report, output_path=args.report)
         return 0
     except (HTTPError, URLError, OSError, ValueError, psycopg2.Error) as exc:
         print(f"Postgres sensor backfill failed: {exc}", file=sys.stderr)

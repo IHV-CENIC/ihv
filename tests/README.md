@@ -29,7 +29,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_live_catalog_owners.py`               | aggregate, dataset, and shared pgSTAC read surfaces        |
 | `test_map_ingestion_live_catalog_store.py`                | live persistence and SQL integration behavior              |
 | `test_postgis_boundaries.py`                              | shared PostGIS GeoJSON and KMZ export boundaries           |
-| `test_dashboard_probe_influxdb.py`                        | Influx auth, Flux tag schema, and inventory command        |
+| `test_dashboard_probe_influxdb.py`                        | Influx auth, rotation, Flux, and report command            |
 | `test_influx_query_transport.py`                          | cross-workflow Flux request and CSV stream ownership       |
 | `test_influx_write_transport.py`                          | shared Influx mutation POST ownership                      |
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts                  |
@@ -127,7 +127,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_field_capture_record_owners.py`                     | capture, Scout/media-job projection, record owners         |
 | `test_map_postgres_json.py`                               | map-wide psycopg JSON adapter ownership                    |
 | `test_map_postgres_runtime.py`                            | shared connection, reconnection, and migration lifecycle   |
-| `test_sensor_ingestion.py`                                | ChirpStack auth, typed history, JSON, repository owners    |
+| `test_sensor_ingestion.py`                                | typed history, JSON-safe reports, and repository owners    |
 | `test_chirpstack_local_archive.py`                        | archive, parity, cutover, replay, deploy guards            |
 | `test_chirpstack_reconciliation_test_support.py`          | credential-free nested reconciliation-key assertions       |
 | `test_map_frontend_interactions.py`                       | app-state, UI-state policy/storage, catalog owners         |
@@ -194,7 +194,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_reconcile_backup_before_upload.py`                  | pre-upload local/rclone and installer wiring               |
 | `test_s3_operation_lock.py`                               | queued lease policy and direct S3 store ownership          |
 | `test_s3_mount_rclone.py`                                 | direct rclone runtime and mount-mode boundaries            |
-| `test_json_helpers.py`                                    | JSON persistence, emission, and parent-path policy         |
+| `test_json_helpers.py`                                    | JSON persistence, paired emission, and path policy         |
 | `test_summary_values.py`                                  | shared deterministic count summaries and retired owners    |
 | `test_text_values.py`                                     | shared text/key/dedup normalization and retired copies     |
 | `test_time_helpers.py`                                    | shared UTC/Unix rendering and timestamp parsing            |

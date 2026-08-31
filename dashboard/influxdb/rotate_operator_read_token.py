@@ -37,7 +37,7 @@ from dashboard.influxdb.operator_read_token import (
 )
 from dashboard.influxdb.write_transport import post_line_protocol
 from scripts import config_loading
-from scripts.json_helpers import emit_json_report, write_json
+from scripts.json_helpers import emit_json_report
 from scripts.service_urls import normalize_influxdb_base_url
 from scripts.time_helpers import utc_now_iso
 
@@ -245,7 +245,12 @@ def rotate(
 
 
 def main() -> int:
-    """Run the dry-run-first operator-read token rotation command."""
+    """Run the dry-run-first operator-read token rotation command.
+
+    Returns:
+        Zero after successful rotation planning or application and report emission; one for a
+        handled HTTP, filesystem, or contract failure.
+    """
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, default=INFLUXDB_CREDENTIALS_PATH)
@@ -264,9 +269,7 @@ def main() -> int:
     except (HTTPError, URLError, OSError, ValueError) as error:
         print(f"InfluxDB operator-read token rotation failed: {error}", file=sys.stderr)
         return 1
-    if args.report is not None:
-        write_json(args.report, report, sort_keys=True)
-    emit_json_report(report)
+    emit_json_report(report, output_path=args.report)
     return 0
 
 

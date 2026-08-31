@@ -2,6 +2,12 @@
 
 ## 2026-08-30
 
+- Reused `scripts.json_helpers.emit_json_report` for Postgres sensor backfill, contiguous
+  report merge, and InfluxDB operator-read token rotation artifacts plus stdout. Sorted bytes,
+  parent creation, per-window flushed progress, and handled failures remain unchanged; the
+  former `default=str` stdout fallbacks were unreachable because canonical artifact
+  serialization already ran first.
+
 - Reused `scripts.json_helpers.emit_json_report` across PurpleAir historical replay and
   verification, sink and dashboard provisioning, ATMOS comparison, collection, and deployment
   commands. Established insertion-order stdout and handled-error behavior remain unchanged;

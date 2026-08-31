@@ -202,7 +202,9 @@ recovery ranges run beside their cluster services. Long date ranges may be run a
 Jobs; the in-cluster-only merger validates every part and rereads the full persisted range
 before writing the canonical report. Each part first passes through the repository-wide
 object-JSON loader, so arrays and scalar documents fail at the same boundary as other map and
-sensor-ingestion report consumers.
+sensor-ingestion report consumers. Producer and merger final artifacts now share the canonical
+sorted JSON emitter with their byte-identical stdout; the producer retains flushed compact JSON
+for each completed window as distinct long-running progress output.
 
 Live HTTP delivery and Influx history use different timestamps for the same radio frame, so
 historical overlap is not defined by timestamp equality alone. Exact device/timestamp identity

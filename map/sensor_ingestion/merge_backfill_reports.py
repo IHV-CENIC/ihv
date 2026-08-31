@@ -13,13 +13,18 @@ from map.sensor_ingestion import backfill_reports
 from map.sensor_ingestion.repository import SensorRepository
 from map.sensor_ingestion.settings import PostgresSettings
 from scripts.environment import required_raw_env
-from scripts.json_helpers import load_json_object, write_json
+from scripts.json_helpers import emit_json_report, load_json_object
 from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import parse_rfc3339_utc
 
 
 def main() -> int:
-    """Merge report files and require exact persisted parity across their full range."""
+    """Merge report files and require exact persisted parity across their full range.
+
+    Returns:
+        Zero after exact parity and report emission; one for a handled input, database, or
+        report failure.
+    """
 
     require_incluster_runtime("sensor backfill report merge")
 
@@ -70,8 +75,7 @@ def main() -> int:
                 latest=latest,
             )
         )
-        write_json(args.output, report, create_parents=True, sort_keys=True)
-        print(json.dumps(report, indent=2, sort_keys=True, default=str))
+        emit_json_report(report, output_path=args.output)
         return 0
     except (json.JSONDecodeError, OSError, TypeError, ValueError, psycopg2.Error) as exc:
         print(f"Postgres sensor report merge failed: {exc}", file=sys.stderr)
