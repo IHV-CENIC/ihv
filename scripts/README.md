@@ -132,16 +132,18 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   dashboard, map, sorter, failure-bundle, storage, and YOLO artifact writers use its two-space,
   newline-terminated serializer, with optional readable Unicode and stable key ordering.
   Dashboard, InfluxDB, and map-ingestion commands use its canonical report emitter to keep
-  sorted pretty stdout byte-for-byte aligned, and optionally align durable artifacts when their
-  path contract includes parent creation. ChirpStack runtime audits, integration
-  synchronization, ATMOS backfill, ThingsBoard public-transport auditing, and Milesight
-  reliability, profile, status, and history operations also share its report-command runner for
-  expected-error diagnostics and emit ordering while retaining their collection, handled
-  exception types, dry-run or mutation policy, artifact paths, and exit decisions. The shared
-  atomic object writer uses a unique same-directory temporary file, so concurrent direct-ODM
-  lifecycle and PurpleAir cache/report writes cannot share a replace target. Optional directory
-  and file modes let the Mac archive watchdog keep observation state owner-only, while local
-  failure-alert state reuses the same writer under its fail-soft policy.
+  sorted pretty stdout byte-for-byte aligned, and optionally align durable artifacts with
+  caller-selected parent creation. Local-archive install and cutover retain their requirement
+  for an existing artifact parent while sharing that emitter. ChirpStack runtime audits,
+  integration synchronization, ATMOS backfill, ThingsBoard public-transport auditing, and
+  Milesight reliability, profile, status, and history operations also share its report-command
+  runner for expected-error diagnostics and emit ordering while retaining their collection,
+  handled exception types, dry-run or mutation policy, artifact paths, and exit decisions. The
+  shared atomic object writer uses a unique same-directory temporary file, so concurrent
+  direct-ODM lifecycle and PurpleAir cache/report writes cannot share a replace target.
+  Optional directory and file modes let the Mac archive watchdog keep observation state
+  owner-only, while local failure-alert state reuses the same writer under its fail-soft
+  policy.
 - `scripts.time_helpers`: canonical current-UTC report rendering, timezone-qualified UTC window
   and operation-lock parsing, exact nanosecond event identity, strict Unix-millisecond
   conversion, and persisted filesystem-mtime projection shared by dashboard, ChirpStack,

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 import secrets
@@ -25,6 +24,7 @@ from dashboard.chirpstack.local_archive.installation_config import (
     postgres_role_sql as _postgres_role_sql,
 )
 from dashboard.chirpstack.local_archive import installation_runtime
+from scripts.json_helpers import emit_json_report
 from scripts.time_helpers import utc_now_compact, utc_now_iso
 
 
@@ -258,24 +258,21 @@ def main() -> int:
     )
     if not args.apply:
         _validate_paths(paths)
-        print(
-            json.dumps(
-                {
-                    "apply": False,
-                    "compose_dir": str(paths.compose_dir),
-                    "replay_enabled": args.enable_replay,
-                    "external_sink_requests": 0,
-                },
-                indent=2,
-                sort_keys=True,
-            )
+        emit_json_report(
+            {
+                "apply": False,
+                "compose_dir": str(paths.compose_dir),
+                "replay_enabled": args.enable_replay,
+                "external_sink_requests": 0,
+            }
         )
         return 0
     report = install(paths, replay_enabled=args.enable_replay)
-    rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
-    if args.report is not None:
-        args.report.write_text(rendered)
-    print(rendered, end="")
+    emit_json_report(
+        report,
+        output_path=args.report,
+        create_parents=False,
+    )
     return 0
 
 

@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Reused the canonical JSON report emitter for local-archive install dry runs, completed
+  installs, and delivery cutovers. The commands retain their mutation, optional-artifact, and
+  existing-parent policy, while Mac Studio deployment now stages their direct JSON/time helper
+  dependencies explicitly.
+
 - Promoted filesystem-mtime UTC rendering from MCP chunk metadata and sorter inventories to
   `scripts.time_helpers`. Both consumers retain their persisted `+00:00` representation, and
   MCP/sorter image contexts stage the direct shared dependency.

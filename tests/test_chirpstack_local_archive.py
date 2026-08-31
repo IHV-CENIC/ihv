@@ -711,6 +711,12 @@ def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path() -> Non
     assert "remote_path=/opt/homebrew/bin:/usr/local/bin:" in deployer
     assert "IHV_ARCHIVE_REPLAY_ENABLED" in deployer
     assert "dashboard/chirpstack/local_archive" in deployer
+    for dependency in (
+        "scripts/__init__.py",
+        "scripts/json_helpers.py",
+        "scripts/time_helpers.py",
+    ):
+        assert dependency in deployer
 
 
 def test_installer_orders_runtime_cutover_around_a_receipt_baseline(

@@ -81,6 +81,8 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
 )
 
 REPOSITORY_CANONICAL_JSON_REPORTERS = (
+    "dashboard/chirpstack/local_archive/cutover.py",
+    "dashboard/chirpstack/local_archive/install.py",
     "dashboard/chirpstack/sensor_store_reconciliation_job.py",
     "dashboard/influxdb/backfill_thingsboard_fleet.py",
     "dashboard/influxdb/rebuild_dragino_numeric_history.py",
@@ -88,6 +90,11 @@ REPOSITORY_CANONICAL_JSON_REPORTERS = (
     "dashboard/influxdb/rotate_operator_read_token.py",
     "dashboard/thingsboard/backfill_apogee_uv.py",
     "map/ingestion/cli.py",
+)
+
+REPOSITORY_EXISTING_PARENT_JSON_REPORTERS = (
+    "dashboard/chirpstack/local_archive/cutover.py",
+    "dashboard/chirpstack/local_archive/install.py",
 )
 
 REPOSITORY_ROUTE_EXPORT_COMMANDS = (
@@ -256,6 +263,25 @@ def test_emit_json_report_allows_stdout_only(
     assert capsys.readouterr().out == '{\n  "status": "planned"\n}\n'
 
 
+def test_emit_json_report_can_preserve_a_caller_owned_parent_path_contract(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Do not create missing report parents for commands that historically required them."""
+
+    path = tmp_path / "missing" / "report.json"
+
+    with pytest.raises(FileNotFoundError):
+        emit_json_report(
+            {"status": "complete"},
+            output_path=path,
+            create_parents=False,
+        )
+
+    assert capsys.readouterr().out == ""
+    assert not path.parent.exists()
+
+
 def test_run_json_report_command_emits_report_and_selects_exit_code(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -311,6 +337,15 @@ def test_report_commands_use_the_shared_json_emitter() -> None:
         source = (repository / relative_path).read_text(encoding="utf-8")
         assert "emit_json_report" in source, relative_path
         assert direct_report_dump.search(source) is None, relative_path
+
+
+def test_local_archive_reporters_preserve_existing_parent_policy() -> None:
+    """Keep local-archive artifacts from silently creating an operator path hierarchy."""
+
+    repository = Path(__file__).resolve().parents[1]
+    for relative_path in REPOSITORY_EXISTING_PARENT_JSON_REPORTERS:
+        source = (repository / relative_path).read_text(encoding="utf-8")
+        assert "create_parents=False" in source, relative_path
 
 
 def test_report_commands_use_the_shared_json_report_command() -> None:

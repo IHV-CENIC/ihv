@@ -114,12 +114,18 @@ def write_json(
     )
 
 
-def emit_json_report(payload: Any, *, output_path: Path | None = None) -> None:
+def emit_json_report(
+    payload: Any,
+    *,
+    output_path: Path | None = None,
+    create_parents: bool = True,
+) -> None:
     """Persist and print one canonical operator report.
 
     Args:
         payload: JSON-serializable report to emit.
-        output_path: Optional durable report path. Missing parent directories are created.
+        output_path: Optional durable report path.
+        create_parents: Create missing parent directories before writing an output artifact.
 
     Raises:
         OSError: If the report path cannot be created or written.
@@ -127,11 +133,17 @@ def emit_json_report(payload: Any, *, output_path: Path | None = None) -> None:
 
     Side Effects:
         Writes a sorted, newline-terminated JSON artifact when ``output_path`` is provided and
-        prints the same sorted, two-space-indented report to standard output.
+        prints the same sorted, two-space-indented report to standard output. Parent creation
+        is caller-selectable so existing command path contracts remain explicit.
     """
 
     if output_path is not None:
-        write_json(output_path, payload, create_parents=True, sort_keys=True)
+        write_json(
+            output_path,
+            payload,
+            create_parents=create_parents,
+            sort_keys=True,
+        )
     print(json.dumps(payload, indent=2, sort_keys=True))
 
 

@@ -109,7 +109,9 @@ environment rendering, and least-privilege PostgreSQL setup shared by the instal
 cutover. `installation_runtime` owns checked Compose and PostgreSQL execution, effective
 gateway MQTT configuration validation, credential-free status reads, and bounded live rollout
 waits; installer and cutover consume it directly, while `install` retains filesystem
-validation, backup, mutation, rollback, reporting, and CLI ownership.
+validation, backup, mutation, rollback, and CLI ownership. Installer dry runs, completed
+installs, and cutovers use the repository JSON emitter for sorted stdout and optional artifacts
+while preserving their existing report-parent requirement.
 `dashboard.chirpstack.local_archive.delivery_contracts` owns leased replay items, device sink
 configuration, and pure database-row normalization shared by persistence, replay, and payload
 renderers. `delivery_sinks` owns ThingsBoard, InfluxDB, and PostgreSQL HTTP configuration
@@ -838,8 +840,9 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   separate receipt, delivery-ledger, and integration persistence repositories, direct external
   sink adapters, shared schema, delivery and installation contracts, a reusable installation
   runtime, and the rollback-capable Mac Studio installer.
-- `dashboard/chirpstack/deploy_local_archive.sh` copies only the archive runtime bundle to the
-  Mac Studio, runs the guarded installer, and retrieves its credential-free rollout report.
+- `dashboard/chirpstack/deploy_local_archive.sh` copies the archive runtime bundle and its
+  direct shared JSON/time dependencies to the Mac Studio, runs the guarded installer, and
+  retrieves its credential-free rollout report.
 - `map.sensor_ingestion` owns authenticated live event normalization and persistence, bounded
   replay-safe Influx reconstruction, independent source-count resume checks, and the additive
   `chirpstack` Postgres schema.

@@ -25,9 +25,10 @@ fi
 
 cd "$repo_root"
 
-printf -v remote_prepare 'mkdir -p %q %q' \
+printf -v remote_prepare 'mkdir -p %q %q %q' \
   "$remote_bundle/dashboard/chirpstack" \
-  "$remote_bundle/dashboard/influxdb"
+  "$remote_bundle/dashboard/influxdb" \
+  "$remote_bundle/scripts"
 # The fully shell-quoted command is intentionally assembled on the trusted client.
 # shellcheck disable=SC2029
 ssh "${ssh_options[@]}" "$remote_user@$remote_host" "$remote_prepare"
@@ -38,6 +39,9 @@ rsync -aR \
   dashboard/chirpstack/__init__.py \
   dashboard/chirpstack/local_archive \
   dashboard/influxdb/line_protocol.py \
+  scripts/__init__.py \
+  scripts/json_helpers.py \
+  scripts/time_helpers.py \
   "$remote_user@$remote_host:$remote_bundle/"
 remote_path=/opt/homebrew/bin:/usr/local/bin:/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin:/usr/sbin:/sbin
 case ${IHV_ARCHIVE_REPLAY_ENABLED:-false} in

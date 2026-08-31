@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse the canonical JSON report emitter for local-archive install and cutover while
+      retaining dry-run output, mutation policy, optional artifacts, and deploy-time imports.
+
 - [x] Promote filesystem-mtime UTC rendering to `scripts.time_helpers`, migrate MCP indexing
       and sorter inventory directly, and preserve persisted `+00:00` output plus MCP image
       staging.

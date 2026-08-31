@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from datetime import datetime
-import json
 import os
 from pathlib import Path
 from typing import Any, Iterable
@@ -23,6 +22,7 @@ from dashboard.chirpstack.local_archive.integration_repository import (
     ArchiveIntegrationRepository,
 )
 from dashboard.chirpstack.local_archive import schema as archive_schema
+from scripts.json_helpers import emit_json_report
 from scripts.time_helpers import format_aware_rfc3339, parse_aware_rfc3339_utc
 
 
@@ -272,10 +272,11 @@ def main() -> int:
                 integration_repository,
                 **arguments,
             )
-    rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
-    if args.report is not None:
-        args.report.write_text(rendered)
-    print(rendered, end="")
+    emit_json_report(
+        report,
+        output_path=args.report,
+        create_parents=False,
+    )
     return 0
 
 
