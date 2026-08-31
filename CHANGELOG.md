@@ -2,6 +2,12 @@
 
 ## 2026-08-30
 
+- Reused `scripts.json_helpers.emit_json_report` across PurpleAir historical replay and
+  verification, sink and dashboard provisioning, ATMOS comparison, collection, and deployment
+  commands. Established insertion-order stdout and handled-error behavior remain unchanged;
+  historical evidence now calls the shared atomic writer directly instead of importing a
+  backfill-CLI facade, and the collector ConfigMap stages its direct JSON dependency.
+
 - Reused `scripts.json_helpers.emit_json_report` across ThingsBoard block/hybrid/KSTS
   backfills, rolling-rainfall reconciliation, widget provisioning, and Weather.gov collection
   and provisioning. Existing insertion-order stdout and artifacts, parent-path requirements,

@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 import stat
 
 from dashboard import kubectl_transport
+from scripts.json_helpers import emit_json_report
 
 
 NAMESPACE = "ihv-cenic"
@@ -32,6 +32,7 @@ REQUIRED_ENVIRONMENT = {
 
 CONFIG_MAP_FILES = {
     "environmental_source_http.py": ENVIRONMENTAL_SOURCE_HTTP_PATH,
+    "json_helpers.py": SCRIPTS_DIR / "json_helpers.py",
     "scripts_init.py": SCRIPTS_DIR / "__init__.py",
     "time_helpers.py": SCRIPTS_DIR / "time_helpers.py",
     "purpleair_init.py": PACKAGE_DIR / "__init__.py",
@@ -145,7 +146,7 @@ def main() -> int:
     }
     if args.apply:
         deploy(args.env_file)
-    print(json.dumps(report, indent=2))
+    emit_json_report(report, sort_keys=False)
     return 0
 
 

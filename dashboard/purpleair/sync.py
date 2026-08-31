@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 from typing import Any
@@ -16,6 +15,7 @@ from dashboard.purpleair.source import fetch_api_sample as _fetch_api_sample
 from dashboard.thingsboard.thingsboard_device_telemetry import (
     upload_telemetry as _write_thingsboard,
 )
+from scripts.json_helpers import emit_json_report
 
 
 def _required_environment(name: str, value: str) -> str:
@@ -80,7 +80,11 @@ def sync_sample(
 
 
 def main() -> int:
-    """Run one poll and print a credential-free JSON report."""
+    """Run one poll and emit a credential-free JSON report.
+
+    Returns:
+        Zero after a successful dry run or sink write; one for a handled source or sink error.
+    """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -140,7 +144,7 @@ def main() -> int:
     except (HTTPError, URLError, OSError, RuntimeError, ValueError) as error:
         print(f"PurpleAir sync failed: {error}", file=sys.stderr)
         return 1
-    print(json.dumps(report, indent=2))
+    emit_json_report(report, sort_keys=False)
     return 0
 
 

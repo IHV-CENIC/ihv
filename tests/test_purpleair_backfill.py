@@ -19,7 +19,6 @@ from dashboard.purpleair import (
     historical_source,
     verify_historical,
 )
-from scripts.json_helpers import load_json_object
 
 
 def _history_row(timestamp: int, *, value_a: float, value_b: float) -> dict[str, object]:
@@ -108,15 +107,9 @@ def test_history_cache_owns_private_atomic_persistence(tmp_path: Path) -> None:
         "lastTimestamp": 210,
     }
 
-    report_path = tmp_path / "nested" / "report.json"
-    backfill_historical.write_report(report_path, {"apply": True})
-    assert report_path.stat().st_mode & 0o777 == 0o600
-    assert load_json_object(report_path) == {"apply": True}
-
-    for module in (historical_cache, backfill_historical):
-        source = Path(module.__file__).read_text(encoding="utf-8")
-        assert "write_json_object_atomically" in source
-        assert ".with_suffix(" not in source
+    source = Path(historical_cache.__file__).read_text(encoding="utf-8")
+    assert "write_json_object_atomically" in source
+    assert ".with_suffix(" not in source
 
 
 def test_history_plan_is_gapless_nonoverlapping_and_coarse_to_fine() -> None:
@@ -302,7 +295,6 @@ def test_historical_command_delegates_runtime_ownership() -> None:
         "DEFAULT_RUNTIME_ENV_PATH",
         "DEFAULT_THINGSBOARD_CONFIG",
         "main",
-        "write_report",
     ]
     assert "def telemetry_records(" not in source
     assert "def _retry_write(" not in source
@@ -311,6 +303,16 @@ def test_historical_command_delegates_runtime_ownership() -> None:
     assert "def restore_live_tail_to_influxdb(" not in source
     assert "historical_replay.apply_backfill(" in source
     assert "historical_live_tail.restore_live_tail_to_influxdb(" in source
+
+
+def test_historical_commands_use_atomic_report_persistence_directly() -> None:
+    """Keep completed evidence atomic without a CLI-owned forwarding facade."""
+
+    for module in (backfill_historical, verify_historical):
+        source = Path(module.__file__).read_text(encoding="utf-8")
+        assert "write_json_object_atomically" in source
+        assert "write_report" not in source
+        assert ".with_suffix(" not in source
 
 
 def test_thingsboard_verification_includes_the_exclusive_end_boundary(monkeypatch) -> None:

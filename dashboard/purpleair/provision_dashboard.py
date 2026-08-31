@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 import sys
 from urllib.error import HTTPError, URLError
@@ -12,6 +11,7 @@ from dashboard.purpleair.dashboard_chart_specs import DASHBOARD_TITLE
 from dashboard.purpleair.dashboard_provisioning import provision_public_dashboard
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
+from scripts.json_helpers import emit_json_report
 
 
 DEFAULT_TEMPLATE = Path("dashboard/thingsboard/weather_station.json")
@@ -20,7 +20,11 @@ DEFAULT_RECONCILIATION = Path("dashboard/purpleair/reconciliation/public_dashboa
 
 
 def main() -> int:
-    """Preview or apply the public PurpleAir dashboard lifecycle."""
+    """Preview or apply the public PurpleAir dashboard lifecycle.
+
+    Returns:
+        Zero after successful preview or application; one for a handled provisioning failure.
+    """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -40,19 +44,17 @@ def main() -> int:
     args = parser.parse_args()
 
     if not args.apply:
-        print(
-            json.dumps(
-                {
-                    "apply": False,
-                    "dashboardTitle": DASHBOARD_TITLE,
-                    "dashboardPublic": True,
-                    "devicePublic": True,
-                    "template": str(args.template),
-                    "dashboardExport": str(args.output),
-                    "reconciliation": str(args.reconciliation),
-                },
-                indent=2,
-            )
+        emit_json_report(
+            {
+                "apply": False,
+                "dashboardTitle": DASHBOARD_TITLE,
+                "dashboardPublic": True,
+                "devicePublic": True,
+                "template": str(args.template),
+                "dashboardExport": str(args.output),
+                "reconciliation": str(args.reconciliation),
+            },
+            sort_keys=False,
         )
         return 0
 
@@ -78,7 +80,7 @@ def main() -> int:
         print(f"PurpleAir dashboard provisioning failed: {error}", file=sys.stderr)
         return 1
 
-    print(json.dumps({**report, "apply": True}, indent=2))
+    emit_json_report({**report, "apply": True}, sort_keys=False)
     return 0
 
 

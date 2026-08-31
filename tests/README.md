@@ -57,8 +57,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_weather_gov_sync_deployment.py`                     | collector manifest, staging, and importability             |
 | `test_purpleair_collection.py`                            | shared value/time validation and sink normalization        |
 | `test_purpleair_provisioning.py`                          | PurpleAir env, Influx lifecycle, and sink boundaries       |
-| `test_purpleair_deployment.py`                            | Secret-backed collector and staged import closure          |
-| `test_purpleair_backfill.py`                              | shared atomic cache/report and replay owners               |
+| `test_purpleair_deployment.py`                            | Secret collector and shared JSON/time import closure       |
+| `test_purpleair_backfill.py`                              | direct atomic evidence, cache, and replay owners           |
 | `test_purpleair_dashboard.py`                             | public dashboard generation and visibility lifecycle       |
 | `test_purpleair_atmos41_comparison.py`                    | direct series, metrics, and siting-report owners           |
 | `test_thingsboard_reference_device.py`                    | shared reference-device lifecycle behavior                 |

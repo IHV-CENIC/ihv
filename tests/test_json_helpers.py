@@ -112,6 +112,16 @@ THINGSBOARD_INSERTION_ORDER_JSON_REPORTERS = (
     "dashboard/thingsboard/widget_type_provisioning.py",
 )
 
+PURPLEAIR_INSERTION_ORDER_JSON_REPORTERS = (
+    "dashboard/purpleair/backfill_historical.py",
+    "dashboard/purpleair/compare_atmos41.py",
+    "dashboard/purpleair/deployment.py",
+    "dashboard/purpleair/provision.py",
+    "dashboard/purpleair/provision_dashboard.py",
+    "dashboard/purpleair/sync.py",
+    "dashboard/purpleair/verify_historical.py",
+)
+
 REPOSITORY_ROUTE_EXPORT_COMMANDS = (
     "GIS/scripts/extract_ugcs_route_boundaries.py",
     "GIS/scripts/extract_ugcs_route_summaries.py",
@@ -392,6 +402,17 @@ def test_thingsboard_reporters_reuse_emission_without_reordering_fields() -> Non
         assert "emit_json_report" in source, relative_path
         assert "sort_keys=False" in source, relative_path
         assert "dumps(report, indent=2)" not in source, relative_path
+
+
+def test_purpleair_reporters_reuse_emission_without_reordering_fields() -> None:
+    """Keep PurpleAir operator output on the shared insertion-order lifecycle."""
+
+    repository = Path(__file__).resolve().parents[1]
+    for relative_path in PURPLEAIR_INSERTION_ORDER_JSON_REPORTERS:
+        source = (repository / relative_path).read_text(encoding="utf-8")
+        assert "emit_json_report" in source, relative_path
+        assert "sort_keys=False" in source, relative_path
+        assert "json.dumps(" not in source, relative_path
 
 
 def test_report_commands_use_the_shared_json_report_command() -> None:

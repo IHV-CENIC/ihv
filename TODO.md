@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse repository JSON emission across PurpleAir operational commands, retire the
+      historical report facade, and preserve insertion order, atomic evidence, error handling,
+      and collector packaging.
+
 - [x] Reuse the repository JSON report emitter across ThingsBoard backfill, provisioning, and
       Weather.gov commands while retaining insertion-order output, parent-path policy,
       intermediate failure evidence, and isolated collector packaging.

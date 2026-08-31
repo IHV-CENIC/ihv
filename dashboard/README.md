@@ -219,9 +219,10 @@ credentials.
   KSTS archive CronJob deployed in `ihv-cenic`
 - `dashboard/purpleair/`: the live and tiered historical PurpleAir API sources, shared
   A/B-preserving telemetry contract, least-privilege ThingsBoard and InfluxDB provisioning,
-  dual-sink replay verification, shared unique-temp atomic cache/report persistence, typed
-  chart specifications, public-dashboard generation/provisioning, proximal ATMOS 41
-  environmental comparison, and deployment commands
+  dual-sink replay verification, direct shared unique-temp atomic cache/report persistence,
+  insertion-order output through the repository JSON emitter, typed chart specifications,
+  public-dashboard generation/provisioning, proximal ATMOS 41 environmental comparison, and
+  deployment commands
 - `dashboard/purpleair/atmos41_comparison_series.py`: ThingsBoard comparison-row adaptation
   over repository-wide finite-float coercion, PurpleAir corrections, and ATMOS temperature
   conversion
@@ -237,7 +238,7 @@ credentials.
 - `dashboard/purpleair/provisioning_runtime.py`: authenticated ThingsBoard/InfluxDB sink
   lifecycle, exact bucket resolution, runtime-environment handoff, and credential-free reports
 - `dashboard/purpleair/provision.py`: dry-run-first defaults, arguments, credential admission,
-  applied output, and process exit
+  applied report composition over the repository JSON emitter, and process exit
 - `dashboard/thingsboard/purpleair.json`: the live-exported public PurpleAir dashboard with
   seven charts for particulate A/B channels and raw, estimated, and ATMOS-referenced
   environmental readings
@@ -248,7 +249,8 @@ credentials.
 - `dashboard/purpleair/reconciliation/historical_backfill.json`: credential-free evidence for
   the completed 12,983-point coarse-to-fine replay and exact dual-sink value parity
 - `dashboard/purpleair/k8s/purpleair-sync.yaml`: the bounded, non-root ten-minute PurpleAir
-  collector CronJob deployed in `ihv-cenic`
+  collector CronJob deployed in `ihv-cenic`, with every direct package dependency including the
+  shared JSON and time owners staged in its ConfigMap
 - `dashboard/chirpstack/`: direct ChirpStack device/profile management, guarded Milesight
   history probing and timestamp-preserving reconciliation, separate read-only DR2 planning,
   guarded DR2 execution, pure fleet/feature policy, authenticated device-feature rollout, thin

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 from typing import Any
@@ -18,7 +17,6 @@ from dashboard.purpleair.backfill_historical import (
     DEFAULT_REPORT_PATH,
     DEFAULT_RUNTIME_ENV_PATH,
     DEFAULT_THINGSBOARD_CONFIG,
-    write_report,
 )
 from dashboard.purpleair.environment import load_environment_file
 from dashboard.purpleair.historical_live_tail import live_records_from_timeseries
@@ -28,7 +26,11 @@ from dashboard.purpleair.source import DEFAULT_SENSOR_INDEX
 from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
-from scripts.json_helpers import load_json_object
+from scripts.json_helpers import (
+    emit_json_report,
+    load_json_object,
+    write_json_object_atomically,
+)
 from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import format_unix_timestamp_ms, rfc3339_timestamp_ms
 
@@ -155,7 +157,15 @@ from(bucket: "{bucket}")
 
 
 def main() -> int:
-    """Verify both sinks and append durable exact-parity evidence to the report."""
+    """Verify both sinks and append durable exact-parity evidence to the report.
+
+    Returns:
+        Zero after exact parity is persisted and emitted.
+
+    Raises:
+        ValueError: If credentials, cached evidence, or either sink violates the parity
+            contract.
+    """
 
     require_incluster_runtime("PurpleAir historical verification")
     parser = argparse.ArgumentParser(description=__doc__)
@@ -193,8 +203,8 @@ def main() -> int:
         "exactValueParity": True,
     }
     report.update(verification)
-    write_report(args.report, report)
-    print(json.dumps({**verification, "report": str(args.report)}, indent=2))
+    write_json_object_atomically(args.report, report)
+    emit_json_report({**verification, "report": str(args.report)}, sort_keys=False)
     return 0
 
 

@@ -2,17 +2,15 @@
 
 Historical record adaptation and two-sink replay belong to
 :mod:`dashboard.purpleair.historical_replay`; ThingsBoard-to-Influx live-tail recovery belongs
-to :mod:`dashboard.purpleair.historical_live_tail`. This module retains CLI dispatch and
-durable report ownership.
+to :mod:`dashboard.purpleair.historical_live_tail`. This module retains CLI dispatch, report
+composition, and the decision to persist durable evidence through the shared atomic owner.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 import time
-from typing import Any
 
 from dashboard.purpleair import historical_live_tail, historical_replay
 from dashboard.purpleair.environment import load_environment_file, load_environment_value
@@ -28,7 +26,11 @@ from dashboard.purpleair.historical_request_plan import (
 )
 from dashboard.purpleair.historical_source import download_history
 from dashboard.purpleair.source import DEFAULT_SENSOR_INDEX
-from scripts.json_helpers import load_json_object, write_json_object_atomically
+from scripts.json_helpers import (
+    emit_json_report,
+    load_json_object,
+    write_json_object_atomically,
+)
 from scripts.incluster_runtime import require_incluster_runtime
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
@@ -38,20 +40,6 @@ DEFAULT_REPORT_PATH = Path("dashboard/purpleair/reconciliation/historical_backfi
 DEFAULT_RUNTIME_ENV_PATH = Path("tmp/purpleair.env")
 DEFAULT_API_ENV_PATH = Path(".env")
 DEFAULT_THINGSBOARD_CONFIG = THINGSBOARD_CREDENTIALS_PATH
-
-
-def write_report(path: Path, payload: dict[str, Any]) -> None:
-    """Atomically persist one credential-free completed replay report.
-
-    Args:
-        path: Destination JSON report path.
-        payload: Credential-free replay or verification evidence.
-
-    Side Effects:
-        Creates the destination directory and atomically replaces the report.
-    """
-
-    write_json_object_atomically(path, payload)
 
 
 def main() -> int:
@@ -93,7 +81,10 @@ def main() -> int:
             windows=windows,
         )
         write_history_cache(args.cache, payload)
-        print(json.dumps({**cache_summary(payload), "cache": str(args.cache)}, indent=2))
+        emit_json_report(
+            {**cache_summary(payload), "cache": str(args.cache)},
+            sort_keys=False,
+        )
         return 0
     if args.apply:
         payload = load_history_cache(args.cache, sensor_index=args.sensor_index)
@@ -102,8 +93,8 @@ def main() -> int:
             runtime=load_environment_file(args.runtime_env),
             influxdb_url=args.influxdb_url,
         )
-        write_report(args.report, report)
-        print(json.dumps({**report, "report": str(args.report)}, indent=2))
+        write_json_object_atomically(args.report, report)
+        emit_json_report({**report, "report": str(args.report)}, sort_keys=False)
         return 0
     if args.restore_live_tail:
         runtime = load_environment_file(args.runtime_env)
@@ -116,22 +107,20 @@ def main() -> int:
         )
         report = load_json_object(args.report)
         report.update(live_report)
-        write_report(args.report, report)
-        print(json.dumps({**live_report, "report": str(args.report)}, indent=2))
+        write_json_object_atomically(args.report, report)
+        emit_json_report({**live_report, "report": str(args.report)}, sort_keys=False)
         return 0
 
-    print(
-        json.dumps(
-            {
-                "apply": False,
-                "download": False,
-                "sensorIndex": args.sensor_index,
-                "cache": str(args.cache),
-                "report": str(args.report),
-                "windows": [window.__dict__ for window in windows],
-            },
-            indent=2,
-        )
+    emit_json_report(
+        {
+            "apply": False,
+            "download": False,
+            "sensorIndex": args.sensor_index,
+            "cache": str(args.cache),
+            "report": str(args.report),
+            "windows": [window.__dict__ for window in windows],
+        },
+        sort_keys=False,
     )
     return 0
 
@@ -143,7 +132,6 @@ __all__ = [
     "DEFAULT_RUNTIME_ENV_PATH",
     "DEFAULT_THINGSBOARD_CONFIG",
     "main",
-    "write_report",
 ]
 
 

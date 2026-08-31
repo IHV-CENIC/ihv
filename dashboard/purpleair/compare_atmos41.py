@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import math
 from pathlib import Path
 import time
@@ -15,7 +14,7 @@ from dashboard.thingsboard import thingsboard_reference_device as _reference_dev
 from dashboard.thingsboard.gdd_daily_contract import ATMOS41_DEVICE_ID
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report, write_json
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -104,7 +103,7 @@ def main() -> int:
         atmos41_device_id=ATMOS41_DEVICE_ID,
     )
     write_json(args.output, report, create_parents=True)
-    print(json.dumps(report["assessment"], indent=2))
+    emit_json_report(report["assessment"], sort_keys=False)
     return 0
 
 

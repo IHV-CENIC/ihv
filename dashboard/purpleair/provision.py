@@ -9,7 +9,6 @@ arguments, credential admission, dry-run reporting, applied output, and process 
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 
@@ -21,6 +20,7 @@ from dashboard.purpleair.source import DEFAULT_SENSOR_URL
 from dashboard.purpleair import thingsboard_device as _device_profile
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 from dashboard.influxdb.influxdb_auth import INFLUXDB_CREDENTIALS_PATH
+from scripts.json_helpers import emit_json_report
 
 
 DEFAULT_INFLUXDB_CONFIG = INFLUXDB_CREDENTIALS_PATH
@@ -53,18 +53,16 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     if not args.apply:
-        print(
-            json.dumps(
-                {
-                    "apply": False,
-                    "deviceName": _device_profile.DEVICE_PROFILE.name,
-                    "sensorIndex": _device_profile.SENSOR_INDEX,
-                    "sensorUrl": args.sensor_url,
-                    "influxdbBucket": args.bucket,
-                    "environmentFile": str(args.env_output),
-                },
-                indent=2,
-            )
+        emit_json_report(
+            {
+                "apply": False,
+                "deviceName": _device_profile.DEVICE_PROFILE.name,
+                "sensorIndex": _device_profile.SENSOR_INDEX,
+                "sensorUrl": args.sensor_url,
+                "influxdbBucket": args.bucket,
+                "environmentFile": str(args.env_output),
+            },
+            sort_keys=False,
         )
         return 0
     report = _provision_purpleair_sinks(
@@ -80,7 +78,7 @@ def main() -> int:
         influxdb_write_url=args.influxdb_write_url,
         influxdb_admin_token=os.environ.get("INFLUXDB_ADMIN_TOKEN", ""),
     )
-    print(json.dumps({**report, "apply": True}, indent=2))
+    emit_json_report({**report, "apply": True}, sort_keys=False)
     return 0
 
 
