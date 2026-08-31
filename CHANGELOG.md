@@ -2,6 +2,12 @@
 
 ## 2026-08-31
 
+- Promoted strict decoded JSON object/list validation to `scripts.json_helpers` and migrated
+  ThingsBoard transport/template traversal, InfluxDB API responses, and PurpleAir live,
+  history, and comparison readers. Exact caller diagnostics remain unchanged, template-local
+  validators are retired, and both the PurpleAir collector and generated failure-logging
+  ConfigMaps stage the shared owner.
+
 - Extended `scripts.json_helpers.required_json_text` with caller-owned diagnostics and migrated
   Influx operator-read rotation, PurpleAir source validation, and ThingsBoard dashboard titles.
   These consumers now share strict string typing and trimming while retaining exact domain

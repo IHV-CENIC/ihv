@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from scripts import numeric_values as _numeric_values
+from scripts.json_helpers import required_json_container as _required_json_container
 
 
 TEMPERATURE_CORRECTION_F = -8.0
@@ -22,11 +23,18 @@ def timeseries_values(payload: object, *, key: str) -> dict[int, float]:
     Raises:
         ValueError: If the response or selected key does not have the expected shape.
     """
-    if not isinstance(payload, dict):
-        raise ValueError("ThingsBoard comparison response is not an object")
-    rows = payload.get(key)
-    if not isinstance(rows, list):
-        raise ValueError(f"ThingsBoard comparison response has no {key} rows")
+    payload = _required_json_container(
+        payload,
+        "response",
+        dict,
+        error_message="ThingsBoard comparison response is not an object",
+    )
+    rows = _required_json_container(
+        payload.get(key),
+        key,
+        list,
+        error_message=f"ThingsBoard comparison response has no {key} rows",
+    )
     values: dict[int, float] = {}
     for row in rows:
         if not isinstance(row, dict):

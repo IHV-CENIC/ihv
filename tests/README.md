@@ -195,7 +195,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_reconcile_backup_before_upload.py`                  | pre-upload local/rclone and installer wiring               |
 | `test_s3_operation_lock.py`                               | queued lease policy and direct S3 store ownership          |
 | `test_s3_mount_rclone.py`                                 | direct rclone runtime and mount-mode boundaries            |
-| `test_json_helpers.py`                                    | JSON persistence, strict text, emission, and path policy   |
+| `test_json_helpers.py`                                    | JSON persistence, strict values, emission, and path policy |
 | `test_summary_values.py`                                  | shared deterministic count summaries and retired owners    |
 | `test_text_values.py`                                     | shared text/key/dedup normalization and retired copies     |
 | `test_time_helpers.py`                                    | shared Z/offset UTC, Unix rendering, and timestamp parsing |

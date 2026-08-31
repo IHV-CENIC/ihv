@@ -22,7 +22,7 @@ from dashboard.thingsboard.thingsboard_datasource_payloads import (
     build_data_key,
     configure_data_key_post_processing,
 )
-from dashboard.thingsboard.thingsboard_template_payloads import required_mapping
+from scripts.json_helpers import required_json_container as _required_json_container
 
 
 _SEASON_MONTH_JAVASCRIPT = """var timestamp = Number(time);
@@ -121,10 +121,11 @@ def _build_chart_data_key(
         decimals=1,
     )
     configure_data_key_post_processing(data_key, post_func_body)
-    settings = required_mapping(
-        data_key,
+    settings = _required_json_container(
+        data_key.get("settings"),
         "settings",
-        "GDD data-key template has no settings",
+        dict,
+        error_message="GDD data-key template has no settings",
     )
     settings["yAxisId"] = axis_id
     settings["type"] = chart_type
@@ -241,15 +242,17 @@ def build_cumulative_gdd_line_key(
         axis_id="default",
         chart_type="line",
     )
-    settings = required_mapping(
-        data_key,
+    settings = _required_json_container(
+        data_key.get("settings"),
         "settings",
-        "Block GDD line-chart template has no settings object",
+        dict,
+        error_message="Block GDD line-chart template has no settings object",
     )
-    line_settings = required_mapping(
-        settings,
+    line_settings = _required_json_container(
+        settings.get("lineSettings"),
         "lineSettings",
-        "Block GDD line-chart template has no lineSettings object",
+        dict,
+        error_message="Block GDD line-chart template has no lineSettings object",
     )
     line_settings["lineType"] = "dashed" if dashed else "solid"
     settings.pop("lineType", None)
@@ -265,15 +268,17 @@ def configure_gdd_axes(config: dict[str, Any]) -> None:
     Raises:
         ValueError: If the chart has no object-shaped settings or default Y axis.
     """
-    settings = required_mapping(
-        config,
+    settings = _required_json_container(
+        config.get("settings"),
         "settings",
-        "GDD chart template has no settings",
+        dict,
+        error_message="GDD chart template has no settings",
     )
-    axes = required_mapping(
-        settings,
+    axes = _required_json_container(
+        settings.get("yAxes"),
         "yAxes",
-        "GDD chart template has no Y axes",
+        dict,
+        error_message="GDD chart template has no Y axes",
     )
     default_axis = axes.get("default")
     if not isinstance(default_axis, dict):

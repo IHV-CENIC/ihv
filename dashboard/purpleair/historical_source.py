@@ -17,6 +17,7 @@ from dashboard.purpleair.historical_request_plan import (
     history_url as _history_url,
 )
 from dashboard.purpleair.source import _api_request_headers
+from scripts.json_helpers import required_json_container as _required_json_container
 
 
 API_REQUEST_INTERVAL_SECONDS = 1.1
@@ -40,22 +41,32 @@ def _history_rows(payload: object, window: _HistoryWindow) -> list[dict[str, Any
             contract.
     """
 
-    if not isinstance(payload, dict):
-        raise ValueError("PurpleAir history response is not an object")
-    fields = payload.get("fields")
-    data = payload.get("data")
+    payload = _required_json_container(
+        payload,
+        "response",
+        dict,
+        error_message="PurpleAir history response is not an object",
+    )
+    fields_error = "PurpleAir history response fields do not match the requested contract"
+    fields = _required_json_container(
+        payload.get("fields"),
+        "fields",
+        list,
+        error_message=fields_error,
+    )
     expected_fields = {"time_stamp", *_HISTORICAL_FIELDS}
     if (
-        not isinstance(fields, list)
-        or any(not isinstance(field, str) for field in fields)
+        any(not isinstance(field, str) for field in fields)
         or len(fields) != len(expected_fields)
         or set(fields) != expected_fields
     ):
-        raise ValueError(
-            "PurpleAir history response fields do not match the requested contract"
-        )
-    if not isinstance(data, list):
-        raise ValueError("PurpleAir history response has no data list")
+        raise ValueError(fields_error)
+    data = _required_json_container(
+        payload.get("data"),
+        "data",
+        list,
+        error_message="PurpleAir history response has no data list",
+    )
     rows: list[dict[str, Any]] = []
     for raw_row in data:
         if not isinstance(raw_row, list) or len(raw_row) != len(fields):

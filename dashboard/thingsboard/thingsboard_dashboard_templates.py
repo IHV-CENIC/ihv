@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from dashboard.thingsboard import thingsboard_template_payloads as template_payloads
+from scripts.json_helpers import required_json_container as _required_json_container
 
 
 @dataclass(frozen=True)
@@ -56,10 +57,11 @@ def chart_widget_template_parts(
         ValueError: If the template dashboard does not expose the required widget,
             layout, datasource, or data-key payload.
     """
-    widgets = template_payloads.required_mapping(
-        configuration,
+    widgets = _required_json_container(
+        configuration.get("widgets"),
         "widgets",
-        "Template dashboard has no widgets",
+        dict,
+        error_message="Template dashboard has no widgets",
     )
     for widget_id, widget in widgets.items():
         if not isinstance(widget, dict) or (

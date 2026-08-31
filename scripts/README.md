@@ -70,7 +70,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `scripts.k8s_failure_capture_client`, `scripts.k8s_failure_bundle_artifacts`, and
   `scripts.k8s_failure_capture`: perform authenticated read-only Kubernetes API transport,
   per-Pod log materialization, and workload traversal through separate direct owners. Their
-  generated ConfigMap also stages `scripts.json_helpers`, which owns stable JSON artifacts.
+  generated ConfigMap also stages `scripts.json_helpers`, which owns stable JSON artifacts and
+  decoded-value validation.
 - `scripts.k8s_service_account`: builds the shared Python 3.13+ TLS context for the cluster's
   legacy service-account CA and installs an optional urllib3 adapter scoped to that CA path.
   Direct API callers and the Dagster runtime reuse it without weakening verification for
@@ -136,18 +137,20 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   with a fresh Job name, preserved failed-job evidence, its retained CephFS workspace, and a
   durable batch-manifest audit. Run it with
   `PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.retry_direct_odm_batch`.
-- `scripts.json_helpers`: canonical object-shaped JSON cloning, readers, and writers for
-  reusable Python workflows. Its strict decoded-text validator centralizes string typing and
-  trimming for Influx token rotation, PurpleAir source fields, and ThingsBoard dashboard titles
-  while callers retain their domain diagnostics. ChirpStack resume/comparison and map
-  review-action workflows use its JSON-round-trip clone before caller-owned mutation. Map and
-  sensor ingestion plus dashboard, GIS, sorter, and storage report/source readers use its
-  object validator directly instead of decoding files independently. Standalone mounted scripts
-  and custom lock/atomic-state formats retain their colocated readers. Canonically formatted
-  GIS, dashboard, map, sorter, failure-bundle, storage, and YOLO artifact writers use its
-  two-space, newline-terminated serializer, with optional readable Unicode and stable key
-  ordering. Dashboard, InfluxDB, and map-ingestion commands use its canonical report emitter to
-  keep pretty stdout byte-for-byte aligned with optional durable artifacts. Stable lexical key
+- `scripts.json_helpers`: canonical decoded JSON validation, object-shaped cloning/readers, and
+  writers for reusable Python workflows. Its strict object/list validator centralizes container
+  shape checks for ThingsBoard transport and templates, InfluxDB responses, and PurpleAir
+  source/history readers; its decoded-text validator centralizes string typing and trimming for
+  Influx token rotation, PurpleAir source fields, and ThingsBoard dashboard titles. Callers
+  retain their exact domain diagnostics. ChirpStack resume/comparison and map review-action
+  workflows use its JSON-round-trip clone before caller-owned mutation. Map and sensor
+  ingestion plus dashboard, GIS, sorter, and storage report/source readers use its object
+  validator directly instead of decoding files independently. Standalone mounted scripts and
+  custom lock/atomic-state formats retain their colocated readers. Canonically formatted GIS,
+  dashboard, map, sorter, failure-bundle, storage, and YOLO artifact writers use its two-space,
+  newline-terminated serializer, with optional readable Unicode and stable key ordering.
+  Dashboard, InfluxDB, and map-ingestion commands use its canonical report emitter to keep
+  pretty stdout byte-for-byte aligned with optional durable artifacts. Stable lexical key
   ordering remains the default, while ThingsBoard backfill and provisioning, Weather.gov, and
   PurpleAir operational commands explicitly retain their established insertion order; callers
   also select whether missing artifact parents are created. Sensor-ingestion backfill and merge

@@ -13,9 +13,6 @@ from dashboard.thingsboard.thingsboard_dashboard_helpers import (
     widget_size_from_payload as _widget_size_from_payload,
 )
 from dashboard.thingsboard.thingsboard_template_payloads import (
-    required_mapping as _required_mapping,
-)
-from dashboard.thingsboard.thingsboard_template_payloads import (
     widget_datasources as _widget_datasources,
 )
 from dashboard.thingsboard.thingsboard_datasource_payloads import (
@@ -33,6 +30,7 @@ from dashboard.thingsboard.thingsboard_soil_block_entry_contract import (
 from dashboard.thingsboard.thingsboard_soil_block_entry_discovery import (
     legend_prefix as _legend_prefix,
 )
+from scripts.json_helpers import required_json_container as _required_json_container
 
 
 def widget_id_for_block(block: str) -> str:
@@ -108,10 +106,11 @@ def configured_widget(
         widget_size=(size_x, size_y),
     )
 
-    config = _required_mapping(
-        widget,
+    config = _required_json_container(
+        widget.get("config"),
         "config",
-        f"Widget {entries[0].widget_id} is missing config",
+        dict,
+        error_message=f"Widget {entries[0].widget_id} is missing config",
     )
     config["title"] = group_name if group_name != "UNASSIGNED" else "Unassigned"
     config["datasources"] = merged_datasources(entries)

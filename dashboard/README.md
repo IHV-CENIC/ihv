@@ -37,7 +37,7 @@ credentials.
   existing-dashboard widgets, layout cells, titles, and dimensions used to preserve layouts
 - `dashboard/thingsboard/thingsboard_template_payloads.py`: strict traversal of required
   template widgets, layout cells, datasources, and data keys used by generated dashboard
-  builders
+  builders over the repository decoded-container validator
 - `dashboard/thingsboard/thingsboard_dashboard_templates.py`: exact composite chart-template
   selection for builders that consume a widget, layout, datasource, and data key together
 - `dashboard/thingsboard/thingsboard_generated_dashboard_export.py`: canonical generated export
@@ -223,7 +223,9 @@ credentials.
   insertion-order output through the repository JSON emitter, typed chart specifications,
   public-dashboard generation/provisioning, proximal ATMOS 41 environmental comparison, and
   deployment commands. Live `DateTime` and local-sample `SensorId` validation reuse the strict
-  decoded-text owner staged in the collector ConfigMap while retaining source-specific errors.
+  decoded-text owner; live, history, and comparison response shapes reuse its sibling
+  object/list validator. The collector ConfigMap already stages that shared JSON owner, and
+  each source retains its exact diagnostics.
 - `dashboard/purpleair/atmos41_comparison_series.py`: ThingsBoard comparison-row adaptation
   over repository-wide finite-float coercion, PurpleAir corrections, and ATMOS temperature
   conversion
@@ -428,8 +430,8 @@ credentials.
 - `dashboard/thingsboard/thingsboard_auth.py`: credential-mode selection, login, configured
   session construction, and current-user identity validation for ThingsBoard scripts
 - `dashboard/thingsboard/thingsboard_transport.py`: typed authenticated sessions, generic JSON
-  REST dispatch, and required object/list response validation shared by authenticated domain
-  clients and device-token telemetry sinks
+  REST dispatch, and the repository-owned strict object/list response validator shared by
+  authenticated domain clients and device-token telemetry sinks
 - `dashboard/thingsboard/thingsboard_entities.py`: strict flat-or-nested entity-ID
   normalization plus whole-item ID projection shared by device and dashboard consumers
 - `dashboard/thingsboard/thingsboard_telemetry_snapshot_reads.py`: telemetry-key discovery and
@@ -454,7 +456,7 @@ credentials.
 - `dashboard/influxdb/influxdb_auth.py`: credential loading, token-or-session authentication,
   TLS setup, organization selection, and authenticated request contexts
 - `dashboard/influxdb/influxdb_api.py`: generic object-shaped JSON and empty-response InfluxDB
-  API request execution
+  API request execution over the repository strict object validator
 - `dashboard/influxdb/influxdb_flux.py`: allowlisted annotated-CSV Flux-query transport plus
   shared measurement and response-value extraction for operator inventories
 - `dashboard/influxdb/influxdb_authorization_permissions.py`: shared bucket resource/action

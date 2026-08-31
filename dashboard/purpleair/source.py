@@ -8,7 +8,10 @@ from typing import Any
 
 from dashboard.environmental_source_http import get_json as _http_get_json
 import dashboard.purpleair.telemetry_values as _telemetry_values
-from scripts.json_helpers import required_json_text as _required_json_text
+from scripts.json_helpers import (
+    required_json_container as _required_json_container,
+    required_json_text as _required_json_text,
+)
 from scripts.time_helpers import parse_aware_rfc3339_utc
 
 
@@ -132,8 +135,12 @@ def fetch_local_sample(
             timeout_seconds=DEFAULT_TIMEOUT_SECONDS,
         )
     )
-    if not isinstance(payload, dict):
-        raise ValueError("PurpleAir local JSON response is not an object")
+    payload = _required_json_container(
+        payload,
+        "response",
+        dict,
+        error_message="PurpleAir local JSON response is not an object",
+    )
     _required_json_text(
         payload.get("SensorId"),
         "SensorId",
@@ -189,11 +196,18 @@ def fetch_api_sample(
             timeout_seconds=30,
         )
     )
-    if not isinstance(payload, dict):
-        raise ValueError("PurpleAir API response is not an object")
-    sensor = payload.get("sensor")
-    if not isinstance(sensor, dict):
-        raise ValueError("PurpleAir API response has no sensor object")
+    payload = _required_json_container(
+        payload,
+        "response",
+        dict,
+        error_message="PurpleAir API response is not an object",
+    )
+    sensor = _required_json_container(
+        payload.get("sensor"),
+        "sensor",
+        dict,
+        error_message="PurpleAir API response has no sensor object",
+    )
     if sensor.get("sensor_index") != sensor_index:
         raise ValueError("PurpleAir API returned an unexpected sensor index")
     _telemetry_values.required_nonnegative_integer(

@@ -7,10 +7,11 @@ import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 
 ReportT = TypeVar("ReportT")
+JsonContainerT = TypeVar("JsonContainerT", dict[str, Any], list[Any])
 
 
 def clone_json_object(payload: Mapping[str, Any]) -> dict[str, Any]:
@@ -61,6 +62,44 @@ def required_json_text(
     return value.strip()
 
 
+def required_json_container(
+    value: object,
+    name: str,
+    container_type: type[JsonContainerT],
+    *,
+    error_message: str | None = None,
+) -> JsonContainerT:
+    """Return one decoded JSON value with the required container shape.
+
+    Args:
+        value: Decoded value to validate.
+        name: JSON field name used in the default validation error.
+        container_type: Required ``dict`` or ``list`` runtime type.
+        error_message: Optional caller-specific validation diagnostic.
+
+    Returns:
+        The original object- or list-shaped value.
+
+    Raises:
+        TypeError: If ``container_type`` is neither ``dict`` nor ``list``.
+        ValueError: If ``value`` does not have the requested container shape.
+    """
+
+    if container_type is dict:
+        shape_description = "an object"
+    elif container_type is list:
+        shape_description = "a list"
+    else:
+        raise TypeError("container_type must be dict or list")
+    if not isinstance(value, container_type):
+        raise ValueError(
+            error_message
+            if error_message is not None
+            else f"{name} must be {shape_description}"
+        )
+    return cast(JsonContainerT, value)
+
+
 def load_json_object(path: Path) -> dict[str, Any]:
     """Load an object-shaped JSON file from disk.
 
@@ -73,10 +112,12 @@ def load_json_object(path: Path) -> dict[str, Any]:
     Raises:
         ValueError: If the JSON payload is not an object.
     """
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError(f"Expected object JSON in {path}")
-    return payload
+    return required_json_container(
+        json.loads(path.read_text(encoding="utf-8")),
+        "payload",
+        dict,
+        error_message=f"Expected object JSON in {path}",
+    )
 
 
 def load_json_object_if_exists(path: Path) -> dict[str, Any] | None:

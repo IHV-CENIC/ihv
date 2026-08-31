@@ -10,7 +10,7 @@ from dashboard.thingsboard.gdd_daily_contract import (
     TIMEZONE_NAME,
     season_bounds,
 )
-from dashboard.thingsboard.thingsboard_template_payloads import required_mapping
+from scripts.json_helpers import required_json_container as _required_json_container
 
 
 def configure_gdd_timewindow(configuration: dict[str, Any]) -> None:
@@ -23,10 +23,11 @@ def configure_gdd_timewindow(configuration: dict[str, Any]) -> None:
         ValueError: If the dashboard configuration has no object-shaped timewindow.
     """
 
-    timewindow = required_mapping(
-        configuration,
+    timewindow = _required_json_container(
+        configuration.get("timewindow"),
         "timewindow",
-        "GDD dashboard template has no timewindow",
+        dict,
+        error_message="GDD dashboard template has no timewindow",
     )
     visible_start, visible_end = season_bounds(LATEST_GDD_SEASON_YEAR)
     timewindow.update(

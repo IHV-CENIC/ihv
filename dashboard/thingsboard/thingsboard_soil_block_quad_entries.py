@@ -11,7 +11,6 @@ from typing import Any
 
 from dashboard.thingsboard.thingsboard_template_payloads import (
     first_datasource,
-    required_mapping,
 )
 from dashboard.thingsboard.thingsboard_datasource_payloads import (
     data_key_label,
@@ -30,6 +29,7 @@ from dashboard.thingsboard.thingsboard_telemetry_helpers import (
     telemetry_devices_by_name,
     telemetry_key_names,
 )
+from scripts.json_helpers import required_json_container as _required_json_container
 
 QUAD_SENSOR_COUNT = 4
 
@@ -184,10 +184,11 @@ def _quad_entry(
     device_id, timeseries_keys = telemetry
 
     widget = copy.deepcopy(base_entry.widget)
-    config = required_mapping(
-        widget,
+    config = _required_json_container(
+        widget.get("config"),
         "config",
-        f"Widget {base_entry.widget_id} is missing config",
+        dict,
+        error_message=f"Widget {base_entry.widget_id} is missing config",
     )
     config["title"] = label
     config["datasources"] = [

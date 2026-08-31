@@ -11,9 +11,17 @@ from typing import Any
 
 import pytest
 
-from dashboard.influxdb import rotate_operator_read_token
-from dashboard.purpleair import source as purpleair_source
-from dashboard.thingsboard import thingsboard_dashboard_payloads
+from dashboard.influxdb import influxdb_api, rotate_operator_read_token
+from dashboard.purpleair import (
+    atmos41_comparison_series,
+    historical_source,
+    source as purpleair_source,
+)
+from dashboard.thingsboard import (
+    thingsboard_dashboard_payloads,
+    thingsboard_template_payloads,
+    thingsboard_transport,
+)
 from scripts import json_helpers
 from scripts.json_helpers import (
     clone_json_object,
@@ -21,6 +29,7 @@ from scripts.json_helpers import (
     load_json_object,
     load_json_object_if_exists,
     load_json_records,
+    required_json_container,
     required_json_text,
     write_json,
     write_json_object_atomically,
@@ -193,6 +202,44 @@ def test_required_json_text_preserves_caller_specific_diagnostics() -> None:
         )
 
 
+def test_required_json_containers_validate_and_preserve_decoded_values() -> None:
+    """Share strict object and list shape contracts without copying values."""
+
+    object_payload = {"status": "ready"}
+    list_payload = ["temperature"]
+
+    assert required_json_container(object_payload, "payload", dict) is object_payload
+    assert required_json_container(list_payload, "records", list) is list_payload
+    for value in (None, [], "object"):
+        with pytest.raises(ValueError, match="payload must be an object"):
+            required_json_container(value, "payload", dict)
+    for value in (None, {}, "list"):
+        with pytest.raises(ValueError, match="records must be a list"):
+            required_json_container(value, "records", list)
+    invalid_container_type: Any = tuple
+    with pytest.raises(TypeError, match="container_type must be dict or list"):
+        required_json_container({}, "payload", invalid_container_type)
+
+
+def test_required_json_containers_preserve_caller_specific_diagnostics() -> None:
+    """Let domain owners retain exact object and list validation errors."""
+
+    with pytest.raises(ValueError, match="^response object is required$"):
+        required_json_container(
+            [],
+            "response",
+            dict,
+            error_message="response object is required",
+        )
+    with pytest.raises(ValueError, match="^response rows are required$"):
+        required_json_container(
+            {},
+            "rows",
+            list,
+            error_message="response rows are required",
+        )
+
+
 def test_dashboard_decoded_text_consumers_use_the_shared_owner() -> None:
     """Keep strict string typing and trimming in one repository helper."""
 
@@ -200,6 +247,24 @@ def test_dashboard_decoded_text_consumers_use_the_shared_owner() -> None:
     assert purpleair_source._required_json_text is required_json_text
     assert thingsboard_dashboard_payloads._required_json_text is required_json_text
     assert not hasattr(rotate_operator_read_token, "_required_text")
+
+
+def test_dashboard_decoded_container_consumers_use_the_shared_owner() -> None:
+    """Keep strict JSON container validation at the repository helper."""
+
+    for module in (
+        influxdb_api,
+        purpleair_source,
+        atmos41_comparison_series,
+        historical_source,
+        thingsboard_template_payloads,
+        thingsboard_transport,
+    ):
+        assert module._required_json_container is required_json_container
+    assert not hasattr(json_helpers, "required_json_object")
+    assert not hasattr(json_helpers, "required_json_list")
+    assert not hasattr(thingsboard_template_payloads, "required_mapping")
+    assert not hasattr(thingsboard_template_payloads, "_required_list")
 
 
 def test_load_json_object_returns_object_payload(tmp_path: Path) -> None:

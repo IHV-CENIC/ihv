@@ -11,7 +11,6 @@ from typing import Any
 
 from dashboard.thingsboard.thingsboard_template_payloads import (
     first_datasource,
-    required_mapping,
     widget_datasources,
 )
 from dashboard.thingsboard.thingsboard_soil_block_entry_contract import (
@@ -24,6 +23,7 @@ from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
 from dashboard.thingsboard.thingsboard_telemetry_helpers import (
     telemetry_device_names_by_id,
 )
+from scripts.json_helpers import required_json_container as _required_json_container
 
 SOIL_DEVICE_PREFIX = "SE01-LS-"
 QUAD_DEVICE_PREFIX = "SE0X-LS-"
@@ -84,7 +84,12 @@ def _template_widget_entry(
     by_device_name: dict[str, Any],
 ) -> _WidgetEntry:
     """Resolve one validated template widget into the shared entry contract."""
-    config = required_mapping(widget, "config", f"Widget {widget_id} is missing config")
+    config = _required_json_container(
+        widget.get("config"),
+        "config",
+        dict,
+        error_message=f"Widget {widget_id} is missing config",
+    )
     datasource = first_datasource(widget)
     device_id = datasource.get("deviceId")
     if not isinstance(device_id, str):

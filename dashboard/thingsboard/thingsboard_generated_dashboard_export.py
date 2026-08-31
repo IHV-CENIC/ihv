@@ -15,10 +15,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_template_payloads import (
-    required_mapping as _required_mapping,
+from scripts.json_helpers import (
+    load_json_object,
+    required_json_container as _required_json_container,
+    write_json,
 )
-from scripts.json_helpers import load_json_object, write_json
 
 
 _SERVER_ASSIGNED_DASHBOARD_FIELDS = {
@@ -174,25 +175,29 @@ def _dashboard_layout_sections(
     Raises:
         ValueError: If any required state or layout section is missing or not object-shaped.
     """
-    states = _required_mapping(
-        configuration,
+    states = _required_json_container(
+        configuration.get("states"),
         "states",
-        f"{error_prefix} states are missing",
+        dict,
+        error_message=f"{error_prefix} states are missing",
     )
-    default_state = _required_mapping(
-        states,
+    default_state = _required_json_container(
+        states.get("default"),
         "default",
-        f"{error_prefix} default state is missing",
+        dict,
+        error_message=f"{error_prefix} default state is missing",
     )
-    layouts = _required_mapping(
-        default_state,
+    layouts = _required_json_container(
+        default_state.get("layouts"),
         "layouts",
-        f"{error_prefix} layouts are missing",
+        dict,
+        error_message=f"{error_prefix} layouts are missing",
     )
-    main_layout = _required_mapping(
-        layouts,
+    main_layout = _required_json_container(
+        layouts.get("main"),
         "main",
-        f"{error_prefix} main layout is missing",
+        dict,
+        error_message=f"{error_prefix} main layout is missing",
     )
     return DashboardLayoutSections(default_state=default_state, main_layout=main_layout)
 
@@ -270,10 +275,11 @@ def prepare_generated_dashboard_export(
     dashboard["resources"] = None
     for field in _SERVER_ASSIGNED_DASHBOARD_FIELDS:
         dashboard.pop(field, None)
-    configuration = _required_mapping(
-        dashboard,
+    configuration = _required_json_container(
+        dashboard.get("configuration"),
         "configuration",
-        "Generated dashboard configuration is missing",
+        dict,
+        error_message="Generated dashboard configuration is missing",
     )
     layout_sections = _configure_generated_dashboard(
         configuration,

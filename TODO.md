@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Promote strict decoded JSON object/list validation to `scripts.json_helpers`, migrate
+      ThingsBoard transport and template consumers, InfluxDB API responses, and PurpleAir
+      source/history readers directly, retire the template-local validators, and preserve exact
+      domain diagnostics while regenerating every embedded ConfigMap copy.
+
 - [x] Extend `scripts.json_helpers.required_json_text` with caller-owned diagnostics, migrate
       Influx token rotation, PurpleAir source validation, and ThingsBoard dashboard payloads
       directly, retire their private/inlined copies, and retain the PurpleAir ConfigMap's

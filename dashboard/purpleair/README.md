@@ -57,12 +57,12 @@ seven days of 30-minute ThingsBoard averages:
 ```
 
 `atmos41_comparison_series.py` directly owns ThingsBoard row decoding, PurpleAir corrections,
-and ATMOS unit conversion over `scripts.numeric_values` finite-float normalization.
-`atmos41_comparison_metrics.py` directly owns exact timestamp alignment, local-hour selection,
-error statistics, correlation, and hourly bias. The `atmos41_comparison.py` report owner
-privately composes those contracts with the durable window, source, correction, and siting
-assessment schema; the command imports series decoding directly without report-module
-forwarding exports.
+and ATMOS unit conversion over `scripts.json_helpers` object/list validation plus
+`scripts.numeric_values` finite-float normalization. `atmos41_comparison_metrics.py` directly
+owns exact timestamp alignment, local-hour selection, error statistics, correlation, and hourly
+bias. The `atmos41_comparison.py` report owner privately composes those contracts with the
+durable window, source, correction, and siting assessment schema; the command imports series
+decoding directly without report-module forwarding exports.
 
 The 2026-08-03 report contains 336 exactly aligned samples. The simple temperature correction
 reduced mean absolute error against ATMOS 41 from 15.052°F to 7.052°F, while preserving a
@@ -90,13 +90,13 @@ finite, non-boolean numeric filtering; neither telemetry owner forwards the othe
 cloud source, API record adapters, and Influx serializer also share that primitive owner's
 strict non-negative integer validation while retaining their boundary-specific diagnostics.
 `source.py` retains PurpleAir endpoint, credential, header, timeout, slash-date/lowercase-`z`
-compatibility, and response-validation diagnostics while reusing the repository's strict aware
-timestamp parser. `dashboard/environmental_source_http.py` owns the shared GET/JSON mechanics
-used by live and historical reads. The deployed ConfigMap stages every transitive source,
-shared time, telemetry, Influx write, and ThingsBoard write owner used by the namespace-package
-command. The API contract stores the documented A and B laser-counter channels separately so
-channel drift can be detected instead of being hidden by a precomputed average. The primary
-groups are:
+compatibility, and response-validation diagnostics while reusing the repository's strict
+decoded JSON and aware-timestamp validators. `dashboard/environmental_source_http.py` owns the
+shared GET/JSON mechanics used by live and historical reads. The deployed ConfigMap stages
+every transitive source, shared time, telemetry, Influx write, and ThingsBoard write owner used
+by the namespace-package command. The API contract stores the documented A and B laser-counter
+channels separately so channel drift can be detected instead of being hidden by a precomputed
+average. The primary groups are:
 
 - `pm1_0*`, `pm2_5*`, and `pm10_0*` mass concentrations for CF=1 and atmospheric estimates;
 - six particle-count thresholds for each channel;
@@ -176,15 +176,15 @@ The PurpleAir API sensor index is `286076`. API replay requires the PurpleAir AP
 project and organization identifiers are not request parameters. A private read key is needed
 only if the sensor or requested history is private. Keep credentials outside the repository.
 `historical_request_plan.py` owns the canonical fields and five non-overlapping, coarse-to-fine
-API windows. `historical_source.py` validates responses and waits 1.1 seconds between calls,
-while `historical_cache.py` owns mode-`0600` persistence, schema validation, and operator
-summaries. Download once to the ignored, credential-free cache, preview it by default, and then
-replay it idempotently through the production adapters. `historical_replay.py` owns
-cache-to-record projection, bounded sink retries, batching, and the two-sink replay.
-`historical_live_tail.py` owns typed ThingsBoard readback and exact live-tail restoration to
-InfluxDB. `backfill_historical.py` retains preview, download, apply, restore, and report
-coordination for bounded Kubernetes Jobs. Production replay must not run from a workstation or
-through a local InfluxDB tunnel.
+API windows. `historical_source.py` validates response fields and rows over the repository
+object/list owner and waits 1.1 seconds between calls, while `historical_cache.py` owns
+mode-`0600` persistence, schema validation, and operator summaries. Download once to the
+ignored, credential-free cache, preview it by default, and then replay it idempotently through
+the production adapters. `historical_replay.py` owns cache-to-record projection, bounded sink
+retries, batching, and the two-sink replay. `historical_live_tail.py` owns typed ThingsBoard
+readback and exact live-tail restoration to InfluxDB. `backfill_historical.py` retains preview,
+download, apply, restore, and report coordination for bounded Kubernetes Jobs. Production
+replay must not run from a workstation or through a local InfluxDB tunnel.
 
 The completed 2026-08-03 replay deliberately retained every API-returned A/B value at its
 source timestamp. It wrote 12,983 unique observations to each sink with zero retries: 100

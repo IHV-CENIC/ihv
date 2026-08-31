@@ -9,53 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-
-def required_mapping(
-    payload: dict[str, Any],
-    key: str,
-    message: str,
-) -> dict[str, Any]:
-    """Return one object-shaped child field or raise the caller-facing error.
-
-    Args:
-        payload: Parent JSON object being inspected.
-        key: Field name expected to contain an object.
-        message: Error message used when the field is missing or has another shape.
-
-    Returns:
-        The child object stored under ``key``.
-
-    Raises:
-        ValueError: If the child field is not object-shaped.
-    """
-    value = payload.get(key)
-    if not isinstance(value, dict):
-        raise ValueError(message)
-    return value
-
-
-def _required_list(
-    payload: dict[str, Any],
-    key: str,
-    message: str,
-) -> list[Any]:
-    """Return one list-shaped child field or raise the caller-facing error.
-
-    Args:
-        payload: Parent JSON object being inspected.
-        key: Field name expected to contain a list.
-        message: Error message used when the field is missing or has another shape.
-
-    Returns:
-        The child list stored under ``key``.
-
-    Raises:
-        ValueError: If the child field is not list-shaped.
-    """
-    value = payload.get(key)
-    if not isinstance(value, list):
-        raise ValueError(message)
-    return value
+from scripts.json_helpers import required_json_container as _required_json_container
 
 
 def first_widget_payload(configuration: dict[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -71,13 +25,21 @@ def first_widget_payload(configuration: dict[str, Any]) -> tuple[str, dict[str, 
         ValueError: If the configuration has no object-shaped ``widgets`` map or the first
             widget payload is not object-shaped.
     """
-    widgets = required_mapping(configuration, "widgets", "Template dashboard has no widgets")
+    widgets = _required_json_container(
+        configuration.get("widgets"),
+        "widgets",
+        dict,
+        error_message="Template dashboard has no widgets",
+    )
     if not widgets:
         raise ValueError("Template dashboard has no widgets")
     widget_id = next(iter(widgets))
-    widget = widgets[widget_id]
-    if not isinstance(widget, dict):
-        raise ValueError("Template widget is not an object")
+    widget = _required_json_container(
+        widgets[widget_id],
+        "widget",
+        dict,
+        error_message="Template widget is not an object",
+    )
     return widget_id, widget
 
 
@@ -95,31 +57,42 @@ def first_layout_payload(configuration: dict[str, Any], widget_id: str) -> dict[
         ValueError: If any required layout segment is missing or the widget layout cell is not
             object-shaped.
     """
-    states = required_mapping(configuration, "states", "Template dashboard has no states")
-    default_state = required_mapping(
-        states,
+    states = _required_json_container(
+        configuration.get("states"),
+        "states",
+        dict,
+        error_message="Template dashboard has no states",
+    )
+    default_state = _required_json_container(
+        states.get("default"),
         "default",
-        "Template dashboard has no default state",
+        dict,
+        error_message="Template dashboard has no default state",
     )
-    layouts = required_mapping(
-        default_state,
+    layouts = _required_json_container(
+        default_state.get("layouts"),
         "layouts",
-        "Template dashboard has no layouts",
+        dict,
+        error_message="Template dashboard has no layouts",
     )
-    main_layout = required_mapping(
-        layouts,
+    main_layout = _required_json_container(
+        layouts.get("main"),
         "main",
-        "Template dashboard has no main layout",
+        dict,
+        error_message="Template dashboard has no main layout",
     )
-    widgets = required_mapping(
-        main_layout,
+    widgets = _required_json_container(
+        main_layout.get("widgets"),
         "widgets",
-        "Template main layout has no widgets",
+        dict,
+        error_message="Template main layout has no widgets",
     )
-    layout = widgets.get(widget_id)
-    if not isinstance(layout, dict):
-        raise ValueError("Template layout for first widget is missing")
-    return layout
+    return _required_json_container(
+        widgets.get(widget_id),
+        widget_id,
+        dict,
+        error_message="Template layout for first widget is missing",
+    )
 
 
 def first_datasource(widget: dict[str, Any]) -> dict[str, Any]:
@@ -138,10 +111,12 @@ def first_datasource(widget: dict[str, Any]) -> dict[str, Any]:
     datasources = widget_datasources(widget)
     if not datasources:
         raise ValueError("Template widget has no datasources")
-    datasource = datasources[0]
-    if not isinstance(datasource, dict):
-        raise ValueError("Template datasource is not an object")
-    return datasource
+    return _required_json_container(
+        datasources[0],
+        "datasource",
+        dict,
+        error_message="Template datasource is not an object",
+    )
 
 
 def widget_datasources(widget: dict[str, Any]) -> list[Any]:
@@ -156,8 +131,18 @@ def widget_datasources(widget: dict[str, Any]) -> list[Any]:
     Raises:
         ValueError: If the widget config or datasource list is missing or has another shape.
     """
-    config = required_mapping(widget, "config", "Template widget config is missing")
-    return _required_list(config, "datasources", "Template widget has no datasources")
+    config = _required_json_container(
+        widget.get("config"),
+        "config",
+        dict,
+        error_message="Template widget config is missing",
+    )
+    return _required_json_container(
+        config.get("datasources"),
+        "datasources",
+        list,
+        error_message="Template widget has no datasources",
+    )
 
 
 def first_datakey(datasource: dict[str, Any]) -> dict[str, Any]:
@@ -173,17 +158,20 @@ def first_datakey(datasource: dict[str, Any]) -> dict[str, Any]:
         ValueError: If the datasource has no list-shaped data keys or the first data key is not
             object-shaped.
     """
-    data_keys = _required_list(
-        datasource,
+    data_keys = _required_json_container(
+        datasource.get("dataKeys"),
         "dataKeys",
-        "Template datasource has no data keys",
+        list,
+        error_message="Template datasource has no data keys",
     )
     if not data_keys:
         raise ValueError("Template datasource has no data keys")
-    data_key = data_keys[0]
-    if not isinstance(data_key, dict):
-        raise ValueError("Template data key is not an object")
-    return data_key
+    return _required_json_container(
+        data_keys[0],
+        "dataKey",
+        dict,
+        error_message="Template data key is not an object",
+    )
 
 
 __all__ = [
@@ -191,6 +179,5 @@ __all__ = [
     "first_datasource",
     "first_layout_payload",
     "first_widget_payload",
-    "required_mapping",
     "widget_datasources",
 ]

@@ -7,6 +7,7 @@ from typing import Any
 from urllib.request import Request, urlopen
 
 from dashboard.influxdb.influxdb_auth import InfluxRequestContext
+from scripts.json_helpers import required_json_container as _required_json_container
 
 
 def api_json_request(
@@ -44,9 +45,12 @@ def api_json_request(
     )
     with urlopen(request, context=request_context.ssl_context) as response:
         decoded = json.loads(response.read().decode("utf-8"))
-    if not isinstance(decoded, dict):
-        raise ValueError("InfluxDB JSON response is not an object")
-    return decoded
+    return _required_json_container(
+        decoded,
+        "response",
+        dict,
+        error_message="InfluxDB JSON response is not an object",
+    )
 
 
 def api_get_json(request_context: InfluxRequestContext, path: str) -> dict[str, Any]:

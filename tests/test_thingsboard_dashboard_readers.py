@@ -39,7 +39,6 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
         "first_datasource",
         "first_layout_payload",
         "first_widget_payload",
-        "required_mapping",
         "widget_datasources",
     }
     assert set(generated_exports.__all__) == {

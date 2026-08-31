@@ -13,6 +13,8 @@ from dataclasses import dataclass as _dataclass
 from typing import Any as _Any
 from urllib.request import Request as _Request, urlopen as _urlopen
 
+from scripts.json_helpers import required_json_container as _required_json_container
+
 
 @_dataclass(frozen=True)
 class ThingsBoardSession:
@@ -139,15 +141,17 @@ def session_object_request(
         ValueError: If the endpoint response is not a JSON object.
     """
 
-    response = session_request(
-        session,
-        path=path,
-        method=method,
-        payload=payload,
+    return _required_json_container(
+        session_request(
+            session,
+            path=path,
+            method=method,
+            payload=payload,
+        ),
+        "response",
+        dict,
+        error_message=error_message,
     )
-    if not isinstance(response, dict):
-        raise ValueError(error_message)
-    return response
 
 
 def session_list_request(
@@ -174,15 +178,17 @@ def session_list_request(
         ValueError: If the endpoint response is not a JSON list.
     """
 
-    response = session_request(
-        session,
-        path=path,
-        method=method,
-        payload=payload,
+    return _required_json_container(
+        session_request(
+            session,
+            path=path,
+            method=method,
+            payload=payload,
+        ),
+        "response",
+        list,
+        error_message=error_message,
     )
-    if not isinstance(response, list):
-        raise ValueError(error_message)
-    return response
 
 
 __all__ = [
