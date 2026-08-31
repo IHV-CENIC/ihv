@@ -5,11 +5,6 @@ from __future__ import annotations
 import os as _os
 from typing import Any as _Any
 
-from map.environment import (
-    bool_env as _bool_env,
-    int_env as _int_env,
-    store_root_default as _store_root_default,
-)
 from map.ingestion.dagster_artifact_config import (
     dagster_artifact_root_default as _dagster_artifact_root_default,
 )
@@ -21,8 +16,20 @@ from map.ingestion.dagster_media_environment import (
 from map.ingestion.sorted_media_scan_contracts import (
     DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI,
 )
+from scripts.environment import bool_env as _bool_env, int_env as _int_env
 
 _DEFAULT_SORTED_MEDIA_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES = 5_000_000_000
+
+
+def sorted_media_store_root_default() -> str:
+    """Return the configured local catalog root for sorted-media registration.
+
+    Returns:
+        The exact ``MAP_INGESTION_STORE_ROOT`` value when present, otherwise the maintained
+        local catalog path.
+    """
+
+    return _os.environ.get("MAP_INGESTION_STORE_ROOT", "map/.local-ingestion")
 
 
 def sorted_media_metadata_defaults() -> dict[str, _Any]:
@@ -116,7 +123,7 @@ def sorted_media_registration_defaults() -> dict[str, _Any]:
         "endpoint_url": _os.environ.get("S3_ENDPOINT_URL", ""),
         "max_sets": _int_env("MAP_REGISTER_SORTED_MEDIA_MAX_SETS", 0),
         "sample_limit": _int_env("MAP_REGISTER_SORTED_MEDIA_SAMPLE_LIMIT", 25),
-        "store_root": _store_root_default(),
+        "store_root": sorted_media_store_root_default(),
         "store_kind": _os.environ.get("MAP_REGISTER_SORTED_MEDIA_STORE_KIND", "local"),
     }
 
@@ -129,4 +136,5 @@ __all__ = [
     "SORTED_MEDIA_REGISTRATION_DEFAULTS",
     "sorted_media_metadata_defaults",
     "sorted_media_registration_defaults",
+    "sorted_media_store_root_default",
 ]

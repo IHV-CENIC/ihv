@@ -16,8 +16,8 @@ from map.ingestion.dagster_asset_payloads import (
 from map.ingestion.dagster_sorted_media_defaults import (
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS as _SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
     SORTED_MEDIA_REGISTRATION_DEFAULTS as _SORTED_MEDIA_REGISTRATION_DEFAULTS,
+    sorted_media_store_root_default as _sorted_media_store_root_default,
 )
-from map.environment import store_root_default as _store_root_default
 from map.ingestion.dagster_operator_schemas import (
     SORTED_MEDIA_METADATA_CONFIG_SCHEMA as _SORTED_MEDIA_METADATA_CONFIG_SCHEMA,
     SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA as _SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA,
@@ -50,7 +50,7 @@ def standalone_sorted_media_registration(context) -> Any:
     config = {**_SORTED_MEDIA_REGISTRATION_DEFAULTS, **dict(context.op_config)}
     summary = _sorted_registration_summary(
         config,
-        default_store_root=_store_root_default(),
+        default_store_root=_sorted_media_store_root_default(),
     )
     yield Output(
         summary,

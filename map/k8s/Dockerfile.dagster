@@ -71,7 +71,6 @@ PY
 # one runtime artifact prevents the webserver, daemon, and K8sRunLauncher Pods from combining
 # a pinned image with independently updated ConfigMap source trees.
 COPY map/ingestion/ /workspace/map/ingestion/
-COPY map/environment.py /workspace/map/environment.py
 COPY map/postgres_json.py /workspace/map/postgres_json.py
 COPY map/s3_client.py /workspace/map/s3_client.py
 COPY mcp/src/ihv/ /workspace/ihv/
@@ -87,7 +86,7 @@ COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/
 
 RUN test -f /workspace/map/ingestion/dagster_defs.py \
     && test -f /workspace/map/ingestion/direct_odm_batch_runner.py \
-    && test -f /workspace/map/environment.py \
+    && test -f /workspace/scripts/environment.py \
     && test -f /workspace/ihv/subprocess_helpers.py \
     && test -f /workspace/scripts/ihv_sorter/scan_discovery_policy.py \
     && test -f /workspace/GIS/kmz/kml_tree_queries.py \

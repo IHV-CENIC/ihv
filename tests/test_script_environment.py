@@ -7,7 +7,10 @@ from pathlib import Path
 import pytest
 
 from scripts.environment import (
+    bool_env,
+    bounded_int_env,
     comma_separated_env,
+    int_env,
     positive_float_env,
     positive_int_env,
     required_raw_env,
@@ -61,6 +64,7 @@ def test_runtime_list_settings_use_the_shared_environment_owner() -> None:
         Path("map/k8s/Dockerfile.dagster"),
         Path("map/k8s/Dockerfile.field-capture"),
         Path("map/k8s/Dockerfile.field-capture-stt"),
+        Path("map/k8s/Dockerfile.sensor-ingestion"),
     ):
         assert "scripts/environment.py" in path.read_text(encoding="utf-8")
 
@@ -73,6 +77,57 @@ def test_text_env_strips_explicit_values_and_preserves_default_selection() -> No
     assert text_env("ENDPOINT", "fallback", {"ENDPOINT": "   "}) == "fallback"
 
 
+def test_bool_and_integer_env_preserve_map_runtime_selection_policy() -> None:
+    """Share absent, blank, explicit, and invalid map-setting behavior."""
+
+    assert bool_env("ENABLED", True, {}) is True
+    assert bool_env("ENABLED", True, {"ENABLED": " YES "}) is True
+    assert bool_env("ENABLED", True, {"ENABLED": "disabled"}) is False
+    assert bool_env("ENABLED", True, {"ENABLED": " "}) is False
+    assert int_env("LIMIT", 12, {}) == 12
+    assert int_env("LIMIT", 12, {"LIMIT": " "}) == 12
+    assert int_env("LIMIT", 12, {"LIMIT": " 42 "}) == 42
+    with pytest.raises(ValueError):
+        int_env("LIMIT", 12, {"LIMIT": "invalid"})
+
+
+def test_bounded_int_env_preserves_caller_exception_types() -> None:
+    """Share inclusive integer bounds without erasing public configuration errors."""
+
+    class ConfigurationError(ValueError):
+        """Represent one caller-owned configuration failure."""
+
+    assert (
+        bounded_int_env(
+            "PORT",
+            default=5432,
+            minimum=1,
+            maximum=65535,
+            environ={},
+            error_type=ConfigurationError,
+        )
+        == 5432
+    )
+    with pytest.raises(ConfigurationError, match="PORT must be an integer"):
+        bounded_int_env(
+            "PORT",
+            default=5432,
+            minimum=1,
+            maximum=65535,
+            environ={"PORT": "invalid"},
+            error_type=ConfigurationError,
+        )
+    with pytest.raises(ConfigurationError, match="PORT must be between 1 and 65535"):
+        bounded_int_env(
+            "PORT",
+            default=5432,
+            minimum=1,
+            maximum=65535,
+            environ={"PORT": "0"},
+            error_type=ConfigurationError,
+        )
+
+
 def test_required_text_env_rejects_missing_values_after_default_selection() -> None:
     """Require nonempty text only after applying the caller's explicit default."""
 
@@ -80,6 +135,16 @@ def test_required_text_env_rejects_missing_values_after_default_selection() -> N
     assert required_text_env("TOKEN", environ={"TOKEN": " secret "}) == "secret"
     with pytest.raises(ValueError, match="TOKEN is required"):
         required_text_env("TOKEN", environ={"TOKEN": " "})
+
+    class ConfigurationError(ValueError):
+        """Represent one caller-owned configuration failure."""
+
+    with pytest.raises(ConfigurationError, match="TOKEN is required"):
+        required_text_env(
+            "TOKEN",
+            environ={"TOKEN": " "},
+            error_type=ConfigurationError,
+        )
 
 
 def test_required_raw_env_preserves_exact_nonempty_values() -> None:
@@ -160,6 +225,21 @@ def test_positive_int_env_uses_default_and_rejects_invalid_values() -> None:
     for value in ("", "0", "-1", "not-an-integer"):
         with pytest.raises(ValueError):
             positive_int_env("ATTEMPTS", 3, {"ATTEMPTS": value})
+
+
+@pytest.mark.parametrize("value", ["", "0", "-1", "not-an-integer"])
+def test_positive_int_env_can_restore_bounded_defaults(value: str) -> None:
+    """Preserve guarded-client defaults for unsafe positive-integer overrides."""
+
+    assert (
+        positive_int_env(
+            "ATTEMPTS",
+            3,
+            {"ATTEMPTS": value},
+            invalid_as_default=True,
+        )
+        == 3
+    )
 
 
 def test_monitoring_entrypoints_do_not_retain_private_environment_parsers() -> None:

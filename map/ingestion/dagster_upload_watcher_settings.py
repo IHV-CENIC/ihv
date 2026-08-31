@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import os
 from typing import Mapping
 
-from map.environment import bounded_int
+from scripts.environment import bounded_int_env
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 _DEFAULT_MAX_OBJECTS = 5_000
@@ -70,33 +70,33 @@ class UploadWatcherSettings:
         return cls(
             bucket=bucket,
             prefix=prefix,
-            max_objects=bounded_int(
-                values,
+            max_objects=bounded_int_env(
                 "MAP_UPLOAD_WATCHER_MAX_OBJECTS",
                 default=_DEFAULT_MAX_OBJECTS,
                 minimum=1,
                 maximum=50_000,
+                environ=values,
             ),
-            settle_seconds=bounded_int(
-                values,
+            settle_seconds=bounded_int_env(
                 "MAP_UPLOAD_WATCHER_SETTLE_SECONDS",
                 default=_DEFAULT_SETTLE_SECONDS,
                 minimum=0,
                 maximum=3_600,
+                environ=values,
             ),
-            poll_seconds=bounded_int(
-                values,
+            poll_seconds=bounded_int_env(
                 "MAP_UPLOAD_WATCHER_POLL_SECONDS",
                 default=_DEFAULT_POLL_SECONDS,
                 minimum=5,
                 maximum=300,
+                environ=values,
             ),
-            cooldown_seconds=bounded_int(
-                values,
+            cooldown_seconds=bounded_int_env(
                 "MAP_UPLOAD_WATCHER_COOLDOWN_SECONDS",
                 default=_DEFAULT_COOLDOWN_SECONDS,
                 minimum=0,
                 maximum=3_600,
+                environ=values,
             ),
             namespace=values.get("POD_NAMESPACE", "ihv-cenic").strip() or "ihv-cenic",
         )

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Any as _Any
 
-from map.environment import store_root_default as _store_root_default
+from map.ingestion.dagster_sorted_media_defaults import (
+    sorted_media_store_root_default as _sorted_media_store_root_default,
+)
 from scripts.s3_uri import s3_uri as _s3_uri
 
 
@@ -38,7 +40,7 @@ def sorted_media_registration_preview(summary: dict[str, _Any]) -> str:
     lines = [
         "Sorted media registration",
         f"Source: {_source_uri(source)}",
-        f"Catalog root: {summary.get('store_root', _store_root_default())}",
+        f"Catalog root: {summary.get('store_root', _sorted_media_store_root_default())}",
         f"Objects scanned: {int(source.get('object_count', 0)):,}",
         f"Sets discovered: {int(source.get('set_count', 0)):,}",
         f"Sets selected: {int(summary.get('selected_set_count', 0)):,}",

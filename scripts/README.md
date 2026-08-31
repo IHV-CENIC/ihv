@@ -34,15 +34,15 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `failure_logging_asset_paths.sh`: owns the exact shared failure-logging package inventory
   used by ConfigMap generation and by service-image build contexts that execute those Python
   modules.
-- `scripts.environment`: parses shared comma-separated lists, normalized or exact required
-  text, positive integers, and positive floating-point process settings. Exact-value consumers
-  share missing-value validation without changing secret, DSN, hash, or username bytes. List
-  consumers share trimming, empty-item removal, default selection, and optional stable
-  de-duplication while retaining their own blank/default and empty-list validation. Its
-  explicit blank-as-missing option preserves the Prometheus commands' existing policy without
-  duplicating validation in each operational entrypoint. Positive integer and float readers
-  retain their typed parsers while sharing environment/default selection and
-  strict-greater-than-zero enforcement.
+- `scripts.environment`: parses shared boolean, integer, bounded-integer, comma-separated,
+  normalized/exact required-text, and positive numeric process settings. Exact-value consumers
+  share missing-value validation without changing secret, DSN, hash, or username bytes; bounded
+  readers preserve caller-specific exception types. List consumers share trimming, empty-item
+  removal, default selection, and optional stable de-duplication. Positive numeric readers
+  retain strict conversion and bounds by default, while explicit blank-as-missing and
+  invalid-as-default policies preserve the operational callers that deliberately restore safe
+  maintained defaults. Map runtimes and their isolated images import this repository owner
+  directly rather than carrying a map-specific facade.
 - `scripts.failure_log_upload_settings` and `scripts.failure_log_upload`: resolve the
   Python-native destination, credentials, and canonical object prefix separately from direct
   path-style SigV4 upload transport.

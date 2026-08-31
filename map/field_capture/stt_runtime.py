@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO, Mapping
 
-from map.environment import bounded_int
 from map.field_capture import stt_audio_preparation as _audio
+from scripts.environment import bounded_int_env
 
 
 CANARY_QWEN_MODEL = "nvidia/canary-qwen-2.5b"
@@ -68,36 +68,36 @@ class CanarySettings:
             )
         return cls(
             model=model,
-            max_upload_bytes=bounded_int(
-                values,
+            max_upload_bytes=bounded_int_env(
                 "FIELD_CAPTURE_STT_MAX_UPLOAD_BYTES",
                 default=512 * 1024 * 1024,
                 minimum=1,
                 maximum=2 * 1024 * 1024 * 1024,
+                environ=values,
                 error_type=SttConfigurationError,
             ),
-            max_duration_seconds=bounded_int(
-                values,
+            max_duration_seconds=bounded_int_env(
                 "FIELD_CAPTURE_STT_MAX_DURATION_SECONDS",
                 default=3600,
                 minimum=1,
                 maximum=4 * 3600,
+                environ=values,
                 error_type=SttConfigurationError,
             ),
-            segment_seconds=bounded_int(
-                values,
+            segment_seconds=bounded_int_env(
                 "FIELD_CAPTURE_STT_SEGMENT_SECONDS",
                 default=35,
                 minimum=1,
                 maximum=40,
+                environ=values,
                 error_type=SttConfigurationError,
             ),
-            max_new_tokens=bounded_int(
-                values,
+            max_new_tokens=bounded_int_env(
                 "FIELD_CAPTURE_STT_MAX_NEW_TOKENS",
                 default=256,
                 minimum=1,
                 maximum=1024,
+                environ=values,
                 error_type=SttConfigurationError,
             ),
             work_dir=work_dir,

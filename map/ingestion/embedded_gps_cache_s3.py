@@ -13,9 +13,9 @@ import json
 import os
 from typing import Any
 
-from map.environment import positive_int_env as _positive_int_env
 from map.s3_client import S3ClientRuntime as _S3ClientRuntime
 from map.s3_client import build_s3_client as _build_s3_client
+from scripts.environment import positive_int_env as _positive_int_env
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 _S3_CACHE_MISSING_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
@@ -130,18 +130,22 @@ def _s3_cache_client() -> Any:
             connect_timeout=_positive_int_env(
                 "MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT",
                 _DEFAULT_S3_CONNECT_TIMEOUT_SECONDS,
+                invalid_as_default=True,
             ),
             read_timeout=_positive_int_env(
                 "MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT",
                 _DEFAULT_S3_READ_TIMEOUT_SECONDS,
+                invalid_as_default=True,
             ),
             max_attempts=_positive_int_env(
                 "MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS",
                 _DEFAULT_S3_MAX_ATTEMPTS,
+                invalid_as_default=True,
             ),
             max_pool_connections=_positive_int_env(
                 "MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS",
                 _DEFAULT_S3_POOL_CONNECTIONS,
+                invalid_as_default=True,
             ),
             retry_mode=os.environ.get(
                 "MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE",

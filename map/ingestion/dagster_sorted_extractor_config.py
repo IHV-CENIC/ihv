@@ -8,11 +8,11 @@ from typing import Any
 from map.ingestion.dagster_sorted_media_defaults import (
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS as _SORTED_METADATA_DEFAULTS,
 )
-from map.environment import bool_env as _bool_env
-from map.environment import int_env as _int_env
 from map.ingestion.dagster_sorted_extractor_resources import (
     sorted_extractor_resource_profile as _sorted_extractor_resource_profile,
 )
+from scripts.environment import bool_env as _bool_env
+from scripts.environment import int_env as _int_env
 
 SORTED_EXTRACTOR_REPORT_DIR = "/var/lib/map-ingestion/reports"
 

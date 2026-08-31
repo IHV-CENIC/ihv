@@ -93,7 +93,7 @@ def test_dagster_previews_have_direct_materialization_owners() -> None:
         "sorting_candidate",
         "sorting_candidate_reasons",
         "sorting_candidate_status",
-        "store_root_default",
+        "sorted_media_store_root_default",
     ):
         assert name not in dagster_media_report_previews.__dict__
         assert name not in dagster_registration_preview.__dict__
@@ -195,7 +195,7 @@ def test_standalone_asset_modules_expose_only_asset_declarations() -> None:
         "sorted_metadata_report_output",
         "SORTED_MEDIA_METADATA_REPORT_DEFAULTS",
         "SORTED_MEDIA_REGISTRATION_DEFAULTS",
-        "store_root_default",
+        "sorted_media_store_root_default",
         "SORTED_MEDIA_METADATA_CONFIG_SCHEMA",
         "SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA",
         "sorted_media_metadata_preview",

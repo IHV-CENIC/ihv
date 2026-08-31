@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Mapping
 
-from map.environment import bounded_int, required_text
+from scripts.environment import bounded_int_env, required_text_env
 
 
 class ConfigurationError(ValueError):
@@ -44,53 +44,57 @@ class SensorIngestionSettings:
         """Load the fail-closed service settings from environment variables."""
 
         values = os.environ if environ is None else environ
-        required = partial(required_text, values, error_type=ConfigurationError)
+        required = partial(
+            required_text_env,
+            environ=values,
+            error_type=ConfigurationError,
+        )
         return cls(
             token=required("SENSOR_INGESTION_TOKEN"),
             postgres=PostgresSettings(
                 host=required("SENSOR_INGESTION_POSTGRES_HOST"),
-                port=bounded_int(
-                    values,
+                port=bounded_int_env(
                     "SENSOR_INGESTION_POSTGRES_PORT",
                     default=5432,
                     minimum=1,
                     maximum=65535,
+                    environ=values,
                     error_type=ConfigurationError,
                 ),
                 database=required("SENSOR_INGESTION_POSTGRES_DATABASE"),
                 user=required("SENSOR_INGESTION_POSTGRES_USER"),
                 password=required("SENSOR_INGESTION_POSTGRES_PASSWORD"),
             ),
-            max_event_bytes=bounded_int(
-                values,
+            max_event_bytes=bounded_int_env(
                 "SENSOR_INGESTION_MAX_EVENT_BYTES",
                 default=1024 * 1024,
                 minimum=1024,
                 maximum=16 * 1024 * 1024,
+                environ=values,
                 error_type=ConfigurationError,
             ),
-            postgres_connect_timeout_seconds=bounded_int(
-                values,
+            postgres_connect_timeout_seconds=bounded_int_env(
                 "SENSOR_INGESTION_POSTGRES_CONNECT_TIMEOUT_SECONDS",
                 default=5,
                 minimum=1,
                 maximum=60,
+                environ=values,
                 error_type=ConfigurationError,
             ),
-            postgres_statement_timeout_ms=bounded_int(
-                values,
+            postgres_statement_timeout_ms=bounded_int_env(
                 "SENSOR_INGESTION_POSTGRES_STATEMENT_TIMEOUT_MS",
                 default=10_000,
                 minimum=100,
                 maximum=120_000,
+                environ=values,
                 error_type=ConfigurationError,
             ),
-            postgres_lock_timeout_ms=bounded_int(
-                values,
+            postgres_lock_timeout_ms=bounded_int_env(
                 "SENSOR_INGESTION_POSTGRES_LOCK_TIMEOUT_MS",
                 default=5_000,
                 minimum=100,
                 maximum=120_000,
+                environ=values,
                 error_type=ConfigurationError,
             ),
         )

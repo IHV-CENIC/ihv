@@ -9,11 +9,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
 
-from map.environment import bounded_int
 from map.field_capture.media_job_projection import MediaProcessingJob
 from map.field_capture.repository import FieldCaptureRepository
 from map.field_capture.settings import FieldCaptureSettings
 from map.field_capture.storage import S3Presigner
+from scripts.environment import bounded_int_env
 
 
 class MediaWorkerError(RuntimeError):
@@ -34,28 +34,28 @@ class MediaWorkerSettings:
 
         values = os.environ if environ is None else environ
         return cls(
-            poll_seconds=bounded_int(
-                values,
+            poll_seconds=bounded_int_env(
                 "FIELD_CAPTURE_WORKER_POLL_SECONDS",
                 default=5,
                 minimum=1,
                 maximum=60,
+                environ=values,
                 error_type=MediaWorkerError,
             ),
-            lease_seconds=bounded_int(
-                values,
+            lease_seconds=bounded_int_env(
                 "FIELD_CAPTURE_WORKER_LEASE_SECONDS",
                 default=900,
                 minimum=60,
                 maximum=4 * 3600,
+                environ=values,
                 error_type=MediaWorkerError,
             ),
-            stt_ready_timeout_seconds=bounded_int(
-                values,
+            stt_ready_timeout_seconds=bounded_int_env(
                 "FIELD_CAPTURE_STT_READY_TIMEOUT_SECONDS",
                 default=600,
                 minimum=30,
                 maximum=1800,
+                environ=values,
                 error_type=MediaWorkerError,
             ),
         )

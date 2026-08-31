@@ -437,6 +437,7 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
         "dashboard/influxdb/sensor_notebook.py",
         "dashboard/influxdb/sensor_notebook_sources.py",
         "map/postgres_runtime.py",
+        "scripts/environment.py",
         "scripts/json_helpers.py",
         "scripts/time_helpers.py",
     ):

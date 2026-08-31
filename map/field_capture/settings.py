@@ -7,8 +7,7 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Mapping
 
-from map.environment import bounded_int, required_text
-from scripts.environment import comma_separated_env
+from scripts.environment import bounded_int_env, comma_separated_env, required_text_env
 
 
 class ConfigurationError(ValueError):
@@ -77,7 +76,11 @@ class FieldCaptureSettings:
         """Load a fail-closed service configuration from environment variables."""
 
         values = os.environ if environ is None else environ
-        required = partial(required_text, values, error_type=ConfigurationError)
+        required = partial(
+            required_text_env,
+            environ=values,
+            error_type=ConfigurationError,
+        )
         better_auth = BetterAuthSettings(
             issuer=required("FIELD_CAPTURE_BETTER_AUTH_ISSUER"),
             jwks_url=required("FIELD_CAPTURE_BETTER_AUTH_JWKS_URL"),
@@ -92,31 +95,31 @@ class FieldCaptureSettings:
             upload_prefix=_upload_prefix(
                 values.get("FIELD_CAPTURE_UPLOAD_PREFIX", "IHV/SCOUT")
             ),
-            presign_ttl_seconds=bounded_int(
-                values,
+            presign_ttl_seconds=bounded_int_env(
                 "FIELD_CAPTURE_PRESIGN_TTL_SECONDS",
                 default=900,
                 minimum=60,
                 maximum=3600,
+                environ=values,
                 error_type=ConfigurationError,
             ),
-            max_upload_bytes=bounded_int(
-                values,
+            max_upload_bytes=bounded_int_env(
                 "FIELD_CAPTURE_MAX_UPLOAD_BYTES",
                 default=512 * 1024 * 1024,
                 minimum=1,
                 maximum=20 * 1024 * 1024 * 1024,
+                environ=values,
                 error_type=ConfigurationError,
             ),
         )
         postgres = PostgresSettings(
             host=required("FIELD_CAPTURE_POSTGRES_HOST"),
-            port=bounded_int(
-                values,
+            port=bounded_int_env(
                 "FIELD_CAPTURE_POSTGRES_PORT",
                 default=5432,
                 minimum=1,
                 maximum=65535,
+                environ=values,
                 error_type=ConfigurationError,
             ),
             database=required("FIELD_CAPTURE_POSTGRES_DATABASE"),
@@ -127,12 +130,12 @@ class FieldCaptureSettings:
             url=required("FIELD_CAPTURE_STT_URL").rstrip("/"),
             api_key=_optional(values, "FIELD_CAPTURE_STT_API_KEY"),
             model=required("FIELD_CAPTURE_STT_MODEL"),
-            timeout_seconds=bounded_int(
-                values,
+            timeout_seconds=bounded_int_env(
                 "FIELD_CAPTURE_STT_TIMEOUT_SECONDS",
                 default=120,
                 minimum=1,
                 maximum=900,
+                environ=values,
                 error_type=ConfigurationError,
             ),
         )

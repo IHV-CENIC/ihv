@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass as _dataclass
 
-from map.environment import int_env as _int_env
 from scripts.environment import comma_separated_env as _comma_separated_env
+from scripts.environment import int_env as _int_env
 
 _SORTED_MEDIA_STEP_AVOID_NODES_ENV = "MAP_SORTED_MEDIA_STEP_AVOID_NODES"
 _UNSORTED_MEDIA_STEP_AVOID_NODES_ENV = "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES"

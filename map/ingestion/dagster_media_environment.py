@@ -10,10 +10,10 @@ from __future__ import annotations
 import os as _os
 from typing import Any as _Any
 
-from map.environment import bool_env as _bool_env, int_env as _int_env
 from map.ingestion.dagster_artifact_config import (
     dagster_artifact_root_default as _dagster_artifact_root_default,
 )
+from scripts.environment import bool_env as _bool_env, int_env as _int_env
 from map.ingestion.spatial_boundary_source import (
     POSTGIS_BOUNDARY_SOURCE as _POSTGIS_BOUNDARY_SOURCE,
 )

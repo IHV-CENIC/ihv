@@ -77,6 +77,7 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
             "SORTED_MEDIA_REGISTRATION_DEFAULTS",
             "sorted_media_metadata_defaults",
             "sorted_media_registration_defaults",
+            "sorted_media_store_root_default",
         },
         dagster_unsorted_media_defaults: {
             "UNSORTED_MEDIA_INTAKE_DEFAULTS",
@@ -127,7 +128,7 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
         "local_sorted_registration_config",
         "ops_run_config",
         "review_unsorted_intake_config",
-        "store_root_default",
+        "sorted_media_store_root_default",
     }
 
     for module, exports in module_exports.items():

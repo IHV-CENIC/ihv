@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Retire the map-specific environment facade by moving generic environment parsing to
+      `scripts.environment`, relocating the sorted-catalog default to its domain owner, and
+      updating every direct consumer and isolated image without compatibility re-exports.
+
 - [x] Split reusable S3 lock-store adapters from queue/lease policy while updating direct
       consumers and isolated runtime packaging without compatibility re-exports.
 

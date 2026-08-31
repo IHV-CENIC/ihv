@@ -19,12 +19,12 @@ from map.ingestion.dagster_operational_config import (
     UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS as _UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
 )
 import map.ingestion.dagster_step_config as _dagster_step_config
-from map.environment import bool_env as _bool_env
 from map.ingestion.dagster_run_config_helpers import (
     local_sorted_registration_config as _local_sorted_registration_config,
     ops_run_config as _ops_run_config,
     review_unsorted_intake_config as _review_unsorted_intake_config,
 )
+from scripts.environment import bool_env as _bool_env
 
 
 def _validation_unsorted_intake_config() -> dict[str, _Any]:

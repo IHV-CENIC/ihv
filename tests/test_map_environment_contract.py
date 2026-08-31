@@ -10,10 +10,11 @@ from types import SimpleNamespace
 import pytest
 
 from field_capture_settings_test_support import field_capture_settings_values
-from map import environment
 from map.field_capture.settings import ConfigurationError, FieldCaptureSettings
 from map.field_capture.stt_runtime import CanarySettings, SttConfigurationError
 from map.field_capture.worker import MediaWorkerError, MediaWorkerSettings
+from map.ingestion import dagster_sorted_media_defaults
+from scripts import environment
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -29,7 +30,7 @@ def test_pgstac_migration_pins_match_the_latest_stable_runtime() -> None:
         assert "pypgstac[psycopg]==0.9.11" not in source
 
 
-def test_map_environment_owner_preserves_general_reader_contracts(
+def test_shared_environment_owner_preserves_map_reader_contracts(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Read boolean, integer, and store-root settings through the direct owner."""
@@ -41,8 +42,17 @@ def test_map_environment_owner_preserves_general_reader_contracts(
 
     assert environment.bool_env("MAP_TEST_FLAG", True) is True
     assert environment.int_env("MAP_TEST_INTEGER", 12) == 12
-    assert environment.positive_int_env("MAP_TEST_POSITIVE_INTEGER", 7) == 7
-    assert environment.store_root_default() == "map/.local-ingestion"
+    assert (
+        environment.positive_int_env(
+            "MAP_TEST_POSITIVE_INTEGER",
+            7,
+            invalid_as_default=True,
+        )
+        == 7
+    )
+    assert dagster_sorted_media_defaults.sorted_media_store_root_default() == (
+        "map/.local-ingestion"
+    )
 
     monkeypatch.setenv("MAP_TEST_FLAG", " YES ")
     monkeypatch.setenv("MAP_TEST_INTEGER", " 42 ")
@@ -51,8 +61,15 @@ def test_map_environment_owner_preserves_general_reader_contracts(
 
     assert environment.bool_env("MAP_TEST_FLAG") is True
     assert environment.int_env("MAP_TEST_INTEGER", 12) == 42
-    assert environment.positive_int_env("MAP_TEST_POSITIVE_INTEGER", 7) == 9
-    assert environment.store_root_default() == "/tmp/catalog"
+    assert (
+        environment.positive_int_env(
+            "MAP_TEST_POSITIVE_INTEGER",
+            7,
+            invalid_as_default=True,
+        )
+        == 9
+    )
+    assert dagster_sorted_media_defaults.sorted_media_store_root_default() == "/tmp/catalog"
 
     monkeypatch.setenv("MAP_TEST_FLAG", "disabled")
     monkeypatch.setenv("MAP_TEST_INTEGER", "invalid")
@@ -71,19 +88,26 @@ def test_positive_int_env_falls_back_for_unsafe_overrides(
 
     monkeypatch.setenv("MAP_TEST_POSITIVE_INTEGER", raw_value)
 
-    assert environment.positive_int_env("MAP_TEST_POSITIVE_INTEGER", 7) == 7
+    assert (
+        environment.positive_int_env(
+            "MAP_TEST_POSITIVE_INTEGER",
+            7,
+            invalid_as_default=True,
+        )
+        == 7
+    )
 
 
 def test_bounded_int_preserves_runtime_specific_configuration_errors(tmp_path: Path) -> None:
     """Share strict bounded parsing without erasing each runtime's public exception."""
 
     assert (
-        environment.bounded_int(
-            {},
+        environment.bounded_int_env(
             "MAP_TEST_BOUND",
             default=4,
             minimum=1,
             maximum=5,
+            environ={},
         )
         == 4
     )
@@ -116,29 +140,39 @@ def test_bounded_int_preserves_runtime_specific_configuration_errors(tmp_path: P
 def test_required_text_preserves_runtime_specific_configuration_errors() -> None:
     """Share required text normalization without erasing public exception types."""
 
-    assert environment.required_text({"MAP_TEST_TEXT": " value "}, "MAP_TEST_TEXT") == "value"
+    assert (
+        environment.required_text_env(
+            "MAP_TEST_TEXT",
+            environ={"MAP_TEST_TEXT": " value "},
+        )
+        == "value"
+    )
     with pytest.raises(ValueError, match="MAP_TEST_TEXT is required"):
-        environment.required_text({}, "MAP_TEST_TEXT")
+        environment.required_text_env("MAP_TEST_TEXT", environ={})
     with pytest.raises(ConfigurationError, match="FIELD_CAPTURE_STT_MODEL is required"):
         FieldCaptureSettings.from_env(
             {**field_capture_settings_values(), "FIELD_CAPTURE_STT_MODEL": " "}
         )
 
 
-def test_map_environment_owner_retires_mis_scoped_and_duplicate_helpers() -> None:
-    """Keep environment parsing in one map-wide owner without local facades."""
+def test_map_consumers_use_repository_environment_owner_without_facades() -> None:
+    """Keep generic environment parsing in one repository owner without map facades."""
 
     map_root = REPO_ROOT / "map"
     ingestion_root = REPO_ROOT / "map/ingestion"
 
     assert set(environment.__all__) == {
         "bool_env",
-        "bounded_int",
+        "bounded_int_env",
+        "comma_separated_env",
         "int_env",
+        "positive_float_env",
         "positive_int_env",
-        "required_text",
-        "store_root_default",
+        "required_raw_env",
+        "required_text_env",
+        "text_env",
     }
+    assert not (map_root / "environment.py").exists()
     assert not (ingestion_root / "environment.py").exists()
     assert not (ingestion_root / "dagster_env.py").exists()
     assert all(
@@ -146,7 +180,7 @@ def test_map_environment_owner_retires_mis_scoped_and_duplicate_helpers() -> Non
         for path in ingestion_root.glob("*.py")
     )
     assert all(
-        "map.ingestion.environment" not in path.read_text(encoding="utf-8")
+        "map.environment" not in path.read_text(encoding="utf-8")
         for path in map_root.rglob("*.py")
     )
     for relative_path in (
@@ -154,7 +188,9 @@ def test_map_environment_owner_retires_mis_scoped_and_duplicate_helpers() -> Non
         "map/sensor_ingestion/settings.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert "from map.environment import bounded_int, required_text" in source
+        assert "from scripts.environment import" in source
+        assert "bounded_int_env" in source
+        assert "required_text_env" in source
         assert "def _required" not in source
     for relative_path in (
         "map/field_capture/settings.py",
@@ -163,8 +199,29 @@ def test_map_environment_owner_retires_mis_scoped_and_duplicate_helpers() -> Non
         "map/ingestion/dagster_upload_watcher_settings.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert "from map.environment import bounded_int" in source
+        assert "from scripts.environment import" in source
+        assert "bounded_int_env" in source
         assert "def _bounded_int" not in source
+
+    generic_reader_consumers = (
+        "map/ingestion/dagster_direct_odm_batch_config.py",
+        "map/ingestion/dagster_media_environment.py",
+        "map/ingestion/dagster_operational_config.py",
+        "map/ingestion/dagster_production_config.py",
+        "map/ingestion/dagster_production_run_config.py",
+        "map/ingestion/dagster_run_config.py",
+        "map/ingestion/dagster_run_config_helpers.py",
+        "map/ingestion/dagster_sorted_extractor_config.py",
+        "map/ingestion/dagster_sorted_media_defaults.py",
+        "map/ingestion/dagster_step_config.py",
+        "map/ingestion/dagster_unsorted_media_defaults.py",
+        "map/ingestion/embedded_gps_cache_s3.py",
+        "map/ingestion/review_action_s3_config.py",
+    )
+    for relative_path in generic_reader_consumers:
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        assert "from scripts.environment import" in source
+        assert "from map.environment import" not in source
 
 
 def test_live_catalog_uses_only_canonical_postgres_settings(monkeypatch) -> None:

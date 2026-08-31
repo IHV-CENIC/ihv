@@ -148,20 +148,16 @@ independent sources of truth.
 
 ## Ingestion and publication pipeline
 
-`map.environment` is the direct owner for process-environment normalization shared by Dagster
-configuration, standalone previews, guarded S3 clients, and Field Capture runtime settings.
-Boolean and general integer readers retain strict run-config behavior, while the
-positive-integer reader restores bounded defaults for malformed timeout, retry, and
-connection-pool overrides. Strict mapping readers enforce required text and deployment-owned
-integer ranges while retaining each consumer's public configuration exception. Runtime
-consumers import that map-wide owner directly; there is no ingestion-specific environment
-facade, Dagster-specific facade, or per-runtime required-value or bounded parser copy.
-Comma-separated process lists and exact required database credentials instead use the
-repository-wide `scripts.environment` owner. Dagster node exclusions, Field Capture origins,
-Prometheus namespaces, ChirpStack archive topics/sinks, and reconciliation selections share
-trimming and empty-item policy; sensor report merging shares missing-value validation without
-normalizing password bytes. The Dagster and both Field Capture images stage that direct
-dependency explicitly.
+`scripts.environment` is the direct owner for generic process-environment normalization shared
+by Dagster configuration, guarded S3 clients, Field Capture, and sensor ingestion. Boolean and
+general integer readers retain strict run-config behavior; bounded readers preserve each
+service's public configuration exception; and the positive-integer reader can deliberately
+restore maintained client defaults for malformed timeout, retry, and connection-pool overrides.
+Comma-separated process lists and exact required database credentials use the same repository
+owner without normalizing password bytes. The sorted-media configuration owner retains only its
+domain-specific `MAP_INGESTION_STORE_ROOT` default. There is no map-wide, ingestion-specific,
+Dagster-specific, or per-runtime environment facade. Dagster, Field Capture, sensor-ingestion,
+and sorter images stage `scripts.environment` directly.
 
 `map.s3_client` is the direct boto3 construction owner shared by Field Capture, embedded-GPS
 cache transport, and review actions. Each consumer retains its own environment, credential,

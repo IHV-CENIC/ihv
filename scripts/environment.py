@@ -59,10 +59,103 @@ def text_env(
     return values.get(name, "").strip() or default
 
 
+def bool_env(
+    name: str,
+    default: bool = False,
+    environ: Mapping[str, str] | None = None,
+) -> bool:
+    """Return an environment flag using the repository truthy-value contract.
+
+    An absent setting selects ``default``. Any explicit value other than ``1``, ``true``,
+    ``yes``, or ``on`` after whitespace and case normalization is false, including a blank
+    value.
+
+    Args:
+        name: Environment variable to read.
+        default: Value returned when the variable is absent.
+        environ: Optional environment mapping; process values are used when omitted.
+
+    Returns:
+        The selected boolean value.
+    """
+
+    values = os.environ if environ is None else environ
+    value = values.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def int_env(
+    name: str,
+    default: int,
+    environ: Mapping[str, str] | None = None,
+) -> int:
+    """Return an integer environment setting with blank-as-missing selection.
+
+    Args:
+        name: Environment variable to read.
+        default: Value returned when the variable is absent or blank.
+        environ: Optional environment mapping; process values are used when omitted.
+
+    Returns:
+        The parsed integer or the supplied default.
+
+    Raises:
+        ValueError: If a nonblank environment value is not an integer.
+    """
+
+    values = os.environ if environ is None else environ
+    value = values.get(name)
+    if value is None or not value.strip():
+        return default
+    return int(value)
+
+
+def bounded_int_env(
+    name: str,
+    *,
+    default: int,
+    minimum: int,
+    maximum: int,
+    environ: Mapping[str, str] | None = None,
+    error_type: type[Exception] = ValueError,
+) -> int:
+    """Return an integer environment setting inside an inclusive bound.
+
+    Args:
+        name: Environment variable to read and identify in errors.
+        default: Value parsed when the variable is absent.
+        minimum: Inclusive minimum accepted value.
+        maximum: Inclusive maximum accepted value.
+        environ: Optional environment mapping; process values are used when omitted.
+        error_type: Exception class raised for parsing or range failures.
+
+    Returns:
+        The validated integer value.
+
+    Raises:
+        Exception: ``error_type`` when the selected value is not an integer or is outside the
+            requested range.
+    """
+
+    values = os.environ if environ is None else environ
+    raw_value = values.get(name, str(default)).strip()
+    try:
+        value = int(raw_value)
+    except ValueError as exc:
+        raise error_type(f"{name} must be an integer") from exc
+    if not minimum <= value <= maximum:
+        raise error_type(f"{name} must be between {minimum} and {maximum}")
+    return value
+
+
 def required_text_env(
     name: str,
     default: str = "",
     environ: Mapping[str, str] | None = None,
+    *,
+    error_type: type[Exception] = ValueError,
 ) -> str:
     """Return one required environment setting after default selection.
 
@@ -70,17 +163,18 @@ def required_text_env(
         name: Environment variable to read and identify in validation errors.
         default: Value selected when the environment variable is absent or blank.
         environ: Optional environment mapping; process values are used when omitted.
+        error_type: Exception class raised when the selected setting is empty.
 
     Returns:
         The selected nonempty setting.
 
     Raises:
-        ValueError: If both the environment value and default are empty.
+        Exception: ``error_type`` if both the environment value and default are empty.
     """
 
     value = text_env(name, default, environ)
     if not value:
-        raise ValueError(f"{name} is required")
+        raise error_type(f"{name} is required")
     return value
 
 
@@ -149,6 +243,7 @@ def positive_int_env(
     environ: Mapping[str, str] | None = None,
     *,
     blank_as_missing: bool = False,
+    invalid_as_default: bool = False,
 ) -> int:
     """Return one positive integer environment setting.
 
@@ -157,21 +252,29 @@ def positive_int_env(
         default: Value parsed when the environment variable is absent.
         environ: Optional environment mapping; process values are used when omitted.
         blank_as_missing: Whether a blank explicit value selects ``default``.
+        invalid_as_default: Whether malformed, zero, or negative values select ``default``
+            instead of raising.
 
     Returns:
         The parsed positive integer value.
 
     Raises:
-        ValueError: If the selected value is not an integer, zero, or negative.
+        ValueError: If the selected value is not a positive integer and
+            ``invalid_as_default`` is false.
     """
 
-    return _positive_number_env(
-        name,
-        default,
-        int,
-        environ,
-        blank_as_missing=blank_as_missing,
-    )
+    try:
+        return _positive_number_env(
+            name,
+            default,
+            int,
+            environ,
+            blank_as_missing=blank_as_missing,
+        )
+    except ValueError:
+        if invalid_as_default:
+            return default
+        raise
 
 
 def _positive_number_env(
@@ -195,7 +298,10 @@ def _positive_number_env(
 
 
 __all__ = [
+    "bool_env",
+    "bounded_int_env",
     "comma_separated_env",
+    "int_env",
     "positive_float_env",
     "positive_int_env",
     "required_raw_env",

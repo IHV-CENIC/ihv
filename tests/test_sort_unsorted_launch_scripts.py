@@ -34,10 +34,7 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert "COPY GIS/kmz/ /work/repo/GIS/kmz/" in dockerfile
     assert "test -f /work/repo/GIS/kmz/kml_tree_queries.py" in dockerfile
     assert "test -f /work/repo/GIS/kmz/kml_tree_mutations.py" in dockerfile
-    assert (
-        "COPY map/__init__.py map/environment.py map/postgres_json.py /work/repo/map/"
-        in dockerfile
-    )
+    assert "COPY map/__init__.py map/postgres_json.py /work/repo/map/" in dockerfile
     assert "COPY map/ingestion/ /work/repo/map/ingestion/" in dockerfile
     assert 'cp "${root}/map/postgres_json.py"' in build_script
     for template_name in ("sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"):

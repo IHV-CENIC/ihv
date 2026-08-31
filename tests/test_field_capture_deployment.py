@@ -372,7 +372,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert '"boto3>=1.43.74,<2"' in dockerfile
     assert '"requests>=2.34.2,<3"' in dockerfile
     assert '"uvicorn[standard]>=0.52.3,<1"' in dockerfile
-    assert "COPY map/environment.py /workspace/map/environment.py" in dockerfile
+    assert "COPY scripts/__init__.py scripts/environment.py /workspace/scripts/" in dockerfile
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in dockerfile
     assert "COPY map/postgres_runtime.py /workspace/map/postgres_runtime.py" in dockerfile
     assert "COPY map/s3_client.py /workspace/map/s3_client.py" in dockerfile
@@ -384,7 +384,9 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     stt_dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text()
     stt_server = Path("map/field_capture/stt_server.py").read_text()
     assert "nemo_toolkit[asr]==3.0.0" in stt_dockerfile
-    assert "COPY map/environment.py /workspace/map/environment.py" in stt_dockerfile
+    assert (
+        "COPY scripts/__init__.py scripts/environment.py /workspace/scripts/" in stt_dockerfile
+    )
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in stt_dockerfile
     assert "COPY map/postgres_runtime.py /workspace/map/postgres_runtime.py" in stt_dockerfile
     assert "COPY map/s3_client.py /workspace/map/s3_client.py" in stt_dockerfile
@@ -399,7 +401,7 @@ def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
     builder = Path("map/scripts/build_field_capture_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
-    assert 'cp "${root}/map/environment.py"' in builder
+    assert 'cp "${root}/scripts/environment.py"' in builder
     assert 'cp "${root}/map/postgres_json.py"' in builder
     assert 'cp "${root}/map/postgres_runtime.py"' in builder
     assert 'cp "${root}/map/s3_client.py"' in builder

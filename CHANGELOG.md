@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Retired the redundant `map.environment` facade. Dagster, Field Capture, sensor ingestion, and
+  guarded S3 clients now import boolean, integer, bounded, required-text, and safe-default
+  parsing directly from `scripts.environment`; sorted-media defaults own their catalog-root
+  setting, and all isolated image/build contexts stage the direct dependencies.
+
 - Split reusable boto3 and AWS CLI operation-lock stores, candidate-key adaptation, and S3
   metadata projection from queue settings, ordering, expiry, and CLI policy. Dagster and macOS
   packaging now include the direct store owner, and the former 521-line mixed module no longer
