@@ -172,7 +172,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_sorted_scan.py`                       | scan contracts, S3 execution, and path parsing             |
 | `test_map_ingestion_sorted_mismatch_corrections.py`       | shared listing, S3 preflight, and execution safety         |
 | `test_map_ingestion_sorted_mismatch_planning.py`          | destination, split, and lineage-marker planning            |
-| `test_map_ingestion_sorting_approval.py`                  | approval planning, workflow, and operation owners          |
+| `test_map_ingestion_sorting_approval.py`                  | approval selection, planning, workflow, and owners         |
 | `test_map_ingestion_unsorted_intake.py`                   | direct options, orchestration, and CLI boundaries          |
 | `test_map_ingestion_unsorted_intake_cache.py`             | optional local and S3 per-set report caching               |
 | `test_map_ingestion_unsorted_intake_metadata.py`          | file contracts, roles, and source classification           |
@@ -218,7 +218,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_review_table_artifacts.py`            | review-table artifact writes and decisions                 |
 | `test_map_ingestion_review_action_parsing.py`             | direct form and editable-sheet decision policy             |
 | `test_map_ingestion_review_actions.py`                    | candidate mutation, artifacts, and workflow guards         |
-| `test_map_ingestion_review_action_copy_report.py`         | copy payload and request/report owner boundaries           |
+| `test_map_ingestion_review_action_copy_report.py`         | approved-copy payload and request/report boundaries        |
 | `test_map_ingestion_review_action_s3_execution.py`        | direct copy/delete and rollback request behavior           |
 | `test_map_ingestion_review_action_s3_transport.py`        | bounded config and source transport contracts              |
 | `test_map_ingestion_direct_odm_batch_lifecycle.py`        | approval, download, and processing advancement             |

@@ -2,6 +2,12 @@
 
 ## 2026-08-30
 
+- Centralized ordered approved sorting-candidate selection in
+  `map.ingestion.sorting_approval_candidates`. Approval summaries, forward-copy and marker
+  requests, rollback plans, and local alignment now share the exact nested-status gate while
+  retaining their manifest order, operation projection, mutation, and artifact policies; the
+  rollback owner and alignment planner no longer carry private selection copies.
+
 - Reused `scripts.json_helpers.emit_json_report` for Postgres sensor backfill, contiguous
   report merge, and InfluxDB operator-read token rotation artifacts plus stdout. Sorted bytes,
   parent creation, per-window flushed progress, and handled failures remain unchanged; the

@@ -1277,8 +1277,11 @@ approval workflow is intentionally separate from the scanner:
 6. If a copied destination needs rollback, use the generated rollback manifest to delete only
    the approved destination copies. The rollback plan never deletes source objects.
 
-`map.ingestion.sorting_approval` owns the inert approval and rollback payload policy;
-`map.ingestion.sorting_approval_workflow` owns report loading and manifest filesystem writes.
+`map.ingestion.sorting_approval_candidates` owns ready-candidate construction and the ordered
+approved-status selector reused by approval summaries, rollback planning, review-action copy
+requests, and local alignment. `map.ingestion.sorting_approval` owns the inert approval and
+rollback payload policy; `map.ingestion.sorting_approval_workflow` owns report loading and
+manifest filesystem writes.
 
 ### Review Table Artifacts
 
@@ -1352,8 +1355,9 @@ rollback, and copy reports to the report PVC. The Dagster Launchpad still provid
 fields for small manual adjustments:
 
 Internally, candidate mutation, safe split-child materialization, and top-level decision
-routing have separate direct owners; the operator-facing review contract and report schemas
-remain shared across the editable sheet and Launchpad inputs.
+routing have separate direct owners; one candidate owner also applies the exact approved-status
+gate before summary, copy, rollback, or local-alignment policy. The operator-facing review
+contract and report schemas remain shared across the editable sheet and Launchpad inputs.
 
 Local alignment artifacts also keep rendering separate from output effects. The direct shell
 owner renders the static dry-run template, escaped approved-move commands, cleanup, inventory,

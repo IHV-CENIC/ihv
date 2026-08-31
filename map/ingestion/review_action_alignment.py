@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from map.ingestion.review_action_alignment_script import (
     write_alignment_shell_script as _write_alignment_shell_script,
+)
+from map.ingestion.sorting_approval_candidates import (
+    approved_candidates as _approved_candidates,
 )
 from scripts.json_helpers import load_json_object, write_json
 from scripts.time_helpers import utc_now_compact
@@ -36,7 +39,8 @@ def write_review_action_alignment_artifacts(
 
     approval_file = Path(approval_output_path)
     approval = load_json_object(approval_file)
-    moves, skipped = _alignment_moves_from_approval(approval)
+    approved = _approved_candidates(approval.get("approval_candidates", []))
+    moves, skipped = _alignment_moves_from_candidates(approved)
     artifact_dir = approval_file.parent
     generated_at = _alignment_artifact_timestamp()
     plan_path, script_path = _next_alignment_artifact_paths(
@@ -48,7 +52,7 @@ def write_review_action_alignment_artifacts(
         "generated_at": generated_at,
         "source_approval_manifest": str(approval_file),
         "summary": {
-            "approved_candidate_count": len(_approved_candidates(approval)),
+            "approved_candidate_count": len(approved),
             "move_count": len(moves),
             "skipped_operation_count": len(skipped),
         },
@@ -105,15 +109,15 @@ def _alignment_artifact_sequence(stem: str) -> int:
     return 0
 
 
-def _alignment_moves_from_approval(
-    approval: Mapping[str, Any],
+def _alignment_moves_from_candidates(
+    candidates: Sequence[Mapping[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Return local source-to-destination moves for approved copy operations."""
 
     moves: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
-    for candidate in _approved_candidates(approval):
+    for candidate in candidates:
         set_id = str(candidate.get("set_id") or "")
         for operation in candidate.get("copy_operations", []):
             source_key = str(operation.get("source_key") or "")
@@ -145,16 +149,6 @@ def _alignment_moves_from_approval(
                 }
             )
     return moves, skipped
-
-
-def _approved_candidates(approval: Mapping[str, Any]) -> list[Mapping[str, Any]]:
-    """Return approval candidates explicitly marked approved."""
-
-    return [
-        item
-        for item in approval.get("approval_candidates", [])
-        if (item.get("approval") or {}).get("status") == "approved"
-    ]
 
 
 def _source_local_path(source_key: str) -> str:

@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Centralize approved sorting-candidate selection in the direct candidate owner, migrate
+      approval summaries, forward-copy requests, rollback plans, and local alignment, and
+      remove private or rollback-owned filters while preserving manifest order and policy.
+
 - [x] Reuse canonical artifact/stdout JSON emission across sensor backfill, report merge, and
       InfluxDB token rotation while removing unreachable stringification fallback and
       preserving progress output, path policy, and handled failures.

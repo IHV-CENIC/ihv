@@ -13,11 +13,11 @@ from typing import Any, Iterable, Mapping
 
 from map.ingestion.report_sets import report_source, report_source_bucket
 from map.ingestion.sorting_approval_candidates import (
+    approved_candidates as _approved_candidates,
     build_approval_candidates,
     build_skipped_sets,
 )
 from map.ingestion.sorting_rollback_operations import (
-    approved_candidates,
     build_rollback_operations,
 )
 
@@ -66,9 +66,7 @@ def build_sorting_approval_plan(
         approved_by=approved_by,
         generated_at=timestamp,
     )
-    approved_candidate_entries = [
-        item for item in candidates if item["approval"]["status"] == "approved"
-    ]
+    approved_candidate_entries = _approved_candidates(candidates)
     skipped = build_skipped_sets(report)
     return {
         "schema_version": 1,
@@ -120,7 +118,7 @@ def build_sorting_rollback_plan(
     """
 
     timestamp = generated_at or datetime.now(UTC).replace(microsecond=0).isoformat()
-    approved = approved_candidates(approval_plan)
+    approved = _approved_candidates(approval_plan.get("approval_candidates", []))
     operations = build_rollback_operations(approved)
     return {
         "schema_version": 1,

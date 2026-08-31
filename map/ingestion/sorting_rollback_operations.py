@@ -1,27 +1,10 @@
-"""Select approved sorting candidates and build guarded rollback delete plans."""
+"""Build guarded rollback delete plans for approved sorting candidates."""
 
 from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
 from scripts.s3_uri import s3_uri as _s3_uri
-
-
-def approved_candidates(approval_plan: Mapping[str, Any]) -> list[Mapping[str, Any]]:
-    """Select explicitly approved candidates from an approval manifest.
-
-    Args:
-        approval_plan: Sorting approval manifest containing candidate entries.
-
-    Returns:
-        Approved candidate mappings in manifest order.
-    """
-
-    return [
-        item
-        for item in approval_plan.get("approval_candidates", [])
-        if (item.get("approval") or {}).get("status") == "approved"
-    ]
 
 
 def build_rollback_operations(
@@ -111,4 +94,4 @@ def _generated_marker_rollback_operation(
     }
 
 
-__all__ = ["approved_candidates", "build_rollback_operations"]
+__all__ = ["build_rollback_operations"]

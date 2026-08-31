@@ -7,6 +7,8 @@ from importlib.util import find_spec
 import json
 
 from map.ingestion import (
+    review_action_alignment,
+    review_action_copy_requests,
     sorting_approval,
     sorting_approval_candidates,
     sorting_approval_workflow,
@@ -213,6 +215,31 @@ def test_write_sorting_approval_workflow(tmp_path) -> None:
     assert rollback["summary"]["rollback_operation_count"] == 2
 
 
+def test_approved_candidate_selection_has_one_ordered_owner() -> None:
+    """Share exact approved-status filtering without changing manifest order."""
+
+    first = {"set_id": "set-a", "approval": {"status": "approved"}}
+    pending = {"set_id": "set-b", "approval": {"status": "pending"}}
+    missing = {"set_id": "set-c"}
+    last = {"set_id": "set-d", "approval": {"status": "approved"}}
+
+    assert sorting_approval_candidates.approved_candidates(
+        [first, pending, missing, last]
+    ) == [first, last]
+    assert (
+        sorting_approval._approved_candidates
+        is sorting_approval_candidates.approved_candidates
+    )
+    assert (
+        review_action_alignment._approved_candidates
+        is sorting_approval_candidates.approved_candidates
+    )
+    assert (
+        review_action_copy_requests._approved_candidates
+        is sorting_approval_candidates.approved_candidates
+    )
+
+
 def test_sorting_operation_owners_have_direct_surfaces() -> None:
     """Keep plan, workflow, forward-copy, and rollback owners directly surfaced."""
 
@@ -230,14 +257,15 @@ def test_sorting_operation_owners_have_direct_surfaces() -> None:
     for name in sorting_approval.__all__:
         assert not hasattr(sorting_approval_workflow, name)
     assert sorting_approval_candidates.__all__ == [
+        "approved_candidates",
         "build_approval_candidates",
         "build_skipped_sets",
     ]
-    assert sorting_rollback_operations.__all__ == [
+    assert sorting_rollback_operations.__all__ == ["build_rollback_operations"]
+    assert not hasattr(sorting_approval_candidates, "build_rollback_operations")
+    for name in (
         "approved_candidates",
-        "build_rollback_operations",
-    ]
-    for name in ("approved_candidates", "build_rollback_operations"):
-        assert not hasattr(sorting_approval_candidates, name)
-    for name in ("build_approval_candidates", "build_skipped_sets"):
+        "build_approval_candidates",
+        "build_skipped_sets",
+    ):
         assert not hasattr(sorting_rollback_operations, name)

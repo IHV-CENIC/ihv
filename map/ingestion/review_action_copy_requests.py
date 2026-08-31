@@ -18,6 +18,9 @@ from map.ingestion.review_action_copy_report import (
     copy_result_row as _copy_result_row,
 )
 from map.ingestion.s3_operation_reports import limited_operations as _limited_operations
+from map.ingestion.sorting_approval_candidates import (
+    approved_candidates as _approved_candidates,
+)
 
 
 def run_copy_tagging_request(
@@ -49,16 +52,15 @@ def run_copy_tagging_request(
         approved, selected, copied, dry-run, failed, and skipped operations.
     """
 
+    approved = _approved_candidates(approval_plan.get("approval_candidates", []))
     operations = [
         (candidate, operation)
-        for candidate in approval_plan.get("approval_candidates", [])
-        if (candidate.get("approval") or {}).get("status") == "approved"
+        for candidate in approved
         for operation in candidate.get("copy_operations", [])
     ]
     generated_objects = [
         (candidate, item)
-        for candidate in approval_plan.get("approval_candidates", [])
-        if (candidate.get("approval") or {}).get("status") == "approved"
+        for candidate in approved
         for item in candidate.get("generated_objects", [])
     ]
     return _copy_move_report(

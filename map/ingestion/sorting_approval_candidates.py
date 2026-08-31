@@ -1,4 +1,4 @@
-"""Build forward sorting-approval candidates and their inert copy plans."""
+"""Build and select sorting-approval candidates and their inert copy plans."""
 
 from __future__ import annotations
 
@@ -66,6 +66,25 @@ def build_approval_candidates(
             )
         )
     return candidates
+
+
+def approved_candidates(
+    candidates: Iterable[Mapping[str, Any]],
+) -> list[Mapping[str, Any]]:
+    """Select explicitly approved candidates in manifest order.
+
+    Args:
+        candidates: Approval-candidate mappings containing nested approval status.
+
+    Returns:
+        Candidates whose ``approval.status`` is ``approved``, preserving input order.
+    """
+
+    return [
+        candidate
+        for candidate in candidates
+        if (candidate.get("approval") or {}).get("status") == "approved"
+    ]
 
 
 def build_skipped_sets(report: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -283,4 +302,4 @@ def _duplicate_metadata(duplicate_context: Mapping[str, Any] | None) -> dict[str
     }
 
 
-__all__ = ["build_approval_candidates", "build_skipped_sets"]
+__all__ = ["approved_candidates", "build_approval_candidates", "build_skipped_sets"]
