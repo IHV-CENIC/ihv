@@ -24,9 +24,9 @@ from map.ingestion.sorting_candidates import (
     sorting_candidate,
 )
 from map.ingestion.summary_helpers import sorted_string_counts
-from map.ingestion.value_helpers import stripped_text
 from scripts.json_helpers import load_json_object
 from scripts.s3_uri import s3_uri
+from scripts.text_values import stripped_text as _stripped_text
 
 
 def locate_report_storage(
@@ -59,7 +59,7 @@ def locate_report_storage(
         set_raw_files = _raw_file_locations(item)
         raw_files.extend(set_raw_files)
         candidate = sorting_candidate(item)
-        destination_prefix = stripped_text(candidate.get("destination_prefix"))
+        destination_prefix = _stripped_text(candidate.get("destination_prefix"))
         if not is_ready_sorting_candidate(item):
             skipped_sets.append(skipped_report_set(item, SORTING_CANDIDATE_NOT_READY_REASON))
             continue
@@ -123,16 +123,18 @@ def _raw_file_locations(item: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [
         {
             "etag": file_item.get("etag"),
-            "file_name": stripped_text(file_item.get("file_name") or Path(relative_path).name),
-            "key": stripped_text(file_item.get("key")),
+            "file_name": _stripped_text(
+                file_item.get("file_name") or Path(relative_path).name
+            ),
+            "key": _stripped_text(file_item.get("key")),
             "location_type": "raw_source",
             "relative_path": relative_path,
             "set_id": set_id,
             "size": file_item.get("size"),
-            "uri": stripped_text(file_item.get("uri")),
+            "uri": _stripped_text(file_item.get("uri")),
         }
         for file_item in _files(item)
-        for relative_path in [stripped_text(file_item.get("relative_path"))]
+        for relative_path in [_stripped_text(file_item.get("relative_path"))]
     ]
 
 
@@ -153,8 +155,8 @@ def _sorted_file_locations(
             "etag": file_item.get("etag"),
             "location_type": "sorted_copy",
             "set_id": set_id,
-            "source_key": stripped_text(file_item.get("key")),
-            "source_uri": stripped_text(file_item.get("uri")),
+            "source_key": _stripped_text(file_item.get("key")),
+            "source_uri": _stripped_text(file_item.get("uri")),
             "status": "planned",
         }
         for file_item in _files(item)
@@ -173,16 +175,16 @@ def _processed_locations(value: Any) -> list[dict[str, Any]]:
             continue
         locations.append(
             {
-                "destination_prefix": stripped_text(item.get("destination_prefix")),
-                "destination_uri": stripped_text(item.get("destination_uri")),
-                "job_id": stripped_text(item.get("job_id")),
+                "destination_prefix": _stripped_text(item.get("destination_prefix")),
+                "destination_uri": _stripped_text(item.get("destination_uri")),
+                "job_id": _stripped_text(item.get("job_id")),
                 "location_type": "processed_output",
-                "product_name": stripped_text(item.get("product_name")),
-                "product_type": stripped_text(item.get("product_type")),
-                "required_tool": stripped_text(item.get("required_tool")),
+                "product_name": _stripped_text(item.get("product_name")),
+                "product_type": _stripped_text(item.get("product_type")),
+                "required_tool": _stripped_text(item.get("required_tool")),
                 "set_id": report_set_id(item),
-                "source_uri": stripped_text(item.get("source_uri")),
-                "status": stripped_text(item.get("status") or "planned"),
+                "source_uri": _stripped_text(item.get("source_uri")),
+                "status": _stripped_text(item.get("status") or "planned"),
             }
         )
     return locations

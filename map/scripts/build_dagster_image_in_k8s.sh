@@ -177,6 +177,7 @@ cp "${root}/scripts/numeric_values.py" "${tmpdir}/context/scripts/numeric_values
 cp "${root}/scripts/s3_cli.py" "${tmpdir}/context/scripts/s3_cli.py"
 cp "${root}/scripts/s3_object_metadata.py" "${tmpdir}/context/scripts/s3_object_metadata.py"
 cp "${root}/scripts/s3_uri.py" "${tmpdir}/context/scripts/s3_uri.py"
+cp "${root}/scripts/text_values.py" "${tmpdir}/context/scripts/text_values.py"
 cp "${root}/scripts/time_helpers.py" "${tmpdir}/context/scripts/time_helpers.py"
 cp "${root}/map/k8s/sitecustomize.py" "${tmpdir}/context/map/k8s/sitecustomize.py"
 cp -R "${root}/scripts/ihv_sorter" "${tmpdir}/context/scripts/ihv_sorter"

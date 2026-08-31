@@ -195,6 +195,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_s3_operation_lock.py`                               | queued lease policy and direct S3 store ownership          |
 | `test_s3_mount_rclone.py`                                 | direct rclone runtime and mount-mode boundaries            |
 | `test_json_helpers.py`                                    | shared JSON persistence, emission, and I/O ownership       |
+| `test_text_values.py`                                     | shared optional text and private-copy retirement           |
 | `test_time_helpers.py`                                    | shared UTC/Unix rendering and timestamp parsing            |
 | `test_map_ingestion_s3_cli.py`                            | shared S3 CLI text/byte execution and boundaries           |
 | `test_map_ingestion_value_helpers.py`                     | shared neutral value normalization and direct owners       |

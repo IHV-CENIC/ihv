@@ -22,8 +22,8 @@ from map.ingestion.sorted_odm_publication import (
 )
 from map.ingestion.stac_registrar import register_report_stac_items
 from map.ingestion.summary_helpers import sorted_string_counts
-from map.ingestion.value_helpers import stripped_text
 from scripts.json_helpers import load_json_object
+from scripts.text_values import stripped_text as _stripped_text
 
 
 def register_published_sorted_odm_products(
@@ -57,8 +57,8 @@ def register_published_sorted_odm_products(
     for product in prepared_report.get("orthomosaic_products", []):
         if not isinstance(product, Mapping):
             continue
-        public_uri = stripped_text(product.get("public_asset_uri"))
-        dataset_id = stripped_text(product.get("dataset_id"))
+        public_uri = _stripped_text(product.get("public_asset_uri"))
+        dataset_id = _stripped_text(product.get("dataset_id"))
         if not public_uri or not dataset_id:
             skipped.append({"dataset_id": dataset_id, "reason": "invalid_product_contract"})
             continue

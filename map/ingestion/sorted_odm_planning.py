@@ -13,8 +13,8 @@ from typing import Any
 
 from map.ingestion.derivative_planning import plan_derivatives_for_report
 from map.ingestion import sorted_odm_contracts as _contracts
-from map.ingestion.value_helpers import stripped_text
 from scripts.json_helpers import load_json_object
+from scripts.text_values import stripped_text as _stripped_text
 
 
 def build_sorted_odm_pipeline_report(
@@ -35,8 +35,8 @@ def build_sorted_odm_pipeline_report(
     """
 
     source = dict(metadata_report.get("source") or {})
-    bucket = stripped_text(source.get("bucket"))
-    selected = stripped_text(selected_set_id)
+    bucket = _stripped_text(source.get("bucket"))
+    selected = _stripped_text(selected_set_id)
     if not selected:
         return _empty_plan(source, "selected_set_id_required")
     if not bucket:
@@ -123,8 +123,8 @@ def _selected_set(metadata_report: Mapping[str, Any], selected: str) -> dict[str
             continue
         item = dict(value)
         if selected in {
-            stripped_text(item.get("relative_set_path")),
-            stripped_text(item.get("set_prefix")),
+            _stripped_text(item.get("relative_set_path")),
+            _stripped_text(item.get("set_prefix")),
             _contracts.source_dataset_id(item),
         }:
             return item
@@ -145,7 +145,7 @@ def _empty_plan(
         skipped.append(
             {
                 "reason": reason,
-                "relative_set_path": stripped_text(skipped_set.get("relative_set_path")),
+                "relative_set_path": _stripped_text(skipped_set.get("relative_set_path")),
                 "set_id": _contracts.source_dataset_id(skipped_set),
             }
         )

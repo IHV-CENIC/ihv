@@ -10,7 +10,7 @@ from map.ingestion.sorted_odm_contracts import (
     SUPPORTED_ASSET_CLASSES as _SUPPORTED_ASSET_CLASSES,
 )
 from map.ingestion.sorted_odm_contracts import source_dataset_id as _source_dataset_id
-from map.ingestion.value_helpers import stripped_text as _stripped_text
+from scripts.text_values import stripped_text as _stripped_text
 
 _VIDEO_ONLY_ASSET_CLASS = "drone_rgb_video"
 

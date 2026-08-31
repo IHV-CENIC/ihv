@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.value_helpers import stripped_text
+from scripts.text_values import stripped_text as _stripped_text
 
 DEFAULT_I360_EMBEDDED_CATALOG_SOURCE = "metadata/I360_EMBEDDED.csv"
 DEFAULT_I360_EMBEDDED_CATALOG_PATH = (
@@ -53,7 +53,7 @@ def _catalog_records(path: Path, *, category: str) -> list[dict[str, str]]:
     return [
         _record_reference(row)
         for row in rows
-        if stripped_text(row.get("category")) == category
+        if _stripped_text(row.get("category")) == category
     ]
 
 
@@ -61,10 +61,10 @@ def _record_reference(row: Mapping[str, Any]) -> dict[str, str]:
     """Return the stable row fields useful to report and catalog consumers."""
 
     return {
-        "field_name": stripped_text(row.get("field_name")),
-        "category": stripped_text(row.get("category")),
-        "scope": stripped_text(row.get("scope")),
-        "primary_group": stripped_text(row.get("primary_group")),
+        "field_name": _stripped_text(row.get("field_name")),
+        "category": _stripped_text(row.get("category")),
+        "scope": _stripped_text(row.get("scope")),
+        "primary_group": _stripped_text(row.get("primary_group")),
     }
 
 

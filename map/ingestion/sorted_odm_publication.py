@@ -17,7 +17,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from GIS.kmz.kml_polygon_geometry import coordinate_bounds
-from map.ingestion.value_helpers import stripped_text
+from scripts.text_values import stripped_text as _stripped_text
 
 PublicAssetProbe = Callable[[str], bool]
 PublicSpatialMetadataResolver = Callable[[str], Mapping[str, Any] | None]
@@ -189,14 +189,14 @@ def hydrate_missing_spatial_metadata(
     """
 
     sets_by_id = {
-        stripped_text(item.get("set_id")): item
+        _stripped_text(item.get("set_id")): item
         for item in report.get("sets", [])
         if isinstance(item, dict)
     }
     for product in report.get("orthomosaic_products", []):
         if not isinstance(product, dict):
             continue
-        uri = stripped_text(product.get("public_asset_uri"))
+        uri = _stripped_text(product.get("public_asset_uri"))
         if not uri or not probe(uri):
             continue
         spatial = resolver(uri)
@@ -206,7 +206,7 @@ def hydrate_missing_spatial_metadata(
             product["bbox"] = copy.deepcopy(spatial.get("bbox"))
         if not product.get("geometry"):
             product["geometry"] = copy.deepcopy(spatial.get("footprint"))
-        source_set = sets_by_id.get(stripped_text(product.get("source_set_id")))
+        source_set = sets_by_id.get(_stripped_text(product.get("source_set_id")))
         if source_set is None:
             continue
         extracted = source_set.setdefault("extracted_metadata", {})

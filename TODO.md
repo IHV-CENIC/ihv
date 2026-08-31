@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Promote optional stripped-text normalization to `scripts.text_values`, migrate map
+      ingestion and UgCS consumers directly, and remove both former owners while preserving
+      report, CSV, and packaging policy.
+
 - [x] Reuse canonical report filename projection across sorted combination and duplicate
       lineage reconciliation while retaining marker and inventory policy.
 

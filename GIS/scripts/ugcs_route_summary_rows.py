@@ -30,10 +30,10 @@ from GIS.scripts.ugcs_route_summary_values import (
     json_cell,
     scalar_cell,
     selected_mapping,
-    text_cell,
     timestamp_cell,
 )
 from map.ingestion.spatial_kml import BlockPolygons
+from scripts.text_values import stripped_text as _stripped_text
 
 
 ROUTE_PARAMETER_FIELDS = (
@@ -95,7 +95,7 @@ def route_summary_rows(
     if not isinstance(routes, list):
         return []
 
-    mission_name = text_cell(mission.get("name")) or Path(source.name).stem
+    mission_name = _stripped_text(mission.get("name")) or Path(source.name).stem
     planned_outputs = boundary_outputs or plan_route_boundary_outputs(
         source,
         coordinate_unit=coordinate_unit,
@@ -106,7 +106,7 @@ def route_summary_rows(
     for route_index, route in enumerate(routes, start=1):
         if not isinstance(route, Mapping):
             continue
-        route_name = text_cell(route.get("name")) or f"Route {route_index}"
+        route_name = _stripped_text(route.get("name")) or f"Route {route_index}"
         segments = route.get("segments")
         segment_list = (
             [item for item in segments if isinstance(item, Mapping)]
@@ -117,7 +117,7 @@ def route_summary_rows(
             segment_list,
             coordinate_unit=coordinate_unit,
         )
-        vehicle_profile_name = text_cell(route.get("vehicleProfile"))
+        vehicle_profile_name = _stripped_text(route.get("vehicleProfile"))
         vehicle_profile = vehicle_profiles.get(vehicle_profile_name, {})
         route_points = route_points_from_segments(
             segment_list, coordinate_unit=coordinate_unit
@@ -133,15 +133,15 @@ def route_summary_rows(
                 "route_kml": route_kml_files.get(route_index, ""),
                 "blocks_covered": route_blocks_covered(route_points, block_polygons),
                 "vehicle_profile": vehicle_profile_name,
-                "vehicle_type": text_cell(vehicle_profile.get("vehicleType")),
-                "vehicle_platform_code": text_cell(vehicle_profile.get("platformCode")),
+                "vehicle_type": _stripped_text(vehicle_profile.get("vehicleType")),
+                "vehicle_platform_code": _stripped_text(vehicle_profile.get("platformCode")),
                 "safe_altitude_m": scalar_cell(route.get("safeAltitude")),
                 "max_altitude_m": scalar_cell(route.get("maxAltitude")),
                 "initial_speed_mps": scalar_cell(route.get("initialSpeed")),
                 "max_speed_mps": scalar_cell(route.get("maxSpeed")),
                 "takeoff_height_m": scalar_cell(route.get("takeoffHeight")),
                 "corner_radius_m": scalar_cell(route.get("cornerRadius")),
-                "trajectory_type": text_cell(route.get("trajectoryType")),
+                "trajectory_type": _stripped_text(route.get("trajectoryType")),
                 "segment_count": str(segment_summary.segment_count),
                 "waypoint_count": str(segment_summary.waypoint_count),
                 "polygon_count": str(segment_summary.polygon_count),
@@ -180,9 +180,9 @@ def _vehicle_profiles(value: Any) -> dict[str, Mapping[str, Any]]:
     if not isinstance(value, list):
         return {}
     return {
-        text_cell(item.get("name")): item
+        _stripped_text(item.get("name")): item
         for item in value
-        if isinstance(item, Mapping) and text_cell(item.get("name"))
+        if isinstance(item, Mapping) and _stripped_text(item.get("name"))
     }
 
 

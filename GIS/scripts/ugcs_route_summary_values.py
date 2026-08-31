@@ -99,12 +99,6 @@ def decimal_text(value: float) -> str:
     return format_decimal(value)
 
 
-def text_cell(value: Any) -> str:
-    """Return stripped text for CSV cells and matching keys."""
-
-    return str(value).strip() if value is not None else ""
-
-
 def _float_or_none(value: Any) -> float | None:
     """Return a float when possible."""
 
@@ -124,6 +118,5 @@ __all__ = [
     "json_cell",
     "scalar_cell",
     "selected_mapping",
-    "text_cell",
     "timestamp_cell",
 ]

@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Promoted optional stripped-text normalization from map ingestion to `scripts.text_values` and
+  reused it for UgCS route summaries. Map report/catalog fields and UgCS CSV cells retain their
+  domain policy, while Dagster and sorter image contexts stage the direct dependency.
+
 - Reused the canonical report filename projection across sorted combination and duplicate
   lineage reconciliation. Marker indexing, reciprocal-combination acceptance, inventory
   comparison, and duplicate classification remain with their direct lineage owners.

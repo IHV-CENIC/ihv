@@ -17,8 +17,8 @@ from GIS.scripts.ugcs_route_summary_values import (
     clean_mapping,
     decimal_text,
     scalar_cell,
-    text_cell,
 )
+from scripts.text_values import stripped_text as _stripped_text
 
 
 @dataclass(frozen=True)
@@ -69,7 +69,7 @@ def normalize_route_segment(
     if coordinate_unit not in COORDINATE_UNITS:
         raise ValueError(f"Unsupported coordinate unit: {coordinate_unit}")
 
-    segment_type = text_cell(segment.get("type")) or "Unknown"
+    segment_type = _stripped_text(segment.get("type")) or "Unknown"
     actions = _mapping_actions(segment.get("actions"))
     cleaned_actions = clean_actions(actions)
     parameters = segment.get("parameters")
@@ -79,14 +79,16 @@ def normalize_route_segment(
     altitude_types: list[str] = []
     point = segment.get("point")
     if isinstance(point, Mapping):
-        altitude_types.append(text_cell(point.get("altitudeType")))
+        altitude_types.append(_stripped_text(point.get("altitudeType")))
     if parameter_mapping is not None:
-        altitude_types.append(text_cell(parameter_mapping.get("altitudeType")))
+        altitude_types.append(_stripped_text(parameter_mapping.get("altitudeType")))
     altitude_types.extend(polygon_altitudes)
 
     return RouteSegmentValues(
         segment_type=segment_type,
-        action_types=tuple(text_cell(action.get("type")) or "Unknown" for action in actions),
+        action_types=tuple(
+            _stripped_text(action.get("type")) or "Unknown" for action in actions
+        ),
         camera=(
             scalar_cell(parameter_mapping.get("camera"))
             if parameter_mapping is not None
@@ -151,7 +153,7 @@ def _waypoint_record(
         "longitude": decimal_text(longitude),
         "latitude": decimal_text(latitude),
         "altitude": scalar_cell(point.get("altitude")),
-        "altitude_type": text_cell(point.get("altitudeType")),
+        "altitude_type": _stripped_text(point.get("altitudeType")),
         "actions": actions,
         "parameters": clean_mapping(parameters),
     }
@@ -163,7 +165,7 @@ def _polygon_altitude_types(value: Any) -> tuple[tuple[str, ...], bool]:
     if not isinstance(value, Mapping):
         return (), False
     altitude_types = tuple(
-        text_cell(point.get("altitudeType"))
+        _stripped_text(point.get("altitudeType"))
         for point in value.get("points") or []
         if isinstance(point, Mapping)
     )

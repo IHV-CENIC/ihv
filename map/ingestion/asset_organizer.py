@@ -28,9 +28,9 @@ from map.ingestion.sorting_candidates import (
     sorting_candidate as _sorting_candidate,
 )
 from map.ingestion.summary_helpers import sorted_string_counts as _sorted_string_counts
-from map.ingestion.value_helpers import stripped_text as _stripped_text
 from scripts.json_helpers import load_json_object
 from scripts.s3_uri import s3_uri as _s3_uri
+from scripts.text_values import stripped_text as _stripped_text
 
 
 def organize_unsorted_report_assets(

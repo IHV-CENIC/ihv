@@ -12,19 +12,20 @@ from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from map.ingestion.value_helpers import report_text, stripped_text
+from map.ingestion.value_helpers import report_text
+from scripts.text_values import stripped_text as _stripped_text
 
 
 def report_set_id(item: Mapping[str, Any]) -> str:
     """Return the normalized set ID from one serialized report set."""
 
-    return stripped_text(item.get("set_id"))
+    return _stripped_text(item.get("set_id"))
 
 
 def report_relative_set_path(item: Mapping[str, Any]) -> str:
     """Return the normalized relative path from one serialized report set."""
 
-    return stripped_text(item.get("relative_set_path"))
+    return _stripped_text(item.get("relative_set_path"))
 
 
 def report_source(report: Mapping[str, Any]) -> dict[str, Any]:
@@ -41,7 +42,7 @@ def report_source(report: Mapping[str, Any]) -> dict[str, Any]:
 def report_source_bucket(report: Mapping[str, Any]) -> str:
     """Return the normalized source bucket from one serialized report."""
 
-    return stripped_text(report_source(report).get("bucket"))
+    return _stripped_text(report_source(report).get("bucket"))
 
 
 def report_set_name(item: Mapping[str, Any]) -> str:
@@ -53,7 +54,7 @@ def report_set_name(item: Mapping[str, Any]) -> str:
 def report_file_relative_path(item: Mapping[str, Any]) -> str:
     """Return the normalized relative path for one file entry in a report set."""
 
-    return stripped_text(item.get("relative_path") or item.get("file_name"))
+    return _stripped_text(item.get("relative_path") or item.get("file_name"))
 
 
 def report_file_name(item: Mapping[str, Any]) -> str:

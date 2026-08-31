@@ -49,6 +49,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   coordinate-unit conversion, response shapes, and diagnostics remain with their domain owners;
   the Weather.gov ConfigMap plus Dagster and sorter images stage this direct dependency under
   the same package path.
+- `scripts.text_values`: normalizes present optional values to stripped text for map-ingestion
+  reports and UgCS CSV summaries while preserving false-like values other than `None`. Report,
+  catalog, fallback, and CSV field policy remain with their domain owners; Dagster and sorter
+  images stage this direct dependency under the same package path.
 - `scripts.failure_log_upload_settings` and `scripts.failure_log_upload`: resolve the
   Python-native destination, credentials, and canonical object prefix separately from direct
   path-style SigV4 upload transport.

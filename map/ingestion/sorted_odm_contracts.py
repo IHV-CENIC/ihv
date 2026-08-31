@@ -13,8 +13,8 @@ from typing import Any
 from urllib.parse import quote as _url_quote
 
 from map.ingestion.value_helpers import identifier_slug as _identifier_slug
-from map.ingestion.value_helpers import stripped_text
 from scripts.s3_uri import s3_uri
+from scripts.text_values import stripped_text as _stripped_text
 
 COG_MEDIA_TYPE = "image/tiff; application=geotiff; profile=cloud-optimized"
 PUBLIC_S3_BASE_URL = "https://s3-west.nrp-nautilus.io"
@@ -44,9 +44,9 @@ def source_dataset_id(set_record: Mapping[str, Any]) -> str:
     """
 
     path = dict(set_record.get("path_metadata") or {})
-    asset_class = stripped_text(set_record.get("asset_class")).replace("_", "-")
-    date = stripped_text(path.get("capture_date")).replace("-", "")
-    block = stripped_text(path.get("block_id")).lower()
+    asset_class = _stripped_text(set_record.get("asset_class")).replace("_", "-")
+    date = _stripped_text(path.get("capture_date")).replace("-", "")
+    block = _stripped_text(path.get("block_id")).lower()
     set_name = _identifier_slug(path.get("set_name"))
     return (
         "-".join(part for part in (asset_class, date, block, set_name) if part)
@@ -68,20 +68,20 @@ def prepare_sorted_odm_set(
         a stable ineligibility reason.
     """
 
-    status = stripped_text(set_record.get("status"))
+    status = _stripped_text(set_record.get("status"))
     if status != "ready":
         return None, "selected_set_not_ready"
-    asset_class = stripped_text(set_record.get("asset_class"))
+    asset_class = _stripped_text(set_record.get("asset_class"))
     if asset_class not in SUPPORTED_ASSET_CLASSES:
         return None, "selected_set_not_odm_imagery"
     path_metadata = dict(set_record.get("path_metadata") or {})
-    source = stripped_text(path_metadata.get("source")).lower()
+    source = _stripped_text(path_metadata.get("source")).lower()
     if source != "m3m":
         return None, "selected_set_not_m3m"
-    prefix = stripped_text(set_record.get("set_prefix"))
-    relative_set_path = stripped_text(set_record.get("relative_set_path"))
-    capture_date = stripped_text(path_metadata.get("capture_date"))
-    set_name = stripped_text(path_metadata.get("set_name"))
+    prefix = _stripped_text(set_record.get("set_prefix"))
+    relative_set_path = _stripped_text(set_record.get("relative_set_path"))
+    capture_date = _stripped_text(path_metadata.get("capture_date"))
+    set_name = _stripped_text(path_metadata.get("set_name"))
     if not all((prefix, relative_set_path, capture_date, set_name)):
         return None, "selected_set_missing_path_metadata"
 
@@ -89,17 +89,17 @@ def prepare_sorted_odm_set(
     extracted.setdefault("capture_date", capture_date)
     extracted.setdefault("set_name", set_name)
     extracted.setdefault("source", source)
-    block_id = stripped_text(path_metadata.get("block_id"))
+    block_id = _stripped_text(path_metadata.get("block_id"))
     dataset_id = source_dataset_id(set_record)
     return (
         {
             "asset_class": asset_class,
             "classification": {
                 "asset_class": asset_class,
-                "confidence": stripped_text(
+                "confidence": _stripped_text(
                     set_record.get("classification_confidence") or "high"
                 ),
-                "modality": stripped_text(set_record.get("modality")),
+                "modality": _stripped_text(set_record.get("modality")),
                 "reasons": [],
             },
             "dataset_id": dataset_id,
@@ -137,12 +137,12 @@ def build_orthomosaic_product(
     """
 
     candidate = dict(prepared_set["sorting_candidate"])
-    source_uri = stripped_text(candidate["destination_uri"])
-    relative_set_path = stripped_text(prepared_set["relative_set_path"])
+    source_uri = _stripped_text(candidate["destination_uri"])
+    relative_set_path = _stripped_text(prepared_set["relative_set_path"])
     published_key = "/".join(
         ("IHV/PUBLISHED/COG/BLOCKS", relative_set_path.strip("/"), "odm_orthophoto.cog.tif")
     )
-    asset_class = stripped_text(prepared_set["asset_class"])
+    asset_class = _stripped_text(prepared_set["asset_class"])
     modality = (
         "multispectral_orthomosaic"
         if asset_class == "drone_multispectral"
@@ -186,8 +186,8 @@ def _derived_dataset_id(prepared_set: Mapping[str, Any]) -> str:
     """Return the stable derived-raster ID matching existing ODM naming."""
 
     candidate = dict(prepared_set["sorting_candidate"])
-    block = stripped_text(candidate.get("block_id")).lower()
-    date = stripped_text(candidate.get("capture_date")).replace("-", "")
+    block = _stripped_text(candidate.get("block_id")).lower()
+    date = _stripped_text(candidate.get("capture_date")).replace("-", "")
     set_name = _identifier_slug(candidate.get("set_name"))
     if set_name.startswith("dji-"):
         set_name = set_name.removeprefix("dji-")
@@ -198,13 +198,13 @@ def _derived_dataset_id(prepared_set: Mapping[str, Any]) -> str:
 def _capture_start(extracted: Mapping[str, Any], capture_date: str) -> str:
     """Return capture-start time or the start of the source capture date."""
 
-    return stripped_text(extracted.get("capture_start")) or f"{capture_date}T00:00:00Z"
+    return _stripped_text(extracted.get("capture_start")) or f"{capture_date}T00:00:00Z"
 
 
 def _capture_end(extracted: Mapping[str, Any], capture_date: str) -> str:
     """Return capture-end time or the end of the source capture date."""
 
-    return stripped_text(extracted.get("capture_end")) or f"{capture_date}T23:59:59Z"
+    return _stripped_text(extracted.get("capture_end")) or f"{capture_date}T23:59:59Z"
 
 
 __all__ = [

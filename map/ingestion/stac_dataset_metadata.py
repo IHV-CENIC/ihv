@@ -16,8 +16,8 @@ from map.ingestion.sorting_candidates import (
     ready_sorting_candidate,
 )
 from map.ingestion.value_helpers import identifier_slug as _identifier_slug
-from map.ingestion.value_helpers import stripped_text
 from scripts.s3_uri import s3_uri
+from scripts.text_values import stripped_text as _stripped_text
 
 
 def build_dataset_metadata(
@@ -48,12 +48,12 @@ def build_dataset_metadata(
     extracted = dict(item.get("extracted_metadata") or {})
     capture_geometry = dict(extracted.get("capture_geometry") or {})
     spatial_assignment = dict(extracted.get("spatial_assignment") or {})
-    capture_date = stripped_text(
+    capture_date = _stripped_text(
         candidate.get("capture_date") or extracted.get("capture_date")
     )
-    asset_class = stripped_text(item.get("asset_class") or classification.get("asset_class"))
-    modality = stripped_text(item.get("modality") or classification.get("modality"))
-    source = stripped_text(candidate.get("source") or extracted.get("source"))
+    asset_class = _stripped_text(item.get("asset_class") or classification.get("asset_class"))
+    modality = _stripped_text(item.get("modality") or classification.get("modality"))
+    source = _stripped_text(candidate.get("source") or extracted.get("source"))
     storage_uri = _storage_uri(candidate, bucket)
     missing = [
         name
@@ -80,7 +80,7 @@ def build_dataset_metadata(
         "dataset_id": dataset_id,
         "modality": modality,
         "processing_state": "registered",
-        "set_name": stripped_text(
+        "set_name": _stripped_text(
             candidate.get("set_name") or extracted.get("set_name") or report_set_name(item)
         ),
         "source": source,
@@ -131,7 +131,7 @@ def _storage_uri(candidate: Mapping[str, Any], bucket: str) -> str:
 
     if candidate.get("destination_uri"):
         return str(candidate["destination_uri"])
-    prefix = stripped_text(candidate.get("destination_prefix"))
+    prefix = _stripped_text(candidate.get("destination_prefix"))
     if not prefix:
         return ""
     return s3_uri(bucket, prefix)
@@ -140,8 +140,8 @@ def _storage_uri(candidate: Mapping[str, Any], bucket: str) -> str:
 def _capture_window(extracted: Mapping[str, Any], capture_date: str) -> tuple[str, str]:
     """Return capture start/end timestamps, falling back to the full capture date."""
 
-    start = stripped_text(extracted.get("capture_start"))
-    end = stripped_text(extracted.get("capture_end"))
+    start = _stripped_text(extracted.get("capture_start"))
+    end = _stripped_text(extracted.get("capture_end"))
     if start and end:
         return start, end
     return f"{capture_date}T00:00:00Z", f"{capture_date}T23:59:59Z"
@@ -155,7 +155,7 @@ def _dataset_id(
 ) -> str:
     """Return the explicit, source, or synthesized dataset ID for one report set."""
 
-    explicit = stripped_text(item.get("dataset_id"))
+    explicit = _stripped_text(item.get("dataset_id"))
     if explicit:
         return explicit
     set_id = report_set_id(item)

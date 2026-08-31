@@ -6,6 +6,8 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from scripts.text_values import stripped_text as _stripped_text
+
 
 def mapping_or_empty(value: Any) -> Mapping[str, Any]:
     """Return a mapping value without requiring callers to branch on malformed fields.
@@ -42,19 +44,6 @@ def optional_str(value: Any) -> str | None:
     return str(value) if value is not None else None
 
 
-def stripped_text(value: Any) -> str:
-    """Normalize an optional report or CLI value to stripped text.
-
-    Args:
-        value: Report, catalog, or command-line value that may be missing.
-
-    Returns:
-        ``str(value).strip()`` when a value is present, otherwise an empty string.
-    """
-
-    return str(value).strip() if value is not None else ""
-
-
 def identifier_slug(value: Any) -> str:
     """Normalize an optional identifier value to a lowercase ASCII slug.
 
@@ -82,7 +71,7 @@ def unique_stripped_texts(values: Iterable[Any]) -> list[str]:
     selected: list[str] = []
     seen: set[str] = set()
     for value in values:
-        text = stripped_text(value)
+        text = _stripped_text(value)
         if not text or text in seen:
             continue
         selected.append(text)
@@ -100,7 +89,7 @@ def optional_stripped_text(value: Any) -> str | None:
         ``str(value).strip()`` when non-empty, otherwise ``None``.
     """
 
-    text = stripped_text(value)
+    text = _stripped_text(value)
     return text or None
 
 
@@ -184,6 +173,5 @@ __all__ = [
     "percentage_or_zero",
     "positive_int_or_zero",
     "report_text",
-    "stripped_text",
     "unique_stripped_texts",
 ]

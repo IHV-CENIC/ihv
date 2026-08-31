@@ -21,8 +21,8 @@ from map.ingestion.sorting_candidates import (
     sorting_candidate,
 )
 from map.ingestion.summary_helpers import sorted_string_counts
-from map.ingestion.value_helpers import stripped_text
 from scripts.s3_uri import s3_uri
+from scripts.text_values import stripped_text as _stripped_text
 
 
 def plan_derivatives_for_report(report: Mapping[str, Any]) -> dict[str, Any]:
@@ -138,13 +138,13 @@ def _derivative_source(
     candidate = sorting_candidate(item)
     metadata = dict(item.get("extracted_metadata") or {})
     organization = dict(metadata.get("asset_organization") or {})
-    source_prefix = stripped_text(
+    source_prefix = _stripped_text(
         candidate.get("destination_prefix") or organization.get("destination_prefix")
     )
     if not source_prefix:
         return None
     classification = dict(item.get("classification") or {})
-    asset_class = stripped_text(item.get("asset_class") or classification.get("asset_class"))
+    asset_class = _stripped_text(item.get("asset_class") or classification.get("asset_class"))
     source_uri = (
         str(candidate["destination_uri"])
         if candidate.get("destination_uri")
