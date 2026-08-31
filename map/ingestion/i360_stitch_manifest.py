@@ -9,8 +9,7 @@ from typing import Any
 from map.ingestion.i360_stitch_job_support import I360_STITCH_SCRATCH_CLAIM
 from map.ingestion.i360_stitch_process_job import build_i360_stitch_process_job
 from map.ingestion.i360_stitch_transfer_jobs import (
-    build_i360_stitch_download_job,
-    build_i360_stitch_publish_job,
+    build_i360_stitch_transfer_job,
 )
 from scripts.summary_values import sorted_string_counts
 from scripts.json_helpers import load_json_object, write_json
@@ -67,8 +66,9 @@ def build_i360_stitch_kubernetes_list(
     for job in i360_stitch_derivative_jobs(report):
         items.extend(
             [
-                build_i360_stitch_download_job(
+                build_i360_stitch_transfer_job(
                     job,
+                    stage="source-download",
                     batch_id=batch_id,
                     transfer_node=transfer_node,
                     scratch_claim=scratch_claim,
@@ -79,8 +79,9 @@ def build_i360_stitch_kubernetes_list(
                     process_image=process_image,
                     scratch_claim=scratch_claim,
                 ),
-                build_i360_stitch_publish_job(
+                build_i360_stitch_transfer_job(
                     job,
+                    stage="publish",
                     batch_id=batch_id,
                     transfer_node=transfer_node,
                     scratch_claim=scratch_claim,

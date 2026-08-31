@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from importlib.util import find_spec
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -20,10 +21,8 @@ from map.ingestion.i360_stitch_process_job import (
     i360_stitch_process_job_name,
 )
 from map.ingestion.i360_stitch_transfer_jobs import (
-    build_i360_stitch_download_job,
-    build_i360_stitch_publish_job,
-    i360_stitch_download_job_name,
-    i360_stitch_publish_job_name,
+    build_i360_stitch_transfer_job,
+    i360_stitch_transfer_job_name,
 )
 from map.ingestion.i360_stitch_manifest import build_i360_stitch_kubernetes_list
 
@@ -158,13 +157,17 @@ def test_i360_stitch_job_names_are_bounded_and_stage_distinct() -> None:
 
     dataset_id = "i360-2026-01-07-vid-022-with-a-very-long-stitching-dataset-name"
     names = {
-        i360_stitch_download_job_name(dataset_id),
+        i360_stitch_transfer_job_name(dataset_id, stage="source-download"),
         i360_stitch_process_job_name(dataset_id),
-        i360_stitch_publish_job_name(dataset_id),
+        i360_stitch_transfer_job_name(dataset_id, stage="publish"),
     }
 
     assert len(names) == 3
     assert all(len(name) <= 63 for name in names)
+
+    unsupported_stage: Any = "archive"
+    with pytest.raises(ValueError, match="unsupported I360 transfer stage: archive"):
+        i360_stitch_transfer_job_name(dataset_id, stage=unsupported_stage)
 
 
 def test_i360_stitch_jobs_use_batch_isolated_names_and_selected_sources() -> None:
@@ -308,6 +311,17 @@ def test_i360_stitch_manifest_composes_direct_stage_owners() -> None:
     assert "from map.ingestion.i360_stitch_process_job import" in source
     assert "from map.ingestion.i360_stitch_transfer_jobs import" in source
     assert "i360_stitch_jobs import" not in source
+    assert i360_stitch_transfer_jobs.__all__ == [
+        "build_i360_stitch_transfer_job",
+        "i360_stitch_transfer_job_name",
+    ]
+    for retired_name in (
+        "build_i360_stitch_download_job",
+        "build_i360_stitch_publish_job",
+        "i360_stitch_download_job_name",
+        "i360_stitch_publish_job_name",
+    ):
+        assert not hasattr(i360_stitch_transfer_jobs, retired_name)
 
 
 def _render_direct_stage_jobs(
@@ -321,8 +335,9 @@ def _render_direct_stage_jobs(
     """Build direct stage manifests for assertions that span the full pipeline."""
 
     return [
-        build_i360_stitch_download_job(
+        build_i360_stitch_transfer_job(
             entry,
+            stage="source-download",
             batch_id=batch_id,
             transfer_node=transfer_node,
             scratch_claim=scratch_claim,
@@ -333,8 +348,9 @@ def _render_direct_stage_jobs(
             process_image=process_image,
             scratch_claim=scratch_claim,
         ),
-        build_i360_stitch_publish_job(
+        build_i360_stitch_transfer_job(
             entry,
+            stage="publish",
             batch_id=batch_id,
             transfer_node=transfer_node,
             scratch_claim=scratch_claim,

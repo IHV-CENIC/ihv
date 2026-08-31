@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, Literal
 
 from map.ingestion.i360_stitch_job_support import (
     I360_STITCH_JOB_NAMESPACE,
@@ -42,128 +42,94 @@ _I360_SOURCE_PATTERNS = (
     "*.xmp",
     "*.XMP",
 )
+_I360TransferStage = Literal["source-download", "publish"]
+_I360_TRANSFER_JOB_PREFIXES: dict[_I360TransferStage, str] = {
+    "source-download": "map-i360-download",
+    "publish": "map-i360-publish",
+}
 
 
-def i360_stitch_download_job_name(
+def i360_stitch_transfer_job_name(
     dataset_id: str,
     *,
+    stage: _I360TransferStage,
     batch_id: str | None = None,
 ) -> str:
-    """Return the bounded source-copy Job name for one I360 dataset.
+    """Return the bounded name for one I360 transfer stage.
 
     Args:
         dataset_id: Derivative dataset identifier.
+        stage: Source-download or verified-publication stage.
         batch_id: Optional execution identity used to isolate retries.
 
     Returns:
         DNS-compatible Kubernetes Job name.
+
+    Raises:
+        ValueError: If ``stage`` is not a supported I360 transfer stage.
     """
 
-    return i360_stage_job_name("map-i360-download", dataset_id, batch_id=batch_id)
+    try:
+        prefix = _I360_TRANSFER_JOB_PREFIXES[stage]
+    except KeyError as error:
+        raise ValueError(f"unsupported I360 transfer stage: {stage}") from error
+    return i360_stage_job_name(prefix, dataset_id, batch_id=batch_id)
 
 
-def i360_stitch_publish_job_name(
-    dataset_id: str,
-    *,
-    batch_id: str | None = None,
-) -> str:
-    """Return the bounded stitched-output publication Job name.
-
-    Args:
-        dataset_id: Derivative dataset identifier.
-        batch_id: Optional execution identity used to isolate retries.
-
-    Returns:
-        DNS-compatible Kubernetes Job name.
-    """
-
-    return i360_stage_job_name("map-i360-publish", dataset_id, batch_id=batch_id)
-
-
-def build_i360_stitch_download_job(
+def build_i360_stitch_transfer_job(
     entry: Mapping[str, Any],
     *,
+    stage: _I360TransferStage,
     batch_id: str,
     transfer_node: str | None = None,
     scratch_claim: str = I360_STITCH_SCRATCH_CLAIM,
 ) -> dict[str, Any]:
-    """Build the source-copy Job for one planned I360 stitch.
+    """Build one low-resource transfer Job for a planned I360 stitch.
 
     Args:
         entry: Planned Media SDK panorama derivative row.
+        stage: Source-download or verified-publication stage to render.
         batch_id: Execution identity shared by all three stages.
         transfer_node: Optional Kubernetes hostname for CephFS transfer work.
         scratch_claim: Existing ReadWriteMany PVC shared by all three stages.
 
     Returns:
-        Kubernetes Job manifest for bounded source transfer.
+        Kubernetes Job manifest for bounded source transfer or verified publication.
 
     Raises:
-        ValueError: If the derivative row or scratch claim is invalid.
+        ValueError: If the stage, derivative row, or scratch claim is invalid.
     """
 
     source_files = validate_i360_stitch_entry(entry)
     dataset_id = str(entry["set_id"])
     job_id = i360_workspace_id(dataset_id, batch_id)
-    return build_rclone_transfer_job(
-        name=i360_stitch_download_job_name(dataset_id, batch_id=batch_id),
-        namespace=I360_STITCH_JOB_NAMESPACE,
-        labels=kubernetes_stage_labels(
-            "map-i360-stitch-batch",
-            batch_id,
-            dataset_id,
-            "source-download",
-            resource_profile="transfer",
-        ),
-        container=_download_container(
+    name = i360_stitch_transfer_job_name(
+        dataset_id,
+        stage=stage,
+        batch_id=batch_id,
+    )
+    if stage == "source-download":
+        container = _download_container(
             str(entry["source_prefix"]).strip("/"),
             f"/workspace/{job_id}",
             source_files=source_files,
-        ),
-        workspace_volume=i360_scratch_workspace_volume(scratch_claim),
-        node_selector=i360_transfer_node_selector(transfer_node),
-    )
-
-
-def build_i360_stitch_publish_job(
-    entry: Mapping[str, Any],
-    *,
-    batch_id: str,
-    transfer_node: str | None = None,
-    scratch_claim: str = I360_STITCH_SCRATCH_CLAIM,
-) -> dict[str, Any]:
-    """Build the publication and cleanup Job for one planned I360 stitch.
-
-    Args:
-        entry: Planned Media SDK panorama derivative row.
-        batch_id: Execution identity shared by all three stages.
-        transfer_node: Optional Kubernetes hostname for CephFS transfer work.
-        scratch_claim: Existing ReadWriteMany PVC shared by all three stages.
-
-    Returns:
-        Kubernetes Job manifest for verified publication and workspace cleanup.
-
-    Raises:
-        ValueError: If the derivative row or scratch claim is invalid.
-    """
-
-    validate_i360_stitch_entry(entry)
-    dataset_id = str(entry["set_id"])
-    job_id = i360_workspace_id(dataset_id, batch_id)
+        )
+    else:
+        container = _publish_container(
+            str(entry["destination_prefix"]).strip("/"),
+            f"/workspace/{job_id}",
+        )
     return build_rclone_transfer_job(
-        name=i360_stitch_publish_job_name(dataset_id, batch_id=batch_id),
+        name=name,
         namespace=I360_STITCH_JOB_NAMESPACE,
         labels=kubernetes_stage_labels(
             "map-i360-stitch-batch",
             batch_id,
             dataset_id,
-            "publish",
+            stage,
             resource_profile="transfer",
         ),
-        container=_publish_container(
-            str(entry["destination_prefix"]).strip("/"),
-            f"/workspace/{job_id}",
-        ),
+        container=container,
         workspace_volume=i360_scratch_workspace_volume(scratch_claim),
         node_selector=i360_transfer_node_selector(transfer_node),
     )
@@ -237,8 +203,6 @@ def _publish_container(destination_prefix: str, workdir: str) -> dict[str, Any]:
 
 
 __all__ = [
-    "build_i360_stitch_download_job",
-    "build_i360_stitch_publish_job",
-    "i360_stitch_download_job_name",
-    "i360_stitch_publish_job_name",
+    "build_i360_stitch_transfer_job",
+    "i360_stitch_transfer_job_name",
 ]

@@ -298,8 +298,9 @@ def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
     for source in (direct_odm_transfer_source, fullres_cog_source, i360_transfer_source):
         assert '"name": "rclone-config"' not in source
         assert 'volume_mounts("rclone-config"' not in source
+    assert direct_odm_transfer_source.count("build_rclone_transfer_job(") == 2
+    assert i360_transfer_source.count("build_rclone_transfer_job(") == 1
     for source in (direct_odm_transfer_source, i360_transfer_source):
-        assert source.count("build_rclone_transfer_job(") == 2
         assert source.count("build_rclone_source_download_script(") == 1
         assert "build_kubernetes_job_manifest(" not in source
         assert "--filter '- derivatives/**'" not in source

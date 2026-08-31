@@ -788,43 +788,44 @@ every processor path; `direct_odm_orthophoto_recovery.py` validates measured set
 selects the approved strategy; `direct_odm_orthophoto_sequential.py` renders one aligned band
 at a time; and `direct_odm_orthophoto_tiled.py` owns OBJ mesh partitioning plus tiled band
 rendering. `fullres_cog_jobs.py` owns the later orthophoto download, GDAL conversion, and
-verified COG upload. I360 source download and verified publication belong to
-`i360_stitch_transfer_jobs.py`; the GPU-scheduled Media SDK stage belongs to
+verified COG upload. I360 source download and verified publication share one
+stage-parameterized name and Job owner in `i360_stitch_transfer_jobs.py` while retaining their
+distinct containers and labels; the GPU-scheduled Media SDK stage belongs to
 `i360_stitch_process_job.py`; and `i360_stitch_job_support.py` owns only their shared
-derivative validation, workspace, PVC, and naming contracts. `i360_stitch_manifest.py` composes
-those direct stage owners without an aggregate renderer facade. `derivative_products.py` owns
-the supported asset-class product catalog, deterministic planned Job rows, and the I360
-MediaSDK output and processing contracts. `i360_media_sdk_command.py` owns typed, pure MediaSDK
-sizing, model, codec, bitrate, and command assembly; `i360_media_sdk_adapter.py` retains
-environment defaults, source probing, subprocess execution, and CLI behavior without
-re-exporting that policy. `i360_metadata_attachment_contracts.py` owns typed
-source/stabilization inputs, schema markers, source validation, and telemetry summaries.
-`i360_metadata_attachment_encoder.py` owns deterministic gzip+base64 payload construction,
-while `i360_metadata_attachment_decoder.py` owns attachment integrity checks and exact XMP
-readback parity. `i360_metadata_attachment.py` retains command orchestration while using the
-repository file-digest and JSON document owners. The generated processor imports the decoder
-directly, and the MediaSDK image packages every direct dependency, including
-`scripts.file_hashes` and `scripts.json_helpers`. The generated processor script emits only
-options consumed by this active contract. `derivative_planning.py` retains set eligibility,
-canonical source extraction, report metadata, events, and summaries without re-exporting the
-product-policy surface. `scripts.text_values` owns present optional-value stripping shared by
-map report and catalog adapters plus UgCS CSV summaries, and lowercase ASCII alphanumeric keys
-shared by GPS headers, altitude tags/labels, and capture-source alias matching. Map and sorter
-callers retain field selection, format parsing, source classification, and fallback policy.
-`scripts.summary_values` owns string coercion, counting, and lexical key order shared by map
-report summaries and dashboard evidence; the Dagster image stages that direct dependency, and
-the former map-specific summary module has no compatibility path. `scripts.numeric_values` owns
-finite-float and exact-integer normalization shared by bounded sensor-history reconstruction
-and dashboard source adapters; sensor ingestion retains raw CSV conversion and typed
-diagnostics, and its isolated image stages the direct owner. `value_helpers.py` owns neutral
-value normalization shared by sorted metadata merging, source/day/block grouping, review
-reasons, publish selection, direct-ODM inventory facts, split planning, mismatch artifacts,
-split-candidate reports, and spatial analysis. Its mapping, strict optional-string, ordered
-text deduplication, false-like text, lowercase ASCII identifier-slug, non-negative integer,
-zero-clamping positive-count, and guarded one-decimal percentage contracts reuse the repository
-text primitive where applicable and keep malformed payload handling, stable identities, and
-report rounding consistent without changing those owners' fallback, length, resource, report,
-or review policy.
+derivative validation, workspace, PVC, and naming contracts. `i360_stitch_manifest.py` invokes
+the same transfer owner for source download and publication around the direct process-stage
+owner, without an aggregate renderer facade. `derivative_products.py` owns the supported
+asset-class product catalog, deterministic planned Job rows, and the I360 MediaSDK output and
+processing contracts. `i360_media_sdk_command.py` owns typed, pure MediaSDK sizing, model,
+codec, bitrate, and command assembly; `i360_media_sdk_adapter.py` retains environment defaults,
+source probing, subprocess execution, and CLI behavior without re-exporting that policy.
+`i360_metadata_attachment_contracts.py` owns typed source/stabilization inputs, schema markers,
+source validation, and telemetry summaries. `i360_metadata_attachment_encoder.py` owns
+deterministic gzip+base64 payload construction, while `i360_metadata_attachment_decoder.py`
+owns attachment integrity checks and exact XMP readback parity. `i360_metadata_attachment.py`
+retains command orchestration while using the repository file-digest and JSON document owners.
+The generated processor imports the decoder directly, and the MediaSDK image packages every
+direct dependency, including `scripts.file_hashes` and `scripts.json_helpers`. The generated
+processor script emits only options consumed by this active contract. `derivative_planning.py`
+retains set eligibility, canonical source extraction, report metadata, events, and summaries
+without re-exporting the product-policy surface. `scripts.text_values` owns present
+optional-value stripping shared by map report and catalog adapters plus UgCS CSV summaries, and
+lowercase ASCII alphanumeric keys shared by GPS headers, altitude tags/labels, and
+capture-source alias matching. Map and sorter callers retain field selection, format parsing,
+source classification, and fallback policy. `scripts.summary_values` owns string coercion,
+counting, and lexical key order shared by map report summaries and dashboard evidence; the
+Dagster image stages that direct dependency, and the former map-specific summary module has no
+compatibility path. `scripts.numeric_values` owns finite-float and exact-integer normalization
+shared by bounded sensor-history reconstruction and dashboard source adapters; sensor ingestion
+retains raw CSV conversion and typed diagnostics, and its isolated image stages the direct
+owner. `value_helpers.py` owns neutral value normalization shared by sorted metadata merging,
+source/day/block grouping, review reasons, publish selection, direct-ODM inventory facts, split
+planning, mismatch artifacts, split-candidate reports, and spatial analysis. Its mapping,
+strict optional-string, ordered text deduplication, false-like text, lowercase ASCII
+identifier-slug, non-negative integer, zero-clamping positive-count, and guarded one-decimal
+percentage contracts reuse the repository text primitive where applicable and keep malformed
+payload handling, stable identities, and report rounding consistent without changing those
+owners' fallback, length, resource, report, or review policy.
 
 `path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
 unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,

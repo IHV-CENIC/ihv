@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Collapsed the separate I360 source-download and publication name/Job APIs into
+  stage-parameterized transfer owners. The manifest now selects its two transfer stages through
+  one path while preserving exact names, labels, containers, validation, PVC and node policy;
+  the four stage-specific public surfaces are retired.
+
 - Promoted strict decoded JSON object/list validation to `scripts.json_helpers` and migrated
   ThingsBoard transport/template traversal, InfluxDB API responses, and PurpleAir live,
   history, and comparison readers. Exact caller diagnostics remain unchanged, template-local

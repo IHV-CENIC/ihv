@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Replace separate I360 download/publish name and Job builders with one stage-parameterized
+      transfer owner, migrate the manifest and tests directly, preserve exact names, labels,
+      containers, validation, PVC/node policy, and remove the old public surfaces.
+
 - [x] Promote strict decoded JSON object/list validation to `scripts.json_helpers`, migrate
       ThingsBoard transport and template consumers, InfluxDB API responses, and PurpleAir
       source/history readers directly, retire the template-local validators, and preserve exact
