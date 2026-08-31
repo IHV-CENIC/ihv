@@ -80,7 +80,7 @@ COPY scripts/k8s_service_account.py /workspace/scripts/k8s_service_account.py
 COPY map/k8s/sitecustomize.py /workspace/sitecustomize.py
 COPY scripts/ihv_sorter/ /workspace/scripts/ihv_sorter/
 COPY storage/__init__.py /workspace/storage/__init__.py
-COPY storage/scripts/__init__.py storage/scripts/s3_operation_lock.py /workspace/storage/scripts/
+COPY storage/scripts/__init__.py storage/scripts/s3_operation_lock.py storage/scripts/s3_operation_lock_stores.py /workspace/storage/scripts/
 COPY GIS/scripts/ /workspace/GIS/scripts/
 COPY GIS/kmz/ /workspace/GIS/kmz/
 COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/

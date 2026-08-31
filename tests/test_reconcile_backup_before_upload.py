@@ -89,6 +89,7 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
         "nightly_upload_state.py",
         "local_operation_lock.py",
         "s3_operation_lock.py",
+        "s3_operation_lock_stores.py",
     ):
         assert helper in installer
     assert '"${MACOS_INSTALL_REPO_ROOT}/scripts/json_helpers.py"' in installer
@@ -98,8 +99,8 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
     assert "preupload_reconcile_actions.py" not in installer
 
 
-def test_installed_nightly_payload_imports_reconcile_cli(tmp_path: Path) -> None:
-    """The isolated installed payload includes the reconcile import closure."""
+def test_installed_nightly_payload_imports_reconcile_and_lock_clis(tmp_path: Path) -> None:
+    """The isolated installed payload includes both nightly CLI import closures."""
 
     repo_root = Path(__file__).resolve().parents[1]
     install_root = tmp_path / "installed"
@@ -124,21 +125,20 @@ macos_install_nightly_payload
     assert install_proc.returncode == 0, install_proc.stderr
     payload_root = install_root / "scripts"
     env = {**os.environ, "PYTHONPATH": str(payload_root)}
-    import_proc = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "storage.scripts.reconcile_backup_before_upload",
-            "--help",
-        ],
-        check=False,
-        capture_output=True,
-        text=True,
-        cwd=tmp_path,
-        env=env,
-    )
+    for module_name in (
+        "storage.scripts.reconcile_backup_before_upload",
+        "storage.scripts.s3_operation_lock",
+    ):
+        import_proc = subprocess.run(
+            [sys.executable, "-m", module_name, "--help"],
+            check=False,
+            capture_output=True,
+            text=True,
+            cwd=tmp_path,
+            env=env,
+        )
 
-    assert import_proc.returncode == 0, import_proc.stderr
+        assert import_proc.returncode == 0, import_proc.stderr
 
 
 def test_storage_reconcile_entrypoints_are_package_only() -> None:

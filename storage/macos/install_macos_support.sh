@@ -191,6 +191,7 @@ macos_install_nightly_payload() {
         scripts/nightly_upload_state.py \
         scripts/local_operation_lock.py \
         scripts/s3_operation_lock.py \
+        scripts/s3_operation_lock_stores.py \
         scripts/reconcile_backup_before_upload.py \
         scripts/preupload_reconcile_reports.py \
         scripts/preupload_reconcile_sorted.py \
@@ -214,6 +215,7 @@ macos_install_nightly_payload() {
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/nightly_upload_state.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_operation_lock.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/s3_operation_lock.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/s3_operation_lock_stores.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_files.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/align_local_sorted_to_s3_contracts.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/json_helpers.py" || \

@@ -1,4 +1,9 @@
-"""Coordinate backup uploads and S3-backed media reports with queued leases."""
+"""Coordinate backup uploads and S3-backed media reports with queued leases.
+
+This module owns lease settings, queue ordering, expiry, acquisition/release, and the installed
+AWS CLI entrypoint. Transport adapters and candidate-object metadata belong to
+:mod:`storage.scripts.s3_operation_lock_stores`.
+"""
 
 from __future__ import annotations
 
@@ -7,16 +12,14 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import json
 import os
-from pathlib import Path
-import tempfile
 import time
-from typing import Any, Callable, Mapping, Protocol, Sequence
+from typing import Any, Callable, Mapping, Sequence
 from uuid import uuid4
 
-import scripts.s3_cli as _s3_cli
 from scripts.time_helpers import (
     parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc,
 )
+import storage.scripts.s3_operation_lock_stores as _lock_stores
 
 
 DEFAULT_BUCKET = "ihv-cenic"
@@ -25,25 +28,6 @@ DEFAULT_WAIT_SECONDS = 21_600
 DEFAULT_LEASE_SECONDS = 129_600
 DEFAULT_POLL_SECONDS = 15
 _QUEUE_SETTLE_SECONDS = 2.0
-_S3_KEY = "_s3_key"
-_S3_LAST_MODIFIED = "_s3_last_modified"
-_S3_VERSION_ID = "_s3_version_id"
-
-
-class OperationLockStore(Protocol):
-    """Provide the S3 operations required by the queued lease owner."""
-
-    def create(self, payload: bytes, token: str) -> None:
-        """Create one token-specific candidate object."""
-
-    def list(self) -> Sequence[Mapping[str, Any]]:
-        """Return all current candidate payloads with S3 ordering metadata."""
-
-    def read(self, token: str) -> Mapping[str, Any] | None:
-        """Return one current candidate payload, or ``None`` when absent."""
-
-    def delete(self, token: str, version_id: str | None = None) -> None:
-        """Delete one token-specific candidate, optionally by exact version."""
 
 
 @dataclass(frozen=True)
@@ -77,7 +61,17 @@ class OperationLockSettings:
         cls,
         environ: Mapping[str, str] | None = None,
     ) -> OperationLockSettings:
-        """Build validated lock settings from optional environment overrides."""
+        """Build validated lock settings from optional environment overrides.
+
+        Args:
+            environ: Optional environment mapping; process values are used when omitted.
+
+        Returns:
+            Validated bucket, key, and positive timing settings.
+
+        Raises:
+            ValueError: If a location is empty or a timing value is not positive.
+        """
 
         values = os.environ if environ is None else environ
         settings = cls(
@@ -100,249 +94,8 @@ class OperationLockSettings:
         return settings
 
 
-class Boto3OperationLockStore:
-    """Adapt a boto3-compatible S3 client to token-specific queued leases."""
-
-    def __init__(self, client: Any, *, bucket: str, key: str) -> None:
-        self.client = client
-        self.bucket = bucket
-        self.key = key
-
-    def create(self, payload: bytes, token: str) -> None:
-        self.client.put_object(
-            Bucket=self.bucket,
-            Key=_candidate_key(self.key, token),
-            Body=payload,
-            ContentType="application/json",
-        )
-
-    def list(self) -> Sequence[Mapping[str, Any]]:
-        """Return readable candidates across every boto3 listing page."""
-
-        candidates: list[Mapping[str, Any]] = []
-        continuation_token: str | None = None
-        while True:
-            request: dict[str, Any] = {
-                "Bucket": self.bucket,
-                "Prefix": _candidate_prefix(self.key),
-            }
-            if continuation_token:
-                request["ContinuationToken"] = continuation_token
-            response = self.client.list_objects_v2(**request)
-            candidates.extend(
-                _listed_candidate_payloads(
-                    self,
-                    self.key,
-                    response.get("Contents") or (),
-                )
-            )
-            continuation_token = response.get("NextContinuationToken")
-            if not continuation_token:
-                break
-        return candidates
-
-    def read(self, token: str) -> Mapping[str, Any] | None:
-        key = _candidate_key(self.key, token)
-        try:
-            response = self.client.get_object(Bucket=self.bucket, Key=key)
-        except Exception as exc:
-            code = str(getattr(exc, "response", {}).get("Error", {}).get("Code", ""))
-            if code in {"NoSuchKey", "404", "NotFound"}:
-                return None
-            raise
-        payload = _json_payload(response["Body"].read())
-        payload[_S3_KEY] = key
-        version_id = response.get("VersionId")
-        if version_id:
-            payload[_S3_VERSION_ID] = str(version_id)
-        return payload
-
-    def delete(self, token: str, version_id: str | None = None) -> None:
-        request = {
-            "Bucket": self.bucket,
-            "Key": _candidate_key(self.key, token),
-        }
-        if version_id:
-            request["VersionId"] = version_id
-        self.client.delete_object(**request)
-
-
-class AwsCliOperationLockStore:
-    """Use the installed AWS CLI when the backup Mac's Python lacks boto3."""
-
-    def __init__(
-        self,
-        *,
-        bucket: str,
-        key: str,
-        endpoint_url: str | None = None,
-    ) -> None:
-        self.bucket = bucket
-        self.key = key
-        self.endpoint_url = endpoint_url
-
-    def _run(self, arguments: Sequence[str]) -> _s3_cli.AwsCliTextResult:
-        """Run one lock-store command through the repository AWS CLI transport.
-
-        Args:
-            arguments: Operation-specific arguments to append to the AWS CLI base command.
-
-        Returns:
-            The captured text-mode process result for local error handling.
-        """
-
-        return _s3_cli.run_aws_cli(
-            [
-                *_s3_cli.aws_cli_base(self.endpoint_url, executable="aws"),
-                *arguments,
-            ]
-        )
-
-    def create(self, payload: bytes, token: str) -> None:
-        with tempfile.NamedTemporaryFile(prefix="ihv-operation-lock-", delete=False) as handle:
-            handle.write(payload)
-            payload_path = Path(handle.name)
-        try:
-            result = self._run(
-                [
-                    "s3api",
-                    "put-object",
-                    "--bucket",
-                    self.bucket,
-                    "--key",
-                    _candidate_key(self.key, token),
-                    "--body",
-                    str(payload_path),
-                    "--content-type",
-                    "application/json",
-                    "--no-cli-pager",
-                ]
-            )
-        finally:
-            payload_path.unlink(missing_ok=True)
-        if result.returncode != 0:
-            detail = result.stderr.strip() or result.stdout.strip()
-            raise RuntimeError(f"AWS CLI lock candidate creation failed: {detail[-1000:]}")
-
-    def list(self) -> Sequence[Mapping[str, Any]]:
-        """Return readable candidates from the AWS CLI object listing."""
-
-        result = self._run(
-            [
-                "s3api",
-                "list-objects-v2",
-                "--bucket",
-                self.bucket,
-                "--prefix",
-                _candidate_prefix(self.key),
-                "--output",
-                "json",
-                "--no-cli-pager",
-            ]
-        )
-        if result.returncode != 0:
-            detail = result.stderr.strip() or result.stdout.strip()
-            raise RuntimeError(f"AWS CLI lock candidate listing failed: {detail[-1000:]}")
-        document = json.loads(result.stdout or "{}")
-        return _listed_candidate_payloads(
-            self,
-            self.key,
-            document.get("Contents") or (),
-        )
-
-    def read(self, token: str) -> Mapping[str, Any] | None:
-        with tempfile.NamedTemporaryFile(
-            prefix="ihv-operation-lock-read-", delete=False
-        ) as handle:
-            output_path = Path(handle.name)
-        output_path.unlink(missing_ok=True)
-        key = _candidate_key(self.key, token)
-        try:
-            result = self._run(
-                [
-                    "s3api",
-                    "get-object",
-                    "--bucket",
-                    self.bucket,
-                    "--key",
-                    key,
-                    str(output_path),
-                    "--no-cli-pager",
-                ]
-            )
-            if result.returncode != 0:
-                detail = result.stderr.strip() or result.stdout.strip()
-                if "NoSuchKey" in detail or "404" in detail:
-                    return None
-                raise RuntimeError(f"AWS CLI lock candidate read failed: {detail[-1000:]}")
-            payload = _json_payload(output_path.read_bytes())
-            payload[_S3_KEY] = key
-            try:
-                response_metadata = json.loads(result.stdout or "{}")
-            except json.JSONDecodeError:
-                response_metadata = {}
-            version_id = response_metadata.get("VersionId")
-            if version_id:
-                payload[_S3_VERSION_ID] = str(version_id)
-            return payload
-        finally:
-            output_path.unlink(missing_ok=True)
-
-    def delete(self, token: str, version_id: str | None = None) -> None:
-        arguments = [
-            "s3api",
-            "delete-object",
-            "--bucket",
-            self.bucket,
-            "--key",
-            _candidate_key(self.key, token),
-        ]
-        if version_id:
-            # Ceph S3 version identifiers may begin with ``-``. Bind the value to
-            # the option so AWS CLI does not parse that identifier as another flag.
-            arguments.append(f"--version-id={version_id}")
-        arguments.append("--no-cli-pager")
-        result = self._run(arguments)
-        if result.returncode != 0:
-            detail = result.stderr.strip() or result.stdout.strip()
-            raise RuntimeError(f"AWS CLI lock candidate deletion failed: {detail[-1000:]}")
-
-
-def _listed_candidate_payloads(
-    store: OperationLockStore,
-    key: str,
-    items: Sequence[Mapping[str, Any]],
-) -> list[Mapping[str, Any]]:
-    """Read and enrich the current lock candidates from one S3 listing.
-
-    Args:
-        store: Backend used to read each token-specific candidate.
-        key: Base operation-lock object key.
-        items: S3 object summaries to adapt into candidate payloads.
-
-    Returns:
-        Readable candidate payloads with server modification timestamps.
-    """
-
-    candidates: list[Mapping[str, Any]] = []
-    for item in items:
-        token = _token_from_key(key, str(item.get("Key") or ""))
-        if token is None:
-            continue
-        payload = store.read(token)
-        if payload is None:
-            continue
-        candidates.append(
-            {
-                **payload,
-                _S3_LAST_MODIFIED: _timestamp_text(item.get("LastModified")),
-            }
-        )
-    return candidates
-
-
 def acquire_operation_lock(
-    store: OperationLockStore,
+    store: _lock_stores.OperationLockStore,
     *,
     operation: str,
     owner: str,
@@ -353,7 +106,26 @@ def acquire_operation_lock(
     monotonic: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
 ) -> OperationLease:
-    """Join the S3 queue and wait until this lease has the earliest server timestamp."""
+    """Join the S3 queue and wait for the earliest server-timestamped live lease.
+
+    Args:
+        store: Candidate-object transport implementing the operation-lock store contract.
+        operation: Non-empty logical operation name recorded in the lease.
+        owner: Non-empty process or run identity recorded in the lease.
+        wait_seconds: Maximum queue wait before timing out.
+        lease_seconds: Lifetime written into the candidate payload.
+        poll_seconds: Maximum delay between queue observations.
+        now: Optional timezone-aware wall-clock provider.
+        monotonic: Monotonic clock used for local wait bounds.
+        sleep: Delay function used between queue observations.
+
+    Returns:
+        This caller's lease after it becomes the earliest live candidate.
+
+    Raises:
+        ValueError: If identity or timing policy is invalid.
+        TimeoutError: If another live candidate remains first beyond the wait bound.
+    """
 
     if not operation.strip() or not owner.strip():
         raise ValueError("operation and owner must not be empty")
@@ -382,7 +154,7 @@ def acquire_operation_lock(
                 if not token:
                     continue
                 if _expired(candidate, observed_at):
-                    store.delete(token, _version_id(candidate))
+                    store.delete(token, _lock_stores.candidate_version_id(candidate))
                     continue
                 active.append(candidate)
             active.sort(key=_candidate_order)
@@ -408,24 +180,39 @@ def acquire_operation_lock(
         raise
 
 
-def release_operation_lock(store: OperationLockStore, token: str) -> bool:
-    """Delete this caller's token-specific candidate when it still exists."""
+def release_operation_lock(
+    store: _lock_stores.OperationLockStore,
+    token: str,
+) -> bool:
+    """Delete this caller's token-specific candidate when it still exists.
+
+    Args:
+        store: Candidate-object transport implementing the operation-lock store contract.
+        token: Unique lease token to read and conditionally delete.
+
+    Returns:
+        ``True`` when this exact token was observed and deleted; otherwise ``False``.
+    """
 
     current = store.read(token)
     if current is None or str(current.get("token", "")) != token:
         return False
-    store.delete(token, _version_id(current))
+    store.delete(token, _lock_stores.candidate_version_id(current))
     return True
 
 
 def _candidate_order(payload: Mapping[str, Any]) -> tuple[datetime, str]:
+    """Return the server-time and token ordering key for one candidate."""
+
     return (
-        _parse_aware_rfc3339_utc(str(payload.get(_S3_LAST_MODIFIED))),
+        _parse_aware_rfc3339_utc(_lock_stores.candidate_last_modified(payload)),
         str(payload.get("token") or ""),
     )
 
 
 def _expired(payload: Mapping[str, Any], observed_at: datetime) -> bool:
+    """Return whether one candidate is expired or has an invalid expiry."""
+
     try:
         expires_at = _parse_aware_rfc3339_utc(str(payload["expires_at"]))
     except (KeyError, TypeError, ValueError):
@@ -433,41 +220,9 @@ def _expired(payload: Mapping[str, Any], observed_at: datetime) -> bool:
     return expires_at <= observed_at
 
 
-def _timestamp_text(value: Any) -> str:
-    if isinstance(value, datetime):
-        return value.astimezone(timezone.utc).isoformat()
-    return str(value or "")
-
-
-def _candidate_prefix(key: str) -> str:
-    return f"{key}.d/"
-
-
-def _candidate_key(key: str, token: str) -> str:
-    return f"{_candidate_prefix(key)}{token}.json"
-
-
-def _token_from_key(key: str, candidate_key: str) -> str | None:
-    prefix = _candidate_prefix(key)
-    if not candidate_key.startswith(prefix) or not candidate_key.endswith(".json"):
-        return None
-    token = candidate_key[len(prefix) : -len(".json")]
-    return token or None
-
-
-def _version_id(payload: Mapping[str, Any]) -> str | None:
-    value = str(payload.get(_S3_VERSION_ID) or "").strip()
-    return value or None
-
-
-def _json_payload(value: bytes) -> dict[str, Any]:
-    payload = json.loads(value.decode("utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError("S3 operation lease must contain one JSON object")
-    return payload
-
-
 def _parser() -> argparse.ArgumentParser:
+    """Build the installed AWS CLI lock command parser."""
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("acquire", "release"))
     parser.add_argument("--bucket", default=DEFAULT_BUCKET)
@@ -483,10 +238,17 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Acquire or release the shared lock through the installed AWS CLI."""
+    """Acquire or release the shared lock through the installed AWS CLI.
+
+    Args:
+        argv: Optional command arguments excluding the executable name.
+
+    Returns:
+        Zero after acquire or owned release, or one when the release token is not owned.
+    """
 
     args = _parser().parse_args(argv)
-    store = AwsCliOperationLockStore(
+    store = _lock_stores.AwsCliOperationLockStore(
         bucket=args.bucket,
         key=args.key,
         endpoint_url=args.endpoint_url,
@@ -512,8 +274,6 @@ if __name__ == "__main__":
 
 
 __all__ = [
-    "AwsCliOperationLockStore",
-    "Boto3OperationLockStore",
     "OperationLease",
     "OperationLockSettings",
     "acquire_operation_lock",

@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Split reusable S3 lock-store adapters from queue/lease policy while updating direct
+      consumers and isolated runtime packaging without compatibility re-exports.
+
 - [x] Reuse one labeled decoder-sample execution path across Milesight profile validators while
       retaining device-specific expected outputs, errors, identity, and sync policy.
 

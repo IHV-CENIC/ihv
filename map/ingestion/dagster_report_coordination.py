@@ -6,11 +6,11 @@ from typing import Any
 
 from map.ingestion.review_action_s3_transport import review_action_s3_client
 from storage.scripts.s3_operation_lock import (
-    Boto3OperationLockStore,
     OperationLockSettings,
     acquire_operation_lock,
     release_operation_lock,
 )
+from storage.scripts.s3_operation_lock_stores import Boto3OperationLockStore
 
 
 def acquire_report_operation_lock(context: Any, operation: str) -> str:

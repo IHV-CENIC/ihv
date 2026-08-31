@@ -286,9 +286,12 @@ captured text execution with `scripts.s3_cli`. The boto3 and CLI stores also sha
 candidate-key filtering, current-payload reads, missing-object filtering, and server-timestamp
 enrichment; pagination, token/version handling, command failures, and operation-specific errors
 remain with their backend owners. The default wait is six hours and the stale lease boundary is
-36 hours; override them together with `IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS`,
-`IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS`, and `IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS` only for
-a measured runtime change.
+36 hours. Queue settings, ordering, expiry, acquire/release, and the installed command remain
+in `storage.scripts.s3_operation_lock`; reusable boto3/AWS CLI adapters and candidate metadata
+live in `storage.scripts.s3_operation_lock_stores`, which both the Dagster image and installed
+macOS payload include directly. Override the timing bounds together with
+`IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS`, `IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS`, and
+`IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS` only for a measured runtime change.
 
 The nightly wrapper and the 15-minute external-to-NVMe bisync wrapper also enter the same
 internal-disk advisory lock before touching `IHV-UPLOAD`. The lock descriptor survives the

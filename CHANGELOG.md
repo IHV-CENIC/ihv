@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Split reusable boto3 and AWS CLI operation-lock stores, candidate-key adaptation, and S3
+  metadata projection from queue settings, ordering, expiry, and CLI policy. Dagster and macOS
+  packaging now include the direct store owner, and the former 521-line mixed module no longer
+  re-exports its transport adapters.
+
 - Centralized labeled Milesight decoder-sample execution in the direct decoder owner. The
   EM300-DI and EM500-PP validators now share sample iteration, device/FPort context, and
   decoded data projection while retaining their exact device-specific expected outputs and

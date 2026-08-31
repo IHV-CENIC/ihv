@@ -184,6 +184,8 @@ cp "${root}/storage/scripts/__init__.py" \
     "${tmpdir}/context/storage/scripts/__init__.py"
 cp "${root}/storage/scripts/s3_operation_lock.py" \
     "${tmpdir}/context/storage/scripts/s3_operation_lock.py"
+cp "${root}/storage/scripts/s3_operation_lock_stores.py" \
+    "${tmpdir}/context/storage/scripts/s3_operation_lock_stores.py"
 cp -R "${root}/GIS/scripts" "${tmpdir}/context/GIS/scripts"
 cp -R "${root}/GIS/kmz" "${tmpdir}/context/GIS/kmz"
 find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +

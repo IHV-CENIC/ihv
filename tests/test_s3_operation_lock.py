@@ -10,7 +10,7 @@ from typing import Any, Mapping
 import pytest
 
 from scripts import time_helpers
-from storage.scripts import s3_operation_lock
+from storage.scripts import s3_operation_lock, s3_operation_lock_stores
 from storage.scripts.s3_operation_lock import (
     acquire_operation_lock,
     release_operation_lock,
@@ -86,12 +86,36 @@ def test_operation_lock_reuses_strict_shared_timestamp_parser() -> None:
     assert not hasattr(s3_operation_lock, "_parse_timestamp")
 
 
+def test_lock_store_adapters_have_one_direct_owner() -> None:
+    """Keep transport adapters out of the queue-policy and CLI module."""
+
+    assert s3_operation_lock.__all__ == [
+        "OperationLease",
+        "OperationLockSettings",
+        "acquire_operation_lock",
+        "release_operation_lock",
+    ]
+    assert s3_operation_lock_stores.__all__ == [
+        "AwsCliOperationLockStore",
+        "Boto3OperationLockStore",
+        "OperationLockStore",
+        "candidate_last_modified",
+        "candidate_version_id",
+    ]
+    for name in (
+        "AwsCliOperationLockStore",
+        "Boto3OperationLockStore",
+        "OperationLockStore",
+    ):
+        assert not hasattr(s3_operation_lock, name)
+
+
 def test_aws_cli_store_reuses_shared_command_transport(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Keep lock operations on the repository AWS CLI base and text runner."""
 
-    store = s3_operation_lock.AwsCliOperationLockStore(
+    store = s3_operation_lock_stores.AwsCliOperationLockStore(
         bucket="ihv-cenic",
         key="IHV_UPLOAD/_coordination/media-inventory.lock",
         endpoint_url="https://s3.example.test",
@@ -102,7 +126,7 @@ def test_aws_cli_store_reuses_shared_command_transport(
         calls.append(command)
         return subprocess.CompletedProcess(command, 0, "{}", "")
 
-    monkeypatch.setattr(s3_operation_lock._s3_cli, "run_aws_cli", fake_run)
+    monkeypatch.setattr(s3_operation_lock_stores._s3_cli, "run_aws_cli", fake_run)
 
     result = store._run(["s3api", "list-objects-v2", "--bucket", "ihv-cenic"])
 
@@ -126,7 +150,7 @@ def test_listed_candidate_payloads_share_key_filtering_reads_and_metadata() -> N
     key = "IHV_UPLOAD/_coordination/media-inventory.lock"
     store = _MemoryStore({"live": {"token": "live", "owner": "backup-mac"}})
 
-    candidates = s3_operation_lock._listed_candidate_payloads(
+    candidates = s3_operation_lock_stores._listed_candidate_payloads(
         store,
         key,
         [
@@ -178,7 +202,7 @@ def test_aws_cli_delete_binds_leading_hyphen_version_id(
 ) -> None:
     """Keep Ceph version IDs from being interpreted as AWS CLI options."""
 
-    store = s3_operation_lock.AwsCliOperationLockStore(
+    store = s3_operation_lock_stores.AwsCliOperationLockStore(
         bucket="ihv-cenic",
         key="IHV_UPLOAD/_coordination/media-inventory.lock",
         endpoint_url="https://s3.example.test",

@@ -97,7 +97,7 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
         "COPY mcp/src/ihv/ /workspace/ihv/",
         "COPY storage/__init__.py /workspace/storage/__init__.py",
         "COPY storage/scripts/__init__.py storage/scripts/s3_operation_lock.py "
-        "/workspace/storage/scripts/",
+        "storage/scripts/s3_operation_lock_stores.py /workspace/storage/scripts/",
         "COPY scripts/ihv_sorter/ /workspace/scripts/ihv_sorter/",
         "COPY GIS/scripts/ /workspace/GIS/scripts/",
         "COPY GIS/kmz/ /workspace/GIS/kmz/",
@@ -112,6 +112,7 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     assert 'cp "${root}/scripts/s3_cli.py"' in build_script
     assert 'cp "${root}/scripts/nextcloud_temp_files.py"' in build_script
     assert 'cp "${root}/storage/scripts/s3_operation_lock.py"' in build_script
+    assert 'cp "${root}/storage/scripts/s3_operation_lock_stores.py"' in build_script
     assert 'cp "${root}/scripts/k8s_service_account.py"' in build_script
     assert 'cp "${root}/map/k8s/sitecustomize.py"' in build_script
     assert 'cp "${root}/scripts/s3_uri.py"' in build_script
