@@ -121,6 +121,23 @@ def report_text(value: Any) -> str:
     return str(value or "").strip()
 
 
+def markdown_report_cell(value: Any) -> str:
+    """Normalize and escape one report value for a single-line Markdown table cell.
+
+    Sorted-media derivative reports use empty cells for false-like values and escape both
+    backslashes and pipes after stripping surrounding whitespace. Keeping that exact policy
+    beside :func:`report_text` prevents independently rendered artifacts from drifting.
+
+    Args:
+        value: Report or metadata value to normalize and escape.
+
+    Returns:
+        Single-line report text with Markdown backslash and pipe escaping.
+    """
+
+    return report_text(value).replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ")
+
+
 def percentage_or_zero(count: int, total: int) -> float:
     """Return a one-decimal percentage with zero as the empty-total fallback.
 
@@ -165,6 +182,7 @@ def positive_int_or_zero(value: Any) -> int:
 
 __all__ = [
     "identifier_slug",
+    "markdown_report_cell",
     "mapping_or_empty",
     "nonempty_string_or_none",
     "nonnegative_int_or_none",

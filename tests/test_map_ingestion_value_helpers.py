@@ -18,6 +18,7 @@ from map.ingestion import (
     sorting_candidates,
     sorted_odm_contracts,
     sorted_paths,
+    sorted_media_set_relations,
     sorted_media_tag_mismatch_rows,
     sorted_media_tag_mismatch_values,
     sorted_media_tag_mismatches,
@@ -39,6 +40,7 @@ from map.ingestion import (
 )
 from map.ingestion.value_helpers import (
     identifier_slug,
+    markdown_report_cell,
     mapping_or_empty,
     nonempty_string_or_none,
     nonnegative_int_or_none,
@@ -107,6 +109,19 @@ def test_sorted_report_value_helpers_preserve_coercion_contracts() -> None:
         None,
         None,
     ]
+
+
+def test_sorted_derivative_reports_share_markdown_cell_escaping() -> None:
+    """Keep identical Markdown serialization on one direct value owner."""
+
+    assert [
+        markdown_report_cell(value)
+        for value in (None, "", 0, False, "  north|west  ", "path\\name", "two\nlines")
+    ] == ["", "", "", "", "north\\|west", "path\\\\name", "two lines"]
+    assert "markdown_report_cell" in value_helpers.__all__
+    assert sorted_media_set_relations._markdown_cell is markdown_report_cell
+    assert sorted_media_tag_mismatches._markdown_cell is markdown_report_cell
+    assert "_markdown" not in sorted_media_set_relations.__dict__
 
 
 def test_direct_odm_profiles_share_nonnegative_inventory_normalization() -> None:

@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Centralized single-line Markdown cell escaping for sorted-media set-relation and tag-mismatch
+  derivatives in the direct map-ingestion value owner. Both artifact families retain empty
+  false-like values, stripped boundaries, flattened line breaks, and escaped backslashes and
+  table separators while their private encoders are retired.
+
 - Promoted lowercase ASCII alphanumeric matching-key normalization to `scripts.text_values` for
   GPS CSV headers, map altitude tags and sidecar labels, and capture-source aliases. Their
   field selection, format parsing, source classification, and fallback policy remain local

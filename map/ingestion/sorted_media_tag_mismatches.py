@@ -18,6 +18,7 @@ from map.ingestion.sorted_media_tag_mismatch_rows import (
 )
 from map.ingestion.value_helpers import (
     mapping_or_empty as _mapping_value,
+    markdown_report_cell as _markdown_cell,
     report_text as _text_value,
 )
 from scripts.json_helpers import write_json
@@ -141,19 +142,6 @@ def _write_tag_mismatch_markdown(
         )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def _markdown_cell(value: Any) -> str:
-    """Escape one value for a single-line Markdown table cell.
-
-    Args:
-        value: Report value to normalize and escape.
-
-    Returns:
-        A single-line cell with Markdown pipe and backslash escaping.
-    """
-
-    return _text_value(value).replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ")
 
 
 def _markdown_row_cell(row: Mapping[str, Any], column: str) -> str:

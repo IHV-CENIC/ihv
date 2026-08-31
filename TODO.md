@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Centralize sorted-media Markdown cell escaping in the map-ingestion value owner, migrate
+      set-relation and tag-mismatch reports directly, and retire both private encoders while
+      preserving their single-line and false-like-value policy.
+
 - [x] Promote lowercase ASCII alphanumeric-key normalization to `scripts.text_values`, migrate
       GPS headers, altitude tags and labels, and capture-source aliases directly, and retire
       the private copies while preserving field, classification, and fallback policy.

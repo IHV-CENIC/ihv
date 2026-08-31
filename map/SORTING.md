@@ -370,17 +370,19 @@ The mismatch CSV/Markdown artifacts contain actual path/classification/spatial/s
 `sorted-media-set-relations.{json,csv,md}` separately lists reciprocal combination-marker plans
 and classifies repeated capture identities as tracked splits, tracked combinations, untracked
 legacy split candidates, unverified duplicates, or true duplicates with exact relative-path and
-byte-size inventories. Multipart S3 copies may have different ETags despite identical content,
-so cross-path duplicate classification does not treat the multipart layout suffix as a content
-difference. At sorted-report merge time, a combination becomes `tracked_combination` only when
-every reciprocal marker named by its plan exists under the corresponding set path. Fully marked
-members are ready and emit `review_action: none`; missing or one-sided markers remain
-`tracked_combination_pending_marker` and retain their review finding.
-`operator_sorted_mismatch_corrections_job` only moves or deletes sorted objects when explicitly
-executed from an approved correction plan; its dry-run mode remains the default. An approved
-`duplicate_cleanup` row may retire a rejected prefix without overwriting the retained prefix,
-but only after exact full-prefix count, byte-total, and suffix/size inventory hashes still
-match the review evidence. Non-derived source objects must be a byte-size subset of the
+byte-size inventories. Both Markdown derivatives share the same map-ingestion cell serializer:
+false-like values stay empty, surrounding whitespace is removed, line breaks are flattened, and
+backslashes and table separators are escaped. Multipart S3 copies may have different ETags
+despite identical content, so cross-path duplicate classification does not treat the multipart
+layout suffix as a content difference. At sorted-report merge time, a combination becomes
+`tracked_combination` only when every reciprocal marker named by its plan exists under the
+corresponding set path. Fully marked members are ready and emit `review_action: none`; missing
+or one-sided markers remain `tracked_combination_pending_marker` and retain their review
+finding. `operator_sorted_mismatch_corrections_job` only moves or deletes sorted objects when
+explicitly executed from an approved correction plan; its dry-run mode remains the default. An
+approved `duplicate_cleanup` row may retire a rejected prefix without overwriting the retained
+prefix, but only after exact full-prefix count, byte-total, and suffix/size inventory hashes
+still match the review evidence. Non-derived source objects must be a byte-size subset of the
 retained set. A size exception requires explicit SHA-256 evidence that the decoded source
 frames are an exact prefix of a longer retained video. Execution re-lists both prefixes,
 requires live bucket versioning, verifies the retained evidence again, and only then

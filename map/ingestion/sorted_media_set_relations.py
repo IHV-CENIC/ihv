@@ -11,8 +11,11 @@ from map.ingestion.sorted_combination_lineage import (
     TRACKED_COMBINATION,
     combination_tracking_classification as _combination_tracking_classification,
 )
-from map.ingestion.value_helpers import mapping_or_empty as _mapping
-from map.ingestion.value_helpers import report_text as _text
+from map.ingestion.value_helpers import (
+    mapping_or_empty as _mapping,
+    markdown_report_cell as _markdown_cell,
+    report_text as _text,
+)
 from scripts.json_helpers import write_json
 
 SET_RELATION_COLUMNS = [
@@ -193,7 +196,7 @@ def _write_markdown(path: Path, report: Mapping[str, Any]) -> None:
         lines.append(
             "| "
             + " | ".join(
-                _markdown(row.get(column))
+                _markdown_cell(row.get(column))
                 for column in (
                     "relative_set_path",
                     "relation_type",
@@ -208,10 +211,6 @@ def _write_markdown(path: Path, report: Mapping[str, Any]) -> None:
         )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def _markdown(value: Any) -> str:
-    return _text(value).replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ")
 
 
 __all__ = [
