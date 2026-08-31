@@ -320,8 +320,9 @@ keeps both command modules limited to composition without forwarding transport o
 Weather.gov regressions separate observation-page decoding, bounded history orchestration,
 rolling collector composition, reference-device ownership, and Kubernetes provisioning. The
 deployment suite proves every direct Python owner is staged in the mounted namespace package,
-including shared numeric and time dependencies, and the package command does not rebuild their
-former aggregate helper surface.
+including shared JSON, numeric, and time dependencies. Repository JSON-helper coverage also
+keeps the ThingsBoard report commands on one emitter while proving they retain insertion-order
+stdout, artifact bytes, and existing-parent policy instead of rebuilding that lifecycle.
 
 Milesight profile coverage imports typed contracts, ChirpStack gRPC access, reviewed single and
 labeled sample-set decoder execution, and guarded transaction/CLI orchestration from their

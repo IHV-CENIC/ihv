@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -164,11 +165,15 @@ def test_historical_backfill_uses_reference_device_owner_directly(
         "upload_telemetry",
         lambda **kwargs: writes.append(("telemetry", kwargs)) or 1,
     )
-    monkeypatch.setattr(
-        ksts_backfill,
-        "write_json",
-        lambda path, report: writes.append(("report", (path, report))),
-    )
+    original_emit_json_report = ksts_backfill.emit_json_report
+
+    def capture_json_report(report: Any, **kwargs: Any) -> None:
+        """Record the shared emission contract before exercising its real output."""
+
+        writes.append(("report", (report, kwargs)))
+        original_emit_json_report(report, **kwargs)
+
+    monkeypatch.setattr(ksts_backfill, "emit_json_report", capture_json_report)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -197,6 +202,13 @@ def test_historical_backfill_uses_reference_device_owner_directly(
         },
     )
     assert writes[-1][0] == "report"
+    emitted_report, emit_options = writes[-1][1]
+    assert emitted_report == report
+    assert emit_options == {
+        "output_path": report_path,
+        "create_parents": False,
+        "sort_keys": False,
+    }
 
 
 def test_provisioner_does_not_reexport_direct_owner_contracts() -> None:

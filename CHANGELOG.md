@@ -2,6 +2,12 @@
 
 ## 2026-08-30
 
+- Reused `scripts.json_helpers.emit_json_report` across ThingsBoard block/hybrid/KSTS
+  backfills, rolling-rainfall reconciliation, widget provisioning, and Weather.gov collection
+  and provisioning. Existing insertion-order stdout and artifacts, parent-path requirements,
+  and intermediate failure evidence remain unchanged; the isolated Weather.gov ConfigMap now
+  stages the direct JSON owner.
+
 - Promoted deterministic string-count summaries from map ingestion to `scripts.summary_values`
   and migrated map reports, fleet backfill planning/reporting, block and hybrid GDD evidence,
   and KSTS archive coverage directly. String coercion, lexical key order, and report fields

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +12,7 @@ from dashboard.thingsboard import weather_gov_station as station_policy
 from dashboard.thingsboard import weather_gov_sync_deployment as sync_deployment
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
+from scripts.json_helpers import emit_json_report
 
 
 def main() -> int:
@@ -93,7 +93,7 @@ def main() -> int:
                 "publicAssignmentCreated": public_assignment_created,
             }
         )
-    print(json.dumps(report, indent=2))
+    emit_json_report(report, sort_keys=False)
     return 0
 
 

@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse the repository JSON report emitter across ThingsBoard backfill, provisioning, and
+      Weather.gov commands while retaining insertion-order output, parent-path policy,
+      intermediate failure evidence, and isolated collector packaging.
+
 - [x] Promote sorted string-count summaries from map ingestion to `scripts.summary_values`,
       migrate map and dashboard report consumers directly, retire the map-specific owner and
       fleet-count facade, and retain string coercion, lexical ordering, report fields, and

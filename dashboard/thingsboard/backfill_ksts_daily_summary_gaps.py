@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -30,7 +29,7 @@ from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_device_telemetry import upload_telemetry
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report, write_json
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -175,9 +174,7 @@ def main() -> int:
                 write_json(args.report, report, create_parents=True)
             raise RuntimeError("KSTS daily-summary gap readback verification failed")
     report["complete"] = True
-    if args.report is not None:
-        write_json(args.report, report, create_parents=True)
-    print(json.dumps(report, indent=2))
+    emit_json_report(report, output_path=args.report, sort_keys=False)
     return 0
 
 

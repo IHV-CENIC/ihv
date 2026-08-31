@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -19,7 +18,7 @@ from dashboard.thingsboard.ksts_archive_source import (
 from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_device_telemetry import upload_telemetry
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -71,9 +70,12 @@ def main() -> int:
             ),
             records=records,
         )
-    if args.report is not None:
-        write_json(args.report, report)
-    print(json.dumps(report, indent=2))
+    emit_json_report(
+        report,
+        output_path=args.report,
+        create_parents=False,
+        sort_keys=False,
+    )
     return 0
 
 

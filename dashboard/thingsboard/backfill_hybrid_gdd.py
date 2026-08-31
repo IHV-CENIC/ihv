@@ -7,7 +7,6 @@ owner, then persists an optional audit report for dry-run or applied execution.
 from __future__ import annotations
 
 import argparse
-import json
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -43,7 +42,7 @@ from dashboard.thingsboard.thingsboard_auth import (
 from dashboard.thingsboard.thingsboard_telemetry_writes import (
     write_batch_with_retries as _write_batch_with_retries,
 )
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report
 from scripts.summary_values import sorted_string_counts as _sorted_string_counts
 
 
@@ -155,9 +154,12 @@ def main() -> int:
         if failure is not None:
             raise RuntimeError(f"KSTS GDD telemetry write failed: {failure}")
         report["kstsWritten"] = len(ksts_records)
-    if args.report is not None:
-        write_json(args.report, report)
-    print(json.dumps(report, indent=2))
+    emit_json_report(
+        report,
+        output_path=args.report,
+        create_parents=False,
+        sort_keys=False,
+    )
     return 0
 
 

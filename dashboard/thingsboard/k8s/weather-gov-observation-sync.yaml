@@ -81,6 +81,8 @@ spec:
                 items:
                   - key: environmental_source_http.py
                     path: dashboard/environmental_source_http.py
+                  - key: json_helpers.py
+                    path: scripts/json_helpers.py
                   - key: numeric_values.py
                     path: scripts/numeric_values.py
                   - key: time_helpers.py

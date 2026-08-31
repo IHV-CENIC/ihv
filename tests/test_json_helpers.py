@@ -95,6 +95,21 @@ REPOSITORY_CANONICAL_JSON_REPORTERS = (
 REPOSITORY_EXISTING_PARENT_JSON_REPORTERS = (
     "dashboard/chirpstack/local_archive/cutover.py",
     "dashboard/chirpstack/local_archive/install.py",
+    "dashboard/thingsboard/backfill_hybrid_gdd.py",
+    "dashboard/thingsboard/backfill_ksts_historical.py",
+    "dashboard/thingsboard/rolling_rainfall_calculated_field.py",
+    "dashboard/thingsboard/widget_type_provisioning.py",
+)
+
+THINGSBOARD_INSERTION_ORDER_JSON_REPORTERS = (
+    "dashboard/thingsboard/backfill_block_gdd.py",
+    "dashboard/thingsboard/backfill_hybrid_gdd.py",
+    "dashboard/thingsboard/backfill_ksts_daily_summary_gaps.py",
+    "dashboard/thingsboard/backfill_ksts_historical.py",
+    "dashboard/thingsboard/provision_weather_gov_reference.py",
+    "dashboard/thingsboard/rolling_rainfall_calculated_field.py",
+    "dashboard/thingsboard/weather_gov_observation_sync.py",
+    "dashboard/thingsboard/widget_type_provisioning.py",
 )
 
 REPOSITORY_ROUTE_EXPORT_COMMANDS = (
@@ -263,6 +278,26 @@ def test_emit_json_report_allows_stdout_only(
     assert capsys.readouterr().out == '{\n  "status": "planned"\n}\n'
 
 
+def test_emit_json_report_can_preserve_insertion_order(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Keep legacy report field order identical in artifacts and operator output."""
+
+    path = tmp_path / "report.json"
+
+    emit_json_report(
+        {"z": 1, "a": 2},
+        output_path=path,
+        create_parents=False,
+        sort_keys=False,
+    )
+
+    expected = '{\n  "z": 1,\n  "a": 2\n}\n'
+    assert path.read_text(encoding="utf-8") == expected
+    assert capsys.readouterr().out == expected
+
+
 def test_emit_json_report_can_preserve_a_caller_owned_parent_path_contract(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -346,6 +381,17 @@ def test_local_archive_reporters_preserve_existing_parent_policy() -> None:
     for relative_path in REPOSITORY_EXISTING_PARENT_JSON_REPORTERS:
         source = (repository / relative_path).read_text(encoding="utf-8")
         assert "create_parents=False" in source, relative_path
+
+
+def test_thingsboard_reporters_reuse_emission_without_reordering_fields() -> None:
+    """Retire direct pretty-print lifecycles while retaining established field order."""
+
+    repository = Path(__file__).resolve().parents[1]
+    for relative_path in THINGSBOARD_INSERTION_ORDER_JSON_REPORTERS:
+        source = (repository / relative_path).read_text(encoding="utf-8")
+        assert "emit_json_report" in source, relative_path
+        assert "sort_keys=False" in source, relative_path
+        assert "dumps(report, indent=2)" not in source, relative_path
 
 
 def test_report_commands_use_the_shared_json_report_command() -> None:

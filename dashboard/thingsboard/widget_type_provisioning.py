@@ -8,7 +8,6 @@ report behavior remain consistent across every tenant widget type.
 from __future__ import annotations
 
 import argparse as _argparse
-import json as _json
 from collections.abc import Callable as _Callable
 from collections.abc import Mapping as _Mapping
 from collections.abc import Sequence as _Sequence
@@ -24,7 +23,7 @@ from dashboard.thingsboard.thingsboard_auth import (
 from dashboard.thingsboard.thingsboard_transport import (
     session_object_request as _session_object_request,
 )
-from scripts.json_helpers import write_json as _write_json
+from scripts.json_helpers import emit_json_report as _emit_json_report
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 _DEFAULT_CONFIG_PATH = THINGSBOARD_CREDENTIALS_PATH
@@ -107,9 +106,12 @@ def run_widget_type_provisioner(
         config_path=args.config,
         apply=args.apply,
     )
-    if args.report is not None:
-        _write_json(args.report, report)
-    print(_json.dumps(report, indent=2))
+    _emit_json_report(
+        report,
+        output_path=args.report,
+        create_parents=False,
+        sort_keys=False,
+    )
     return 0
 
 

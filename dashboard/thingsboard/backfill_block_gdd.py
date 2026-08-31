@@ -8,7 +8,6 @@ writes, exact readback verification, report persistence, and CLI orchestration.
 from __future__ import annotations
 
 import argparse
-import json
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -29,7 +28,7 @@ from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_writes import (
     write_batch_with_retries,
 )
-from scripts.json_helpers import load_json_object, write_json
+from scripts.json_helpers import emit_json_report, load_json_object, write_json
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -151,8 +150,7 @@ def main() -> int:
                 f"Block GDD readback verification found {len(mismatches)} mismatches"
             )
     report["complete"] = True
-    _persist_report(args.report, report)
-    print(json.dumps(report, indent=2))
+    emit_json_report(report, output_path=args.report, sort_keys=False)
     return 0
 
 

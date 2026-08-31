@@ -88,7 +88,8 @@ credentials.
 - `dashboard/thingsboard/block_gdd_reporting.py`: credential-free block/source inventory,
   native-versus-KSTS coverage, corrected-series summaries, and initial report envelope
 - `dashboard/thingsboard/backfill_block_gdd.py`: dry-run-first live collection, optional block
-  GDD materialization, exact readback verification, report persistence, and CLI orchestration
+  GDD materialization, exact readback verification, intermediate failure persistence, and CLI
+  orchestration over the repository JSON report emitter
 - `dashboard/thingsboard/block_gdd_dashboard_overview.py`: stable air/soil overview IDs,
   per-block datasource binding, and corrected ATMOS/KSTS reference-line policy
 - `dashboard/thingsboard/block_gdd_dashboard_detail.py`: stable per-block IDs and five-line
@@ -127,7 +128,8 @@ credentials.
 - `dashboard/thingsboard/provision_gdd_multi_year_widget.py`: the payload-specific multi-year
   widget package command
 - `dashboard/thingsboard/widget_type_provisioning.py`: the shared authenticated widget-type
-  persistence, save-response validation, CLI argument, and durable report owner
+  persistence, save-response validation, CLI argument, and insertion-order report composition
+  over the repository JSON emitter
 - `dashboard/thingsboard/patches/thingsboard-v4.2.1-us-date-format.patch`: the upstream
   ThingsBoard v4.2.1 frontend patch that retains the native time-window picker while changing
   its input locale and fixed-range label to U.S. month/day/year formatting
@@ -167,7 +169,7 @@ credentials.
 - `dashboard/thingsboard/ksts_archive_source.py`: official LCD version/URL selection, NOAA
   download, inclusive year-range orchestration, and normalized coverage reporting
 - `dashboard/thingsboard/backfill_ksts_historical.py`: the authenticated, idempotent KSTS
-  archive backfill command and durable report owner
+  archive backfill command and durable report owner over the repository JSON emitter
 - `dashboard/thingsboard/gdd_daily_contract.py`: canonical ATMOS/KSTS device IDs, tracked
   season range and ATMOS availability, vineyard timezone and exact day/season boundaries,
   base-temperature policy, and stable derived-record timestamps
@@ -178,7 +180,8 @@ credentials.
 - `dashboard/thingsboard/hybrid_gdd_backfill.py`: ThingsBoard aggregate-shape adaptation and
   daily ATMOS/KSTS source collection over repository-wide finite-float coercion
 - `dashboard/thingsboard/backfill_hybrid_gdd.py`: the authenticated 2026 GDD materialization
-  command for the ATMOS and KSTS devices
+  command for the ATMOS and KSTS devices, with optional reports delegated to the repository
+  JSON emitter
 - `dashboard/thingsboard/ksts_daily_summary_gaps.py` and `backfill_ksts_daily_summary_gaps.py`:
   official NCEI Data Service recovery and exact-readback ownership for missing KSTS daily
   summary temperatures
@@ -203,7 +206,7 @@ credentials.
   Public-customer assignment shared by repository-owned reference devices
 - `dashboard/thingsboard/weather_gov_observation_sync.py`: the thin package command that
   selects the rolling KSTS window through the repository aware-RFC3339 parser, composes the
-  source and sink owners, and prints the run report
+  source and sink owners, and emits the run report through the staged repository JSON owner
 - `dashboard/thingsboard/weather_gov_reference_device.py`: the immutable KSTS reference-device
   profile and station/distance provenance-attribute owner
 - `dashboard/kubectl_transport.py`: checked, captured kubectl subprocess execution and
@@ -1664,9 +1667,10 @@ order-preserving request partitioning. `thingsboard_device_telemetry` owns devic
 endpoint adaptation and is also consumed directly by the historical archive backfill, while
 `thingsboard_transport` owns its bounded HTTP/JSON execution. Station discovery and
 vineyard-distance ranking remain in `weather_gov_station`. The collector CLI retains only
-time-window selection and report composition. Its ConfigMap stages every direct Python owner
-used by the mounted namespace package, including the shared numeric, time, source-transport,
-and ThingsBoard-transport dependencies.
+time-window selection and report composition, with insertion-order emission delegated to
+`scripts.json_helpers`. Its ConfigMap stages every direct Python owner used by the mounted
+namespace package, including the shared JSON, numeric, time, source-transport, and
+ThingsBoard-transport dependencies.
 
 Provision or refresh the device-scoped collector with:
 

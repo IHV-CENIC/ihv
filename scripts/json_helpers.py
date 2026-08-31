@@ -119,6 +119,7 @@ def emit_json_report(
     *,
     output_path: Path | None = None,
     create_parents: bool = True,
+    sort_keys: bool = True,
 ) -> None:
     """Persist and print one canonical operator report.
 
@@ -126,15 +127,16 @@ def emit_json_report(
         payload: JSON-serializable report to emit.
         output_path: Optional durable report path.
         create_parents: Create missing parent directories before writing an output artifact.
+        sort_keys: Order object keys lexically in both the artifact and standard output.
 
     Raises:
         OSError: If the report path cannot be created or written.
         TypeError: If the report contains a value that JSON cannot serialize.
 
     Side Effects:
-        Writes a sorted, newline-terminated JSON artifact when ``output_path`` is provided and
-        prints the same sorted, two-space-indented report to standard output. Parent creation
-        is caller-selectable so existing command path contracts remain explicit.
+        Writes a newline-terminated JSON artifact when ``output_path`` is provided and prints
+        the same two-space-indented report to standard output. Key ordering and parent creation
+        are caller-selectable so existing command contracts remain explicit.
     """
 
     if output_path is not None:
@@ -142,9 +144,9 @@ def emit_json_report(
             output_path,
             payload,
             create_parents=create_parents,
-            sort_keys=True,
+            sort_keys=sort_keys,
         )
-    print(json.dumps(payload, indent=2, sort_keys=True))
+    print(json.dumps(payload, indent=2, sort_keys=sort_keys))
 
 
 def run_json_report_command(

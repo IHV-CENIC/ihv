@@ -23,7 +23,7 @@ from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
     session_request,
 )
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report, write_json
 
 
 def fetch_device_calculated_fields(session: ThingsBoardSession) -> list[dict[str, Any]]:
@@ -297,9 +297,12 @@ def main() -> int:
                 }
             )
         report["backfill"] = backfill_report
-    if args.report is not None:
-        write_json(args.report, report)
-    print(json.dumps(report, indent=2))
+    emit_json_report(
+        report,
+        output_path=args.report,
+        create_parents=False,
+        sort_keys=False,
+    )
     return 0
 
 

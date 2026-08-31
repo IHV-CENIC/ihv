@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timedelta, timezone
-import json
 import os
 
 from dashboard.thingsboard.thingsboard_device_telemetry import (
@@ -33,6 +32,7 @@ from dashboard.thingsboard.weather_gov_telemetry import (
 from dashboard.thingsboard.weather_gov_telemetry import (
     observation_telemetry_records as _observation_telemetry_records,
 )
+from scripts.json_helpers import emit_json_report
 from scripts.time_helpers import parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc
 
 
@@ -138,7 +138,7 @@ def main() -> int:
         "writeBatchDelaySeconds": args.write_batch_delay_seconds,
         "dryRun": args.dry_run,
     }
-    print(json.dumps(report, indent=2))
+    emit_json_report(report, sort_keys=False)
     return 0
 
 
