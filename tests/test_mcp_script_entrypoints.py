@@ -52,6 +52,22 @@ def test_mcp_image_builder_allows_large_bounded_publishes_to_finish() -> None:
     )
 
 
+def test_mcp_images_stage_the_shared_time_owner() -> None:
+    """Keep every MCP runtime and its minimal build context import-complete."""
+
+    copy_contract = "COPY scripts/__init__.py scripts/time_helpers.py ./scripts/"
+    for relative_path in (
+        "mcp/Dockerfile",
+        "mcp/Dockerfile.combined",
+        "mcp/Dockerfile.gpu",
+    ):
+        assert copy_contract in (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+
+    builder = (REPO_ROOT / "mcp/scripts/build_mcp_image_in_k8s.sh").read_text(encoding="utf-8")
+    assert 'cp "${root}/scripts/__init__.py"' in builder
+    assert 'cp "${root}/scripts/time_helpers.py"' in builder
+
+
 def test_mcp_runtime_entrypoints_configure_the_package_path() -> None:
     """Keep development and container entrypoints explicit about the package path."""
 

@@ -270,7 +270,8 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
   `scan_inventory.py`, and `scan_inventory_reports.py` - direct filesystem/S3 traversal, shared
   source filtering/routing/set limits, media grouping, I360 capture grouping/LRV proxy naming,
   direct Mini timestamp and M3M folder set construction, generic set construction, inventory
-  snapshots, and inventory report payloads
+  snapshots, and inventory report payloads; filesystem snapshots use the repository time owner
+  while retaining their persisted `+00:00` mtime representation
 - `gps_coordinates.py` and `gps_sidecar_parsing.py` - repository-wide coordinate bounds over
   shared finite-float normalization and CSV/GPX/SRT parsing; GPX parsing reuses the GIS XML
   local-name owner while retaining its format and coordinate policy; `gps_sidecar.py` and

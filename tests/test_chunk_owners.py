@@ -15,6 +15,8 @@ from ihv import (
     paper_indexer,
 )
 from ihv.chunk_models import CodeSymbolRecord, ImageTextChunk, PageRecord, VideoTextSegment
+from scripts import time_helpers
+from scripts.ihv_sorter import scan_inventory
 
 
 def test_chunk_source_prepares_stable_identity_and_display_metadata() -> None:
@@ -37,7 +39,6 @@ def test_chunk_source_prepares_stable_identity_and_display_metadata() -> None:
     assert [page.page_number for page in pages] == [1, 2]
     assert prepared_context == context
     assert chunk_source.title_from_source_path(context.source_path) == "paper.pdf"
-    assert chunk_source.iso_utc_from_mtime(0) == "1970-01-01T00:00:00+00:00"
     assert chunk_source.chunk_id_for_document(
         context.doc_id,
         kind="code",
@@ -47,6 +48,15 @@ def test_chunk_source_prepares_stable_identity_and_display_metadata() -> None:
         kind="video",
         chunk_index=0,
     )
+
+
+def test_indexing_and_sorter_mtimes_use_the_repository_time_owner() -> None:
+    """Share filesystem timestamp conversion without changing persisted ISO output."""
+
+    assert chunk_pages._format_file_mtime_utc is time_helpers.format_file_mtime_utc
+    assert indexing_runtime._format_file_mtime_utc is time_helpers.format_file_mtime_utc
+    assert scan_inventory._format_file_mtime_utc is time_helpers.format_file_mtime_utc
+    assert "iso_utc_from_mtime" not in chunk_source.__dict__
 
 
 def test_chunk_records_build_exact_ordered_envelopes() -> None:
@@ -174,7 +184,6 @@ def test_chunk_consumers_use_only_direct_source_and_record_owners() -> None:
     assert chunk_source.__all__ == [
         "ChunkDocumentContext",
         "chunk_id_for_document",
-        "iso_utc_from_mtime",
         "prepare_chunk_document",
         "prepare_source_chunk_items",
         "title_from_source_path",

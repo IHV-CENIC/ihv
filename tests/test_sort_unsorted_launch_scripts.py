@@ -26,6 +26,7 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert "import GIS.scripts.xml_namespaces" in dockerfile
     assert "import scripts.numeric_values" in dockerfile
     assert "import scripts.text_values" in dockerfile
+    assert "import scripts.time_helpers" in dockerfile
     assert "failure_logging_asset_paths.sh" in build_script
     assert "failure_logging_asset_paths" in build_script
     assert "scripts/json_helpers.py" in asset_owner
@@ -34,6 +35,7 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert 'cp "${root}/scripts/s3_cli.py"' in build_script
     assert 'cp "${root}/scripts/numeric_values.py"' in build_script
     assert 'cp "${root}/scripts/text_values.py"' in build_script
+    assert 'cp "${root}/scripts/time_helpers.py"' in build_script
     assert "COPY scripts/ihv_sorter/ /work/repo/scripts/ihv_sorter/" in dockerfile
     assert "COPY mcp/src/ihv/ /work/repo/ihv/" in dockerfile
     assert "COPY GIS/kmz/ /work/repo/GIS/kmz/" in dockerfile

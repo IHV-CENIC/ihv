@@ -107,7 +107,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_indexer_cli_parser.py`                              | shared indexer CLI parser specs                            |
 | `test_code_extraction.py`                                 | direct metadata and Python symbol owners                   |
 | `test_video_indexer.py`                                   | video request and direct extraction handoff                |
-| `test_chunk_owners.py`                                    | source identity and typed record-field ownership           |
+| `test_chunk_owners.py`                                    | source identity, mtime, and record-field ownership         |
 | `test_chunk_windowing.py`                                 | token estimates and overlapping chunk windows              |
 | `test_qdrant_payloads.py`                                 | base serialization and modality factory ownership          |
 | `test_qdrant_owners.py`                                   | direct transport and embedded-upsert ownership             |
@@ -245,6 +245,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_sorter_dji_capture_keys.py`                         | DJI capture-key owner and map boundary                     |
 | `test_sorter_scan_discovery_sources.py`                   | direct local/S3 traversal and set-routing ownership        |
 | `test_sorter_scan_discovery_i360.py`                      | direct I360 capture and LRV discovery ownership            |
+| `test_sorter_scan_inventory_reports.py`                   | inventory mtime, snapshot, and diff ownership              |
 | `test_sort_unsorted_launch_scripts.py`                    | sort-unsorted CronJob launcher regressions                 |
 | `test_sort_unsorted_trigger_launch.py`                    | sort-unsorted manual Job trigger regressions               |
 | `test_common_sh_helpers.py`                               | direct kubectl, Secret, storage, and RBAC owners           |

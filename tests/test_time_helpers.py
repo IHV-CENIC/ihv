@@ -46,6 +46,13 @@ def test_format_aware_rfc3339_preserves_offsets_and_rejects_naive_values() -> No
         time_helpers.format_aware_rfc3339(utc.replace(tzinfo=None))
 
 
+def test_format_file_mtime_utc_preserves_persisted_offset_form() -> None:
+    """Keep indexed and inventoried mtimes byte-compatible with existing records."""
+
+    assert time_helpers.format_file_mtime_utc(0) == "1970-01-01T00:00:00+00:00"
+    assert time_helpers.format_file_mtime_utc(0.125) == "1970-01-01T00:00:00.125000+00:00"
+
+
 def test_current_utc_report_rendering_has_one_shared_owner() -> None:
     """Keep dashboard reports and heartbeats off private current-time expressions."""
 

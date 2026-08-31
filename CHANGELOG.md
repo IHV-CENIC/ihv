@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Promoted filesystem-mtime UTC rendering from MCP chunk metadata and sorter inventories to
+  `scripts.time_helpers`. Both consumers retain their persisted `+00:00` representation, and
+  MCP/sorter image contexts stage the direct shared dependency.
+
 - Reused repository aware-RFC3339 parsing and rendering across the Weather.gov collector CLI,
   source-window filtering, query timestamps, and ThingsBoard telemetry timestamps. Weather.gov
   bounds, malformed-row skipping, CLI diagnostics, and explicit ConfigMap staging remain with

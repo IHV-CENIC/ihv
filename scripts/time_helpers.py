@@ -40,6 +40,23 @@ def format_aware_rfc3339(value: datetime, *, timespec: _IsoTimespec = "auto") ->
     return value.isoformat(timespec=timespec).replace("+00:00", "Z")
 
 
+def format_file_mtime_utc(mtime_seconds: float) -> str:
+    """Render a filesystem modification time as the persisted UTC ISO value.
+
+    MCP index records and sorter inventories historically store UTC with the explicit
+    ``+00:00`` offset. This helper preserves that byte-level contract while centralizing the
+    POSIX-seconds conversion.
+
+    Args:
+        mtime_seconds: POSIX modification time in seconds since the epoch.
+
+    Returns:
+        Timezone-aware UTC timestamp with the explicit ``+00:00`` offset.
+    """
+
+    return datetime.fromtimestamp(mtime_seconds, tz=timezone.utc).isoformat()
+
+
 def utc_now_iso(*, timespec: _IsoTimespec = "auto") -> str:
     """Return the current UTC time as an ISO-8601 string with a ``Z`` suffix.
 
@@ -170,6 +187,7 @@ def format_unix_timestamp_ms(
 
 __all__ = [
     "format_aware_rfc3339",
+    "format_file_mtime_utc",
     "format_unix_timestamp_ms",
     "parse_aware_rfc3339_utc",
     "parse_rfc3339_ns",

@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Promote filesystem-mtime UTC rendering to `scripts.time_helpers`, migrate MCP indexing
+      and sorter inventory directly, and preserve persisted `+00:00` output plus MCP image
+      staging.
+
 - [x] Reuse repository aware-RFC3339 parsing and rendering across the Weather.gov CLI,
       observation filtering, and telemetry timestamps while preserving source bounds,
       malformed-row skipping, CLI diagnostics, and ConfigMap staging.
