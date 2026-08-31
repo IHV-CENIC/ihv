@@ -139,7 +139,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_cli_owners.py`                        | parser, dispatcher, and direct registry ownership          |
 | `test_map_ingestion_media_inspection_options.py`          | shared report inspection CLI and config ownership          |
 | `test_map_ingestion_embedded_gps_exiftool.py`             | ExifTool CSV GPS and altitude parsing                      |
-| `test_map_ingestion_i360_metadata_attachment.py`          | I360 attachment owners, integrity, and round trips         |
+| `test_map_ingestion_i360_metadata_attachment.py`          | I360 attachment, shared digest, integrity, and round trips |
+| `test_yolo26_cvat_shim.py`                                | YOLO26 contract, shared digest, and runtime validation     |
 | `test_map_ingestion_i360_stitch_jobs.py`                  | I360 staged Job and processor-script contracts             |
 | `test_map_ingestion_direct_odm_batch_jobs.py`             | shared rclone defaults and direct ODM stage manifests      |
 | `test_map_ingestion_fullres_cog_jobs.py`                  | COG Job, shared upload-profile, and S3 URI contracts       |

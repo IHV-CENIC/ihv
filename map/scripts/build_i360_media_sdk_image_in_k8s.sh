@@ -87,6 +87,7 @@ mkdir -p \
   "${tmpdir}/context/sdk"
 cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/Dockerfile.i360-media-sdk"
 cp "${root}/scripts/__init__.py" "${tmpdir}/context/scripts/__init__.py"
+cp "${root}/scripts/file_hashes.py" "${tmpdir}/context/scripts/file_hashes.py"
 cp "${root}/scripts/json_helpers.py" "${tmpdir}/context/scripts/json_helpers.py"
 cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
 cp "${root}/map/ingestion/__init__.py" "${tmpdir}/context/map/ingestion/__init__.py"

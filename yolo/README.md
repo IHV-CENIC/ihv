@@ -217,10 +217,10 @@ Every staged `model.json` must declare `model_family: "YOLO26"`, the role (`sema
 `instance`), `best.pt` checkpoint name, fixed labels, and a SHA-256 digest. The shim verifies
 that digest before accepting a CVAT invocation, so a task cannot silently use a different
 checkpoint. The sidecar writer uses the repository JSON artifact owner, and it shares the
-streaming digest owner in `yolo.yolo26_shim.model_artifacts` with the detector backend; the
-in-cluster detector build stages that digest owner with the backend so generation and runtime
-validation cannot drift. Generate the sidecar before syncing the checkpoint and `model.json` to
-the matching S3 prefix:
+streaming `scripts.file_hashes` digest owner with the detector backend and I360 source
+attachments; the in-cluster detector build stages that repository owner with the backend so
+generation and runtime validation cannot drift. Generate the sidecar before syncing the
+checkpoint and `model.json` to the matching S3 prefix:
 
 ```bash
 python -m yolo.scripts.write_yolo26_cvat_provenance \

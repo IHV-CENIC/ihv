@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Promote streaming file SHA-256 hashing to `scripts.file_hashes`, migrate I360 source
+      attachments and YOLO26 checkpoint provenance/runtime validation directly, retire the
+      YOLO-specific digest owner, and stage the shared helper in every isolated image/build
+      context.
+
 - [x] Share one filtered rclone source-download lifecycle across direct ODM and I360 transfer
       stages while retaining each pipeline's include rules, required-file guard, resources,
       paths, and selected-source behavior.

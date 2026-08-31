@@ -24,6 +24,7 @@ def test_i360_mediasdk_dockerfile_packages_sdk_adapter_and_models() -> None:
     assert "-o /usr/local/bin/ins_mediasdk_stitcher" in source
     assert "map.ingestion.i360_media_sdk_adapter" in source
     assert "scripts/__init__.py /opt/ihv/scripts/__init__.py" in source
+    assert "scripts/file_hashes.py /opt/ihv/scripts/file_hashes.py" in source
     assert "scripts/json_helpers.py /opt/ihv/scripts/json_helpers.py" in source
     assert "i360_media_sdk_command.py" in source
     assert "i360_metadata_attachment.py" in source
@@ -44,6 +45,7 @@ def test_i360_mediasdk_build_script_uses_cluster_image_build_contract() -> None:
     assert 'unzip -t "${I360_SDK_ZIP_PATH}"' in source
     assert "Dockerfile.i360-media-sdk" in source
     assert "context/scripts/__init__.py" in source
+    assert "context/scripts/file_hashes.py" in source
     assert "context/scripts/json_helpers.py" in source
     assert "i360_media_sdk_command.py" in source
     assert "i360_metadata_attachment.py" in source

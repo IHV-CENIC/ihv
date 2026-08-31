@@ -2,6 +2,12 @@
 
 ## 2026-08-31
 
+- Promoted streaming file SHA-256 calculation to `scripts.file_hashes` for I360 source
+  attachments and YOLO26 checkpoint provenance/runtime validation. Both workflows retain
+  lowercase digest and file-read failure behavior while the map-private implementation and
+  YOLO-specific digest module are retired; the Dagster, I360 MediaSDK, and YOLO26 shim image
+  build paths now stage the repository owner directly.
+
 - Centralized filtered source-download shell assembly in
   `map.ingestion.kubernetes_rclone_container` for direct ODM and I360 transfer Jobs. Both
   pipelines now share batch-workspace reset, generated-derivative exclusions, S3 copy, and

@@ -95,6 +95,9 @@ sam3)
     ;;
 yolo26)
     cp -R "${root}/yolo/yolo26_shim" "${tmpdir}/context/yolo/yolo26_shim"
+    mkdir -p "${tmpdir}/context/scripts"
+    cp "${root}/scripts/__init__.py" "${tmpdir}/context/scripts/__init__.py"
+    cp "${root}/scripts/file_hashes.py" "${tmpdir}/context/scripts/file_hashes.py"
     ;;
 gateway)
     cp -R "${root}/yolo/serverless_gateway" "${tmpdir}/context/yolo/serverless_gateway"

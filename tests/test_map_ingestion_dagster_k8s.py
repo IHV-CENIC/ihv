@@ -106,10 +106,12 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
         assert copy_instruction in dockerfile
     assert "scripts/s3_cli.py" in dockerfile
     assert "scripts/nextcloud_temp_files.py" in dockerfile
+    assert "scripts/file_hashes.py" in dockerfile
     assert "COPY scripts/k8s_service_account.py" in dockerfile
     assert "COPY map/k8s/sitecustomize.py /workspace/sitecustomize.py" in dockerfile
     assert 'cp "${root}/scripts/s3_cli.py"' in build_script
     assert 'cp "${root}/scripts/nextcloud_temp_files.py"' in build_script
+    assert 'cp "${root}/scripts/file_hashes.py"' in build_script
     assert 'cp "${root}/storage/scripts/s3_operation_lock.py"' in build_script
     assert 'cp "${root}/storage/scripts/s3_operation_lock_stores.py"' in build_script
     assert 'cp "${root}/scripts/k8s_service_account.py"' in build_script

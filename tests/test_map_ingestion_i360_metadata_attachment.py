@@ -18,6 +18,7 @@ from map.ingestion.i360_metadata_attachment_decoder import (
     decode_i360_metadata_attachment,
     verify_i360_metadata_readback,
 )
+from scripts import file_hashes
 
 
 def test_i360_metadata_attachment_round_trips_all_source_metadata(
@@ -80,6 +81,8 @@ def test_i360_metadata_attachment_rejects_tampered_payload(tmp_path: Path) -> No
 def test_i360_metadata_attachment_owners_are_direct_and_retired_codec_is_absent() -> None:
     """Keep orchestration, contracts, encoding, and decoding directly owned."""
     assert attachment_runtime.__all__ == ["build_i360_metadata_attachment", "main"]
+    assert attachment_runtime._sha256_file is file_hashes.sha256_file
+    assert "hashlib" not in attachment_runtime.__dict__
     assert set(attachment_contracts.__all__) == {
         "I360_METADATA_ATTACHMENT_ENCODING",
         "I360_METADATA_ATTACHMENT_SCHEMA",

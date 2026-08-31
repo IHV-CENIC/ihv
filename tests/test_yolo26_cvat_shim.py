@@ -8,9 +8,10 @@ from pathlib import Path
 import pytest
 import yaml
 
+from scripts import file_hashes
 from yolo.serverless_gateway.registry import discover
 from yolo.scripts import write_yolo26_cvat_provenance as provenance_writer
-from yolo.yolo26_shim import backends, cvat, model_artifacts
+from yolo.yolo26_shim import backends, cvat
 
 
 def test_semantic_detector_advertises_only_reviewable_vineyard_labels(
@@ -125,6 +126,8 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
     assert 'image_name="cvat-serverless-gateway"' in build_script
     assert 'cp -R "${root}/yolo/yolo26_shim"' in build_script
     assert 'cp -R "${root}/yolo/serverless_gateway"' in build_script
+    assert 'cp "${root}/scripts/__init__.py"' in build_script
+    assert 'cp "${root}/scripts/file_hashes.py"' in build_script
     assert 'cp "${root}/yolo/cvat_shim_support.py"' in build_script
     assert 'cp "${root}/yolo/cvat_shim_contracts.py"' in build_script
     assert 'cp "${root}/yolo/cvat_shim_routes.py"' in build_script
@@ -173,17 +176,18 @@ def test_provenance_sidecar_binds_checkpoint_digest_to_the_instance_contract(
     )
 
 
-def test_checkpoint_digest_has_one_owner_for_provenance_and_runtime(tmp_path: Path) -> None:
-    """Keep sidecar creation and detector validation on the same digest implementation."""
+def test_checkpoint_digest_uses_the_repository_file_hash_owner(tmp_path: Path) -> None:
+    """Keep sidecar creation and detector validation on the shared digest implementation."""
 
     checkpoint = tmp_path / "best.pt"
     checkpoint.write_bytes(b"reviewed-yolo26-instance-checkpoint")
 
-    assert model_artifacts.sha256_file(checkpoint) == (
+    assert file_hashes.sha256_file(checkpoint) == (
         "f2e832f9ba1d2ddbad3c355c8ff47733e5af9574238f3ea646e8acdf8bc478a9"
     )
-    assert provenance_writer._sha256_file is model_artifacts.sha256_file
-    assert backends._sha256_file is model_artifacts.sha256_file
+    assert provenance_writer._sha256_file is file_hashes.sha256_file
+    assert backends._sha256_file is file_hashes.sha256_file
     assert "sha256" not in provenance_writer.__dict__
     assert "_sha256" not in backends.__dict__
-    assert model_artifacts.__all__ == ["sha256_file"]
+    assert file_hashes.__all__ == ["sha256_file"]
+    assert not Path(backends.__file__).with_name("model_artifacts.py").exists()

@@ -43,6 +43,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   invalid-as-default policies preserve the operational callers that deliberately restore safe
   maintained defaults. Map runtimes and their isolated images import this repository owner
   directly rather than carrying a map-specific facade.
+- `scripts.file_hashes`: streams file SHA-256 calculation for I360 source-attachment identity
+  and YOLO26 checkpoint provenance/runtime validation. Both domains import the same lowercase
+  hexadecimal digest owner, and the Dagster, I360 MediaSDK, and YOLO26 shim image paths stage
+  that dependency directly.
 - `scripts.numeric_values`: normalizes non-boolean finite floats with optional inclusive bounds
   for dashboard source adapters, UgCS routes, sorter/map GPS coordinates, and map altitude
   samples. Geographic and source-specific physical bounds, tagged-altitude parsing,

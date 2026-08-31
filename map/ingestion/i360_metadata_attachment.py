@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -20,6 +19,7 @@ from map.ingestion.i360_metadata_attachment_decoder import (
 from map.ingestion.i360_metadata_attachment_encoder import (
     encode_i360_metadata_attachment as _encode_i360_metadata_attachment,
 )
+from scripts.file_hashes import sha256_file as _sha256_file
 from scripts.json_helpers import load_json_object, write_json
 
 
@@ -57,16 +57,6 @@ def build_i360_metadata_attachment(
         for path in stabilization_paths
     ]
     return _encode_i360_metadata_attachment(metadata, sources, stabilization)
-
-
-def _sha256_file(path: Path) -> str:
-    """Return the SHA-256 digest of one source file without loading it all at once."""
-
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        while chunk := handle.read(1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _parser() -> argparse.ArgumentParser:
