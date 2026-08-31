@@ -1,8 +1,12 @@
-"""Read and reconcile fleet-specific Influx backfill identities."""
+"""Read and reconcile fleet-specific Influx backfill identities.
+
+Frame-time and payload-presence reads share ordinary, selected-device, and forced full-history
+window selection here while retaining separate result aggregation and identity contracts.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 
 from dashboard.influxdb.fleet_backfill_contracts import FleetBackfillSettings
 from dashboard.influxdb.fleet_backfill_influx import (
@@ -11,7 +15,6 @@ from dashboard.influxdb.fleet_backfill_influx import (
     payload_presence,
 )
 from dashboard.influxdb.fleet_backfill_planning import PlannedPoint
-
 
 FULL_HISTORY_DEVICES = frozenset({"EM300-DI"})
 
@@ -36,9 +39,11 @@ def read_fleet_frame_times(
     """
 
     frames: dict[tuple[str, int], list[int]] = {}
-    selected_devices = settings.device_names or (None,)
-    for device_name in selected_devices:
-        selected_start_ms = 0 if device_name in FULL_HISTORY_DEVICES else start_ms
+    for device_name, selected_start_ms, selected_end_ms in _fleet_history_windows(
+        settings,
+        start_ms=start_ms,
+        end_ms=end_ms,
+    ):
         merge_frame_times(
             frames,
             frame_times(
@@ -47,22 +52,7 @@ def read_fleet_frame_times(
                 settings.org,
                 settings.bucket,
                 selected_start_ms,
-                end_ms,
-                device_name=device_name,
-            ),
-        )
-    if settings.device_names:
-        return frames
-    for device_name in FULL_HISTORY_DEVICES:
-        merge_frame_times(
-            frames,
-            frame_times(
-                settings.influx_url,
-                token,
-                settings.org,
-                settings.bucket,
-                0,
-                end_ms,
+                selected_end_ms,
                 device_name=device_name,
             ),
         )
@@ -89,9 +79,11 @@ def read_fleet_payload_presence(
     """
 
     presence: set[tuple[str, str, int]] = set()
-    selected_devices = settings.device_names or (None,)
-    for device_name in selected_devices:
-        selected_start_ms = 0 if device_name in FULL_HISTORY_DEVICES else start_ms
+    for device_name, selected_start_ms, selected_end_ms in _fleet_history_windows(
+        settings,
+        start_ms=start_ms,
+        end_ms=end_ms,
+    ):
         presence.update(
             payload_presence(
                 settings.influx_url,
@@ -99,25 +91,38 @@ def read_fleet_payload_presence(
                 settings.org,
                 settings.bucket,
                 selected_start_ms,
-                end_ms,
-                device_name=device_name,
-            )
-        )
-    if settings.device_names:
-        return presence
-    for device_name in FULL_HISTORY_DEVICES:
-        presence.update(
-            payload_presence(
-                settings.influx_url,
-                token,
-                settings.org,
-                settings.bucket,
-                0,
-                end_ms,
+                selected_end_ms,
                 device_name=device_name,
             )
         )
     return presence
+
+
+def _fleet_history_windows(
+    settings: FleetBackfillSettings,
+    *,
+    start_ms: int,
+    end_ms: int,
+) -> Iterator[tuple[str | None, int, int]]:
+    """Yield each Influx history window required by one fleet reconciliation.
+
+    Args:
+        settings: Fleet settings containing an optional exact device subset.
+        start_ms: Inclusive ordinary fleet lower bound.
+        end_ms: Inclusive upper bound for every read.
+
+    Yields:
+        Device name, selected lower bound, and common upper bound. Unbounded fleet reads first
+        cover the ordinary all-device window and then force full history for exceptional
+        devices; explicitly selected exceptional devices use full history directly.
+    """
+
+    for device_name in settings.device_names or (None,):
+        selected_start_ms = 0 if device_name in FULL_HISTORY_DEVICES else start_ms
+        yield device_name, selected_start_ms, end_ms
+    if not settings.device_names:
+        for device_name in FULL_HISTORY_DEVICES:
+            yield device_name, 0, end_ms
 
 
 def missing_planned_points(

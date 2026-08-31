@@ -955,11 +955,12 @@ helpers stay available in the slim sensor-reconciliation image. Primary-device l
 replay uses the same shared parser to retain full nanosecond identity without a second regex
 contract. Matched ThingsBoard composition stays in `fleet_backfill_source_planning.py`;
 canonical Influx rendering stays in `fleet_backfill_serialization.py`. Primitive Influx
-transport stays in `fleet_backfill_influx.py`, while `fleet_backfill_reconciliation.py` owns
-fleet-window reads and exact post-write identity comparison; `fleet_backfill_execution.py`
-retains ThingsBoard orchestration and guarded writes. Focused tests keep pure packet, source,
-time, point, and line policy separate from effectful execution, replay admission, and
-direct-owner source guards.
+transport stays in `fleet_backfill_influx.py`, while `fleet_backfill_reconciliation.py` shares
+ordinary, selected-device, and forced full-history window selection across frame-time and
+payload-presence reads and owns exact post-write identity comparison;
+`fleet_backfill_execution.py` retains ThingsBoard orchestration and guarded writes. Focused
+tests keep pure packet, source, time, point, and line policy separate from effectful execution,
+replay admission, and direct-owner source guards.
 
 ### In-cluster sensor-store reconciliation
 

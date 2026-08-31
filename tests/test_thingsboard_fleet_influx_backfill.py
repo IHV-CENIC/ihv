@@ -1,12 +1,12 @@
 """Fleet backfill live execution, replay admission, and owner-boundary regressions."""
 
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock
 
 import pytest
-
 from dashboard.chirpstack import client as chirpstack_client
 from dashboard.influxdb import (
     fleet_backfill_contracts,
@@ -25,8 +25,42 @@ from dashboard.influxdb.fleet_backfill_packets import (
 )
 from dashboard.influxdb.fleet_backfill_planning import PlannedPoint
 
-
 TARGET = ChirpStackTarget("soil-app", "soil-1", "a840410000000001")
+
+
+def test_fleet_reconciliation_shares_required_influx_read_windows() -> None:
+    """Select ordinary and exceptional full-history windows once for both readers."""
+
+    settings = FleetBackfillSettings(
+        chirpstack_env=Path(".env"),
+        influx_url="http://influx",
+        org="org",
+        bucket="bucket",
+        tb_host="thingsboard",
+        tb_port=5432,
+        tb_db="thingsboard",
+        tb_user="postgres",
+        start="2026-07-31T16:08:00Z",
+        end="2026-08-01T00:00:00Z",
+        batch_lines=2_500,
+        apply=False,
+        replay_existing=False,
+    )
+
+    assert list(
+        fleet_backfill_reconciliation._fleet_history_windows(
+            settings,
+            start_ms=100,
+            end_ms=200,
+        )
+    ) == [(None, 100, 200), ("EM300-DI", 0, 200)]
+    assert list(
+        fleet_backfill_reconciliation._fleet_history_windows(
+            replace(settings, device_names=("soil-1", "EM300-DI")),
+            start_ms=100,
+            end_ms=200,
+        )
+    ) == [("soil-1", 100, 200), ("EM300-DI", 0, 200)]
 
 
 def test_fleet_discovery_reuses_shared_chirpstack_device_traversal(
@@ -277,6 +311,7 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert "def missing_planned_points(" not in execution_source
     assert "def read_fleet_frame_times(" in reconciliation_source
     assert "def read_fleet_payload_presence(" in reconciliation_source
+    assert reconciliation_source.count("_fleet_history_windows(") == 3
     assert "def missing_planned_points(" in reconciliation_source
     assert "def build_fleet_backfill_report(" in reporting_source
     assert "def measurement_counts(" not in reporting_source

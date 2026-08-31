@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Share ordinary, selected-device, and forced full-history Influx read-window selection
+      across fleet frame-time and payload-presence reconciliation while preserving their
+      separate merge and identity result contracts.
+
 - [x] Share one ElementTree parse and malformed-document boundary across direct KML files and
       KMZ members, remove the duplicate private parsers, and preserve typed boundary taxonomy,
       fallback naming, and empty-result behavior.

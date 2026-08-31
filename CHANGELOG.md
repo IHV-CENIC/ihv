@@ -2,6 +2,10 @@
 
 ## 2026-08-31
 
+- Centralized ordinary, selected-device, and forced full-history Influx read-window selection
+  in the fleet backfill reconciliation owner. Frame-time and payload-presence reads now share
+  that policy while retaining their distinct merge and exact-identity result contracts.
+
 - Replaced the separate file-backed and in-memory KML boundary parsers with one shared
   ElementTree source owner. Direct KML files and KMZ members now use the same
   malformed-document policy while retaining typed block/route taxonomy and fallback naming.
