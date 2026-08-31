@@ -2,7 +2,29 @@
 
 from __future__ import annotations
 
+from map.ingestion import report_sets, sorted_combination_lineage, sorted_set_duplicate_lineage
+from map.ingestion.report_sets import report_file_name
 from map.ingestion.sorted_set_duplicate_lineage import annotate_sorted_set_duplicates
+
+
+def test_lineage_owners_share_report_file_name_projection() -> None:
+    """Use one report-field owner for explicit and path-derived inventory filenames."""
+
+    assert (
+        report_file_name({"file_name": " marker.txt ", "relative_path": "nested/fallback.txt"})
+        == "marker.txt"
+    )
+    assert report_file_name({"file_name": "   ", "relative_path": "nested/fallback.txt"}) == (
+        "fallback.txt"
+    )
+    assert report_file_name({"file_name": False, "relative_path": "nested/fallback.txt"}) == (
+        "fallback.txt"
+    )
+    assert "report_file_name" in report_sets.__all__
+    assert sorted_combination_lineage._report_file_name is report_file_name
+    assert sorted_set_duplicate_lineage._report_file_name is report_file_name
+    assert not hasattr(sorted_combination_lineage, "_file_name")
+    assert not hasattr(sorted_set_duplicate_lineage, "_file_name")
 
 
 def test_identical_cross_block_inventories_are_true_duplicates() -> None:

@@ -168,6 +168,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_sorted_metadata_report.py`            | report assembly, extraction, CLI, and preview flows        |
 | `test_map_ingestion_sorted_metadata_report_owners.py`     | direct report owners and S3 text transport                 |
 | `test_map_ingestion_sorted_metadata_report_inventory.py`  | sorted S3 inventory filters and fan-out ownership          |
+| `test_map_ingestion_sorted_set_duplicate_lineage.py`      | shared filenames and duplicate-lineage classification      |
 | `test_map_ingestion_sorted_scan.py`                       | scan contracts, S3 execution, and path parsing             |
 | `test_map_ingestion_sorted_mismatch_corrections.py`       | shared listing, S3 preflight, and execution safety         |
 | `test_map_ingestion_sorted_mismatch_planning.py`          | destination, split, and lineage-marker planning            |

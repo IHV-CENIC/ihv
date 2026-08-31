@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
-from pathlib import PurePosixPath
 from typing import Any
 
+from map.ingestion.report_sets import report_file_name as _report_file_name
 from map.ingestion.value_helpers import mapping_or_empty as _mapping
 from map.ingestion.value_helpers import report_text as _text
 
@@ -35,7 +35,7 @@ def _combination_markers_by_parent(
     marker_names_by_parent: dict[str, set[str]] = {}
     for item in files:
         parent = _text(item.get("relative_parent"))
-        name = _file_name(item)
+        name = _report_file_name(item)
         if parent and name.startswith(_COMBINATION_MARKER_PREFIX):
             marker_names_by_parent.setdefault(parent, set()).add(name)
     return marker_names_by_parent
@@ -107,12 +107,6 @@ def combination_tracking_classification(candidate: Mapping[str, Any]) -> str:
     if classification == TRACKED_COMBINATION:
         return TRACKED_COMBINATION
     return TRACKED_COMBINATION_PENDING_MARKER
-
-
-def _file_name(item: Mapping[str, Any]) -> str:
-    """Return one inventory record's normalized base name."""
-
-    return _text(item.get("file_name")) or PurePosixPath(_text(item.get("relative_path"))).name
 
 
 __all__ = [

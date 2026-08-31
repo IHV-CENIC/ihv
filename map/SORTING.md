@@ -406,6 +406,8 @@ The behavior in this document is distributed across these focused owners:
   role/kind policy without extractor dependencies.
 - `metadata_report_files.py` — extractor-backed common file records plus sidecar pairing and
   bounded text-summary payloads.
+- `report_sets.py` — stable report source, set, path, and filename accessors shared by
+  downstream report stages and lineage reconciliation.
 - `extractor_execution_contracts.py` — injectable runner, Rasterio-reader, and execution-config
   typing without runtime execution policy.
 - `extractor_execution.py` — local command execution, Rasterio reads, bounded output decoding,
@@ -464,8 +466,9 @@ The behavior in this document is distributed across these focused owners:
   builders.
 - `spatial_set_relations.py` — time-adjacent combination candidates and composable mixed
   combination/split annotations.
-- `sorted_combination_lineage.py` — reciprocal marker indexing plus per-record candidate
-  annotation and accepted-combination state.
+- `sorted_combination_lineage.py` and `sorted_set_duplicate_lineage.py` — reciprocal marker
+  indexing, per-record combination state, and duplicate classification over the shared report
+  filename contract.
 - `unsorted_sorting_candidate.py` and `sorting_candidates.py` — ready/review status and
   payload.
 - `split_candidate_evidence.py` and `split_candidate_analysis.py` — ordered GPS/capture

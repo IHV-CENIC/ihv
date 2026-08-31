@@ -1592,13 +1592,15 @@ band reuse. `map.ingestion.sorted_metadata_report_merge` owns partial file/set d
 and the ordered spatial-relation, combination-lineage, source-grouping, sibling-split, and
 duplicate-lineage reconciliation pipeline. It passes final records to
 `map.ingestion.sorted_metadata_report_payload`, which owns only the versioned source envelope
-and aggregate file/set summary. Relative-parent normalization used by sorted report files,
-inventories, scanners, and unsorted capture grouping comes directly from
-`map.ingestion.path_helpers`. Focused tests mirror that boundary: fanout discovery, per-set
-assembly, wrapper deduplication, and daily i360 grouping stay separate from direct
-reconciliation and final payload-summary coverage. Fixture-free owner tests separately guard
-the report module surfaces and configured S3 text transport; builder integration tests retain
-report assembly, extraction, CLI output, and preview behavior.
+and aggregate file/set summary. `map.ingestion.report_sets` owns stable report source, set,
+path, and filename projection; combination and duplicate-lineage owners share its explicit or
+path-derived filename contract while retaining their marker and inventory policy.
+Relative-parent normalization used by sorted report files, inventories, scanners, and unsorted
+capture grouping comes directly from `map.ingestion.path_helpers`. Focused tests mirror that
+boundary: fanout discovery, per-set assembly, wrapper deduplication, and daily i360 grouping
+stay separate from direct reconciliation and final payload-summary coverage. Fixture-free owner
+tests separately guard the report module surfaces and configured S3 text transport; builder
+integration tests retain report assembly, extraction, CLI output, and preview behavior.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block; the job ships with defaults for every config field, and the run page

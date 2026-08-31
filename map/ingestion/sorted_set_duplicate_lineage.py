@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
-from pathlib import PurePosixPath
 from typing import Any
 
+from map.ingestion.report_sets import report_file_name as _report_file_name
 from map.ingestion.value_helpers import mapping_or_empty as _mapping
 from map.ingestion.value_helpers import report_text as _text
 
@@ -58,10 +58,10 @@ def _duplicate_classification(
     files_by_parent: Mapping[str, Sequence[Mapping[str, Any]]],
 ) -> str:
     marker_names = {
-        _file_name(item)
+        _report_file_name(item)
         for path in paths
         for item in files_by_parent.get(path, ())
-        if _is_lineage_marker(_file_name(item))
+        if _is_lineage_marker(_report_file_name(item))
     }
     if any(name.startswith(_SPLIT_MARKER_PREFIX) for name in marker_names):
         return "tracked_split"
@@ -83,7 +83,7 @@ def _inventory(
     prefix = f"{parent.strip('/')}/"
     items = []
     for item in files:
-        file_name = _file_name(item)
+        file_name = _report_file_name(item)
         if _is_lineage_marker(file_name):
             continue
         relative_path = _text(item.get("relative_path"))
@@ -140,10 +140,6 @@ def _annotate_member(
         findings.append(finding)
     record["findings"] = findings
     record["status"] = "needs_review"
-
-
-def _file_name(item: Mapping[str, Any]) -> str:
-    return _text(item.get("file_name")) or PurePosixPath(_text(item.get("relative_path"))).name
 
 
 def _is_lineage_marker(file_name: str) -> bool:

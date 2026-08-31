@@ -1,18 +1,18 @@
 """Shared accessors for map-ingestion report identity fields.
 
-Serialized ingestion reports pass set records through intake, organization,
-review, derivative, storage, and registration stages. These helpers keep the
-stable source metadata, ``set_id``, and ``relative_set_path`` normalization
-rules in one place without changing each stage's report schema.
+Serialized ingestion reports pass set and file records through intake, organization, review,
+derivative, storage, registration, and reconciliation stages. These helpers keep stable source,
+set, path, and filename normalization rules in one place without changing each stage's report
+schema.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
-from map.ingestion.value_helpers import stripped_text
+from map.ingestion.value_helpers import report_text, stripped_text
 
 
 def report_set_id(item: Mapping[str, Any]) -> str:
@@ -54,6 +54,22 @@ def report_file_relative_path(item: Mapping[str, Any]) -> str:
     """Return the normalized relative path for one file entry in a report set."""
 
     return stripped_text(item.get("relative_path") or item.get("file_name"))
+
+
+def report_file_name(item: Mapping[str, Any]) -> str:
+    """Return one report file's normalized explicit or path-derived name.
+
+    Args:
+        item: Serialized file record with an optional name and relative path.
+
+    Returns:
+        Normalized explicit filename when present, otherwise the relative-path basename.
+    """
+
+    return (
+        report_text(item.get("file_name"))
+        or PurePosixPath(report_text(item.get("relative_path"))).name
+    )
 
 
 def report_sorted_copy_suffix(relative_set_path: str, item: Mapping[str, Any]) -> str:
@@ -102,6 +118,7 @@ def skipped_report_set(item: Mapping[str, Any], reason: str) -> dict[str, str]:
 
 
 __all__ = [
+    "report_file_name",
     "report_file_relative_path",
     "report_relative_set_path",
     "report_review_id",

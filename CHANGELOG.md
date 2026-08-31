@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Reused the canonical report filename projection across sorted combination and duplicate
+  lineage reconciliation. Marker indexing, reciprocal-combination acceptance, inventory
+  comparison, and duplicate classification remain with their direct lineage owners.
+
 - Centralized ElementTree local-tag normalization across GIS reference KML parsing and sorter
   GPX sidecars. KML document, feature, geometry, and GPX coordinate policy remain with their
   direct owners, while both runtime images explicitly import the shared GIS XML helper.

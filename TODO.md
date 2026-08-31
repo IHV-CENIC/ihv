@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse canonical report filename projection across sorted combination and duplicate
+      lineage reconciliation while retaining marker and inventory policy.
+
 - [x] Reuse one ElementTree local-tag normalizer across GIS reference parsing and GPX sidecars
       while removing map/sorter copies and retaining KML/GPX parsing policy.
 
