@@ -1,8 +1,9 @@
-"""Normalize finite floating-point values shared by dashboard source adapters."""
+"""Normalize finite floating-point values across repository source adapters."""
 
 from __future__ import annotations
 
 import math
+from typing import Any, cast
 
 
 def finite_float(
@@ -25,7 +26,7 @@ def finite_float(
     if isinstance(value, bool):
         return None
     try:
-        normalized = float(value)
+        normalized = float(cast(Any, value))
     except (TypeError, ValueError):
         return None
     if not math.isfinite(normalized):

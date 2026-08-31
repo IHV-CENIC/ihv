@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dashboard import numeric_values as _numeric_values
+from scripts import numeric_values as _numeric_values
 
 
 TEMPERATURE_CORRECTION_F = -8.0

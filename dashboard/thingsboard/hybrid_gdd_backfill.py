@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from datetime import date
 
-from dashboard import numeric_values as _numeric_values
+from scripts import numeric_values as _numeric_values
 from dashboard.thingsboard.gdd_daily_contract import (
     AIR_TEMPERATURE_KEY as _AIR_TEMPERATURE_KEY,
     ATMOS41_DEVICE_ID as _ATMOS41_DEVICE_ID,

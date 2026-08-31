@@ -82,7 +82,7 @@ spec:
                   - key: environmental_source_http.py
                     path: dashboard/environmental_source_http.py
                   - key: numeric_values.py
-                    path: dashboard/numeric_values.py
+                    path: scripts/numeric_values.py
                   - key: weather_gov_observation_sync.py
                     path: dashboard/thingsboard/weather_gov_observation_sync.py
                   - key: weather_gov_observations.py

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from GIS.scripts.coordinate_parsing import format_decimal
+from scripts import numeric_values as _numeric_values
 
 COORDINATE_UNITS = ("auto", "degrees", "radians")
 
@@ -77,8 +78,8 @@ def coerce_route_point(payload: Any, *, coordinate_unit: str) -> UgcsPoint | Non
 
     if not isinstance(payload, Mapping):
         return None
-    latitude = _coerce_float(payload.get("latitude"))
-    longitude = _coerce_float(payload.get("longitude"))
+    latitude = _numeric_values.finite_float(payload.get("latitude"))
+    longitude = _numeric_values.finite_float(payload.get("longitude"))
     if latitude is None or longitude is None:
         return None
     latitude, longitude = _convert_coordinate_pair(
@@ -89,7 +90,7 @@ def coerce_route_point(payload: Any, *, coordinate_unit: str) -> UgcsPoint | Non
     return UgcsPoint(
         latitude=latitude,
         longitude=longitude,
-        altitude=_coerce_float(payload.get("altitude")),
+        altitude=_numeric_values.finite_float(payload.get("altitude")),
     )
 
 
@@ -149,16 +150,6 @@ def route_points_from_segments(
             if point is not None:
                 points.append(point.lon_lat)
     return points
-
-
-def _coerce_float(value: Any) -> float | None:
-    """Return a finite float when a payload value is numeric."""
-
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
-    return number if math.isfinite(number) else None
 
 
 def _convert_coordinate_pair(

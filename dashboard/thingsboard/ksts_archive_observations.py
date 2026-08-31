@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from statistics import fmean
 
-from dashboard import numeric_values as _numeric_values
+from scripts import numeric_values as _numeric_values
 
 
 @dataclass(frozen=True)

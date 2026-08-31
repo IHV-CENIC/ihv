@@ -123,7 +123,8 @@ those flags with the common output/coordinate options and owns argument-to-sourc
 the export/report/status lifecycle shared by both route commands, and `ugcs_route_sources.py`
 owns the source payload contract, JSON filtering, and deterministic local/S3 payload loading.
 Repository-wide `scripts.s3_cli` owns AWS command construction, response validation, and
-paginated raw-object listing; `ugcs_route_points.py` owns coordinate normalization;
+paginated raw-object listing; `scripts.numeric_values` owns finite-float conversion while
+`ugcs_route_points.py` retains coordinate-unit and point normalization;
 `ugcs_route_boundaries.py` extracts polygon-bearing route records; `ugcs_route_outputs.py` owns
 path sanitization, the shared default output root, and deterministic KML paths; and
 `ugcs_route_coverage.py` derives vineyard-block evidence. For CSV summaries,

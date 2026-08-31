@@ -1,11 +1,13 @@
-"""Regression coverage for shared dashboard finite-float normalization."""
+"""Regression coverage for repository-wide finite-float normalization."""
 
 from __future__ import annotations
 
+from importlib.util import find_spec
+
 import pytest
 
-from dashboard import numeric_values
 from dashboard.thingsboard import block_gdd_telemetry, ksts_daily_summary_gaps
+from scripts import numeric_values
 
 
 @pytest.mark.parametrize(
@@ -48,8 +50,9 @@ def test_finite_float_applies_inclusive_bounds(
 
 
 def test_source_adapters_do_not_retain_private_finite_float_copies() -> None:
-    """Keep raw conversion in the dashboard owner and domain policy in each adapter."""
+    """Keep raw conversion in the neutral owner and domain policy in each adapter."""
 
     assert numeric_values.__all__ == ["finite_float"]
+    assert find_spec("dashboard.numeric_values") is None
     assert not hasattr(block_gdd_telemetry, "_finite_value")
     assert not hasattr(ksts_daily_summary_gaps, "_finite_temperature")

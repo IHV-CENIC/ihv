@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Promoted finite-float normalization from the dashboard package to `scripts.numeric_values`
+  and reused it for UgCS route coordinates. Dashboard source-specific bounds, UgCS coordinate
+  conversion, and the Weather.gov ConfigMap import layout remain explicit at their owners;
+  Dagster and sorter image contexts stage the new direct dependency beside copied GIS modules.
+
 - Centralized bucket-scoped InfluxDB authorization matching across operator-read rotation and
   PurpleAir provisioning. Operator credentials still require exactly one bucket-read
   permission, while PurpleAir retains its required bucket-write containment policy and both

@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from urllib.error import HTTPError
 
-from dashboard import numeric_values as _numeric_values
+from scripts import numeric_values as _numeric_values
 from dashboard.thingsboard.block_gdd_materialization import BlockGddPlan
 from dashboard.thingsboard.block_gdd_sources import (
     BlockGddSources,

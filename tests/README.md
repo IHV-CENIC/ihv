@@ -39,7 +39,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_grouped_dashboard_helpers.py`           | layout, template, and soil widget helper owners            |
 | `test_dashboard_kubectl_transport.py`                     | shared dashboard kubectl subprocess boundary               |
 | `test_dashboard_environmental_source_http.py`             | environmental GET and response decoding transport          |
-| `test_dashboard_numeric_values.py`                        | shared finite numeric normalization and bounds             |
+| `test_dashboard_numeric_values.py`                        | repository-wide finite numeric normalization and bounds    |
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing                |
 | `test_chirpstack_history_recovery.py`                     | shared UTC, authenticated RPC, device, history contracts   |
 | `test_chirpstack_archive_watchdog.py`                     | split Mac archive checks and LaunchAgent contracts         |

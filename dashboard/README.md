@@ -83,7 +83,8 @@ credentials.
 - `dashboard/thingsboard/block_gdd_materialization.py`: typed telemetry key families, plan
   contract, and deterministic per-device timestamp merging and ordering
 - `dashboard/thingsboard/block_gdd_telemetry.py`: exact vineyard-local server-side daily source
-  averages plus derived-field readback verification over shared finite-float normalization
+  averages plus derived-field readback verification over repository-wide finite-float
+  normalization
 - `dashboard/thingsboard/block_gdd_reporting.py`: credential-free block/source inventory,
   native-versus-KSTS coverage, corrected-series summaries, and initial report envelope
 - `dashboard/thingsboard/backfill_block_gdd.py`: dry-run-first live collection, optional block
@@ -155,8 +156,8 @@ credentials.
 - `dashboard/environmental_source_http.py`: shared GET execution plus JSON/text response
   decoding for PurpleAir, Weather.gov, and NOAA sources; endpoint, header, timeout, credential,
   empty-body, and response-shape policy remain with each source owner
-- `dashboard/numeric_values.py`: shared non-boolean finite-float coercion and optional
-  inclusive bounds for PurpleAir, ThingsBoard, Weather.gov, and NOAA source adapters
+- `scripts.numeric_values`: repository-wide non-boolean finite-float coercion and optional
+  inclusive bounds reused by PurpleAir, ThingsBoard, Weather.gov, NOAA, and UgCS adapters
 - `dashboard/thingsboard/ksts_archive_observations.py`: pure NOAA KSTS CSV parsing, unit
   conversion, daily-summary selection, one equal-weighted day/hour aggregator shared by
   temperature and humidity fallbacks, and typed precipitation trace recovery
@@ -174,7 +175,7 @@ credentials.
 - `dashboard/thingsboard/hybrid_gdd_records.py`: pure source selection, cumulative GDD policy,
   output telemetry keys, and corrected ATMOS/KSTS record serialization
 - `dashboard/thingsboard/hybrid_gdd_backfill.py`: ThingsBoard aggregate-shape adaptation and
-  daily ATMOS/KSTS source collection over shared finite-float coercion
+  daily ATMOS/KSTS source collection over repository-wide finite-float coercion
 - `dashboard/thingsboard/backfill_hybrid_gdd.py`: the authenticated 2026 GDD materialization
   command for the ATMOS and KSTS devices
 - `dashboard/thingsboard/ksts_daily_summary_gaps.py` and `backfill_ksts_daily_summary_gaps.py`:
@@ -216,7 +217,8 @@ credentials.
   chart specifications, public-dashboard generation/provisioning, proximal ATMOS 41
   environmental comparison, and deployment commands
 - `dashboard/purpleair/atmos41_comparison_series.py`: ThingsBoard comparison-row adaptation
-  over shared finite-float coercion, PurpleAir corrections, and ATMOS temperature conversion
+  over repository-wide finite-float coercion, PurpleAir corrections, and ATMOS temperature
+  conversion
 - `dashboard/purpleair/atmos41_comparison_metrics.py`: exact timestamp alignment, local-hour
   selection, error/correlation summaries, and hourly bias
 - `dashboard/purpleair/atmos41_comparison.py`: durable source/window/correction/siting report
@@ -1644,12 +1646,12 @@ IHV archive preserves that rolling window forward. `weather_gov_observation_page
 response-shape and pagination-link adaptation, while `weather_gov_observations` owns source
 request policy, the bounded page loop, and timestamp deduplication. Shared GET/JSON mechanics
 live in `environmental_source_http`, without a compatibility export from the source owner.
-`weather_gov_telemetry` owns source-object shape and physical bounds, while `numeric_values`
-owns shared non-boolean finite-float coercion. `thingsboard_telemetry_batches` owns
-positive-size validation and order-preserving request partitioning.
-`thingsboard_device_telemetry` owns device-scoped endpoint adaptation and is also consumed
-directly by the historical archive backfill, while `thingsboard_transport` owns its bounded
-HTTP/JSON execution. Station discovery and vineyard-distance ranking remain in
+`weather_gov_telemetry` owns source-object shape and physical bounds, while
+`scripts.numeric_values` owns repository-wide non-boolean finite-float coercion.
+`thingsboard_telemetry_batches` owns positive-size validation and order-preserving request
+partitioning. `thingsboard_device_telemetry` owns device-scoped endpoint adaptation and is also
+consumed directly by the historical archive backfill, while `thingsboard_transport` owns its
+bounded HTTP/JSON execution. Station discovery and vineyard-distance ranking remain in
 `weather_gov_station`. The collector CLI retains only time-window selection and report
 composition. Its ConfigMap stages every direct Python owner used by the mounted namespace
 package, including both shared source and ThingsBoard transports.

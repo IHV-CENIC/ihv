@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Promote finite-float normalization from the dashboard package to `scripts`, reuse it for
+      UgCS route values, and retain source-specific bounds plus the Weather.gov staged import
+      layout.
+
 - [x] Reuse one bucket-scoped InfluxDB permission matcher across operator-read and PurpleAir
       write authorization policy while retaining exact-scope versus required-permission
       semantics and diagnostics.

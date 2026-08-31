@@ -43,6 +43,11 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   invalid-as-default policies preserve the operational callers that deliberately restore safe
   maintained defaults. Map runtimes and their isolated images import this repository owner
   directly rather than carrying a map-specific facade.
+- `scripts.numeric_values`: normalizes non-boolean finite floats with optional inclusive bounds
+  for dashboard source adapters and UgCS route coordinates. Source-specific physical bounds,
+  coordinate-unit conversion, response shapes, and diagnostics remain with their domain owners;
+  the Weather.gov ConfigMap plus Dagster and sorter images stage this direct dependency under
+  the same package path.
 - `scripts.failure_log_upload_settings` and `scripts.failure_log_upload`: resolve the
   Python-native destination, credentials, and canonical object prefix separately from direct
   path-style SigV4 upload transport.

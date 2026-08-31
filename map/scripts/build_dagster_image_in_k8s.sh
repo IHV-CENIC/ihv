@@ -173,6 +173,7 @@ cp "${root}/scripts/k8s_service_account.py" "${tmpdir}/context/scripts/k8s_servi
 cp "${root}/scripts/incluster_runtime.py" "${tmpdir}/context/scripts/incluster_runtime.py"
 cp "${root}/scripts/nextcloud_temp_files.py" \
     "${tmpdir}/context/scripts/nextcloud_temp_files.py"
+cp "${root}/scripts/numeric_values.py" "${tmpdir}/context/scripts/numeric_values.py"
 cp "${root}/scripts/s3_cli.py" "${tmpdir}/context/scripts/s3_cli.py"
 cp "${root}/scripts/s3_object_metadata.py" "${tmpdir}/context/scripts/s3_object_metadata.py"
 cp "${root}/scripts/s3_uri.py" "${tmpdir}/context/scripts/s3_uri.py"

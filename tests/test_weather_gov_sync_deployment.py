@@ -66,7 +66,7 @@ def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> N
         },
         {
             "key": "numeric_values.py",
-            "path": "dashboard/numeric_values.py",
+            "path": "scripts/numeric_values.py",
         },
         {
             "key": "weather_gov_observation_sync.py",
@@ -175,13 +175,15 @@ def test_staged_collector_sources_import_as_a_namespace_package(tmp_path: Path) 
     """Prove the ConfigMap file layout supports the manifest's module command."""
     package_dir = tmp_path / "dashboard" / "thingsboard"
     package_dir.mkdir(parents=True)
+    scripts_dir = tmp_path / "scripts"
+    scripts_dir.mkdir()
     shutil.copy(
         sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH,
         package_dir.parent / sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH.name,
     )
     shutil.copy(
         sync_deployment.NUMERIC_VALUES_SOURCE_PATH,
-        package_dir.parent / sync_deployment.NUMERIC_VALUES_SOURCE_PATH.name,
+        scripts_dir / sync_deployment.NUMERIC_VALUES_SOURCE_PATH.name,
     )
     for source in (
         sync_deployment.SYNC_SCRIPT_PATH,

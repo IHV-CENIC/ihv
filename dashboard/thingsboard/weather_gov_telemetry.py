@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
 
-from dashboard import numeric_values as _numeric_values
+from scripts import numeric_values as _numeric_values
 
 
 TEMPERATURE_KEY = "airTemperature"

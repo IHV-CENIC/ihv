@@ -35,6 +35,7 @@ def test_ugcs_route_geometry_contracts_use_focused_direct_owners() -> None:
         "coerce_route_point",
         "route_points_from_segments",
     ]
+    assert not hasattr(ugcs_route_points, "_coerce_float")
     assert ugcs_route_boundaries.__all__ == [
         "UgcsBoundaryPolygon",
         "UgcsRouteBoundaries",
