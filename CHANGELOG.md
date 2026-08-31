@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Promoted lowercase ASCII alphanumeric matching-key normalization to `scripts.text_values` for
+  GPS CSV headers, map altitude tags and sidecar labels, and capture-source aliases. Their
+  field selection, format parsing, source classification, and fallback policy remain local
+  while three private regex owners are retired.
+
 - Reused strict aware-RFC3339 parsing for PurpleAir sensor timestamps and the local-archive
   watchdog QoS cutoff. PurpleAir retains slash-date and lowercase-`z` compatibility, both
   boundaries retain their domain diagnostics, and the collector ConfigMap now stages the shared

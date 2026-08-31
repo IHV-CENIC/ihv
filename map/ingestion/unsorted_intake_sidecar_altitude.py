@@ -17,6 +17,7 @@ from map.ingestion.altitude_samples import (
     altitude_reference_for_tag,
     altitude_sample,
 )
+from scripts.text_values import ascii_alphanumeric_key as _ascii_alphanumeric_key
 
 MRK_ALT_RE = re.compile(
     r"(?P<value>-?\d+(?:\.\d+)?)\s*,\s*(?P<label>Ellh|HMSL|Alt|Altitude)\b",
@@ -108,7 +109,7 @@ def _parse_csv_altitude_samples_text(text: str) -> list[AltitudeSample]:
     for row in rows:
         sample = _preferred_altitude_sample_from_matches(
             {
-                _normalize_altitude_label(key): [(str(key), value)]
+                _ascii_alphanumeric_key(key): [(str(key), value)]
                 for key, value in row.items()
                 if key is not None
             }
@@ -168,13 +169,7 @@ def _altitude_matches_from_line(
     matches: dict[str, list[tuple[str, Any]]] = {}
     for match in pattern.finditer(line):
         raw_label = match.group("label")
-        matches.setdefault(_normalize_altitude_label(raw_label), []).append(
+        matches.setdefault(_ascii_alphanumeric_key(raw_label), []).append(
             (raw_label, match.group("value"))
         )
     return matches
-
-
-def _normalize_altitude_label(label: str) -> str:
-    """Normalize altitude labels from CSV, SRT, GPX, or MRK text."""
-
-    return re.sub(r"[^a-z0-9]", "", label.lower())

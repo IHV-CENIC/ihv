@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Promote lowercase ASCII alphanumeric-key normalization to `scripts.text_values`, migrate
+      GPS headers, altitude tags and labels, and capture-source aliases directly, and retire
+      the private copies while preserving field, classification, and fallback policy.
+
 - [x] Reuse strict aware-RFC3339 parsing for PurpleAir source timestamps and the local-archive
       QoS cutoff while retaining source normalization, operator diagnostics, and ConfigMap
       staging.

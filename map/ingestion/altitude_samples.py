@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from scripts.numeric_values import finite_float
+from scripts.text_values import ascii_alphanumeric_key as _ascii_alphanumeric_key
 
 _NUMBER_RE = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)")
 
@@ -62,7 +63,7 @@ def altitude_reference_for_tag(tag: Any) -> str | None:
     Returns:
         A known reference class, or ``None`` for an unrecognized tag.
     """
-    normalized = _normalize_altitude_tag(tag)
+    normalized = _ascii_alphanumeric_key(tag)
     if normalized in {"relalt", "relativealt", "relativealtitude"}:
         return RELATIVE_ALTITUDE_REFERENCE
     if normalized == "ellh":
@@ -145,11 +146,6 @@ def coerce_altitude_samples(samples: Sequence[Any] | None) -> list[AltitudeSampl
         if item is not None:
             parsed.append(item)
     return parsed
-
-
-def _normalize_altitude_tag(tag: Any) -> str:
-    """Normalize a raw altitude tag for reference classification."""
-    return re.sub(r"[^a-z0-9]", "", str(tag or "").lower())
 
 
 __all__ = [

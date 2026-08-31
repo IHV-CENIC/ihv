@@ -15,6 +15,7 @@ import xml.etree.ElementTree as ET
 
 from GIS.scripts.xml_namespaces import local_name as _local_name
 from scripts.ihv_sorter.gps_coordinates import coerce_gps_point
+from scripts.text_values import ascii_alphanumeric_key as _ascii_alphanumeric_key
 
 DECIMAL_PAIR_RE = re.compile(r"(-?\d{1,3}\.\d+)[,\s]+(-?\d{1,3}\.\d+)")
 
@@ -41,13 +42,13 @@ def parse_csv_points_text(
         reader = csv.DictReader(io.StringIO(text))
         if not reader.fieldnames:
             return []
-        key_map = {_normalize_csv_key(name): name for name in reader.fieldnames if name}
+        key_map = {_ascii_alphanumeric_key(name): name for name in reader.fieldnames if name}
         lat_field = next(
-            (key_map[key] for key in map(_normalize_csv_key, lat_keys) if key in key_map),
+            (key_map[key] for key in map(_ascii_alphanumeric_key, lat_keys) if key in key_map),
             None,
         )
         lon_field = next(
-            (key_map[key] for key in map(_normalize_csv_key, lon_keys) if key in key_map),
+            (key_map[key] for key in map(_ascii_alphanumeric_key, lon_keys) if key in key_map),
             None,
         )
         if not lat_field or not lon_field:
@@ -143,11 +144,6 @@ def parse_points_file(path: Path) -> list[tuple[float, float]]:
     if parser is None:
         return []
     return parser(path)
-
-
-def _normalize_csv_key(value: str) -> str:
-    """Normalize a CSV field name for flexible coordinate lookup."""
-    return re.sub(r"[^a-z0-9]+", "", value.lower())
 
 
 def _label_pattern(labels: tuple[str, ...]) -> re.Pattern[str]:

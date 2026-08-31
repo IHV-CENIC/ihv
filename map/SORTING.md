@@ -478,8 +478,10 @@ The behavior in this document is distributed across these focused owners:
   disconnected-boundary evidence, report eligibility/payload assembly, and tunable thresholds.
 - `filename_metadata.py` — capture-token parsing, date/timestamp rendering, and stable
   report-file ordering shared by sorted and unsorted scans, review tables, and split planning.
-- `scripts.text_values` — present optional-value stripping shared by map report/catalog fields
-  and UgCS CSV cells without absorbing their field or fallback policy.
+- `scripts.text_values` — present optional-value stripping plus lowercase ASCII alphanumeric
+  keys shared by map report/catalog fields, UgCS CSV cells, GPS headers, altitude tags/labels,
+  and capture-source aliases without absorbing their field, format, classification, or fallback
+  policy.
 - `value_helpers.py` — direct mapping, false-like text, lowercase ASCII identifier-slug, and
   non-negative integer normalization shared by sorted metadata merging, source/day/block
   grouping, dataset identity, split planning, and mismatch artifacts.

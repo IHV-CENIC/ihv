@@ -10,21 +10,25 @@ from GIS.scripts import (
     ugcs_route_summary_values,
 )
 from map.ingestion import (
+    altitude_samples,
     asset_organizer,
     derivative_planning,
     derived_product_links,
     direct_odm_batch_approval,
     i360_embedded_metadata,
     report_sets,
+    source_normalization,
     sorted_odm_contracts,
     sorted_odm_planning,
     sorted_odm_publication,
     sorted_odm_registration,
     stac_dataset_metadata,
     storage_locations,
+    unsorted_intake_sidecar_altitude,
     value_helpers,
 )
 from scripts import text_values
+from scripts.ihv_sorter import gps_sidecar_parsing
 
 
 @pytest.mark.parametrize(
@@ -43,10 +47,29 @@ def test_stripped_text_normalizes_present_values(value: object, expected: str) -
     assert text_values.stripped_text(value) == expected
 
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (None, ""),
+        (False, ""),
+        ("GPS_Altitude (m)", "gpsaltitudem"),
+        ("Sony A7CR", "sonya7cr"),
+        ("M\u00e1laga-42", "mlaga42"),
+    ],
+)
+def test_ascii_alphanumeric_key_removes_non_ascii_separators(
+    value: object,
+    expected: str,
+) -> None:
+    """Preserve the former ASCII-only matching contract across heterogeneous labels."""
+
+    assert text_values.ascii_alphanumeric_key(value) == expected
+
+
 def test_map_and_ugcs_consumers_use_the_repository_text_owner() -> None:
     """Keep report and CSV policy local without retaining text-normalization facades."""
 
-    assert text_values.__all__ == ["stripped_text"]
+    assert text_values.__all__ == ["ascii_alphanumeric_key", "stripped_text"]
     for owner in (
         ugcs_route_segment_values,
         ugcs_route_summary_rows,
@@ -69,3 +92,18 @@ def test_map_and_ugcs_consumers_use_the_repository_text_owner() -> None:
     assert "stripped_text" not in value_helpers.__all__
     assert not hasattr(ugcs_route_summary_values, "text_cell")
     assert "text_cell" not in ugcs_route_summary_values.__all__
+
+
+def test_matching_key_consumers_use_the_repository_text_owner() -> None:
+    """Keep header, altitude, and source policy local without private regex copies."""
+
+    for owner in (
+        altitude_samples,
+        source_normalization,
+        unsorted_intake_sidecar_altitude,
+        gps_sidecar_parsing,
+    ):
+        assert owner._ascii_alphanumeric_key is text_values.ascii_alphanumeric_key
+    assert not hasattr(altitude_samples, "_normalize_altitude_tag")
+    assert not hasattr(unsorted_intake_sidecar_altitude, "_normalize_altitude_label")
+    assert not hasattr(gps_sidecar_parsing, "_normalize_csv_key")

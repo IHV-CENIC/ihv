@@ -1,8 +1,23 @@
-"""Normalize optional text values across repository report and CSV adapters."""
+"""Normalize reusable text values and punctuation-insensitive ASCII matching keys."""
 
 from __future__ import annotations
 
+import re
 from typing import Any
+
+
+def ascii_alphanumeric_key(value: Any) -> str:
+    """Collapse a value to lowercase ASCII letters and digits.
+
+    Args:
+        value: Header, tag, label, or source value used for punctuation-insensitive matching.
+
+    Returns:
+        Lowercase ASCII letters and digits with every other character removed, or an empty
+        string when ``value`` is missing or false-like.
+    """
+
+    return re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
 
 
 def stripped_text(value: Any) -> str:
@@ -18,4 +33,4 @@ def stripped_text(value: Any) -> str:
     return str(value).strip() if value is not None else ""
 
 
-__all__ = ["stripped_text"]
+__all__ = ["ascii_alphanumeric_key", "stripped_text"]

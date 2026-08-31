@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import re
 from typing import Any
+
+from scripts.text_values import ascii_alphanumeric_key as _ascii_alphanumeric_key
 
 
 def normalize_source(value: Any) -> str:
@@ -23,7 +24,7 @@ def normalize_source(value: Any) -> str:
     """
 
     source = str(value or "").strip().lower()
-    compact = re.sub(r"[^a-z0-9]+", "", source)
+    compact = _ascii_alphanumeric_key(source)
     if compact in {"a7cr", "sonya7cr"}:
         return "a7cr"
     if compact.startswith("iphone"):
