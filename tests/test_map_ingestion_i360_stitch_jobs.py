@@ -190,14 +190,15 @@ def test_i360_stitch_jobs_use_batch_isolated_names_and_selected_sources() -> Non
     assert "--filter '+ *.insv'" not in first_download_script
 
 
-def test_i360_stitch_jobs_keep_selected_filters_in_the_transfer_owner() -> None:
-    """Avoid restoring a second container renderer solely for selected source filters."""
+def test_i360_selected_patterns_use_shared_download_lifecycle() -> None:
+    """Retain exact-source selection while sharing reset, copy, and result verification."""
 
     source = Path(i360_stitch_transfer_jobs.__file__).read_text(encoding="utf-8")
 
     assert not hasattr(i360_stitch_transfer_jobs, "_selected_download_container")
     assert "def _selected_download_container" not in source
-    assert "def _download_script" in source
+    assert "def _download_script" not in source
+    assert source.count("build_rclone_source_download_script(") == 1
 
 
 def test_i360_stitch_jobs_can_pin_transfer_stages_without_constraining_gpu() -> None:

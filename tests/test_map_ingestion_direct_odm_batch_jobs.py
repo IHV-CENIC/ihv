@@ -300,13 +300,16 @@ def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
         assert 'volume_mounts("rclone-config"' not in source
     for source in (direct_odm_transfer_source, i360_transfer_source):
         assert source.count("build_rclone_transfer_job(") == 2
+        assert source.count("build_rclone_source_download_script(") == 1
         assert "build_kubernetes_job_manifest(" not in source
+        assert "--filter '- derivatives/**'" not in source
     assert "build_rclone_transfer_job(" not in fullres_cog_source
     assert "def kubernetes_stage_labels" in identity_source
     assert "def build_kubernetes_job_manifest" in manifest_source
     assert "def kubernetes_job_resources" in manifest_source
     assert "def volume_mounts" in manifest_source
     assert "def build_rclone_container" in rclone_source
+    assert "def build_rclone_source_download_script" in rclone_source
     assert "def build_rclone_transfer_job" in rclone_source
     assert "def rclone_config_script" in rclone_source
     assert "def rclone_config_volume" in rclone_source
@@ -322,6 +325,7 @@ def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
     ]
     assert kubernetes_rclone_container.__all__ == [
         "build_rclone_container",
+        "build_rclone_source_download_script",
         "build_rclone_transfer_job",
         "rclone_config_script",
         "rclone_config_volume",
@@ -358,6 +362,31 @@ def test_rclone_container_owns_its_generated_configuration_storage() -> None:
         {"name": "workspace", "mountPath": "/workspace"},
         {"name": "rclone-config", "mountPath": "/config/rclone"},
     ]
+
+
+def test_rclone_source_download_script_owns_common_lifecycle_and_filters() -> None:
+    """Reset, filter, and verify a source workspace through the shared shell owner."""
+
+    script = kubernetes_rclone_container.build_rclone_source_download_script(
+        source_prefix="IHV/SORTED/set one",
+        workdir="/workspace/run one",
+        destination_name="source files",
+        include_patterns=("*.insv", "/selected source.insv"),
+        required_file_pattern="*.insv",
+    )
+
+    assert script.startswith(
+        "rm -rf '/workspace/run one'\nmkdir -p '/workspace/run one/source files'\n"
+    )
+    assert "'s3:ihv-cenic/IHV/SORTED/set one/'" in script
+    assert script.count("--filter") == 6
+    assert "--filter '- derivatives/**'" in script
+    assert "--filter '- output/**'" in script
+    assert "--filter '- **/output/**'" in script
+    assert "--filter '+ *.insv'" in script
+    assert "--filter '+ /selected source.insv'" in script
+    assert "--filter '- *'" in script
+    assert "find '/workspace/run one/source files' -type f -iname '*.insv'" in script
 
 
 def test_rclone_transfer_job_owns_common_manifest_and_configuration_volume() -> None:

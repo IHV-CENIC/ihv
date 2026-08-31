@@ -756,7 +756,9 @@ registration and Dagster/namespace translation. The retired mixed `cli_catalog_c
 `cli_intake_commands.py`, and `cli_report_commands.py` modules are not compatibility surfaces.
 
 Direct-ODM and I360 one-container transfer stages share a 12-hour Job assembly through
-`kubernetes_rclone_container.py` while retaining pipeline-specific names, labels, containers,
+`kubernetes_rclone_container.py`. Their source-download stages also share its workspace reset,
+common derivative exclusions, filtered S3 copy, and nonempty-result guard while retaining
+pipeline-specific include patterns, required source type, names, labels, resources, paths,
 PVCs, validation, and scheduling. The multi-container full-resolution COG stage continues to
 compose the generic manifest owner directly.
 
@@ -764,12 +766,13 @@ Shared Kubernetes batch mechanics have direct owners: `kubernetes_job_identity.p
 names, slugs, and stage labels; `kubernetes_job_manifest.py` owns the generic `batch/v1`
 envelope, resource requirements, and volume-mount fragments; and
 `kubernetes_rclone_container.py` owns the rclone image, secret, generated configuration
-volume/mount, S3 bootstrap contract, and default low-resource profile shared by I360 publish,
-direct-ODM workspace upload, and full-resolution COG publication containers. Download owners
-retain their larger stage-specific reservations. The retired mixed `kubernetes_job_support.py`
-module is not a compatibility surface. `direct_odm_batch_job_support.py` owns the direct-ODM
-namespace, scratch-PVC contract, and bounded stage names. `direct_odm_batch_process_job.py`
-owns the high-resource ODM processor manifest, while `direct_odm_batch_transfer_jobs.py` owns
+volume/mount, S3 bootstrap contract, filtered source-download lifecycle, and default
+low-resource profile shared by I360 publish, direct-ODM workspace upload, and full-resolution
+COG publication containers. Download owners retain their source-type filters and larger
+stage-specific reservations. The retired mixed `kubernetes_job_support.py` module is not a
+compatibility surface. `direct_odm_batch_job_support.py` owns the direct-ODM namespace,
+scratch-PVC contract, and bounded stage names. `direct_odm_batch_process_job.py` owns the
+high-resource ODM processor manifest, while `direct_odm_batch_transfer_jobs.py` owns
 low-resource source download and workspace publication. The retired aggregate Job module is not
 a compatibility surface. `direct_odm_batch_transitions.py` owns the typed transition view plus
 queued, source-download, and ODM processor advancement; `direct_odm_batch_publication.py`

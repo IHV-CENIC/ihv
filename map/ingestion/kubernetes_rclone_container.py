@@ -8,6 +8,7 @@ in-container IHV S3 bootstrap.
 
 from __future__ import annotations
 
+import shlex
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -19,6 +20,11 @@ from map.ingestion.kubernetes_job_manifest import (
 
 _RCLONE_CONFIG_VOLUME_NAME = "rclone-config"
 _RCLONE_CONFIG_MOUNT_PATH = "/config/rclone"
+_SOURCE_DOWNLOAD_EXCLUDES = (
+    "- derivatives/**",
+    "- output/**",
+    "- **/output/**",
+)
 
 
 def rclone_config_volume() -> dict[str, Any]:
@@ -81,6 +87,57 @@ def build_rclone_transfer_job(
     )
 
 
+def build_rclone_source_download_script(
+    *,
+    source_prefix: str,
+    workdir: str,
+    destination_name: str,
+    include_patterns: Sequence[str],
+    required_file_pattern: str | None = None,
+) -> str:
+    """Build the shared filtered source-download and nonempty-result lifecycle.
+
+    Direct ODM and I360 both reset one batch workspace, copy an approved source prefix while
+    excluding generated derivative trees, and require at least one downloaded file. Callers
+    retain the source-type include patterns and can require a case-insensitive filename
+    pattern.
+
+    Args:
+        source_prefix: Canonical key prefix below the ``ihv-cenic`` bucket.
+        workdir: Batch-isolated workspace to replace before downloading.
+        destination_name: Child directory below ``workdir`` that receives source files.
+        include_patterns: Ordered rclone patterns admitted after common derivative exclusions.
+        required_file_pattern: Optional case-insensitive ``find`` pattern required after copy.
+
+    Returns:
+        POSIX shell that resets the workspace, performs the filtered copy, and fails when the
+        required source file is absent.
+    """
+
+    destination = f"{workdir.rstrip('/')}/{destination_name.strip('/')}"
+    source = f"s3:ihv-cenic/{source_prefix.strip('/')}/"
+    filter_rules = (
+        *_SOURCE_DOWNLOAD_EXCLUDES,
+        *(f"+ {pattern}" for pattern in include_patterns),
+        "- *",
+    )
+    filter_options = "".join(f" \\\n  --filter {shlex.quote(rule)}" for rule in filter_rules)
+    required_name = (
+        f" -iname {shlex.quote(required_file_pattern)}"
+        if required_file_pattern is not None
+        else ""
+    )
+    return (
+        f"rm -rf {shlex.quote(workdir)}\n"
+        f"mkdir -p {shlex.quote(destination)}\n"
+        f"rclone copy {shlex.quote(source)} "
+        f"{shlex.quote(destination)} \\\n"
+        "  --config /config/rclone/rclone.conf"
+        f"{filter_options}\n"
+        f'test -n "$(find {shlex.quote(destination)} -type f{required_name} -print -quit)"\n'
+    )
+
+
 def build_rclone_container(
     *,
     name: str,
@@ -136,6 +193,7 @@ def build_rclone_container(
 
 __all__ = [
     "build_rclone_container",
+    "build_rclone_source_download_script",
     "build_rclone_transfer_job",
     "rclone_config_script",
     "rclone_config_volume",

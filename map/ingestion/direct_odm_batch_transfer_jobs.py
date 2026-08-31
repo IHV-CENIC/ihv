@@ -29,9 +29,22 @@ from map.ingestion.kubernetes_job_manifest import (
 )
 from map.ingestion.kubernetes_rclone_container import (
     build_rclone_container,
+    build_rclone_source_download_script,
     build_rclone_transfer_job,
 )
 from map.ingestion.value_helpers import identifier_slug as _identifier_slug
+
+
+_DIRECT_ODM_SOURCE_PATTERNS = (
+    "*.jpg",
+    "*.jpeg",
+    "*.JPG",
+    "*.JPEG",
+    "*.tiff",
+    "*.tif",
+    "*.TIFF",
+    "*.TIF",
+)
 
 
 def build_direct_odm_download_job(
@@ -116,11 +129,11 @@ def _download_container(
 
     return build_rclone_container(
         name="download",
-        script=(
-            f"rm -rf '{workdir}'\n"
-            + f"mkdir -p '{workdir}/images'\n"
-            + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/images' \\\n  --config /config/rclone/rclone.conf \\\n  --filter '- derivatives/**' \\\n  --filter '- output/**' \\\n  --filter '- **/output/**' \\\n  --filter '+ *.jpg' \\\n  --filter '+ *.jpeg' \\\n  --filter '+ *.JPG' \\\n  --filter '+ *.JPEG' \\\n  --filter '+ *.tiff' \\\n  --filter '+ *.tif' \\\n  --filter '+ *.TIFF' \\\n  --filter '+ *.TIF' \\\n  --filter '- *'\n"
-            + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
+        script=build_rclone_source_download_script(
+            source_prefix=source_prefix,
+            workdir=workdir,
+            destination_name="images",
+            include_patterns=_DIRECT_ODM_SOURCE_PATTERNS,
         ),
         resources=kubernetes_job_resources(
             cpu=profile.download_cpu,

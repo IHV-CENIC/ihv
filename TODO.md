@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Share one filtered rclone source-download lifecycle across direct ODM and I360 transfer
+      stages while retaining each pipeline's include rules, required-file guard, resources,
+      paths, and selected-source behavior.
+
 - [x] Centralize intentional alert-delivery failure/recovery pair orchestration in the shared
       sender, migrate the local watchdog, external monitor, and Prometheus bridge validation
       paths, preserve their identities, reasons, details, and CLI flags, and ensure the

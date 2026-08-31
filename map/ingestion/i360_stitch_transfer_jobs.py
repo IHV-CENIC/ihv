@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import shlex
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -24,7 +23,24 @@ from map.ingestion.kubernetes_job_manifest import (
 )
 from map.ingestion.kubernetes_rclone_container import (
     build_rclone_container,
+    build_rclone_source_download_script,
     build_rclone_transfer_job,
+)
+
+
+_I360_SOURCE_PATTERNS = (
+    "*.insv",
+    "*.INSV",
+    "*.lrv",
+    "*.LRV",
+    "*.gpx",
+    "*.GPX",
+    "*.csv",
+    "*.CSV",
+    "*.json",
+    "*.JSON",
+    "*.xmp",
+    "*.XMP",
 )
 
 
@@ -172,7 +188,17 @@ def _download_container(
 
     return build_rclone_container(
         name="download",
-        script=_download_script(source_prefix, workdir, source_files),
+        script=build_rclone_source_download_script(
+            source_prefix=source_prefix,
+            workdir=workdir,
+            destination_name="source",
+            include_patterns=(
+                tuple(f"/{path}" for path in source_files)
+                if source_files
+                else _I360_SOURCE_PATTERNS
+            ),
+            required_file_pattern="*.insv",
+        ),
         resources=kubernetes_job_resources(
             cpu="2",
             memory="8Gi",
@@ -180,42 +206,6 @@ def _download_container(
             ephemeral_limit="50Gi",
         ),
         volume_mounts=volume_mounts("workspace", "/workspace"),
-    )
-
-
-def _download_script(
-    source_prefix: str,
-    workdir: str,
-    source_files: Sequence[str],
-) -> str:
-    """Return source-copy shell with exact-file or prefix-wide rclone filters.
-
-    Args:
-        source_prefix: Canonical S3 prefix containing the raw source set.
-        workdir: Batch-isolated CephFS workspace for the downloaded source files.
-        source_files: Optional validated relative INSV paths to copy instead of the full prefix.
-
-    Returns:
-        POSIX shell that materializes eligible raw media and requires at least one INSV file.
-    """
-
-    if source_files:
-        filters = " ".join(shlex.quote("+ /" + path) for path in source_files)
-        return (
-            f"rm -rf '{workdir}'\n"
-            + f"mkdir -p '{workdir}/source'\n"
-            + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/source' "
-            + "--config /config/rclone/rclone.conf "
-            + "--filter '- derivatives/**' --filter '- output/**' "
-            + "--filter '- **/output/**' "
-            + f"--filter {filters} --filter '- *'\n"
-            + f"test -n \"$(find '{workdir}/source' -type f -iname '*.insv' -print -quit)\"\n"
-        )
-    return (
-        f"rm -rf '{workdir}'\n"
-        + f"mkdir -p '{workdir}/source'\n"
-        + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/source' \\\n  --config /config/rclone/rclone.conf \\\n  --filter '- derivatives/**' \\\n  --filter '- output/**' \\\n  --filter '- **/output/**' \\\n  --filter '+ *.insv' \\\n  --filter '+ *.INSV' \\\n  --filter '+ *.lrv' \\\n  --filter '+ *.LRV' \\\n  --filter '+ *.gpx' \\\n  --filter '+ *.GPX' \\\n  --filter '+ *.csv' \\\n  --filter '+ *.CSV' \\\n  --filter '+ *.json' \\\n  --filter '+ *.JSON' \\\n  --filter '+ *.xmp' \\\n  --filter '+ *.XMP' \\\n  --filter '- *'\n"
-        + f"test -n \"$(find '{workdir}/source' -type f -iname '*.insv' -print -quit)\"\n"
     )
 
 

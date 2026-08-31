@@ -2,6 +2,13 @@
 
 ## 2026-08-31
 
+- Centralized filtered source-download shell assembly in
+  `map.ingestion.kubernetes_rclone_container` for direct ODM and I360 transfer Jobs. Both
+  pipelines now share batch-workspace reset, generated-derivative exclusions, S3 copy, and
+  nonempty-result enforcement while retaining image versus panorama/sidecar filters, exact
+  selected-source support, required INSV policy, resource reservations, paths, and stage
+  identities.
+
 - Centralized intentional alert-delivery failure/recovery execution in
   `scripts.send_k8s_failure_alert` for the local archive watchdog, external cluster monitor,
   and Prometheus email bridge. Each command retains its identity, reasons, JSON diagnostics,
