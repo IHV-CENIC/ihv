@@ -21,7 +21,7 @@ from map.ingestion.stac_dataset_metadata import (
     build_dataset_metadata as _build_dataset_metadata,
     group_derivative_jobs_by_set as _group_derivative_jobs_by_set,
 )
-from map.ingestion.summary_helpers import sorted_string_counts
+from scripts.summary_values import sorted_string_counts
 from scripts.json_helpers import load_json_object
 
 

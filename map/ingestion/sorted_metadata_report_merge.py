@@ -27,7 +27,7 @@ from map.ingestion.single_block_source_grouping import (
 from map.ingestion.spatial_set_relations import (
     annotate_spatial_set_relations as _annotate_spatial_set_relations,
 )
-from map.ingestion.summary_helpers import sorted_string_counts
+from scripts.summary_values import sorted_string_counts
 from map.ingestion.value_helpers import (
     mapping_or_empty as _mapping,
     report_text as _text,

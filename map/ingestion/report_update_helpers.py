@@ -13,7 +13,7 @@ from typing import Any
 
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.sorting_candidates import sorting_candidate_status
-from map.ingestion.summary_helpers import sorted_string_counts
+from scripts.summary_values import sorted_string_counts
 
 
 def updated_report_payload(

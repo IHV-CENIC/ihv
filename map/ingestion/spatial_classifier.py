@@ -21,7 +21,7 @@ from map.ingestion.spatial_record_candidates import (
     capture_path_route_id,
 )
 from map.ingestion.spatial_kml import SpatialBoundaryPolygons
-from map.ingestion.summary_helpers import sorted_string_counts
+from scripts.summary_values import sorted_string_counts
 from map.ingestion.unsorted_intake_options import DEFAULT_SORTED_PREFIX
 from map.ingestion.unsorted_sorting_candidate import build_sorting_candidate
 from map.ingestion.value_helpers import optional_stripped_text

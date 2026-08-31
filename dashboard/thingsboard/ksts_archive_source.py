@@ -7,13 +7,13 @@ and report assembly. CSV parsing and telemetry policy remain in the pure
 
 from __future__ import annotations
 
-from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
 from dashboard.environmental_source_http import get_text as _http_get_text
 from dashboard.thingsboard import ksts_archive_normalization as _normalization
+from scripts.summary_values import sorted_string_counts as _sorted_string_counts
 
 
 KSTS_LCD_V1_STATION_ID = "72495723213"
@@ -152,10 +152,6 @@ def archive_report(years: Iterable[ArchiveYear]) -> dict[str, Any]:
 
     archive_years = list(years)
     records = [record for year in archive_years for record in year.records]
-    field_counts: dict[str, int] = defaultdict(int)
-    for record in records:
-        for key in record["values"]:
-            field_counts[key] += 1
     return {
         "station": "KSTS",
         "years": [
@@ -168,7 +164,9 @@ def archive_report(years: Iterable[ArchiveYear]) -> dict[str, Any]:
             for year in archive_years
         ],
         "records": len(records),
-        "fieldCounts": dict(sorted(field_counts.items())),
+        "fieldCounts": _sorted_string_counts(
+            key for record in records for key in record["values"]
+        ),
         "oldestTs": records[0]["ts"] if records else None,
         "newestTs": records[-1]["ts"] if records else None,
         "uv": {

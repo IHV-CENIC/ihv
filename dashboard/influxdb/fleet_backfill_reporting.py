@@ -2,29 +2,16 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Collection
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from dashboard.influxdb.fleet_backfill_planning import PlannedPoint
+from scripts.summary_values import sorted_string_counts as _sorted_string_counts
 from scripts.time_helpers import format_unix_timestamp_ms, utc_now_iso
 
 if TYPE_CHECKING:
     from dashboard.influxdb.fleet_backfill_contracts import FleetBackfillSettings
     from dashboard.influxdb.fleet_backfill_packets import ChirpStackTarget
-
-
-def measurement_counts(points: Sequence[PlannedPoint]) -> dict[str, int]:
-    """Count planned points by canonical Influx measurement.
-
-    Args:
-        points: Planned fleet payload points.
-
-    Returns:
-        Lexically ordered measurement counts.
-    """
-
-    return dict(sorted(Counter(point.measurement for point in points).items()))
 
 
 def build_fleet_backfill_report(
@@ -79,7 +66,7 @@ def build_fleet_backfill_report(
         "missing_thingsboard_sources": list(missing_sources),
         "full_history_devices": sorted(full_history_devices),
         "planned_point_count": len(points),
-        "planned_measurements": measurement_counts(points),
+        "planned_measurements": _sorted_string_counts(point.measurement for point in points),
         "written_point_count": len(points) if settings.apply else 0,
         "write_batch_count": len(statuses),
         "write_http_statuses": sorted(set(statuses)),
@@ -97,4 +84,4 @@ def build_fleet_backfill_report(
     }
 
 
-__all__ = ["build_fleet_backfill_report", "measurement_counts"]
+__all__ = ["build_fleet_backfill_report"]

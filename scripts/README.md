@@ -49,6 +49,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   coordinate-unit conversion, response shapes, and diagnostics remain with their domain owners;
   the Weather.gov ConfigMap plus Dagster and sorter images stage this direct dependency under
   the same package path.
+- `scripts.summary_values`: counts values after exact string coercion and returns lexical key
+  order for map-ingestion reports, fleet-backfill measurement summaries, GDD source evidence,
+  and KSTS field coverage. Callers retain field selection and report schemas, while the Dagster
+  image stages this direct dependency under the same package path.
 - `scripts.text_values`: normalizes present optional values to stripped text for map-ingestion
   reports and UgCS CSV summaries while preserving false-like values other than `None`. It also
   owns lowercase ASCII alphanumeric matching keys shared by GPS CSV headers, map altitude tags

@@ -802,15 +802,18 @@ report metadata, events, and summaries without re-exporting the product-policy s
 `scripts.text_values` owns present optional-value stripping shared by map report and catalog
 adapters plus UgCS CSV summaries, and lowercase ASCII alphanumeric keys shared by GPS headers,
 altitude tags/labels, and capture-source alias matching. Map and sorter callers retain field
-selection, format parsing, source classification, and fallback policy. `value_helpers.py` owns
-neutral value normalization shared by sorted metadata merging, source/day/block grouping,
-review reasons, publish selection, direct-ODM inventory facts, split planning, mismatch
-artifacts, split-candidate reports, and spatial analysis. Its mapping, strict optional-string,
-ordered text deduplication, false-like text, lowercase ASCII identifier-slug, non-negative
-integer, zero-clamping positive-count, and guarded one-decimal percentage contracts reuse the
-repository text primitive where applicable and keep malformed payload handling, stable
-identities, and report rounding consistent without changing those owners' fallback, length,
-resource, report, or review policy.
+selection, format parsing, source classification, and fallback policy. `scripts.summary_values`
+owns string coercion, counting, and lexical key order shared by map report summaries and
+dashboard evidence; the Dagster image stages that direct dependency, and the former
+map-specific summary module has no compatibility path. `value_helpers.py` owns neutral value
+normalization shared by sorted metadata merging, source/day/block grouping, review reasons,
+publish selection, direct-ODM inventory facts, split planning, mismatch artifacts,
+split-candidate reports, and spatial analysis. Its mapping, strict optional-string, ordered
+text deduplication, false-like text, lowercase ASCII identifier-slug, non-negative integer,
+zero-clamping positive-count, and guarded one-decimal percentage contracts reuse the repository
+text primitive where applicable and keep malformed payload handling, stable identities, and
+report rounding consistent without changing those owners' fallback, length, resource, report,
+or review policy.
 
 `path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
 unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,

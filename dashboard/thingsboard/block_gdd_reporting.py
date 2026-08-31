@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import TYPE_CHECKING, Any
@@ -14,6 +13,7 @@ from dashboard.thingsboard.block_gdd import (
     SOIL_KSTS_OFFSET_C,
 )
 from dashboard.thingsboard.gdd_daily_contract import BASE_TEMPERATURE_C, iter_dates
+from scripts.summary_values import sorted_string_counts as _sorted_string_counts
 
 if TYPE_CHECKING:
     from dashboard.thingsboard.block_gdd_materialization import BlockGddPlan
@@ -24,10 +24,9 @@ def _series_report(series: CorrectedGddSeries) -> dict[str, Any]:
     """Convert one corrected series into durable summary evidence."""
 
     points = series.points
-    sources = Counter(point.source for point in points)
     return {
         "records": len(points),
-        "sourceCounts": dict(sorted(sources.items())),
+        "sourceCounts": _sorted_string_counts(point.source for point in points),
         "correctedDates": list(series.corrected_dates),
         "unresolvedDates": list(series.unresolved_dates),
         "latestCumulativeGdd": points[-1].cumulative_gdd_f if points else None,

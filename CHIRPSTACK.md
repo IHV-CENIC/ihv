@@ -875,8 +875,9 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   timestamp-window and replay admission; `fleet_backfill_execution.py` owns the ThingsBoard
   connection lifecycle, target/source orchestration, full-history exception, planning, optional
   writes, and exact identity verification; and `fleet_backfill_reporting.py` owns measurement
-  counts and credential-free report assembly. `backfill_thingsboard_fleet.py` retains only CLI
-  defaults and arguments, environment credentials, report persistence, and diagnostics.
+  selection and credential-free report assembly while reusing `scripts.summary_values` for
+  deterministic counts. `backfill_thingsboard_fleet.py` retains only CLI defaults and
+  arguments, environment credentials, report persistence, and diagnostics.
 - `dashboard/influxdb/dragino_numeric_planning.py` owns the numeric field contract,
   frame-correlated timestamp admission, and typed packet-line planning without live service
   dependencies; `dragino_numeric_sources.py` owns numeric key lookup and merged server-side

@@ -27,7 +27,7 @@ from map.ingestion.sorting_candidates import (
     ready_sorting_candidate as _ready_sorting_candidate,
     sorting_candidate as _sorting_candidate,
 )
-from map.ingestion.summary_helpers import sorted_string_counts as _sorted_string_counts
+from scripts.summary_values import sorted_string_counts as _sorted_string_counts
 from scripts.json_helpers import load_json_object
 from scripts.s3_uri import s3_uri as _s3_uri
 from scripts.text_values import stripped_text as _stripped_text

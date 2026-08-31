@@ -2,6 +2,12 @@
 
 ## 2026-08-30
 
+- Promoted deterministic string-count summaries from map ingestion to `scripts.summary_values`
+  and migrated map reports, fleet backfill planning/reporting, block and hybrid GDD evidence,
+  and KSTS archive coverage directly. String coercion, lexical key order, and report fields
+  remain unchanged; the map-local owner and fleet measurement-count facade are retired, and the
+  isolated Dagster image stages the repository owner explicitly.
+
 - Stabilized the local media-operation lock exec regression with an explicit release sentinel,
   removing a full-suite scheduling race while retaining the production lock lifecycle and
   timeout assertions.

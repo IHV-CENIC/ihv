@@ -21,7 +21,7 @@ from map.ingestion.gps_metadata_summary import (
 )
 from map.ingestion.i360_embedded_metadata import i360_embedded_metadata_reference
 from map.ingestion.spatial_record_candidates import build_spatial_record_candidates
-from map.ingestion.summary_helpers import sorted_string_counts
+from scripts.summary_values import sorted_string_counts
 
 
 def build_extracted_metadata(

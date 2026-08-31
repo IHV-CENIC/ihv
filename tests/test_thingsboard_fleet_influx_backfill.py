@@ -279,7 +279,7 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert "def read_fleet_payload_presence(" in reconciliation_source
     assert "def missing_planned_points(" in reconciliation_source
     assert "def build_fleet_backfill_report(" in reporting_source
-    assert "def measurement_counts(" in reporting_source
+    assert "def measurement_counts(" not in reporting_source
     assert "build_fleet_backfill_report(" in execution_source
     assert "class FleetBackfillSettings" not in execution_source
     assert "def _validated_window(" not in execution_source
@@ -323,10 +323,8 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
         "read_fleet_payload_presence",
     ]
     assert fleet_backfill_source_planning.__all__ == ["plan_source_points"]
-    assert fleet_backfill_reporting.__all__ == [
-        "build_fleet_backfill_report",
-        "measurement_counts",
-    ]
+    assert fleet_backfill_reporting.__all__ == ["build_fleet_backfill_report"]
+    assert not hasattr(fleet_backfill_reporting, "measurement_counts")
     assert fleet_backfill_planning.__all__ == [
         "PlannedPoint",
         "nearest_frame_timestamp",

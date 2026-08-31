@@ -119,11 +119,14 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     assert 'cp "${root}/scripts/time_helpers.py"' in build_script
     assert "scripts/numeric_values.py" in dockerfile
     assert 'cp "${root}/scripts/numeric_values.py"' in build_script
+    assert "scripts/summary_values.py" in dockerfile
+    assert 'cp "${root}/scripts/summary_values.py"' in build_script
     assert "scripts/text_values.py" in dockerfile
     assert 'cp "${root}/scripts/text_values.py"' in build_script
     assert "import GIS.scripts.ugcs_route_points" in dockerfile
     assert "import GIS.scripts.xml_namespaces" in dockerfile
     assert "import scripts.numeric_values" in dockerfile
+    assert "import scripts.summary_values" in dockerfile
     assert "import scripts.text_values" in dockerfile
     assert 'cp "${root}/scripts/environment.py"' in build_script
     assert 'cp "${root}/map/postgres_json.py"' in build_script

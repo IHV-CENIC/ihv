@@ -13,7 +13,7 @@ from typing import Any
 
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.s3_media_objects import S3MediaObject
-from map.ingestion.summary_helpers import sorted_string_counts
+from scripts.summary_values import sorted_string_counts
 from map.ingestion.single_block_source_grouping import (
     group_single_block_source_sets as _group_single_block_source_sets,
 )

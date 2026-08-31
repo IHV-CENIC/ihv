@@ -12,7 +12,7 @@ from map.ingestion.i360_stitch_transfer_jobs import (
     build_i360_stitch_download_job,
     build_i360_stitch_publish_job,
 )
-from map.ingestion.summary_helpers import sorted_string_counts
+from scripts.summary_values import sorted_string_counts
 from scripts.json_helpers import load_json_object, write_json
 
 

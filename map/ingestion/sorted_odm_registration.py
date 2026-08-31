@@ -21,7 +21,7 @@ from map.ingestion.sorted_odm_publication import (
     public_cog_spatial_metadata as _public_cog_spatial_metadata,
 )
 from map.ingestion.stac_registrar import register_report_stac_items
-from map.ingestion.summary_helpers import sorted_string_counts
+from scripts.summary_values import sorted_string_counts
 from scripts.json_helpers import load_json_object
 from scripts.text_values import stripped_text as _stripped_text
 

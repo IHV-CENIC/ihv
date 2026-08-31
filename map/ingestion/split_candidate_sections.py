@@ -8,18 +8,17 @@ context, media summaries, and revisit counting.
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from map.ingestion.split_candidate_evidence import CaptureGroup
 from map.ingestion.spatial_kml import Coordinate
-from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import (
     percentage_or_zero as _percent,
     positive_int_or_zero as _positive_int,
 )
+from scripts.summary_values import sorted_string_counts
 
 
 @dataclass(frozen=True)
@@ -106,7 +105,7 @@ def shared_context_payload(
     """
 
     payload = _media_summary(points, capture_groups)
-    payload["block_counts"] = dict(sorted(Counter(item.block_id for item in points).items()))
+    payload["block_counts"] = sorted_string_counts(item.block_id for item in points)
     payload["point_count"] = len(points)
     return payload
 

@@ -10,8 +10,8 @@ from dashboard.influxdb.fleet_backfill_planning import (
     PlannedPoint,
     plan_missing_points,
 )
-from dashboard.influxdb.fleet_backfill_reporting import measurement_counts
 from dashboard.influxdb.fleet_backfill_sources import read_telemetry_rows
+from scripts.summary_values import sorted_string_counts as _sorted_string_counts
 from scripts.time_helpers import format_unix_timestamp_ms
 
 
@@ -73,7 +73,9 @@ def plan_source_points(
                 "device_name": target.device_name,
                 "dev_eui": target.dev_eui,
                 "source_start": format_unix_timestamp_ms(source_start),
-                "planned_measurements": measurement_counts(points),
+                "planned_measurements": _sorted_string_counts(
+                    point.measurement for point in points
+                ),
                 **source_stats,
                 **plan_stats,
             }

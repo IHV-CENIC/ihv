@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -37,12 +36,15 @@ from dashboard.thingsboard.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
 )
-from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
+from dashboard.thingsboard.thingsboard_auth import (
+    THINGSBOARD_CREDENTIALS_PATH,
+    load_authenticated_session,
+)
 from dashboard.thingsboard.thingsboard_telemetry_writes import (
     write_batch_with_retries as _write_batch_with_retries,
 )
 from scripts.json_helpers import write_json
-from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
+from scripts.summary_values import sorted_string_counts as _sorted_string_counts
 
 
 DEFAULT_START_DATE = season_bounds(LATEST_GDD_SEASON_YEAR)[0].date()
@@ -95,14 +97,15 @@ def main() -> int:
     ksts_records, ksts_unresolved_dates = build_ksts_gdd_records(
         (day, ksts_temperature) for day, _atmos_temperature, ksts_temperature in temperatures
     )
-    sources = Counter(str(record["values"][TEMPERATURE_SOURCE_KEY]) for record in records)
     report: dict[str, Any] = {
         "deviceId": ATMOS41_DEVICE_ID,
         "startDate": args.start_date.isoformat(),
         "endDate": args.end_date.isoformat(),
         "daysConsidered": (args.end_date - args.start_date).days + 1,
         "records": len(records),
-        "sourceCounts": dict(sorted(sources.items())),
+        "sourceCounts": _sorted_string_counts(
+            record["values"][TEMPERATURE_SOURCE_KEY] for record in records
+        ),
         "kstsFilledDates": ksts_filled_dates,
         "unresolvedDates": unresolved_dates,
         "keys": [

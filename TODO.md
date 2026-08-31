@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Promote sorted string-count summaries from map ingestion to `scripts.summary_values`,
+      migrate map and dashboard report consumers directly, retire the map-specific owner and
+      fleet-count facade, and retain string coercion, lexical ordering, report fields, and
+      isolated Dagster packaging.
+
 - [x] Replace the local-operation-lock exec test's wall-clock holder with an explicit release
       sentinel so full-suite scheduling delays cannot let the holder exit before contention is
       verified.

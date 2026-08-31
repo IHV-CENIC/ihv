@@ -1564,8 +1564,10 @@ the shared GET and UTF-8-SIG decode. `ksts_archive_observations.py` converts dec
 into typed daily observations, and `ksts_archive_normalization.py` serializes those
 observations with telemetry keys, local timestamps, and cumulative GDD. The historical backfill
 command consumes the source owner, while hybrid GDD imports its KSTS telemetry keys from the
-normalization owner; neither module forwards the observation API, and the retired aggregate
-import module is no longer a compatibility surface between them.
+normalization owner. KSTS coverage, hybrid and block GDD evidence, and fleet-backfill reports
+reuse `scripts.summary_values` for deterministic string-count mappings while retaining their
+own report fields and value selection. Neither KSTS module forwards the observation API, and
+the retired aggregate import module is no longer a compatibility surface between them.
 
 The current KSTS cumulative telemetry contains 216 contiguous January 1–August 4 daily points.
 The two handoff gaps on July 20–21 were recovered from the official NCEI Data Service daily
