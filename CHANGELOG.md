@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Promoted explicit-offset current UTC rendering to `scripts.time_helpers` for MCP index state
+  and sorter metadata caches, reused-set records, progress heartbeats, and final report
+  payloads. Persisted `+00:00` timestamps remain byte-compatible, both runtime images already
+  stage the shared time owner, and the MCP-private clock is retired.
+
 - Centralized the default low-resource rclone container profile across I360 publication,
   direct-ODM workspace upload, and full-resolution COG publication. Each stage retains its
   script, mounts, configuration-bootstrap choice, and rendered resource contract, while larger

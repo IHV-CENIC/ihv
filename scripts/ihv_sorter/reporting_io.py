@@ -15,6 +15,7 @@ from typing import Any
 
 from scripts.ihv_sorter.reporting import build_set_report_lines as _build_set_report_lines
 from scripts.json_helpers import write_json as _write_json
+from scripts.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 
 def write_progress_update(
@@ -56,7 +57,7 @@ def write_progress_update(
     payload: dict[str, Any] = {
         "status": status,
         "phase": phase,
-        "heartbeat_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "heartbeat_at": _utc_now_iso_offset(),
         "run_date": run_date,
         "unsorted_root": str(unsorted_root),
         "processed_sets": processed_sets,

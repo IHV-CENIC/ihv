@@ -28,6 +28,7 @@ def test_utc_now_iso_uses_aware_z_timestamp(monkeypatch: pytest.MonkeyPatch) -> 
 
     assert time_helpers.utc_now_iso() == "2026-08-17T12:34:56.123456Z"
     assert time_helpers.utc_now_iso(timespec="seconds") == "2026-08-17T12:34:56Z"
+    assert time_helpers.utc_now_iso_offset() == "2026-08-17T12:34:56.123456+00:00"
     assert time_helpers.utc_now_compact() == "20260817T123456Z"
 
 
@@ -67,6 +68,29 @@ def test_current_utc_report_rendering_has_one_shared_owner() -> None:
         source = (ROOT / relative_path).read_text(encoding="utf-8")
         assert "utc_now_iso" in source
         assert duplicate not in source
+
+
+def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
+    """Keep MCP and sorter timestamps on their explicit-offset time owner."""
+
+    consumers = (
+        "mcp/src/ihv/indexing_state.py",
+        "scripts/ihv_sorter/reporting_io.py",
+        "scripts/ihv_sorter/reporting_payload.py",
+        "scripts/ihv_sorter/set_date_cache.py",
+        "scripts/ihv_sorter/set_reuse.py",
+    )
+    duplicate_expressions = (
+        "datetime.now(tz=timezone.utc).isoformat()",
+        "dt.datetime.now(dt.timezone.utc).isoformat()",
+    )
+    for relative_path in consumers:
+        source = (ROOT / relative_path).read_text(encoding="utf-8")
+        assert "utc_now_iso_offset" in source
+        assert all(expression not in source for expression in duplicate_expressions)
+
+    indexing_state_source = (ROOT / consumers[0]).read_text(encoding="utf-8")
+    assert "def _iso_utc_now(" not in indexing_state_source
 
 
 def test_whole_second_utc_rendering_has_one_shared_owner() -> None:

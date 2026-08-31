@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-import datetime as dt
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
+
+from scripts.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 
 @dataclass
@@ -116,7 +117,7 @@ def touch_media_metadata_cache_entry(entry: dict[str, Any] | None) -> None:
     """
     if entry is None:
         return
-    entry["updated_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
+    entry["updated_at"] = _utc_now_iso_offset()
 
 
 def update_media_metadata_cache_entry(

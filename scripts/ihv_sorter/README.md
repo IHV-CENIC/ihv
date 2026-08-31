@@ -285,12 +285,14 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
 - remaining `gps_*` and `kmz_source.py` - GPS sampling, sidecar handling, block assignment, and
   KMZ source discovery
 - `set_date_*.py` modules - set-date candidate collection, metadata cache bookkeeping, metadata
-  resolution, and final date-provenance records
+  resolution, and final date-provenance records; cache updates reuse the repository time owner
+  while retaining their explicit `+00:00` timestamps
 - `set_report_*.py` and `set_reuse*.py` modules - set-level report records and unchanged-set
-  reuse policy
+  reuse policy; reused-record timestamps share that same explicit-offset owner
 - `reporting*.py` and `report_section_*.py` - text/JSON report assembly, paths, progress and
   plaintext output writes, and focused report-section renderers; canonical JSON persistence is
-  reused directly from `scripts.json_helpers`
+  reused directly from `scripts.json_helpers`, while current report and heartbeat timestamps
+  reuse the repository time owner
 - `embedded_table_field_policy.py` - table-driven category and generic-format inference for
   sampled i360 metadata fields
 - `embedded_table_summary.py` and `build_i360_embedded_table.py` - summary-row composition and

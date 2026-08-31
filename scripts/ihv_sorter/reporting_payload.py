@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import datetime as dt
 from pathlib import Path
 from typing import Any
 
 from scripts.ihv_sorter.field_extraction import as_dict, text_field
 from scripts.ihv_sorter.set_reuse import count_reused_set_reports
+from scripts.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 
 def previous_generated_at_from_report(previous_report: dict[str, Any] | None) -> str | None:
@@ -83,7 +83,7 @@ def build_json_report_payload(
     reused_sets = count_reused_set_reports(set_reports)
     payload: dict[str, Any] = {
         "schema_version": 3,
-        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "generated_at": _utc_now_iso_offset(),
         "unsorted_root": str(unsorted_root),
         "run_date": run_date,
         "report_text_path": str(report_text_path),

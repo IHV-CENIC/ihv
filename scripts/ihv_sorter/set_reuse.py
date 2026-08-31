@@ -7,7 +7,6 @@ index implementations remain private dependencies.
 from __future__ import annotations
 
 import copy
-import datetime as dt
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +15,7 @@ import scripts.ihv_sorter.set_reuse_fingerprints as _reuse_fingerprints
 import scripts.ihv_sorter.set_reuse_inventory as _reuse_inventory
 import scripts.ihv_sorter.set_reuse_refresh_policy as _reuse_refresh_policy
 from scripts.ihv_sorter.set_reuse_index import SetReuseIndex as _SetReuseIndex
+from scripts.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 
 def reusable_set_record(
@@ -72,7 +72,7 @@ def reusable_set_record(
     reused_record = copy.deepcopy(previous_record)
     reused_record["reused_from_previous_report"] = True
     reused_record["reused_previous_generated_at"] = previous.generated_at
-    reused_record["reused_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
+    reused_record["reused_at"] = _utc_now_iso_offset()
     return reused_record
 
 

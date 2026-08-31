@@ -71,6 +71,20 @@ def utc_now_iso(*, timespec: _IsoTimespec = "auto") -> str:
     return format_aware_rfc3339(datetime.now(timezone.utc), timespec=timespec)
 
 
+def utc_now_iso_offset() -> str:
+    """Return the current UTC time with an explicit ``+00:00`` offset.
+
+    MCP index state and sorter reports historically persist the offset form rather than the
+    equivalent RFC 3339 ``Z`` designator. This owner keeps those byte-level contracts distinct
+    from :func:`utc_now_iso`.
+
+    Returns:
+        The current aware UTC timestamp using the explicit zero-offset suffix.
+    """
+
+    return datetime.now(timezone.utc).isoformat()
+
+
 def utc_now_compact() -> str:
     """Return the current UTC time in filename-safe ``YYYYMMDDTHHMMSSZ`` form."""
 
@@ -195,4 +209,5 @@ __all__ = [
     "rfc3339_timestamp_ms",
     "utc_now_compact",
     "utc_now_iso",
+    "utc_now_iso_offset",
 ]

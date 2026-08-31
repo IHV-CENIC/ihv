@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Promote explicit-offset current UTC rendering to `scripts.time_helpers`, migrate MCP
+      index-state timestamps and sorter cache, reuse, heartbeat, and report timestamps, and
+      retire the MCP private clock while preserving persisted `+00:00` values.
+
 - [x] Centralize the default low-resource rclone container profile across I360 publication,
       direct-ODM workspace upload, and full-resolution COG publication while retaining each
       stage's scripts, mounts, bootstrap choice, and rendered resource contract.
