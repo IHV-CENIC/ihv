@@ -8,7 +8,6 @@ complete manifest payloads without reading or writing report files.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Any, Iterable, Mapping
 
 from map.ingestion.report_sets import report_source, report_source_bucket
@@ -20,6 +19,7 @@ from map.ingestion.sorting_approval_candidates import (
 from map.ingestion.sorting_rollback_operations import (
     build_rollback_operations,
 )
+from scripts.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 
 def build_sorting_approval_plan(
@@ -55,7 +55,7 @@ def build_sorting_approval_plan(
         0
     """
 
-    timestamp = generated_at or datetime.now(UTC).replace(microsecond=0).isoformat()
+    timestamp = generated_at or _utc_now_iso_offset(timespec="seconds")
     source = report_source(report)
     source_bucket = report_source_bucket(report)
     candidates = build_approval_candidates(
@@ -117,7 +117,7 @@ def build_sorting_rollback_plan(
         operations for approved candidates.
     """
 
-    timestamp = generated_at or datetime.now(UTC).replace(microsecond=0).isoformat()
+    timestamp = generated_at or _utc_now_iso_offset(timespec="seconds")
     approved = _approved_candidates(approval_plan.get("approval_candidates", []))
     operations = build_rollback_operations(approved)
     return {

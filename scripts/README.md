@@ -157,10 +157,11 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   backfill CLI. Optional directory and file modes let the Mac archive watchdog keep observation
   state owner-only, while local failure-alert state reuses the same writer under its fail-soft
   policy.
-- `scripts.time_helpers`: canonical current-UTC report rendering, timezone-qualified UTC window
-  and operation-lock parsing, exact nanosecond event identity, strict Unix-millisecond
-  conversion, and persisted filesystem-mtime projection shared by dashboard, ChirpStack,
-  storage, map-ingestion, MCP indexing, sorter inventory, and cluster-audit workflows.
+- `scripts.time_helpers`: canonical current-UTC rendering in `Z` and explicit `+00:00` forms
+  with caller-selected precision, timezone-qualified UTC window and operation-lock parsing,
+  exact nanosecond event identity, strict Unix-millisecond conversion, and persisted
+  filesystem-mtime projection shared by dashboard, ChirpStack, storage, map-ingestion, MCP
+  indexing, sorter inventory, YOLO provenance, and cluster-audit workflows.
   `format_file_mtime_utc` preserves the indexed/inventoried `+00:00` representation;
   `format_aware_rfc3339` supplies timezone-preserving report and query rendering, and
   `format_unix_timestamp_ms` supplies direct Influx query/report and UgCS CSV boundaries while

@@ -162,6 +162,28 @@ macos_install_s3_mountpoint_daemon() {
     echo "Loaded daemon: ${label}"
 }
 
+macos_install_local_operation_lock_runtime() {
+    mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts" "${MACOS_INSTALL_SCRIPTS_DIR}/scripts"
+    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/__init__.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/__init__.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/time_helpers.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/time_helpers.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/__init__.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/__init__.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/__init__.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/__init__.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/local_operation_lock.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_operation_lock.py"
+    if [[ ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/__init__.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/time_helpers.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/__init__.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/__init__.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_operation_lock.py" ]]; then
+        echo "ERROR: local operation lock runtime was not installed completely." >&2
+        return 1
+    fi
+}
+
 macos_install_nightly_payload() {
     local package_file
 
@@ -171,9 +193,7 @@ macos_install_nightly_payload() {
     chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
     # Reconciliation imports shared S3 transport and value owners from the root scripts package
     # while launchd exposes only this installed payload through PYTHONPATH.
-    mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts" "${MACOS_INSTALL_SCRIPTS_DIR}/scripts"
-    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/__init__.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/__init__.py"
+    macos_install_local_operation_lock_runtime
     cp "${MACOS_INSTALL_REPO_ROOT}/scripts/s3_uri.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_uri.py"
     cp "${MACOS_INSTALL_REPO_ROOT}/scripts/s3_cli.py" \
@@ -182,14 +202,9 @@ macos_install_nightly_payload() {
         "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py"
     cp "${MACOS_INSTALL_REPO_ROOT}/scripts/json_helpers.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/json_helpers.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/time_helpers.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/time_helpers.py"
     for package_file in \
-        __init__.py \
-        scripts/__init__.py \
         scripts/local_files.py \
         scripts/nightly_upload_state.py \
-        scripts/local_operation_lock.py \
         scripts/s3_operation_lock.py \
         scripts/s3_operation_lock_stores.py \
         scripts/reconcile_backup_before_upload.py \
@@ -233,13 +248,11 @@ macos_install_upload_bisync_payload() {
     local guards="${MACOS_INSTALL_SCRIPTS_DIR}/volume_guards.sh"
 
     macos_install_copy_wrapper_script "run-ihv-upload-bisync.sh"
+    macos_install_local_operation_lock_runtime
     # The wrapper sources this guard beside itself, so a missing copy would fail the LaunchAgent
     # at startup rather than before it can touch either volume.
     cp "${MACOS_INSTALL_SOURCE_DIR}/volume_guards.sh" "${guards}"
     chmod +x "${guards}"
-    mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts"
-    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/local_operation_lock.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_operation_lock.py"
     if [[ ! -x "${guards}" ]]; then
         echo "ERROR: backup volume guards were not installed: ${guards}" >&2
         return 1

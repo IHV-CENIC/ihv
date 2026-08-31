@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable, Sequence
-from datetime import datetime, timezone
 import fcntl
 import json
 import os
@@ -13,6 +12,8 @@ from pathlib import Path
 import sys
 import time
 from typing import TextIO
+
+from scripts.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 
 DEFAULT_LOCK_FILE = Path.home() / "Library/Application Support/IHV/media-tree-operation.lock"
@@ -71,7 +72,7 @@ def run_under_lock(
         "version": 1,
         "operation": operation,
         "pid": os.getpid(),
-        "acquired_at": datetime.now(timezone.utc).isoformat(),
+        "acquired_at": _utc_now_iso_offset(),
         "command": list(command),
     }
     handle.seek(0)

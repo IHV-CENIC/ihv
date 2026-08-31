@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
 import os
 import sys
@@ -12,6 +11,7 @@ from typing import Any
 from scripts.json_helpers import (
     write_json_object_atomically as _write_json_object_atomically,
 )
+from scripts.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 
 DEFAULT_STATE_FILE = "/tmp/ihv-k8s-failure-alert-state.json"
@@ -115,7 +115,7 @@ def record_status(
     key = resource_key(namespace, resource_type, resource_name)
     previous = resources.get(key, {})
     previous_status = previous.get("status") if isinstance(previous, dict) else ""
-    now = datetime.now(timezone.utc).isoformat()
+    now = _utc_now_iso_offset()
     status_since = (
         previous.get("status_since")
         if isinstance(previous, dict) and previous_status == status

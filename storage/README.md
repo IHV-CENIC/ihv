@@ -481,6 +481,12 @@ The `run-*.sh` wrappers document their `launchctl` entrypoints, env-file contrac
 modes inline so operators can debug LaunchAgent issues from the script headers without chasing
 the installed plist templates first.
 
+The nightly uploader and `IHV-UPLOAD` bisync agent share one installed
+`storage.scripts.local_operation_lock` runtime. Both wrappers expose the installed payload root
+through `PYTHONPATH` and invoke that package owner directly; the installer stages its
+`scripts.time_helpers` dependency so lock metadata retains explicit `+00:00` timestamps even
+when only the bisync agent is installed.
+
 ### Keep the external and NVMe `IHV-UPLOAD` folders synchronized
 
 On the backup Mac only, install the dedicated bidirectional agent after the external staging

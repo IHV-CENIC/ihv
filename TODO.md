@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Finish explicit-offset current UTC ownership in `scripts.time_helpers`, migrate the
+      remaining map approval, PurpleAir, ChirpStack watchdog, failure-alert, macOS lock, and
+      YOLO provenance renderers, preserve automatic and whole-second `+00:00` contracts, and
+      keep installed/generated runtime assets aligned with their source owners.
+
 - [x] Promote explicit-offset current UTC rendering to `scripts.time_helpers`, migrate MCP
       index-state timestamps and sorter cache, reuse, heartbeat, and report timestamps, and
       retire the MCP private clock while preserving persisted `+00:00` values.

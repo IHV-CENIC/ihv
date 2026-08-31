@@ -29,6 +29,7 @@ def test_utc_now_iso_uses_aware_z_timestamp(monkeypatch: pytest.MonkeyPatch) -> 
     assert time_helpers.utc_now_iso() == "2026-08-17T12:34:56.123456Z"
     assert time_helpers.utc_now_iso(timespec="seconds") == "2026-08-17T12:34:56Z"
     assert time_helpers.utc_now_iso_offset() == "2026-08-17T12:34:56.123456+00:00"
+    assert time_helpers.utc_now_iso_offset(timespec="seconds") == "2026-08-17T12:34:56+00:00"
     assert time_helpers.utc_now_compact() == "20260817T123456Z"
 
 
@@ -71,16 +72,27 @@ def test_current_utc_report_rendering_has_one_shared_owner() -> None:
 
 
 def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
-    """Keep MCP and sorter timestamps on their explicit-offset time owner."""
+    """Keep persisted cross-code timestamps on their explicit-offset time owner."""
 
     consumers = (
+        "dashboard/chirpstack/local_archive/watchdog.py",
+        "dashboard/chirpstack/local_archive/watchdog_checks.py",
+        "dashboard/purpleair/atmos41_comparison.py",
+        "map/ingestion/direct_odm_batch_approval.py",
+        "map/ingestion/sorting_approval.py",
         "mcp/src/ihv/indexing_state.py",
+        "scripts/k8s_failure_alert_state.py",
         "scripts/ihv_sorter/reporting_io.py",
         "scripts/ihv_sorter/reporting_payload.py",
         "scripts/ihv_sorter/set_date_cache.py",
         "scripts/ihv_sorter/set_reuse.py",
+        "storage/scripts/local_operation_lock.py",
+        "yolo/scripts/write_yolo26_cvat_provenance.py",
     )
     duplicate_expressions = (
+        "datetime.now(UTC).isoformat()",
+        "datetime.now(UTC).replace(microsecond=0).isoformat()",
+        "datetime.now(timezone.utc).isoformat()",
         "datetime.now(tz=timezone.utc).isoformat()",
         "dt.datetime.now(dt.timezone.utc).isoformat()",
     )
@@ -89,8 +101,15 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
         assert "utc_now_iso_offset" in source
         assert all(expression not in source for expression in duplicate_expressions)
 
-    indexing_state_source = (ROOT / consumers[0]).read_text(encoding="utf-8")
-    assert "def _iso_utc_now(" not in indexing_state_source
+    assert "def _iso_utc_now(" not in (ROOT / "mcp/src/ihv/indexing_state.py").read_text(
+        encoding="utf-8"
+    )
+    for relative_path in (
+        "map/ingestion/direct_odm_batch_approval.py",
+        "map/ingestion/sorting_approval.py",
+    ):
+        source = (ROOT / relative_path).read_text(encoding="utf-8")
+        assert 'utc_now_iso_offset(timespec="seconds")' in source
 
 
 def test_whole_second_utc_rendering_has_one_shared_owner() -> None:

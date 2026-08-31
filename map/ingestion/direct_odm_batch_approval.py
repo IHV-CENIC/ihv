@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import copy
-from datetime import UTC, datetime
 from typing import Any, Mapping
 
 from map.ingestion.sorted_odm_contracts import (
@@ -11,6 +10,7 @@ from map.ingestion.sorted_odm_contracts import (
 )
 from map.ingestion.sorted_odm_contracts import source_dataset_id as _source_dataset_id
 from scripts.text_values import stripped_text as _stripped_text
+from scripts.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 _VIDEO_ONLY_ASSET_CLASS = "drone_rgb_video"
 
@@ -29,7 +29,7 @@ def build_direct_odm_batch_approval_manifest(
     direct Job accepts still images and TIFFs, not video files.
     """
 
-    timestamp = generated_at or datetime.now(UTC).replace(microsecond=0).isoformat()
+    timestamp = generated_at or _utc_now_iso_offset(timespec="seconds")
     candidates: list[dict[str, Any]] = []
     excluded: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []

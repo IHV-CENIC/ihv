@@ -60,6 +60,8 @@ def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None
     assert "rclone must be readable for macOS privacy attribution" in script
     assert "python3 is required for conflict quarantine parsing" in script
     assert "storage/scripts/local_operation_lock.py" in script
+    assert "-m storage.scripts.local_operation_lock" in script
+    assert 'export PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}"' in script
     assert "IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD:-0" in script
     assert '--operation "ihv-upload-bisync"' in script
 
@@ -91,4 +93,4 @@ def test_destructive_volume_workflows_share_one_installed_identity_guard() -> No
     # to land beside it or the agent cannot start.
     assert 'cp "${MACOS_INSTALL_SOURCE_DIR}/volume_guards.sh" "${guards}"' in installer
     assert 'local guards="${MACOS_INSTALL_SCRIPTS_DIR}/volume_guards.sh"' in installer
-    assert 'storage/scripts/local_operation_lock.py"' in installer
+    assert "macos_install_local_operation_lock_runtime" in installer

@@ -93,6 +93,7 @@ def test_macos_launchagent_wrappers_require_installed_payloads() -> None:
     assert 'payload_root="$(cd "${here}/../.." && pwd)"' not in nightly_wrapper
     assert "macos_install_copy_s3_mount_helper()" in support
     assert "macos_install_nightly_payload()" in support
+    assert support.count("macos_install_local_operation_lock_runtime") == 3
     assert '"${MACOS_INSTALL_REPO_ROOT}/scripts/s3_object_metadata.py"' in support
     assert '"${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py"' in support
     assert '"${MACOS_INSTALL_REPO_ROOT}/scripts/s3_uri.py"' in support
@@ -101,6 +102,8 @@ def test_macos_launchagent_wrappers_require_installed_payloads() -> None:
     assert '"${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_cli.py"' in support
     assert '"${MACOS_INSTALL_REPO_ROOT}/scripts/time_helpers.py"' in support
     assert '"${MACOS_INSTALL_SCRIPTS_DIR}/scripts/time_helpers.py"' in support
+    assert '"${MACOS_INSTALL_REPO_ROOT}/storage/scripts/local_operation_lock.py"' in support
+    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_operation_lock.py"' in support
 
 
 def test_cephfs_mount_wrapper_preserves_password_obscuring_failures() -> None:

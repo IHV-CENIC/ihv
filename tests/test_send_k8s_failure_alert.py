@@ -11,6 +11,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
+import yaml
 
 from scripts import k8s_failure_alert_notification
 from scripts import k8s_failure_alert_smtp
@@ -279,6 +280,34 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
     assert "from k8s_failure_alert_state import" not in configmap_manifest
     assert "from k8s_failure_capture import" not in configmap_manifest
     assert "from failure_log_upload import" not in configmap_manifest
+
+
+def test_failure_logging_configmap_matches_every_declared_asset() -> None:
+    """Keep the generated runtime byte-aligned with its direct source owners."""
+
+    asset_owner = REPO_ROOT / "scripts" / "failure_logging_asset_paths.sh"
+    proc = subprocess.run(
+        [
+            "bash",
+            "-c",
+            'source "$1"; failure_logging_asset_paths',
+            "bash",
+            str(asset_owner),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+
+    configmap_path = (
+        REPO_ROOT / "notebooks" / "k8s" / "k8s-failure-logging-scripts.configmap.yaml"
+    )
+    configmap = yaml.safe_load(configmap_path.read_text(encoding="utf-8"))
+    embedded_assets = configmap["data"]
+    for relative_path in proc.stdout.splitlines():
+        source_path = REPO_ROOT / relative_path
+        assert embedded_assets[source_path.name] == source_path.read_text(encoding="utf-8")
 
 
 def test_notification_policy_is_direct_without_command_exports() -> None:

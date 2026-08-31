@@ -9,7 +9,8 @@ import sys
 import time
 
 
-SCRIPT = Path(__file__).parents[1] / "storage/scripts/local_operation_lock.py"
+REPO_ROOT = Path(__file__).parents[1]
+LOCK_COMMAND = (sys.executable, "-m", "storage.scripts.local_operation_lock")
 
 
 def test_local_operation_lock_serializes_execed_commands(tmp_path: Path) -> None:
@@ -19,8 +20,7 @@ def test_local_operation_lock_serializes_execed_commands(tmp_path: Path) -> None
     release_file = tmp_path / "release-holder"
     holder = subprocess.Popen(
         [
-            sys.executable,
-            str(SCRIPT),
+            *LOCK_COMMAND,
             "--lock-file",
             str(lock_file),
             "--operation",
@@ -41,7 +41,8 @@ def test_local_operation_lock_serializes_execed_commands(tmp_path: Path) -> None
                 "    time.sleep(0.02)\n"
             ),
             str(release_file),
-        ]
+        ],
+        cwd=REPO_ROOT,
     )
     try:
         deadline = time.monotonic() + 2
@@ -58,8 +59,7 @@ def test_local_operation_lock_serializes_execed_commands(tmp_path: Path) -> None
 
         blocked = subprocess.run(
             [
-                sys.executable,
-                str(SCRIPT),
+                *LOCK_COMMAND,
                 "--lock-file",
                 str(lock_file),
                 "--operation",
@@ -76,6 +76,7 @@ def test_local_operation_lock_serializes_execed_commands(tmp_path: Path) -> None
             check=False,
             capture_output=True,
             text=True,
+            cwd=REPO_ROOT,
         )
         assert blocked.returncode == 1
         assert "nightly-upload" in blocked.stderr
@@ -85,8 +86,7 @@ def test_local_operation_lock_serializes_execed_commands(tmp_path: Path) -> None
 
     acquired = subprocess.run(
         [
-            sys.executable,
-            str(SCRIPT),
+            *LOCK_COMMAND,
             "--lock-file",
             str(lock_file),
             "--operation",
@@ -101,5 +101,6 @@ def test_local_operation_lock_serializes_execed_commands(tmp_path: Path) -> None
             "raise SystemExit(0)",
         ],
         check=False,
+        cwd=REPO_ROOT,
     )
     assert acquired.returncode == 0

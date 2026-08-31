@@ -93,8 +93,9 @@ if [[ ! -f "${local_lock_module_path}" ]]; then
     exit 1
 fi
 
+export PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}"
 if [[ "${IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD:-0}" != "1" ]]; then
-    exec "${python_cmd}" "${local_lock_module_path}" \
+    exec "${python_cmd}" -m storage.scripts.local_operation_lock \
         --lock-file "${IHV_LOCAL_MEDIA_OPERATION_LOCK_FILE:-${HOME}/Library/Application Support/IHV/media-tree-operation.lock}" \
         --operation "nightly-upload" \
         --wait-seconds "${IHV_LOCAL_MEDIA_OPERATION_LOCK_WAIT_SECONDS:-21600}" \
@@ -102,7 +103,6 @@ if [[ "${IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD:-0}" != "1" ]]; then
         -- "$0" "$@"
 fi
 
-export PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}"
 state_file="${NIGHTLY_UPLOAD_STATE_FILE:-${HOME}/Library/Application Support/IHV/nightly-upload-state.json}"
 run_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 current_stage="startup"

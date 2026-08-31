@@ -2,6 +2,14 @@
 
 ## 2026-08-30
 
+- Finished explicit-offset current UTC ownership in `scripts.time_helpers` across map approval
+  and rollback manifests, PurpleAir comparison reports, ChirpStack watchdog state and output,
+  Kubernetes failure-alert state, the macOS media-operation lock, and YOLO26 provenance. The
+  shared renderer now accepts caller-selected precision while retaining automatic-microsecond
+  and whole-second `+00:00` byte contracts; every isolated consumer stages the owner, the two
+  macOS agents share one lock-runtime installer, and the refreshed failure-logging ConfigMap
+  now has byte-alignment coverage against every declared source asset.
+
 - Promoted explicit-offset current UTC rendering to `scripts.time_helpers` for MCP index state
   and sorter metadata caches, reused-set records, progress heartbeats, and final report
   payloads. Persisted `+00:00` timestamps remain byte-compatible, both runtime images already

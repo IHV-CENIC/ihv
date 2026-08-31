@@ -23,6 +23,7 @@ from scripts.json_helpers import (
     write_json_object_atomically as _write_json_object_atomically,
 )
 from scripts.time_helpers import parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc
+from scripts.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 
 DISK_PATHS = {
@@ -410,7 +411,7 @@ def collect_checks(
         config.observation_state_file,
         {
             "version": 1,
-            "observed_at": datetime.now(timezone.utc).isoformat(),
+            "observed_at": _utc_now_iso_offset(),
             "restart_counts": restart_counts,
             "container_ids": container_ids,
         },

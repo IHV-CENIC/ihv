@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import argparse
-from datetime import UTC, datetime
 from pathlib import Path
 
 from scripts.json_helpers import write_json
+from scripts.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 from yolo.yolo26_shim.cvat import labels_for_kind
 from yolo.yolo26_shim.model_artifacts import sha256_file as _sha256_file
 
@@ -36,7 +36,7 @@ def provenance(checkpoint: Path, role: str, training_run: str | None) -> dict[st
         "checkpoint_sha256": _sha256_file(checkpoint),
         "labels": list(labels_for_kind(role)),
         "training_run": training_run,
-        "created_at": datetime.now(UTC).isoformat(),
+        "created_at": _utc_now_iso_offset(),
     }
 
 

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -30,7 +29,7 @@ from scripts.send_k8s_failure_alert import (
     delivery_validation_requested as _delivery_validation_requested,
     send_transition_with_json_details as _send_transition_with_json_details,
 )
-from scripts.time_helpers import parse_aware_rfc3339_utc, utc_now_iso
+from scripts.time_helpers import parse_aware_rfc3339_utc, utc_now_iso, utc_now_iso_offset
 
 
 DEFAULT_COMPOSE_DIRECTORY = "/Users/ihv/chirpstack-docker"
@@ -384,7 +383,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         json.dumps(
             {
                 "healthy": healthy,
-                "observed_at": datetime.now(timezone.utc).isoformat(),
+                "observed_at": utc_now_iso_offset(),
                 "checks": [asdict(check) for check in checks],
             },
             sort_keys=True,

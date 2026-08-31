@@ -25,10 +25,33 @@ data:
     from __future__ import annotations
 
     import json
-    from collections.abc import Mapping
+    import sys
+    from collections.abc import Callable, Mapping
     from pathlib import Path
     from tempfile import NamedTemporaryFile
-    from typing import Any
+    from typing import Any, TypeVar
+
+
+    ReportT = TypeVar("ReportT")
+
+
+    def clone_json_object(payload: Mapping[str, Any]) -> dict[str, Any]:
+        """Return a detached object through JSON serialization and decoding.
+
+        This clone enforces the same JSON-safe value contract as a persisted report instead of
+        preserving arbitrary Python objects.
+
+        Args:
+            payload: Object-shaped JSON-compatible value to clone.
+
+        Returns:
+            Detached mutable object containing decoded JSON values.
+
+        Raises:
+            TypeError: If ``payload`` contains a value that JSON cannot serialize.
+        """
+
+        return json.loads(json.dumps(payload))
 
 
     def required_json_text(value: object, name: str) -> str:
@@ -113,25 +136,85 @@ data:
         )
 
 
-    def emit_json_report(payload: Any, *, output_path: Path | None = None) -> None:
+    def emit_json_report(
+        payload: Any,
+        *,
+        output_path: Path | None = None,
+        create_parents: bool = True,
+        sort_keys: bool = True,
+    ) -> None:
         """Persist and print one canonical operator report.
 
         Args:
             payload: JSON-serializable report to emit.
-            output_path: Optional durable report path. Missing parent directories are created.
+            output_path: Optional durable report path.
+            create_parents: Create missing parent directories before writing an output artifact.
+            sort_keys: Order object keys lexically in both the artifact and standard output.
 
         Raises:
             OSError: If the report path cannot be created or written.
             TypeError: If the report contains a value that JSON cannot serialize.
 
         Side Effects:
-            Writes a sorted, newline-terminated JSON artifact when ``output_path`` is provided and
-            prints the same sorted, two-space-indented report to standard output.
+            Writes a newline-terminated JSON artifact when ``output_path`` is provided and prints
+            the same two-space-indented report to standard output. Key ordering and parent creation
+            are caller-selectable so existing command contracts remain explicit.
         """
 
         if output_path is not None:
-            write_json(output_path, payload, create_parents=True, sort_keys=True)
-        print(json.dumps(payload, indent=2, sort_keys=True))
+            write_json(
+                output_path,
+                payload,
+                create_parents=create_parents,
+                sort_keys=sort_keys,
+            )
+        print(json.dumps(payload, indent=2, sort_keys=sort_keys))
+
+
+    def run_json_report_command(
+        operation: Callable[[], ReportT],
+        *,
+        output_path: Path | None,
+        failure_prefix: str,
+        handled_errors: tuple[type[Exception], ...] = (OSError, ValueError),
+        exit_code: Callable[[ReportT], int] | None = None,
+    ) -> int:
+        """Run one report operation with canonical failure and emission behavior.
+
+        Args:
+            operation: Deferred command-specific report collection.
+            output_path: Optional durable report path passed to :func:`emit_json_report`.
+            failure_prefix: Operator-facing context placed before an expected failure.
+            handled_errors: Exception types rendered to standard error as command failures.
+            exit_code: Optional post-emission status selector. Successful commands default to zero.
+
+        Returns:
+            One for a handled operation failure. Otherwise, the selected post-emission status or
+            zero when no selector is provided.
+
+        Raises:
+            OSError: If persisting a successfully collected report fails.
+            TypeError: If a successfully collected report is not JSON serializable.
+
+        Examples:
+            >>> run_json_report_command(
+            ...     lambda: {"status": "ready"},
+            ...     output_path=None,
+            ...     failure_prefix="Audit failed",
+            ... )
+            {
+              "status": "ready"
+            }
+            0
+        """
+
+        try:
+            report = operation()
+        except handled_errors as error:
+            print(f"{failure_prefix}: {error}", file=sys.stderr)
+            return 1
+        emit_json_report(report, output_path=output_path)
+        return exit_code(report) if exit_code is not None else 0
 
 
     def write_json_object_atomically(
@@ -170,128 +253,6 @@ data:
             temporary.replace(path)
         finally:
             temporary.unlink(missing_ok=True)
-
-  time_helpers.py: |
-    """Normalize routine UTC timestamps shared by operational workflows."""
-
-    from __future__ import annotations
-
-    from datetime import datetime, timezone
-    import re
-
-
-    _RFC3339_NS_PATTERN = re.compile(
-        r"^(?P<prefix>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})"
-        r"(?:\.(?P<fraction>\d{1,9}))?(?P<zone>Z|[+-]\d{2}:\d{2})$"
-    )
-
-
-    def utc_now_iso() -> str:
-        """Return the current UTC time as an ISO-8601 string with a ``Z`` suffix."""
-
-        return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-    def utc_now_compact() -> str:
-        """Return the current UTC time in filename-safe ``YYYYMMDDTHHMMSSZ`` form."""
-
-        return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-
-
-    def parse_rfc3339_utc(value: str) -> datetime:
-        """Parse an ISO-8601/RFC3339 timestamp and normalize it to aware UTC.
-
-        Args:
-            value: Timestamp text, including the common RFC3339 ``Z`` form.
-
-        Returns:
-            Timezone-aware UTC timestamp.
-
-        Raises:
-            ValueError: If :meth:`datetime.fromisoformat` rejects the timestamp.
-        """
-
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
-
-
-    def parse_rfc3339_ns(value: str) -> tuple[datetime, int]:
-        """Parse a timezone-qualified RFC 3339 timestamp without losing nanoseconds.
-
-        The returned :class:`datetime` retains Python's microsecond precision while
-        the integer preserves the complete fractional identity used by event stores.
-
-        Args:
-            value: Timestamp with a ``Z`` suffix or explicit numeric UTC offset.
-
-        Returns:
-            A timezone-aware UTC datetime and its Unix timestamp in nanoseconds.
-
-        Raises:
-            ValueError: If the timestamp is not timezone-qualified RFC 3339 text or
-                contains more than nine fractional digits.
-
-        Examples:
-            >>> parsed, timestamp_ns = parse_rfc3339_ns(
-            ...     "2026-08-20T06:01:02.123456789Z"
-            ... )
-            >>> parsed.microsecond, timestamp_ns
-            (123456, 1787205662123456789)
-        """
-
-        match = _RFC3339_NS_PATTERN.fullmatch(value)
-        if match is None:
-            raise ValueError(f"invalid RFC 3339 timestamp: {value!r}")
-        fraction = (match.group("fraction") or "").ljust(9, "0")
-        zone = match.group("zone")
-        zone_text = "+00:00" if zone == "Z" else zone
-        parsed = datetime.fromisoformat(f"{match.group('prefix')}.{fraction[:6]}{zone_text}")
-        utc = parsed.astimezone(timezone.utc)
-        return utc, int(utc.timestamp()) * 1_000_000_000 + int(fraction)
-
-
-    def parse_aware_rfc3339_utc(value: str) -> datetime:
-        """Parse a timezone-qualified ISO-8601/RFC3339 timestamp as aware UTC.
-
-        Args:
-            value: Timestamp text with a ``Z`` suffix or explicit numeric UTC offset.
-
-        Returns:
-            Timezone-aware UTC timestamp.
-
-        Raises:
-            ValueError: If the timestamp is invalid or lacks timezone information.
-        """
-
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        if parsed.tzinfo is None:
-            raise ValueError("timestamps must include a timezone")
-        return parsed.astimezone(timezone.utc)
-
-
-    def rfc3339_timestamp_ms(value: str) -> int:
-        """Convert a timezone-qualified RFC 3339 timestamp to Unix milliseconds.
-
-        Args:
-            value: Timestamp text with a ``Z`` suffix or explicit numeric UTC offset.
-
-        Returns:
-            Unix timestamp in whole milliseconds.
-
-        Raises:
-            ValueError: If the timestamp is invalid or lacks timezone information.
-        """
-
-        return int(parse_aware_rfc3339_utc(value).timestamp() * 1_000)
-
-
-    __all__ = [
-        "parse_aware_rfc3339_utc",
-        "parse_rfc3339_ns",
-        "parse_rfc3339_utc",
-        "rfc3339_timestamp_ms",
-        "utc_now_compact",
-        "utc_now_iso",
-    ]
 
   failure_logging_path_common.sh: |
     #!/bin/sh
@@ -1913,10 +1874,103 @@ data:
         return values.get(name, "").strip() or default
 
 
+    def bool_env(
+        name: str,
+        default: bool = False,
+        environ: Mapping[str, str] | None = None,
+    ) -> bool:
+        """Return an environment flag using the repository truthy-value contract.
+
+        An absent setting selects ``default``. Any explicit value other than ``1``, ``true``,
+        ``yes``, or ``on`` after whitespace and case normalization is false, including a blank
+        value.
+
+        Args:
+            name: Environment variable to read.
+            default: Value returned when the variable is absent.
+            environ: Optional environment mapping; process values are used when omitted.
+
+        Returns:
+            The selected boolean value.
+        """
+
+        values = os.environ if environ is None else environ
+        value = values.get(name)
+        if value is None:
+            return default
+        return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+    def int_env(
+        name: str,
+        default: int,
+        environ: Mapping[str, str] | None = None,
+    ) -> int:
+        """Return an integer environment setting with blank-as-missing selection.
+
+        Args:
+            name: Environment variable to read.
+            default: Value returned when the variable is absent or blank.
+            environ: Optional environment mapping; process values are used when omitted.
+
+        Returns:
+            The parsed integer or the supplied default.
+
+        Raises:
+            ValueError: If a nonblank environment value is not an integer.
+        """
+
+        values = os.environ if environ is None else environ
+        value = values.get(name)
+        if value is None or not value.strip():
+            return default
+        return int(value)
+
+
+    def bounded_int_env(
+        name: str,
+        *,
+        default: int,
+        minimum: int,
+        maximum: int,
+        environ: Mapping[str, str] | None = None,
+        error_type: type[Exception] = ValueError,
+    ) -> int:
+        """Return an integer environment setting inside an inclusive bound.
+
+        Args:
+            name: Environment variable to read and identify in errors.
+            default: Value parsed when the variable is absent.
+            minimum: Inclusive minimum accepted value.
+            maximum: Inclusive maximum accepted value.
+            environ: Optional environment mapping; process values are used when omitted.
+            error_type: Exception class raised for parsing or range failures.
+
+        Returns:
+            The validated integer value.
+
+        Raises:
+            Exception: ``error_type`` when the selected value is not an integer or is outside the
+                requested range.
+        """
+
+        values = os.environ if environ is None else environ
+        raw_value = values.get(name, str(default)).strip()
+        try:
+            value = int(raw_value)
+        except ValueError as exc:
+            raise error_type(f"{name} must be an integer") from exc
+        if not minimum <= value <= maximum:
+            raise error_type(f"{name} must be between {minimum} and {maximum}")
+        return value
+
+
     def required_text_env(
         name: str,
         default: str = "",
         environ: Mapping[str, str] | None = None,
+        *,
+        error_type: type[Exception] = ValueError,
     ) -> str:
         """Return one required environment setting after default selection.
 
@@ -1924,17 +1978,18 @@ data:
             name: Environment variable to read and identify in validation errors.
             default: Value selected when the environment variable is absent or blank.
             environ: Optional environment mapping; process values are used when omitted.
+            error_type: Exception class raised when the selected setting is empty.
 
         Returns:
             The selected nonempty setting.
 
         Raises:
-            ValueError: If both the environment value and default are empty.
+            Exception: ``error_type`` if both the environment value and default are empty.
         """
 
         value = text_env(name, default, environ)
         if not value:
-            raise ValueError(f"{name} is required")
+            raise error_type(f"{name} is required")
         return value
 
 
@@ -2003,6 +2058,7 @@ data:
         environ: Mapping[str, str] | None = None,
         *,
         blank_as_missing: bool = False,
+        invalid_as_default: bool = False,
     ) -> int:
         """Return one positive integer environment setting.
 
@@ -2011,21 +2067,29 @@ data:
             default: Value parsed when the environment variable is absent.
             environ: Optional environment mapping; process values are used when omitted.
             blank_as_missing: Whether a blank explicit value selects ``default``.
+            invalid_as_default: Whether malformed, zero, or negative values select ``default``
+                instead of raising.
 
         Returns:
             The parsed positive integer value.
 
         Raises:
-            ValueError: If the selected value is not an integer, zero, or negative.
+            ValueError: If the selected value is not a positive integer and
+                ``invalid_as_default`` is false.
         """
 
-        return _positive_number_env(
-            name,
-            default,
-            int,
-            environ,
-            blank_as_missing=blank_as_missing,
-        )
+        try:
+            return _positive_number_env(
+                name,
+                default,
+                int,
+                environ,
+                blank_as_missing=blank_as_missing,
+            )
+        except ValueError:
+            if invalid_as_default:
+                return default
+            raise
 
 
     def _positive_number_env(
@@ -2049,12 +2113,235 @@ data:
 
 
     __all__ = [
+        "bool_env",
+        "bounded_int_env",
         "comma_separated_env",
+        "int_env",
         "positive_float_env",
         "positive_int_env",
         "required_raw_env",
         "required_text_env",
         "text_env",
+    ]
+
+  time_helpers.py: |
+    """Normalize routine UTC timestamps shared by operational workflows."""
+
+    from __future__ import annotations
+
+    from datetime import datetime, timezone
+    import re
+    from typing import Literal
+
+
+    _RFC3339_NS_PATTERN = re.compile(
+        r"^(?P<prefix>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})"
+        r"(?:\.(?P<fraction>\d{1,9}))?(?P<zone>Z|[+-]\d{2}:\d{2})$"
+    )
+    _IsoTimespec = Literal[
+        "auto",
+        "hours",
+        "minutes",
+        "seconds",
+        "milliseconds",
+        "microseconds",
+    ]
+
+
+    def format_aware_rfc3339(value: datetime, *, timespec: _IsoTimespec = "auto") -> str:
+        """Render one timezone-aware datetime as RFC 3339 text.
+
+        Args:
+            value: Timezone-aware datetime whose offset should be preserved.
+            timespec: Precision forwarded to :meth:`datetime.isoformat`.
+
+        Returns:
+            Timestamp text using ``Z`` for UTC and the original numeric offset otherwise.
+
+        Raises:
+            ValueError: If ``value`` has no timezone.
+        """
+
+        if value.tzinfo is None:
+            raise ValueError("timestamps must include a timezone")
+        return value.isoformat(timespec=timespec).replace("+00:00", "Z")
+
+
+    def format_file_mtime_utc(mtime_seconds: float) -> str:
+        """Render a filesystem modification time as the persisted UTC ISO value.
+
+        MCP index records and sorter inventories historically store UTC with the explicit
+        ``+00:00`` offset. This helper preserves that byte-level contract while centralizing the
+        POSIX-seconds conversion.
+
+        Args:
+            mtime_seconds: POSIX modification time in seconds since the epoch.
+
+        Returns:
+            Timezone-aware UTC timestamp with the explicit ``+00:00`` offset.
+        """
+
+        return datetime.fromtimestamp(mtime_seconds, tz=timezone.utc).isoformat()
+
+
+    def utc_now_iso(*, timespec: _IsoTimespec = "auto") -> str:
+        """Return the current UTC time as an ISO-8601 string with a ``Z`` suffix.
+
+        Args:
+            timespec: Precision forwarded to :meth:`datetime.isoformat`. The default retains
+                available microseconds; durable human-facing events may request whole seconds.
+
+        Returns:
+            The current aware UTC timestamp with the requested precision.
+        """
+
+        return format_aware_rfc3339(datetime.now(timezone.utc), timespec=timespec)
+
+
+    def utc_now_iso_offset(*, timespec: _IsoTimespec = "auto") -> str:
+        """Return the current UTC time with an explicit ``+00:00`` offset.
+
+        MCP index state and sorter reports historically persist the offset form rather than the
+        equivalent RFC 3339 ``Z`` designator. This owner keeps those byte-level contracts distinct
+        from :func:`utc_now_iso`.
+
+        Args:
+            timespec: Precision forwarded to :meth:`datetime.isoformat`. The default retains
+                available microseconds; durable manifest events may request whole seconds.
+
+        Returns:
+            The current aware UTC timestamp using the requested precision and explicit zero-offset
+            suffix.
+        """
+
+        return datetime.now(timezone.utc).isoformat(timespec=timespec)
+
+
+    def utc_now_compact() -> str:
+        """Return the current UTC time in filename-safe ``YYYYMMDDTHHMMSSZ`` form."""
+
+        return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+
+    def parse_rfc3339_utc(value: str) -> datetime:
+        """Parse an ISO-8601/RFC3339 timestamp and normalize it to aware UTC.
+
+        Args:
+            value: Timestamp text, including the common RFC3339 ``Z`` form.
+
+        Returns:
+            Timezone-aware UTC timestamp.
+
+        Raises:
+            ValueError: If :meth:`datetime.fromisoformat` rejects the timestamp.
+        """
+
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
+    def parse_rfc3339_ns(value: str) -> tuple[datetime, int]:
+        """Parse a timezone-qualified RFC 3339 timestamp without losing nanoseconds.
+
+        The returned :class:`datetime` retains Python's microsecond precision while
+        the integer preserves the complete fractional identity used by event stores.
+
+        Args:
+            value: Timestamp with a ``Z`` suffix or explicit numeric UTC offset.
+
+        Returns:
+            A timezone-aware UTC datetime and its Unix timestamp in nanoseconds.
+
+        Raises:
+            ValueError: If the timestamp is not timezone-qualified RFC 3339 text or
+                contains more than nine fractional digits.
+
+        Examples:
+            >>> parsed, timestamp_ns = parse_rfc3339_ns(
+            ...     "2026-08-20T06:01:02.123456789Z"
+            ... )
+            >>> parsed.microsecond, timestamp_ns
+            (123456, 1787205662123456789)
+        """
+
+        match = _RFC3339_NS_PATTERN.fullmatch(value)
+        if match is None:
+            raise ValueError(f"invalid RFC 3339 timestamp: {value!r}")
+        fraction = (match.group("fraction") or "").ljust(9, "0")
+        zone = match.group("zone")
+        zone_text = "+00:00" if zone == "Z" else zone
+        parsed = datetime.fromisoformat(f"{match.group('prefix')}.{fraction[:6]}{zone_text}")
+        utc = parsed.astimezone(timezone.utc)
+        return utc, int(utc.timestamp()) * 1_000_000_000 + int(fraction)
+
+
+    def parse_aware_rfc3339_utc(value: str) -> datetime:
+        """Parse a timezone-qualified ISO-8601/RFC3339 timestamp as aware UTC.
+
+        Args:
+            value: Timestamp text with a ``Z`` suffix or explicit numeric UTC offset.
+
+        Returns:
+            Timezone-aware UTC timestamp.
+
+        Raises:
+            ValueError: If the timestamp is invalid or lacks timezone information.
+        """
+
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            raise ValueError("timestamps must include a timezone")
+        return parsed.astimezone(timezone.utc)
+
+
+    def rfc3339_timestamp_ms(value: str) -> int:
+        """Convert a timezone-qualified RFC 3339 timestamp to Unix milliseconds.
+
+        Args:
+            value: Timestamp text with a ``Z`` suffix or explicit numeric UTC offset.
+
+        Returns:
+            Unix timestamp in whole milliseconds.
+
+        Raises:
+            ValueError: If the timestamp is invalid or lacks timezone information.
+        """
+
+        return int(parse_aware_rfc3339_utc(value).timestamp() * 1_000)
+
+
+    def format_unix_timestamp_ms(
+        value: int | float,
+        *,
+        timespec: _IsoTimespec = "milliseconds",
+    ) -> str:
+        """Render a Unix-millisecond timestamp as RFC 3339 UTC text.
+
+        Args:
+            value: Unix timestamp in milliseconds. Fractional values are accepted when a source
+                carries sub-millisecond precision.
+            timespec: Precision forwarded to :meth:`datetime.isoformat`. The default preserves
+                an explicit millisecond field for timestamp-window and report boundaries.
+
+        Returns:
+            UTC timestamp text with the requested precision and a ``Z`` suffix.
+        """
+
+        return format_aware_rfc3339(
+            datetime.fromtimestamp(value / 1_000, timezone.utc), timespec=timespec
+        )
+
+
+    __all__ = [
+        "format_aware_rfc3339",
+        "format_file_mtime_utc",
+        "format_unix_timestamp_ms",
+        "parse_aware_rfc3339_utc",
+        "parse_rfc3339_ns",
+        "parse_rfc3339_utc",
+        "rfc3339_timestamp_ms",
+        "utc_now_compact",
+        "utc_now_iso",
+        "utc_now_iso_offset",
     ]
 
   k8s_service_account.py: |
@@ -2147,7 +2434,6 @@ data:
     from __future__ import annotations
 
     from dataclasses import dataclass
-    from datetime import datetime, timezone
     import json
     import time
     from typing import Any, Mapping
@@ -2156,6 +2442,7 @@ data:
     from uuid import uuid4
 
     from scripts.environment import positive_int_env, text_env
+    from scripts.time_helpers import utc_now_iso
 
 
     AUDIT_OUTBOX_KEY = "alert_delivery_audit_outbox"
@@ -2236,7 +2523,7 @@ data:
         """Return one prepared, uniquely identifiable SMTP delivery audit record."""
 
         delivery_id = str(uuid4())
-        prepared_at = _utc_now()
+        prepared_at = utc_now_iso(timespec="seconds")
         return {
             "schemaVersion": 1,
             "deduplicationId": delivery_id,
@@ -2266,7 +2553,7 @@ data:
 
         accepted = dict(record)
         accepted["deliveryStatus"] = "smtp-accepted"
-        accepted["smtpAcceptedAt"] = _utc_now()
+        accepted["smtpAcceptedAt"] = utc_now_iso(timespec="seconds")
         return accepted
 
 
@@ -2343,12 +2630,6 @@ data:
         ) from last_error
 
 
-    def _utc_now() -> str:
-        """Return a whole-second UTC audit timestamp."""
-
-        return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-
-
     __all__ = [
         "AUDIT_OUTBOX_KEY",
         "AlertDeliveryAuditSettings",
@@ -2365,7 +2646,6 @@ data:
 
     from __future__ import annotations
 
-    from datetime import datetime, timezone
     import json
     import os
     import sys
@@ -2375,6 +2655,7 @@ data:
     from scripts.json_helpers import (
         write_json_object_atomically as _write_json_object_atomically,
     )
+    from scripts.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 
     DEFAULT_STATE_FILE = "/tmp/ihv-k8s-failure-alert-state.json"
@@ -2478,7 +2759,7 @@ data:
         key = resource_key(namespace, resource_type, resource_name)
         previous = resources.get(key, {})
         previous_status = previous.get("status") if isinstance(previous, dict) else ""
-        now = datetime.now(timezone.utc).isoformat()
+        now = _utc_now_iso_offset()
         status_since = (
             previous.get("status_since")
             if isinstance(previous, dict) and previous_status == status
@@ -3136,7 +3417,6 @@ data:
     import argparse
     from collections.abc import Mapping, Sequence
     from dataclasses import dataclass, replace
-    from datetime import datetime, timezone
     import json
     import os
     import sys
@@ -3162,6 +3442,7 @@ data:
         load_transition_state as _load_transition_state,
         persist_transition_state as _persist_transition_state,
     )
+    from scripts.time_helpers import utc_now_iso
 
 
     @dataclass(frozen=True)
@@ -3323,7 +3604,7 @@ data:
         override = os.environ.get("FAILURE_ALERT_OBSERVED_AT", "").strip()
         if override:
             return override
-        return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        return utc_now_iso(timespec="seconds")
 
 
     def _configured_audit_settings() -> _audit.AlertDeliveryAuditSettings | None:
@@ -3973,8 +4254,8 @@ data:
 
     from __future__ import annotations
 
+    from collections.abc import Mapping
     from dataclasses import replace
-    import json
     import os
     from pathlib import Path
     import sys
@@ -3995,6 +4276,7 @@ data:
         AlertTransition,
         delivery_validation_requested as _delivery_validation_requested,
         send_transition,
+        send_transition_with_json_details as _send_transition_with_json_details,
     )
 
 
@@ -4149,32 +4431,39 @@ data:
         status: str,
         reason: str,
         details_file: str = "",
+        details: Mapping[str, object] | None = None,
     ) -> int:
-        """Invoke the existing SMTP sender with a shared CronJob annotation owner."""
+        """Invoke the SMTP sender with the bridge's shared CronJob annotation owner.
+
+        Args:
+            namespace: Optional alert-series namespace. The bridge namespace is used when omitted.
+            resource_type: Logical alert kind used in transition identity.
+            resource_name: Logical alert-series identity.
+            status: Current transition status.
+            reason: Operator-facing transition explanation.
+            details_file: Optional caller-owned diagnostic file, used for plain-text outage
+                details.
+            details: Optional JSON diagnostic mapping whose temporary artifact is sender-owned.
+
+        Returns:
+            The shared transition sender's exit code.
+        """
 
         alert_namespace = namespace or _namespace()
-        return send_transition(
-            AlertTransition(
-                resource_type=resource_type,
-                resource_name=resource_name,
-                namespace=alert_namespace,
-                status=status,
-                reason=reason,
-                details_file=details_file,
-                state_owner_namespace=_namespace(),
-                state_owner_resource_type="cronjob",
-                state_owner_resource_name=_state_owner_name(),
-            )
+        transition = AlertTransition(
+            resource_type=resource_type,
+            resource_name=resource_name,
+            namespace=alert_namespace,
+            status=status,
+            reason=reason,
+            details_file=details_file,
+            state_owner_namespace=_namespace(),
+            state_owner_resource_type="cronjob",
+            state_owner_resource_name=_state_owner_name(),
         )
-
-
-    def _write_alert_details(path: Path, alert: dict[str, Any]) -> None:
-        """Persist one bounded Prometheus API record for the existing email renderer."""
-
-        path.write_text(
-            json.dumps(alert, indent=2, sort_keys=True, ensure_ascii=True) + "\n",
-            encoding="utf-8",
-        )
+        if details is not None:
+            return _send_transition_with_json_details(transition, details)
+        return send_transition(transition)
 
 
     def _validate_delivery() -> int:
@@ -4315,29 +4604,26 @@ data:
         )
         if recovery_state_changed:
             store.write(state)
-        with tempfile.TemporaryDirectory(prefix="ihv-prometheus-alerts-") as temp_dir:
-            new_alerts = [
-                (identity, current[identity]) for identity in sorted(current.keys() - previous)
-            ]
-            for index, ((namespace, resource_name), alert) in enumerate(new_alerts):
-                details_path = Path(temp_dir) / f"alert-{index}.json"
-                _write_alert_details(details_path, alert)
-                _send_transition(
-                    namespace=namespace,
-                    resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
-                    resource_name=resource_name,
-                    status=STATUS_FAILING,
-                    reason=prometheus_alert_contract.alert_reason(alert),
-                    details_file=str(details_path),
-                )
-            for namespace, resource_name in sorted(recoveries):
-                _send_transition(
-                    namespace=namespace,
-                    resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
-                    resource_name=resource_name,
-                    status=STATUS_OK,
-                    reason="The Prometheus alert is no longer firing.",
-                )
+        new_alerts = [
+            (identity, current[identity]) for identity in sorted(current.keys() - previous)
+        ]
+        for (namespace, resource_name), alert in new_alerts:
+            _send_transition(
+                namespace=namespace,
+                resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                resource_name=resource_name,
+                status=STATUS_FAILING,
+                reason=prometheus_alert_contract.alert_reason(alert),
+                details=alert,
+            )
+        for namespace, resource_name in sorted(recoveries):
+            _send_transition(
+                namespace=namespace,
+                resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                resource_name=resource_name,
+                status=STATUS_OK,
+                reason="The Prometheus alert is no longer firing.",
+            )
 
         print(f"Prometheus email bridge reconciled {len(current)} firing IHV alert series.")
         return 0

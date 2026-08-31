@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
 
 from dashboard.purpleair import atmos41_comparison_metrics as _metric_owner
 from dashboard.purpleair import atmos41_comparison_series as _series_owner
+from scripts.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 SOLAR_SITING_DIURNAL_DELTA_F = 5.0
 TEMPERATURE_RECONCILIATION_MAE_F = 3.0
@@ -46,7 +46,7 @@ def build_comparison_report(
     extra_peak_bias = round(peak_bias - overnight_temperature["meanBias"], 3)
     return {
         "schemaVersion": 1,
-        "generatedAt": datetime.now(timezone.utc).isoformat(),
+        "generatedAt": _utc_now_iso_offset(),
         "window": {
             "startTimestamp": start_ts,
             "endTimestamp": end_ts,
