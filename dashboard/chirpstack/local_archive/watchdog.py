@@ -30,7 +30,7 @@ from scripts.send_k8s_failure_alert import (
     delivery_validation_requested as _delivery_validation_requested,
     send_transition_with_json_details as _send_transition_with_json_details,
 )
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import parse_aware_rfc3339_utc, utc_now_iso
 
 
 DEFAULT_COMPOSE_DIRECTORY = "/Users/ihv/chirpstack-docker"
@@ -118,7 +118,12 @@ class WatchdogConfig:
             )
         )
         qos_cutoff = os.environ.get("IHV_ARCHIVE_QOS_CUTOFF", DEFAULT_QOS_CUTOFF)
-        _parse_timestamp(qos_cutoff)
+        try:
+            parse_aware_rfc3339_utc(qos_cutoff)
+        except ValueError as error:
+            if str(error) == "timestamps must include a timezone":
+                raise ValueError("IHV_ARCHIVE_QOS_CUTOFF must include a timezone") from error
+            raise
         return cls(
             compose_directory=compose_directory,
             compose_files=compose_files,
@@ -220,14 +225,6 @@ def _bounded_percent(name: str, default: int) -> int:
     if not 1 <= value <= 100:
         raise ValueError(f"{name} must be between 1 and 100")
     return value
-
-
-def _parse_timestamp(value: str) -> datetime:
-    normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
-    parsed = datetime.fromisoformat(normalized)
-    if parsed.tzinfo is None:
-        raise ValueError("IHV_ARCHIVE_QOS_CUTOFF must include a timezone")
-    return parsed.astimezone(timezone.utc)
 
 
 def _publish_heartbeat(

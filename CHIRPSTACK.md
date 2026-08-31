@@ -143,8 +143,9 @@ bridge capture plus database receipt, QoS, and backlog evaluation; `watchdog_che
 disk, restart, and nightly-upload state checks, stable collection order, and
 restart-observation persistence. The smaller `watchdog` module owns environment configuration,
 the bounded subprocess adapter, transition alerts, external heartbeat publication, and the
-command-line entry point. The watchdog deployer ships that complete module closure as one
-runtime bundle.
+command-line entry point. Its QoS cutoff reuses the repository's strict aware timestamp parser
+while retaining the `IHV_ARCHIVE_QOS_CUTOFF` diagnostic. The watchdog deployer ships that
+complete module closure as one runtime bundle.
 
 Every check has independent state in
 `~/Library/Application Support/IHV/chirpstack-watchdog-alerts.json` and uses the shared

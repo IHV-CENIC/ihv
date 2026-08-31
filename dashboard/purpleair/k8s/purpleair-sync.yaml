@@ -67,6 +67,10 @@ spec:
                 items:
                   - key: environmental_source_http.py
                     path: dashboard/environmental_source_http.py
+                  - key: scripts_init.py
+                    path: scripts/__init__.py
+                  - key: time_helpers.py
+                    path: scripts/time_helpers.py
                   - key: purpleair_init.py
                     path: dashboard/purpleair/__init__.py
                   - key: source.py

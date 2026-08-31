@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Reused strict aware-RFC3339 parsing for PurpleAir sensor timestamps and the local-archive
+  watchdog QoS cutoff. PurpleAir retains slash-date and lowercase-`z` compatibility, both
+  boundaries retain their domain diagnostics, and the collector ConfigMap now stages the shared
+  time package directly.
+
 - Reused the canonical JSON report emitter for local-archive install dry runs, completed
   installs, and delivery cutovers. The commands retain their mutation, optional-artifact, and
   existing-parent policy, while Mac Studio deployment now stages their direct JSON/time helper

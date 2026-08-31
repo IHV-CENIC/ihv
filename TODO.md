@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse strict aware-RFC3339 parsing for PurpleAir source timestamps and the local-archive
+      QoS cutoff while retaining source normalization, operator diagnostics, and ConfigMap
+      staging.
+
 - [x] Reuse the canonical JSON report emitter for local-archive install and cutover while
       retaining dry-run output, mutation policy, optional artifacts, and deploy-time imports.
 

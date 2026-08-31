@@ -85,9 +85,20 @@ def test_source_accepts_deployed_and_iso_utc_timestamps() -> None:
 
     slash = source.parse_sensor_timestamp("2026/08/03T12:34:56z")
     iso = source.parse_sensor_timestamp("2026-08-03T12:34:56Z")
+    offset = source.parse_sensor_timestamp("2026-08-03T05:34:56-07:00")
 
-    assert slash == iso
+    assert slash == iso == offset
     assert slash.tzinfo == timezone.utc
+
+
+def test_source_retains_its_timezone_diagnostic() -> None:
+    """Keep PurpleAir field context around the repository strict-time parser."""
+
+    with pytest.raises(
+        ValueError,
+        match="^PurpleAir DateTime must include a timezone$",
+    ):
+        source.parse_sensor_timestamp("2026-08-03T12:34:56")
 
 
 @pytest.mark.parametrize(

@@ -149,6 +149,20 @@ def test_database_snapshot_embeds_only_validated_qos_cutoff(tmp_path: Path) -> N
     assert config.qos_cutoff in command[-1]
 
 
+def test_watchdog_config_retains_its_timezone_diagnostic(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep the environment name around the repository strict-time parser."""
+
+    monkeypatch.setenv("IHV_ARCHIVE_QOS_CUTOFF", "2026-08-21T05:12:20")
+
+    with pytest.raises(
+        ValueError,
+        match="^IHV_ARCHIVE_QOS_CUTOFF must include a timezone$",
+    ):
+        watchdog.WatchdogConfig.from_environment()
+
+
 def test_restart_check_records_baseline_then_detects_only_increases() -> None:
     services = {
         "mosquitto": {"Id": "primary-a", "RestartCount": 2},
@@ -475,6 +489,7 @@ def test_launchagent_and_deployer_contract() -> None:
     assert "PYTHONPATH" in runner
     assert 'source "$watchdog_env"' in runner
     assert not hasattr(watchdog, "_positive_float")
+    assert not hasattr(watchdog, "_parse_timestamp")
     assert not hasattr(watchdog, "_write_json_object")
     assert not hasattr(watchdog, "CheckResult")
     assert not hasattr(watchdog, "collect_checks")

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 from dashboard.environmental_source_http import get_json as _http_get_json
 import dashboard.purpleair.telemetry_values as _telemetry_values
+from scripts.time_helpers import parse_aware_rfc3339_utc
 
 
 DEFAULT_SENSOR_URL = "http://192.168.1.32/json"
@@ -92,10 +93,12 @@ def parse_sensor_timestamp(value: object) -> datetime:
     normalized = value.strip().replace("/", "-")
     if normalized.endswith(("Z", "z")):
         normalized = f"{normalized[:-1]}+00:00"
-    parsed = datetime.fromisoformat(normalized)
-    if parsed.tzinfo is None:
-        raise ValueError("PurpleAir DateTime must include a timezone")
-    return parsed.astimezone(timezone.utc)
+    try:
+        return parse_aware_rfc3339_utc(normalized)
+    except ValueError as error:
+        if str(error) == "timestamps must include a timezone":
+            raise ValueError("PurpleAir DateTime must include a timezone") from error
+        raise
 
 
 def fetch_local_sample(

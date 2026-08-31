@@ -89,12 +89,14 @@ owns the real-time and historical API record formats. Both use `telemetry_values
 finite, non-boolean numeric filtering; neither telemetry owner forwards the other's APIs. The
 cloud source, API record adapters, and Influx serializer also share that primitive owner's
 strict non-negative integer validation while retaining their boundary-specific diagnostics.
-`source.py` retains PurpleAir endpoint, credential, header, timeout, and response-validation
-policy, while `dashboard/environmental_source_http.py` owns the shared GET/JSON mechanics used
-by live and historical reads. The deployed ConfigMap stages every transitive source, telemetry,
-Influx write, and ThingsBoard write owner used by the namespace-package command. The API
-contract stores the documented A and B laser-counter channels separately so channel drift can
-be detected instead of being hidden by a precomputed average. The primary groups are:
+`source.py` retains PurpleAir endpoint, credential, header, timeout, slash-date/lowercase-`z`
+compatibility, and response-validation diagnostics while reusing the repository's strict aware
+timestamp parser. `dashboard/environmental_source_http.py` owns the shared GET/JSON mechanics
+used by live and historical reads. The deployed ConfigMap stages every transitive source,
+shared time, telemetry, Influx write, and ThingsBoard write owner used by the namespace-package
+command. The API contract stores the documented A and B laser-counter channels separately so
+channel drift can be detected instead of being hidden by a precomputed average. The primary
+groups are:
 
 - `pm1_0*`, `pm2_5*`, and `pm10_0*` mass concentrations for CF=1 and atmospheric estimates;
 - six particle-count thresholds for each channel;
@@ -149,9 +151,9 @@ least-privilege sink tokens, while source modules are staged in a ConfigMap. Inf
 use the direct in-cluster service because the public hostname intentionally terminates at a
 read-only proxy whose write path returns HTTP 404. The deployment command builds these
 PurpleAir resources while shared `dashboard.kubectl_transport` owns captured kubectl execution
-and stdin-only application of generated manifests. The collector ConfigMap stages the shared
-ThingsBoard JSON transport used by its device-token sink instead of carrying a second HTTP
-implementation in the sink adapter.
+and stdin-only application of generated manifests. The collector ConfigMap stages both the
+shared time package used by source validation and the ThingsBoard JSON transport used by its
+device-token sink instead of carrying local copies.
 
 ```bash
 ./.venv/bin/python -m dashboard.purpleair.deployment

@@ -14,6 +14,7 @@ NAMESPACE = "ihv-cenic"
 CONFIG_MAP_NAME = "ihv-purpleair-sync"
 SECRET_NAME = "ihv-purpleair-sync"
 PACKAGE_DIR = Path(__file__).parent
+SCRIPTS_DIR = PACKAGE_DIR.parents[1] / "scripts"
 ENVIRONMENTAL_SOURCE_HTTP_PATH = PACKAGE_DIR.parent / "environmental_source_http.py"
 INFLUXDB_DIR = PACKAGE_DIR.parent / "influxdb"
 THINGSBOARD_DIR = PACKAGE_DIR.parent / "thingsboard"
@@ -31,6 +32,8 @@ REQUIRED_ENVIRONMENT = {
 
 CONFIG_MAP_FILES = {
     "environmental_source_http.py": ENVIRONMENTAL_SOURCE_HTTP_PATH,
+    "scripts_init.py": SCRIPTS_DIR / "__init__.py",
+    "time_helpers.py": SCRIPTS_DIR / "time_helpers.py",
     "purpleair_init.py": PACKAGE_DIR / "__init__.py",
     "source.py": PACKAGE_DIR / "source.py",
     "api_telemetry.py": PACKAGE_DIR / "api_telemetry.py",

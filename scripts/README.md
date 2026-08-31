@@ -152,12 +152,13 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   `format_aware_rfc3339` supplies timezone-preserving report and query rendering, and
   `format_unix_timestamp_ms` supplies direct Influx query/report and UgCS CSV boundaries while
   allowing each consumer to select millisecond, whole-second, or retained automatic precision.
-  Strict aware parsing and Unix-millisecond conversion are also shared by Weather.gov
-  collection, runtime evidence, cutover, recovery, and transfer-confirmation readers while
-  their source bounds, fail-closed behavior, and diagnostic policies remain local. Weather.gov
-  and MCP runtime packaging stage this dependency under the same package path. `utc_now_iso`
-  directly supplies full-precision reports and caller-selected whole-second catalog, retry, and
-  alert events; `utc_now_compact` supplies filename-safe failure-log, map-alignment, archive,
+  Strict aware parsing and Unix-millisecond conversion are also shared by PurpleAir and
+  Weather.gov collection, local-archive watchdog and cutover validation, runtime evidence,
+  recovery, and transfer-confirmation readers while their source syntax, bounds, fail-closed
+  behavior, and diagnostic policies remain local. PurpleAir, Weather.gov, and MCP runtime
+  packaging stage this dependency under the same package path. `utc_now_iso` directly supplies
+  full-precision reports and caller-selected whole-second catalog, retry, and alert events;
+  `utc_now_compact` supplies filename-safe failure-log, map-alignment, archive,
   ThingsBoard-backup, and pre-upload reconciliation identities. Standalone ConfigMap commands
   retain colocated rendering when the shared package is not staged; multi-format SigV4 signing
   remains with its direct owner.
