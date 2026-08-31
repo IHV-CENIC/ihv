@@ -19,7 +19,9 @@ def test_gps_values_and_sidecar_formats_have_direct_owners() -> None:
     """Keep coordinate policy separate from format parsing without a forwarding module."""
     assert gps_coordinates.coerce_gps_point("-122.4", "38.5") == (-122.4, 38.5)
     assert gps_coordinates.coerce_gps_point("-181", "38.5") is None
+    assert gps_coordinates.coerce_gps_point("nan", "38.5") is None
     assert gps_coordinates.coerce_nonzero_gps_point("0", "0") is None
+    assert not hasattr(gps_coordinates, "_coerce_float")
     assert gps_sidecar_parsing.parse_csv_points_text(
         "time,latitude,longitude\n0,38.5,-122.4\n"
     ) == [(-122.4, 38.5)]

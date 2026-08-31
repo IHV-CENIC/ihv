@@ -6,7 +6,7 @@ from importlib.util import find_spec
 
 import pytest
 
-from dashboard.thingsboard import block_gdd_telemetry, ksts_daily_summary_gaps
+from dashboard.thingsboard import block_gdd, block_gdd_telemetry, ksts_daily_summary_gaps
 from scripts import numeric_values
 
 
@@ -54,5 +54,6 @@ def test_source_adapters_do_not_retain_private_finite_float_copies() -> None:
 
     assert numeric_values.__all__ == ["finite_float"]
     assert find_spec("dashboard.numeric_values") is None
+    assert not hasattr(block_gdd, "_finite")
     assert not hasattr(block_gdd_telemetry, "_finite_value")
     assert not hasattr(ksts_daily_summary_gaps, "_finite_temperature")

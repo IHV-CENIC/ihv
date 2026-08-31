@@ -8,12 +8,12 @@ per-device telemetry records.
 
 from __future__ import annotations
 
-import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
 from dashboard.thingsboard.gdd_daily_contract import BASE_TEMPERATURE_C
+from scripts.numeric_values import finite_float
 
 
 KSTS_SOURCE = "KSTS"
@@ -63,14 +63,6 @@ class _ResolvedComponents:
 
     values: tuple[float, ...]
     original_count: int
-
-
-def _finite(value: float | None) -> float | None:
-    """Return a finite numeric value or ``None``."""
-    if value is None:
-        return None
-    parsed = float(value)
-    return parsed if math.isfinite(parsed) else None
 
 
 def build_corrected_gdd_series(
@@ -176,12 +168,12 @@ def _resolve_daily_components(
         fallback_components,
         strict=True,
     ):
-        value = _finite(component.get(day))
+        value = finite_float(component.get(day))
         if value is not None:
             original_count += 1
             values.append(value)
             continue
-        fallback = _finite(fallback_component.get(day))
+        fallback = finite_float(fallback_component.get(day))
         if fallback is None:
             return None
         values.append(fallback)
@@ -271,7 +263,7 @@ def _build_ksts_offset_fallback(
 
     adjusted: dict[date, float] = {}
     for day, raw_temperature in ksts_temperatures.items():
-        temperature = _finite(raw_temperature)
+        temperature = finite_float(raw_temperature)
         if temperature is not None:
             adjusted[day] = temperature + offset_c
     return adjusted

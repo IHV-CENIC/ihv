@@ -75,9 +75,9 @@ credentials.
 - `dashboard/thingsboard/block_gdd_sources.py`: the exact block, slope, CO2-temperature, and
   single- or four-probe soil-temperature source mapping owner
 - `dashboard/thingsboard/block_gdd.py`: corrected air/soil series mathematics with direct daily
-  component resolution, one finite KSTS offset projector shared by the public soil and CO2
-  builders, provenance, and complete-until-gap cumulative policy that continues auditing later
-  unresolved dates
+  component resolution over repository-wide finite-float normalization, one KSTS offset
+  projector shared by the public soil and CO2 builders, provenance, and complete-until-gap
+  cumulative policy that continues auditing later unresolved dates
 - `dashboard/thingsboard/block_gdd_plan.py`: deterministic block, slope, and quad-soil
   corrected series planning across exact source assignments
 - `dashboard/thingsboard/block_gdd_materialization.py`: typed telemetry key families, plan
@@ -157,7 +157,8 @@ credentials.
   decoding for PurpleAir, Weather.gov, and NOAA sources; endpoint, header, timeout, credential,
   empty-body, and response-shape policy remain with each source owner
 - `scripts.numeric_values`: repository-wide non-boolean finite-float coercion and optional
-  inclusive bounds reused by PurpleAir, ThingsBoard, Weather.gov, NOAA, and UgCS adapters
+  inclusive bounds reused by PurpleAir, ThingsBoard, Weather.gov, NOAA, UgCS, GPS, and altitude
+  adapters
 - `dashboard/thingsboard/ksts_archive_observations.py`: pure NOAA KSTS CSV parsing, unit
   conversion, daily-summary selection, one equal-weighted day/hour aggregator shared by
   temperature and humidity fallbacks, and typed precipitation trace recovery

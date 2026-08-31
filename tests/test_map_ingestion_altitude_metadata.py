@@ -5,7 +5,7 @@ from __future__ import annotations
 from importlib.util import find_spec
 
 from map.ingestion import altitude_summaries, gps_metadata_summary
-from map.ingestion.altitude_samples import altitude_sample
+from map.ingestion.altitude_samples import altitude_sample, coerce_altitude_m
 from map.ingestion.altitude_summaries import (
     aggregate_altitude_summaries,
     altitude_summary_from_samples,
@@ -38,6 +38,14 @@ def test_aggregate_altitude_summaries_preserves_zero_values() -> None:
         "max_altitude_m": 20.0,
         "min_altitude_m": 0.0,
     }
+
+
+def test_altitude_values_share_finite_conversion_without_losing_tagged_text() -> None:
+    """Keep tagged altitude parsing local while rejecting non-finite numeric values."""
+
+    assert coerce_altitude_m("height=31.5 m") == 31.5
+    assert coerce_altitude_m(float("nan")) is None
+    assert coerce_altitude_m(True) is None
 
 
 def test_altitude_summary_preserves_selected_tag_reference_counts() -> None:

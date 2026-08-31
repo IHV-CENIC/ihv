@@ -1500,12 +1500,14 @@ The current cluster report is
 as first-class records, links media to available sidecars, processes or records skipped
 embedded GPS for eligible image/video files in each sorted set, and records set coordinate
 summaries. Drone set metadata includes an `altitude_summary` when DJI sidecars or embedded
-ExifTool tags expose altitude, including selected altitude tag/reference counts when known;
-I360 video sets intentionally omit altitude summaries because they are treated as ground-level
-captures. The coordinate summaries preserve `ignored_block_counts` when combined tiny `I`,
-`H2`, or `H4` takeoff/landing GPS tails are excluded from block assignment because they are
-under 1% of the set's valid coordinates. The `standalone_sorted_media_metadata_report_job`
-writes per-set partial reports under
+ExifTool tags expose altitude, including selected altitude tag/reference counts when known; GPS
+coordinates and altitude samples share repository finite-float normalization, while geographic
+bounds and tagged-altitude parsing/provenance remain with their ingestion owners. I360 video
+sets intentionally omit altitude summaries because they are treated as ground-level captures.
+The coordinate summaries preserve `ignored_block_counts` when combined tiny `I`, `H2`, or `H4`
+takeoff/landing GPS tails are excluded from block assignment because they are under 1% of the
+set's valid coordinates. The `standalone_sorted_media_metadata_report_job` writes per-set
+partial reports under
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/sorted-media-metadata-set-parts/<run-id>/`
 before merging the final report.
 

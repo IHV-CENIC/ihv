@@ -187,6 +187,22 @@ def test_ksts_fallback_builders_share_finite_filtering() -> None:
     assert build_co2_ksts_fallback(temperatures) == {valid_day: 12.5}
 
 
+def test_corrected_series_rejects_boolean_temperature_components() -> None:
+    """Treat booleans as missing measurements and use the finite fallback value."""
+
+    day = date(2026, 3, 1)
+
+    series = build_corrected_gdd_series(
+        [day],
+        source_components=({day: True},),
+        ksts_temperatures={day: 12.5},
+        source_label="EM500-CO2",
+    )
+
+    assert series.points[0].mean_temperature_c == 12.5
+    assert series.points[0].source == "KSTS"
+
+
 def test_co2_coverage_report_names_native_and_prestart_baseline_dates() -> None:
     """Make every sensor start and exact baseline-day interval operator-visible."""
 

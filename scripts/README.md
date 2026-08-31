@@ -44,7 +44,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   maintained defaults. Map runtimes and their isolated images import this repository owner
   directly rather than carrying a map-specific facade.
 - `scripts.numeric_values`: normalizes non-boolean finite floats with optional inclusive bounds
-  for dashboard source adapters and UgCS route coordinates. Source-specific physical bounds,
+  for dashboard source adapters, UgCS routes, sorter/map GPS coordinates, and map altitude
+  samples. Geographic and source-specific physical bounds, tagged-altitude parsing,
   coordinate-unit conversion, response shapes, and diagnostics remain with their domain owners;
   the Weather.gov ConfigMap plus Dagster and sorter images stage this direct dependency under
   the same package path.

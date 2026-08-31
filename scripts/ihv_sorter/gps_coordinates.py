@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from scripts.numeric_values import finite_float
+
 
 def coerce_gps_point(lon: Any, lat: Any) -> tuple[float, float] | None:
     """Return a validated longitude/latitude pair.
@@ -21,11 +23,9 @@ def coerce_gps_point(lon: Any, lat: Any) -> tuple[float, float] | None:
         A numeric ``(longitude, latitude)`` pair within geographic bounds, or ``None`` when
         either value is missing, nonnumeric, or outside those bounds.
     """
-    lon_value = _coerce_float(lon)
-    lat_value = _coerce_float(lat)
+    lon_value = finite_float(lon, minimum=-180.0, maximum=180.0)
+    lat_value = finite_float(lat, minimum=-90.0, maximum=90.0)
     if lon_value is None or lat_value is None:
-        return None
-    if abs(lon_value) > 180 or abs(lat_value) > 90:
         return None
     return (lon_value, lat_value)
 
@@ -62,16 +62,6 @@ def coerce_nonzero_gps_point(lon: Any, lat: Any) -> tuple[float, float] | None:
     if point is None or is_zero_gps_point(point):
         return None
     return point
-
-
-def _coerce_float(value: Any) -> float | None:
-    """Convert a scalar-like value to ``float`` and ignore invalid inputs."""
-    if value is None:
-        return None
-    try:
-        return float(str(value).strip())
-    except ValueError:
-        return None
 
 
 __all__ = [

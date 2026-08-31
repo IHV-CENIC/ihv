@@ -7,11 +7,12 @@ value/reference contract from their own direct owners.
 
 from __future__ import annotations
 
-import math
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
+
+from scripts.numeric_values import finite_float
 
 _NUMBER_RE = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)")
 
@@ -44,19 +45,12 @@ def coerce_altitude_m(value: Any) -> float | None:
     Returns:
         The finite altitude in meters, or ``None`` when it cannot be parsed.
     """
-    if value is None or isinstance(value, bool):
-        return None
     if isinstance(value, (int, float)):
-        altitude = float(value)
-        return altitude if math.isfinite(altitude) else None
+        return finite_float(value)
     match = _NUMBER_RE.search(str(value).strip())
     if not match:
         return None
-    try:
-        altitude = float(match.group(0))
-    except ValueError:
-        return None
-    return altitude if math.isfinite(altitude) else None
+    return finite_float(match.group(0))
 
 
 def altitude_reference_for_tag(tag: Any) -> str | None:

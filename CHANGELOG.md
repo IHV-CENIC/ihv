@@ -2,6 +2,11 @@
 
 ## 2026-08-30
 
+- Reused `scripts.numeric_values` for repository GPS coordinates, map altitude samples, and the
+  block-GDD numerical core. Geographic bounds, tagged-altitude extraction/provenance, KSTS
+  offsets, and complete-until-gap series policy remain with their direct domain owners; invalid
+  boolean and non-finite coordinates or measurements are consistently omitted.
+
 - Promoted finite-float normalization from the dashboard package to `scripts.numeric_values`
   and reused it for UgCS route coordinates. Dashboard source-specific bounds, UgCS coordinate
   conversion, and the Weather.gov ConfigMap import layout remain explicit at their owners;

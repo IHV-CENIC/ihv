@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse repository finite-float normalization in GPS coordinates, altitude samples, and the
+      GDD numerical core while preserving geographic bounds, tagged-altitude parsing, and
+      fallback-series policy.
+
 - [x] Promote finite-float normalization from the dashboard package to `scripts`, reuse it for
       UgCS route values, and retain source-specific bounds plus the Weather.gov staged import
       layout.
