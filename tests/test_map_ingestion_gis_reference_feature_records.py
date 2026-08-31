@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
+from GIS.scripts.xml_namespaces import local_name
 from map.ingestion import gis_reference_feature_records, gis_reference_kml_queries
 from map.ingestion.gis_reference_feature_records import (
     feature_records,
@@ -13,7 +14,6 @@ from map.ingestion.gis_reference_feature_records import (
 from map.ingestion.gis_reference_kml_queries import (
     direct_text,
     document,
-    local_name,
     serialized_elements,
 )
 
@@ -46,11 +46,12 @@ def _root() -> ET.Element:
 
 
 def test_query_owner_reads_namespaced_document_metadata_and_definitions() -> None:
-    """Keep namespace handling and definition serialization under the query owner."""
+    """Share XML local names while retaining KML queries and definition serialization."""
     root = _root()
     kml_document = document(root)
 
     assert local_name(kml_document.tag) == "Document"
+    assert local_name("Placemark") == "Placemark"
     assert direct_text(kml_document, "name") == "Fixture GIS"
     assert [style["id"] for style in serialized_elements(root, {"Style"})] == ["style-1"]
 
@@ -78,9 +79,11 @@ def test_projection_owners_are_direct_without_parser_forwarding() -> None:
     assert gis_reference_kml_queries.__all__ == [
         "direct_text",
         "document",
-        "local_name",
         "serialized_elements",
     ]
+    assert not hasattr(gis_reference_kml_queries, "local_name")
+    assert gis_reference_kml_queries._local_name is local_name
+    assert gis_reference_feature_records._local_name is local_name
     assert gis_reference_feature_records.__all__ == [
         "feature_records",
         "normalize_kmz_resource_path",

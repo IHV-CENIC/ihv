@@ -272,7 +272,8 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
   direct Mini timestamp and M3M folder set construction, generic set construction, inventory
   snapshots, and inventory report payloads
 - `gps_coordinates.py` and `gps_sidecar_parsing.py` - repository-wide coordinate bounds over
-  shared finite-float normalization and CSV/GPX/SRT parsing; `gps_sidecar.py` and
+  shared finite-float normalization and CSV/GPX/SRT parsing; GPX parsing reuses the GIS XML
+  local-name owner while retaining its format and coordinate policy; `gps_sidecar.py` and
   `gps_localization.py` own local/S3 discovery
 - `gps_exiftool.py`, `gps_exiftool_track_policy.py`, and `gps_exiftool_parsing.py` - one
   bounded execution and parser-dispatch path, direct command/result/expanded-track policy, and

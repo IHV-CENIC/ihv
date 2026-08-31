@@ -749,9 +749,10 @@ This one-time command stores the byte-exact archive, KML, ZIP manifest, every em
 resource, and normalized 3D placemark features. Normal operations read
 `gis.map_catalog_boundaries` and `gis.map_catalog_sensors`; they do not reopen the KMZ.
 `gis_reference_archive.py` owns binary retention, `gis_reference_kml.py` owns payload parsing
-and summary composition, `gis_reference_kml_queries.py` owns namespace-independent document
-queries, and `gis_reference_feature_records.py` owns hierarchy, feature metadata, and embedded
-resource paths. `gis_reference_geometry.py` directly owns recursive KML geometry conversion and
+and summary composition, `GIS.scripts.xml_namespaces` owns namespace-independent ElementTree
+local names shared with GPX parsing, and `gis_reference_kml_queries.py` owns document queries.
+`gis_reference_feature_records.py` owns hierarchy, feature metadata, and embedded resource
+paths, while `gis_reference_geometry.py` directly owns recursive KML geometry conversion and
 coordinate counting. These APIs are consumed from their direct owners without forwarding
 exports.
 

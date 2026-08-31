@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Centralized ElementTree local-tag normalization across GIS reference KML parsing and sorter
+  GPX sidecars. KML document, feature, geometry, and GPX coordinate policy remain with their
+  direct owners, while both runtime images explicitly import the shared GIS XML helper.
+
 - Reused `scripts.numeric_values` for repository GPS coordinates, map altitude samples, and the
   block-GDD numerical core. Geographic bounds, tagged-altitude extraction/provenance, KSTS
   offsets, and complete-until-gap series policy remain with their direct domain owners; invalid

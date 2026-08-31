@@ -7,6 +7,7 @@ import re
 from typing import Any
 import xml.etree.ElementTree as ET
 
+from GIS.scripts.xml_namespaces import local_name as _local_name
 from map.ingestion import gis_reference_geometry as _geometry_owner
 from map.ingestion import gis_reference_kml_queries as _query_owner
 
@@ -47,7 +48,7 @@ def feature_records(
     def walk(element: ET.Element, path: tuple[str, ...]) -> None:
         """Append records beneath one KML element while retaining its named path."""
         for child in element:
-            tag = _query_owner.local_name(child.tag)
+            tag = _local_name(child.tag)
             if tag == "Placemark":
                 features.append(_feature_record(child, archive_id, path, len(features) + 1))
             elif tag in _CONTAINER_TAGS:
@@ -119,7 +120,7 @@ def _extended_data(placemark: ET.Element) -> list[dict[str, Any]]:
     """Retain KML Data and SimpleData values from one Placemark."""
     records: list[dict[str, Any]] = []
     for element in placemark.iter():
-        tag = _query_owner.local_name(element.tag)
+        tag = _local_name(element.tag)
         if tag not in {"Data", "SimpleData"}:
             continue
         value = (
@@ -136,7 +137,7 @@ def _feature_resource_references(placemark: ET.Element) -> set[str]:
     references = {
         (element.text or "").strip()
         for element in placemark.iter()
-        if _query_owner.local_name(element.tag) == "href" and (element.text or "").strip()
+        if _local_name(element.tag) == "href" and (element.text or "").strip()
     }
     description = _query_owner.direct_text(placemark, "description") or ""
     references.update(_RESOURCE_REFERENCE.findall(description))

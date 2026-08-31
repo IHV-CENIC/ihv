@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Reuse one ElementTree local-tag normalizer across GIS reference parsing and GPX sidecars
+      while removing map/sorter copies and retaining KML/GPX parsing policy.
+
 - [x] Reuse repository finite-float normalization in GPS coordinates, altitude samples, and the
       GDD numerical core while preserving geographic bounds, tagged-altitude parsing, and
       fallback-series policy.

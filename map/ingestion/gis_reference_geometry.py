@@ -10,6 +10,8 @@ from __future__ import annotations
 from typing import Any
 import xml.etree.ElementTree as ET
 
+from GIS.scripts.xml_namespaces import local_name as _local_name
+
 
 _GEOMETRY_TAGS = {"Point", "LineString", "Polygon", "MultiGeometry"}
 
@@ -147,11 +149,6 @@ def _coordinates(element: ET.Element) -> list[list[float]]:
         altitude = float(values[2]) if len(values) > 2 and values[2] else 0.0
         coordinates.append([lon, lat, altitude])
     return coordinates
-
-
-def _local_name(tag: str) -> str:
-    """Remove an ElementTree namespace prefix from an XML tag."""
-    return tag.rsplit("}", 1)[-1]
 
 
 __all__ = [

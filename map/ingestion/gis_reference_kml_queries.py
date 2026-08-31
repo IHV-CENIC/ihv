@@ -4,17 +4,7 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
-
-def local_name(tag: str) -> str:
-    """Remove an ElementTree namespace prefix from an XML tag.
-
-    Args:
-        tag: ElementTree tag with or without a namespace prefix.
-
-    Returns:
-        Namespace-independent local tag name.
-    """
-    return tag.rsplit("}", 1)[-1]
+from GIS.scripts.xml_namespaces import local_name as _local_name
 
 
 def direct_text(element: ET.Element, tag: str) -> str | None:
@@ -27,7 +17,7 @@ def direct_text(element: ET.Element, tag: str) -> str | None:
     Returns:
         Child text when a matching direct child has text, otherwise ``None``.
     """
-    child = next((child for child in element if local_name(child.tag) == tag), None)
+    child = next((child for child in element if _local_name(child.tag) == tag), None)
     return child.text if child is not None and child.text is not None else None
 
 
@@ -41,7 +31,7 @@ def document(root: ET.Element) -> ET.Element:
         First Document in source traversal order, or ``root``.
     """
     return next(
-        (element for element in root.iter() if local_name(element.tag) == "Document"),
+        (element for element in root.iter() if _local_name(element.tag) == "Document"),
         root,
     )
 
@@ -58,14 +48,14 @@ def serialized_elements(root: ET.Element, tags: set[str]) -> list[dict[str, str 
     """
     return [
         {
-            "kind": local_name(element.tag),
+            "kind": _local_name(element.tag),
             "id": element.attrib.get("id"),
             "name": element.attrib.get("name"),
             "xml": ET.tostring(element, encoding="unicode"),
         }
         for element in root.iter()
-        if local_name(element.tag) in tags
+        if _local_name(element.tag) in tags
     ]
 
 
-__all__ = ["direct_text", "document", "local_name", "serialized_elements"]
+__all__ = ["direct_text", "document", "serialized_elements"]

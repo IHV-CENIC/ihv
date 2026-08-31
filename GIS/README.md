@@ -61,10 +61,12 @@ polylabel search, and sampled target clamping. `GIS.kmz.kmz_label_geometry` reta
 label-anchor and guide-line math, while `GIS.kmz.kmz_label_placement` resolves each placemark's
 point, stacked, or rotated-line representation before rendering.
 
-Generic ElementTree operations also have direct owners: `GIS.kmz.kml_tree_queries` exposes KML
-namespaces, normalized names, structural traversal, geometry-presence checks, style references,
-and archive references without mutation; `GIS.kmz.kml_tree_mutations` owns child creation, text
-updates, placemark name/style changes, and named-child removal.
+Generic ElementTree operations also have direct owners: `GIS.scripts.xml_namespaces` provides
+namespace-independent local tag names shared by KML reference parsing and GPX sidecars.
+`GIS.kmz.kml_tree_queries` exposes KML namespaces, normalized names, structural traversal,
+geometry-presence checks, style references, and archive references without mutation;
+`GIS.kmz.kml_tree_mutations` owns child creation, text updates, placemark name/style changes,
+and named-child removal.
 
 `GIS.kmz.kmz_io` owns both atomic `doc.kml` archive replacement and the shared ElementTree
 parse, mutate, and UTF-8 serialization lifecycle. ElementTree commands provide only their
@@ -191,11 +193,11 @@ repeat or verify the historical migration; downstream workflows read PostGIS.
 
 `map.ingestion.gis_reference_archive` owns KMZ integrity, entry manifests, original binary
 payloads, and embedded-resource retention. `gis_reference_kml` parses retained payloads and
-composes their summary, `gis_reference_kml_queries` owns namespace-independent document and
-definition queries, and `gis_reference_feature_records` owns hierarchy, Placemark metadata,
-embedded references, and archive resource-path normalization. `gis_reference_geometry` remains
-the direct recursive geometry owner. The archive command consumes those contracts without
-exposing XML parsing through the ZIP boundary.
+composes their summary, `gis_reference_kml_queries` owns document and definition queries over
+the shared XML local-name contract, and `gis_reference_feature_records` owns hierarchy,
+Placemark metadata, embedded references, and archive resource-path normalization.
+`gis_reference_geometry` remains the direct recursive geometry owner. The archive command
+consumes those contracts without exposing XML parsing through the ZIP boundary.
 
 ### field_capture/
 

@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
+from GIS.scripts.xml_namespaces import local_name
 from map.ingestion import gis_reference_geometry, gis_reference_kml
 from map.ingestion.gis_reference_geometry import (
     count_geometry_coordinates,
@@ -83,6 +84,7 @@ def test_geometry_owner_is_direct_without_kml_reexports() -> None:
     """Keep the document composer free of geometry implementation and forwarding APIs."""
     source = KML_MODULE.read_text(encoding="utf-8")
 
+    assert gis_reference_geometry._local_name is local_name
     assert gis_reference_geometry.__all__ == [
         "count_geometry_coordinates",
         "is_kml_geometry",

@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
+from GIS.scripts.xml_namespaces import local_name as _local_name
 from scripts.ihv_sorter.gps_coordinates import coerce_gps_point
 
 DECIMAL_PAIR_RE = re.compile(r"(-?\d{1,3}\.\d+)[,\s]+(-?\d{1,3}\.\d+)")
@@ -76,7 +77,7 @@ def parse_gpx_points_text(text: str) -> list[tuple[float, float]]:
     except ET.ParseError:
         return points
     for element in root.iter():
-        if _strip_namespace(element.tag) not in {"trkpt", "wpt", "rtept"}:
+        if _local_name(element.tag) not in {"trkpt", "wpt", "rtept"}:
             continue
         point = coerce_gps_point(element.attrib.get("lon"), element.attrib.get("lat"))
         if point is not None:
@@ -170,11 +171,6 @@ def _points_from_decimal_pairs(
         elif allow_reversed_pairs and abs(left) <= 180 and abs(right) <= 90:
             points.append((left, right))
     return points
-
-
-def _strip_namespace(tag: str) -> str:
-    """Drop any XML namespace prefix from an element tag."""
-    return tag.rsplit("}", 1)[-1]
 
 
 def _read_sidecar(path: Path) -> str | None:

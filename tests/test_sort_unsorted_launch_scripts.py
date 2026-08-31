@@ -23,6 +23,7 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
 
     assert "COPY scripts/*.py /work/repo/scripts/" in dockerfile
     assert "import GIS.scripts.ugcs_route_points" in dockerfile
+    assert "import GIS.scripts.xml_namespaces" in dockerfile
     assert "import scripts.numeric_values" in dockerfile
     assert "failure_logging_asset_paths.sh" in build_script
     assert "failure_logging_asset_paths" in build_script

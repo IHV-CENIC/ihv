@@ -87,7 +87,7 @@ COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/
 RUN test -f /workspace/map/ingestion/dagster_defs.py \
     && test -f /workspace/map/ingestion/direct_odm_batch_runner.py \
     && test -f /workspace/scripts/environment.py \
-    && python -c "import GIS.scripts.ugcs_route_points; import scripts.numeric_values" \
+    && python -c "import GIS.scripts.ugcs_route_points; import GIS.scripts.xml_namespaces; import scripts.numeric_values" \
     && test -f /workspace/ihv/subprocess_helpers.py \
     && test -f /workspace/scripts/ihv_sorter/scan_discovery_policy.py \
     && test -f /workspace/GIS/kmz/kml_tree_queries.py \

@@ -5,6 +5,7 @@ from __future__ import annotations
 from importlib.util import find_spec
 from pathlib import Path
 
+from GIS.scripts.xml_namespaces import local_name
 from scripts.ihv_sorter import (
     gps_coordinates,
     gps_localization,
@@ -17,6 +18,8 @@ from scripts.ihv_sorter.models import S3Context
 
 def test_gps_values_and_sidecar_formats_have_direct_owners() -> None:
     """Keep coordinate policy separate from format parsing without a forwarding module."""
+    assert gps_sidecar_parsing._local_name is local_name
+    assert not hasattr(gps_sidecar_parsing, "_strip_namespace")
     assert gps_coordinates.coerce_gps_point("-122.4", "38.5") == (-122.4, 38.5)
     assert gps_coordinates.coerce_gps_point("-181", "38.5") is None
     assert gps_coordinates.coerce_gps_point("nan", "38.5") is None
