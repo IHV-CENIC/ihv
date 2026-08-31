@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from datetime import datetime, timezone
 from typing import Any
 
 from GIS.scripts.coordinate_parsing import format_decimal
+from scripts.time_helpers import format_unix_timestamp_ms
 
 
 def selected_mapping(value: Any, fields: Sequence[str]) -> dict[str, Any]:
@@ -80,12 +80,7 @@ def timestamp_cell(value: Any) -> str:
     number = _float_or_none(value)
     if number is None:
         return ""
-    return (
-        datetime.fromtimestamp(number / 1000, tz=timezone.utc)
-        .replace(microsecond=0)
-        .isoformat()
-        .replace("+00:00", "Z")
-    )
+    return format_unix_timestamp_ms(number, timespec="seconds")
 
 
 def scalar_cell(value: Any) -> str:

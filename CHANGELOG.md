@@ -2,6 +2,10 @@
 
 ## 2026-08-30
 
+- Removed the fleet-backfill Unix-millisecond timestamp facade. Influx query windows, recovery
+  reports, Dragino artifacts, and UgCS summary cells now use `scripts.time_helpers` directly
+  while retaining their exact millisecond or whole-second output precision.
+
 - Retired the redundant `map.environment` facade. Dagster, Field Capture, sensor ingestion, and
   guarded S3 clients now import boolean, integer, bounded, required-text, and safe-default
   parsing directly from `scripts.environment`; sorted-media defaults own their catalog-root

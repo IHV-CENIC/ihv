@@ -309,6 +309,7 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert not hasattr(fleet_backfill_planning, "build_packets")
     assert not hasattr(fleet_backfill_planning, "line_protocol")
     assert not hasattr(fleet_backfill_planning, "parse_timestamp")
+    assert not hasattr(fleet_backfill_planning, "flux_timestamp")
     assert not hasattr(fleet_backfill_execution, "FleetBackfillSettings")
     assert fleet_backfill_contracts.__all__ == [
         "FleetBackfillSettings",
@@ -325,4 +326,9 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert fleet_backfill_reporting.__all__ == [
         "build_fleet_backfill_report",
         "measurement_counts",
+    ]
+    assert fleet_backfill_planning.__all__ == [
+        "PlannedPoint",
+        "nearest_frame_timestamp",
+        "plan_missing_points",
     ]

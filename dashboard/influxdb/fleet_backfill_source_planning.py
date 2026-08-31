@@ -8,11 +8,11 @@ from dashboard.influxdb import fleet_backfill_reconciliation as _fleet_reconcili
 from dashboard.influxdb.fleet_backfill_packets import ChirpStackTarget, build_packets
 from dashboard.influxdb.fleet_backfill_planning import (
     PlannedPoint,
-    flux_timestamp,
     plan_missing_points,
 )
 from dashboard.influxdb.fleet_backfill_reporting import measurement_counts
 from dashboard.influxdb.fleet_backfill_sources import read_telemetry_rows
+from scripts.time_helpers import format_unix_timestamp_ms
 
 
 def plan_source_points(
@@ -72,7 +72,7 @@ def plan_source_points(
                 "application_name": target.application_name,
                 "device_name": target.device_name,
                 "dev_eui": target.dev_eui,
-                "source_start": flux_timestamp(source_start),
+                "source_start": format_unix_timestamp_ms(source_start),
                 "planned_measurements": measurement_counts(points),
                 **source_stats,
                 **plan_stats,

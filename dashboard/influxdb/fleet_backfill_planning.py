@@ -10,7 +10,6 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
 
 from dashboard.influxdb.fleet_backfill_packets import (
     ChirpStackTarget as _ChirpStackTarget,
@@ -49,23 +48,6 @@ class PlannedPoint:
         if self.source_key == "f_cnt":
             return "device_uplink"
         return f"device_frmpayload_{self.source_key}"
-
-
-def flux_timestamp(timestamp_ms: int) -> str:
-    """Render Unix milliseconds as a Flux-compatible RFC 3339 timestamp.
-
-    Args:
-        timestamp_ms: Unix timestamp in milliseconds.
-
-    Returns:
-        UTC timestamp with millisecond precision and a trailing ``Z``.
-    """
-
-    return (
-        datetime.fromtimestamp(timestamp_ms / 1000, tz=timezone.utc)
-        .isoformat(timespec="milliseconds")
-        .replace("+00:00", "Z")
-    )
 
 
 def nearest_frame_timestamp(
@@ -161,7 +143,6 @@ def plan_missing_points(
 
 __all__ = [
     "PlannedPoint",
-    "flux_timestamp",
     "nearest_frame_timestamp",
     "plan_missing_points",
 ]

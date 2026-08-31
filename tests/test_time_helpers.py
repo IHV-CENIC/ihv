@@ -198,6 +198,10 @@ def test_format_unix_timestamp_ms_preserves_requested_report_precision() -> None
         time_helpers.format_unix_timestamp_ms(timestamp_ms, timespec="auto")
         == "2026-04-13T12:34:56.123000Z"
     )
+    assert (
+        time_helpers.format_unix_timestamp_ms(timestamp_ms + 0.75, timespec="seconds")
+        == "2026-04-13T12:34:56Z"
+    )
 
 
 def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
@@ -209,6 +213,11 @@ def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
         "dashboard/chirpstack/sensor_store_frame_identity.py",
         "dashboard/chirpstack/sensor_store_parity.py",
         "dashboard/chirpstack/history_recovery.py",
+        "dashboard/influxdb/dragino_numeric_materialization.py",
+        "dashboard/influxdb/fleet_backfill_influx.py",
+        "dashboard/influxdb/fleet_backfill_reporting.py",
+        "dashboard/influxdb/fleet_backfill_source_planning.py",
+        "GIS/scripts/ugcs_route_summary_values.py",
     )
     for relative_path in consumers:
         source = (ROOT / relative_path).read_text(encoding="utf-8")
@@ -224,6 +233,10 @@ def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
         encoding="utf-8"
     )
     assert "def format_frame_timestamp(" not in frame_source
+    planning_source = (ROOT / "dashboard/influxdb/fleet_backfill_planning.py").read_text(
+        encoding="utf-8"
+    )
+    assert "def flux_timestamp(" not in planning_source
 
 
 def test_aware_rfc3339_rendering_has_one_shared_owner() -> None:

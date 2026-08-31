@@ -6,8 +6,8 @@ from collections import Counter
 from collections.abc import Collection
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
-from dashboard.influxdb.fleet_backfill_planning import PlannedPoint, flux_timestamp
-from scripts.time_helpers import utc_now_iso
+from dashboard.influxdb.fleet_backfill_planning import PlannedPoint
+from scripts.time_helpers import format_unix_timestamp_ms, utc_now_iso
 
 if TYPE_CHECKING:
     from dashboard.influxdb.fleet_backfill_contracts import FleetBackfillSettings
@@ -68,8 +68,8 @@ def build_fleet_backfill_report(
         "replay_existing": settings.replay_existing,
         "group_writes_by_day": settings.group_writes_by_day,
         "bucket": settings.bucket,
-        "window_start": flux_timestamp(start_ms),
-        "window_end": flux_timestamp(end_ms),
+        "window_start": format_unix_timestamp_ms(start_ms),
+        "window_end": format_unix_timestamp_ms(end_ms),
         "timestamp_policy": (
             "Use exact Influx event timestamp for a matched frame counter; otherwise use "
             "the retained ThingsBoard timestamp unchanged."

@@ -185,6 +185,7 @@ def test_route_summary_rows_capture_route_parameters_and_kml_link() -> None:
     assert len(rows) == 1
     row = rows[0]
     assert row["route_name"] == "H4 Stills"
+    assert row["mission_created_at"] == "2026-01-01T00:00:00Z"
     assert row["route_kml"] == "Mission of 1_7_2026 12-11 PM/H4 Stills.kml"
     assert row["blocks_covered"] == "H4"
     assert row["vehicle_profile"] == "DJI Mavic 3 Multispectral"

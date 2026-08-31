@@ -131,8 +131,10 @@ path sanitization, the shared default output root, and deterministic KML paths; 
 camera, and action values; `ugcs_route_summary_segments.py` aggregates those typed values
 across a route; `ugcs_route_summary_values.py` renders stable cell values; and
 `ugcs_route_summary_rows.py` selects mission, route, and vehicle fields and assembles each row.
-The boundary and summary entrypoints retain only command-specific options and rendering, and
-the shared route CLI delegates canonical operator output to
+The summary-value owner retains blank and scalar policy while using
+`scripts.time_helpers.format_unix_timestamp_ms` for whole-second UTC mission timestamps. The
+boundary and summary entrypoints retain only command-specific options and rendering, and the
+shared route CLI delegates canonical operator output to
 `scripts.json_helpers.emit_json_report`. The retired `ugcs_route_geometry.py` catch-all module
 has no compatibility import path.
 

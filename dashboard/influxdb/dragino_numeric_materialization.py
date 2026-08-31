@@ -22,14 +22,17 @@ import psycopg2
 from dashboard.chirpstack.client import load_settings
 from dashboard.influxdb.dragino_numeric_artifact import assemble_numeric_artifact
 from dashboard.influxdb.fleet_backfill_influx import frame_times, merge_frame_times
-from dashboard.influxdb.fleet_backfill_planning import flux_timestamp
 from dashboard.influxdb.fleet_backfill_sources import (
     discover_chirpstack_targets,
     match_sources,
     read_thingsboard_devices,
 )
 from dashboard.influxdb.dragino_numeric_sources import numeric_source_key_ids
-from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
+from scripts.time_helpers import (
+    format_unix_timestamp_ms,
+    rfc3339_timestamp_ms,
+    utc_now_iso,
+)
 
 
 @dataclass(frozen=True)
@@ -166,8 +169,8 @@ def materialize_numeric_history(
             "ChirpStack": "JavaScript number",
             "InfluxDB": "float",
         },
-        "window_start": flux_timestamp(start_ms),
-        "window_end": flux_timestamp(end_ms),
+        "window_start": format_unix_timestamp_ms(start_ms),
+        "window_end": format_unix_timestamp_ms(end_ms),
         "device_count": len(targets),
         "line_count": counts["line_count"],
         "canonical_influx_timestamp_points": counts["canonical_influx_timestamp_points"],

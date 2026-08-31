@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Reuse the repository Unix-millisecond timestamp renderer across Influx fleet
+      queries/reports and UgCS summary cells while removing the fleet-local facade and
+      preserving precision contracts.
+
 - [x] Retire the map-specific environment facade by moving generic environment parsing to
       `scripts.environment`, relocating the sorted-catalog default to its domain owner, and
       updating every direct consumer and isolated image without compatibility re-exports.

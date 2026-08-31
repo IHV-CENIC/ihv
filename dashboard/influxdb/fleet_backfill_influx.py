@@ -7,13 +7,11 @@ from collections.abc import Mapping, Sequence
 import json
 from urllib.parse import urlencode
 
-from dashboard.influxdb.fleet_backfill_planning import (
-    PlannedPoint,
-    flux_timestamp,
-)
+from dashboard.influxdb.fleet_backfill_planning import PlannedPoint
 from dashboard.influxdb.fleet_backfill_serialization import line_protocol
 from dashboard.influxdb.query_transport import stream_flux_csv_rows
 from dashboard.influxdb.write_transport import post_line_protocol
+from scripts.time_helpers import format_unix_timestamp_ms
 
 
 DEFAULT_BUCKET = "ihv"
@@ -51,9 +49,11 @@ def frame_times(
         "{device_name: r.device_name, event_ns: int(v: r._time), "
         "frame_counter: string(v: r._value)}"
     )
+    start = format_unix_timestamp_ms(start_ms)
+    stop = format_unix_timestamp_ms(end_ms + 1)
     query = f"""
 from(bucket: {json.dumps(bucket)})
-  |> range(start: {flux_timestamp(start_ms)}, stop: {flux_timestamp(end_ms + 1)})
+  |> range(start: {start}, stop: {stop})
   |> filter(fn: (r) => {frame_filter})
   |> map(fn: (r) => ({frame_projection}))
   |> group()
@@ -101,11 +101,13 @@ def payload_presence(
     payload_projection = (
         "{device_name: r.device_name, measurement: r._measurement, event_ns: int(v: r._time)}"
     )
+    start = format_unix_timestamp_ms(start_ms)
+    stop = format_unix_timestamp_ms(end_ms + 1)
     query = f"""
 import "strings"
 
 from(bucket: {json.dumps(bucket)})
-  |> range(start: {flux_timestamp(start_ms)}, stop: {flux_timestamp(end_ms + 1)})
+  |> range(start: {start}, stop: {stop})
   |> filter(fn: (r) => {payload_filter})
   |> map(fn: (r) => ({payload_projection}))
   |> group()
