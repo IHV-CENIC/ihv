@@ -82,15 +82,17 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   The local archive watchdog, external cluster monitor, cluster archive dead-man, and
   Prometheus bridge firing-series alerts reuse the sender-owned temporary formatted-JSON
   diagnostic lifecycle. The local archive watchdog, external cluster monitor, and Prometheus
-  bridge also share delivery-validation parsing while retaining their established flag
-  spelling, help text, configuration, and enabled or suppressed notification policy. The sender
-  can keep a logical alert identity distinct from the stable Kubernetes annotation owner.
-  `scripts.prometheus_alert_contract` owns stable series identity, IHV namespace/team
-  selection, prior firing-state reads, and operator reasons; `scripts.prometheus_alert_query`
-  owns scoped PromQL/rule reads, parsing, enrichment, and bounded retries;
-  `scripts.prometheus_alert_email_bridge` retains SMTP, consecutive-failure and
-  recovery-confirmation state, outage, and CLI orchestration for per-series deduplication on
-  one CronJob.
+  bridge also share delivery-validation parsing and the isolated intentional failure/recovery
+  lifecycle while retaining their established flag spelling, help text, identities, reasons,
+  diagnostics, and exit-code policy. Validation temporarily selects file-backed state and
+  enables both messages, then restores the caller environment; ordinary monitor notification
+  policy remains unchanged. The sender can keep a logical alert identity distinct from the
+  stable Kubernetes annotation owner. `scripts.prometheus_alert_contract` owns stable series
+  identity, IHV namespace/team selection, prior firing-state reads, and operator reasons;
+  `scripts.prometheus_alert_query` owns scoped PromQL/rule reads, parsing, enrichment, and
+  bounded retries; `scripts.prometheus_alert_email_bridge` retains SMTP, consecutive-failure
+  and recovery-confirmation state, outage, and CLI orchestration for per-series deduplication
+  on one CronJob.
 - `wrap_k8s_job_with_logging.sh`, `run_with_python_failure_logging.py`, and
   `run_with_rclone_failure_logging.sh`: wrapper entrypoints for Bash/kubectl, Python-only, and
   rclone/sync jobs that need S3-backed diagnostics plus optional SMTP alerts on nonzero exit.

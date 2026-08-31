@@ -4,8 +4,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import replace
-import os
 from pathlib import Path
 import sys
 import tempfile
@@ -24,6 +22,7 @@ from scripts import prometheus_alert_query
 from scripts.send_k8s_failure_alert import (
     AlertTransition,
     delivery_validation_requested as _delivery_validation_requested,
+    send_delivery_validation_pair as _send_delivery_validation_pair,
     send_transition,
     send_transition_with_json_details as _send_transition_with_json_details,
 )
@@ -218,38 +217,21 @@ def _send_transition(
 def _validate_delivery() -> int:
     """Send an explicit failure/recovery pair without changing production alert state."""
 
-    previous_backend = os.environ.get("FAILURE_ALERT_STATE_BACKEND")
-    os.environ["FAILURE_ALERT_STATE_BACKEND"] = "file"
-    try:
-        with tempfile.TemporaryDirectory(
-            prefix="ihv-prometheus-email-validation-"
-        ) as temp_dir:
-            state_file = str(Path(temp_dir) / "state.json")
-            base = AlertTransition(
-                resource_type="prometheus-alert-validation",
-                resource_name="intentional-delivery-test",
-                namespace=_namespace(),
-                state_file=state_file,
-            )
-            failure = send_transition(
-                replace(
-                    base,
-                    reason="Intentional SMTP delivery validation; no production alert fired.",
-                )
-            )
-            recovery = send_transition(
-                replace(
-                    base,
-                    status=STATUS_OK,
-                    reason="Intentional SMTP delivery validation completed successfully.",
-                )
-            )
-            return max(failure, recovery)
-    finally:
-        if previous_backend is None:
-            os.environ.pop("FAILURE_ALERT_STATE_BACKEND", None)
-        else:
-            os.environ["FAILURE_ALERT_STATE_BACKEND"] = previous_backend
+    return _send_delivery_validation_pair(
+        AlertTransition(
+            resource_type="prometheus-alert-validation",
+            resource_name="intentional-delivery-test",
+            namespace=_namespace(),
+            reason="Intentional SMTP delivery validation; no production alert fired.",
+        ),
+        AlertTransition(
+            resource_type="prometheus-alert-validation",
+            resource_name="intentional-delivery-test",
+            namespace=_namespace(),
+            status=STATUS_OK,
+            reason="Intentional SMTP delivery validation completed successfully.",
+        ),
+    )
 
 
 def run_bridge() -> int:

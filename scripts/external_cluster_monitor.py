@@ -7,7 +7,6 @@ from dataclasses import asdict, dataclass
 import json
 import os
 from pathlib import Path
-import tempfile
 from typing import Callable, Sequence
 from urllib.parse import urlencode
 import urllib.request
@@ -24,6 +23,7 @@ from scripts.send_k8s_failure_alert import (
     AlertTransition,
     configure_file_alert_environment as _configure_file_alert_environment,
     delivery_validation_requested as _delivery_validation_requested,
+    send_delivery_validation_pair as _send_delivery_validation_pair,
     send_transition_with_json_details as _send_transition_with_json_details,
 )
 
@@ -308,33 +308,41 @@ def _confirmed_transition_checks(
     return confirmed
 
 
-def _validate_delivery(config: ClusterMonitorConfig) -> int:
-    with tempfile.TemporaryDirectory(prefix="ihv-external-cluster-monitor-") as directory:
-        validation_config = ClusterMonitorConfig(
-            **{
-                **asdict(config),
-                "state_file": Path(directory) / "state.json",
-            }
-        )
-        failure = _send_check(
-            validation_config,
-            CheckResult(
-                "alert-delivery-validation",
-                False,
-                "intentional external cluster-monitor failure validation",
-                {"synthetic": True},
-            ),
-        )
-        recovery = _send_check(
-            validation_config,
-            CheckResult(
-                "alert-delivery-validation",
-                True,
-                "intentional external cluster-monitor recovery validation",
-                {"synthetic": True},
-            ),
-        )
-    return max(failure, recovery)
+def _validate_delivery() -> int:
+    """Send the external monitor's isolated intentional failure/recovery pair."""
+
+    failure = CheckResult(
+        "alert-delivery-validation",
+        False,
+        "intentional external cluster-monitor failure validation",
+        {"synthetic": True},
+    )
+    recovery = CheckResult(
+        failure.name,
+        True,
+        "intentional external cluster-monitor recovery validation",
+        {"synthetic": True},
+    )
+    return _send_delivery_validation_pair(
+        AlertTransition(
+            resource_type=_ALERT_RESOURCE_TYPE,
+            resource_name=failure.name,
+            namespace=_ALERT_NAMESPACE,
+            status=STATUS_FAILING,
+            reason=failure.summary,
+            exit_code="1",
+        ),
+        AlertTransition(
+            resource_type=_ALERT_RESOURCE_TYPE,
+            resource_name=recovery.name,
+            namespace=_ALERT_NAMESPACE,
+            status=STATUS_OK,
+            reason=recovery.summary,
+            exit_code="0",
+        ),
+        failure_details=asdict(failure),
+        recovery_details=asdict(recovery),
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -360,7 +368,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         subject_prefix="[IHV External Cluster]",
     )
     if validate_alert_delivery:
-        return _validate_delivery(config)
+        return _validate_delivery()
     checks = collect_checks(config)
     confirmed_checks = _confirmed_transition_checks(config, checks)
     sender_exit_code = max(

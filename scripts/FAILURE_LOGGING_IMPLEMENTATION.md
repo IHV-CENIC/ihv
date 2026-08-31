@@ -213,6 +213,12 @@ annotation enrichment, and bounded retries; `prometheus_alert_email_bridge.py` r
 consecutive-failure state, outage, and CLI orchestration. Both the alert-only and full
 failure-logging ConfigMaps stage all three owners.
 
+The Prometheus bridge, Mac external cluster monitor, and local archive watchdog route their
+explicit delivery-test commands through `send_delivery_validation_pair`. That owner forces a
+temporary file state backend, enables the intentional failure and recovery notifications, and
+restores the prior environment afterward, so validation cannot touch production transition
+state or inherit steady-state notification suppression.
+
 Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key directly to
 `LOG_S3_ENDPOINT_URL`; they do not inherit the generic S3 endpoint setting as a fallback.
 

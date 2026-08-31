@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-08-31
+
+- Centralized intentional alert-delivery failure/recovery execution in
+  `scripts.send_k8s_failure_alert` for the local archive watchdog, external cluster monitor,
+  and Prometheus email bridge. Each command retains its identity, reasons, JSON diagnostics,
+  exit-code contract, and CLI flag; the shared lifecycle uses temporary file-backed state,
+  explicitly enables failure and recovery delivery, restores caller environment settings, and
+  fixes the watchdog validation path that normal monitoring policy had suppressed. The
+  generated failure-logging ConfigMap remains byte-aligned with the direct sender source.
+
 ## 2026-08-30
 
 - Finished explicit-offset current UTC ownership in `scripts.time_helpers` across map approval

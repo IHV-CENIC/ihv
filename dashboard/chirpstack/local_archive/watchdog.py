@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import tempfile
 from typing import Sequence
 import urllib.request
 
@@ -23,10 +22,12 @@ from scripts.environment import (
     positive_int_env as _positive_int_env,
     required_text_env as _required_text_env,
 )
+from scripts.k8s_failure_alert_state import STATUS_FAILING, STATUS_OK
 from scripts.send_k8s_failure_alert import (
     AlertTransition,
     configure_file_alert_environment as _configure_file_alert_environment,
     delivery_validation_requested as _delivery_validation_requested,
+    send_delivery_validation_pair as _send_delivery_validation_pair,
     send_transition_with_json_details as _send_transition_with_json_details,
 )
 from scripts.time_helpers import parse_aware_rfc3339_utc, utc_now_iso, utc_now_iso_offset
@@ -289,32 +290,43 @@ def _send_check(config: WatchdogConfig, check: _CheckResult) -> None:
     )
 
 
-def _validate_alert_delivery(config: WatchdogConfig) -> int:
-    with tempfile.TemporaryDirectory(prefix="ihv-watchdog-alert-") as state_directory:
-        validation_config = WatchdogConfig(
-            **{
-                **asdict(config),
-                "alert_state_file": Path(state_directory) / "alerts.json",
-            }
-        )
-        failure = _CheckResult(
-            "alert-delivery-validation",
-            False,
-            "intentional watchdog failure/recovery email-path validation",
-            {"synthetic": True},
-        )
-        _send_check(validation_config, failure)
-        _send_check(
-            validation_config,
-            _CheckResult(
-                failure.name,
-                True,
-                "intentional watchdog email-path validation recovered",
-                {"synthetic": True},
-            ),
-        )
+def _validate_alert_delivery() -> int:
+    """Send the watchdog's isolated intentional failure/recovery pair."""
+
+    failure = _CheckResult(
+        "alert-delivery-validation",
+        False,
+        "intentional watchdog failure/recovery email-path validation",
+        {"synthetic": True},
+    )
+    recovery = _CheckResult(
+        failure.name,
+        True,
+        "intentional watchdog email-path validation recovered",
+        {"synthetic": True},
+    )
+    result = _send_delivery_validation_pair(
+        AlertTransition(
+            resource_type="chirpstack-archive-watchdog",
+            resource_name=failure.name,
+            namespace="ihv-mac-studio",
+            status=STATUS_FAILING,
+            reason=failure.summary,
+            exit_code="1",
+        ),
+        AlertTransition(
+            resource_type="chirpstack-archive-watchdog",
+            resource_name=recovery.name,
+            namespace="ihv-mac-studio",
+            status=STATUS_OK,
+            reason=recovery.summary,
+            exit_code="0",
+        ),
+        failure_details=asdict(failure),
+        recovery_details=asdict(recovery),
+    )
     print(json.dumps({"alert_delivery_validation": "failure-and-recovery-sent"}))
-    return 0
+    return result
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -347,7 +359,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if missing:
         raise RuntimeError("watchdog SMTP environment is incomplete: " + ", ".join(missing))
     if validate_alert_delivery:
-        return _validate_alert_delivery(config)
+        return _validate_alert_delivery()
 
     runner = CommandRunner(
         cwd=config.compose_directory,

@@ -414,6 +414,41 @@ def test_main_emits_every_check_to_transition_alert_path(
     assert all(check.ok for check in sent)
 
 
+def test_delivery_validation_delegates_the_labeled_pair(monkeypatch) -> None:
+    """Retain watchdog alert identity and diagnostics while using the shared pair owner."""
+
+    captured: dict[str, object] = {}
+
+    def capture_pair(failure, recovery, **details) -> int:
+        captured.update(failure=failure, recovery=recovery, details=details)
+        return 5
+
+    monkeypatch.setattr(watchdog, "_send_delivery_validation_pair", capture_pair)
+
+    assert watchdog._validate_alert_delivery() == 5
+    failure = captured["failure"]
+    recovery = captured["recovery"]
+    assert isinstance(failure, watchdog.AlertTransition)
+    assert isinstance(recovery, watchdog.AlertTransition)
+    assert (failure.status, recovery.status) == ("failing", "ok")
+    assert failure.resource_type == "chirpstack-archive-watchdog"
+    assert failure.resource_name == recovery.resource_name == "alert-delivery-validation"
+    assert captured["details"] == {
+        "failure_details": {
+            "name": "alert-delivery-validation",
+            "ok": False,
+            "summary": "intentional watchdog failure/recovery email-path validation",
+            "details": {"synthetic": True},
+        },
+        "recovery_details": {
+            "name": "alert-delivery-validation",
+            "ok": True,
+            "summary": "intentional watchdog email-path validation recovered",
+            "details": {"synthetic": True},
+        },
+    }
+
+
 def test_heartbeat_publishes_bounded_health_without_exposing_token(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

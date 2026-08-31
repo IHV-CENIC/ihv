@@ -402,6 +402,71 @@ def send_transition_with_json_details(
         return send_transition(replace(transition, details_file=details_file.name))
 
 
+def send_delivery_validation_pair(
+    failure_transition: AlertTransition,
+    recovery_transition: AlertTransition,
+    *,
+    failure_details: Mapping[str, object] | None = None,
+    recovery_details: Mapping[str, object] | None = None,
+) -> int:
+    """Send one isolated intentional failure/recovery delivery-validation pair.
+
+    Validation must never read or mutate production transition state. The shared owner forces
+    a temporary file backend, enables both notifications, and restores every overridden process
+    setting after dispatch. Callers retain their logical identity, reasons, exit codes, and
+    optional JSON diagnostics.
+
+    Args:
+        failure_transition: Intentional failing transition to deliver first.
+        recovery_transition: Matching intentional recovery transition to deliver second.
+        failure_details: Optional JSON diagnostics attached to the failure message.
+        recovery_details: Optional JSON diagnostics attached to the recovery message.
+
+    Returns:
+        The greater exit status returned by the failure and recovery dispatches.
+
+    Raises:
+        ValueError: If the transitions are not ordered as failing then recovered.
+    """
+
+    if failure_transition.status != STATUS_FAILING:
+        raise ValueError("delivery validation must begin with a failing transition")
+    if recovery_transition.status != STATUS_OK:
+        raise ValueError("delivery validation must end with an OK transition")
+
+    environment_overrides = {
+        "FAILURE_ALERT_STATE_BACKEND": "file",
+        "FAILURE_ALERT_NOTIFICATIONS_ENABLED": "1",
+        "SEND_RECOVERY_ALERTS": "1",
+    }
+    previous_environment = {name: os.environ.get(name) for name in environment_overrides}
+    os.environ.update(environment_overrides)
+    try:
+        with tempfile.TemporaryDirectory(
+            prefix="ihv-alert-delivery-validation-"
+        ) as state_directory:
+            state_file = os.path.join(state_directory, "state.json")
+            isolated_failure = replace(failure_transition, state_file=state_file)
+            isolated_recovery = replace(recovery_transition, state_file=state_file)
+            failure_exit_code = (
+                send_transition_with_json_details(isolated_failure, failure_details)
+                if failure_details is not None
+                else send_transition(isolated_failure)
+            )
+            recovery_exit_code = (
+                send_transition_with_json_details(isolated_recovery, recovery_details)
+                if recovery_details is not None
+                else send_transition(isolated_recovery)
+            )
+            return max(failure_exit_code, recovery_exit_code)
+    finally:
+        for name, value in previous_environment.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse the stable shell CLI and dispatch its structured transition.
 
@@ -420,6 +485,7 @@ __all__ = [
     "configure_file_alert_environment",
     "delivery_validation_requested",
     "main",
+    "send_delivery_validation_pair",
     "send_transition",
     "send_transition_with_json_details",
 ]

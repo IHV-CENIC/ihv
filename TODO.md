@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Centralize intentional alert-delivery failure/recovery pair orchestration in the shared
+      sender, migrate the local watchdog, external monitor, and Prometheus bridge validation
+      paths, preserve their identities, reasons, details, and CLI flags, and ensure the
+      isolated validation path restores the caller environment.
+
 - [x] Finish explicit-offset current UTC ownership in `scripts.time_helpers`, migrate the
       remaining map approval, PurpleAir, ChirpStack watchdog, failure-alert, macOS lock, and
       YOLO provenance renderers, preserve automatic and whole-second `+00:00` contracts, and

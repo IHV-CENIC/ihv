@@ -166,6 +166,11 @@ Send a clearly labeled intentional failure/recovery pair through the live SMTP p
 make thingsboard-influxdb-monitoring-email-test
 ```
 
+This delivery test shares the same isolated pair owner as the Mac external cluster monitor and
+local archive watchdog. It temporarily uses file-backed transition state and enables both the
+intentional failure and recovery messages, then restores the command environment; production
+CronJob annotations and steady-state notification policy are not modified.
+
 ## Independent external cluster monitor
 
 `com.ihv.external-cluster-monitor` runs every minute on the Mac Studio, outside the Kubernetes
