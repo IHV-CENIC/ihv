@@ -10,6 +10,8 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from scripts.json_helpers import required_json_text as _required_json_text
+
 
 _SYSTEM_ASSIGNED_FIELDS = {
     "assignedCustomers",
@@ -45,10 +47,11 @@ def dashboard_title(payload: dict[str, Any]) -> str:
     Raises:
         ValueError: If the payload has no non-empty string title.
     """
-    title = payload.get("title")
-    if not isinstance(title, str) or not title.strip():
-        raise ValueError("Dashboard payload is missing a non-empty title")
-    return title.strip()
+    return _required_json_text(
+        payload.get("title"),
+        "title",
+        error_message="Dashboard payload is missing a non-empty title",
+    )
 
 
 def _preserve_weather_station_layout(

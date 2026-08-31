@@ -32,12 +32,18 @@ def clone_json_object(payload: Mapping[str, Any]) -> dict[str, Any]:
     return json.loads(json.dumps(payload))
 
 
-def required_json_text(value: object, name: str) -> str:
+def required_json_text(
+    value: object,
+    name: str,
+    *,
+    error_message: str | None = None,
+) -> str:
     """Return one required non-empty string from a decoded JSON value.
 
     Args:
         value: Decoded value to validate.
         name: JSON field name used in validation errors.
+        error_message: Optional caller-specific validation diagnostic.
 
     Returns:
         The stripped non-empty string.
@@ -47,7 +53,11 @@ def required_json_text(value: object, name: str) -> str:
     """
 
     if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"{name} must be a non-empty string")
+        raise ValueError(
+            error_message
+            if error_message is not None
+            else f"{name} must be a non-empty string"
+        )
     return value.strip()
 
 

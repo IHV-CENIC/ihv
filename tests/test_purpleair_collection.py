@@ -106,6 +106,7 @@ def test_source_retains_its_timezone_diagnostic() -> None:
     [
         ([], "not an object"),
         ({"DateTime": "2026-08-03T12:34:56Z"}, "SensorId"),
+        ({"SensorId": "sensor"}, "DateTime"),
         ({"SensorId": "sensor", "DateTime": "2026-08-03T12:34:56"}, "timezone"),
     ],
 )

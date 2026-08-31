@@ -11,6 +11,9 @@ from typing import Any
 
 import pytest
 
+from dashboard.influxdb import rotate_operator_read_token
+from dashboard.purpleair import source as purpleair_source
+from dashboard.thingsboard import thingsboard_dashboard_payloads
 from scripts import json_helpers
 from scripts.json_helpers import (
     clone_json_object,
@@ -177,6 +180,26 @@ def test_required_json_text_strips_and_validates_decoded_values() -> None:
     for value in (None, 3, "", " \t"):
         with pytest.raises(ValueError, match="name must be a non-empty string"):
             required_json_text(value, "name")
+
+
+def test_required_json_text_preserves_caller_specific_diagnostics() -> None:
+    """Let domain owners retain their public validation message."""
+
+    with pytest.raises(ValueError, match="^payload title is required$"):
+        required_json_text(
+            " ",
+            "title",
+            error_message="payload title is required",
+        )
+
+
+def test_dashboard_decoded_text_consumers_use_the_shared_owner() -> None:
+    """Keep strict string typing and trimming in one repository helper."""
+
+    assert rotate_operator_read_token._required_json_text is required_json_text
+    assert purpleair_source._required_json_text is required_json_text
+    assert thingsboard_dashboard_payloads._required_json_text is required_json_text
+    assert not hasattr(rotate_operator_read_token, "_required_text")
 
 
 def test_load_json_object_returns_object_payload(tmp_path: Path) -> None:

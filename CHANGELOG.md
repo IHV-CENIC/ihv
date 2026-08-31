@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Extended `scripts.json_helpers.required_json_text` with caller-owned diagnostics and migrated
+  Influx operator-read rotation, PurpleAir source validation, and ThingsBoard dashboard titles.
+  These consumers now share strict string typing and trimming while retaining exact domain
+  errors; the PurpleAir collector ConfigMap already stages the shared owner.
+
 - Added exact-integer normalization to `scripts.numeric_values` and reused the repository
   finite-float owner for bounded Influx history reconstruction. Sensor-history parsing and
   ThingsBoard fleet packet/line projection now share finite/integral checks while retaining

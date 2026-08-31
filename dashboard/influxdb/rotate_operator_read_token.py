@@ -37,17 +37,9 @@ from dashboard.influxdb.operator_read_token import (
 )
 from dashboard.influxdb.write_transport import post_line_protocol
 from scripts import config_loading
-from scripts.json_helpers import emit_json_report
+from scripts.json_helpers import emit_json_report, required_json_text as _required_json_text
 from scripts.service_urls import normalize_influxdb_base_url
 from scripts.time_helpers import utc_now_iso
-
-
-def _required_text(value: object, name: str) -> str:
-    """Return one required non-empty configuration string."""
-
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"{name} is required")
-    return value.strip()
 
 
 def _admin_context(config: dict[str, Any], token: str) -> InfluxRequestContext:
@@ -56,7 +48,13 @@ def _admin_context(config: dict[str, Any], token: str) -> InfluxRequestContext:
     if not token:
         raise ValueError("INFLUXDB_ADMIN_TOKEN is required")
     return InfluxRequestContext(
-        base_url=normalize_influxdb_base_url(_required_text(config.get("url"), "url")),
+        base_url=normalize_influxdb_base_url(
+            _required_json_text(
+                config.get("url"),
+                "url",
+                error_message="url is required",
+            )
+        ),
         config=config,
         headers={"Authorization": f"Token {token}"},
         auth_mode="operator-token",
@@ -148,10 +146,18 @@ def rotate(
     """Plan or perform an atomic least-privilege operator-read token rotation."""
 
     original_config = load_config(config_path)
-    org_id = _required_text(original_config.get("org_id"), "org_id")
+    org_id = _required_json_text(
+        original_config.get("org_id"),
+        "org_id",
+        error_message="org_id is required",
+    )
     admin_context = _admin_context(original_config, admin_token)
     bucket = _bucket(admin_context, org_id=org_id, bucket_name=bucket_name)
-    bucket_id = _required_text(bucket.get("id"), "bucket ID")
+    bucket_id = _required_json_text(
+        bucket.get("id"),
+        "bucket ID",
+        error_message="bucket ID is required",
+    )
     authorizations = api_get_json(
         admin_context,
         f"/api/v2/authorizations?{urlencode({'orgID': org_id})}",
@@ -182,8 +188,16 @@ def rotate(
             method="POST",
             payload=authorization_payload(org_id=org_id, bucket_id=bucket_id),
         )
-        created_id = _required_text(created.get("id"), "created authorization ID")
-        token = _required_text(created.get("token"), "created authorization token")
+        created_id = _required_json_text(
+            created.get("id"),
+            "created authorization ID",
+            error_message="created authorization ID is required",
+        )
+        token = _required_json_text(
+            created.get("token"),
+            "created authorization token",
+            error_message="created authorization token is required",
+        )
         if not has_bucket_permission(
             created,
             action="read",

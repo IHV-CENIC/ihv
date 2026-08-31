@@ -8,6 +8,7 @@ from typing import Any
 
 from dashboard.environmental_source_http import get_json as _http_get_json
 import dashboard.purpleair.telemetry_values as _telemetry_values
+from scripts.json_helpers import required_json_text as _required_json_text
 from scripts.time_helpers import parse_aware_rfc3339_utc
 
 
@@ -88,9 +89,11 @@ def parse_sensor_timestamp(value: object) -> datetime:
         ValueError: If the value is empty, malformed, or timezone-naive.
     """
 
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError("PurpleAir payload requires a non-empty DateTime")
-    normalized = value.strip().replace("/", "-")
+    normalized = _required_json_text(
+        value,
+        "DateTime",
+        error_message="PurpleAir payload requires a non-empty DateTime",
+    ).replace("/", "-")
     if normalized.endswith(("Z", "z")):
         normalized = f"{normalized[:-1]}+00:00"
     try:
@@ -131,9 +134,11 @@ def fetch_local_sample(
     )
     if not isinstance(payload, dict):
         raise ValueError("PurpleAir local JSON response is not an object")
-    sensor_id = payload.get("SensorId")
-    if not isinstance(sensor_id, str) or not sensor_id.strip():
-        raise ValueError("PurpleAir payload requires a non-empty SensorId")
+    _required_json_text(
+        payload.get("SensorId"),
+        "SensorId",
+        error_message="PurpleAir payload requires a non-empty SensorId",
+    )
     parse_sensor_timestamp(payload.get("DateTime"))
     return payload
 

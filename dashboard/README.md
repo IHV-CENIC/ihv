@@ -222,7 +222,8 @@ credentials.
   dual-sink replay verification, direct shared unique-temp atomic cache/report persistence,
   insertion-order output through the repository JSON emitter, typed chart specifications,
   public-dashboard generation/provisioning, proximal ATMOS 41 environmental comparison, and
-  deployment commands
+  deployment commands. Live `DateTime` and local-sample `SensorId` validation reuse the strict
+  decoded-text owner staged in the collector ConfigMap while retaining source-specific errors.
 - `dashboard/purpleair/atmos41_comparison_series.py`: ThingsBoard comparison-row adaptation
   over repository-wide finite-float coercion, PurpleAir corrections, and ATMOS temperature
   conversion
@@ -405,7 +406,8 @@ credentials.
 - `dashboard/thingsboard/reconciliation/`: live-vs-import comparison snapshots plus
   import/update baselines for the tracked ThingsBoard dashboard exports
 - `dashboard/thingsboard/thingsboard_dashboard_payloads.py`: pure create/update payload
-  ownership for repository-controlled fields and Weather Station live-layout preservation
+  ownership for repository-controlled fields, shared strict title normalization with
+  caller-specific diagnostics, and Weather Station live-layout preservation
 - `dashboard/thingsboard/thingsboard_dashboard_reconciliation.py`: checked-in export loading,
   optional live-definition fetch, payload preparation, authenticated save, and returned-ID
   extraction shared by dashboard mutation commands
@@ -459,7 +461,8 @@ credentials.
   matching with caller-selected contained-permission or exact-single-permission policy
 - `dashboard/influxdb/operator_read_token.py` and `rotate_operator_read_token.py`: exact
   bucket-read authorization policy plus dry-run-first, rollback-safe local credential rotation
-  and canonical artifact/stdout JSON emission
+  and canonical artifact/stdout JSON emission, with decoded URL, organization, bucket, and
+  authorization fields normalized by the shared strict-text owner
 - `dashboard/influxdb/operator-read-token-rollout.json`: credential-free authorization scope,
   token-only local installation, fresh-query, negative-write, and superseded-token evidence
 - `dashboard/influxdb/influxdb-oss-v2-api.yml`: the upstream InfluxDB OSS v2 API reference for

@@ -137,15 +137,17 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   durable batch-manifest audit. Run it with
   `PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.retry_direct_odm_batch`.
 - `scripts.json_helpers`: canonical object-shaped JSON cloning, readers, and writers for
-  reusable Python workflows. ChirpStack resume/comparison and map review-action workflows use
-  its JSON-round-trip clone before caller-owned mutation. Map and sensor ingestion plus
-  dashboard, GIS, sorter, and storage report/source readers use its object validator directly
-  instead of decoding files independently. Standalone mounted scripts and custom
-  lock/atomic-state formats retain their colocated readers. Canonically formatted GIS,
-  dashboard, map, sorter, failure-bundle, storage, and YOLO artifact writers use its two-space,
-  newline-terminated serializer, with optional readable Unicode and stable key ordering.
-  Dashboard, InfluxDB, and map-ingestion commands use its canonical report emitter to keep
-  pretty stdout byte-for-byte aligned with optional durable artifacts. Stable lexical key
+  reusable Python workflows. Its strict decoded-text validator centralizes string typing and
+  trimming for Influx token rotation, PurpleAir source fields, and ThingsBoard dashboard titles
+  while callers retain their domain diagnostics. ChirpStack resume/comparison and map
+  review-action workflows use its JSON-round-trip clone before caller-owned mutation. Map and
+  sensor ingestion plus dashboard, GIS, sorter, and storage report/source readers use its
+  object validator directly instead of decoding files independently. Standalone mounted scripts
+  and custom lock/atomic-state formats retain their colocated readers. Canonically formatted
+  GIS, dashboard, map, sorter, failure-bundle, storage, and YOLO artifact writers use its
+  two-space, newline-terminated serializer, with optional readable Unicode and stable key
+  ordering. Dashboard, InfluxDB, and map-ingestion commands use its canonical report emitter to
+  keep pretty stdout byte-for-byte aligned with optional durable artifacts. Stable lexical key
   ordering remains the default, while ThingsBoard backfill and provisioning, Weather.gov, and
   PurpleAir operational commands explicitly retain their established insertion order; callers
   also select whether missing artifact parents are created. Sensor-ingestion backfill and merge

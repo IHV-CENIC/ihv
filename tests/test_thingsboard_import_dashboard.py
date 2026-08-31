@@ -171,6 +171,14 @@ def test_prepare_dashboard_payload_strips_server_fields_for_create() -> None:
     assert "assignedCustomers" not in prepared
 
 
+@pytest.mark.parametrize("title", [None, 42, "", " \t"])
+def test_dashboard_title_retains_its_missing_title_diagnostic(title: object) -> None:
+    """Reject non-string and blank titles through the shared strict-text owner."""
+
+    with pytest.raises(ValueError, match="^Dashboard payload is missing a non-empty title$"):
+        thingsboard_dashboard_payloads.dashboard_title({"title": title})
+
+
 def test_prepare_dashboard_payload_merges_repo_fields_onto_existing_dashboard() -> None:
     """Preserve server-owned fields while overwriting repo-managed dashboard content."""
     payload = {

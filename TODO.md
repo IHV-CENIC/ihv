@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Extend `scripts.json_helpers.required_json_text` with caller-owned diagnostics, migrate
+      Influx token rotation, PurpleAir source validation, and ThingsBoard dashboard payloads
+      directly, retire their private/inlined copies, and retain the PurpleAir ConfigMap's
+      shared-helper dependency.
+
 - [x] Reuse repository finite-float normalization and promote exact-integer normalization to
       `scripts.numeric_values`, migrate sensor history and fleet-backfill packet/serialization
       paths directly, preserve their conversion and diagnostic policy, and stage the shared
