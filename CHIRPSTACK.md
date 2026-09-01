@@ -54,7 +54,7 @@ The apply path creates or updates only the HTTP integration, preserves any Influ
 ThingsBoard integrations, verifies all applications by rereading them, and rolls back partial
 mutation failures. Reports never contain the token.
 
-## Sage H02A Forwarder (Prepared)
+## Sage H02A Forwarder (Deployed)
 
 H02A can consume the existing ChirpStack application stream directly; no ChirpStack
 integration, codec, or Mosquitto bridge change is required. Read-only checks from H02A on
@@ -63,20 +63,24 @@ is reachable over the site LAN, port 1883 accepts connections, and a bounded MQT
 received a current decoded uplink on `application/+/device/+/event/up`. This is narrower than
 adding a second server-side output path and leaves all existing archive and sink owners intact.
 
-The deployable Sage edge app is in `sage/ihv_chirpstack_forwarder/`. It adapts IHV's existing
-decoded-object shape to Sage measurements, preserves the source nanosecond timestamp and LoRa
-device identity, subscribes with a fixed persistent QoS-1 session, and acknowledges each MQTT
-delivery only after every scalar has been accepted by PyWaggle. The stock Sage LoRaWAN Listener
-expects `object.measurements[]`, while the IHV codecs intentionally emit named fields directly
-under `object`; the adapter keeps that difference at the Sage boundary instead of changing
-every live codec and downstream sink.
+The canonical app is maintained in the standalone
+[`ihv-cenic1/sage-lorawan`](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan) repository,
+with the public [`ordingj/sage-lorawan`](https://github.com/ordingj/sage-lorawan) mirror used
+by Sage ECR. The earlier `sage/ihv_chirpstack_forwarder/` tree in this repository is the
+superseded staging copy and must not be used for publication. The standalone app adapts
+IHV-CENIC's existing decoded-object shape to Sage measurements, preserves the source nanosecond
+timestamp and LoRa device identity, subscribes with a fixed persistent QoS-1 session, and
+acknowledges each MQTT delivery only after every scalar has been accepted by PyWaggle. The
+stock Sage LoRaWAN Listener expects `object.measurements[]`, while the IHV-CENIC codecs
+intentionally emit named fields directly under `object`; the adapter keeps that difference at
+the Sage boundary instead of changing every live codec and downstream sink.
 
-The app is prepared but not registered or scheduled. Follow its README to export the app to a
-dedicated Sage ECR source repository, publish version 0.1.0, run a dry-run H02A canary with a
-separate MQTT client ID, stop the canary, and then schedule the production job with client ID
-`ihv-sage-h02a`. Completion requires a Sage Data API or H02A Latest Records readback containing
-a decoded measurement with matching `deviceName`, `devEui`, and `fCnt`; node reachability or a
-running job alone is not delivery proof.
+Sage ECR version `0.1.1` was built from reviewed commit `277f3af` for AMD64 and ARM64. Dry-run
+job `5781` decoded live uplinks on H02A with zero restarts and was suspended after
+verification. Production job `5782` is running the same image with MQTT client ID
+`ihv-sage-h02a`. Its logs show successful QoS-1 publication, an initial Sage Data API query
+returned 394 decoded records from 23 LoRa devices with `deviceName`, `devEui`, and `fCnt`
+provenance, and the H02A Latest Records page displays current measurements.
 
 ## Durable Local Archive (Live)
 

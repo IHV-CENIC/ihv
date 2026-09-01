@@ -2,13 +2,12 @@
 
 ## 2026-09-01
 
-- Prepared a Sage H02A edge forwarder for the existing ChirpStack MQTT application stream. Live
-  read-only checks prove H02A can subscribe directly to the IHV Mac Studio broker, so no
-  ChirpStack integration, codec, or Mosquitto bridge mutation is needed; the versioned
-  multi-architecture app preserves source nanosecond timestamps and LoRa identity, flattens the
-  established decoded-object shape, and uses persistent QoS-1 delivery with post-publication
-  acknowledgement. ECR publication, dry-run canary execution, scheduling, and Sage data
-  readback remain external deployment steps.
+- Deployed the standalone IHV-CENIC Sage H02A forwarder without changing ChirpStack, codecs, or
+  Mosquitto. ECR version `0.1.1` is built for AMD64 and ARM64; dry-run job `5781` passed and
+  was suspended, and production job `5782` is running with zero restarts. H02A logs confirm
+  QoS-1 publication, while the Sage Data API and Latest Records page show decoded measurements
+  with source timestamps and LoRa identity. The canonical source is `ihv-cenic1/sage-lorawan`;
+  the in-tree staging copy is superseded.
 
 - Routed sixteen production, standalone, selected-set, direct-ODM, and parallel-report Dagster
   runtime-config merges through the shared schema/configuration owner. Defaults, op config, and
