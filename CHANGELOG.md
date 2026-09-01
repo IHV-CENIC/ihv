@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Centralized parser creation and required `--report` registration for eight prepared-report
+  map-ingestion commands. Catalog-report, derivative, and intake-workflow owners now reuse one
+  parser boundary while retaining command-specific argument order, output requirements,
+  dispatch, and result behavior.
+
 - Replaced the separate direct-child and recursive KML named-element removers plus the
   single-use block-label deletion wrapper with one typed scope-selected mutation owner.
   Presentation replacement and block-label regeneration now select their traversal directly

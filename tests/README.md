@@ -137,7 +137,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_catalog_contracts.py`                 | dataset, note, and storage-prefix contracts                |
 | `test_map_ingestion_catalog_store.py`                     | composed local persistence, STAC, and search               |
 | `test_map_ingestion_catalog_cli.py`                       | catalog commands and live-loader options                   |
-| `test_map_ingestion_cli_owners.py`                        | parser, dispatcher, and direct registry ownership          |
+| `test_map_ingestion_cli_owners.py`                        | shared report parser, dispatch, and registry ownership     |
 | `test_map_ingestion_media_inspection_options.py`          | shared report inspection CLI and config ownership          |
 | `test_map_ingestion_embedded_gps_exiftool.py`             | ExifTool CSV GPS and altitude parsing                      |
 | `test_map_ingestion_i360_metadata_attachment.py`          | I360 attachment, shared digest, integrity, and round trips |

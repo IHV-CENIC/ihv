@@ -747,10 +747,12 @@ compatibility surfaces.
 The map-ingestion CLI keeps process composition separate from command-family details.
 `cli_parser.py` preserves the stable global flags and command order while composing parser
 builders from the direct dataset, catalog-report, reference, sorted-media, unsorted-intake,
-intake-workflow, and derivative command owners. `cli_dataset_commands.py` owns dataset
-lifecycle and catalog search, while `cli_catalog_report_commands.py` owns sorted ingestion plus
-report-driven registration and publication. The reference owner keeps live-only boundary,
-sensor, and complete GIS archive loaders separate from dataset catalog operations;
+intake-workflow, and derivative command owners. `cli_report_parser.py` owns parser creation
+plus the required input-report path shared by eight prepared-report commands; their direct
+command owners retain all command-specific options and ordering. `cli_dataset_commands.py` owns
+dataset lifecycle and catalog search, while `cli_catalog_report_commands.py` owns sorted
+ingestion plus report-driven registration and publication. The reference owner keeps live-only
+boundary, sensor, and complete GIS archive loaders separate from dataset catalog operations;
 `cli_sorted_media_commands.py` owns S3 scan and metadata-report acquisition;
 `cli_unsorted_intake_commands.py` owns unsorted report acquisition; and
 `cli_intake_workflow_commands.py` owns transformations of prepared intake reports. All seven

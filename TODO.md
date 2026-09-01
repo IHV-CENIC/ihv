@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Share parser creation and required report-input registration across eight map-ingestion
+      commands, preserving option names, command-specific argument order, output requirements,
+      dispatch, and result behavior.
+
 - [x] Replace the direct-child and recursive KML named-element removers plus the single-use
       block-label deletion wrapper with one typed scope-selected mutation owner, preserving
       exact tag/name matching, traversal pruning, removal counts, and regenerated-label

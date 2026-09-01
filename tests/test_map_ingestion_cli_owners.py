@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 from map.ingestion import cli as ingestion_cli
@@ -14,7 +15,7 @@ from map.ingestion import (
     cli_sorted_media_commands,
     cli_unsorted_intake_commands,
 )
-from map.ingestion import cli_commands, cli_output, cli_parser
+from map.ingestion import cli_commands, cli_output, cli_parser, cli_report_parser
 
 
 def test_cli_exposes_only_entrypoint_operations() -> None:
@@ -132,3 +133,35 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
     assert "if args.command" not in cli_source
     assert "run_with_args" not in cli_source
     assert "add_parser(" not in parser_source
+
+
+def test_report_command_parsers_have_one_shared_owner() -> None:
+    """Preserve required input-report coverage across direct command owners."""
+
+    report_commands = {
+        "asset-organize",
+        "derivative-plan",
+        "i360-stitch-jobs",
+        "publish-report",
+        "sorting-approval-plan",
+        "spatial-classify",
+        "stac-register",
+        "storage-locations",
+    }
+    parser = cli_parser.build_parser()
+    subcommands = next(
+        action for action in parser._actions if isinstance(action, argparse._SubParsersAction)
+    )
+    for command in report_commands:
+        actions = {action.dest: action for action in subcommands.choices[command]._actions}
+        assert actions["report"].required is True
+
+    owners = (
+        cli_catalog_report_commands,
+        cli_derivative_commands,
+        cli_intake_workflow_commands,
+    )
+    owner_sources = [Path(owner.__file__).read_text(encoding="utf-8") for owner in owners]
+    assert all('add_argument("--report"' not in source for source in owner_sources)
+    assert sum(source.count("add_report_command_parser(") for source in owner_sources) == 8
+    assert cli_report_parser.__all__ == ["add_report_command_parser"]

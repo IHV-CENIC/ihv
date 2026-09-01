@@ -13,6 +13,9 @@ from map.ingestion.cli_output import (
     json_command_result as _json_command_result,
     report_command_result as _report_command_result,
 )
+from map.ingestion.cli_report_parser import (
+    add_report_command_parser as _add_report_command_parser,
+)
 from map.ingestion.prefixes import DEFAULT_ROOT as _DEFAULT_ROOT
 from map.ingestion.sorting_approval_workflow import (
     write_sorting_approval_workflow as _write_sorting_approval_workflow,
@@ -35,11 +38,11 @@ _CommandHandler = _Callable[[_argparse.Namespace], dict[str, _Any]]
 def _add_spatial_classify_parser(subcommands: _Subcommands) -> None:
     """Register spatial-classification report arguments."""
 
-    parser = subcommands.add_parser(
+    parser = _add_report_command_parser(
+        subcommands,
         "spatial-classify",
         help="Assign blocks and route IDs in an unsorted intake report from capture geometry.",
     )
-    parser.add_argument("--report", required=True)
     parser.add_argument("--boundary-source", required=True)
     parser.add_argument("--sorted-prefix", default=_DEFAULT_SORTED_PREFIX)
     parser.add_argument("--output")
@@ -48,11 +51,11 @@ def _add_spatial_classify_parser(subcommands: _Subcommands) -> None:
 def _add_asset_organize_parser(subcommands: _Subcommands) -> None:
     """Register canonical asset-organization arguments."""
 
-    parser = subcommands.add_parser(
+    parser = _add_report_command_parser(
+        subcommands,
         "asset-organize",
         help="Rewrite ready intake candidates to the canonical IHV/SORTED/BLOCKS layout.",
     )
-    parser.add_argument("--report", required=True)
     parser.add_argument("--root", default=_DEFAULT_ROOT)
     parser.add_argument("--output")
 
@@ -60,22 +63,22 @@ def _add_asset_organize_parser(subcommands: _Subcommands) -> None:
 def _add_storage_locations_parser(subcommands: _Subcommands) -> None:
     """Register report storage-location arguments."""
 
-    parser = subcommands.add_parser(
+    parser = _add_report_command_parser(
+        subcommands,
         "storage-locations",
         help="Locate raw, sorted, and processed storage paths in a prepared report.",
     )
-    parser.add_argument("--report", required=True)
     parser.add_argument("--output")
 
 
 def _add_sorting_approval_parser(subcommands: _Subcommands) -> None:
     """Register sorting approval and rollback-plan arguments."""
 
-    parser = subcommands.add_parser(
+    parser = _add_report_command_parser(
+        subcommands,
         "sorting-approval-plan",
         help="Create approval and rollback manifests from an unsorted intake report.",
     )
-    parser.add_argument("--report", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--rollback-output", required=True)
     parser.add_argument("--approve-set-id", action="append", default=[])

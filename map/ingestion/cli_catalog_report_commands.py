@@ -8,6 +8,9 @@ from typing import Any as _Any
 
 import map.ingestion.sorted_media_registration as _sorted_media_registration
 from map.ingestion.cli_output import json_command_result as _json_command_result
+from map.ingestion.cli_report_parser import (
+    add_report_command_parser as _add_report_command_parser,
+)
 from map.ingestion.publish_service import (
     apply_publish_report_from_path as _apply_publish_report_from_path,
 )
@@ -39,11 +42,11 @@ def _add_ingest_sorted_parser(subcommands: _Subcommands) -> None:
 def _add_stac_register_parser(subcommands: _Subcommands) -> None:
     """Register report-to-STAC command arguments."""
 
-    parser = subcommands.add_parser(
+    parser = _add_report_command_parser(
+        subcommands,
         "stac-register",
         help="Register ready report sets into the selected STAC catalog store.",
     )
-    parser.add_argument("--report", required=True)
     parser.add_argument("--max-sets", type=int)
     parser.add_argument("--output")
 
@@ -51,11 +54,11 @@ def _add_stac_register_parser(subcommands: _Subcommands) -> None:
 def _add_publish_report_parser(subcommands: _Subcommands) -> None:
     """Register report publication command arguments."""
 
-    parser = subcommands.add_parser(
+    parser = _add_report_command_parser(
+        subcommands,
         "publish-report",
         help="Publish or keep catalog-only datasets from a registration report.",
     )
-    parser.add_argument("--report", required=True)
     parser.add_argument("--dataset-id", action="append", default=[])
     parser.add_argument("--catalog-only", action="store_true")
     parser.add_argument("--output")

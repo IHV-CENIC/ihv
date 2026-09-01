@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.cli_output import report_command_result
+from map.ingestion.cli_report_parser import add_report_command_parser
 from map.ingestion.derivative_generator import build_derivative_generation_report
 from map.ingestion.i360_stitch_job_support import I360_STITCH_SCRATCH_CLAIM
 from map.ingestion.i360_stitch_manifest import write_i360_stitch_kubernetes_list
@@ -23,22 +24,22 @@ _CommandHandler = Callable[[argparse.Namespace], dict[str, Any]]
 def _add_derivative_plan_parser(subcommands: _Subcommands) -> None:
     """Register derivative-plan report arguments."""
 
-    parser = subcommands.add_parser(
+    parser = add_report_command_parser(
+        subcommands,
         "derivative-plan",
         help="Plan derivative products for ready organized intake candidates.",
     )
-    parser.add_argument("--report", required=True)
     parser.add_argument("--output")
 
 
 def _add_i360_stitch_jobs_parser(subcommands: _Subcommands) -> None:
     """Register I360 stitch manifest and execution arguments."""
 
-    parser = subcommands.add_parser(
+    parser = add_report_command_parser(
+        subcommands,
         "i360-stitch-jobs",
         help="Render Kubernetes Jobs for planned I360 Media SDK stitching derivatives.",
     )
-    parser.add_argument("--report", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--batch-id", required=True)
     parser.add_argument(
