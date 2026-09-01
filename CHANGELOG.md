@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Replaced the two CVAT semantic seed creators' repeated existing-task, dry-run, and creation
+  branches with one typed seed-task client lifecycle. M3M and I360 requests now share
+  exact-name lookup, lazy image materialization, disposition selection, quality-100 cached
+  submission, and post-create verification while retaining their distinct validation, source
+  discovery, image order, share/remote command policy, JSON, and terminal messages; the two
+  low-level client exports and four direct caller lifecycle calls are retired.
+
 - Replaced the separate sorter timestamp-gap and GPS-distance candidate scans and three-field
   serializers with one typed strongest-pair evidence owner. Timestamp and GPS evidence still
   run independently while retaining distinct winning pairs, exact before/after/value fields,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import subprocess
+import sys
 from typing import Any, Literal
 
 import pytest
@@ -15,40 +16,43 @@ from yolo.scripts import cvat_seed_task_client as client
 
 
 def test_cvat_seed_task_client_has_one_direct_owner() -> None:
-    """Keep shared CVAT lookup and verified creation out of source-specific creators."""
+    """Keep the complete idempotent lifecycle out of source-specific creators."""
 
-    assert client.__all__ == ["create_image_task", "task_id_by_name"]
+    assert client.__all__ == [
+        "CvatImageTaskPresentation",
+        "CvatImageTaskRequest",
+        "run_image_task_cli",
+    ]
     for creator in (m3m_creator, i360_creator):
         assert "task_by_name" not in creator.__dict__
         source = Path(creator.__file__).read_text(encoding="utf-8")
         assert "from yolo.scripts import cvat_seed_task_client as _cvat" in source
-        assert source.count("_cvat.task_id_by_name(") == 1
-        assert source.count("_cvat.create_image_task(") == 1
-        assert "_cvat.submit_image_task(" not in source
+        assert source.count("_cvat.CvatImageTaskRequest(") == 1
+        assert source.count("_cvat.CvatImageTaskPresentation(") == 1
+        assert source.count("_cvat.run_image_task_cli(") == 1
+        assert "_cvat.task_id_by_name(" not in source
+        assert "_cvat.create_image_task(" not in source
 
 
-def test_task_id_by_name_uses_exact_json_listing_command(
+def test_existing_task_uses_exact_lookup_without_materializing_images(
     monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Return the exact matching task ID through the authenticated operator wrapper.
-
-    Args:
-        monkeypatch: Pytest patch fixture.
-    """
+    """Return an existing task before source image materialization can run."""
 
     calls: list[tuple[list[str], dict[str, Any]]] = []
     environment = {"CVAT_ORGANIZATION": "IHVCENIC"}
+    images_loaded = False
+
+    def _load_images() -> list[str]:
+        """Record an unexpected attempt to discover source images."""
+
+        nonlocal images_loaded
+        images_loaded = True
+        return ["should-not-load.jpg"]
 
     def _run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
-        """Record the CVAT listing invocation and return deterministic tasks.
-
-        Args:
-            command: Executable and arguments supplied by the client.
-            **kwargs: Subprocess execution settings.
-
-        Returns:
-            Successful task-list result.
-        """
+        """Record the exact listing invocation and return a matching task."""
 
         calls.append((command, kwargs))
         return subprocess.CompletedProcess(
@@ -64,8 +68,31 @@ def test_task_id_by_name_uses_exact_json_listing_command(
         )
 
     monkeypatch.setattr(client.subprocess, "run", _run)
+    request = client.CvatImageTaskRequest(
+        cvat_cli=Path("cvat_cli.sh"),
+        labels=Path("labels.json"),
+        task_name="semantic-seed",
+        source="share",
+        load_images=_load_images,
+        segment_size=60,
+        environment=environment,
+    )
 
-    assert client.task_id_by_name(Path("cvat_cli.sh"), "semantic-seed", environment) == 42
+    exit_code = client.run_image_task_cli(
+        request,
+        client.CvatImageTaskPresentation(
+            existing_label="CVAT seed task already exists",
+            created_label="created CVAT seed task",
+            dry_run_payload=lambda images: {"images": len(images)},
+        ),
+        dry_run=False,
+    )
+
+    assert exit_code == 0
+    assert (
+        capsys.readouterr().out == "CVAT seed task already exists: id=42 name=semantic-seed\n"
+    )
+    assert not images_loaded
     assert calls == [
         (
             ["cvat_cli.sh", "task", "ls", "--json"],
@@ -77,6 +104,121 @@ def test_task_id_by_name_uses_exact_json_listing_command(
             },
         )
     ]
+
+
+@pytest.mark.parametrize(
+    (
+        "creator",
+        "expected_source",
+        "expected_existing_label",
+        "expected_created_label",
+        "expected_payload",
+    ),
+    [
+        (
+            m3m_creator,
+            "share",
+            "CVAT seed task already exists",
+            "created CVAT seed task",
+            {"task": m3m_creator.DEFAULT_TASK_NAME, "images": 2, "flights": 3},
+        ),
+        (
+            i360_creator,
+            "remote",
+            "CVAT I360 semantic seed task already exists",
+            "created CVAT I360 semantic seed task",
+            {
+                "task": i360_creator.DEFAULT_TASK_NAME,
+                "cloud_storage_id": i360_creator.DEFAULT_CLOUD_STORAGE_ID,
+                "images": 2,
+                "first": "frames/a.png",
+                "last": "frames/b.png",
+            },
+        ),
+    ],
+)
+def test_seed_task_creators_supply_source_specific_presentation(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    creator: Any,
+    expected_source: Literal["share", "remote"],
+    expected_existing_label: str,
+    expected_created_label: str,
+    expected_payload: dict[str, object],
+) -> None:
+    """Keep source policy declarative while the client owns all outcome branches."""
+
+    captured: list[
+        tuple[client.CvatImageTaskRequest, client.CvatImageTaskPresentation, bool]
+    ] = []
+
+    def _run(
+        request: client.CvatImageTaskRequest,
+        presentation: client.CvatImageTaskPresentation,
+        *,
+        dry_run: bool,
+    ) -> int:
+        """Capture the creator's typed request and presentation policy."""
+
+        captured.append((request, presentation, dry_run))
+        return 0
+
+    monkeypatch.setattr(client, "run_image_task_cli", _run)
+    monkeypatch.setattr(sys, "argv", [str(creator.__file__), "--dry-run"])
+
+    assert creator.main() == 0
+
+    assert capsys.readouterr().out == ""
+    assert len(captured) == 1
+    request, presentation, dry_run = captured[0]
+    assert request.source == expected_source
+    assert presentation.existing_label == expected_existing_label
+    assert presentation.created_label == expected_created_label
+    assert presentation.dry_run_payload(("frames/a.png", "frames/b.png")) == expected_payload
+    assert dry_run is True
+
+
+def test_dry_run_materializes_images_without_submitting(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Keep dry runs behind exact-name lookup and ahead of task submission."""
+
+    calls: list[list[str]] = []
+
+    def _run(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        """Return no existing tasks while recording the lookup command."""
+
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout="[]")
+
+    monkeypatch.setattr(client.subprocess, "run", _run)
+    request = client.CvatImageTaskRequest(
+        cvat_cli=Path("cvat_cli.sh"),
+        labels=Path("labels.json"),
+        task_name="semantic-seed",
+        source="share",
+        load_images=lambda: ["flight/a.jpg", "flight/b.jpg"],
+        segment_size=60,
+        environment={},
+    )
+
+    exit_code = client.run_image_task_cli(
+        request,
+        client.CvatImageTaskPresentation(
+            existing_label="existing",
+            created_label="created",
+            dry_run_payload=lambda images: {
+                "task": "semantic-seed",
+                "images": len(images),
+            },
+        ),
+        dry_run=True,
+    )
+
+    assert exit_code == 0
+    assert capsys.readouterr().out == '{"task": "semantic-seed", "images": 2}\n'
+    assert calls == [["cvat_cli.sh", "task", "ls", "--json"]]
 
 
 @pytest.mark.parametrize(
@@ -97,8 +239,9 @@ def test_task_id_by_name_uses_exact_json_listing_command(
         ),
     ],
 )
-def test_create_image_task_preserves_source_contract_and_verifies_listing(
+def test_image_task_cli_preserves_source_contract_and_verifies_listing(
     monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
     source: Literal["share", "remote"],
     cloud_storage_id: int | None,
     expected_tail: list[str],
@@ -115,8 +258,10 @@ def test_create_image_task_preserves_source_contract_and_verifies_listing(
     calls: list[tuple[list[str], dict[str, Any]]] = []
     environment = {"CVAT_ORGANIZATION": "IHVCENIC"}
 
+    list_count = 0
+
     def _run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
-        """Record CVAT creation and return the follow-up exact-name listing.
+        """Record CVAT creation and return initial and follow-up task listings.
 
         Args:
             command: Executable and arguments supplied by the client.
@@ -126,12 +271,16 @@ def test_create_image_task_preserves_source_contract_and_verifies_listing(
             Successful task-creation or listing result.
         """
 
+        nonlocal list_count
         calls.append((command, kwargs))
-        stdout = (
-            json.dumps([{"id": "42", "name": "semantic-seed"}])
-            if command[1:] == ["task", "ls", "--json"]
-            else ""
-        )
+        stdout = ""
+        if command[1:] == ["task", "ls", "--json"]:
+            list_count += 1
+            stdout = (
+                "[]"
+                if list_count == 1
+                else json.dumps([{"id": "42", "name": "semantic-seed"}])
+            )
         return subprocess.CompletedProcess(command, 0, stdout=stdout)
 
     monkeypatch.setattr(client.subprocess, "run", _run)
@@ -141,19 +290,40 @@ def test_create_image_task_preserves_source_contract_and_verifies_listing(
         else ["frames/a.png", "frames/b.png"]
     )
 
-    created = client.create_image_task(
-        Path("cvat_cli.sh"),
+    request = client.CvatImageTaskRequest(
+        cvat_cli=Path("cvat_cli.sh"),
         labels=Path("labels.json"),
         task_name="semantic-seed",
         source=source,
-        images=images,
+        load_images=lambda: images,
         segment_size=60,
         environment=environment,
         cloud_storage_id=cloud_storage_id,
     )
+    exit_code = client.run_image_task_cli(
+        request,
+        client.CvatImageTaskPresentation(
+            existing_label="existing",
+            created_label="created semantic task",
+            dry_run_payload=lambda loaded_images: {"images": len(loaded_images)},
+        ),
+        dry_run=False,
+    )
 
-    assert created == 42
+    assert exit_code == 0
+    assert (
+        capsys.readouterr().out == "created semantic task: id=42 name=semantic-seed images=2\n"
+    )
     assert calls == [
+        (
+            ["cvat_cli.sh", "task", "ls", "--json"],
+            {
+                "check": True,
+                "text": True,
+                "capture_output": True,
+                "env": environment,
+            },
+        ),
         (
             [
                 "cvat_cli.sh",
@@ -191,7 +361,7 @@ def test_create_image_task_preserves_source_contract_and_verifies_listing(
         ("share", 2, "must not set a cloud storage ID"),
     ],
 )
-def test_create_image_task_rejects_mismatched_storage_contract(
+def test_image_task_cli_rejects_mismatched_storage_contract(
     source: Literal["share", "remote"],
     cloud_storage_id: int | None,
     message: str,
@@ -205,19 +375,27 @@ def test_create_image_task_rejects_mismatched_storage_contract(
     """
 
     with pytest.raises(ValueError, match=message):
-        client.create_image_task(
-            Path("cvat_cli.sh"),
-            labels=Path("labels.json"),
-            task_name="semantic-seed",
-            source=source,
-            images=["image.png"],
-            segment_size=60,
-            environment={},
-            cloud_storage_id=cloud_storage_id,
+        client.run_image_task_cli(
+            client.CvatImageTaskRequest(
+                cvat_cli=Path("cvat_cli.sh"),
+                labels=Path("labels.json"),
+                task_name="semantic-seed",
+                source=source,
+                load_images=lambda: ["image.png"],
+                segment_size=60,
+                environment={},
+                cloud_storage_id=cloud_storage_id,
+            ),
+            client.CvatImageTaskPresentation(
+                existing_label="existing",
+                created_label="created",
+                dry_run_payload=lambda images: {"images": len(images)},
+            ),
+            dry_run=False,
         )
 
 
-def test_create_image_task_requires_post_create_listing(
+def test_image_task_cli_requires_post_create_listing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Fail when an accepted task does not appear in the exact-name follow-up listing.
@@ -237,12 +415,20 @@ def test_create_image_task_requires_post_create_listing(
     with pytest.raises(
         RuntimeError, match="accepted the import but the new task was not listed"
     ):
-        client.create_image_task(
-            Path("cvat_cli.sh"),
-            labels=Path("labels.json"),
-            task_name="semantic-seed",
-            source="share",
-            images=["image.png"],
-            segment_size=60,
-            environment={},
+        client.run_image_task_cli(
+            client.CvatImageTaskRequest(
+                cvat_cli=Path("cvat_cli.sh"),
+                labels=Path("labels.json"),
+                task_name="semantic-seed",
+                source="share",
+                load_images=lambda: ["image.png"],
+                segment_size=60,
+                environment={},
+            ),
+            client.CvatImageTaskPresentation(
+                existing_label="existing",
+                created_label="created",
+                dry_run_payload=lambda images: {"images": len(images)},
+            ),
+            dry_run=False,
         )

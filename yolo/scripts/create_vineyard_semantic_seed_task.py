@@ -13,7 +13,6 @@ Examples:
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import subprocess
 from pathlib import Path
@@ -163,38 +162,45 @@ def main() -> int:
     cvat_cli = REPO_ROOT / "yolo" / "scripts" / "cvat_cli.sh"
     labels = REPO_ROOT / "yolo" / "vineyard-semantic.cvat-labels.json"
     environment = os.environ | {"CVAT_ORGANIZATION": arguments.organization}
-    existing = _cvat.task_id_by_name(cvat_cli, arguments.task_name, environment)
-    if existing is not None:
-        print(f"CVAT seed task already exists: id={existing} name={arguments.task_name}")
-        return 0
 
-    pod = backend_pod(arguments.namespace)
-    if not pod:
-        raise RuntimeError("no CVAT backend server Pod found")
-    images = [
-        image
-        for flight in DEFAULT_FLIGHTS
-        for image in server_images(
-            arguments.namespace, pod, flight, arguments.images_per_flight
-        )
-    ]
-    if arguments.dry_run:
-        print(json.dumps({"task": arguments.task_name, "images": len(images), "flights": 3}))
-        return 0
+    def load_images() -> list[str]:
+        """Discover the source-specific M3M image plan only for an absent task."""
 
-    created = _cvat.create_image_task(
-        cvat_cli,
-        labels=labels,
-        task_name=arguments.task_name,
-        source="share",
-        images=images,
-        segment_size=arguments.images_per_flight,
-        environment=environment,
+        pod = backend_pod(arguments.namespace)
+        if not pod:
+            raise RuntimeError("no CVAT backend server Pod found")
+        return [
+            image
+            for flight in DEFAULT_FLIGHTS
+            for image in server_images(
+                arguments.namespace,
+                pod,
+                flight,
+                arguments.images_per_flight,
+            )
+        ]
+
+    return _cvat.run_image_task_cli(
+        _cvat.CvatImageTaskRequest(
+            cvat_cli=cvat_cli,
+            labels=labels,
+            task_name=arguments.task_name,
+            source="share",
+            load_images=load_images,
+            segment_size=arguments.images_per_flight,
+            environment=environment,
+        ),
+        _cvat.CvatImageTaskPresentation(
+            existing_label="CVAT seed task already exists",
+            created_label="created CVAT seed task",
+            dry_run_payload=lambda images: {
+                "task": arguments.task_name,
+                "images": len(images),
+                "flights": 3,
+            },
+        ),
+        dry_run=arguments.dry_run,
     )
-    print(
-        f"created CVAT seed task: id={created} name={arguments.task_name} images={len(images)}"
-    )
-    return 0
 
 
 if __name__ == "__main__":

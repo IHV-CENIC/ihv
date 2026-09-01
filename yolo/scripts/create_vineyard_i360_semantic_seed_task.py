@@ -14,7 +14,6 @@ Examples:
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 
@@ -81,44 +80,30 @@ def main() -> int:
     cvat_cli = REPO_ROOT / "yolo" / "scripts" / "cvat_cli.sh"
     labels = REPO_ROOT / "yolo" / "vineyard-semantic.cvat-labels.json"
     environment = os.environ | {"CVAT_ORGANIZATION": arguments.organization}
-    existing = _cvat.task_id_by_name(cvat_cli, arguments.task_name, environment)
-    if existing is not None:
-        print(
-            "CVAT I360 semantic seed task already exists: "
-            f"id={existing} name={arguments.task_name}"
-        )
-        return 0
-
-    frames = frame_paths(arguments.frame_prefix, arguments.frame_count)
-    if arguments.dry_run:
-        print(
-            json.dumps(
-                {
-                    "task": arguments.task_name,
-                    "cloud_storage_id": arguments.cloud_storage_id,
-                    "images": len(frames),
-                    "first": frames[0],
-                    "last": frames[-1],
-                }
-            )
-        )
-        return 0
-
-    created = _cvat.create_image_task(
-        cvat_cli,
-        labels=labels,
-        task_name=arguments.task_name,
-        source="remote",
-        images=frames,
-        segment_size=arguments.segment_size,
-        environment=environment,
-        cloud_storage_id=arguments.cloud_storage_id,
+    return _cvat.run_image_task_cli(
+        _cvat.CvatImageTaskRequest(
+            cvat_cli=cvat_cli,
+            labels=labels,
+            task_name=arguments.task_name,
+            source="remote",
+            load_images=lambda: frame_paths(arguments.frame_prefix, arguments.frame_count),
+            segment_size=arguments.segment_size,
+            environment=environment,
+            cloud_storage_id=arguments.cloud_storage_id,
+        ),
+        _cvat.CvatImageTaskPresentation(
+            existing_label="CVAT I360 semantic seed task already exists",
+            created_label="created CVAT I360 semantic seed task",
+            dry_run_payload=lambda frames: {
+                "task": arguments.task_name,
+                "cloud_storage_id": arguments.cloud_storage_id,
+                "images": len(frames),
+                "first": frames[0],
+                "last": frames[-1],
+            },
+        ),
+        dry_run=arguments.dry_run,
     )
-    print(
-        f"created CVAT I360 semantic seed task: id={created} name={arguments.task_name} "
-        f"images={len(frames)}"
-    )
-    return 0
 
 
 if __name__ == "__main__":

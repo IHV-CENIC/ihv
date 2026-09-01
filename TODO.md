@@ -66,6 +66,12 @@
 
 ## Pending Tasks
 
+- [x] Replace the two CVAT semantic seed creators' repeated exact-name lookup, lazy source
+      materialization, dry-run/create branch, and verified submission lifecycle with one typed
+      shared client owner; preserve exact source-specific validation and discovery, early
+      existing-task exits, dry-run JSON, terminal messages, share/remote commands, image order,
+      environment, and post-create listing verification.
+
 - [x] Replace the separate sorter timestamp-gap and GPS-distance candidate scans and payload
       serializers with one typed strongest-pair evidence owner; invoke it independently for
       both evidence kinds while preserving exact before/after/value fields, distinct winning

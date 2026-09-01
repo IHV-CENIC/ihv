@@ -133,10 +133,12 @@ unless the training split explicitly records and balances both representations.
 
 CVAT imports the image data asynchronously for both creators, so a successful command means
 CVAT accepted the task; monitor `task ls --json` until its size and job count are nonzero. Both
-package entrypoints delegate exact-name lookup and quality-100 cached image creation, including
-post-create exact-name verification, to `yolo.scripts.cvat_seed_task_client`; the M3M creator
-owns server-share discovery and sampling, while the I360 creator owns its explicit cloud-frame
-plan. None forwards the client API.
+package entrypoints route one typed request through `yolo.scripts.cvat_seed_task_client`, which
+owns initial exact-name lookup, lazy image materialization, dry-run/create selection,
+quality-100 cached creation, and post-create exact-name verification. The M3M creator retains
+server-share discovery and sampling while declaring its exact JSON fields and messages; the
+I360 creator retains its explicit cloud-frame plan and numeric validation while declaring its
+own exact JSON fields and messages. Neither forwards the client API.
 
 The deploy script requires `kubectl`, `helm`, `openssl`, and `python3`. It creates the required
 Kubernetes Secrets with generated passwords when they do not already exist, pulls the pinned
