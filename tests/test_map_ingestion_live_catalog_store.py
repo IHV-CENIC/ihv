@@ -337,14 +337,14 @@ def test_live_catalog_persists_and_reads_related_asset_and_product_records() -> 
         "asset_uri": "s3://ihv-cenic/products/i360.tif",
     }
 
-    asset_uri = store.related_record_writes.save_asset(dataset_id, asset)
-    product_uri = store.related_record_writes.save_product(dataset_id, product)
+    asset_uri = store.related_record_writes.save(dataset_id, asset, kind="asset")
+    product_uri = store.related_record_writes.save(dataset_id, product, kind="product")
     connection.fetchall_results.extend([[(asset,)], [(product,)]])
 
     assert asset_uri.endswith(f"/{dataset_id}/preview")
     assert product_uri.endswith(f"/{dataset_id}/orthomosaic")
-    assert store.related_record_queries.load_assets(dataset_id) == [asset]
-    assert store.related_record_queries.load_products(dataset_id) == [product]
+    assert store.related_record_queries.load(dataset_id, kind="asset") == [asset]
+    assert store.related_record_queries.load(dataset_id, kind="product") == [product]
     queries = _queries(connection)
     assert "insert into gis.map_catalog_assets" in queries
     assert "insert into gis.map_catalog_products" in queries

@@ -8,6 +8,7 @@ from typing import Any
 from map.ingestion.live_catalog_record_queries import (
     load_related_records as _load_related_records,
 )
+from map.ingestion.related_record_contracts import RelatedRecordKind, related_record_spec
 
 
 @dataclass(frozen=True)
@@ -22,37 +23,26 @@ class LiveRelatedRecordQuery:
     connection: Any
     schema: str
 
-    def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
-        """Load every asset associated with one dataset.
+    def load(
+        self,
+        dataset_id: str,
+        *,
+        kind: RelatedRecordKind,
+    ) -> list[dict[str, Any]]:
+        """Load every related record of one kind for a dataset.
 
         Args:
-            dataset_id: Dataset whose attached assets should be read.
+            dataset_id: Dataset whose related records should be read.
+            kind: Asset or processed-product category to load.
 
         Returns:
-            Asset records in stable database order.
+            Selected records in stable database order.
         """
 
         return _load_related_records(
             self.connection,
             self.schema,
-            "map_catalog_assets",
-            dataset_id,
-        )
-
-    def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
-        """Load every processed product associated with one dataset.
-
-        Args:
-            dataset_id: Dataset whose processed products should be read.
-
-        Returns:
-            Product records in stable database order.
-        """
-
-        return _load_related_records(
-            self.connection,
-            self.schema,
-            "map_catalog_products",
+            related_record_spec(kind).table_name,
             dataset_id,
         )
 

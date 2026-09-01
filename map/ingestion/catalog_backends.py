@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Mapping, Protocol, Sequence
 
 from map.ingestion.dataset_contracts import DatasetRecord
+from map.ingestion.related_record_contracts import RelatedRecordKind
 from map.ingestion.store import CatalogStore as _CatalogStore
 
 
@@ -41,24 +42,27 @@ class DatasetWriter(Protocol):
 class RelatedRecordQuery(Protocol):
     """Asset and processed-product reads shared by both backends."""
 
-    def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
-        """Load all assets associated with one dataset."""
-        ...
-
-    def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
-        """Load all products associated with one dataset."""
+    def load(
+        self,
+        dataset_id: str,
+        *,
+        kind: RelatedRecordKind,
+    ) -> list[dict[str, Any]]:
+        """Load all related records of one kind for a dataset."""
         ...
 
 
 class RelatedRecordWriter(Protocol):
     """Asset and processed-product mutations shared by both backends."""
 
-    def save_asset(self, dataset_id: str, asset: Mapping[str, Any]) -> str | Path:
-        """Persist one dataset asset."""
-        ...
-
-    def save_product(self, dataset_id: str, product: Mapping[str, Any]) -> str | Path:
-        """Persist one processed product."""
+    def save(
+        self,
+        dataset_id: str,
+        record: Mapping[str, Any],
+        *,
+        kind: RelatedRecordKind,
+    ) -> str | Path:
+        """Persist one related record of the selected kind."""
         ...
 
 

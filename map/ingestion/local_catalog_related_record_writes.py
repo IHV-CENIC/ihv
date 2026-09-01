@@ -8,6 +8,7 @@ from typing import Any, Mapping
 
 from map.ingestion.catalog_audit import LocalCatalogAudit
 from map.ingestion.local_catalog_layout import LocalCatalogLayout
+from map.ingestion.related_record_contracts import RelatedRecordKind, related_record_spec
 
 
 @dataclass(frozen=True)
@@ -22,46 +23,33 @@ class LocalRelatedRecordWriter:
     layout: LocalCatalogLayout
     audit: LocalCatalogAudit
 
-    def save_asset(self, dataset_id: str, asset: Mapping[str, Any]) -> Path:
-        """Persist one dataset asset and append its audit event.
+    def save(
+        self,
+        dataset_id: str,
+        record: Mapping[str, Any],
+        *,
+        kind: RelatedRecordKind,
+    ) -> Path:
+        """Persist one related record and append its kind-specific audit event.
 
         Args:
-            dataset_id: Dataset that owns the asset.
-            asset: Asset payload containing ``asset_id``.
+            dataset_id: Dataset that owns the related record.
+            record: Related-record payload containing its kind-specific identifier.
+            kind: Asset or processed-product category to persist.
 
         Returns:
-            Path to the persisted asset JSON file.
+            Path to the persisted related-record JSON file.
         """
 
-        asset_id = str(asset["asset_id"])
+        spec = related_record_spec(kind)
+        record_id = str(record[spec.identifier_field])
         return self.audit.write_event_json(
-            self.layout.assets_dir / dataset_id / f"{asset_id}.json",
-            asset,
-            event_type="asset_attached",
+            self.layout.related_records_dir(kind=kind) / dataset_id / f"{record_id}.json",
+            record,
+            event_type=spec.audit_action,
             dataset_id=dataset_id,
-            record_type="asset",
-            record_id=f"{dataset_id}/{asset_id}",
-        )
-
-    def save_product(self, dataset_id: str, product: Mapping[str, Any]) -> Path:
-        """Persist one processed product and append its audit event.
-
-        Args:
-            dataset_id: Dataset that owns the product.
-            product: Product payload containing ``product_name``.
-
-        Returns:
-            Path to the persisted product JSON file.
-        """
-
-        product_name = str(product["product_name"])
-        return self.audit.write_event_json(
-            self.layout.products_dir / dataset_id / f"{product_name}.json",
-            product,
-            event_type="asset_processed",
-            dataset_id=dataset_id,
-            record_type="product",
-            record_id=f"{dataset_id}/{product_name}",
+            record_type=spec.kind,
+            record_id=f"{dataset_id}/{record_id}",
         )
 
 

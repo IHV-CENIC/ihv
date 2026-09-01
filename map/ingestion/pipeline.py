@@ -82,7 +82,7 @@ def attach_asset(
         "asset_uri": asset_uri,
         "created_at": utc_now_iso(timespec="seconds"),
     }
-    store.related_record_writes.save_asset(record.dataset_id, asset)
+    store.related_record_writes.save(record.dataset_id, asset, kind="asset")
     _write_stac_snapshot(store, record)
     return asset
 
@@ -116,7 +116,7 @@ def process_dataset(
         "asset_uri": asset_uri or dataset_storage_prefix(record, product_name=product_name),
         "created_at": utc_now_iso(timespec="seconds"),
     }
-    store.related_record_writes.save_product(dataset_id, product)
+    store.related_record_writes.save(dataset_id, product, kind="product")
     updated = dict(record.to_dict())
     updated["processing_state"] = "derived"
     processed_at = utc_now_iso(timespec="seconds")
@@ -173,8 +173,8 @@ def _write_stac_snapshot(store: CatalogBackend, record: DatasetRecord) -> None:
     store.stac.save_item(
         dataset_to_stac_item(
             record,
-            attached_assets=store.related_record_queries.load_assets(record.dataset_id),
-            products=store.related_record_queries.load_products(record.dataset_id),
+            attached_assets=store.related_record_queries.load(record.dataset_id, kind="asset"),
+            products=store.related_record_queries.load(record.dataset_id, kind="product"),
         )
     )
 

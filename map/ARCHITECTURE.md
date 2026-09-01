@@ -432,9 +432,11 @@ direct owners; the retired mixed `stac_serialization.py` module is not a compati
 
 Catalog-agnostic ingestion code depends on the typed component boundary in
 `catalog_backends.py`: `dataset_queries` owns validated load/list operations, `dataset_writes`
-owns audited save/update and derived review records, `related_record_queries` owns asset and
-processed-product reads, `related_record_writes` owns their audited mutations, `stac` owns
-collection/item persistence, and `audit` owns explicit lifecycle events. `store.py` and
+owns audited save/update and derived review records, `related_record_queries` owns
+kind-selected asset and processed-product reads, `related_record_writes` owns their
+kind-selected audited mutations, `stac` owns collection/item persistence, and `audit` owns
+explicit lifecycle events. `related_record_contracts.py` is the shared asset/product selection
+owner for local directories, live tables, identifier fields, and audit actions. `store.py` and
 `live_catalog.py` are composition roots for the filesystem and PostGIS/pgSTAC implementations;
 neither forwards the former aggregate save/load method surface. Local JSON persistence lives in
 `local_catalog_dataset_queries.py`, `local_catalog_dataset_writes.py`,

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from map.ingestion.local_catalog_layout import LocalCatalogLayout
+from map.ingestion.related_record_contracts import RelatedRecordKind
 from scripts.json_helpers import load_json_records
 
 
@@ -19,29 +20,23 @@ class LocalRelatedRecordQuery:
 
     layout: LocalCatalogLayout
 
-    def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
-        """Load every asset associated with one dataset.
+    def load(
+        self,
+        dataset_id: str,
+        *,
+        kind: RelatedRecordKind,
+    ) -> list[dict[str, Any]]:
+        """Load every related record of one kind for a dataset.
 
         Args:
-            dataset_id: Dataset whose assets should be loaded.
+            dataset_id: Dataset whose related records should be loaded.
+            kind: Asset or processed-product category to load.
 
         Returns:
-            Asset payloads in stable filename order.
+            Selected record payloads in stable filename order.
         """
 
-        return load_json_records(self.layout.assets_dir / dataset_id)
-
-    def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
-        """Load every processed product associated with one dataset.
-
-        Args:
-            dataset_id: Dataset whose products should be loaded.
-
-        Returns:
-            Product payloads in stable filename order.
-        """
-
-        return load_json_records(self.layout.products_dir / dataset_id)
+        return load_json_records(self.layout.related_records_dir(kind=kind) / dataset_id)
 
 
 __all__ = ["LocalRelatedRecordQuery"]

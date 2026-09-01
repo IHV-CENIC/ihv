@@ -18,6 +18,7 @@ from map.ingestion import (
     local_catalog_related_record_queries,
     local_catalog_related_record_writes,
     local_catalog_stac,
+    related_record_contracts,
 )
 from map.ingestion import cli_reference_commands
 from map.ingestion import cli_commands
@@ -202,6 +203,34 @@ def test_related_record_owners_have_direct_surfaces() -> None:
     assert find_spec("map.ingestion.live_catalog_related_records") is None
     assert live_queries.__all__ == ["LiveRelatedRecordQuery"]
     assert live_writes.__all__ == ["LiveRelatedRecordWriter"]
+    assert related_record_contracts.__all__ == [
+        "RelatedRecordKind",
+        "RelatedRecordSpec",
+        "related_record_spec",
+    ]
+    assert related_record_contracts.related_record_spec("asset").identifier_field == "asset_id"
+    assert (
+        related_record_contracts.related_record_spec("product").identifier_field
+        == "product_name"
+    )
+    with pytest.raises(ValueError, match="unsupported related-record kind: observation"):
+        related_record_contracts.related_record_spec("observation")  # type: ignore[arg-type]
+
+    query_owners = (
+        local_catalog_related_record_queries.LocalRelatedRecordQuery,
+        live_queries.LiveRelatedRecordQuery,
+    )
+    writer_owners = (
+        local_catalog_related_record_writes.LocalRelatedRecordWriter,
+        live_writes.LiveRelatedRecordWriter,
+    )
+    for owner in query_owners:
+        assert "load" in owner.__dict__
+        assert {"load_assets", "load_products"}.isdisjoint(owner.__dict__)
+    for owner in writer_owners:
+        assert "save" in owner.__dict__
+        assert {"save_asset", "save_product"}.isdisjoint(owner.__dict__)
+
     for name in (
         "load_related_records",
         "previous_record",
@@ -404,8 +433,8 @@ def test_local_catalog_directory_layout_has_exactly_one_declaration() -> None:
     layout = local_catalog_layout.LocalCatalogLayout(Path("/catalog-root"))
     assert layout.datasets_dir == Path("/catalog-root/catalog/datasets")
     assert layout.review_dir == Path("/catalog-root/review_queue")
-    assert layout.assets_dir == Path("/catalog-root/catalog/assets")
-    assert layout.products_dir == Path("/catalog-root/catalog/products")
+    assert layout.related_records_dir(kind="asset") == Path("/catalog-root/catalog/assets")
+    assert layout.related_records_dir(kind="product") == Path("/catalog-root/catalog/products")
     assert layout.stac_collections_dir == Path("/catalog-root/catalog/stac/collections")
     assert layout.stac_items_dir == Path("/catalog-root/catalog/stac/items")
     assert layout.history_dir == Path("/catalog-root/catalog/history")

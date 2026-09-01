@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from map.ingestion.related_record_contracts import RelatedRecordKind, related_record_spec
+
 
 @dataclass(frozen=True)
 class LocalCatalogLayout:
@@ -33,17 +35,17 @@ class LocalCatalogLayout:
 
         return self.root / "review_queue"
 
-    @property
-    def assets_dir(self) -> Path:
-        """Return the per-dataset asset metadata directory."""
+    def related_records_dir(self, *, kind: RelatedRecordKind) -> Path:
+        """Return the per-dataset directory for one related-record kind.
 
-        return self.root / "catalog" / "assets"
+        Args:
+            kind: Asset or processed-product category to locate.
 
-    @property
-    def products_dir(self) -> Path:
-        """Return the processed-product metadata directory."""
+        Returns:
+            Directory containing records of the selected kind.
+        """
 
-        return self.root / "catalog" / "products"
+        return self.root / "catalog" / related_record_spec(kind).directory_name
 
     @property
     def stac_collections_dir(self) -> Path:

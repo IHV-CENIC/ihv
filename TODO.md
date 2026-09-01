@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Share one typed related-record specification across catalog protocols and the local JSON
+      and live PostGIS query/write owners, migrate callers to direct kind selection, and
+      preserve exact paths, SQL, identifiers, audit actions, and STAC asset/product
+      projections.
+
 - [x] Replace five directional set-level GPS summary/point/altitude functions with one typed
       source-selection owner, reuse each source projection across analysis and report assembly,
       and preserve exact sidecar-first altitude, point ordering, and serialized report fields.

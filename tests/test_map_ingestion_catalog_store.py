@@ -129,7 +129,11 @@ def test_rewriting_catalog_records_audits_the_replaced_state(tmp_path: Path) -> 
         validate_dataset_record({**record.to_dict(), "processing_state": "published"})
     )
     for role in ("raw", "derived"):
-        store.related_record_writes.save_asset(dataset_id, {"asset_id": "cog", "role": role})
+        store.related_record_writes.save(
+            dataset_id,
+            {"asset_id": "cog", "role": role},
+            kind="asset",
+        )
     for revision in (1, 2):
         store.stac.save_item(
             {

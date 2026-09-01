@@ -2,6 +2,12 @@
 
 ## 2026-08-31
 
+- Replaced twelve separate asset/product query and write methods across catalog protocols and
+  local/live backends with six kind-selected operations backed by one related-record
+  specification owner. Local JSON and PostGIS persistence now share directory, table,
+  identifier, and audit identity while retaining exact files, SQL fields, URIs, audit history,
+  and STAC asset/product projections.
+
 - Collapsed five directional set-level GPS summary, point, and altitude functions into one
   typed source-selection owner. Unsorted-set analysis and merged-group assembly now reuse each
   source projection for report summaries, spatial points, and source-labelled altitude while
