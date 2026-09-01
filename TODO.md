@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Replace the direct-child and recursive KML named-element removers plus the single-use
+      block-label deletion wrapper with one typed scope-selected mutation owner, preserving
+      exact tag/name matching, traversal pruning, removal counts, and regenerated-label
+      behavior.
+
 - [x] Replace the separate Apogee and EM500 retained-uplink selectors with one typed ChirpStack
       owner, preserving exact device requests, timeout handling, timestamp ordering, assignment
       filtering, and missing-evidence diagnostics.

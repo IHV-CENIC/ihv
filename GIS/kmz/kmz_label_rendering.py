@@ -8,18 +8,10 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 
 from GIS.kmz.kmz_label_styles import LabelEntry, LineLabelEntry, style_for_entry
-from GIS.kmz.kml_tree_mutations import (
-    remove_kml_descendants_by_name,
-    set_child_text,
-)
+from GIS.kmz.kml_tree_mutations import set_child_text
 from GIS.kmz.kml_tree_queries import KML as _KML
 
 LABEL_FOLDER_NAME = "Block Labels"
-
-
-def remove_existing_label_folder(container: ET.Element) -> None:
-    """Remove any existing ``Block Labels`` folders recursively."""
-    remove_kml_descendants_by_name(container, "Folder", LABEL_FOLDER_NAME)
 
 
 def add_block_label_folder(container: ET.Element, labels: list[LabelEntry]) -> None:
@@ -53,5 +45,4 @@ def add_block_label_folder(container: ET.Element, labels: list[LabelEntry]) -> N
 __all__ = [
     "LABEL_FOLDER_NAME",
     "add_block_label_folder",
-    "remove_existing_label_folder",
 ]

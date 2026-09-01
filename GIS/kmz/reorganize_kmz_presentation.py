@@ -18,7 +18,7 @@ from GIS.kmz.kml_style_helpers import (
 )
 from GIS.kmz.kml_tree_mutations import (
     ensure_kml_child,
-    remove_kml_children_by_name,
+    remove_kml_elements_by_name,
     set_child_text,
 )
 from GIS.kmz.kml_tree_queries import (
@@ -156,10 +156,11 @@ def move_block_subfolders(document: ET.Element) -> dict[str, int]:
                 source_block_name=block_name,
                 cache=cache,
             )
-            remove_kml_children_by_name(
+            remove_kml_elements_by_name(
                 target_folders[destination_name],
                 "Folder",
                 folder_name,
+                scope="children",
             )
             block_document.remove(child)
             target_folders[destination_name].append(child)

@@ -3,50 +3,33 @@
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from typing import Literal
 
 from GIS.kmz.kml_tree_queries import KML as _KML, visible_name as _visible_name
 
 
-def remove_kml_children_by_name(
+_RemovalScope = Literal["children", "descendants"]
+
+
+def remove_kml_elements_by_name(
     parent: ET.Element,
     tag_name: str,
     name: str,
+    *,
+    scope: _RemovalScope,
 ) -> int:
-    """Remove direct KML children with the requested visible name.
+    """Remove named KML elements from the selected structural scope.
 
     Args:
-        parent: KML element whose direct children may be removed.
+        parent: KML element whose child structure may be modified.
         tag_name: Local KML tag name without a namespace prefix.
         name: Normalized visible name to remove.
+        scope: ``children`` to inspect only direct children or ``descendants`` to recurse
+            through nonmatching elements.
 
     Returns:
-        Number of matching direct children removed.
-    """
-
-    removed = 0
-    for child in list(parent):
-        if child.tag != f"{_KML}{tag_name}":
-            continue
-        if _visible_name(child) == name:
-            parent.remove(child)
-            removed += 1
-    return removed
-
-
-def remove_kml_descendants_by_name(
-    parent: ET.Element,
-    tag_name: str,
-    name: str,
-) -> int:
-    """Remove descendant KML elements with the requested visible name.
-
-    Args:
-        parent: KML element whose descendants may be removed.
-        tag_name: Local KML tag name without a namespace prefix.
-        name: Normalized visible name to remove.
-
-    Returns:
-        Number of matching descendants removed recursively.
+        Number of matching elements removed. Descendants of a removed matching element are not
+        visited or counted separately.
     """
 
     removed = 0
@@ -55,7 +38,13 @@ def remove_kml_descendants_by_name(
             parent.remove(child)
             removed += 1
             continue
-        removed += remove_kml_descendants_by_name(child, tag_name, name)
+        if scope == "descendants":
+            removed += remove_kml_elements_by_name(
+                child,
+                tag_name,
+                name,
+                scope=scope,
+            )
     return removed
 
 
@@ -123,8 +112,7 @@ def set_placemark_name(placemark: ET.Element, name: str) -> None:
 
 __all__ = [
     "ensure_kml_child",
-    "remove_kml_children_by_name",
-    "remove_kml_descendants_by_name",
+    "remove_kml_elements_by_name",
     "set_child_text",
     "set_placemark_name",
     "set_placemark_style_id",

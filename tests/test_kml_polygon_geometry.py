@@ -193,8 +193,7 @@ def test_kml_tree_queries_and_mutations_have_disjoint_public_surfaces() -> None:
     }
     assert set(kml_tree_mutations.__all__) == {
         "ensure_kml_child",
-        "remove_kml_children_by_name",
-        "remove_kml_descendants_by_name",
+        "remove_kml_elements_by_name",
         "set_child_text",
         "set_placemark_name",
         "set_placemark_style_id",
@@ -204,3 +203,67 @@ def test_kml_tree_queries_and_mutations_have_disjoint_public_surfaces() -> None:
     for name in kml_tree_mutations.__all__:
         assert name not in kml_tree_queries.__dict__
     assert find_spec("GIS.kmz.kml_tree_helpers") is None
+
+
+def test_named_element_removal_selects_direct_or_recursive_scope() -> None:
+    """Preserve scope, tag matching, recursive pruning, and removal counts."""
+
+    def tree() -> ET.Element:
+        """Build direct, nested, and wrong-tag matches for one removal pass."""
+
+        root = ET.Element(f"{kml_tree_queries.KML}Document")
+        matching_parent = ET.SubElement(root, f"{kml_tree_queries.KML}Folder")
+        ET.SubElement(matching_parent, f"{kml_tree_queries.KML}name").text = "Target"
+        nested_in_match = ET.SubElement(
+            matching_parent,
+            f"{kml_tree_queries.KML}Folder",
+        )
+        ET.SubElement(nested_in_match, f"{kml_tree_queries.KML}name").text = "Target"
+        wrapper = ET.SubElement(root, f"{kml_tree_queries.KML}Folder")
+        ET.SubElement(wrapper, f"{kml_tree_queries.KML}name").text = "Wrapper"
+        nested_match = ET.SubElement(wrapper, f"{kml_tree_queries.KML}Folder")
+        ET.SubElement(nested_match, f"{kml_tree_queries.KML}name").text = "Target"
+        wrong_tag = ET.SubElement(root, f"{kml_tree_queries.KML}Placemark")
+        ET.SubElement(wrong_tag, f"{kml_tree_queries.KML}name").text = "Target"
+        return root
+
+    direct_root = tree()
+    assert (
+        kml_tree_mutations.remove_kml_elements_by_name(
+            direct_root,
+            "Folder",
+            "Target",
+            scope="children",
+        )
+        == 1
+    )
+    assert [kml_tree_queries.visible_name(child) for child in direct_root] == [
+        "Wrapper",
+        "Target",
+    ]
+    assert any(
+        kml_tree_queries.visible_name(folder) == "Target"
+        for folder in kml_tree_queries.iter_kml_descendants(direct_root, "Folder")
+    )
+
+    recursive_root = tree()
+    assert (
+        kml_tree_mutations.remove_kml_elements_by_name(
+            recursive_root,
+            "Folder",
+            "Target",
+            scope="descendants",
+        )
+        == 2
+    )
+    assert all(
+        kml_tree_queries.visible_name(folder) != "Target"
+        for folder in kml_tree_queries.iter_kml_descendants(recursive_root, "Folder")
+    )
+    assert any(
+        kml_tree_queries.visible_name(placemark) == "Target"
+        for placemark in kml_tree_queries.iter_kml_descendants(
+            recursive_root,
+            "Placemark",
+        )
+    )

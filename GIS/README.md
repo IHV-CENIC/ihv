@@ -66,7 +66,9 @@ namespace-independent local tag names shared by KML reference parsing and GPX si
 `GIS.kmz.kml_tree_queries` exposes KML namespaces, normalized names, structural traversal,
 geometry-presence checks, style references, and archive references without mutation;
 `GIS.kmz.kml_tree_mutations` owns child creation, text updates, placemark name/style changes,
-and named-child removal.
+and scope-selected named-element removal. Presentation replacement selects direct children,
+while block-label regeneration selects the complete descendant tree without a rendering-layer
+deletion wrapper.
 
 `GIS.kmz.kmz_io` owns both atomic `doc.kml` archive replacement and the shared ElementTree
 parse, mutate, and UTF-8 serialization lifecycle. ElementTree commands provide only their

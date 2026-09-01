@@ -2,6 +2,12 @@
 
 ## 2026-08-31
 
+- Replaced the separate direct-child and recursive KML named-element removers plus the
+  single-use block-label deletion wrapper with one typed scope-selected mutation owner.
+  Presentation replacement and block-label regeneration now select their traversal directly
+  while preserving exact KML tag/name matching, removed-subtree pruning, removal counts, and
+  regenerated-label behavior; all three former surfaces are retired.
+
 - Replaced the separate Apogee and EM500 retained-uplink stream selectors with one typed
   ChirpStack owner. Both audits now share valid-object filtering and expected deadline handling
   while preserving exact DevEUI and timeout requests, whole-millisecond versus full-datetime

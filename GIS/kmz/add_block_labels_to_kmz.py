@@ -17,11 +17,9 @@ from GIS.kmz.kmz_label_placement import (
     collect_block_labels,
     extract_manual_point_overrides,
 )
-from GIS.kmz.kmz_label_rendering import (
-    add_block_label_folder,
-    remove_existing_label_folder,
-)
+from GIS.kmz.kmz_label_rendering import LABEL_FOLDER_NAME, add_block_label_folder
 from GIS.kmz.kmz_label_styles import ensure_label_style
+from GIS.kmz.kml_tree_mutations import remove_kml_elements_by_name
 from GIS.kmz.kml_tree_queries import document_or_folder_container
 
 GIS_ROOT = Path(__file__).resolve().parents[1]
@@ -50,7 +48,12 @@ def update_kmz(input_path: Path, output_path: Path) -> int:
             container,
             manual_point_overrides=manual_point_overrides,
         )
-        remove_existing_label_folder(container)
+        remove_kml_elements_by_name(
+            container,
+            "Folder",
+            LABEL_FOLDER_NAME,
+            scope="descendants",
+        )
         ensure_label_style(container)
         add_block_label_folder(container, labels)
 
