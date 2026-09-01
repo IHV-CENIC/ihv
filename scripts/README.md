@@ -69,8 +69,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   path-style SigV4 upload transport.
 - `scripts.k8s_failure_capture_client`, `scripts.k8s_failure_bundle_artifacts`, and
   `scripts.k8s_failure_capture`: perform authenticated read-only Kubernetes API transport,
-  per-Pod log materialization, and workload traversal through separate direct owners. Their
-  generated ConfigMap also stages `scripts.json_helpers`, which owns stable JSON artifacts and
+  per-Pod log materialization, and workload traversal through separate direct owners. Job,
+  Deployment, and StatefulSet capture select one typed workload policy and share the same
+  selected-Pod traversal; direct Pod capture retains its narrower path. Their generated
+  ConfigMap also stages `scripts.json_helpers`, which owns stable JSON artifacts and
   decoded-value validation.
 - `scripts.k8s_service_account`: builds the shared Python 3.13+ TLS context for the cluster's
   legacy service-account CA and installs an optional urllib3 adapter scoped to that CA path.

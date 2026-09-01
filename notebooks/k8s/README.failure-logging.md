@@ -70,7 +70,8 @@ Contains the scripts needed for failure log capture:
 - `scripts.k8s_failure_capture_client` - In-cluster authentication and read-only Kubernetes API
   transport
 - `scripts.k8s_failure_bundle_artifacts` - Stable JSON/text and per-Pod container-log artifacts
-- `scripts.k8s_failure_capture` - Workload traversal and resource selection
+- `scripts.k8s_failure_capture` - typed Job/controller selection, dependent-resource capture,
+  and shared selected-Pod traversal
 - `scripts.persist_k8s_failure_logs` - Python-native capture CLI and S3 uploader for Python
   jobs
 - `scripts.k8s_failure_alert_state` - JSON state persistence for workload alert transitions

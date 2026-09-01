@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+
+import pytest
 
 from scripts import failure_log_upload
 from scripts import failure_log_upload_settings
@@ -129,8 +132,160 @@ def test_python_failure_log_consumers_import_direct_owners() -> None:
     assert "from scripts.failure_log_upload_settings import FailureLogUploadSettings" in (
         persistence_source
     )
+    assert k8s_failure_capture.__all__ == [
+        "capture_pod_bundle",
+        "capture_workload_bundle",
+    ]
+    for retired_name in (
+        "capture_controller_bundle",
+        "capture_job_bundle",
+        "pod_names_from_list",
+        "selector_from_match_labels",
+    ):
+        assert not hasattr(k8s_failure_capture, retired_name)
+        assert retired_name not in persistence_source
+    assert "capture_workload_bundle" in persistence_source
     assert ".uploader()" not in persistence_source
     assert ".from_settings(" not in persistence_source
+
+
+@pytest.mark.parametrize(
+    ("resource_type", "api_version", "related_path", "related_output", "selector"),
+    [
+        ("job", "batch/v1", None, None, "job-name=demo"),
+        ("deployment", "apps/v1", "replicasets", "replicasets.json", "app=demo"),
+        (
+            "statefulset",
+            "apps/v1",
+            "controllerrevisions",
+            "controllerrevisions.json",
+            "app=demo",
+        ),
+    ],
+)
+def test_workload_capture_selects_exact_resource_dependents_and_pods(
+    tmp_path,
+    monkeypatch,
+    resource_type,
+    api_version,
+    related_path,
+    related_output,
+    selector,
+) -> None:
+    """Share workload traversal without changing kind-specific API or artifact contracts."""
+
+    workload_path = f"/apis/{api_version}/namespaces/demo-ns/{resource_type}s/demo"
+    pods_path = "/api/v1/namespaces/demo-ns/pods"
+    pod_path = f"{pods_path}/demo-0"
+    workload_payload = {
+        "kind": resource_type,
+        "spec": {"selector": {"matchLabels": {"app": "demo"}}},
+    }
+    pod_payload = {"metadata": {"name": "demo-0"}, "spec": {"containers": []}}
+    responses = {
+        workload_path: workload_payload,
+        pods_path: {"items": [pod_payload]},
+        pod_path: pod_payload,
+    }
+    if related_path is not None:
+        responses[f"/apis/apps/v1/namespaces/demo-ns/{related_path}"] = {"kind": related_path}
+
+    class RecordingClient:
+        """Return path-keyed API payloads while retaining exact selectors."""
+
+        def __init__(self) -> None:
+            self.calls = []
+
+        def request(self, path, *, query=None):
+            self.calls.append((path, query))
+            return responses[path]
+
+    client = RecordingClient()
+    captured_pods = []
+    monkeypatch.setattr(
+        k8s_failure_capture,
+        "_capture_pod_logs",
+        lambda _client, _bundle_dir, namespace, payload, tail_lines: captured_pods.append(
+            (namespace, payload, tail_lines)
+        ),
+    )
+
+    k8s_failure_capture.capture_workload_bundle(
+        client,
+        tmp_path,
+        "demo-ns",
+        resource_type=resource_type,
+        resource_name="demo",
+        tail_lines=27,
+    )
+
+    expected_calls = [(workload_path, None)]
+    if related_path is not None:
+        expected_calls.append(
+            (
+                f"/apis/apps/v1/namespaces/demo-ns/{related_path}",
+                {"labelSelector": selector},
+            )
+        )
+        assert json.loads((tmp_path / related_output).read_text(encoding="utf-8")) == {
+            "kind": related_path
+        }
+    expected_calls.extend(
+        [
+            (pods_path, {"labelSelector": selector}),
+            (pod_path, None),
+        ]
+    )
+    assert client.calls == expected_calls
+    assert json.loads((tmp_path / f"{resource_type}.json").read_text(encoding="utf-8")) == (
+        workload_payload
+    )
+    assert json.loads((tmp_path / "pods.json").read_text(encoding="utf-8")) == {
+        "items": [pod_payload]
+    }
+    assert captured_pods == [("demo-ns", pod_payload, 27)]
+
+
+def test_workload_capture_fails_closed_without_a_controller_selector(tmp_path) -> None:
+    """Keep selector-free controllers from widening dependent or Pod reads."""
+
+    class RecordingClient:
+        """Return one selector-free Deployment and reject every wider request."""
+
+        def __init__(self) -> None:
+            self.calls = []
+
+        def request(self, path, *, query=None):
+            self.calls.append((path, query))
+            assert len(self.calls) == 1
+            return {"spec": {"selector": {}}}
+
+    client = RecordingClient()
+    k8s_failure_capture.capture_workload_bundle(
+        client,
+        tmp_path,
+        "demo-ns",
+        resource_type="deployment",
+        resource_name="demo",
+        tail_lines=27,
+    )
+
+    assert client.calls == [("/apis/apps/v1/namespaces/demo-ns/deployments/demo", None)]
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["deployment.json"]
+
+
+def test_workload_capture_rejects_an_unknown_kind(tmp_path) -> None:
+    """Reject unsupported kinds before issuing a Kubernetes API request."""
+
+    with pytest.raises(ValueError, match="unsupported workload resource type: cronjob"):
+        k8s_failure_capture.capture_workload_bundle(
+            object(),
+            tmp_path,
+            "demo-ns",
+            resource_type="cronjob",  # type: ignore[arg-type]
+            resource_name="demo",
+            tail_lines=27,
+        )
 
 
 def test_bundle_artifact_owner_writes_log_text(tmp_path) -> None:

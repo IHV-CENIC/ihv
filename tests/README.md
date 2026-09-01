@@ -496,8 +496,9 @@ The Python-native failure-log path keeps environment, credential, and object-pre
 `failure_log_upload_settings.py`; `failure_log_upload.py` owns only direct path-style SigV4
 transport. `k8s_failure_capture_client.py` owns read-only API transport,
 `k8s_failure_bundle_artifacts.py` owns log text and per-Pod logs, `scripts.json_helpers` owns
-stable JSON artifacts, and `k8s_failure_capture.py` owns workload traversal. Ownership
-regressions prevent these modules from forwarding one another's contracts and verify that the
+stable JSON artifacts, and `k8s_failure_capture.py` owns typed Job/controller selection plus
+one shared selected-Pod traversal. Ownership regressions prevent these modules from forwarding
+one another's contracts, preserve the selector-free controller boundary, and verify that the
 generated ConfigMap stages the shared JSON owner.
 
 The macOS installer keeps its command-line coordination in `install.sh`, while direct support

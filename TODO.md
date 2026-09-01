@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Replace the separate Job and controller Python failure-bundle traversals and the long
+      controller argument bundle with one typed workload-kind owner, migrate the persistence
+      coordinator directly, and preserve exact Kubernetes API paths, selectors, artifacts,
+      dependent-resource lists, pod logs, CLI arguments, and generated ConfigMap packaging.
+
 - [x] Replace the separate sorted and unsorted single-block source-group identity builders with
       one typed projection-selected owner, migrate both report flows directly, and preserve
       exact set names, report paths, group IDs, lineage fields, and grouped-for labels.

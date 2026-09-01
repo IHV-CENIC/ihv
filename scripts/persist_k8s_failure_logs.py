@@ -17,9 +17,8 @@ from scripts.failure_log_upload import S3Uploader
 from scripts.failure_log_upload_settings import FailureLogUploadSettings
 from scripts.k8s_failure_bundle_artifacts import write_text as _write_text
 from scripts.k8s_failure_capture import (
-    capture_controller_bundle,
-    capture_job_bundle,
     capture_pod_bundle,
+    capture_workload_bundle,
 )
 from scripts.k8s_failure_capture_client import KubernetesClient
 from scripts.time_helpers import utc_now_compact
@@ -86,31 +85,16 @@ def main() -> int:
     )
 
     client = KubernetesClient.from_environment()
-    if args.resource_type == "job":
-        capture_job_bundle(client, bundle_dir, args.namespace, args.resource_name, args.tail)
-    elif args.resource_type == "pod":
+    if args.resource_type == "pod":
         capture_pod_bundle(client, bundle_dir, args.namespace, args.resource_name, args.tail)
-    elif args.resource_type == "deployment":
-        capture_controller_bundle(
-            client,
-            bundle_dir,
-            args.namespace,
-            args.resource_type,
-            args.resource_name,
-            "replicasets",
-            "replicasets.json",
-            args.tail,
-        )
     else:
-        capture_controller_bundle(
+        capture_workload_bundle(
             client,
             bundle_dir,
             args.namespace,
-            args.resource_type,
-            args.resource_name,
-            "controllerrevisions",
-            "controllerrevisions.json",
-            args.tail,
+            resource_type=args.resource_type,
+            resource_name=args.resource_name,
+            tail_lines=args.tail,
         )
 
     upload_settings.require_credentials()

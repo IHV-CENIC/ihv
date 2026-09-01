@@ -2,6 +2,12 @@
 
 ## 2026-08-31
 
+- Replaced the separate Python Job and controller failure-bundle traversals plus the long
+  controller argument bundle with one typed workload-kind owner. Job, Deployment, and
+  StatefulSet capture now share selected-Pod traversal while preserving exact Kubernetes API
+  paths, label selectors, JSON artifacts, dependent-resource lists, Pod logs, CLI arguments,
+  and generated ConfigMap packaging; the two former traversal surfaces are retired.
+
 - Replaced the separate sorted and unsorted single-block source-group identity builders with
   one typed projection-selected owner. Both report flows now select their projection directly
   while preserving exact set names, report paths, stable group IDs, lineage fields, and
