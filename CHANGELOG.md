@@ -2,6 +2,12 @@
 
 ## 2026-09-01
 
+- Routed the file-backed JSON report reader and three specialized sorted report assets through
+  the canonical Dagster stage-output payload owner. Production metadata now reuses the
+  projected summary while preserving exact report paths, detached summary dictionaries,
+  materialization metadata, previews, and schemas; four repeated payload assemblies and a
+  redundant metadata input are retired.
+
 - Reused the canonical malformed-mapping guard across all five Dagster preview renderers.
   Sorted and unsorted inventory, registration, consolidated validation, production guidance,
   and cluster-smoke previews now share nested report adaptation while preserving valid report

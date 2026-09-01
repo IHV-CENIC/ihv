@@ -132,13 +132,30 @@ def test_dagster_outputs_exposes_only_file_backed_output_operations() -> None:
 
     from map.ingestion import dagster_outputs
 
-    for name in ("json", "Path", "Any"):
+    for name in ("json", "Path", "Any", "report_stage_output"):
         assert name not in dagster_outputs.__dict__
     assert set(dagster_outputs.__all__) == {
         "json_report_output",
         "review_table_output",
         "sorted_registration_output",
     }
+
+
+def test_report_stage_payload_consumers_use_the_canonical_owner() -> None:
+    """Specialized report outputs should not rebuild the shared stage payload."""
+
+    for module_path in (
+        "map/ingestion/dagster_outputs.py",
+        "map/ingestion/dagster_sorted_extractor_assets.py",
+        "map/ingestion/dagster_sorted_odm_assets.py",
+    ):
+        source = Path(module_path).read_text(encoding="utf-8")
+        assert (
+            "from map.ingestion.dagster_stage_outputs import "
+            "report_stage_output as _report_stage_output"
+        ) in source
+        assert "_report_stage_output(" in source
+        assert '"summary": dict(report.get("summary") or {})' not in source
 
 
 def test_standalone_asset_aggregate_keeps_implementation_modules_private() -> None:

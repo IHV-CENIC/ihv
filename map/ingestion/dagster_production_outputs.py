@@ -36,13 +36,21 @@ def production_pipeline_metadata(asset_name: str) -> dict[str, Any]:
 def production_stage_metadata(
     asset_name: str,
     output: Mapping[str, Any],
-    report: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Return common output metadata for production pipeline report stages."""
+    """Return common output metadata for a production pipeline report stage.
+
+    Args:
+        asset_name: Canonical production asset name used to resolve stage details.
+        output: Projected stage output containing ``output_path`` and ``summary``.
+
+    Returns:
+        Dagster metadata for the output path, projected summary, preview, and
+        pipeline position.
+    """
 
     return {
         "output_path": MetadataValue.path(str(output["output_path"])),
-        "summary": MetadataValue.json(dict(report.get("summary") or {})),
+        "summary": MetadataValue.json(output["summary"]),
         "preview": MetadataValue.md(_production_stage_preview(asset_name, output)),
         **production_pipeline_metadata(asset_name),
     }
@@ -56,11 +64,23 @@ def production_stage_output(
     output_extra: dict[str, Any] | None = None,
     metadata_extra: dict[str, Any] | None = None,
 ) -> Output:
-    """Return a Dagster output for a production report stage."""
+    """Return a Dagster output for a production report stage.
+
+    Args:
+        asset_name: Canonical production asset name used to resolve stage details.
+        path: Durable report path emitted by the stage.
+        report: Report object containing the stage summary.
+        output_extra: Optional fields to merge into the projected output payload.
+        metadata_extra: Optional fields to merge into the materialization metadata.
+
+    Returns:
+        Dagster output carrying the canonical stage payload and materialization
+        metadata.
+    """
 
     output = {**_report_stage_output(path, report), **(output_extra or {})}
     metadata = {
-        **production_stage_metadata(asset_name, output, report),
+        **production_stage_metadata(asset_name, output),
         **(metadata_extra or {}),
     }
     return Output(output, metadata=metadata)

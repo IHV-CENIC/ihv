@@ -24,6 +24,7 @@ from map.ingestion.dagster_sorted_extractor_config import (
 from map.ingestion.dagster_schema import (
     config_schema_from_defaults as _config_schema_from_defaults,
 )
+from map.ingestion.dagster_stage_outputs import report_stage_output as _report_stage_output
 from map.ingestion.dagster_sorted_extractor_resources import (
     sorted_extractor_resource_profile_name as _sorted_extractor_resource_profile_name,
 )
@@ -89,7 +90,7 @@ def map_sorted_extractor(context) -> Any:
     path, _ = _write_report(config, "output_path", report)
     execution = dict(report.get("extractor_execution") or {})
     yield Output(
-        {"output_path": str(path), "summary": dict(report.get("summary") or {})},
+        _report_stage_output(path, report),
         metadata={
             "apply_extraction": MetadataValue.bool(bool(config["apply_extraction"])),
             "extractor_execution": MetadataValue.json(execution),

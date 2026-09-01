@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Route the file-backed report reader and three specialized sorted report assets through
+      the canonical Dagster stage-output payload owner, reuse the projected summary for
+      production metadata, and preserve exact output paths, detached summary dictionaries,
+      metadata, previews, and Dagster schemas.
+
 - [x] Reuse the canonical malformed-mapping guard across the five Dagster preview renderers,
       preserving valid report output, empty-value fallbacks, count formatting, source URI
       rendering, production guidance, and cluster-smoke summaries while retiring repeated

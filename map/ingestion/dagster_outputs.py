@@ -13,6 +13,7 @@ from __future__ import annotations
 from pathlib import Path as _Path
 from typing import Any as _Any
 
+from map.ingestion.dagster_stage_outputs import report_stage_output as _report_stage_output
 from map.ingestion.local_catalog_layout import LocalCatalogLayout as _LocalCatalogLayout
 from scripts.json_helpers import load_json_object as _load_json_object
 
@@ -41,10 +42,7 @@ def json_report_output(path: str) -> dict[str, _Any]:
             "missing": True,
         }
     report = _load_json_object(report_path)
-    return {
-        "output_path": str(report_path),
-        "summary": dict(report.get("summary") or {}),
-    }
+    return _report_stage_output(report_path, report)
 
 
 def review_table_output(base_path: str) -> dict[str, _Any]:

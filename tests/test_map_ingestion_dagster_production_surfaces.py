@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from inspect import signature
 from pathlib import Path
 
 import pytest
@@ -232,6 +233,12 @@ def test_dagster_production_outputs_exposes_only_output_helpers() -> None:
         "production_stage_metadata",
         "production_stage_output",
     }
+    assert tuple(
+        signature(dagster_production_outputs.production_stage_metadata).parameters
+    ) == (
+        "asset_name",
+        "output",
+    )
 
 
 def test_dagster_production_summary_exposes_only_the_stage_eight_asset() -> None:

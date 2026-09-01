@@ -18,6 +18,7 @@ from map.ingestion.dagster_sorted_odm_config import (
 from map.ingestion.dagster_schema import (
     config_schema_from_defaults as _config_schema_from_defaults,
 )
+from map.ingestion.dagster_stage_outputs import report_stage_output as _report_stage_output
 from map.ingestion.sorted_odm_planning import (
     build_sorted_odm_pipeline_report_from_path as _build_plan,
 )
@@ -59,7 +60,7 @@ def map_sorted_odm_01_plan(context) -> Any:
     )
     path, _ = _write_report(config, "plan_output_path", report)
     yield Output(
-        {"output_path": str(path), "summary": dict(report.get("summary") or {})},
+        _report_stage_output(path, report),
         metadata={"report_path": MetadataValue.path(str(path))},
     )
 
@@ -98,7 +99,7 @@ def map_sorted_odm_02_stac_registration(
     report = _register_products(map_sorted_odm_01_plan["output_path"], store)
     path, _ = _write_report(config, "stac_registration_output_path", report)
     yield Output(
-        {"output_path": str(path), "summary": dict(report.get("summary") or {})},
+        _report_stage_output(path, report),
         metadata={"report_path": MetadataValue.path(str(path))},
     )
 
