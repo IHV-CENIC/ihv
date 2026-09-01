@@ -2,6 +2,12 @@
 
 ## 2026-09-01
 
+- Replaced the separate skipped and failed MCP indexing-result builders with one typed
+  unprocessed-disposition owner. Code, image, paper, video, and runtime callers now select
+  their exact disposition directly while retaining document IDs, zero chunk counts, errors,
+  extra state fields, and persisted progress behavior; both disposition-specific public helper
+  surfaces are retired.
+
 - Replaced the separate Field Capture session and event ownership predicates with one typed
   record-kind authorization owner. Capture, media, and Scout-route persistence now share the
   transaction, owner check, and not-found boundary while retaining exact tables, identifier

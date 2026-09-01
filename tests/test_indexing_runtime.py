@@ -13,6 +13,39 @@ from ihv import (
 )
 
 
+def test_unprocessed_result_builder_preserves_disposition_state() -> None:
+    """Build exact skipped and failed results through one exported owner."""
+
+    assert indexing_results.build_unprocessed_result(
+        status="skipped",
+        error="No content",
+    ) == indexing_results.IndexingPathResult(
+        status="skipped",
+        doc_id=None,
+        chunks=0,
+        error="No content",
+    )
+    assert indexing_results.build_unprocessed_result(
+        status="failed",
+        error="Unreadable",
+        doc_id="doc-1",
+        extra_fields={"attempt": 2},
+    ) == indexing_results.IndexingPathResult(
+        status="failed",
+        doc_id="doc-1",
+        chunks=0,
+        error="Unreadable",
+        extra_fields={"attempt": 2},
+    )
+    assert indexing_results.__all__ == [
+        "IndexingPathResult",
+        "build_processed_result",
+        "build_unprocessed_result",
+    ]
+    assert not hasattr(indexing_results, "build_skipped_result")
+    assert not hasattr(indexing_results, "build_failed_result")
+
+
 def test_indexing_run_request_drives_context_and_loop(
     tmp_path: Path,
     monkeypatch,

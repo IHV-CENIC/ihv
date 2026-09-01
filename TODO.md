@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Replace the separate skipped and failed MCP indexing-result builders with one typed
+      unprocessed-disposition owner; migrate code, image, paper, video, and runtime callers
+      directly while preserving exact statuses, document IDs, zero chunk counts, errors, extra
+      state fields, and persisted progress behavior.
+
 - [x] Replace the separate Field Capture session and event ownership predicates with one typed
       record-kind authorization owner; migrate capture, media, and Scout-route callers directly
       while preserving exact tables, identifier columns, SQL parameters, transaction scope,
