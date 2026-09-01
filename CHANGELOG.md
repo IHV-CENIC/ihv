@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-09-01
+
+- Reused the canonical malformed-mapping guard across all five Dagster preview renderers.
+  Sorted and unsorted inventory, registration, consolidated validation, production guidance,
+  and cluster-smoke previews now share nested report adaptation while preserving valid report
+  text, empty-value fallbacks, counts, source URIs, and operator guidance; 29 repeated
+  read-only dictionary adapters are retired.
+
 ## 2026-08-31
 
 - Replaced the separate Weather.gov kilometre and sorter metre Haversine implementations with

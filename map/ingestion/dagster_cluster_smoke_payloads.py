@@ -6,6 +6,7 @@ from typing import Any
 
 import map.ingestion.dagster_outputs as _dagster_outputs
 import map.ingestion.review_action_requests as _review_action_requests
+from map.ingestion.value_helpers import mapping_or_empty as _mapping
 
 
 def cluster_smoke_review_request(
@@ -100,9 +101,9 @@ def cluster_smoke_preview(summary: Mapping[str, Any]) -> str:
         Markdown text suitable for Dagster materialization preview metadata.
     """
 
-    registration = dict(summary.get("sorted_registration") or {})
-    review_actions = dict(summary.get("review_actions") or {})
-    copy_report = dict(summary.get("copy_report") or {})
+    registration = _mapping(summary.get("sorted_registration"))
+    review_actions = _mapping(summary.get("review_actions"))
+    copy_report = _mapping(summary.get("copy_report"))
     return "\n".join(
         [
             "# Map ingestion cluster smoke",

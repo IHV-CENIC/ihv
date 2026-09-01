@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from map.ingestion import (
     boundaries,
+    dagster_cluster_smoke_payloads,
+    dagster_guidance,
+    dagster_media_report_previews,
+    dagster_registration_preview,
+    dagster_validation_preview,
     direct_odm_batch_process_job,
     direct_odm_batch_transfer_jobs,
     direct_odm_batch_profiles,
@@ -248,3 +253,16 @@ def test_spatial_owners_use_direct_mapping_normalization() -> None:
     ):
         assert owner._mapping is mapping_or_empty
     assert "_shared_context" not in review_table_split_rows.__dict__
+
+
+def test_dagster_previews_use_direct_mapping_normalization() -> None:
+    """Keep read-only nested report traversal on the malformed-mapping guard."""
+
+    for owner in (
+        dagster_cluster_smoke_payloads,
+        dagster_guidance,
+        dagster_media_report_previews,
+        dagster_registration_preview,
+        dagster_validation_preview,
+    ):
+        assert owner._mapping is mapping_or_empty

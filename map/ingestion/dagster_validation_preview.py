@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping as _Mapping
 from typing import Any as _Any
 
+from map.ingestion.value_helpers import mapping_or_empty as _mapping
+
 
 def map_validation_reports_preview(summary: _Mapping[str, _Any]) -> str:
     """Render a Dagster run-page preview for the full validation reports job.
@@ -18,14 +20,14 @@ def map_validation_reports_preview(summary: _Mapping[str, _Any]) -> str:
         report-local sorted catalog.
     """
 
-    unsorted = dict(summary.get("unsorted_intake") or {})
-    unsorted_summary = dict(unsorted.get("summary") or {})
-    review_table = dict(summary.get("unsorted_review_table") or {})
-    review_table_summary = dict(review_table.get("summary") or {})
-    metadata = dict(summary.get("sorted_metadata") or {})
-    metadata_summary = dict(metadata.get("summary") or {})
-    registration = dict(summary.get("sorted_registration") or {})
-    review_summary = dict(unsorted_summary.get("review_queue") or {})
+    unsorted = _mapping(summary.get("unsorted_intake"))
+    unsorted_summary = _mapping(unsorted.get("summary"))
+    review_table = _mapping(summary.get("unsorted_review_table"))
+    review_table_summary = _mapping(review_table.get("summary"))
+    metadata = _mapping(summary.get("sorted_metadata"))
+    metadata_summary = _mapping(metadata.get("summary"))
+    registration = _mapping(summary.get("sorted_registration"))
+    review_summary = _mapping(unsorted_summary.get("review_queue"))
     return "\n".join(
         [
             "Map validation reports",

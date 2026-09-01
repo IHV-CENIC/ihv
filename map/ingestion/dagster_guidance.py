@@ -15,6 +15,7 @@ from map.ingestion.dagster_production_sequence import (
     PRODUCTION_PIPELINE_STAGES as _PRODUCTION_PIPELINE_STAGES,
     production_pipeline_stage as _production_pipeline_stage,
 )
+from map.ingestion.value_helpers import mapping_or_empty as _mapping
 
 STANDALONE_DAGSTER_SURFACES: tuple[dict[str, str], ...] = (
     {
@@ -166,12 +167,12 @@ def production_ingestion_preview(result: Mapping[str, Any]) -> str:
         high-level report counts, and key report paths.
     """
 
-    summary = dict(result.get("summary") or {})
-    paths = dict(result.get("paths") or {})
-    registration = dict(summary.get("stac_registration") or {})
-    publish = dict(summary.get("publish") or {})
-    derivatives = dict(summary.get("derivative_generation") or {})
-    storage = dict(summary.get("storage_locations") or {})
+    summary = _mapping(result.get("summary"))
+    paths = _mapping(result.get("paths"))
+    registration = _mapping(summary.get("stac_registration"))
+    publish = _mapping(summary.get("publish"))
+    derivatives = _mapping(summary.get("derivative_generation"))
+    storage = _mapping(summary.get("storage_locations"))
     return "\n".join(
         [
             "# Map production ingestion reports",

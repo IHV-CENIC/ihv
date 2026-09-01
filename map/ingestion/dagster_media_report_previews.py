@@ -6,6 +6,7 @@ summaries. Catalog registration and full validation previews remain with their d
 
 from __future__ import annotations
 
+from collections.abc import Mapping as _Mapping
 from typing import Any as _Any
 
 from map.ingestion.report_sets import report_source as _report_source
@@ -14,6 +15,7 @@ from map.ingestion.sorting_candidates import (
     sorting_candidate_reasons as _sorting_candidate_reasons,
     sorting_candidate_status as _sorting_candidate_status,
 )
+from map.ingestion.value_helpers import mapping_or_empty as _mapping
 
 
 def _human_readable_bytes(value: int) -> str:
@@ -41,7 +43,7 @@ def unsorted_media_intake_preview(report: dict[str, _Any], sample_limit: int = 5
         review queue counts, and sample destination details.
     """
 
-    summary = dict(report.get("summary") or {})
+    summary = _mapping(report.get("summary"))
     source = _report_source(report)
     lines = [
         "Unsorted media intake report",
@@ -52,18 +54,18 @@ def unsorted_media_intake_preview(report: dict[str, _Any], sample_limit: int = 5
         "",
         "By asset class:",
     ]
-    _append_counts(lines, dict(summary.get("by_asset_class") or {}))
+    _append_counts(lines, _mapping(summary.get("by_asset_class")))
     lines.extend(["", "By sorting status:"])
-    _append_counts(lines, dict(summary.get("by_sorting_status") or {}))
-    review_summary = dict(summary.get("review_queue") or {})
-    review_categories = dict(review_summary.get("by_category") or {})
+    _append_counts(lines, _mapping(summary.get("by_sorting_status")))
+    review_summary = _mapping(summary.get("review_queue"))
+    review_categories = _mapping(review_summary.get("by_category"))
     lines.extend(["", f"Review queue: {int(review_summary.get('review_item_count', 0)):,}"])
     _append_counts(lines, review_categories, empty_label=None)
     sample_sets = list(report.get("sets") or [])[:sample_limit]
     if sample_sets:
         lines.extend(["", f"Sample sets (first {len(sample_sets)}):"])
         for item in sample_sets:
-            classification = dict(item.get("classification") or {})
+            classification = _mapping(item.get("classification"))
             candidate = _sorting_candidate(item)
             reasons = [str(reason) for reason in _sorting_candidate_reasons(item)]
             lines.append(
@@ -90,7 +92,7 @@ def sorted_media_metadata_preview(report: dict[str, _Any], sample_limit: int = 5
         validation counts, findings, and sample file pairings.
     """
 
-    summary = dict(report.get("summary") or {})
+    summary = _mapping(report.get("summary"))
     source = _report_source(report)
     lines = [
         "Sorted media metadata report",
@@ -100,10 +102,10 @@ def sorted_media_metadata_preview(report: dict[str, _Any], sample_limit: int = 5
         "",
         "By role:",
     ]
-    _append_counts(lines, dict(summary.get("by_role") or {}))
+    _append_counts(lines, _mapping(summary.get("by_role")))
     lines.extend(["", "By media kind:"])
-    _append_counts(lines, dict(summary.get("by_media_kind") or {}))
-    validation = dict(summary.get("set_validation") or {})
+    _append_counts(lines, _mapping(summary.get("by_media_kind")))
+    validation = _mapping(summary.get("set_validation"))
     if validation:
         lines.extend(
             [
@@ -114,7 +116,7 @@ def sorted_media_metadata_preview(report: dict[str, _Any], sample_limit: int = 5
                 f"Needs review: {int(validation.get('review_needed_set_count', 0)):,}",
             ]
         )
-        finding_counts = dict(validation.get("by_finding_category") or {})
+        finding_counts = _mapping(validation.get("by_finding_category"))
         if finding_counts:
             lines.append("Findings:")
             _append_counts(lines, finding_counts)
@@ -137,7 +139,7 @@ def sorted_media_metadata_preview(report: dict[str, _Any], sample_limit: int = 5
 
 def _append_counts(
     lines: list[str],
-    counts: dict[str, _Any],
+    counts: _Mapping[str, _Any],
     *,
     empty_label: str | None = "- none",
 ) -> None:

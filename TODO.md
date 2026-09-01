@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Reuse the canonical malformed-mapping guard across the five Dagster preview renderers,
+      preserving valid report output, empty-value fallbacks, count formatting, source URI
+      rendering, production guidance, and cluster-smoke summaries while retiring repeated
+      read-only `dict(value or {})` adapters.
+
 - [x] Replace the duplicate Weather.gov and sorter Haversine implementations with one typed
       unit-selected geographic-distance owner, migrate nearest-station, nearest-block, seam,
       footprint, and deployed collector callers directly, and preserve the exact kilometre and

@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping as _Mapping
 from typing import Any as _Any
 
 from map.ingestion.dagster_sorted_media_defaults import (
     sorted_media_store_root_default as _sorted_media_store_root_default,
 )
+from map.ingestion.value_helpers import mapping_or_empty as _mapping
 from scripts.s3_uri import s3_uri as _s3_uri
 
 
-def _source_uri(source: dict[str, _Any]) -> str:
+def _source_uri(source: _Mapping[str, _Any]) -> str:
     """Render an S3 source summary as a URI."""
 
     bucket = str(source.get("bucket") or "").strip("/")
@@ -34,7 +36,7 @@ def sorted_media_registration_preview(summary: dict[str, _Any]) -> str:
         metadata.
     """
 
-    source = dict(summary.get("source") or {})
+    source = _mapping(summary.get("source"))
     registered = [str(item) for item in summary.get("registered_dataset_ids") or []]
     review = [str(item) for item in summary.get("review_needed_dataset_ids") or []]
     lines = [
