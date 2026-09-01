@@ -68,7 +68,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_dashboard_command.py`                   | shared mutation CLI, errors, and output dispatch           |
 | `test_thingsboard_dashboard_reconciliation.py`            | shared checked-in dashboard save lifecycle                 |
 | `test_thingsboard_variable_inventory.py`                  | direct dashboard-variable aggregate owner                  |
-| `test_thingsboard_rule_chain_scripts.py`                  | rule-chain test-engine transport and result contract       |
+| `test_thingsboard_rule_chain_scripts.py`                  | typed script loading, test transport, and result contract  |
 | `test_thingsboard_rule_chain_command.py`                  | shared auth, CLI, test, and status dispatch                |
 | `test_thingsboard_rule_chain_reconciliation.py`           | snapshot-protected shared mutation lifecycle               |
 | `test_sensor_telemetry_sanitizer.py`                      | sanitizer transform and direct graph-plan owner            |

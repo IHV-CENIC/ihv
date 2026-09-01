@@ -19,34 +19,12 @@ from dashboard.thingsboard.thingsboard_rule_chain_command import (
     build_rule_chain_command as _build_rule_chain_command,
 )
 from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
+    load_rule_chain_script as _load_rule_chain_script,
+)
+from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
     run_update_script_test as _run_update_script_test,
 )
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-
-
-def test_normalizer_script(
-    session: ThingsBoardSession, *, raw_response: str
-) -> dict[str, Any]:
-    """Execute the checked-in ATMOS transform through the tenant test engine.
-
-    Args:
-        session: Authenticated ThingsBoard connection for the script request.
-        raw_response: Dragino ``R0!`` response supplied as ``data_data_sum``.
-
-    Returns:
-        Object-shaped telemetry emitted by the normalizer.
-
-    Raises:
-        OSError: If the checked-in transform script cannot be read.
-        ValueError: If the tenant engine reports an error or returns malformed output.
-    """
-
-    return _run_update_script_test(
-        session,
-        script=atmos41_normalizer_rule_chain.load_normalizer_script(),
-        message={"data_data_sum": raw_response},
-        metadata={"deviceName": atmos41_normalizer_rule_chain.DEVICE_NAME},
-    )
 
 
 def _normalizer_test_result(
@@ -61,11 +39,20 @@ def _normalizer_test_result(
 
     Returns:
         Tenant test output, or ``None`` when no test was requested.
+
+    Raises:
+        OSError: If the checked-in normalizer script cannot be read.
+        ValueError: If the tenant engine reports an error or returns malformed output.
     """
 
     if args.test_raw is None:
         return None
-    return test_normalizer_script(session, raw_response=args.test_raw)
+    return _run_update_script_test(
+        session,
+        script=_load_rule_chain_script("atmos41-normalizer"),
+        message={"data_data_sum": args.test_raw},
+        metadata={"deviceName": atmos41_normalizer_rule_chain.DEVICE_NAME},
+    )
 
 
 _parser = argparse.ArgumentParser(description=__doc__)
@@ -85,7 +72,7 @@ main = _build_rule_chain_command(
 )
 
 
-__all__ = ["main", "test_normalizer_script"]
+__all__ = ["main"]
 
 
 if __name__ == "__main__":

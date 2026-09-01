@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Replaced separate ATMOS normalizer and sensor-sanitizer script loaders plus their public
+  synchronizer test wrappers with one typed checked-in rule-chain script owner. Graph planners
+  and commands now select assets and tenant execution directly while preserving exact
+  filenames, test payloads, device metadata, input validation, graph updates, and CLI output.
+
 - Replaced the separate sorted and unsorted Dagster step-pod settings wrappers and duplicated
   environment-family constants with one typed media-step selector. Both run-config builders now
   choose their family directly while preserving exact environment names, shared defaults,

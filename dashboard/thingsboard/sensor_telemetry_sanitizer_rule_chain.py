@@ -1,17 +1,20 @@
 """Plan the idempotent sensor-sanitizer root rule-chain update.
 
-This direct owner loads the checked-in transform, reconciles its rule node and required graph
-connections, and removes the known obsolete TEROS child route. The synchronizer retains tenant
-test input and exact messages, while the shared command and reconciliation owners handle common
-CLI, authentication, snapshots, mutation, and status dispatch.
+This direct owner selects the checked-in transform, reconciles its rule node and required graph
+connections, and removes the known obsolete TEROS child route. The shared script owner loads
+the asset, while the synchronizer retains tenant test input and exact messages and the shared
+command and reconciliation owners handle common CLI, authentication, snapshots, mutation, and
+status dispatch.
 """
 
 from __future__ import annotations
 
 import copy as _copy
-from pathlib import Path as _Path
 from typing import Any as _Any
 
+from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
+    load_rule_chain_script as _load_rule_chain_script,
+)
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
     append_missing_connections as _append_missing_connections,
 )
@@ -31,20 +34,6 @@ RULE_CHAIN_INPUT_NODE_TYPE = "org.thingsboard.rule.engine.flow.TbRuleChainInputN
 _MESSAGE_TYPE_SWITCH_NODE_NAME = "Message Type Switch"
 _SAVE_TIMESERIES_NODE_NAME = "Save Timeseries"
 _RETIRED_TEROS_RULE_CHAIN_NODE_NAME = "TEROS-22"
-_SCRIPT_PATH = _Path(__file__).with_name("sensor_telemetry_sanitizer.js")
-
-
-def load_sanitizer_script() -> str:
-    """Load the checked-in ThingsBoard sentinel-sanitizer transform.
-
-    Returns:
-        JavaScript source for the canonical sensor sanitizer.
-
-    Raises:
-        OSError: If the checked-in script cannot be read.
-    """
-
-    return _SCRIPT_PATH.read_text(encoding="utf-8")
 
 
 def _disconnect_retired_teros_branch(
@@ -145,7 +134,7 @@ def sanitizer_metadata_update(metadata: dict[str, _Any]) -> tuple[dict[str, _Any
     if len(matches) > 1:
         raise ValueError(f"Found duplicate rule nodes named {SANITIZER_NODE_NAME!r}")
 
-    script = load_sanitizer_script()
+    script = _load_rule_chain_script("sensor-telemetry-sanitizer")
     changed = False
     if matches:
         sanitizer_index = matches[0]
@@ -211,6 +200,5 @@ def sanitizer_metadata_update(metadata: dict[str, _Any]) -> tuple[dict[str, _Any
 __all__ = [
     "RULE_CHAIN_INPUT_NODE_TYPE",
     "SANITIZER_NODE_NAME",
-    "load_sanitizer_script",
     "sanitizer_metadata_update",
 ]

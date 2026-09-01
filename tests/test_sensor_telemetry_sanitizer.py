@@ -207,9 +207,10 @@ def test_sanitizer_planning_has_a_direct_owner_without_command_reexports() -> No
     assert rule_chain_owner.__all__ == [
         "RULE_CHAIN_INPUT_NODE_TYPE",
         "SANITIZER_NODE_NAME",
-        "load_sanitizer_script",
         "sanitizer_metadata_update",
     ]
-    assert command_owner.__all__ == ["main", "test_sanitizer_script"]
+    assert command_owner.__all__ == ["main"]
+    assert not hasattr(command_owner, "test_sanitizer_script")
+    assert not hasattr(rule_chain_owner, "load_sanitizer_script")
     for moved_name in rule_chain_owner.__all__:
         assert moved_name not in vars(command_owner)

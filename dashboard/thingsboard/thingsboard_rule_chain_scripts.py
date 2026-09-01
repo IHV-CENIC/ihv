@@ -1,18 +1,47 @@
-"""Execute ThingsBoard rule-chain update scripts through the tenant test engine.
+"""Load and execute checked-in ThingsBoard rule-chain update scripts.
 
-The ATMOS normalizer and documented-sentinel sanitizer supply independent JavaScript and
-message metadata while this module owns the shared endpoint payload and object-result contract.
+The ATMOS normalizer and documented-sentinel sanitizer select their script kind and supply
+independent message metadata while this module owns checked-in asset selection, loading, the
+shared tenant endpoint payload, and the object-result contract.
 """
 
 from __future__ import annotations
 
 import json as _json
-from typing import Any as _Any
+from pathlib import Path as _Path
+from typing import Any as _Any, Literal
 
 from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
     session_object_request as _session_object_request,
 )
+
+RuleChainScriptKind = Literal["atmos41-normalizer", "sensor-telemetry-sanitizer"]
+_SCRIPT_FILENAMES: dict[RuleChainScriptKind, str] = {
+    "atmos41-normalizer": "atmos41_telemetry_normalizer.js",
+    "sensor-telemetry-sanitizer": "sensor_telemetry_sanitizer.js",
+}
+
+
+def load_rule_chain_script(kind: RuleChainScriptKind) -> str:
+    """Load one supported checked-in rule-chain update script.
+
+    Args:
+        kind: ATMOS 41 normalizer or sensor-telemetry sanitizer asset to load.
+
+    Returns:
+        UTF-8 JavaScript source for the selected rule-chain transform.
+
+    Raises:
+        OSError: If the checked-in script cannot be read.
+        ValueError: If ``kind`` does not identify a supported script asset.
+    """
+
+    try:
+        filename = _SCRIPT_FILENAMES[kind]
+    except KeyError as error:
+        raise ValueError(f"unsupported rule-chain script kind: {kind}") from error
+    return _Path(__file__).with_name(filename).read_text(encoding="utf-8")
 
 
 def run_update_script_test(
@@ -62,4 +91,8 @@ def run_update_script_test(
     return decoded
 
 
-__all__ = ["run_update_script_test"]
+__all__ = [
+    "RuleChainScriptKind",
+    "load_rule_chain_script",
+    "run_update_script_test",
+]

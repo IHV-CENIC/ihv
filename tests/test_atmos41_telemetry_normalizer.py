@@ -8,6 +8,7 @@ from pathlib import Path
 
 from dashboard.thingsboard import atmos41_normalizer_rule_chain as rule_chain
 from dashboard.thingsboard import sync_atmos41_telemetry_normalizer as command
+from dashboard.thingsboard.thingsboard_rule_chain_scripts import load_rule_chain_script
 
 
 SCRIPT_PATH = Path("dashboard/thingsboard/atmos41_telemetry_normalizer.js")
@@ -201,7 +202,9 @@ def test_rule_chain_update_reconciles_both_node_scripts_through_one_policy() -> 
         node["name"]: node["configuration"].get("jsScript") for node in reconciled["nodes"]
     }
     assert scripts[rule_chain.FILTER_NODE_NAME] == rule_chain.normalize_filter_script()
-    assert scripts[rule_chain.TRANSFORM_NODE_NAME] == rule_chain.load_normalizer_script()
+    assert scripts[rule_chain.TRANSFORM_NODE_NAME] == load_rule_chain_script(
+        "atmos41-normalizer"
+    )
 
 
 def test_normalizer_command_delegates_rule_chain_plan_ownership() -> None:
@@ -210,7 +213,9 @@ def test_normalizer_command_delegates_rule_chain_plan_ownership() -> None:
     command_source = Path(command.__file__).read_text(encoding="utf-8")
     plan_source = Path(rule_chain.__file__).read_text(encoding="utf-8")
 
-    assert command.__all__ == ["main", "test_normalizer_script"]
+    assert command.__all__ == ["main"]
+    assert not hasattr(command, "test_normalizer_script")
+    assert not hasattr(rule_chain, "load_normalizer_script")
     for moved_definition in (
         "def load_normalizer_script(",
         "def normalize_filter_script(",

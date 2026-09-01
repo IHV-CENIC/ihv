@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Replace the separate normalizer/sanitizer script loaders and synchronizer test wrappers
+      with one typed checked-in ThingsBoard rule-chain script owner and direct command
+      dispatch, preserving exact filenames, test payloads, metadata, input validation, and
+      graph behavior.
+
 - [x] Replace the sorted/unsorted Dagster step-pod settings wrappers and duplicated
       environment-family constants with one typed media-step selector, migrate both run-config
       callers directly, and preserve exact environment names, defaults, concurrency,

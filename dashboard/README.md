@@ -445,8 +445,9 @@ credentials.
 - `dashboard/thingsboard/thingsboard_rule_chain_metadata.py`: root-rule-chain discovery plus
   canonical node and missing-connection insertion primitives used by the ATMOS normalizer and
   telemetry sanitizer while each keeps its branch-specific update policy
-- `dashboard/thingsboard/thingsboard_rule_chain_scripts.py`: shared tenant JavaScript
-  test-engine request and object-result validation used by both rule-chain synchronizers
+- `dashboard/thingsboard/thingsboard_rule_chain_scripts.py`: typed checked-in normalizer and
+  sanitizer script selection/loading plus the shared tenant JavaScript test-engine request and
+  object-result validation used by both rule-chain synchronizers
 - `dashboard/thingsboard/thingsboard_dashboards.py`: direct dashboard endpoint operations for
   summary/definition reads, exact-title lookup, and create/update saves
 - `dashboard/inventory_command.py`: shared service-configuration arguments, expected collection

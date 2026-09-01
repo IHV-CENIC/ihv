@@ -1,18 +1,21 @@
 """Plan the idempotent ATMOS 41 root rule-chain branch.
 
-This module owns checked-in script loading, fail-closed device filtering, consolidated
-rule-node reconciliation, and required graph connections. The synchronizer retains tenant test
-input and exact messages, while the shared command and reconciliation owners handle common CLI,
-authentication, snapshots, mutation, and status dispatch.
+This module selects the checked-in normalizer and owns fail-closed device filtering. It
+reconciles the consolidated rule nodes and required graph connections. The shared script owner
+loads the asset, while the synchronizer retains tenant test input and exact messages and the
+shared command and reconciliation owners handle common CLI, authentication, snapshots,
+mutation, and status dispatch.
 """
 
 from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
+from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
+    load_rule_chain_script as _load_rule_chain_script,
+)
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
     append_missing_connections as _append_missing_connections,
 )
@@ -28,7 +31,6 @@ DEVICE_NAME = "SDI-12-LS-US915-3"
 FILTER_NODE_NAME = "ATMOS 41 raw payload filter"
 TRANSFORM_NODE_NAME = "ATMOS 41 Gen2 R0! normalizer"
 SAVE_TIMESERIES_NODE_NAME = "Save Timeseries"
-SCRIPT_PATH = Path(__file__).with_name("atmos41_telemetry_normalizer.js")
 
 
 @dataclass(frozen=True)
@@ -48,19 +50,6 @@ class _RuleNodeSpec:
     script: str
     layout_x: int
     layout_y: int
-
-
-def load_normalizer_script() -> str:
-    """Load the checked-in ThingsBoard transform script.
-
-    Returns:
-        JavaScript source for the ATMOS 41 Gen2 normalizer.
-
-    Raises:
-        OSError: If the checked-in script cannot be read.
-    """
-
-    return SCRIPT_PATH.read_text(encoding="utf-8")
 
 
 def normalize_filter_script() -> str:
@@ -94,7 +83,7 @@ def _node_specs() -> tuple[_RuleNodeSpec, _RuleNodeSpec]:
         _RuleNodeSpec(
             name=TRANSFORM_NODE_NAME,
             node_type="org.thingsboard.rule.engine.transform.TbTransformMsgNode",
-            script=load_normalizer_script(),
+            script=_load_rule_chain_script("atmos41-normalizer"),
             layout_x=1200,
             layout_y=350,
         ),
@@ -200,7 +189,6 @@ __all__ = [
     "DEVICE_NAME",
     "FILTER_NODE_NAME",
     "TRANSFORM_NODE_NAME",
-    "load_normalizer_script",
     "normalize_filter_script",
     "normalizer_metadata_update",
 ]

@@ -14,6 +14,8 @@ from dashboard.thingsboard.thingsboard_rule_chain_reconciliation import (
     RuleChainReconciliationStatus,
 )
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_rule_chain_scripts import load_rule_chain_script
+from tests.thingsboard_test_support import patch_function_globals
 
 
 def _session() -> ThingsBoardSession:
@@ -138,23 +140,37 @@ def test_branch_commands_keep_independent_tenant_test_arguments(
     """Retain ATMOS raw-response and sanitizer object/device test contracts."""
 
     session = _session()
-    normalizer_calls: list[tuple[ThingsBoardSession, str]] = []
-    sanitizer_calls: list[tuple[ThingsBoardSession, dict[str, object], str]] = []
+    normalizer_calls: list[tuple[ThingsBoardSession, dict[str, object]]] = []
+    sanitizer_calls: list[tuple[ThingsBoardSession, dict[str, object]]] = []
     monkeypatch.setattr(command_owner, "_load_authenticated_session", lambda _path: session)
-    monkeypatch.setattr(
-        normalizer_command,
-        "test_normalizer_script",
-        lambda current_session, *, raw_response: (
-            normalizer_calls.append((current_session, raw_response)) or {"kind": "normalizer"}
-        ),
+
+    def normalizer_test(
+        current_session: ThingsBoardSession,
+        **kwargs: object,
+    ) -> dict[str, str]:
+        """Capture the normalizer's direct shared-engine request."""
+
+        normalizer_calls.append((current_session, dict(kwargs)))
+        return {"kind": "normalizer"}
+
+    def sanitizer_test(
+        current_session: ThingsBoardSession,
+        **kwargs: object,
+    ) -> dict[str, str]:
+        """Capture the sanitizer's direct shared-engine request."""
+
+        sanitizer_calls.append((current_session, dict(kwargs)))
+        return {"kind": "sanitizer"}
+
+    patch_function_globals(
+        monkeypatch,
+        normalizer_command._normalizer_test_result,
+        {"_run_update_script_test": normalizer_test},
     )
-    monkeypatch.setattr(
-        sanitizer_command,
-        "test_sanitizer_script",
-        lambda current_session, *, message, device_name: (
-            sanitizer_calls.append((current_session, message, device_name))
-            or {"kind": "sanitizer"}
-        ),
+    patch_function_globals(
+        monkeypatch,
+        sanitizer_command._sanitizer_test_result,
+        {"_run_update_script_test": sanitizer_test},
     )
 
     normalizer_command.main(("--test-raw", "0+1.0"))
@@ -164,8 +180,26 @@ def test_branch_commands_keep_independent_tenant_test_arguments(
     )
     assert capsys.readouterr().out == '{\n  "kind": "sanitizer"\n}\n'
 
-    assert normalizer_calls == [(session, "0+1.0")]
-    assert sanitizer_calls == [(session, {"temp": -327.67}, "TEROS-22")]
+    assert normalizer_calls == [
+        (
+            session,
+            {
+                "script": load_rule_chain_script("atmos41-normalizer"),
+                "message": {"data_data_sum": "0+1.0"},
+                "metadata": {"deviceName": "SDI-12-LS-US915-3"},
+            },
+        )
+    ]
+    assert sanitizer_calls == [
+        (
+            session,
+            {
+                "script": load_rule_chain_script("sensor-telemetry-sanitizer"),
+                "message": {"temp": -327.67},
+                "metadata": {"deviceName": "TEROS-22"},
+            },
+        )
+    ]
 
 
 def test_sanitizer_test_input_validation_remains_branch_specific(

@@ -2,26 +2,22 @@
 
 from __future__ import annotations
 
+import argparse
 import json
+from pathlib import Path
+from typing import Any
 
 import pytest
 
+from dashboard.thingsboard import sync_atmos41_telemetry_normalizer as normalizer_command
+from dashboard.thingsboard import sync_sensor_telemetry_sanitizer as sanitizer_command
 from dashboard.thingsboard import thingsboard_rule_chain_scripts
-from dashboard.thingsboard.atmos41_normalizer_rule_chain import (
-    DEVICE_NAME,
-    load_normalizer_script,
-)
-from dashboard.thingsboard.sensor_telemetry_sanitizer_rule_chain import (
-    load_sanitizer_script,
-)
-from dashboard.thingsboard.sync_atmos41_telemetry_normalizer import (
-    test_normalizer_script as run_normalizer_script_test,
-)
-from dashboard.thingsboard.sync_sensor_telemetry_sanitizer import (
-    test_sanitizer_script as run_sanitizer_script_test,
-)
+from dashboard.thingsboard.atmos41_normalizer_rule_chain import DEVICE_NAME
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from dashboard.thingsboard.thingsboard_rule_chain_scripts import run_update_script_test
+from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
+    load_rule_chain_script,
+    run_update_script_test,
+)
 from tests.thingsboard_test_support import patch_function_globals
 
 
@@ -84,7 +80,38 @@ def test_update_script_test_uses_the_shared_endpoint_and_decodes_output(
             },
         )
     ]
-    assert thingsboard_rule_chain_scripts.__all__ == ["run_update_script_test"]
+    assert thingsboard_rule_chain_scripts.__all__ == [
+        "RuleChainScriptKind",
+        "load_rule_chain_script",
+        "run_update_script_test",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("kind", "filename"),
+    (
+        ("atmos41-normalizer", "atmos41_telemetry_normalizer.js"),
+        ("sensor-telemetry-sanitizer", "sensor_telemetry_sanitizer.js"),
+    ),
+)
+def test_rule_chain_script_loader_selects_exact_checked_in_assets(
+    kind: Any,
+    filename: str,
+) -> None:
+    """Keep typed script selection byte-identical to the checked-in JavaScript assets."""
+
+    script_path = Path(thingsboard_rule_chain_scripts.__file__).with_name(filename)
+
+    assert load_rule_chain_script(kind) == script_path.read_text(encoding="utf-8")
+
+
+def test_rule_chain_script_loader_rejects_unknown_kinds() -> None:
+    """Fail closed before reading an arbitrary sibling asset."""
+
+    unsupported_kind: Any = "custom"
+
+    with pytest.raises(ValueError, match="unsupported rule-chain script kind: custom"):
+        load_rule_chain_script(unsupported_kind)
 
 
 def test_synchronizer_adapters_supply_only_their_branch_specific_inputs(
@@ -105,30 +132,35 @@ def test_synchronizer_adapters_supply_only_their_branch_specific_inputs(
 
     patch_function_globals(
         monkeypatch,
-        run_normalizer_script_test,
+        normalizer_command._normalizer_test_result,
         {"_run_update_script_test": fake_run_update_script_test},
     )
     patch_function_globals(
         monkeypatch,
-        run_sanitizer_script_test,
+        sanitizer_command._sanitizer_test_result,
         {"_run_update_script_test": fake_run_update_script_test},
     )
 
     session = _session()
-    assert run_normalizer_script_test(session, raw_response="0+1.0") == {"ok": True}
-    assert run_sanitizer_script_test(
+    assert normalizer_command._normalizer_test_result(
+        argparse.Namespace(test_raw="0+1.0"),
         session,
-        message={"temperature": 24.5},
-        device_name="sensor-1",
+    ) == {"ok": True}
+    assert sanitizer_command._sanitizer_test_result(
+        argparse.Namespace(
+            test_message=json.dumps({"temperature": 24.5}),
+            device_name="sensor-1",
+        ),
+        session,
     ) == {"ok": True}
     assert calls == [
         {
-            "script": load_normalizer_script(),
+            "script": load_rule_chain_script("atmos41-normalizer"),
             "message": {"data_data_sum": "0+1.0"},
             "metadata": {"deviceName": DEVICE_NAME},
         },
         {
-            "script": load_sanitizer_script(),
+            "script": load_rule_chain_script("sensor-telemetry-sanitizer"),
             "message": {"temperature": 24.5},
             "metadata": {"deviceName": "sensor-1"},
         },
