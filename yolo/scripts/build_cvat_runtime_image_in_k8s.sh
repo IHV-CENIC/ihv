@@ -104,10 +104,12 @@ gateway)
     ;;
 esac
 
+if [[ "${CVAT_COMPONENT}" != "server" ]]; then
+    cp "${root}/yolo/cvat_shim_routes.py" "${tmpdir}/context/yolo/cvat_shim_routes.py"
+fi
 if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" ]]; then
     cp "${root}/yolo/cvat_shim_support.py" "${tmpdir}/context/yolo/cvat_shim_support.py"
     cp "${root}/yolo/cvat_shim_contracts.py" "${tmpdir}/context/yolo/cvat_shim_contracts.py"
-    cp "${root}/yolo/cvat_shim_routes.py" "${tmpdir}/context/yolo/cvat_shim_routes.py"
     cp "${root}/yolo/cvat_shim_http.py" "${tmpdir}/context/yolo/cvat_shim_http.py"
 fi
 find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +

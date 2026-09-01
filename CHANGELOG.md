@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Routed the direct SAM3/YOLO26 model services and aggregate serverless gateway through one
+  canonical CVAT API registrar. All three deployments now share version, discovery, targeted
+  function lookup, invocation-header precedence, and health endpoints while retaining direct
+  model validation/logging, gateway discovery and upstream routing, exact 404/400/503 policy,
+  independent backends, and live function refresh; the gateway image now stages the shared
+  route owner, and its five duplicate FastAPI endpoint definitions are retired.
+
 - Replaced the environmental GET owner and separate Influx/archive POST implementations with
   one `dashboard.http_transport` request boundary and one `HttpResponse` contract. PurpleAir,
   Weather.gov, NOAA, authenticated Influx mutations, and ChirpStack archive delivery now share

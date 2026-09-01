@@ -1,94 +1,93 @@
-"""Register direct CVAT discovery, invocation, and health route groups."""
+"""Register the canonical CVAT discovery, invocation, and health API routes.
+
+Direct model services and the aggregate serverless gateway supply provider-specific version,
+function, invocation, and error policy. This module owns the invariant FastAPI paths, target
+header precedence, targeted function lookup, and health response shared by both deployments.
+"""
 
 from __future__ import annotations
 
-import logging
-from typing import Any
+from collections.abc import Mapping
+from typing import Any, Protocol
 
 from fastapi import FastAPI, Header, HTTPException, Request
 
-import yolo.cvat_shim_contracts as _contracts
-from yolo.cvat_shim_support import cvat_dashboard_versions
+
+class CvatRouteProvider(Protocol):
+    """Supply deployment-specific values to the canonical CVAT API routes."""
+
+    def versions(self) -> Mapping[str, Any]:
+        """Return the Nuclio dashboard-version payload."""
+
+    def functions(self) -> Mapping[str, dict[str, Any]]:
+        """Return currently discoverable functions indexed by public name."""
+
+    def invoke(self, requested_name: str | None, payload: Any) -> Any:
+        """Invoke one requested function or raise its deployment-specific HTTP error."""
 
 
-def register_cvat_discovery_routes(
-    app: FastAPI,
-    settings: _contracts.CvatShimAppSettings,
-) -> None:
-    """Register Nuclio version and function-discovery routes.
+def register_cvat_api_routes(app: FastAPI, provider: CvatRouteProvider) -> None:
+    """Register one complete CVAT-compatible API over a deployment-specific provider.
 
     Args:
-        app: Model-specific FastAPI application.
-        settings: Model-specific dashboard callbacks and function identity.
+        app: Direct model or aggregate gateway FastAPI application.
+        provider: Deployment-specific versions, discovery, and invocation owner.
     """
 
     @app.get("/api/versions")
-    def versions() -> dict[str, Any]:
-        """Return the Nuclio dashboard metadata required before discovery."""
-        return cvat_dashboard_versions(settings.dashboard_version)
+    def versions() -> Mapping[str, Any]:
+        """Return the provider's Nuclio dashboard metadata."""
+
+        return provider.versions()
 
     @app.get("/api/functions")
-    def functions() -> dict[str, Any]:
-        """Return the one named CVAT function advertised by this model service."""
-        document = settings.function_document(None)
-        return {document["metadata"]["name"]: document}
+    def functions() -> Mapping[str, dict[str, Any]]:
+        """Return the provider's currently discoverable function documents."""
+
+        return provider.functions()
 
     @app.get("/api/functions/{requested_name}")
     def function(requested_name: str) -> dict[str, Any]:
-        """Return the function document only for this service's public function."""
-        if requested_name != settings.function_name():
-            raise HTTPException(status_code=404, detail="function not found")
-        return settings.function_document(requested_name)
+        """Return one currently discoverable function document.
 
+        Args:
+            requested_name: Public CVAT function identity from the request path.
 
-def register_cvat_invocation_route(
-    app: FastAPI,
-    settings: _contracts.CvatShimAppSettings,
-    backend: _contracts.CvatInvocationBackend,
-) -> None:
-    """Register the targeted model invocation route and error translation.
+        Returns:
+            Matching Nuclio-shaped function document.
 
-    Args:
-        app: Model-specific FastAPI application.
-        settings: Model function identity and failure-logging configuration.
-        backend: Ready model-specific invocation backend.
-    """
+        Raises:
+            HTTPException: With status 404 when the current provider does not expose the name.
+        """
 
-    logger = logging.getLogger(settings.logger_name)
+        try:
+            return provider.functions()[requested_name]
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="function not found") from exc
 
     @app.post("/api/function_invocations")
     async def invoke(
         request: Request,
         x_nuclio_function_name: str | None = Header(default=None),
     ) -> Any:
-        """Invoke the model after validating either CVAT function-target header."""
+        """Invoke the target selected by CVAT's preferred or alternate header.
+
+        Args:
+            request: Incoming JSON invocation request.
+            x_nuclio_function_name: Preferred CVAT function target header, when present.
+
+        Returns:
+            Provider-specific JSON-compatible invocation response.
+        """
+
         requested_name = x_nuclio_function_name or request.headers.get("x-nuclio-target")
-        if requested_name != settings.function_name():
-            raise HTTPException(status_code=404, detail="function not found")
-        try:
-            return backend.invoke(await request.json())
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        except Exception as exc:
-            logger.exception("%s invocation failed", settings.failure_label)
-            raise HTTPException(status_code=503, detail=str(exc)) from exc
-
-
-def register_cvat_health_route(app: FastAPI) -> None:
-    """Register the reachability endpoint without invoking a model.
-
-    Args:
-        app: Model-specific FastAPI application.
-    """
+        return provider.invoke(requested_name, await request.json())
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
-        """Report that the ASGI shim is reachable without invoking the model."""
+        """Report that the CVAT API process is reachable without invoking a model."""
+
         return {"status": "ok"}
 
 
-__all__ = [
-    "register_cvat_discovery_routes",
-    "register_cvat_health_route",
-    "register_cvat_invocation_route",
-]
+__all__ = ["CvatRouteProvider", "register_cvat_api_routes"]

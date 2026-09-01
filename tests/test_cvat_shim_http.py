@@ -15,6 +15,7 @@ from yolo.cvat_shim_contracts import (
     CvatInvocationBackend,
     CvatShimAppSettings,
 )
+from yolo.serverless_gateway.app import create_app as create_gateway_app
 
 
 class RecordingBackend:
@@ -90,14 +91,15 @@ def test_cvat_http_factory_composes_direct_contract_and_route_owners() -> None:
     assert not hasattr(cvat_shim_http, "CvatInvocationBackend")
     assert not hasattr(cvat_shim_http, "CvatShimAppSettings")
     assert cvat_shim_routes.__all__ == [
-        "register_cvat_discovery_routes",
-        "register_cvat_health_route",
-        "register_cvat_invocation_route",
+        "CvatRouteProvider",
+        "register_cvat_api_routes",
     ]
     factory_source = Path(cvat_shim_http.__file__).read_text(encoding="utf-8")
-    assert "_routes.register_cvat_discovery_routes(" in factory_source
-    assert "_routes.register_cvat_invocation_route(" in factory_source
-    assert "_routes.register_cvat_health_route(" in factory_source
+    gateway_source = Path(create_gateway_app.__code__.co_filename).read_text(encoding="utf-8")
+    assert "_routes.register_cvat_api_routes(" in factory_source
+    assert "cvat_shim_routes.register_cvat_api_routes(" in gateway_source
+    assert "@app.get" not in gateway_source
+    assert "@app.post" not in gateway_source
 
 
 def test_shared_routes_preserve_cvat_discovery_invocation_and_health_contract(
@@ -186,6 +188,93 @@ def test_shared_route_translates_model_validation_and_availability_errors() -> N
         )
     assert unavailable.status_code == 503
     assert unavailable.json() == {"detail": "model unavailable"}
+
+
+def test_gateway_reuses_shared_routes_with_live_discovery_and_target_precedence() -> None:
+    """Preserve aggregate discovery, routing, status, and header policy on shared endpoints."""
+
+    class RecordingUpstream:
+        """Expose one discoverable function and record aggregate invocations."""
+
+        def __init__(self, name: str, *, failure: str | None = None) -> None:
+            """Configure one function identity and optional invocation failure."""
+
+            self.name = name
+            self.failure = failure
+            self.discovery_calls = 0
+            self.invocations: list[tuple[str, Any]] = []
+
+        def functions(self) -> dict[str, dict[str, Any]]:
+            """Return one ready function document and record the refresh."""
+
+            self.discovery_calls += 1
+            return {
+                self.name: {
+                    "metadata": {"name": self.name},
+                    "status": {"state": "ready"},
+                }
+            }
+
+        def invoke(self, function: str, payload: Any) -> Any:
+            """Record one routed invocation or raise the configured outage."""
+
+            self.invocations.append((function, payload))
+            if self.failure is not None:
+                raise RuntimeError(self.failure)
+            return {"function": function, "payload": payload}
+
+    primary = RecordingUpstream("primary-model")
+    alternate = RecordingUpstream("alternate-model")
+    with TestClient(create_gateway_app((primary, alternate))) as client:
+        assert client.get("/api/versions").json() == {
+            "dashboard": {
+                "arch": "amd64",
+                "label": "cvat-serverless-gateway",
+                "os": "linux",
+            }
+        }
+        assert list(client.get("/api/functions").json()) == [
+            "primary-model",
+            "alternate-model",
+        ]
+        assert client.get("/api/functions/alternate-model").status_code == 200
+        assert client.get("/api/functions/missing").status_code == 404
+        response = client.post(
+            "/api/function_invocations",
+            headers={
+                "x-nuclio-function-name": "primary-model",
+                "x-nuclio-target": "alternate-model",
+            },
+            json={"image": "preferred"},
+        )
+        assert response.json() == {
+            "function": "primary-model",
+            "payload": {"image": "preferred"},
+        }
+        assert (
+            client.post(
+                "/api/function_invocations",
+                headers={"x-nuclio-target": "alternate-model"},
+                json={"image": "alternate"},
+            ).status_code
+            == 200
+        )
+        assert client.post("/api/function_invocations", json={}).status_code == 404
+        assert client.get("/healthz").json() == {"status": "ok"}
+
+    assert primary.invocations == [("primary-model", {"image": "preferred"})]
+    assert alternate.invocations == [("alternate-model", {"image": "alternate"})]
+    assert primary.discovery_calls == alternate.discovery_calls == 6
+
+    failing = RecordingUpstream("unavailable-model", failure="model service unavailable")
+    with TestClient(create_gateway_app((failing,))) as client:
+        unavailable = client.post(
+            "/api/function_invocations",
+            headers={"x-nuclio-function-name": "unavailable-model"},
+            json={},
+        )
+    assert unavailable.status_code == 503
+    assert unavailable.json() == {"detail": "model service unavailable"}
 
 
 def test_model_specific_composition_keeps_each_public_title_and_function(

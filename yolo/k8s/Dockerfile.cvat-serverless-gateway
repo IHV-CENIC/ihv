@@ -7,6 +7,7 @@ COPY yolo/serverless_gateway/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 COPY yolo/serverless_gateway /app/yolo/serverless_gateway
+COPY yolo/cvat_shim_routes.py /app/yolo/cvat_shim_routes.py
 RUN touch /app/yolo/__init__.py
 
 EXPOSE 8080

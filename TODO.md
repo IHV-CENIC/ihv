@@ -66,6 +66,12 @@
 
 ## Pending Tasks
 
+- [x] Route the direct model shims and aggregate serverless gateway through one canonical CVAT
+      API registrar; migrate direct and gateway providers and image contexts while preserving
+      exact version payloads, discovery refresh, function lookup, target-header precedence,
+      validation and availability statuses, failure logging, health responses, independent
+      model backends, and upstream routing.
+
 - [x] Share one canonical dashboard HTTP transport across environmental GET sources,
       authenticated InfluxDB mutations, and ChirpStack archive sink delivery; migrate direct
       consumers and deployment bundles while preserving exact methods, headers, timeouts,

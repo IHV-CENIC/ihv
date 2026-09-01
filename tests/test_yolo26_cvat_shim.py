@@ -114,6 +114,9 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
     build_script = Path("yolo/scripts/build_cvat_runtime_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
+    gateway_dockerfile = Path("yolo/k8s/Dockerfile.cvat-serverless-gateway").read_text(
+        encoding="utf-8"
+    )
 
     assert env["CVAT_SERVERLESS_UPSTREAMS"].split(",") == [
         "http://cvat-sam3-shim:8070",
@@ -132,6 +135,8 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
     assert 'cp "${root}/yolo/cvat_shim_contracts.py"' in build_script
     assert 'cp "${root}/yolo/cvat_shim_routes.py"' in build_script
     assert 'cp "${root}/yolo/cvat_shim_http.py"' in build_script
+    assert 'if [[ "${CVAT_COMPONENT}" != "server" ]]; then' in build_script
+    assert "COPY yolo/cvat_shim_routes.py /app/yolo/cvat_shim_routes.py" in gateway_dockerfile
     assert "render_kaniko_job_template" in build_script
     assert "gitlab_registry_v2_probe" in build_script
     assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-60m}"' in build_script

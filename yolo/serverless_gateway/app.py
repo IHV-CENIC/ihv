@@ -1,59 +1,90 @@
-"""Aggregate independently scaled direct CVAT shims behind one dashboard endpoint."""
+"""Adapt independently scaled CVAT shims to the canonical dashboard API routes."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, HTTPException
+from yolo import cvat_shim_routes
 from yolo.serverless_gateway.registry import Upstream, discover, upstreams_from_env
 
 
-def create_app(upstreams: Sequence[Upstream] | None = None) -> FastAPI:
-    """Create the single CVAT endpoint that fans out to independent model services."""
-    resolved_upstreams = tuple(upstreams) if upstreams is not None else upstreams_from_env()
-    app = FastAPI(title="CVAT Serverless Gateway")
+class GatewayCvatRouteProvider:
+    """Discover and invoke independently deployed functions for the shared CVAT routes."""
 
-    @app.get("/api/versions")
-    def versions() -> dict[str, Any]:
+    def __init__(self, upstreams: Sequence[Upstream]) -> None:
+        """Retain upstreams in their configured discovery order.
+
+        Args:
+            upstreams: Direct model services exposed through the aggregate endpoint.
+        """
+
+        self._upstreams = tuple(upstreams)
+
+    def versions(self) -> Mapping[str, Any]:
+        """Return the aggregate gateway's stable Nuclio dashboard identity."""
+
         return {
-            "dashboard": {"arch": "amd64", "label": "cvat-serverless-gateway", "os": "linux"}
+            "dashboard": {
+                "arch": "amd64",
+                "label": "cvat-serverless-gateway",
+                "os": "linux",
+            }
         }
 
-    @app.get("/api/functions")
-    def functions() -> dict[str, dict[str, Any]]:
-        discovered = discover(resolved_upstreams)
-        return {name: document for name, (_, document) in discovered.items()}
+    def functions(self) -> Mapping[str, dict[str, Any]]:
+        """Discover ready upstream functions for the current request."""
 
-    @app.get("/api/functions/{requested_name}")
-    def function(requested_name: str) -> dict[str, Any]:
-        discovered = discover(resolved_upstreams)
+        return {name: document for name, (_, document) in discover(self._upstreams).items()}
+
+    def invoke(self, requested_name: str | None, payload: Any) -> Any:
+        """Route one invocation through the currently discovered upstream owner.
+
+        Args:
+            requested_name: Function selected by the canonical target-header policy.
+            payload: Parsed JSON request passed unchanged to the selected upstream.
+
+        Returns:
+            Upstream model's JSON-compatible response.
+
+        Raises:
+            HTTPException: With status 404 when the function is unavailable or 503 when the
+                selected upstream rejects the invocation as unavailable.
+        """
+
+        function_name = str(requested_name)
         try:
-            return discovered[requested_name][1]
-        except KeyError as error:
-            raise HTTPException(status_code=404, detail="function not found") from error
-
-    @app.post("/api/function_invocations")
-    async def invoke(
-        request: Request,
-        x_nuclio_function_name: str | None = Header(default=None),
-    ) -> Any:
-        requested_name = x_nuclio_function_name or request.headers.get("x-nuclio-target")
-        discovered = discover(resolved_upstreams)
+            upstream, _ = discover(self._upstreams)[function_name]
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="function not found") from exc
         try:
-            upstream, _ = discovered[str(requested_name)]
-        except KeyError as error:
-            raise HTTPException(status_code=404, detail="function not found") from error
-        try:
-            return upstream.invoke(str(requested_name), await request.json())
-        except RuntimeError as error:
-            raise HTTPException(status_code=503, detail=str(error)) from error
+            return upstream.invoke(function_name, payload)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    @app.get("/healthz")
-    def healthz() -> dict[str, str]:
-        return {"status": "ok"}
 
+def create_app(upstreams: Sequence[Upstream] | None = None) -> FastAPI:
+    """Create the single CVAT endpoint that fans out to independent model services.
+
+    Args:
+        upstreams: Optional direct model services; environment configuration is used when
+            omitted.
+
+    Returns:
+        ASGI application using the canonical discovery, invocation, and health routes.
+    """
+
+    resolved_upstreams = tuple(upstreams) if upstreams is not None else upstreams_from_env()
+    app = FastAPI(title="CVAT Serverless Gateway")
+    cvat_shim_routes.register_cvat_api_routes(
+        app,
+        GatewayCvatRouteProvider(resolved_upstreams),
+    )
     return app
 
 
 app = create_app()
+
+
+__all__ = ["GatewayCvatRouteProvider", "create_app"]

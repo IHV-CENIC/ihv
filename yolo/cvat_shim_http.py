@@ -1,20 +1,79 @@
 """Compose lifecycle and backend state into the shared CVAT shim routes.
 
 Model-specific packages provide their dashboard metadata, inference backend, and opt-in preload
-policy. Direct route registrars own the invariant discovery, invocation, and health endpoints
-so SAM3 and YOLO26 cannot drift while retaining independent entrypoints.
+policy. The canonical route registrar owns the invariant public CVAT API so direct models and
+the aggregate gateway cannot drift while retaining independent providers and entrypoints.
 """
 
 from __future__ import annotations
 
 import os
-from collections.abc import AsyncIterator, Callable
+import logging
+from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
+from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 import yolo.cvat_shim_contracts as _contracts
 import yolo.cvat_shim_routes as _routes
+from yolo.cvat_shim_support import cvat_dashboard_versions
+
+
+class _DirectCvatRouteProvider:
+    """Adapt one direct model shim to the canonical CVAT route contract."""
+
+    def __init__(
+        self,
+        settings: _contracts.CvatShimAppSettings,
+        backend: _contracts.CvatInvocationBackend,
+    ) -> None:
+        """Bind one model's settings, backend, and logger.
+
+        Args:
+            settings: Model-specific dashboard identity and failure policy.
+            backend: Ready model-specific invocation backend.
+        """
+
+        self._settings = settings
+        self._backend = backend
+        self._logger = logging.getLogger(settings.logger_name)
+
+    def versions(self) -> Mapping[str, Any]:
+        """Return the direct model's environment-derived dashboard version."""
+
+        return cvat_dashboard_versions(self._settings.dashboard_version)
+
+    def functions(self) -> Mapping[str, dict[str, Any]]:
+        """Return the direct service's single current function document."""
+
+        document = self._settings.function_document(None)
+        return {document["metadata"]["name"]: document}
+
+    def invoke(self, requested_name: str | None, payload: Any) -> Any:
+        """Invoke this model after validating its public function identity.
+
+        Args:
+            requested_name: Function selected by the canonical target-header policy.
+            payload: Parsed JSON request passed unchanged to the model backend.
+
+        Returns:
+            Model-specific JSON-compatible inference response.
+
+        Raises:
+            HTTPException: With status 404 for another function, 400 for invalid model input,
+                or 503 for an unexpected model failure.
+        """
+
+        if requested_name != self._settings.function_name():
+            raise HTTPException(status_code=404, detail="function not found")
+        try:
+            return self._backend.invoke(payload)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            self._logger.exception("%s invocation failed", self._settings.failure_label)
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 def create_cvat_shim_app(
@@ -47,9 +106,10 @@ def create_cvat_shim_app(
         yield
 
     app = FastAPI(title=settings.title, lifespan=model_lifecycle)
-    _routes.register_cvat_discovery_routes(app, settings)
-    _routes.register_cvat_invocation_route(app, settings, resolved_backend)
-    _routes.register_cvat_health_route(app)
+    _routes.register_cvat_api_routes(
+        app,
+        _DirectCvatRouteProvider(settings, resolved_backend),
+    )
     return app
 
 

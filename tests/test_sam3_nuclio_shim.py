@@ -131,9 +131,11 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     assert "_backend_factory_from_environment(" in yolo26_backend_source
     assert "class CvatDashboardVersionSettings" in contracts
     assert "class CvatShimAppSettings" in contracts
-    assert "def register_cvat_discovery_routes" in routes
-    assert "def register_cvat_invocation_route" in routes
+    assert "def register_cvat_api_routes" in routes
+    assert "def register_cvat_discovery_routes" not in routes
+    assert "def register_cvat_invocation_route" not in routes
     assert "def create_cvat_shim_app" in http
+    assert "_routes.register_cvat_api_routes(" in http
     assert "create_cvat_shim_app(" in sam3_app
     assert "create_cvat_shim_app(" in yolo26_app
     assert 'environment_prefix="SAM3_SHIM"' in sam3_app
