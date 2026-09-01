@@ -1,8 +1,9 @@
 """Build pure ATMOS/KSTS growing-degree-day telemetry records.
 
-This module owns temperature-source selection, output telemetry keys, cumulative GDD policy,
-and deterministic record serialization. Source reads and authenticated ThingsBoard effects
-remain in :mod:`dashboard.thingsboard.hybrid_gdd_backfill`.
+This module owns temperature-source selection, output telemetry keys, and deterministic record
+serialization while reusing the canonical GDD calculation contract. Source reads and
+authenticated ThingsBoard effects remain in
+:mod:`dashboard.thingsboard.hybrid_gdd_backfill`.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from datetime import date
 from typing import Any
 
 from dashboard.thingsboard.gdd_daily_contract import (
-    BASE_TEMPERATURE_C as _BASE_TEMPERATURE_C,
+    accumulate_gdd as _accumulate_gdd,
     telemetry_timestamp as _telemetry_timestamp,
 )
 from dashboard.thingsboard.ksts_archive_normalization import (
@@ -59,8 +60,10 @@ def build_hybrid_records(
             unresolved_dates.append(day.isoformat())
             continue
 
-        daily_gdd = max(0.0, temperature - _BASE_TEMPERATURE_C) * 1.8
-        cumulative_gdd += daily_gdd
+        daily_gdd, cumulative_gdd = _accumulate_gdd(
+            temperature,
+            cumulative_gdd_f=cumulative_gdd,
+        )
         records.append(
             {
                 "ts": _telemetry_timestamp(day),
@@ -99,8 +102,10 @@ def build_ksts_gdd_records(
             continue
         if not series_complete:
             continue
-        daily_gdd = max(0.0, temperature - _BASE_TEMPERATURE_C) * 1.8
-        cumulative_gdd += daily_gdd
+        daily_gdd, cumulative_gdd = _accumulate_gdd(
+            temperature,
+            cumulative_gdd_f=cumulative_gdd,
+        )
         records.append(
             {
                 "ts": _telemetry_timestamp(day),

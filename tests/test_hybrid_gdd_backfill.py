@@ -18,6 +18,7 @@ from dashboard.thingsboard.gdd_daily_contract import (
     KSTS_DEVICE_ID,
     LATEST_GDD_SEASON_YEAR,
     TIMEZONE,
+    accumulate_gdd,
     local_day_bounds,
     season_bounds,
 )
@@ -60,6 +61,7 @@ def test_gdd_policy_records_and_reads_expose_direct_owner_surfaces() -> None:
         "SEASON_START_MONTH",
         "TIMEZONE",
         "TIMEZONE_NAME",
+        "accumulate_gdd",
         "iter_dates",
         "local_day_bounds",
         "season_bounds",
@@ -84,6 +86,23 @@ def test_gdd_policy_records_and_reads_expose_direct_owner_surfaces() -> None:
     assert moved_names.isdisjoint(vars(hybrid_gdd_backfill))
     assert "_fetch_timeseries" not in vars(gdd_daily_contract)
     assert "_fetch_timeseries" not in vars(hybrid_gdd_records)
+
+
+@pytest.mark.parametrize(
+    ("temperature_c", "initial_total", "expected"),
+    [
+        (5.0, 9.0, (0.0, 9.0)),
+        (20.0, 9.0, (18.0, 27.0)),
+    ],
+)
+def test_shared_gdd_accumulator_owns_base_50_policy_without_rounding(
+    temperature_c: float,
+    initial_total: float,
+    expected: tuple[float, float],
+) -> None:
+    """Share the threshold, Fahrenheit-degree conversion, and cumulative update exactly."""
+
+    assert accumulate_gdd(temperature_c, cumulative_gdd_f=initial_total) == expected
 
 
 def test_local_day_bounds_and_query_follow_daylight_saving_time() -> None:

@@ -1,7 +1,8 @@
 """Serialize recovered NOAA KSTS daily observations as telemetry records.
 
 Daily observation recovery belongs to ``ksts_archive_observations``. This module owns stable
-local-day timestamps, telemetry keys and rounding, and cumulative growing-degree-day policy.
+local-day timestamps, telemetry keys, rounding, and record serialization while reusing the
+canonical GDD calculation contract.
 """
 
 from __future__ import annotations
@@ -14,8 +15,8 @@ from dashboard.thingsboard.ksts_archive_observations import (
     parse_ksts_daily_observations as _parse_ksts_daily_observations,
 )
 from dashboard.thingsboard.gdd_daily_contract import (
-    BASE_TEMPERATURE_C as _BASE_TEMPERATURE_C,
     TIMEZONE as _TIMEZONE,
+    accumulate_gdd as _accumulate_gdd,
 )
 
 
@@ -95,8 +96,10 @@ def _telemetry_values(
     values: dict[str, float | bool] = {}
     if observation.temperature_c is not None:
         values[AIR_TEMPERATURE_KEY] = round(observation.temperature_c, 4)
-        daily_gdd = max(0.0, observation.temperature_c - _BASE_TEMPERATURE_C) * 1.8
-        cumulative_gdd += daily_gdd
+        daily_gdd, cumulative_gdd = _accumulate_gdd(
+            observation.temperature_c,
+            cumulative_gdd_f=cumulative_gdd,
+        )
         values[KSTS_DAILY_GDD_KEY] = round(daily_gdd, 5)
         values[KSTS_CUMULATIVE_GDD_KEY] = round(cumulative_gdd, 5)
     if observation.humidity is not None:

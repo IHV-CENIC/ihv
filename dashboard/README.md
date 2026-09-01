@@ -166,18 +166,20 @@ credentials.
   conversion, daily-summary selection, one equal-weighted day/hour aggregator shared by
   temperature and humidity fallbacks, and typed precipitation trace recovery
 - `dashboard/thingsboard/ksts_archive_normalization.py`: local-day timestamp, telemetry-key,
-  rounding, and cumulative GDD serialization for recovered KSTS observations
+  rounding, and cumulative GDD serialization for recovered KSTS observations over the shared
+  GDD calculation contract
 - `dashboard/thingsboard/ksts_archive_source.py`: official LCD version/URL selection, NOAA
   download, inclusive year-range orchestration, and normalized coverage reporting
 - `dashboard/thingsboard/backfill_ksts_historical.py`: the authenticated, idempotent KSTS
   archive backfill command and durable report owner over the repository JSON emitter
 - `dashboard/thingsboard/gdd_daily_contract.py`: canonical ATMOS/KSTS device IDs, tracked
   season range and ATMOS availability, vineyard timezone and exact day/season boundaries,
-  base-temperature policy, and stable derived-record timestamps
+  base-temperature and unrounded daily/cumulative GDD calculation policy, and stable
+  derived-record timestamps
 - `dashboard/thingsboard/gdd_cli_dates.py`: shared ISO date argument parsing and last-complete
   vineyard-day defaults for daily GDD materialization commands
-- `dashboard/thingsboard/hybrid_gdd_records.py`: pure source selection, cumulative GDD policy,
-  output telemetry keys, and corrected ATMOS/KSTS record serialization
+- `dashboard/thingsboard/hybrid_gdd_records.py`: pure source selection, output telemetry keys,
+  and corrected ATMOS/KSTS record serialization
 - `dashboard/thingsboard/hybrid_gdd_backfill.py`: ThingsBoard aggregate-shape adaptation and
   daily ATMOS/KSTS source collection over repository-wide finite-float coercion
 - `dashboard/thingsboard/backfill_hybrid_gdd.py`: the authenticated 2026 GDD materialization
@@ -1549,10 +1551,10 @@ construction, and daily-versus-cumulative axis policy. `gdd_dashboard_widgets.py
 owner directly and retains stable widget IDs and chart payloads; `gdd_dashboard_layout.py`
 independently owns their matching main-layout cells. `gdd_daily_contract.py` is the direct
 owner for the tracked 2020–2026 season range, exact January-through-September bounds, vineyard
-timezone, and ATMOS/KSTS device identities consumed by the Python generators and embedded
-JavaScript assets. `growing_degree_days_dashboard_generation.py` remains the composition root
-for the selected-year timewindow. Strict chart selection belongs to
-`thingsboard_dashboard_templates.py`, while `thingsboard_generated_dashboard_export.py` owns
+timezone, ATMOS/KSTS device identities, and unrounded base-50-F accumulation consumed by the
+Python generators and embedded JavaScript assets. `growing_degree_days_dashboard_generation.py`
+remains the composition root for the selected-year timewindow. Strict chart selection belongs
+to `thingsboard_dashboard_templates.py`, while `thingsboard_generated_dashboard_export.py` owns
 export metadata, server-assigned field cleanup, and the shared source/output CLI. The generator
 consumes those owners and both direct widget/layout maps without re-exporting any lower-level
 construction surface.

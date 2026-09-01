@@ -1,9 +1,9 @@
 """Define the shared source, tracked-season, and calendar contract for GDD workflows.
 
-The vineyard timezone, canonical temperature devices, base threshold, and timestamp placement
-are inert policy used by telemetry readers, pure GDD builders, dashboard materialization, and
-tenant widget assets. Keeping them here prevents transport and widget-composition modules from
-becoming configuration owners.
+The vineyard timezone, canonical temperature devices, base threshold, accumulation rule, and
+timestamp placement are inert policy used by telemetry readers, pure GDD builders, dashboard
+materialization, and tenant widget assets. Keeping them here prevents transport and
+widget-composition modules from becoming configuration owners.
 """
 
 from __future__ import annotations
@@ -27,6 +27,29 @@ SEASON_END_MONTH = 9
 SEASON_END_DAY = 30
 TIMEZONE_NAME = "America/Los_Angeles"
 TIMEZONE = ZoneInfo(TIMEZONE_NAME)
+
+
+def accumulate_gdd(
+    mean_temperature_c: float,
+    *,
+    cumulative_gdd_f: float,
+) -> tuple[float, float]:
+    """Return one base-50-F daily contribution and its updated cumulative total.
+
+    The returned values remain unrounded so telemetry serializers can apply their own stable
+    precision without introducing cumulative rounding drift.
+
+    Args:
+        mean_temperature_c: Daily mean temperature in Celsius.
+        cumulative_gdd_f: Unrounded season-to-date GDD total before this day.
+
+    Returns:
+        Unrounded daily GDD contribution and updated cumulative total in Fahrenheit-degree
+        units.
+    """
+
+    daily_gdd_f = max(0.0, mean_temperature_c - BASE_TEMPERATURE_C) * 1.8
+    return daily_gdd_f, cumulative_gdd_f + daily_gdd_f
 
 
 def iter_dates(start_date: date, end_date: date) -> Iterable[date]:
@@ -123,6 +146,7 @@ __all__ = [
     "SEASON_START_MONTH",
     "TIMEZONE",
     "TIMEZONE_NAME",
+    "accumulate_gdd",
     "iter_dates",
     "local_day_bounds",
     "season_bounds",

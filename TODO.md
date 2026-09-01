@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Consolidate the repeated base-50-F daily increment and cumulative-total calculation on
+      the canonical GDD daily contract, migrate hybrid, block, and NOAA KSTS builders directly,
+      and preserve exact unrounded accumulation plus caller-owned telemetry rounding and gap
+      behavior.
+
 - [x] Replace the separate failure-capture and alert-state Kubernetes transports with one
       shared service-account API client, preserving endpoint discovery, TLS, request encoding,
       timeout, and owner-specific errors.

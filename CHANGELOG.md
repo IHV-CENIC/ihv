@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Consolidated the repeated base-50-F daily increment and cumulative-total calculation on the
+  canonical GDD daily contract. Hybrid ATMOS/KSTS records, corrected block series, and NOAA
+  KSTS archive normalization now reuse one unrounded numerical owner while preserving exact
+  source/gap behavior, telemetry keys, timestamps, and caller-specific output precision.
+
 - Replaced the separate failure-capture and alert-state Kubernetes HTTP transports with one
   service-account API client. Failure bundles and CronJob annotation state now share bearer,
   TLS, query, JSON/text response, merge-PATCH, timeout, and typed HTTP-error mechanics while

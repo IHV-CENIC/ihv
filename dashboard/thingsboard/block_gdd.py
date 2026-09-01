@@ -1,9 +1,10 @@
 """Build auditable corrected air and soil growing-degree-day series.
 
 This numerical core owns component averaging, finite-value handling, KSTS correction offsets,
-and cumulative GDD policy. :mod:`dashboard.thingsboard.block_gdd_plan` composes block and slope
-series, while :mod:`dashboard.thingsboard.block_gdd_materialization` places them into ordered
-per-device telemetry records.
+and corrected-series continuity while reusing the canonical GDD calculation contract.
+:mod:`dashboard.thingsboard.block_gdd_plan` composes block and slope series, while
+:mod:`dashboard.thingsboard.block_gdd_materialization` places them into ordered per-device
+telemetry records.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
-from dashboard.thingsboard.gdd_daily_contract import BASE_TEMPERATURE_C
+from dashboard.thingsboard.gdd_daily_contract import accumulate_gdd
 from scripts.numeric_values import finite_float
 
 
@@ -233,8 +234,10 @@ def _materialize_gdd_point(
     """Build one rounded daily point and return its unrounded cumulative total."""
 
     mean_temperature = sum(resolved.values) / len(resolved.values)
-    daily_gdd = max(0.0, mean_temperature - BASE_TEMPERATURE_C) * 1.8
-    updated_cumulative_gdd = cumulative_gdd + daily_gdd
+    daily_gdd, updated_cumulative_gdd = accumulate_gdd(
+        mean_temperature,
+        cumulative_gdd_f=cumulative_gdd,
+    )
     return (
         CorrectedGddPoint(
             day=day,
