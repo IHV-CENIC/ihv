@@ -4,10 +4,11 @@
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from GIS.kmz.kmz_command import build_kmz_argument_parser, run_kmz_command
+from GIS.kmz.kmz_command import run_kmz_cli
 from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_placemark_normalization import (
     normalize_container_names,
@@ -42,23 +43,21 @@ def update_kmz(input_path: Path, output_path: Path, *, sensors_csv: Path) -> dic
     )
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Run the KMZ normalizer CLI.
+
+    Args:
+        argv: Optional command arguments. Process arguments are used when omitted.
 
     Returns:
         A process-style exit code.
     """
-    parser = build_kmz_argument_parser(
+    return run_kmz_cli(
+        update_kmz,
         default_input=DEFAULT_INPUT,
         default_output=DEFAULT_INPUT,
-    )
-    parser.add_argument("--sensors-csv", type=Path, default=DEFAULT_SENSORS_CSV)
-    args = parser.parse_args()
-
-    return run_kmz_command(
-        lambda: update_kmz(args.input, args.output, sensors_csv=args.sensors_csv),
         failure_prefix="KMZ normalization failed",
-        success_lines=lambda summary: (
+        success_lines=lambda summary, _output_path: (
             f"Reference style: {summary['reference_style']}",
             f"Container names updated: {summary['container_name_count']}",
             f"Renamed placemarks: {summary['renamed_count']}",
@@ -67,6 +66,13 @@ def main() -> int:
             "Parent placemarks present: " + ", ".join(summary["parent_present"]),
             "Parent placemarks missing: " + ", ".join(summary["parent_missing"]),
         ),
+        configure_parser=lambda parser: parser.add_argument(
+            "--sensors-csv",
+            type=Path,
+            default=DEFAULT_SENSORS_CSV,
+        ),
+        operation_kwargs=lambda args: {"sensors_csv": args.sensors_csv},
+        argv=argv,
     )
 
 

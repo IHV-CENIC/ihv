@@ -31,6 +31,14 @@ LAYOUT_PRESERVING_DASHBOARD_GENERATOR_MODULES = (
     "GIS.scripts.generate_soil_sensors_by_block_dashboard",
 )
 
+ELEMENTTREE_KMZ_COMMAND_MODULES = (
+    "GIS.kmz.add_block_labels_to_kmz",
+    "GIS.kmz.create_sensor_block_kmz",
+    "GIS.kmz.create_sensor_label_kmz",
+    "GIS.kmz.normalize_ihv_kmz",
+    "GIS.kmz.reorganize_kmz_presentation",
+)
+
 
 def test_gis_entrypoints_do_not_restore_direct_execution_bootstraps() -> None:
     """Keep GIS entrypoints on package imports without path-mutating fallback modules."""
@@ -80,3 +88,18 @@ def test_dashboard_generators_use_canonical_json_command_owners_without_a_facade
         "run_generated_dashboard_cli as _run_generated_dashboard_cli" in device_health_source
     )
     assert "from scripts.json_helpers import" not in device_health_source
+
+
+def test_elementtree_kmz_commands_use_the_complete_shared_cli_lifecycle() -> None:
+    """Keep parser, execution, error, and reporting orchestration in the KMZ command owner."""
+
+    for module_name in ELEMENTTREE_KMZ_COMMAND_MODULES:
+        module_spec = find_spec(module_name)
+        assert module_spec is not None
+        assert module_spec.origin is not None
+
+        source = Path(module_spec.origin).read_text(encoding="utf-8")
+        assert "from GIS.kmz.kmz_command import run_kmz_cli" in source
+        assert "build_kmz_argument_parser" not in source
+        assert "run_kmz_command" not in source
+        assert ".parse_args(" not in source

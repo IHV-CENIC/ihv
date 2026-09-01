@@ -9,6 +9,7 @@ bright green for quick visual review.
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from collections.abc import Sequence
 from pathlib import Path
 
 from GIS.kmz.kml_style_helpers import (
@@ -30,7 +31,7 @@ from GIS.kmz.kml_tree_queries import (
     style_url_id,
     visible_name,
 )
-from GIS.kmz.kmz_command import build_kmz_argument_parser, run_kmz_command
+from GIS.kmz.kmz_command import run_kmz_cli
 from GIS.kmz.kmz_io import rewrite_kmz_tree
 
 GIS_ROOT = Path(__file__).resolve().parents[1]
@@ -215,34 +216,32 @@ def update_kmz(
     )
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Run the KMZ presentation-rewrite CLI.
+
+    Args:
+        argv: Optional command arguments. Process arguments are used when omitted.
 
     Returns:
         A process-style exit code.
     """
-    parser = build_kmz_argument_parser(
+    return run_kmz_cli(
+        update_kmz,
         default_input=DEFAULT_INPUT,
         default_output=None,
-        description=__doc__,
-    )
-    parser.add_argument("--bright-green", action="store_true")
-    args = parser.parse_args()
-
-    output_path = args.output or args.input
-
-    return run_kmz_command(
-        lambda: update_kmz(
-            input_path=args.input,
-            output_path=output_path,
-            recolor_bright_green=args.bright_green,
-        ),
         failure_prefix="KMZ presentation update failed",
-        success_lines=lambda summary: (
+        success_lines=lambda summary, _output_path: (
             f"Moved photo folders: {summary['moved_photos']}",
             f"Moved marker folders: {summary['moved_markers']}",
             f"Recolored styles: {summary['recolored_styles']}",
         ),
+        description=__doc__,
+        configure_parser=lambda parser: parser.add_argument(
+            "--bright-green",
+            action="store_true",
+        ),
+        operation_kwargs=lambda args: {"recolor_bright_green": args.bright_green},
+        argv=argv,
     )
 
 

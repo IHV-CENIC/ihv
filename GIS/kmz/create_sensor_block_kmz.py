@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 import zipfile
+from collections.abc import Sequence
 from pathlib import Path
 
-from GIS.kmz.kmz_command import build_kmz_argument_parser, run_kmz_command
+from GIS.kmz.kmz_command import run_kmz_cli
 from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_placemark_normalization import (
     is_device_point_placemark,
@@ -148,23 +149,21 @@ def update_kmz(input_path: Path, output_path: Path) -> dict[str, int]:
     )
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Run the sensor/block KMZ export CLI.
+
+    Args:
+        argv: Optional command arguments. Process arguments are used when omitted.
 
     Returns:
         A process-style exit code.
     """
-    parser = build_kmz_argument_parser(
+    return run_kmz_cli(
+        update_kmz,
         default_input=DEFAULT_INPUT,
         default_output=DEFAULT_OUTPUT,
-        description=__doc__,
-    )
-    args = parser.parse_args()
-
-    return run_kmz_command(
-        lambda: update_kmz(args.input, args.output),
         failure_prefix="Sensor/block KMZ export failed",
-        success_lines=lambda summary: (
+        success_lines=lambda summary, output_path: (
             f"Sensor placemarks: {summary['sensor_placemarks']}",
             f"Block polygon placemarks: {summary['block_polygon_placemarks']}",
             f"Removed placemarks: {summary['removed_placemarks']}",
@@ -172,8 +171,10 @@ def main() -> int:
             f"Removed styles: {summary['removed_styles']}",
             f"Copied resources: {summary['copied_resources']}",
             f"Omitted resources: {summary['omitted_resources']}",
-            f"Wrote {args.output}",
+            f"Wrote {output_path}",
         ),
+        description=__doc__,
+        argv=argv,
     )
 
 

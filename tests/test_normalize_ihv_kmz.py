@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+import GIS.kmz.normalize_ihv_kmz as normalize_command
 from GIS.kmz.normalize_ihv_kmz import update_kmz
 from GIS.kmz.kmz_placemark_normalization import (
     normalize_container_names,
@@ -102,6 +103,57 @@ SE0X-LS-2\nupslope\nFix Quality: RTK 12/17\neuid=a840418ea85dcd91
   </Document>
 </kml>
 """
+
+
+def test_normalize_cli_passes_custom_paths_and_sensor_sheet(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Keep the normalization paths, sensor CSV, and report on the shared lifecycle."""
+    input_path = tmp_path / "input.kmz"
+    output_path = tmp_path / "output.kmz"
+    sensors_csv = tmp_path / "sensors.csv"
+    calls: list[tuple[Path, Path, Path]] = []
+
+    def update(input_file: Path, output_file: Path, *, sensors_csv: Path) -> dict[str, object]:
+        """Record command arguments and return a complete normalization summary."""
+        calls.append((input_file, output_file, sensors_csv))
+        return {
+            "reference_style": "#sensor-style",
+            "container_name_count": 2,
+            "renamed_count": 3,
+            "styled_count": 4,
+            "description_count": 5,
+            "parent_present": ["SE0X-LS-1"],
+            "parent_missing": ["SE0X-LS-2"],
+        }
+
+    monkeypatch.setattr(normalize_command, "update_kmz", update)
+
+    assert (
+        normalize_command.main(
+            (
+                "--input",
+                str(input_path),
+                "--output",
+                str(output_path),
+                "--sensors-csv",
+                str(sensors_csv),
+            )
+        )
+        == 0
+    )
+    assert calls == [(input_path, output_path, sensors_csv)]
+    assert capsys.readouterr().out == (
+        "Reference style: #sensor-style\n"
+        "Container names updated: 2\n"
+        "Renamed placemarks: 3\n"
+        "Restyled placemarks: 4\n"
+        "Description updates: 5\n"
+        "Parent placemarks present: SE0X-LS-1\n"
+        "Parent placemarks missing: SE0X-LS-2\n"
+    )
 
 
 def test_extract_description_euid_accepts_exported_colon_separator() -> None:

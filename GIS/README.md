@@ -74,11 +74,13 @@ deletion wrapper.
 parse, mutate, and UTF-8 serialization lifecycle. ElementTree commands provide only their
 domain mutation plus any required payload sanitizer or resource-copy filter; the minidom photo
 organizer continues to use the raw-payload writer because its XML representation is distinct.
-`GIS.kmz.kmz_command` owns the ElementTree commands' common `--input`/`--output` options,
-expected filesystem/archive/XML error boundary, exit status, and ordered terminal emission.
-Block-label, normalization, presentation, sensor/block, and sensor-label commands retain their
-extra arguments, mutation functions, result types, and exact operator messages; the minidom
-photo organizer retains its separate positional-path and dry-run lifecycle.
+`GIS.kmz.kmz_command` owns the ElementTree commands' complete CLI lifecycle: parser
+construction, common `--input`/`--output` options, command-specific argument registration,
+input-derived output resolution, mutation dispatch, expected filesystem/archive/XML error
+boundary, exit status, and ordered terminal emission. Block-label, normalization, presentation,
+sensor/block, and sensor-label commands retain their extra arguments, mutation functions,
+result types, and exact operator messages; the minidom photo organizer retains its separate
+positional-path and dry-run lifecycle.
 
 Group direct photo placemarks into per-block `<block> Photos` folders with
 `python3 -m GIS.kmz.organize_ihv_kmz_photos 'GIS/IHV-2026-06-24.kmz'`. The helper moves photo

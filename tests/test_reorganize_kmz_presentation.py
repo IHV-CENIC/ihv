@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
+import GIS.kmz.reorganize_kmz_presentation as presentation_command
 from GIS.kmz.reorganize_kmz_presentation import (
     BRIGHT_GREEN,
     DEFAULT_INPUT,
@@ -54,6 +57,34 @@ SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 def test_default_input_tracks_archived_migration_snapshot() -> None:
     """Keep the presentation helper pointed at the archived checked-in snapshot."""
     assert DEFAULT_INPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24.kmz"
+
+
+def test_presentation_cli_defaults_output_to_input_and_passes_recolor_flag(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Keep input-derived output and bright-green policy on the shared lifecycle."""
+    input_path = tmp_path / "input.kmz"
+    calls: list[tuple[Path, Path, bool]] = []
+
+    def update(
+        input_file: Path,
+        output_file: Path,
+        *,
+        recolor_bright_green: bool,
+    ) -> dict[str, int]:
+        """Record command arguments and return a complete presentation summary."""
+        calls.append((input_file, output_file, recolor_bright_green))
+        return {"moved_photos": 2, "moved_markers": 3, "recolored_styles": 4}
+
+    monkeypatch.setattr(presentation_command, "update_kmz", update)
+
+    assert presentation_command.main(("--input", str(input_path), "--bright-green")) == 0
+    assert calls == [(input_path, input_path, True)]
+    assert capsys.readouterr().out == (
+        "Moved photo folders: 2\nMoved marker folders: 3\nRecolored styles: 4\n"
+    )
 
 
 def test_update_kmz_moves_block_folders_and_recolors_styles(tmp_path: Path) -> None:

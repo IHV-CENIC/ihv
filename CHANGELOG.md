@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Routed all five ElementTree KMZ commands through one complete `run_kmz_cli` lifecycle.
+  Block-label, normalization, presentation, sensor/block, and sensor-label commands now share
+  parser construction, common path options, command-specific extension, parsing,
+  input-derived-output resolution, operation dispatch, expected-error handling, exit status,
+  and ordered reporting while preserving their exact options, defaults, operation arguments,
+  output streams, and messages; the split parser and terminal-runner surfaces are retired.
+
 - Routed the two layout-preserving GIS dashboard generators through the canonical generated
   ThingsBoard CLI lifecycle. Soil, matric, and CO2 commands now share parser construction,
   declared template/inventory/mapping inputs, builder dispatch, output writing, and parent

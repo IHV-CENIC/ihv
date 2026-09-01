@@ -4,10 +4,11 @@
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal
 
-from GIS.kmz.kmz_command import build_kmz_argument_parser, run_kmz_command
+from GIS.kmz.kmz_command import run_kmz_cli
 from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_placemark_normalization import (
     is_device_point_placemark,
@@ -164,31 +165,36 @@ def update_kmz(
     )
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Run the sensor-label KMZ export CLI.
+
+    Args:
+        argv: Optional command arguments. Process arguments are used when omitted.
 
     Returns:
         A process-style exit code.
     """
-    parser = build_kmz_argument_parser(
+    return run_kmz_cli(
+        update_kmz,
         default_input=DEFAULT_INPUT,
         default_output=DEFAULT_OUTPUT,
-        description=__doc__,
-    )
-    parser.add_argument("--sensors-csv", type=Path, default=DEFAULT_SENSORS_CSV)
-    args = parser.parse_args()
-
-    return run_kmz_command(
-        lambda: update_kmz(args.input, args.output, sensors_csv=args.sensors_csv),
         failure_prefix="Sensor-label KMZ export failed",
-        success_lines=lambda summary: (
+        success_lines=lambda summary, output_path: (
             f"Sensor placemarks: {summary['sensor_placemarks']}",
             f"Renamed sensor placemarks: {summary['renamed_sensor_placemarks']}",
             f"Hidden child labels: {summary['hidden_child_labels']}",
             f"Large-label style refs: {summary['large_label_style_refs']}",
             f"Hidden-label style refs: {summary['hidden_label_style_refs']}",
-            f"Wrote {args.output}",
+            f"Wrote {output_path}",
         ),
+        description=__doc__,
+        configure_parser=lambda parser: parser.add_argument(
+            "--sensors-csv",
+            type=Path,
+            default=DEFAULT_SENSORS_CSV,
+        ),
+        operation_kwargs=lambda args: {"sensors_csv": args.sensors_csv},
+        argv=argv,
     )
 
 

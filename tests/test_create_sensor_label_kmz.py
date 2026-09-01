@@ -6,6 +6,9 @@ import csv
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import pytest
+
+import GIS.kmz.create_sensor_label_kmz as sensor_label_command
 from GIS.kmz.create_sensor_label_kmz import (
     DEFAULT_INPUT,
     DEFAULT_OUTPUT,
@@ -129,6 +132,54 @@ def test_default_paths_track_current_kmz_and_sensor_sheet() -> None:
     assert DEFAULT_INPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24.kmz"
     assert DEFAULT_OUTPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24 sensor-labels.kmz"
     assert DEFAULT_SENSORS_CSV == REPO_ROOT / "GIS" / "IHV Sensors.csv"
+
+
+def test_sensor_label_cli_passes_custom_paths_and_sensor_sheet(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Keep the sensor CSV option and ordered export report on the shared lifecycle."""
+    input_path = tmp_path / "input.kmz"
+    output_path = tmp_path / "output.kmz"
+    sensors_csv = tmp_path / "sensors.csv"
+    calls: list[tuple[Path, Path, Path]] = []
+
+    def update(input_file: Path, output_file: Path, *, sensors_csv: Path) -> dict[str, int]:
+        """Record command arguments and return a complete sensor-label summary."""
+        calls.append((input_file, output_file, sensors_csv))
+        return {
+            "sensor_placemarks": 3,
+            "renamed_sensor_placemarks": 2,
+            "hidden_child_labels": 1,
+            "large_label_style_refs": 2,
+            "hidden_label_style_refs": 1,
+        }
+
+    monkeypatch.setattr(sensor_label_command, "update_kmz", update)
+
+    assert (
+        sensor_label_command.main(
+            (
+                "--input",
+                str(input_path),
+                "--output",
+                str(output_path),
+                "--sensors-csv",
+                str(sensors_csv),
+            )
+        )
+        == 0
+    )
+    assert calls == [(input_path, output_path, sensors_csv)]
+    assert capsys.readouterr().out == (
+        "Sensor placemarks: 3\n"
+        "Renamed sensor placemarks: 2\n"
+        "Hidden child labels: 1\n"
+        "Large-label style refs: 2\n"
+        "Hidden-label style refs: 1\n"
+        f"Wrote {output_path}\n"
+    )
 
 
 def test_label_style_scale_helper_defaults_and_creates_scale() -> None:

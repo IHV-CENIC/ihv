@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Route all five ElementTree KMZ commands through one canonical CLI lifecycle, preserving
+      exact common and command-specific options, defaults, input-derived output, operation
+      arguments, expected-error streams and statuses, and ordered terminal messages while
+      retiring manual parser/execution composition.
+
 - [x] Route the two layout-preserving GIS dashboard generators through the canonical generated
       dashboard CLI lifecycle with a typed local-policy extension, preserving exact options,
       defaults, dynamic output selection, optional existing-layout reads, JSON validation and

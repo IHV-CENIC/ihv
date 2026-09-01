@@ -8,52 +8,93 @@ from pathlib import Path
 
 import pytest
 
-from GIS.kmz.kmz_command import build_kmz_argument_parser, run_kmz_command
+import GIS.kmz.kmz_command as kmz_command
 
 
-def test_build_kmz_argument_parser_preserves_defaults_and_overrides() -> None:
-    """Build shared KMZ paths without constraining command-specific arguments."""
-    parser = build_kmz_argument_parser(
+def test_run_kmz_cli_preserves_common_and_custom_arguments(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Resolve shared paths and command-owned operation arguments before reporting."""
+    calls: list[tuple[Path, Path, str]] = []
+
+    def operation(input_path: Path, output_path: Path, *, mode: str) -> dict[str, int]:
+        """Record the paths and custom mode supplied by the shared lifecycle."""
+        calls.append((input_path, output_path, mode))
+        return {"updated": 2}
+
+    exit_code = kmz_command.run_kmz_cli(
+        operation,
         default_input=Path("default-input.kmz"),
         default_output=Path("default-output.kmz"),
+        failure_prefix="KMZ update failed",
+        success_lines=lambda result, output_path: (
+            f"Updated: {result['updated']}",
+            f"Wrote {output_path}",
+        ),
         description="Rewrite a KMZ.",
-    )
-    parser.add_argument("--mode")
-
-    defaults = parser.parse_args([])
-    overrides = parser.parse_args(
-        ["--input", "source.kmz", "--output", "result.kmz", "--mode", "review"]
-    )
-
-    assert defaults.input == Path("default-input.kmz")
-    assert defaults.output == Path("default-output.kmz")
-    assert overrides.input == Path("source.kmz")
-    assert overrides.output == Path("result.kmz")
-    assert overrides.mode == "review"
-    assert parser.description == "Rewrite a KMZ."
-
-
-def test_build_kmz_argument_parser_allows_input_derived_output() -> None:
-    """Keep ``None`` available to commands that default output to the input archive."""
-    parser = build_kmz_argument_parser(
-        default_input=Path("source.kmz"),
-        default_output=None,
+        configure_parser=lambda parser: parser.add_argument("--mode", required=True),
+        operation_kwargs=lambda args: {"mode": args.mode},
+        argv=(
+            "--input",
+            "source.kmz",
+            "--output",
+            "result.kmz",
+            "--mode",
+            "review",
+        ),
     )
 
-    assert parser.parse_args([]).output is None
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert calls == [(Path("source.kmz"), Path("result.kmz"), "review")]
+    assert captured.out == "Updated: 2\nWrote result.kmz\n"
+    assert captured.err == ""
 
 
-def test_run_kmz_command_emits_ordered_success_lines(
+def test_run_kmz_cli_resolves_omitted_output_to_input() -> None:
+    """Rewrite the selected input when a command has no separate default output."""
+    calls: list[tuple[Path, Path]] = []
+
+    def operation(input_path: Path, output_path: Path) -> None:
+        """Record the shared input-derived destination."""
+        calls.append((input_path, output_path))
+
+    assert (
+        kmz_command.run_kmz_cli(
+            operation,
+            default_input=Path("source.kmz"),
+            default_output=None,
+            failure_prefix="KMZ update failed",
+            success_lines=lambda _result, _output_path: (),
+            argv=(),
+        )
+        == 0
+    )
+    assert calls == [(Path("source.kmz"), Path("source.kmz"))]
+
+
+def test_kmz_command_exports_only_the_complete_cli_lifecycle() -> None:
+    """Keep split parser and terminal runner surfaces retired."""
+
+    assert kmz_command.__all__ == ["run_kmz_cli"]
+    assert not hasattr(kmz_command, "build_kmz_argument_parser")
+    assert not hasattr(kmz_command, "run_kmz_command")
+
+
+def test_run_kmz_cli_emits_ordered_success_lines(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Render command-owned success messages in their declared order."""
-    exit_code = run_kmz_command(
-        lambda: {"updated": 2},
+    exit_code = kmz_command.run_kmz_cli(
+        lambda _input_path, _output_path: {"updated": 2},
+        default_input=Path("source.kmz"),
+        default_output=Path("output.kmz"),
         failure_prefix="KMZ update failed",
-        success_lines=lambda result: (
+        success_lines=lambda result, output_path: (
             f"Updated: {result['updated']}",
-            "Wrote output.kmz",
+            f"Wrote {output_path}",
         ),
+        argv=(),
     )
 
     captured = capsys.readouterr()
@@ -71,20 +112,23 @@ def test_run_kmz_command_emits_ordered_success_lines(
         ET.ParseError("xml"),
     ],
 )
-def test_run_kmz_command_maps_expected_failures_to_stderr(
+def test_run_kmz_cli_maps_expected_failures_to_stderr(
     error: Exception,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Map expected filesystem, validation, archive, and XML failures to exit code one."""
 
-    def fail() -> None:
+    def fail(_input_path: Path, _output_path: Path) -> None:
         """Raise the selected expected command failure."""
         raise error
 
-    exit_code = run_kmz_command(
+    exit_code = kmz_command.run_kmz_cli(
         fail,
+        default_input=Path("source.kmz"),
+        default_output=Path("output.kmz"),
         failure_prefix="KMZ update failed",
-        success_lines=lambda _result: (),
+        success_lines=lambda _result, _output_path: (),
+        argv=(),
     )
 
     captured = capsys.readouterr()
@@ -93,20 +137,23 @@ def test_run_kmz_command_maps_expected_failures_to_stderr(
     assert captured.err == f"KMZ update failed: {error}\n"
 
 
-def test_run_kmz_command_can_preserve_stdout_failure(
+def test_run_kmz_cli_can_preserve_stdout_failure(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Retain stdout failure reporting for the legacy block-label command contract."""
+    """Retain stdout failure reporting for the block-label command contract."""
 
-    def fail() -> None:
+    def fail(_input_path: Path, _output_path: Path) -> None:
         """Raise an expected validation failure."""
         raise ValueError("missing polygon")
 
-    exit_code = run_kmz_command(
+    exit_code = kmz_command.run_kmz_cli(
         fail,
+        default_input=Path("source.kmz"),
+        default_output=Path("output.kmz"),
         failure_prefix="Block label update failed",
-        success_lines=lambda _result: (),
+        success_lines=lambda _result, _output_path: (),
         failure_to_stderr=False,
+        argv=(),
     )
 
     captured = capsys.readouterr()
@@ -115,16 +162,19 @@ def test_run_kmz_command_can_preserve_stdout_failure(
     assert captured.err == ""
 
 
-def test_run_kmz_command_does_not_hide_unexpected_failures() -> None:
+def test_run_kmz_cli_does_not_hide_unexpected_failures() -> None:
     """Let programming errors escape the expected operator-failure boundary."""
 
-    def fail() -> None:
+    def fail(_input_path: Path, _output_path: Path) -> None:
         """Raise an unexpected programming failure."""
         raise RuntimeError("bug")
 
     with pytest.raises(RuntimeError, match="bug"):
-        run_kmz_command(
+        kmz_command.run_kmz_cli(
             fail,
+            default_input=Path("source.kmz"),
+            default_output=Path("output.kmz"),
             failure_prefix="KMZ update failed",
-            success_lines=lambda _result: (),
+            success_lines=lambda _result, _output_path: (),
+            argv=(),
         )
