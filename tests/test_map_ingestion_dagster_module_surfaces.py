@@ -393,11 +393,13 @@ def test_dagster_configuration_modules_expose_only_configuration_operations() ->
     assert "os" not in dagster_step_config.__dict__
     assert "int_env" not in dagster_step_config.__dict__
     assert dagster_step_config.__all__ == [
+        "MediaStepKind",
         "MediaStepPodSettings",
-        "sorted_media_metadata_step_pod_settings",
-        "unsorted_media_intake_step_pod_settings",
+        "media_step_pod_settings",
     ]
     for retired_accessor in (
+        "sorted_media_metadata_step_pod_settings",
+        "unsorted_media_intake_step_pod_settings",
         "sorted_media_metadata_set_pod_concurrency",
         "sorted_media_metadata_step_active_deadline_seconds",
         "sorted_media_metadata_step_avoid_nodes",

@@ -65,7 +65,7 @@ def unsorted_media_review_table_run_config() -> dict[str, _Any]:
         }
     )
     run_config["execution"] = _k8s_step_execution_config(
-        _dagster_step_config.unsorted_media_intake_step_pod_settings()
+        _dagster_step_config.media_step_pod_settings("unsorted")
     )
     return run_config
 
@@ -97,7 +97,7 @@ def sorted_media_metadata_run_config() -> dict[str, _Any]:
         }
     )
     run_config["execution"] = _k8s_step_execution_config(
-        _dagster_step_config.sorted_media_metadata_step_pod_settings()
+        _dagster_step_config.media_step_pod_settings("sorted")
     )
     return run_config
 

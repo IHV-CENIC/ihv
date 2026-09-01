@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from map.ingestion.dagster_artifact_config import DEFAULT_DAGSTER_S3_ARTIFACT_ROOT
@@ -10,7 +12,7 @@ from map.ingestion.dagster_run_config import (
     unsorted_media_review_table_run_config,
     unsorted_review_intake_defaults,
 )
-from map.ingestion.dagster_step_config import unsorted_media_intake_step_pod_settings
+from map.ingestion.dagster_step_config import media_step_pod_settings
 from tests.map_ingestion_dagster_test_support import (
     dagster_op_config,
     dagster_op_names,
@@ -164,10 +166,11 @@ def test_unsorted_step_pods_use_only_unsorted_runtime_settings(
     monkeypatch.delenv("MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT", raising=False)
     monkeypatch.delenv("MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS", raising=False)
 
-    assert unsorted_media_intake_step_pod_settings().max_concurrent == 12
-    assert unsorted_media_intake_step_pod_settings().backoff_limit == 2
-    assert unsorted_media_intake_step_pod_settings().active_deadline_seconds == 0
-    assert unsorted_media_intake_step_pod_settings().avoid_nodes == ()
+    default_settings = media_step_pod_settings("unsorted")
+    assert default_settings.max_concurrent == 12
+    assert default_settings.backoff_limit == 2
+    assert default_settings.active_deadline_seconds == 0
+    assert default_settings.avoid_nodes == ()
 
     unsorted_avoid_nodes = "node-a.example,node-b.example,,"
     monkeypatch.setenv("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES", unsorted_avoid_nodes)
@@ -175,7 +178,7 @@ def test_unsorted_step_pods_use_only_unsorted_runtime_settings(
     monkeypatch.setenv("MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT", "4")
     monkeypatch.setenv("MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS", "2400")
 
-    settings = unsorted_media_intake_step_pod_settings()
+    settings = media_step_pod_settings("unsorted")
     run_config = unsorted_media_review_table_run_config()
     execution_config = run_config["execution"]["config"]
     step_k8s_config = execution_config["step_k8s_config"]
@@ -208,11 +211,20 @@ def test_unsorted_step_avoid_nodes_can_be_configured_or_cleared(
 
     monkeypatch.setenv("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES", "node-c.example, node-d.example")
 
-    assert unsorted_media_intake_step_pod_settings().avoid_nodes == (
+    assert media_step_pod_settings("unsorted").avoid_nodes == (
         "node-c.example",
         "node-d.example",
     )
 
     monkeypatch.setenv("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES", "")
 
-    assert unsorted_media_intake_step_pod_settings().avoid_nodes == ()
+    assert media_step_pod_settings("unsorted").avoid_nodes == ()
+
+
+def test_media_step_pod_settings_rejects_unknown_kinds() -> None:
+    """Fail closed before routing a Dagster job through an arbitrary environment family."""
+
+    unsupported_kind: Any = "review"
+
+    with pytest.raises(ValueError, match="unsupported media step kind: review"):
+        media_step_pod_settings(unsupported_kind)

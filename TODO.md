@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Replace the sorted/unsorted Dagster step-pod settings wrappers and duplicated
+      environment-family constants with one typed media-step selector, migrate both run-config
+      callers directly, and preserve exact environment names, defaults, concurrency,
+      retry/deadline, and node-exclusion behavior.
+
 - [x] Replace separate soil/CO2 KSTS fallback builders and coupled offset/source constants with
       one typed fallback specification and builder, migrate plan/report consumers directly, and
       preserve exact +0 C/+4 C offsets, finite filtering, provenance labels, and report fields.

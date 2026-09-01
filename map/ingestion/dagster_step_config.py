@@ -9,12 +9,12 @@ reader remains a private implementation dependency.
 from __future__ import annotations
 
 from dataclasses import dataclass as _dataclass
+from typing import Literal
 
 from scripts.environment import comma_separated_env as _comma_separated_env
 from scripts.environment import int_env as _int_env
 
-_SORTED_MEDIA_STEP_AVOID_NODES_ENV = "MAP_SORTED_MEDIA_STEP_AVOID_NODES"
-_UNSORTED_MEDIA_STEP_AVOID_NODES_ENV = "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES"
+MediaStepKind = Literal["sorted", "unsorted"]
 
 
 @_dataclass(frozen=True)
@@ -35,45 +35,31 @@ class MediaStepPodSettings:
 
 
 _DEFAULT_MEDIA_STEP_POD_SETTINGS = MediaStepPodSettings(12, 2, 0, ())
+_MEDIA_STEP_ENV_PREFIXES: dict[MediaStepKind, str] = {
+    "sorted": "MAP_SORTED_MEDIA",
+    "unsorted": "MAP_UNSORTED_MEDIA",
+}
 
 
-def sorted_media_metadata_step_pod_settings() -> MediaStepPodSettings:
-    """Return the complete step-pod contract for sorted metadata extraction."""
-
-    return _step_pod_settings(
-        env_prefix="MAP_SORTED_MEDIA",
-        defaults=_DEFAULT_MEDIA_STEP_POD_SETTINGS,
-        avoid_nodes_env_name=_SORTED_MEDIA_STEP_AVOID_NODES_ENV,
-    )
-
-
-def unsorted_media_intake_step_pod_settings() -> MediaStepPodSettings:
-    """Return the ``MAP_UNSORTED_MEDIA_*`` step-pod contract for intake extraction."""
-
-    return _step_pod_settings(
-        env_prefix="MAP_UNSORTED_MEDIA",
-        defaults=_DEFAULT_MEDIA_STEP_POD_SETTINGS,
-        avoid_nodes_env_name=_UNSORTED_MEDIA_STEP_AVOID_NODES_ENV,
-    )
-
-
-def _step_pod_settings(
-    *,
-    env_prefix: str,
-    defaults: MediaStepPodSettings,
-    avoid_nodes_env_name: str,
-) -> MediaStepPodSettings:
-    """Build one media step-pod contract from an environment-variable family.
+def media_step_pod_settings(kind: MediaStepKind) -> MediaStepPodSettings:
+    """Build one media step-pod contract from its typed environment family.
 
     Args:
-        env_prefix: Shared prefix for concurrency, retry, and deadline variables.
-        defaults: Values used when the matching environment variable is unset.
-        avoid_nodes_env_name: Primary comma-separated node-exclusion variable.
+        kind: Sorted-metadata or unsorted-intake step-pod family to resolve.
 
     Returns:
         Parsed step-pod settings for one Dagster media job.
+
+    Raises:
+        ValueError: If ``kind`` is not a supported media-step family.
     """
 
+    try:
+        env_prefix = _MEDIA_STEP_ENV_PREFIXES[kind]
+    except KeyError as error:
+        raise ValueError(f"unsupported media step kind: {kind}") from error
+
+    defaults = _DEFAULT_MEDIA_STEP_POD_SETTINGS
     return MediaStepPodSettings(
         max_concurrent=_int_env(
             f"{env_prefix}_SET_POD_CONCURRENCY",
@@ -87,18 +73,12 @@ def _step_pod_settings(
             f"{env_prefix}_STEP_POD_ACTIVE_DEADLINE_SECONDS",
             defaults.active_deadline_seconds,
         ),
-        avoid_nodes=_node_avoidance_env_nodes(avoid_nodes_env_name),
+        avoid_nodes=_comma_separated_env(f"{env_prefix}_STEP_AVOID_NODES"),
     )
 
 
-def _node_avoidance_env_nodes(env_name: str) -> tuple[str, ...]:
-    """Return trimmed node hostnames from a comma-separated environment variable."""
-
-    return _comma_separated_env(env_name)
-
-
 __all__ = [
+    "MediaStepKind",
     "MediaStepPodSettings",
-    "sorted_media_metadata_step_pod_settings",
-    "unsorted_media_intake_step_pod_settings",
+    "media_step_pod_settings",
 ]

@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Replaced the separate sorted and unsorted Dagster step-pod settings wrappers and duplicated
+  environment-family constants with one typed media-step selector. Both run-config builders now
+  choose their family directly while preserving exact environment names, shared defaults,
+  concurrency, retry/deadline, node-exclusion behavior, and executor payloads.
+
 - Replaced the separate soil and CO2 KSTS fallback builders and coupled offset/source constants
   with one typed fallback specification and builder. Planning and reporting now select the
   fallback kind directly while preserving the exact +0 C/+4 C offsets, finite-value filtering,
