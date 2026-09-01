@@ -1,101 +1,90 @@
-# IHV ChirpStack Forwarder for Sage
+# IHV-CENIC ChirpStack Forwarder for Sage
 
-This Sage edge app subscribes H02A to the existing IHV ChirpStack MQTT application-uplink topic
-and republishes every decoded scalar through PyWaggle. It does not change device codecs,
-ChirpStack integrations, or the existing ThingsBoard, InfluxDB, and PostgreSQL delivery paths.
+> **Canonical source:**
+> [`ihv-cenic1/sage-lorawan`](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan).
+> This in-tree directory is the original staging copy and must not be published to Sage ECR.
 
-The stock Sage `lorawan-listener` is not a safe drop-in for this fleet. It requires decoded
-payloads shaped as `object.measurements[]`; IHV's established codecs emit canonical named
-fields directly under `object`. Adding a second representation to every live codec would also
-flow into the existing sinks. This forwarder instead flattens the established object only at
-the Sage boundary.
+The production Sage app subscribes H02A to the existing IHV-CENIC ChirpStack MQTT uplink topic
+and republishes decoded measurements through PyWaggle. ECR version `0.1.1` is active as job
+`5782`. The canonical repository's prepared version `0.2.0` adds a separate Tracker mode that
+registers the same devices in Sage's LoRaWAN inventory. Version `0.2.0` has not been published or
+deployed and remains subject to owner review.
 
-## Verified topology
+## Current design
 
-Read-only checks from H02A on 2026-09-01 established:
+The two modes have distinct responsibilities:
 
-- H02A is `sgt-thor-1423325056867-H02A` (`linux/arm64`) and reaches the IHV Mac Studio at
-  `192.168.1.200` through its site LAN.
-- DNS on H02A resolves `ihv-mac-studio.localdomain` to that address, ICMP succeeds, and TCP
-  port `1883` accepts connections.
-- A bounded MQTT subscription received a current
-  `application/<application-id>/device/<dev-eui>/event/up` envelope with the original
-  nanosecond timestamp, device name, frame counter, and canonical decoded object.
-- The Sage portal and Data API report current H02A system data, but the job inventory contains
-  no existing H02A edge job.
+- **Forward mode** reads `application/+/device/+/event/up` from the IHV-CENIC MQTT broker and
+  publishes each decoded scalar as a Sage measurement. It preserves the source timestamp and
+  LoRa identity metadata and acknowledges MQTT only after publication succeeds.
+- **Tracker mode** reads the existing IHV-CENIC ChirpStack v4 inventory and live MQTT uplinks,
+  then creates or refreshes Sage sensor-hardware, LoRaWAN-device, and H02A connection records.
+  It does not publish measurements.
 
-Recheck the address and port from H02A before deployment; they are observed runtime facts, not
-configuration discovery:
+Tracker mode does not install another ChirpStack server, copy device root or session keys, alter
+device codecs, or change gateway packet forwarding. IHV-CENIC ChirpStack remains the sole owner
+of the current device configuration and sessions. A future standalone Sage ChirpStack could
+receive the same gateway packets independently.
 
-```bash
-getent ahostsv4 ihv-mac-studio.localdomain
-timeout 5 bash -c '</dev/tcp/192.168.1.200/1883'
-```
+A complete authenticated inventory read on 2026-09-01 found 27 configured, enabled IHV-CENIC
+devices. Tracker performs that full inventory sweep at startup, so Sage registration does not
+wait for every device's next reporting interval.
 
-## Data contract
+## Portal behavior
 
-The app subscribes to `application/+/device/+/event/up` at QoS 1 using the stable persistent
-client ID `ihv-sage-h02a`. It manually acknowledges an MQTT delivery only after every decoded
-scalar has been accepted by PyWaggle. A transient Sage publication failure therefore leaves the
-MQTT delivery unacknowledged and exits the app so the scheduler can restart it. The source
-broker's existing persistent storage and QoS-1 queue then provide forward-only restart coverage
-after this subscriber has connected for the first time.
+Tracker registration appears under the H02A **LoRaWAN Devices** inventory, not the conventional
+**Sensors** list. In **Latest Records**, the **Sensor** column reads optional `meta.sensor`, while
+**LoRa Device Name** reads `meta.deviceName`. The official Sage LoRaWAN Listener does not publish
+`meta.sensor`, and neither does this forwarder. A blank Sensor cell beside a populated LoRa
+Device Name is therefore expected; Tracker adds inventory records and does not rewrite existing
+measurement metadata.
 
-Nested objects and arrays become underscore-separated names. Names are lowercased and
-non-alphanumeric characters become underscores, matching Sage's LoRaWAN Listener convention.
-For example:
+## Tracker credentials
 
-| ChirpStack object path      | Sage measurement           |
-| --------------------------- | -------------------------- |
-| `BatV`                      | `batv`                     |
-| `location.latitude`         | `location_latitude`        |
-| `messages[0].measurementId` | `messages_0_measurementid` |
+The ChirpStack side is ready:
 
-Every record preserves the ChirpStack nanosecond timestamp. Metadata includes `deviceName`,
-lowercase `devEui`, tenant/application/profile identity, tags with a `_tag` suffix,
-deduplication ID, frame counter, FPort, data rate, and the best receiver RSSI/SNR. Device
-variables and raw payload bytes are never published.
+- Dedicated API key `ihv-cenic-sage-h02a-tracker` is non-admin, read-only, and scoped only to the
+  IHV-CENIC tenant.
+- Its value is installed on H02A as Secret `ihv-cenic-chirpstack-api`, key `api-key`, and is also
+  retained in the canonical project's ignored mode-`0600` `.env` for operator recovery.
+- The existing development API key was not copied to H02A.
 
-Malformed JSON, missing identity/timestamp/object fields, non-finite values, unsupported value
-types, and normalized-name collisions are rejected as permanent payload errors. They are logged
-and acknowledged so one poison message cannot block the persistent session.
+The Sage side still needs H02A's node-auth token. That token is necessary: Sage Auth's LoRaWAN
+device endpoint uses `NodeAuthMixin`, its LoRaWAN connection endpoint uses the node-owned
+variant, and the official Tracker authenticates those writes with
+`Authorization: node_auth <token>`. A normal Sage user token cannot replace it.
 
-## Validate locally
+`django-token` is only the conventional Kubernetes Secret name used by Sage's official Tracker
+deployment and by the prepared IHV-CENIC deployment; the authentication requirement is the
+node-auth token itself. H02A currently has no node-auth Secret, and the `ordingj` account cannot
+access Sage's node-token administration page, so a Sage administrator must generate or provide
+H02A's token. The prepared deployment expects Secret `django-token`, key `token`.
 
-From the IHV repository root:
+Do not apply the Tracker deployment until version `0.2.0` has been reviewed and published and
+the node-auth token has been installed. The prepared manifest is
+[`deploy/tracker-deployment.yaml`](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan/-/blob/main/deploy/tracker-deployment.yaml).
 
-```bash
-./.venv/bin/python -m pytest -W error tests/test_sage_chirpstack_forwarder.py
-./.venv/bin/python -m ruff check sage tests/test_sage_chirpstack_forwarder.py
-./.venv/bin/python -m ruff format --check sage tests/test_sage_chirpstack_forwarder.py
-docker build -t ihv-chirpstack-forwarder:0.1.0 sage/ihv_chirpstack_forwarder
-```
+## Validation and operations
 
-For a no-publication MQTT canary, run the built image on an authorized Sage development path
-with `--dry-run` and a separate client ID such as `ihv-sage-h02a-canary`. Do not run or install
-packages directly on the node host.
-
-## Publish and schedule
-
-Sage ECR builds a plugin from the root of a dedicated source repository. Export
-`sage/ihv_chirpstack_forwarder/` to a standalone repository before registering it; do not
-register the full IHV monorepo. The directory already contains the required `Dockerfile`,
-`requirements.txt`, and `sage.yaml`. Add the ECR description and image assets, publish version
-`0.1.0`, replace the image in `job.yaml` if ECR assigns a different owner/name, and submit the
-job through the Sage portal or `sesctl`.
-
-The first job should use `--dry-run --mqtt-client-id ihv-sage-h02a-canary`. After its logs show
-valid decoded measurements, suspend that canary before starting the production job with the
-fixed `ihv-sage-h02a` client ID. Only one running subscriber may use a given client ID.
-
-Verify the production path through both the Sage Data API and the H02A Latest Records page:
+Run development and release checks from the canonical repository:
 
 ```bash
-curl -fsS -H 'Content-Type: application/json' \
-  https://data.sagecontinuum.org/api/v1/query \
-  -d '{"start":"-10m","filter":{"vsn":"H02A","task":"ihv-chirpstack-forwarder"}}'
+cd sage-lorawan
+make all
 ```
 
-The result must contain at least one decoded measurement with the source ChirpStack timestamp
-and matching `deviceName`, `devEui`, and `fCnt`. A running job or broker connection alone is
-not delivery proof.
+Production completion requires all of the following:
+
+- H02A **LoRaWAN Devices** matches a fresh enabled-device ChirpStack inventory;
+- Tracker is healthy with zero restarts and current connection timestamps; and
+- existing production forwarder job `5782` continues publishing measurements.
+
+## References
+
+- [Canonical IHV-CENIC Sage LoRaWAN project](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan)
+- [Canonical app README](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan/-/blob/main/README.md)
+- [IHV-CENIC project overview](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/main/README.md)
+- [IHV-CENIC ChirpStack architecture](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/main/CHIRPSTACK.md)
+- [Sage LoRaWAN reference](https://sagecontinuum.org/docs/reference-guides/lorawan)
+- [Official Sage ChirpStack Tracker](https://github.com/waggle-sensor/wes-chirpstack-tracker)
+- [Sage external-ChirpStack deployment reference](https://github.com/waggle-sensor/waggle-edge-stack/tree/main/kubernetes/wes-chirpstack-external)
