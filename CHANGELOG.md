@@ -2,8 +2,13 @@
 
 ## 2026-08-31
 
-- Collapsed the separate direct-ODM source-download and workspace-upload name/Job APIs into
-  one stage-parameterized transfer owner. Lifecycle and retry callers now select their transfer
+- Collapsed the four slope/block air/soil `BlockGddMaterializer` methods into one typed
+  curve-kind owner. The planner now selects each curve kind directly while retaining exact
+  telemetry key families, per-device timestamp merging, series identities, deterministic
+  ordering, and report payloads.
+
+- Collapsed the separate direct-ODM source-download and workspace-upload name/Job APIs into one
+  stage-parameterized transfer owner. Lifecycle and retry callers now select their transfer
   stage directly while preserving exact names, labels, resources, containers, PVCs, and durable
   execution keys; the four stage-specific public surfaces are retired.
 

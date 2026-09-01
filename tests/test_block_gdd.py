@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from pathlib import Path
+from typing import Any
 
 import dashboard.thingsboard.block_gdd_materialization as materialization_owner
 import dashboard.thingsboard.block_gdd_plan as plan_owner
 import dashboard.thingsboard.block_gdd_reporting as reporting_owner
+import pytest
 from dashboard.thingsboard import backfill_block_gdd as backfill_command
 from dashboard.thingsboard.block_gdd import (
     CO2_KSTS_OFFSET_C,
@@ -45,7 +47,6 @@ from dashboard.thingsboard.hybrid_gdd_records import (
 )
 from scripts.json_helpers import load_json_object
 
-
 BLOCK_GDD_CORE = Path("dashboard/thingsboard/block_gdd.py")
 BLOCK_GDD_PLAN = Path("dashboard/thingsboard/block_gdd_plan.py")
 BLOCK_GDD_REPORTING = Path("dashboard/thingsboard/block_gdd_reporting.py")
@@ -68,10 +69,44 @@ def test_materialization_owner_is_direct_without_plan_reexports() -> None:
     assert plan_owner.__all__ == ["build_block_gdd_plan"]
     assert "BlockGddMaterializer" in materialization_owner.__all__
     assert "BlockGddPlan" in materialization_owner.__all__
+    assert "BlockGddSeriesKind" in materialization_owner.__all__
     assert all(name not in vars(plan_owner) for name in materialization_owner.__all__)
     assert "_materialization.BlockGddMaterializer" in source
+    assert ".add_series(" in source
+    for retired_method in (
+        "add_slope_air",
+        "add_block_air",
+        "add_slope_soil",
+        "add_block_soil",
+    ):
+        assert not hasattr(materialization_owner.BlockGddMaterializer, retired_method)
     assert "class BlockGddPlan" not in source
     assert "BLOCK_CUMULATIVE_GDD_KEY =" not in source
+
+
+def test_materializer_rejects_unknown_series_kinds_before_mutation() -> None:
+    """Fail closed instead of routing a new curve onto an arbitrary telemetry key family."""
+
+    day = date(2026, 1, 1)
+    series = build_corrected_gdd_series(
+        [day],
+        source_components=({day: 20.0},),
+        ksts_temperatures={},
+        source_label="test",
+    )
+    unsupported_kind: Any = "daily-air"
+    materializer = materialization_owner.BlockGddMaterializer()
+
+    with pytest.raises(ValueError, match="unsupported block GDD series kind: daily-air"):
+        materializer.add_series(
+            kind=unsupported_kind,
+            name="P:test",
+            device_id="device-id",
+            series=series,
+        )
+
+    assert materializer.result().records_by_device == {}
+    assert materializer.result().series == {}
 
 
 def test_reporting_owner_is_direct_and_credential_free() -> None:

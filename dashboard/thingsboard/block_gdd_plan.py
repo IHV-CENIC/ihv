@@ -89,7 +89,8 @@ def _add_air_series(
             fallback_components=(inputs.co2_fallback,),
             fallback_source_label=KSTS_CO2_CORRECTED_SOURCE,
         )
-        accumulator.add_slope_air(
+        accumulator.add_series(
+            kind="slope-air",
             name=f"{block_sources.block}:{slope}-air",
             device_id=device.device_id,
             series=series,
@@ -119,7 +120,8 @@ def _add_block_air_series(
         fallback_components=(inputs.co2_fallback, inputs.co2_fallback),
         fallback_source_label=KSTS_CO2_CORRECTED_SOURCE,
     )
-    accumulator.add_block_air(
+    accumulator.add_series(
+        kind="block-air",
         name=f"{block_sources.block}:block-air",
         device_id=block_sources.upslope.device_id,
         series=series,
@@ -164,7 +166,8 @@ def _add_soil_series(
             fallback_source_label=KSTS_SOIL_CORRECTED_SOURCE,
         )
         series_by_slope[slope] = series
-        accumulator.add_slope_soil(
+        accumulator.add_series(
+            kind="slope-soil",
             name=f"{block_sources.block}:{slope}-soil",
             device_id=soil_device.device_id,
             series=series,
@@ -198,7 +201,8 @@ def _add_block_soil_series(
         fallback_components=(inputs.soil_fallback, inputs.soil_fallback),
         fallback_source_label=KSTS_SOIL_CORRECTED_SOURCE,
     )
-    accumulator.add_block_soil(
+    accumulator.add_series(
+        kind="block-soil",
         name=f"{block_sources.block}:block-soil",
         device_id=block_sources.upslope_soil.device_id,
         series=series,

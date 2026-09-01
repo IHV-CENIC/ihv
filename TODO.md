@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Replace four slope/block air/soil GDD materializer methods with one typed curve-kind
+      owner, migrate the planner directly, and preserve exact telemetry key families,
+      per-device timestamp merging, series identities, ordering, and report contracts.
+
 - [x] Replace separate direct-ODM download/upload name and Job APIs with one
       stage-parameterized transfer owner, migrate lifecycle and retry callers directly, and
       preserve exact names, labels, resources, containers, PVCs, and durable states.

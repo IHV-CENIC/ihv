@@ -80,8 +80,9 @@ credentials.
   cumulative policy that continues auditing later unresolved dates
 - `dashboard/thingsboard/block_gdd_plan.py`: deterministic block, slope, and quad-soil
   corrected series planning across exact source assignments
-- `dashboard/thingsboard/block_gdd_materialization.py`: typed telemetry key families, plan
-  contract, and deterministic per-device timestamp merging and ordering
+- `dashboard/thingsboard/block_gdd_materialization.py`: one typed curve-kind materializer over
+  the exact telemetry key families, plan contract, and deterministic per-device timestamp
+  merging and ordering
 - `dashboard/thingsboard/block_gdd_telemetry.py`: exact vineyard-local server-side daily source
   averages plus derived-field readback verification over repository-wide finite-float
   normalization

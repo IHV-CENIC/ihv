@@ -8,7 +8,7 @@ deterministic result ordering. Source selection and corrected-series composition
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from dashboard.thingsboard.block_gdd import CorrectedGddPoint, CorrectedGddSeries
 from dashboard.thingsboard.gdd_daily_contract import telemetry_timestamp
@@ -18,7 +18,6 @@ from dashboard.thingsboard.hybrid_gdd_records import (
     MEAN_TEMPERATURE_KEY,
     TEMPERATURE_SOURCE_KEY,
 )
-
 
 BLOCK_DAILY_GDD_KEY = "blockDailyGddKstsGapFilled"
 BLOCK_CUMULATIVE_GDD_KEY = "blockCumulativeGddKstsGapFilled"
@@ -32,6 +31,7 @@ SOIL_DAILY_GDD_KEY = "dailySoilGddKstsGapFilled"
 SOIL_CUMULATIVE_GDD_KEY = "cumulativeSoilGddKstsGapFilled"
 SOIL_MEAN_TEMPERATURE_KEY = "gddDailyMeanSoilTemperature"
 SOIL_TEMPERATURE_SOURCE_KEY = "gddSoilTemperatureSource"
+BlockGddSeriesKind = Literal["slope-air", "block-air", "slope-soil", "block-soil"]
 
 
 @dataclass(frozen=True)
@@ -81,6 +81,12 @@ _BLOCK_SOIL_KEYS = _TelemetryKeys(
     mean=BLOCK_SOIL_MEAN_TEMPERATURE_KEY,
     source=BLOCK_SOIL_TEMPERATURE_SOURCE_KEY,
 )
+_TELEMETRY_KEYS_BY_SERIES_KIND: dict[BlockGddSeriesKind, _TelemetryKeys] = {
+    "slope-air": _AIR_KEYS,
+    "block-air": _BLOCK_AIR_KEYS,
+    "slope-soil": _SOIL_KEYS,
+    "block-soil": _BLOCK_SOIL_KEYS,
+}
 
 
 @dataclass
@@ -90,69 +96,36 @@ class BlockGddMaterializer:
     _records: dict[str, dict[int, dict[str, Any]]] = field(default_factory=dict)
     _series: dict[str, CorrectedGddSeries] = field(default_factory=dict)
 
-    def add_slope_air(
+    def add_series(
         self,
         *,
+        kind: BlockGddSeriesKind,
         name: str,
         device_id: str,
         series: CorrectedGddSeries,
     ) -> None:
-        """Materialize one slope-air series with the generic air key family.
+        """Materialize one corrected curve with its canonical telemetry key family.
 
         Args:
-            name: Stable block/slope report identity.
-            device_id: ThingsBoard device that owns the curve.
+            kind: Slope/block and air/soil curve identity selecting the exact key family.
+            name: Stable block or block/slope report identity.
+            device_id: ThingsBoard device that owns or anchors the curve.
             series: Corrected daily points and evidence.
+
+        Raises:
+            ValueError: If ``kind`` is not a supported block-GDD series identity.
         """
-        self._add(name=name, device_id=device_id, series=series, keys=_AIR_KEYS)
 
-    def add_block_air(
-        self,
-        *,
-        name: str,
-        device_id: str,
-        series: CorrectedGddSeries,
-    ) -> None:
-        """Materialize one block-average air series with block air keys.
-
-        Args:
-            name: Stable block report identity.
-            device_id: ThingsBoard device that anchors the block curve.
-            series: Corrected daily points and evidence.
-        """
-        self._add(name=name, device_id=device_id, series=series, keys=_BLOCK_AIR_KEYS)
-
-    def add_slope_soil(
-        self,
-        *,
-        name: str,
-        device_id: str,
-        series: CorrectedGddSeries,
-    ) -> None:
-        """Materialize one slope-soil series with the generic soil key family.
-
-        Args:
-            name: Stable block/slope report identity.
-            device_id: ThingsBoard soil device that owns the curve.
-            series: Corrected daily points and evidence.
-        """
-        self._add(name=name, device_id=device_id, series=series, keys=_SOIL_KEYS)
-
-    def add_block_soil(
-        self,
-        *,
-        name: str,
-        device_id: str,
-        series: CorrectedGddSeries,
-    ) -> None:
-        """Materialize one block-average soil series with block soil keys.
-
-        Args:
-            name: Stable block report identity.
-            device_id: ThingsBoard soil device that anchors the block curve.
-            series: Corrected daily points and evidence.
-        """
-        self._add(name=name, device_id=device_id, series=series, keys=_BLOCK_SOIL_KEYS)
+        try:
+            keys = _TELEMETRY_KEYS_BY_SERIES_KIND[kind]
+        except KeyError as error:
+            raise ValueError(f"unsupported block GDD series kind: {kind}") from error
+        self._series[name] = series
+        device_records = self._records.setdefault(device_id, {})
+        for point in series.points:
+            timestamp = telemetry_timestamp(point.day)
+            record = device_records.setdefault(timestamp, {"ts": timestamp, "values": {}})
+            record["values"].update(_point_values(point, keys))
 
     def result(self) -> BlockGddPlan:
         """Return device and timestamp ordered materialization output."""
@@ -161,22 +134,6 @@ class BlockGddMaterializer:
             for device_id, device_records in sorted(self._records.items())
         }
         return BlockGddPlan(records_by_device=records_by_device, series=self._series)
-
-    def _add(
-        self,
-        *,
-        name: str,
-        device_id: str,
-        series: CorrectedGddSeries,
-        keys: _TelemetryKeys,
-    ) -> None:
-        """Add one named series to its target device and telemetry key family."""
-        self._series[name] = series
-        device_records = self._records.setdefault(device_id, {})
-        for point in series.points:
-            timestamp = telemetry_timestamp(point.day)
-            record = device_records.setdefault(timestamp, {"ts": timestamp, "values": {}})
-            record["values"].update(_point_values(point, keys))
 
 
 def _point_values(
@@ -207,4 +164,5 @@ __all__ = [
     "SOIL_TEMPERATURE_SOURCE_KEY",
     "BlockGddMaterializer",
     "BlockGddPlan",
+    "BlockGddSeriesKind",
 ]
