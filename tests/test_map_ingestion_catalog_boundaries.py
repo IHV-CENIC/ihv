@@ -240,6 +240,10 @@ def test_related_record_owners_have_direct_surfaces() -> None:
         "load_live_products",
         "save_live_asset",
         "save_live_product",
+        "_LiveRelatedRecordWrite",
+        "_save_live_asset",
+        "_save_live_product",
+        "_save_live_related_record",
     ):
         assert not hasattr(live_queries, name)
         assert not hasattr(live_writes, name)

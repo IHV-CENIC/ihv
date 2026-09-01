@@ -421,7 +421,8 @@ keeps the retired mixed report-command module absent.
 
 Local and live catalog boundary coverage also keeps dataset and related-record queries separate
 from their audited write owners, with the former mixed backend modules and compatibility
-properties absent.
+properties absent. Live related-record tests keep asset/product SQL and parameters behind one
+kind-selected transaction policy and guard the retired private write paths from returning.
 
 Live-catalog regressions keep PostGIS/pgSTAC store and SQL behavior, kind-selected
 boundary/sensor upserts, source-record adaptation, live-loader CLI options, and

@@ -348,6 +348,36 @@ def test_live_catalog_persists_and_reads_related_asset_and_product_records() -> 
     queries = _queries(connection)
     assert "insert into gis.map_catalog_assets" in queries
     assert "insert into gis.map_catalog_products" in queries
+    assert (
+        "select record from gis.map_catalog_assets where dataset_id = %s and asset_id = %s"
+    ) in queries
+    assert (
+        "select record from gis.map_catalog_products "
+        "where dataset_id = %s and product_name = %s"
+    ) in queries
+    asset_params = next(
+        params
+        for query, params in connection.executed
+        if "insert into gis.map_catalog_assets" in query
+    )
+    product_params = next(
+        params
+        for query, params in connection.executed
+        if "insert into gis.map_catalog_products" in query
+    )
+    assert asset_params[:4] == (
+        dataset_id,
+        "preview",
+        "thumbnail",
+        "s3://ihv-cenic/previews/i360.jpg",
+    )
+    assert asset_params[4].adapted == asset
+    assert product_params[:3] == (
+        dataset_id,
+        "orthomosaic",
+        "s3://ihv-cenic/products/i360.tif",
+    )
+    assert product_params[3].adapted == product
     assert _has_audit_action(connection, "asset_attached")
     assert _has_audit_action(connection, "asset_processed")
 

@@ -2,6 +2,12 @@
 
 ## 2026-08-31
 
+- Replaced the near-identical live asset and processed-product transaction functions plus their
+  generic write-request bundle with one kind-selected related-record write policy. The live
+  writer now shares previous-state lookup, transaction, audit, and URI mechanics while
+  preserving each exact PostGIS table, SQL shape, parameter contract, identifier, and audit
+  action.
+
 - Replaced separate live boundary and sensor upsert functions plus their long audited dispatch
   bundle with one typed spatial-record owner. `LiveCatalogStore` now selects each projection
   kind directly while preserving exact PostGIS tables, SQL, parameters, audit actions,

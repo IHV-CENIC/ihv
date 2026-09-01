@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Replace the near-identical live asset/product transaction functions and their generic
+      write-request bundle with one kind-selected related-record write policy, preserving exact
+      PostGIS SQL, parameters, previous-state lookup, audit identity, URIs, and transaction
+      scope.
+
 - [x] Replace the separate live boundary/sensor upsert functions and their long generic
       dispatch bundle with one typed spatial-record owner, migrate `LiveCatalogStore` callers
       directly, and preserve exact PostGIS SQL, parameters, audit actions, URIs, transaction

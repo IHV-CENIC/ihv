@@ -443,12 +443,14 @@ neither forwards the former aggregate save/load method surface. Local JSON persi
 `local_catalog_related_record_queries.py`, `local_catalog_related_record_writes.py`,
 `local_catalog_stac.py`, and `catalog_audit.py`. Direct live dataset and related-record
 query/write owners call `live_catalog_record_queries.py` for current JSON state and
-`live_catalog_audit.py` for previous-state-aware audit rows; `live_catalog_spatial.py` directly
-owns kind-selected boundary/sensor upserts through one typed spatial-record policy plus the
-separate boundary-taxonomy reconciliation. `live_catalog_schema_plan.py` owns the immutable
-ordered PostGIS object/migration and index statements, while `live_catalog_schema.py` owns only
-submitting that plan through the transaction-bound cursor. The retired mixed
-`local_catalog_records.py`, `local_catalog_related_records.py`, `live_catalog_datasets.py`,
+`live_catalog_audit.py` for previous-state-aware audit rows. The live related-record writer
+selects asset/product SQL and parameters through one kind-selected policy inside one shared
+audited transaction; `live_catalog_spatial.py` directly owns kind-selected boundary/sensor
+upserts through one typed spatial-record policy plus the separate boundary-taxonomy
+reconciliation. `live_catalog_schema_plan.py` owns the immutable ordered PostGIS
+object/migration and index statements, while `live_catalog_schema.py` owns only submitting that
+plan through the transaction-bound cursor. The retired mixed `local_catalog_records.py`,
+`local_catalog_related_records.py`, `live_catalog_datasets.py`,
 `live_catalog_related_records.py`, and `live_catalog_sql.py` modules are not compatibility
 surfaces, and live-only spatial operations do not pretend the report-local backend supports
 them.
