@@ -66,6 +66,12 @@
 
 ## Pending Tasks
 
+- [x] Move zero-as-unbounded positive-limit normalization into the repository numeric-value
+      owner and route MCP indexer limits plus all three Dagster set-limit paths through it;
+      preserve exact integer coercion, non-positive handling, parser/config schemas, runtime
+      image dependencies, commands, and report behavior while retiring two local helpers and
+      one inline registration branch.
+
 - [x] Move singular/plural count-label formatting into the repository summary-value owner and
       route sorter range lines plus map review-table summaries through it; preserve exact count
       coercion, comma grouping, unit wording, range destinations, Markdown output, public

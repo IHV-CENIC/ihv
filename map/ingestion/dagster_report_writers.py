@@ -16,20 +16,6 @@ import map.ingestion.dagster_artifact_io as _artifact_io
 from scripts.s3_uri import is_s3_uri as _is_s3_uri
 
 
-def positive_int_or_none(value: Any) -> int | None:
-    """Convert a Dagster integer config value where zero means unbounded.
-
-    Args:
-        value: Raw configured count, including ``None`` or zero for no limit.
-
-    Returns:
-        The positive count, or ``None`` when the configured value is zero or unset.
-    """
-
-    count = int(value or 0)
-    return count if count > 0 else None
-
-
 def write_configured_report(
     config: Mapping[str, Any],
     output_path_key: str,
@@ -95,7 +81,6 @@ def set_mapping_key(relative_set_path: str) -> str:
 
 __all__ = [
     "partial_report_artifact_path",
-    "positive_int_or_none",
     "set_mapping_key",
     "write_configured_report",
 ]

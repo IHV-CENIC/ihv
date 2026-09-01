@@ -55,4 +55,22 @@ def exact_int(value: object) -> int | None:
     return int(normalized)
 
 
-__all__ = ["exact_int", "finite_float"]
+def positive_int_or_none(value: object) -> int | None:
+    """Normalize a positive integer limit while treating non-positive values as unbounded.
+
+    Args:
+        value: Integer-compatible limit; absent and false-like values select no limit.
+
+    Returns:
+        The coerced positive integer, or ``None`` when the value is zero or negative.
+
+    Raises:
+        TypeError: If ``value`` cannot be converted to an integer.
+        ValueError: If ``value`` cannot be converted to an integer.
+    """
+
+    count = int(cast(Any, value) or 0)
+    return count if count > 0 else None
+
+
+__all__ = ["exact_int", "finite_float", "positive_int_or_none"]

@@ -13,6 +13,7 @@ import map.ingestion.publish_service as _publish_service
 import map.ingestion.spatial_classifier as _spatial_classifier
 import map.ingestion.stac_registrar as _stac_registrar
 import map.ingestion.storage_locations as _storage_locations
+from scripts.numeric_values import positive_int_or_none as _positive_int_or_none
 
 
 def spatial_classification_report_output(
@@ -85,7 +86,7 @@ def stac_registration_report_output(
     report = _stac_registrar.register_report_stac_items_from_path(
         derivative_report_path,
         store,
-        max_sets=_dagster_report_writers.positive_int_or_none(config.get("max_register_sets")),
+        max_sets=_positive_int_or_none(config.get("max_register_sets")),
     )
     return _dagster_report_writers.write_configured_report(
         config, "stac_registration_report_output_path", report

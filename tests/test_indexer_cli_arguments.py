@@ -7,7 +7,6 @@ import argparse
 from ihv.indexer_cli_arguments import (
     add_chunking_args,
     add_toggle_arg_pair,
-    positive_int_or_none,
 )
 
 
@@ -40,11 +39,3 @@ def test_toggle_and_chunking_arguments_keep_defaults_and_overrides() -> None:
         30,
         False,
     )
-
-
-def test_positive_int_or_none_filters_non_positive_limits() -> None:
-    """Convert optional CLI limits into the indexer API's ``None`` contract."""
-    assert positive_int_or_none(None) is None
-    assert positive_int_or_none(0) is None
-    assert positive_int_or_none(-1) is None
-    assert positive_int_or_none(4) == 4

@@ -2,6 +2,12 @@
 
 ## 2026-09-01
 
+- Moved zero-as-unbounded positive-limit normalization into the repository numeric-value owner.
+  MCP file and parent-chunk limits plus Dagster intake, production registration, and standalone
+  registration limits now share integer coercion and non-positive handling while retaining
+  exact parser/config schemas, commands, report behavior, and runtime boundaries; every MCP
+  image stages the shared dependency, and two local helpers plus one inline branch are retired.
+
 - Moved singular/plural count-label formatting into the repository summary-value owner. Sorter
   range lines and map review-table summaries now share unit selection while preserving exact
   integer coercion, caller-selected comma grouping, unit wording, range destinations, Markdown

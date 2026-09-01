@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from map.ingestion.dagster_report_writers import (
-    positive_int_or_none as _positive_int_or_none,
     write_configured_report as _write_configured_report,
 )
 import map.ingestion.metadata_report as _metadata_report
@@ -27,6 +26,7 @@ from map.ingestion.unsorted_intake_options import (
     DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX,
     UnsortedIntakeOptions as _UnsortedIntakeOptions,
 )
+from scripts.numeric_values import positive_int_or_none as _positive_int_or_none
 
 
 def sorted_metadata_report_output(

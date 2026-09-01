@@ -8,6 +8,13 @@ import pytest
 
 from dashboard.influxdb import fleet_backfill_packets, fleet_backfill_serialization
 from dashboard.thingsboard import block_gdd, block_gdd_telemetry, ksts_daily_summary_gaps
+from ihv import index_papers, indexer_cli_arguments, indexer_cli_runner
+from map.ingestion import (
+    dagster_asset_payloads,
+    dagster_production_payloads,
+    dagster_report_writers,
+    dagster_sorted_registration,
+)
 from map.sensor_ingestion import influx_history
 from scripts import numeric_values
 
@@ -73,10 +80,33 @@ def test_exact_int_normalizes_only_finite_integral_values(
     assert numeric_values.exact_int(value) == expected
 
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (None, None),
+        (0, None),
+        (-3, None),
+        (4, 4),
+        ("4", 4),
+    ],
+)
+def test_positive_int_or_none_normalizes_bounded_limits(
+    value: object,
+    expected: int | None,
+) -> None:
+    """Preserve positive limits while treating zero and negatives as unbounded."""
+
+    assert numeric_values.positive_int_or_none(value) == expected
+
+
 def test_source_adapters_use_repository_finite_numeric_owners() -> None:
     """Keep conversion policy local and finite/integral mechanics in the neutral owner."""
 
-    assert numeric_values.__all__ == ["exact_int", "finite_float"]
+    assert numeric_values.__all__ == [
+        "exact_int",
+        "finite_float",
+        "positive_int_or_none",
+    ]
     assert find_spec("dashboard.numeric_values") is None
     assert not hasattr(block_gdd, "_finite")
     assert not hasattr(block_gdd_telemetry, "_finite_value")
@@ -85,3 +115,13 @@ def test_source_adapters_use_repository_finite_numeric_owners() -> None:
     assert fleet_backfill_serialization._exact_int is numeric_values.exact_int
     assert influx_history._exact_int is numeric_values.exact_int
     assert influx_history._finite_float is numeric_values.finite_float
+    assert not hasattr(indexer_cli_arguments, "positive_int_or_none")
+    assert not hasattr(dagster_report_writers, "positive_int_or_none")
+    for consumer in (
+        index_papers,
+        indexer_cli_runner,
+        dagster_asset_payloads,
+        dagster_production_payloads,
+        dagster_sorted_registration,
+    ):
+        assert consumer._positive_int_or_none is numeric_values.positive_int_or_none

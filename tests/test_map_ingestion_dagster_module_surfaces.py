@@ -34,7 +34,6 @@ def test_dagster_artifact_io_and_report_coordination_have_direct_boundaries() ->
         assert name not in dagster_report_writers.__dict__
     assert set(dagster_report_writers.__all__) == {
         "partial_report_artifact_path",
-        "positive_int_or_none",
         "set_mapping_key",
         "write_configured_report",
     }
