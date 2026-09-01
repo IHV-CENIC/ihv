@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Routed the four direct-ODM submitted-state handlers through one typed Kubernetes observation
+  owner. Recorded stage names and namespaces take precedence while deterministic legacy names,
+  the canonical namespace, and normalized Job states remain exact; ordinary failure and
+  submission gates plus publication failure reasons and retry decisions stay with their
+  lifecycle owners, and replacement retry probes remain direct until their identities are
+  durable.
+
 - Routed the static boundary and sensor GeoJSON exporters directly through
   `scripts.json_helpers.write_json`. Its explicit compact mode retains exact insertion-order
   keys, parent creation, UTF-8 bytes, and one trailing newline while the map owner keeps

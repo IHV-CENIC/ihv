@@ -159,21 +159,16 @@ def _advance_queued(transition: _Transition) -> dict[str, str]:
 def _advance_download_submitted(transition: _Transition) -> dict[str, str]:
     """Observe source download and submit the high-resource ODM Job after success."""
 
-    job_state = _kubernetes.job_state(
+    observation = _kubernetes.observe_job(
         transition.context.batch_api,
-        str(
-            transition.execution.get("direct_odm_download_job_name")
-            or _transfer_job_name(transition.dataset_id, stage="source-download")
-        ),
-        namespace=_kubernetes.job_namespace(
-            transition.execution,
-            "direct_odm_download_job_namespace",
-        ),
+        transition.execution,
+        stage="direct_odm_download",
+        default_name=_transfer_job_name(transition.dataset_id, stage="source-download"),
     )
-    if job_state in {"failed", "missing"}:
+    if observation.state in {"failed", "missing"}:
         transition.execution["state"] = "failed"
-        transition.execution["reason"] = f"direct_odm_download_job_{job_state}"
-    elif job_state == "succeeded" and transition.context.submit:
+        transition.execution["reason"] = f"direct_odm_download_job_{observation.state}"
+    elif observation.state == "succeeded" and transition.context.submit:
         direct_job = _build_direct_job(
             transition.entry,
             batch_id=transition.context.batch_id,
@@ -191,21 +186,16 @@ def _advance_download_submitted(transition: _Transition) -> dict[str, str]:
 def _advance_odm_submitted(transition: _Transition) -> dict[str, str]:
     """Observe ODM processing and submit its low-resource workspace upload."""
 
-    job_state = _kubernetes.job_state(
+    observation = _kubernetes.observe_job(
         transition.context.batch_api,
-        str(
-            transition.execution.get("direct_odm_job_name")
-            or _direct_job_name(transition.dataset_id)
-        ),
-        namespace=_kubernetes.job_namespace(
-            transition.execution,
-            "direct_odm_job_namespace",
-        ),
+        transition.execution,
+        stage="direct_odm",
+        default_name=_direct_job_name(transition.dataset_id),
     )
-    if job_state == "failed":
+    if observation.state == "failed":
         transition.execution["state"] = "failed"
         transition.execution["reason"] = "direct_odm_job_failed"
-    elif job_state == "succeeded" and transition.context.submit:
+    elif observation.state == "succeeded" and transition.context.submit:
         upload_job = _build_transfer_job(
             transition.entry,
             stage="workspace-upload",

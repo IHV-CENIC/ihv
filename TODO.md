@@ -66,6 +66,12 @@
 
 ## Pending Tasks
 
+- [x] Route the four direct-ODM submitted-state observers through one typed stage-aware
+      Kubernetes owner; preserve persisted and deterministic fallback names, namespace
+      fallback, normalized Job states, failure and retry reasons, dry-run submission gates,
+      durable transitions, and runtime packaging while retiring repeated execution-field
+      assembly from ordinary and publication state handlers.
+
 - [x] Route the static boundary and sensor GeoJSON exporters directly through the repository
       JSON writer's compact mode; preserve exact parent creation, UTF-8 JSON bytes, key order,
       trailing newline, commands, generated map assets, failure-logging packaging, and

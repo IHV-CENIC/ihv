@@ -1,9 +1,10 @@
 """Advance direct-ODM workspace-upload and COG publication states.
 
 The ordinary transition owner delegates here after high-resource ODM processing. This module
-owns the later durable-state registry and Job observation. Bounded retry policy and verified
-catalog registration belong to their direct owners; manifest and aggregate tick persistence
-remain with ``direct_odm_batch_runner``.
+owns the later durable-state registry and observation policy while the Kubernetes owner
+resolves durable Job identity and state. Bounded retry policy and verified catalog registration
+belong to their direct owners; manifest and aggregate tick persistence remain with
+``direct_odm_batch_runner``.
 """
 
 from __future__ import annotations
@@ -98,32 +99,25 @@ def _advance_workspace_upload_submitted(
 ) -> dict[str, str]:
     """Observe workspace upload, queue a bounded retry, or submit COG publication."""
 
-    job_name = str(
-        transition.execution.get("workspace_upload_job_name")
-        or _transfer_job_name(transition.dataset_id, stage="workspace-upload")
-    )
-    job_namespace = _kubernetes.job_namespace(
-        transition.execution,
-        "workspace_upload_job_namespace",
-    )
-    job_state = _kubernetes.job_state(
+    observation = _kubernetes.observe_job(
         transition.context.batch_api,
-        job_name,
-        namespace=job_namespace,
+        transition.execution,
+        stage="workspace_upload",
+        default_name=_transfer_job_name(transition.dataset_id, stage="workspace-upload"),
     )
-    if job_state in {"failed", "missing"}:
+    if observation.state in {"failed", "missing"}:
         return _retries.queue_publication_retry(
             transition,
             stage="workspace_upload",
             failure_reason=(
                 "workspace_upload_job_failed"
-                if job_state == "failed"
+                if observation.state == "failed"
                 else "workspace_upload_job_missing"
             ),
-            job_name=job_name,
-            job_namespace=job_namespace,
+            job_name=observation.identity.name,
+            job_namespace=observation.identity.namespace,
         )
-    if job_state == "succeeded" and transition.context.submit:
+    if observation.state == "succeeded" and transition.context.submit:
         cog_job = _build_cog_job(
             transition.entry,
             transition.product,
@@ -142,31 +136,25 @@ def _advance_workspace_upload_submitted(
 def _advance_cog_submitted(transition: _PublicationTransition) -> dict[str, str]:
     """Observe COG publication, queue a bounded retry, or await public visibility."""
 
-    job_name = str(
-        transition.execution.get("cog_job_name") or _cog_job_name(transition.dataset_id)
-    )
-    job_namespace = _kubernetes.job_namespace(
-        transition.execution,
-        "cog_job_namespace",
-    )
-    job_state = _kubernetes.job_state(
+    observation = _kubernetes.observe_job(
         transition.context.batch_api,
-        job_name,
-        namespace=job_namespace,
+        transition.execution,
+        stage="cog",
+        default_name=_cog_job_name(transition.dataset_id),
     )
-    if job_state in {"failed", "missing"}:
+    if observation.state in {"failed", "missing"}:
         return _retries.queue_publication_retry(
             transition,
             stage="cog",
             failure_reason=(
                 "fullres_cog_job_failed"
-                if job_state == "failed"
+                if observation.state == "failed"
                 else "fullres_cog_job_missing"
             ),
-            job_name=job_name,
-            job_namespace=job_namespace,
+            job_name=observation.identity.name,
+            job_namespace=observation.identity.namespace,
         )
-    if job_state == "succeeded":
+    if observation.state == "succeeded":
         transition.execution["state"] = "awaiting_public_cog"
     return transition.result()
 

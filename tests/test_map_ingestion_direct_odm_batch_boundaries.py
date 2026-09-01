@@ -154,15 +154,57 @@ def test_direct_odm_submission_records_one_typed_durable_identity() -> None:
     assert api.created == [job]
     assert direct_odm_batch_kubernetes.__all__ == [
         "DirectOdmJobIdentity",
+        "DirectOdmJobObservation",
         "DirectOdmJobStage",
+        "DirectOdmJobState",
         "batch_api",
         "delete_job",
         "job_namespace",
         "job_state",
+        "observe_job",
         "record_job_identity",
         "submit_job",
     ]
     assert not hasattr(direct_odm_batch_kubernetes, "create_job")
+
+
+def test_direct_odm_observation_resolves_one_typed_durable_identity() -> None:
+    """Prefer persisted Job identity while retaining deterministic legacy fallbacks."""
+
+    api = BatchApiDouble()
+    api.states[("other-namespace", "recorded-upload")] = "succeeded"
+    api.states[(DIRECT_ODM_JOB_NAMESPACE, "fallback-cog")] = "running"
+
+    persisted = direct_odm_batch_kubernetes.observe_job(
+        api,
+        {
+            "workspace_upload_job_name": "recorded-upload",
+            "workspace_upload_job_namespace": "other-namespace",
+        },
+        stage="workspace_upload",
+        default_name="fallback-upload",
+    )
+    fallback = direct_odm_batch_kubernetes.observe_job(
+        api,
+        {},
+        stage="cog",
+        default_name="fallback-cog",
+    )
+
+    assert persisted == direct_odm_batch_kubernetes.DirectOdmJobObservation(
+        identity=direct_odm_batch_kubernetes.DirectOdmJobIdentity(
+            name="recorded-upload",
+            namespace="other-namespace",
+        ),
+        state="succeeded",
+    )
+    assert fallback == direct_odm_batch_kubernetes.DirectOdmJobObservation(
+        identity=direct_odm_batch_kubernetes.DirectOdmJobIdentity(
+            name="fallback-cog",
+            namespace=DIRECT_ODM_JOB_NAMESPACE,
+        ),
+        state="running",
+    )
 
 
 def test_direct_odm_entry_delegates_execution_states_to_the_registry_owner() -> None:
@@ -204,10 +246,14 @@ def test_direct_odm_entry_delegates_execution_states_to_the_registry_owner() -> 
     assert "_kubernetes" not in entry_source
     assert "_build_download_job" not in entry_source
     assert "def _advance_download_submitted" in transition_source
+    assert transition_source.count("_kubernetes.observe_job(") == 2
+    assert "_kubernetes.job_state(" not in transition_source
     assert "def _advance_workspace_upload_submitted" not in transition_source
     assert "def _advance_cog_submitted" not in transition_source
     assert "def _advance_workspace_upload_submitted" in publication_source
     assert "def _advance_cog_submitted" in publication_source
+    assert publication_source.count("_kubernetes.observe_job(") == 2
+    assert "_kubernetes.job_state(" not in publication_source
     assert "def queue_publication_retry" not in publication_source
     assert "def resume_publication_retry" in publication_retry_source
     assert "def register_publication" not in publication_source

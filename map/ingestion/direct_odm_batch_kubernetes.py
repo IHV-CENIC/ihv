@@ -1,8 +1,8 @@
-"""Own Kubernetes Job transport and durable identity for direct-ODM execution.
+"""Own Kubernetes Job transport, durable identity, and observation for direct ODM.
 
 The direct-ODM runner and publication lifecycle share this adapter so state decisions stay
 independent from optional Kubernetes client imports, ApiException response handling, and
-manifest metadata projection into durable execution fields.
+stage-scoped manifest identity projection and observation.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ DirectOdmJobStage = Literal[
     "workspace_upload",
     "cog",
 ]
+DirectOdmJobState = Literal["missing", "failed", "succeeded", "running"]
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,19 @@ class DirectOdmJobIdentity:
 
     name: str
     namespace: str
+
+
+@dataclass(frozen=True)
+class DirectOdmJobObservation:
+    """Resolved durable identity and normalized state for one direct-ODM Job.
+
+    Attributes:
+        identity: Persisted or deterministic fallback Job name and namespace.
+        state: Normalized Kubernetes lifecycle state.
+    """
+
+    identity: DirectOdmJobIdentity
+    state: DirectOdmJobState
 
 
 def _create_job(batch_api: Any, body: Mapping[str, Any]) -> None:
@@ -154,7 +168,7 @@ def job_namespace(execution: Mapping[str, Any], field: str) -> str:
     return str(execution.get(field) or _DIRECT_ODM_JOB_NAMESPACE)
 
 
-def job_state(batch_api: Any, name: str, *, namespace: str) -> str:
+def job_state(batch_api: Any, name: str, *, namespace: str) -> DirectOdmJobState:
     """Return the normalized lifecycle state for one Kubernetes Job.
 
     Args:
@@ -193,6 +207,46 @@ def job_state(batch_api: Any, name: str, *, namespace: str) -> str:
     return "running"
 
 
+def observe_job(
+    batch_api: Any,
+    execution: Mapping[str, Any],
+    *,
+    stage: DirectOdmJobStage,
+    default_name: str,
+) -> DirectOdmJobObservation:
+    """Observe one submitted Job through its durable direct-ODM stage identity.
+
+    Persisted names and namespaces take precedence so retries and adopted Jobs continue from
+    the exact Kubernetes object recorded in the approval manifest. Deterministic names and the
+    canonical namespace remain the fallback for older or partially written execution records.
+
+    Args:
+        batch_api: Kubernetes BatchV1 API-compatible client.
+        execution: Durable execution section from one approval-manifest entry.
+        stage: Typed stage prefix for persisted Job identity fields.
+        default_name: Deterministic Job name used when the stage name was not persisted.
+
+    Returns:
+        Resolved Job identity and its normalized Kubernetes state.
+
+    Raises:
+        Exception: A Kubernetes API error other than a missing Job response.
+    """
+
+    identity = DirectOdmJobIdentity(
+        name=str(execution.get(f"{stage}_job_name") or default_name),
+        namespace=job_namespace(execution, f"{stage}_job_namespace"),
+    )
+    return DirectOdmJobObservation(
+        identity=identity,
+        state=job_state(
+            batch_api,
+            identity.name,
+            namespace=identity.namespace,
+        ),
+    )
+
+
 def batch_api() -> Any:
     """Build a BatchV1 API client for in-cluster or local execution.
 
@@ -214,11 +268,14 @@ def batch_api() -> Any:
 
 __all__ = [
     "DirectOdmJobIdentity",
+    "DirectOdmJobObservation",
     "DirectOdmJobStage",
+    "DirectOdmJobState",
     "batch_api",
     "delete_job",
     "job_namespace",
     "job_state",
+    "observe_job",
     "record_job_identity",
     "submit_job",
 ]
