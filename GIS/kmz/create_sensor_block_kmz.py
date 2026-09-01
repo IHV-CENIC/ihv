@@ -46,26 +46,11 @@ def is_excluded_folder(node: ET.Element) -> bool:
     )
 
 
-def is_block_polygon_placemark(placemark: ET.Element) -> bool:
-    """Return whether a placemark carries vineyard block polygon geometry."""
-    return has_polygon_geometry(placemark)
-
-
-def count_placemarks(node: ET.Element) -> int:
-    """Count descendant placemarks below one node."""
-    return sum(1 for _ in iter_placemarks(node))
-
-
-def has_map_content(node: ET.Element) -> bool:
-    """Return whether a container still has placemark or child-container content."""
-    return any(child.tag in {f"{KML}Placemark", *CONTAINER_TAGS} for child in node)
-
-
 def prune_container(node: ET.Element, summary: dict[str, int]) -> None:
     """Remove non-sensor and non-polygon map content from a KML container."""
     for child in list(node):
         if child.tag == f"{KML}Placemark":
-            if is_block_polygon_placemark(child):
+            if has_polygon_geometry(child):
                 summary["block_polygon_placemarks"] += 1
                 continue
             if is_device_point_placemark(child):
@@ -81,11 +66,14 @@ def prune_container(node: ET.Element, summary: dict[str, int]) -> None:
         if is_excluded_folder(child):
             node.remove(child)
             summary["removed_folders"] += 1
-            summary["removed_placemarks"] += count_placemarks(child)
+            summary["removed_placemarks"] += sum(1 for _ in iter_placemarks(child))
             continue
 
         prune_container(child, summary)
-        if not has_map_content(child):
+        if not any(
+            remaining_child.tag in {f"{KML}Placemark", *CONTAINER_TAGS}
+            for remaining_child in child
+        ):
             node.remove(child)
             summary["removed_folders"] += int(child.tag == f"{KML}Folder")
 

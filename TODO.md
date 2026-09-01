@@ -66,6 +66,12 @@
 
 ## Pending Tasks
 
+- [x] Route the sensor/block KMZ pruner directly through the shared KML polygon and placemark
+      query owners and inline its one-use remaining-content check; preserve exact sensor/block
+      retention, excluded-folder counts, recursive empty-container pruning, style/resource
+      cleanup, summaries, CLI messages, paths, and archive output while retiring three local
+      forwarding helpers.
+
 - [x] Replace the two CVAT semantic seed creators' repeated exact-name lookup, lazy source
       materialization, dry-run/create branch, and verified submission lifecycle with one typed
       shared client owner; preserve exact source-specific validation and discovery, early

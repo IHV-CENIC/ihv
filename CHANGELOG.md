@@ -2,6 +2,12 @@
 
 ## 2026-09-01
 
+- Routed the sensor/block KMZ pruner directly through the shared polygon-geometry and placemark
+  traversal owners, and inlined its one-use remaining-content check. Sensor and block
+  retention, excluded-folder counts, recursive empty-container pruning, style and resource
+  cleanup, summaries, CLI messages, paths, and archive output remain unchanged while three
+  local query forwarding helpers are retired.
+
 - Replaced the two CVAT semantic seed creators' repeated existing-task, dry-run, and creation
   branches with one typed seed-task client lifecycle. M3M and I360 requests now share
   exact-name lookup, lazy image materialization, disposition selection, quality-100 cached

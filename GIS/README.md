@@ -97,7 +97,8 @@ Create the sensor/block-only review export with `python3 -m GIS.kmz.create_senso
 The helper reads `IHV-2026-06-24.kmz` and writes `IHV-2026-06-24 sensors-blocks.kmz`, retaining
 only device sensor point placemarks and vineyard block polygon placemarks while pruning photo
 placemarks, block-label placemarks, marker folders, unused styles, and embedded photo
-resources.
+resources. Polygon detection and placemark traversal use the shared `kml_tree_queries` owners;
+the exporter retains only its sensor, folder, summary, and resource-copy policy.
 
 Extract route boundary polygons from a UgCS JSON export with
 `python3 -m GIS.scripts.extract_ugcs_route_boundaries`. The helper reads a local JSON

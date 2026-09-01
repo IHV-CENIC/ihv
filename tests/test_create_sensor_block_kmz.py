@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from GIS.kmz import create_sensor_block_kmz as sensor_block_export
 from GIS.kmz.create_sensor_block_kmz import (
     DEFAULT_INPUT,
     DEFAULT_OUTPUT,
@@ -105,6 +106,21 @@ def test_default_paths_track_current_kmz_export() -> None:
     """Keep the sensor/block export pointed at the archived checked-in snapshot."""
     assert DEFAULT_INPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24.kmz"
     assert DEFAULT_OUTPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24 sensors-blocks.kmz"
+
+
+def test_sensor_block_pruner_uses_shared_kml_queries_directly() -> None:
+    """Keep retired local query forwarders out of the sensor/block export."""
+    source = Path(sensor_block_export.__file__).read_text(encoding="utf-8")
+
+    for retired_helper in (
+        "is_block_polygon_placemark",
+        "count_placemarks",
+        "has_map_content",
+    ):
+        assert f"def {retired_helper}(" not in source
+
+    assert "has_polygon_geometry(child)" in source
+    assert "iter_placemarks(child)" in source
 
 
 def test_update_kmz_keeps_only_sensors_polygons_and_referenced_resources(
