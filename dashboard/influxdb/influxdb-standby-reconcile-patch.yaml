@@ -1,0 +1,14 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: influxdb-standby-reconcile
+  namespace: nrp-thingsboard
+spec:
+  jobTemplate:
+    spec:
+      # One transient API or node failure should not fail the hourly reconcile.
+      # Fresh pods let a retry escape a node-local startup problem.
+      backoffLimit: 3
+      template:
+        spec:
+          restartPolicy: Never

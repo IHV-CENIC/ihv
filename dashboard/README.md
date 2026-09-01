@@ -942,7 +942,9 @@ replicas now run 2.7.12 with requests equal to limits for Guaranteed QoS: 1.2 CP
 primary and 600 millicores/2400 MiB on standby. Query memory and compaction concurrency are
 bounded, and the bridge reads through the standby-first proxy. The watchdog runs at minutes 7
 and 37, after the quarter-hour metadata snapshot has finished writing its `OK` marker. Run
-`dashboard/influxdb/reconcile_influxdb_resources.sh` to retain that contract.
+`dashboard/influxdb/reconcile_influxdb_resources.sh` to retain that contract. The hourly
+standby reconcile allows three fresh-pod retries so one transient Influx API error or
+node-local startup failure does not create a terminally failed run.
 
 Run `make thingsboard-influxdb-monitoring-reconcile` to install the central Prometheus scrape
 and alert contract. It warns at 70% memory, becomes critical at 85%, detects OOM kills,

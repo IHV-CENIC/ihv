@@ -328,16 +328,39 @@
   ElementTree source owner. Direct KML files and KMZ members now use the same
   malformed-document policy while retaining typed block/route taxonomy and fallback naming.
 
+- Prevented node-local startup failures from suppressing the minute-level external monitors:
+  independent ChirpStack dead-man observations may now overlap instead of killing the prior
+  run, with a 180-second per-run bound; both lightweight monitors exclude four newly proven
+  failing nodes, and the CVAT import autoscaler also avoids the CSUB node that held its run in
+  `ContainerCreating` for 42 minutes. Sensor ingestion now runs two node-separated replicas
+  behind a one-available disruption budget, removing the single-endpoint gap observed during a
+  two-minute node-network stall.
+
 - Collapsed the separate I360 source-download and publication name/Job APIs into
   stage-parameterized transfer owners. The manifest now selects its two transfer stages through
   one path while preserving exact names, labels, containers, validation, PVC and node policy;
   the four stage-specific public surfaces are retired.
+
+- Gave the hourly InfluxDB standby reconcile three fresh-pod retries after one run exhausted a
+  same-pod application retry and another failed during pod startup on a different node. Both
+  database endpoints remained ready, later reconciles reported zero drift, and the durable
+  resource reconciler now reapplies the retry policy.
 
 - Promoted strict decoded JSON object/list validation to `scripts.json_helpers` and migrated
   ThingsBoard transport/template traversal, InfluxDB API responses, and PurpleAir live,
   history, and comparison readers. Exact caller diagnostics remain unchanged, template-local
   validators are retired, and both the PurpleAir collector and generated failure-logging
   ConfigMaps stage the shared owner.
+
+- Kept the hourly CephFS free-space check and nightly S3 mirror off
+  `pas.hart2.net.internet2.edu` after the health pod and unrelated workloads remained in
+  `ContainerCreating` there. The PVC retained more than 5 TB available throughout the incident,
+  and later mount-backed health checks succeeded normally.
+
+- Excluded `nautilus01.hsrn.nyu.edu` from the three lightweight monitoring Jobs after the
+  Dagster run-pod checker remained in `ContainerCreating` there for its full five-minute
+  deadline. The failed health-check Job never started its container; later scheduled checks
+  completed normally and cleared the Prometheus transition.
 
 - Extended `scripts.json_helpers.required_json_text` with caller-owned diagnostics and migrated
   Influx operator-read rotation, PurpleAir source validation, and ThingsBoard dashboard titles.

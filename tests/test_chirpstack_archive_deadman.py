@@ -250,8 +250,8 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
         }
     ]
     assert cronjob["spec"]["schedule"] == "* * * * *"
-    assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
-    assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 600
+    assert cronjob["spec"]["concurrencyPolicy"] == "Allow"
+    assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 180
     assert pod_spec["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"] == [
@@ -263,6 +263,11 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
                 "gpn-cisco1-nautilus.greatplains.net",
                 "gpn-cisco2-nautilus.greatplains.net",
                 "pas.pitt.net.internet2.edu",
+                "nautilus01.hsrn.nyu.edu",
+                "nautilus02.hsrn.nyu.edu",
+                "bak-hpc1.csub.edu",
+                "bak-hpc2.csub.edu",
+                "k8s-3090-01.clemson.edu",
             ],
         }
     ]

@@ -64,6 +64,7 @@ spec:
                           - k8s-chase-ci-05.calit2.optiputer.net
                           - gpn-cisco1-nautilus.greatplains.net
                           - gpn-cisco2-nautilus.greatplains.net
+                          - bak-hpc2.csub.edu
           securityContext:
             seccompProfile:
               type: RuntimeDefault

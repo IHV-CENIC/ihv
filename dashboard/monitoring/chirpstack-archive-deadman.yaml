@@ -54,14 +54,16 @@ metadata:
 spec:
   schedule: "* * * * *"
   suspend: false
-  concurrencyPolicy: Forbid
+  # Independent transition observations may overlap so a slow run cannot suppress or kill
+  # later minute-level observations.
+  concurrencyPolicy: Allow
   startingDeadlineSeconds: 60
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 600
+      activeDeadlineSeconds: 180
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
@@ -84,6 +86,11 @@ spec:
                           - gpn-cisco1-nautilus.greatplains.net
                           - gpn-cisco2-nautilus.greatplains.net
                           - pas.pitt.net.internet2.edu
+                          - nautilus01.hsrn.nyu.edu
+                          - nautilus02.hsrn.nyu.edu
+                          - bak-hpc1.csub.edu
+                          - bak-hpc2.csub.edu
+                          - k8s-3090-01.clemson.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

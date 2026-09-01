@@ -75,6 +75,15 @@ spec:
           terminationGracePeriodSeconds: 180
           nodeSelector:
             kubernetes.io/arch: amd64
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values:
+                          - pas.hart2.net.internet2.edu
           initContainers:
             - name: acquire-lease-lock
               image: python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
@@ -476,6 +485,15 @@ spec:
           serviceAccountName: ihv-s3-to-cephfs-sync
           nodeSelector:
             kubernetes.io/arch: amd64
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values:
+                          - pas.hart2.net.internet2.edu
           containers:
             - name: free-space-health
               image: python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc

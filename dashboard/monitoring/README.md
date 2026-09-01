@@ -86,11 +86,12 @@ instead of leaving a warning active for 30 minutes. The alert compares the last 
 the terminal-failure recording so a brief kube-state-metrics scrape gap cannot reset the
 two-minute pending interval and rearm an email for one unchanged failed Job. The bridge,
 dead-man, and Dagster run-pod checker also exclude `k8s-chase-ci-05.calit2.optiputer.net`, the
-two Great Plains Cisco nodes, and `pas.pitt.net.internet2.edu`, whose observed containerd,
-ConfigMap cache, Calico, startup, or terminal-phase failures have prevented these small
-monitoring Jobs from completing. The InfluxDB watchdog runs at minutes 7 and 37 so the
-quarter-hour metadata snapshot has time to write its verification marker before the watchdog
-evaluates the newest directory.
+two Great Plains Cisco nodes, `pas.pitt.net.internet2.edu`, both HSRN Nautilus nodes, both CSUB
+backup nodes, and `k8s-3090-01.clemson.edu`, whose observed containerd, ConfigMap cache,
+Calico, startup, or terminal-phase failures have prevented these small monitoring Jobs from
+completing. The InfluxDB watchdog runs at minutes 7 and 37 so the quarter-hour metadata
+snapshot has time to write its verification marker before the watchdog evaluates the newest
+directory.
 
 ## Alert delivery audit
 
@@ -137,12 +138,14 @@ formatted-JSON lifecycle, so the CronJob retains no separate diagnostic-file imp
 Its ServiceAccount and state Role remain limited to `get` and `patch` on
 `ihv-chirpstack-archive-deadman`. Reconciliation copies only `SENSOR_INGESTION_TOKEN` from the
 source runtime Secret into `ihv-chirpstack-archive-deadman-token`; it does not duplicate the
-source Secret's unrelated values. `concurrencyPolicy: Forbid` prevents overlapping minute runs,
-while a 600-second active deadline lets a run recover from a slow cluster sandbox or image
-start. The 180-second last-success alert remains the authoritative outage threshold. Its failed
-Job, last-success age, and recovery are evaluated by `IHVChirpStackArchiveDeadmanStale`. The
-dead-man uses the same unstable-node exclusions as the email bridge so one impaired kubelet
-cannot suppress both monitoring paths.
+source Secret's unrelated values. `concurrencyPolicy: Allow` lets each independent minute
+observation finish without killing it when the next schedule arrives; the operation's
+transition state keeps overlapping repeated observations idempotent. A 180-second active
+deadline bounds slow or stranded runs and prevents an overlap backlog. The 180-second
+last-success alert remains the authoritative outage threshold. Its failed Job, last-success
+age, and recovery are evaluated by `IHVChirpStackArchiveDeadmanStale`. The dead-man uses the
+same unstable-node exclusions as the email bridge so one impaired kubelet cannot suppress both
+monitoring paths.
 
 The dead-man also fails when a fresh Mac heartbeat reports `healthy=false`, so its successful
 run timestamp is the aggregate contract for the Mac's local Compose, receipt, backlog, disk,

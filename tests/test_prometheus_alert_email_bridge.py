@@ -527,6 +527,11 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
                 "gpn-cisco1-nautilus.greatplains.net",
                 "gpn-cisco2-nautilus.greatplains.net",
                 "pas.pitt.net.internet2.edu",
+                "nautilus01.hsrn.nyu.edu",
+                "nautilus02.hsrn.nyu.edu",
+                "bak-hpc1.csub.edu",
+                "bak-hpc2.csub.edu",
+                "k8s-3090-01.clemson.edu",
             ],
         }
     ]

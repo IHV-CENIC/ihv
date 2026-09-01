@@ -469,6 +469,7 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
         for document in yaml.safe_load_all(manifest)
         if document and document["kind"] == "Deployment"
     )
+    assert deployment["spec"]["replicas"] == 2
     container = deployment["spec"]["template"]["spec"]["containers"][0]
     assert container["readinessProbe"]["httpGet"]["path"] == "/readyz"
     assert container["readinessProbe"]["timeoutSeconds"] == 15
@@ -481,6 +482,23 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
         "operator": "NotIn",
         "values": ["bak-hpc2.csub.edu"],
     } in node_terms[0]["matchExpressions"]
+    assert deployment["spec"]["template"]["spec"]["affinity"]["podAntiAffinity"] == {
+        "requiredDuringSchedulingIgnoredDuringExecution": [
+            {
+                "labelSelector": {"matchLabels": {"app": "map-sensor-ingestion"}},
+                "topologyKey": "kubernetes.io/hostname",
+            }
+        ]
+    }
+    disruption_budget = next(
+        document
+        for document in yaml.safe_load_all(manifest)
+        if document and document["kind"] == "PodDisruptionBudget"
+    )
+    assert disruption_budget["spec"] == {
+        "minAvailable": 1,
+        "selector": {"matchLabels": {"app": "map-sensor-ingestion"}},
+    }
     assert "${FIELD_CAPTURE_COMPONENT:=api}" in build_script
     assert "sensor)" in build_script
     for dependency in (

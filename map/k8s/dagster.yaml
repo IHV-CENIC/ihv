@@ -305,6 +305,7 @@ spec:
                           - gpn-cisco1-nautilus.greatplains.net
                           - gpn-cisco2-nautilus.greatplains.net
                           - pas.pitt.net.internet2.edu
+                          - nautilus01.hsrn.nyu.edu
           containers:
             - name: run-pod-health
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3

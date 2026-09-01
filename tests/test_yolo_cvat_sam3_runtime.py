@@ -184,6 +184,7 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
                 "k8s-chase-ci-05.calit2.optiputer.net",
                 "gpn-cisco1-nautilus.greatplains.net",
                 "gpn-cisco2-nautilus.greatplains.net",
+                "bak-hpc2.csub.edu",
             ],
         }
     ]

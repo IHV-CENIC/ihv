@@ -92,7 +92,8 @@ kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml
 
 The same manifest also installs `ihv-cephfs-free-space-health`, an hourly check that mounts
 `ihv-data-cephfs` read-only and sends the configured failure alert when available space drops
-below 500 GB.
+below 500 GB. Both storage CronJobs avoid `pas.hart2.net.internet2.edu`, where the health pod
+and unrelated workloads were observed remaining in `ContainerCreating` until their deadline.
 
 ---
 

@@ -110,6 +110,23 @@ def test_watchdog_runs_after_metadata_snapshot_finalization() -> None:
     assert patch["spec"]["schedule"] == "7,37 * * * *"
 
 
+def test_standby_reconcile_retries_in_fresh_pods() -> None:
+    """Recover from one transient API or node-local pod failure."""
+
+    patch = yaml.safe_load(
+        (
+            REPO_ROOT
+            / "dashboard"
+            / "influxdb"
+            / "influxdb-standby-reconcile-patch.yaml"
+        ).read_text()
+    )
+    job_spec = patch["spec"]["jobTemplate"]["spec"]
+
+    assert job_spec["backoffLimit"] == 3
+    assert job_spec["template"]["spec"]["restartPolicy"] == "Never"
+
+
 def test_influxdb_resource_reconciler_updates_one_database_at_a_time() -> None:
     """Keep the standby healthy before restarting the primary writer."""
 
@@ -128,6 +145,8 @@ def test_influxdb_resource_reconciler_updates_one_database_at_a_time() -> None:
     assert "influxdb-timescaledb-bridge-patch.yaml" in script
     assert "cronjob/influxdb-metadata-snapshot" in script
     assert "influxdb-metadata-snapshot-patch.yaml" in script
+    assert "cronjob/influxdb-standby-reconcile" in script
+    assert "influxdb-standby-reconcile-patch.yaml" in script
     assert "cronjob/influxdb-watchdog" in script
     assert "influxdb-watchdog-patch.yaml" in script
     assert 'TARGET_VERSION="InfluxDB v2.7.12"' in script
