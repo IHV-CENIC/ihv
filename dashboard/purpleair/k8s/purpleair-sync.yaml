@@ -65,8 +65,8 @@ spec:
               configMap:
                 name: ihv-purpleair-sync
                 items:
-                  - key: environmental_source_http.py
-                    path: dashboard/environmental_source_http.py
+                  - key: http_transport.py
+                    path: dashboard/http_transport.py
                   - key: json_helpers.py
                     path: scripts/json_helpers.py
                   - key: scripts_init.py

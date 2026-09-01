@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from dashboard.environmental_source_http import get_text as _http_get_text
+from dashboard.http_transport import get_text as _http_get_text
 from dashboard.thingsboard import ksts_archive_normalization as _normalization
 from scripts.summary_values import sorted_string_counts as _sorted_string_counts
 

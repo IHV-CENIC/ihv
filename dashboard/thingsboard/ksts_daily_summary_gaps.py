@@ -9,7 +9,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from scripts import numeric_values as _numeric_values
-from dashboard.environmental_source_http import get_json as _http_get_json
+from dashboard.http_transport import get_json as _http_get_json
 from dashboard.thingsboard.gdd_daily_contract import TIMEZONE
 from dashboard.thingsboard.ksts_archive_normalization import (
     AIR_TEMPERATURE_KEY,

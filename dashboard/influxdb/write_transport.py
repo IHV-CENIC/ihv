@@ -1,28 +1,14 @@
-"""Send authenticated InfluxDB mutation requests.
+"""Adapt authenticated InfluxDB mutations to the shared dashboard HTTP transport.
 
 Callers retain endpoint construction, batching, accepted-status policy, and report ownership.
-This module owns shared byte-payload POST mechanics and preserves rejected response bodies so
-each recovery workflow can emit its existing domain-specific diagnostic.
+This module owns token authentication and content-type policy; the dashboard transport owns
+request execution and preserves rejected response bodies for caller-specific diagnostics.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
-
-
-@dataclass(frozen=True)
-class InfluxResponse:
-    """Represent one accepted or rejected InfluxDB mutation.
-
-    Attributes:
-        status: HTTP response status.
-        body: Response body, including the diagnostic body from an HTTP error.
-    """
-
-    status: int
-    body: bytes
+from dashboard.http_transport import HttpResponse as _HttpResponse
+from dashboard.http_transport import post_bytes as _post_bytes
 
 
 def post_payload(
@@ -33,7 +19,7 @@ def post_payload(
     content_type: str,
     timeout: int,
     user_agent: str | None = None,
-) -> InfluxResponse:
+) -> _HttpResponse:
     """Post one byte payload to an exact authenticated InfluxDB endpoint.
 
     Args:
@@ -57,18 +43,12 @@ def post_payload(
     }
     if user_agent is not None:
         headers["User-Agent"] = user_agent
-    request = Request(
+    return _post_bytes(
         endpoint,
-        data=payload,
+        payload=payload,
         headers=headers,
-        method="POST",
+        timeout_seconds=timeout,
     )
-    try:
-        with urlopen(request, timeout=timeout) as response:
-            return InfluxResponse(response.status, response.read())
-    except HTTPError as error:
-        with error:
-            return InfluxResponse(error.code, error.read())
 
 
 def post_line_protocol(
@@ -78,8 +58,22 @@ def post_line_protocol(
     payload: bytes,
     timeout: int,
     user_agent: str | None = None,
-) -> InfluxResponse:
-    """Post line protocol through the shared authenticated mutation transport."""
+) -> _HttpResponse:
+    """Post line protocol through the authenticated InfluxDB mutation policy.
+
+    Args:
+        endpoint: Complete write URL, including organization, bucket, and precision.
+        token: InfluxDB token authorized for the write.
+        payload: Complete line-protocol request body.
+        timeout: Request timeout in seconds.
+        user_agent: Optional workflow identity for the request.
+
+    Returns:
+        Response status and body for successful or rejected writes.
+
+    Raises:
+        URLError: If the endpoint cannot be reached.
+    """
 
     return post_payload(
         endpoint,
@@ -91,4 +85,4 @@ def post_line_protocol(
     )
 
 
-__all__ = ["InfluxResponse", "post_line_protocol", "post_payload"]
+__all__ = ["post_line_protocol", "post_payload"]

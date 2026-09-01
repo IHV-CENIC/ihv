@@ -15,7 +15,7 @@ CONFIG_MAP_NAME = "ihv-purpleair-sync"
 SECRET_NAME = "ihv-purpleair-sync"
 PACKAGE_DIR = Path(__file__).parent
 SCRIPTS_DIR = PACKAGE_DIR.parents[1] / "scripts"
-ENVIRONMENTAL_SOURCE_HTTP_PATH = PACKAGE_DIR.parent / "environmental_source_http.py"
+HTTP_TRANSPORT_PATH = PACKAGE_DIR.parent / "http_transport.py"
 INFLUXDB_DIR = PACKAGE_DIR.parent / "influxdb"
 THINGSBOARD_DIR = PACKAGE_DIR.parent / "thingsboard"
 CRONJOB_MANIFEST_PATH = PACKAGE_DIR / "k8s" / "purpleair-sync.yaml"
@@ -31,7 +31,7 @@ REQUIRED_ENVIRONMENT = {
 }
 
 CONFIG_MAP_FILES = {
-    "environmental_source_http.py": ENVIRONMENTAL_SOURCE_HTTP_PATH,
+    "http_transport.py": HTTP_TRANSPORT_PATH,
     "json_helpers.py": SCRIPTS_DIR / "json_helpers.py",
     "scripts_init.py": SCRIPTS_DIR / "__init__.py",
     "time_helpers.py": SCRIPTS_DIR / "time_helpers.py",

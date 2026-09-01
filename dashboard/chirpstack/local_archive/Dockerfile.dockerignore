@@ -1,5 +1,6 @@
 **
 !dashboard/
+!dashboard/http_transport.py
 !dashboard/chirpstack/
 !dashboard/chirpstack/__init__.py
 !dashboard/chirpstack/local_archive/

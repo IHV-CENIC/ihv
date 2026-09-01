@@ -158,9 +158,11 @@ credentials.
 - `dashboard/thingsboard/kafka_topic_durability.py`: dry-run-first, plan-hash-gated Kafka topic
   `min.insync.replicas` workflow with durable exact-override rollback reports and CLI
   sequencing
-- `dashboard/environmental_source_http.py`: shared GET execution plus JSON/text response
-  decoding for PurpleAir, Weather.gov, and NOAA sources; endpoint, header, timeout, credential,
-  empty-body, and response-shape policy remain with each source owner
+- `dashboard/http_transport.py`: shared GET execution, JSON/text response decoding,
+  byte-payload POST execution, and complete success/HTTP-error response capture for PurpleAir,
+  Weather.gov, NOAA, InfluxDB mutation, and ChirpStack replay owners; endpoints, headers,
+  timeouts, credentials, payloads, empty-body behavior, and accepted-status policy remain
+  caller-owned
 - `scripts.numeric_values`: repository-wide non-boolean finite-float coercion, optional
   inclusive bounds, and finite exact-integer normalization reused by PurpleAir, ThingsBoard,
   fleet recovery, Weather.gov, NOAA, sensor history, UgCS, GPS, and altitude adapters
@@ -560,9 +562,10 @@ consumers before treating ingestion as recovered:
    integrations during an operator-read rotation. The guarded
    `dashboard.chirpstack.sync_influxdb_integration_token` command is retained only for a
    planned direct-integration rollback. Dashboard collectors and recovery commands share
-   `dashboard.influxdb.write_transport` for authenticated byte-payload POSTs, while fleet
-   backfill, primary-replica replay, and PurpleAir exact-history verification share
-   `dashboard.influxdb.query_transport` for token-authenticated JSON-dialect Flux requests.
+   `dashboard.influxdb.write_transport` for InfluxDB token and media-type policy over the
+   canonical dashboard HTTP transport, while fleet backfill, primary-replica replay, and
+   PurpleAir exact-history verification share `dashboard.influxdb.query_transport` for
+   token-authenticated JSON-dialect Flux requests.
 3. Verify both a successful inventory query and a new device timestamp in InfluxDB; a healthy
    `/health` response proves service availability, not authenticated ingestion.
 
@@ -1586,15 +1589,15 @@ importer uses the equal-weighted mean of that day's available hourly observation
 fabricating a value.
 
 Internally, `ksts_archive_source.py` owns only the NOAA generation/URL boundary, source request
-policy, multi-year orchestration, and coverage report. `environmental_source_http.py` performs
-the shared GET and UTF-8-SIG decode. `ksts_archive_observations.py` converts decoded CSV rows
-into typed daily observations, and `ksts_archive_normalization.py` serializes those
-observations with telemetry keys, local timestamps, and cumulative GDD. The historical backfill
-command consumes the source owner, while hybrid GDD imports its KSTS telemetry keys from the
-normalization owner. KSTS coverage, hybrid and block GDD evidence, and fleet-backfill reports
-reuse `scripts.summary_values` for deterministic string-count mappings while retaining their
-own report fields and value selection. Neither KSTS module forwards the observation API, and
-the retired aggregate import module is no longer a compatibility surface between them.
+policy, multi-year orchestration, and coverage report. `http_transport.py` performs the shared
+GET and UTF-8-SIG decode. `ksts_archive_observations.py` converts decoded CSV rows into typed
+daily observations, and `ksts_archive_normalization.py` serializes those observations with
+telemetry keys, local timestamps, and cumulative GDD. The historical backfill command consumes
+the source owner, while hybrid GDD imports its KSTS telemetry keys from the normalization
+owner. KSTS coverage, hybrid and block GDD evidence, and fleet-backfill reports reuse
+`scripts.summary_values` for deterministic string-count mappings while retaining their own
+report fields and value selection. Neither KSTS module forwards the observation API, and the
+retired aggregate import module is no longer a compatibility surface between them.
 
 The current KSTS cumulative telemetry contains 216 contiguous January 1–August 4 daily points.
 The two handoff gaps on July 20–21 were recovered from the official NCEI Data Service daily
@@ -1681,7 +1684,7 @@ archived 2,166 observations with valid Celsius temperature and relative humidity
 IHV archive preserves that rolling window forward. `weather_gov_observation_pages` owns
 response-shape and pagination-link adaptation, while `weather_gov_observations` owns source
 request policy, the bounded page loop, and timestamp deduplication. Shared GET/JSON mechanics
-live in `environmental_source_http`, without a compatibility export from the source owner.
+live in `http_transport`, without a compatibility export from the source owner.
 `weather_gov_telemetry` owns source-object shape and physical bounds, while
 `scripts.numeric_values` owns repository-wide non-boolean finite-float coercion.
 `scripts.time_helpers` owns strict timezone-qualified parsing, UTC query rendering, and exact

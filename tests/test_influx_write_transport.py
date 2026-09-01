@@ -2,24 +2,10 @@
 
 from __future__ import annotations
 
-from io import BytesIO
 from pathlib import Path
-from urllib.error import HTTPError
-from urllib.request import Request
 
+from dashboard.http_transport import HttpResponse
 from dashboard.influxdb import write_transport
-
-
-class _Response(BytesIO):
-    """Provide the context-manager and status surface returned by urlopen."""
-
-    status = 204
-
-    def __enter__(self) -> _Response:
-        return self
-
-    def __exit__(self, *_args: object) -> None:
-        return None
 
 
 def test_post_payload_owns_authenticated_request_shape(monkeypatch) -> None:
@@ -27,11 +13,11 @@ def test_post_payload_owns_authenticated_request_shape(monkeypatch) -> None:
 
     observed: dict[str, object] = {}
 
-    def open_request(request: Request, *, timeout: int) -> _Response:
-        observed.update(request=request, timeout=timeout)
-        return _Response(b"accepted")
+    def post_bytes(endpoint: str, **kwargs: object) -> HttpResponse:
+        observed.update(endpoint=endpoint, **kwargs)
+        return HttpResponse(204, b"accepted")
 
-    monkeypatch.setattr(write_transport, "urlopen", open_request)
+    monkeypatch.setattr(write_transport, "_post_bytes", post_bytes)
 
     response = write_transport.post_payload(
         "https://influx.example/api/v2/delete?org=IHV&bucket=ihv",
@@ -42,26 +28,24 @@ def test_post_payload_owns_authenticated_request_shape(monkeypatch) -> None:
         user_agent="IHV recovery",
     )
 
-    request = observed["request"]
-    assert isinstance(request, Request)
-    assert request.full_url.endswith("org=IHV&bucket=ihv")
-    assert request.get_method() == "POST"
-    assert request.data == b'{"predicate": "_measurement=soil"}'
-    assert request.get_header("Authorization") == "Token secret-token"
-    assert request.get_header("Content-type") == "application/json"
-    assert request.get_header("User-agent") == "IHV recovery"
-    assert observed["timeout"] == 42
-    assert response == write_transport.InfluxResponse(204, b"accepted")
+    assert str(observed["endpoint"]).endswith("org=IHV&bucket=ihv")
+    assert observed["payload"] == b'{"predicate": "_measurement=soil"}'
+    assert observed["headers"] == {
+        "Authorization": "Token secret-token",
+        "Content-Type": "application/json",
+        "User-Agent": "IHV recovery",
+    }
+    assert observed["timeout_seconds"] == 42
+    assert response == HttpResponse(204, b"accepted")
 
 
 def test_post_line_protocol_preserves_http_error_status_and_body(monkeypatch) -> None:
     """Return rejected write evidence for caller-owned domain diagnostics."""
 
-    def reject(request: Request, *, timeout: int) -> _Response:
-        del timeout
-        raise HTTPError(request.full_url, 422, "unprocessable", {}, BytesIO(b"bad row"))
+    def reject(_endpoint: str, **_kwargs: object) -> HttpResponse:
+        return HttpResponse(422, b"bad row")
 
-    monkeypatch.setattr(write_transport, "urlopen", reject)
+    monkeypatch.setattr(write_transport, "_post_bytes", reject)
 
     response = write_transport.post_line_protocol(
         "https://influx.example/api/v2/write",
@@ -70,7 +54,7 @@ def test_post_line_protocol_preserves_http_error_status_and_body(monkeypatch) ->
         timeout=30,
     )
 
-    assert response == write_transport.InfluxResponse(422, b"bad row")
+    assert response == HttpResponse(422, b"bad row")
 
 
 def test_post_line_protocol_selects_the_canonical_media_type(monkeypatch) -> None:
@@ -78,9 +62,9 @@ def test_post_line_protocol_selects_the_canonical_media_type(monkeypatch) -> Non
 
     calls: list[dict[str, object]] = []
 
-    def post_payload(endpoint: str, **kwargs: object) -> write_transport.InfluxResponse:
+    def post_payload(endpoint: str, **kwargs: object) -> HttpResponse:
         calls.append({"endpoint": endpoint, **kwargs})
-        return write_transport.InfluxResponse(204, b"")
+        return HttpResponse(204, b"")
 
     monkeypatch.setattr(write_transport, "post_payload", post_payload)
 
@@ -91,7 +75,7 @@ def test_post_line_protocol_selects_the_canonical_media_type(monkeypatch) -> Non
         timeout=30,
     )
 
-    assert response == write_transport.InfluxResponse(204, b"")
+    assert response == HttpResponse(204, b"")
     assert calls == [
         {
             "endpoint": "https://influx.example/api/v2/write",
@@ -128,3 +112,4 @@ def test_all_line_write_consumers_use_the_direct_transport_owner() -> None:
     assert "post_payload" in mutation_source
     assert "urlopen" not in mutation_source
     assert "Request(" not in mutation_source
+    assert "InfluxResponse" not in write_transport.__dict__

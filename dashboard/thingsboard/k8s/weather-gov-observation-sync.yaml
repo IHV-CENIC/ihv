@@ -79,8 +79,8 @@ spec:
               configMap:
                 name: ihv-weather-gov-observation-sync
                 items:
-                  - key: environmental_source_http.py
-                    path: dashboard/environmental_source_http.py
+                  - key: http_transport.py
+                    path: dashboard/http_transport.py
                   - key: geographic_distance.py
                     path: scripts/geographic_distance.py
                   - key: json_helpers.py

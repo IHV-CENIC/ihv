@@ -40,8 +40,8 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
     assert pod["securityContext"]["runAsNonRoot"] is True
     items = pod["volumes"][0]["configMap"]["items"]
     assert {
-        "key": "environmental_source_http.py",
-        "path": "dashboard/environmental_source_http.py",
+        "key": "http_transport.py",
+        "path": "dashboard/http_transport.py",
     } in items
     assert {"key": "json_helpers.py", "path": "scripts/json_helpers.py"} in items
     assert {"key": "scripts_init.py", "path": "scripts/__init__.py"} in items
@@ -83,10 +83,7 @@ def test_deploy_stages_sources_and_secret_without_rendering_them_to_logs(
 
     assert len(calls) == 5
     assert calls[0][0][2:5] == ["create", "configmap", deployment.CONFIG_MAP_NAME]
-    assert (
-        f"--from-file=environmental_source_http.py={deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH}"
-        in calls[0][0]
-    )
+    assert f"--from-file=http_transport.py={deployment.HTTP_TRANSPORT_PATH}" in calls[0][0]
     assert (
         f"--from-file=json_helpers.py={deployment.CONFIG_MAP_FILES['json_helpers.py']}"
         in calls[0][0]

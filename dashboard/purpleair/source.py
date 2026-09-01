@@ -6,7 +6,7 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from dashboard.environmental_source_http import get_json as _http_get_json
+from dashboard.http_transport import get_json as _http_get_json
 import dashboard.purpleair.telemetry_values as _telemetry_values
 from scripts.json_helpers import (
     required_json_container as _required_json_container,

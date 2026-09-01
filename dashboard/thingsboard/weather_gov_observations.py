@@ -13,7 +13,7 @@ from types import MappingProxyType
 from typing import Any
 from urllib.parse import quote, urlencode
 
-from dashboard.environmental_source_http import get_json as _http_get_json
+from dashboard.http_transport import get_json as _http_get_json
 from dashboard.thingsboard.weather_gov_observation_pages import (
     decode_observation_page as _decode_observation_page,
 )

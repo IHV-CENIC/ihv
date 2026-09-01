@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from dashboard.influxdb.write_transport import InfluxResponse
+from dashboard.http_transport import HttpResponse
 from dashboard.purpleair import (
     api_telemetry,
     influxdb_sink,
@@ -238,9 +238,9 @@ def test_influx_sink_uses_bucket_scoped_v2_write_contract() -> None:
         payload: bytes,
         timeout: int,
         user_agent: str | None = None,
-    ) -> InfluxResponse:
+    ) -> HttpResponse:
         calls.append((endpoint, token, payload, timeout, user_agent))
-        return InfluxResponse(204, b"")
+        return HttpResponse(204, b"")
 
     written = influxdb_sink.write_telemetry(
         influxdb_url="https://influx.example.test/",

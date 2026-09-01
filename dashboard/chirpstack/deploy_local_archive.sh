@@ -36,6 +36,7 @@ rsync -aR \
   --exclude __pycache__ \
   --exclude '*.pyc' \
   -e "$rsync_ssh" \
+  dashboard/http_transport.py \
   dashboard/chirpstack/__init__.py \
   dashboard/chirpstack/local_archive \
   dashboard/influxdb/line_protocol.py \

@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
-from dashboard.environmental_source_http import get_json as _http_get_json
+from dashboard.http_transport import get_json as _http_get_json
 from dashboard.purpleair.historical_cache import (
     CACHE_SCHEMA_VERSION as _CACHE_SCHEMA_VERSION,
 )
@@ -41,15 +41,15 @@ def _history_rows(payload: object, window: _HistoryWindow) -> list[dict[str, Any
             contract.
     """
 
-    payload = _required_json_container(
+    payload_object: dict[str, Any] = _required_json_container(
         payload,
         "response",
         dict,
         error_message="PurpleAir history response is not an object",
     )
     fields_error = "PurpleAir history response fields do not match the requested contract"
-    fields = _required_json_container(
-        payload.get("fields"),
+    fields: list[Any] = _required_json_container(
+        payload_object.get("fields"),
         "fields",
         list,
         error_message=fields_error,
@@ -61,8 +61,8 @@ def _history_rows(payload: object, window: _HistoryWindow) -> list[dict[str, Any
         or set(fields) != expected_fields
     ):
         raise ValueError(fields_error)
-    data = _required_json_container(
-        payload.get("data"),
+    data: list[Any] = _required_json_container(
+        payload_object.get("data"),
         "data",
         list,
         error_message="PurpleAir history response has no data list",

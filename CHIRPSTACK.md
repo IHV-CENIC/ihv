@@ -115,7 +115,8 @@ while preserving their existing report-parent requirement.
 `dashboard.chirpstack.local_archive.delivery_contracts` owns leased replay items, device sink
 configuration, and pure database-row normalization shared by persistence, replay, and payload
 renderers. `delivery_sinks` owns ThingsBoard, InfluxDB, and PostgreSQL HTTP configuration
-validation, payload delivery, bounded requests, and response evidence; `replay` retains
+validation, payloads, URLs, and accepted-status policy while `dashboard.http_transport` owns
+bounded request execution and complete success/HTTP-error response evidence; `replay` retains
 settings, integration caching, lease outcomes, and loop timing. `postgres_connection` owns
 bounded UUID-aware connections for both local databases, while `schema` owns additive database
 initialization. `receipt_repository` owns exact application and gateway MQTT commits;
@@ -861,10 +862,12 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   timestamp-parity admission, typed payload rendering, exclusions, and credential-free report
   schema; `backfill_atmos41_influx.py` retains live ThingsBoard and ChirpStack discovery,
   guarded Influx writes, report persistence, and CLI diagnostics.
-- `dashboard/influxdb/write_transport.py` owns authenticated line-write request construction
-  and rejected response-body capture for ChirpStack token probes, ATMOS/fleet/Dragino recovery,
+- `dashboard/http_transport.py` owns shared environmental GET execution plus byte-payload POST
+  execution and complete success/HTTP-error response capture.
+  `dashboard/influxdb/write_transport.py` retains InfluxDB token authentication and
+  line/payload media-type policy for ChirpStack token probes, ATMOS/fleet/Dragino recovery,
   primary-replica replay, and PurpleAir collection. Each caller retains its exact endpoint,
-  precision, batching, accepted-status policy, and report schema.
+  precision, batching, timeout, accepted-status policy, and report schema.
 - `dashboard/influxdb/query_transport.py` owns token-authenticated JSON-dialect Flux request
   construction and streaming unannotated CSV decoding for fleet reconciliation and
   primary-replica replay. Each caller retains its query, timeout, row interpretation, and

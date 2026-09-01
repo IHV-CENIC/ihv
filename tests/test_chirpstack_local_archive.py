@@ -58,7 +58,7 @@ from dashboard.chirpstack.local_archive.payloads import (
     thingsboard_attributes,
     thingsboard_telemetry,
 )
-from dashboard.chirpstack.local_archive.delivery_sinks import HttpResult
+from dashboard.http_transport import HttpResponse
 from dashboard.chirpstack.local_archive.replay import ReplaySettings
 from dashboard.chirpstack.local_archive import postgres_connection
 from dashboard.chirpstack.local_archive import receipt_repository
@@ -224,7 +224,6 @@ def test_delivery_contract_factories_group_and_unwrap_sink_configuration() -> No
     assert integrations.configurations["HTTP"] == {"endpoint": "https://map.example"}
     assert delivery_repository.__all__ == ["ArchiveDeliveryRepository"]
     assert delivery_sinks.__all__ == [
-        "HttpResult",
         "MissingSinkConfiguration",
         "deliver",
     ]
@@ -517,6 +516,7 @@ def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
     assert "read_only: true" in compose
     assert "USER archiveworker" in dockerfile
     for dependency in (
+        "dashboard/http_transport.py",
         "scripts/environment.py",
         "scripts/json_helpers.py",
         "scripts/time_helpers.py",
@@ -712,6 +712,7 @@ def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path() -> Non
     assert "IHV_ARCHIVE_REPLAY_ENABLED" in deployer
     assert "dashboard/chirpstack/local_archive" in deployer
     for dependency in (
+        "dashboard/http_transport.py",
         "scripts/__init__.py",
         "scripts/json_helpers.py",
         "scripts/time_helpers.py",
@@ -962,31 +963,19 @@ def test_live_sink_parity_report_proves_frozen_and_post_cutover_delivery() -> No
 def test_replay_uses_existing_sink_configuration_and_exact_event(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    requests: list[tuple[str, str, object, dict[str, str]]] = []
+    requests: list[tuple[str, bytes, dict[str, str], int]] = []
 
-    def fake_json(
+    def post_bytes(
         url: str,
-        payload: object,
         *,
-        headers: Mapping[str, str] | None = None,
-    ) -> HttpResult:
-        requests.append(("json", url, payload, dict(headers or {})))
-        return HttpResult(204, b"")
-
-    def fake_bytes(
-        url: str,
         payload: bytes,
-        *,
-        content_type: str,
-        headers: Mapping[str, str] | None = None,
-    ) -> HttpResult:
-        requests.append(
-            ("bytes", url, payload.decode(), {"Content-Type": content_type, **(headers or {})})
-        )
-        return HttpResult(204, b"")
+        headers: Mapping[str, str],
+        timeout_seconds: int,
+    ) -> HttpResponse:
+        requests.append((url, payload, dict(headers), timeout_seconds))
+        return HttpResponse(204, b"")
 
-    monkeypatch.setattr(delivery_sinks, "_post_json", fake_json)
-    monkeypatch.setattr(delivery_sinks, "_post_bytes", fake_bytes)
+    monkeypatch.setattr(delivery_sinks.http_transport, "post_bytes", post_bytes)
     integrations = DeviceIntegrations(
         variables={"ThingsBoardAccessToken": "device-token"},
         configurations={
@@ -1012,7 +1001,13 @@ def test_replay_uses_existing_sink_configuration_and_exact_event(
         )
         == 204
     )
-    assert requests[1][2] == thingsboard_telemetry(_replay_item())
+    assert json.loads(requests[0][1]) == thingsboard_attributes(_replay_item())
+    assert json.loads(requests[1][1]) == thingsboard_telemetry(_replay_item())
+    assert requests[0][2] == {
+        "Content-Type": "application/json",
+        "User-Agent": "ihv-chirpstack-local-replay/1",
+    }
+    assert requests[0][3] == 20
     assert (
         delivery_sinks.deliver(
             replace(_replay_item(), sink="influxdb"),
@@ -1021,8 +1016,13 @@ def test_replay_uses_existing_sink_configuration_and_exact_event(
         )
         == 204
     )
-    assert "precision=ns" in requests[2][1]
-    assert cast(str, requests[2][2]).endswith(" 1787205662123456789\n")
+    assert "precision=ns" in requests[2][0]
+    assert requests[2][1].decode().endswith(" 1787205662123456789\n")
+    assert requests[2][2] == {
+        "Authorization": "Token influx-token",
+        "Content-Type": "text/plain; charset=utf-8",
+        "User-Agent": "ihv-chirpstack-local-replay/1",
+    }
     assert (
         delivery_sinks.deliver(
             replace(_replay_item(), sink="postgres_http"),
@@ -1031,8 +1031,12 @@ def test_replay_uses_existing_sink_configuration_and_exact_event(
         )
         == 204
     )
-    assert requests[3][2] == _event_payload()
-    assert requests[3][3] == {"Authorization": "Bearer sensor-token"}
+    assert json.loads(requests[3][1]) == _event_payload()
+    assert requests[3][2] == {
+        "Authorization": "Bearer sensor-token",
+        "Content-Type": "application/json",
+        "User-Agent": "ihv-chirpstack-local-replay/1",
+    }
 
 
 class _DisabledReplayRepository:

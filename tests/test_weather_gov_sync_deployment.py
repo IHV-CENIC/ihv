@@ -61,8 +61,8 @@ def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> N
     assert volume["configMap"]["name"] == "ihv-weather-gov-observation-sync"
     assert volume["configMap"]["items"] == [
         {
-            "key": "environmental_source_http.py",
-            "path": "dashboard/environmental_source_http.py",
+            "key": "http_transport.py",
+            "path": "dashboard/http_transport.py",
         },
         {
             "key": "geographic_distance.py",
@@ -137,8 +137,7 @@ def test_deployment_stages_every_collector_owner(
 
     config_args = calls[0][0]
     assert (
-        "--from-file=environmental_source_http.py="
-        f"{sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH}"
+        f"--from-file=http_transport.py={sync_deployment.HTTP_TRANSPORT_PATH}"
     ) in config_args
     assert (
         f"--from-file=geographic_distance.py={sync_deployment.GEOGRAPHIC_DISTANCE_SOURCE_PATH}"
@@ -201,8 +200,8 @@ def test_staged_collector_sources_import_as_a_namespace_package(tmp_path: Path) 
     scripts_dir = tmp_path / "scripts"
     scripts_dir.mkdir()
     shutil.copy(
-        sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH,
-        package_dir.parent / sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH.name,
+        sync_deployment.HTTP_TRANSPORT_PATH,
+        package_dir.parent / sync_deployment.HTTP_TRANSPORT_PATH.name,
     )
     shutil.copy(
         sync_deployment.GEOGRAPHIC_DISTANCE_SOURCE_PATH,

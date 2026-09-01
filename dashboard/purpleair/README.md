@@ -91,10 +91,11 @@ cloud source, API record adapters, and Influx serializer also share that primiti
 strict non-negative integer validation while retaining their boundary-specific diagnostics.
 `source.py` retains PurpleAir endpoint, credential, header, timeout, slash-date/lowercase-`z`
 compatibility, and response-validation diagnostics while reusing the repository's strict
-decoded JSON and aware-timestamp validators. `dashboard/environmental_source_http.py` owns the
-shared GET/JSON mechanics used by live and historical reads. The deployed ConfigMap stages
-every transitive source, shared time, telemetry, Influx write, and ThingsBoard write owner used
-by the namespace-package command. The API contract stores the documented A and B laser-counter
+decoded JSON and aware-timestamp validators. `dashboard/http_transport.py` owns the shared
+GET/JSON mechanics used by live and historical reads plus the success/HTTP-error response
+contract used by authenticated Influx writes. The deployed ConfigMap stages every transitive
+source, shared time, telemetry, Influx write, and ThingsBoard write owner used by the
+namespace-package command. The API contract stores the documented A and B laser-counter
 channels separately so channel drift can be detected instead of being hidden by a precomputed
 average. The primary groups are:
 

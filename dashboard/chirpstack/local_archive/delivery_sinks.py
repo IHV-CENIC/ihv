@@ -1,14 +1,16 @@
-"""Deliver leased archive events through idempotent external sink adapters."""
+"""Validate and deliver leased archive events through idempotent external sinks.
+
+This owner retains sink-specific configuration, payload, URL, and success policy while the
+dashboard HTTP transport executes bounded requests and captures response evidence.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 from typing import Any, Mapping
-from urllib.error import HTTPError
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
-from urllib.request import Request, urlopen
 
+from dashboard import http_transport
 from dashboard.chirpstack.local_archive.delivery_contracts import (
     DeviceIntegrations,
     ReplayItem,
@@ -18,19 +20,6 @@ from dashboard.chirpstack.local_archive.payloads import (
     thingsboard_attributes,
     thingsboard_telemetry,
 )
-
-
-@dataclass(frozen=True)
-class HttpResult:
-    """Bounded HTTP response evidence retained by the delivery ledger.
-
-    Attributes:
-        status: HTTP response status code.
-        body: Response body consumed before the bounded request closes.
-    """
-
-    status: int
-    body: bytes
 
 
 class MissingSinkConfiguration(ValueError):
@@ -75,6 +64,20 @@ def _deliver_thingsboard(
     item: ReplayItem,
     integrations: DeviceIntegrations,
 ) -> int:
+    """Deliver one event's attributes and telemetry to its ThingsBoard device.
+
+    Args:
+        item: Leased delivery containing the exact event envelope.
+        integrations: Durable application configuration and device variables.
+
+    Returns:
+        Successful telemetry response status.
+
+    Raises:
+        MissingSinkConfiguration: If the server or device token is absent.
+        RuntimeError: If either ThingsBoard request is rejected.
+    """
+
     config = _integration(integrations, "thingsboard")
     server = _config_text(config, "server")
     token = integrations.variables.get("ThingsBoardAccessToken", "")
@@ -94,6 +97,20 @@ def _deliver_influxdb(
     item: ReplayItem,
     integrations: DeviceIntegrations,
 ) -> int:
+    """Deliver one nanosecond-precise line to its configured InfluxDB bucket.
+
+    Args:
+        item: Leased delivery containing the exact event envelope.
+        integrations: Durable application sink configuration.
+
+    Returns:
+        Successful InfluxDB response status.
+
+    Raises:
+        MissingSinkConfiguration: If the endpoint, token, organization, or bucket is absent.
+        RuntimeError: If InfluxDB rejects the request.
+    """
+
     config = _integration(integrations, "influxdb")
     endpoint = _config_text(config, "endpoint")
     token = _config_text(config, "token")
@@ -103,11 +120,15 @@ def _deliver_influxdb(
         endpoint,
         {"org": organization, "bucket": bucket, "precision": "ns"},
     )
-    result = _post_bytes(
+    result = http_transport.post_bytes(
         url,
-        influx_line_protocol(item),
-        content_type="text/plain; charset=utf-8",
-        headers={"Authorization": f"Token {token}"},
+        payload=influx_line_protocol(item),
+        headers={
+            "Authorization": f"Token {token}",
+            "Content-Type": "text/plain; charset=utf-8",
+            "User-Agent": "ihv-chirpstack-local-replay/1",
+        },
+        timeout_seconds=20,
     )
     _require_success("InfluxDB", result)
     return result.status
@@ -119,6 +140,21 @@ def _deliver_postgres_http(
     *,
     path_suffix: str,
 ) -> int:
+    """Deliver one event to the guarded sensor-ingestion HTTP integration.
+
+    Args:
+        item: Leased delivery containing the exact ChirpStack event.
+        integrations: Durable application sink configuration.
+        path_suffix: Required endpoint suffix proving the integration targets the sensor sink.
+
+    Returns:
+        Successful sensor-ingestion response status.
+
+    Raises:
+        MissingSinkConfiguration: If the endpoint, path, or headers are unsafe or incomplete.
+        RuntimeError: If the sensor-ingestion endpoint rejects the request.
+    """
+
     config = _integration(integrations, "http")
     endpoint = _config_text(config, "event_endpoint_url", "eventEndpointUrl")
     if not urlsplit(endpoint).path.endswith(path_suffix):
@@ -142,6 +178,19 @@ def _integration(
     integrations: DeviceIntegrations,
     expected: str,
 ) -> Mapping[str, Any]:
+    """Return the configured sink matching one normalized integration kind.
+
+    Args:
+        integrations: Durable application integration snapshot.
+        expected: Sink kind to locate without case or punctuation sensitivity.
+
+    Returns:
+        Matching integration configuration.
+
+    Raises:
+        MissingSinkConfiguration: If the requested integration is absent.
+    """
+
     normalized_expected = _normalized_kind(expected)
     for kind, config in integrations.configurations.items():
         if _normalized_kind(kind) == normalized_expected:
@@ -150,10 +199,25 @@ def _integration(
 
 
 def _normalized_kind(value: str) -> str:
+    """Return a lowercase alphanumeric integration-kind identity."""
+
     return "".join(character for character in value.lower() if character.isalnum())
 
 
 def _config_text(config: Mapping[str, Any], *names: str) -> str:
+    """Return the first configured nonempty text field.
+
+    Args:
+        config: Integration configuration mapping.
+        *names: Field names in accepted priority order.
+
+    Returns:
+        First nonempty string found under ``names``.
+
+    Raises:
+        MissingSinkConfiguration: If none of the accepted names contains text.
+    """
+
     for name in names:
         value = config.get(name)
         if isinstance(value, str) and value:
@@ -166,37 +230,41 @@ def _post_json(
     payload: object,
     *,
     headers: Mapping[str, str] | None = None,
-) -> HttpResult:
-    return _post_bytes(
+) -> http_transport.HttpResponse:
+    """Serialize and POST one compact JSON payload with replay identity.
+
+    Args:
+        url: Exact sink endpoint.
+        payload: JSON-compatible event or telemetry payload.
+        headers: Optional sink-specific headers merged over content and client identity.
+
+    Returns:
+        Complete success or HTTP-error response evidence.
+    """
+
+    return http_transport.post_bytes(
         url,
-        json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"),
-        content_type="application/json",
-        headers=headers,
+        payload=json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "ihv-chirpstack-local-replay/1",
+            **dict(headers or {}),
+        },
+        timeout_seconds=20,
     )
 
 
-def _post_bytes(
-    url: str,
-    payload: bytes,
-    *,
-    content_type: str,
-    headers: Mapping[str, str] | None = None,
-) -> HttpResult:
-    request_headers = {
-        "Content-Type": content_type,
-        "User-Agent": "ihv-chirpstack-local-replay/1",
-        **dict(headers or {}),
-    }
-    request = Request(url, data=payload, headers=request_headers, method="POST")
-    try:
-        with urlopen(request, timeout=20) as response:
-            return HttpResult(response.status, response.read())
-    except HTTPError as error:
-        with error:
-            return HttpResult(error.code, error.read())
+def _require_success(name: str, result: http_transport.HttpResponse) -> None:
+    """Accept one 2xx response or raise a bounded sink diagnostic.
 
+    Args:
+        name: Operator-facing sink or request label.
+        result: Captured HTTP response evidence.
 
-def _require_success(name: str, result: HttpResult) -> None:
+    Raises:
+        RuntimeError: If ``result`` is outside the 2xx status range.
+    """
+
     if 200 <= result.status < 300:
         return
     body = result.body.decode("utf-8", errors="replace").replace("\n", " ")[:300]
@@ -206,9 +274,19 @@ def _require_success(name: str, result: HttpResult) -> None:
 
 
 def _with_query(url: str, values: Mapping[str, str]) -> str:
+    """Append encoded query values while retaining all existing URL components.
+
+    Args:
+        url: Existing absolute endpoint, optionally containing a query and fragment.
+        values: Additional query fields to append in mapping order.
+
+    Returns:
+        URL with existing and encoded query components joined once.
+    """
+
     parts = urlsplit(url)
     query = "&".join(part for part in (parts.query, urlencode(values)) if part)
     return urlunsplit((parts.scheme, parts.netloc, parts.path, query, parts.fragment))
 
 
-__all__ = ["HttpResult", "MissingSinkConfiguration", "deliver"]
+__all__ = ["MissingSinkConfiguration", "deliver"]

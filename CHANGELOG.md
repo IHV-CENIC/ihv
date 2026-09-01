@@ -2,6 +2,14 @@
 
 ## 2026-09-01
 
+- Replaced the environmental GET owner and separate Influx/archive POST implementations with
+  one `dashboard.http_transport` request boundary and one `HttpResponse` contract. PurpleAir,
+  Weather.gov, NOAA, authenticated Influx mutations, and ChirpStack archive delivery now share
+  request execution and complete success/HTTP-error response capture while retaining exact
+  endpoints, headers, timeouts, payloads, decoding, and accepted-status policy; all three
+  deployed source bundles stage the canonical owner, and the two response records plus the
+  duplicate archive request flow are retired.
+
 - Replaced the duplicate Field Capture and sensor-ingestion PostgreSQL settings records and
   five-field environment decoders with one canonical `postgres_runtime` contract. Both map
   services now share host, port, database, user, and password projection plus the direct

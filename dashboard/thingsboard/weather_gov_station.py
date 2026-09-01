@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 import math
 
-from dashboard.environmental_source_http import get_json as _http_get_json
+from dashboard.http_transport import get_json as _http_get_json
 from dashboard.thingsboard.weather_gov_observations import (
     WEATHER_GOV_BASE_URL as _WEATHER_GOV_BASE_URL,
     _WEATHER_GOV_REQUEST_HEADERS,

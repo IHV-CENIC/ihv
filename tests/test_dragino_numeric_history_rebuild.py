@@ -15,7 +15,7 @@ from dashboard.influxdb.dragino_numeric_mutation import (
 )
 from dashboard.influxdb.dragino_numeric_planning import numeric_line, plan_numeric_packet
 from dashboard.influxdb.fleet_backfill_packets import ChirpStackTarget, SourceValue
-from dashboard.influxdb.write_transport import InfluxResponse
+from dashboard.http_transport import HttpResponse
 
 
 TARGET = ChirpStackTarget("soil-app", "SE01-LS-1", "a840410000000001")
@@ -230,11 +230,11 @@ def test_apply_deletes_both_replicas_before_writing_verified_artifact(
         payload: bytes,
         content_type: str,
         timeout: int,
-    ) -> InfluxResponse:
+    ) -> HttpResponse:
         del token, payload, timeout
         assert content_type == "application/json"
         requests.append((endpoint, "delete"))
-        return InfluxResponse(204, b"")
+        return HttpResponse(204, b"")
 
     def write(
         endpoint: str,
@@ -242,10 +242,10 @@ def test_apply_deletes_both_replicas_before_writing_verified_artifact(
         token: str,
         payload: bytes,
         timeout: int,
-    ) -> InfluxResponse:
+    ) -> HttpResponse:
         del token, payload, timeout
         requests.append((endpoint, "line-write"))
-        return InfluxResponse(204, b"")
+        return HttpResponse(204, b"")
 
     monkeypatch.setattr(dragino_numeric_mutation, "post_payload", post)
     monkeypatch.setattr(dragino_numeric_mutation, "post_line_protocol", write)

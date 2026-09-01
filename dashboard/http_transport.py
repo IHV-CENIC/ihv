@@ -1,16 +1,32 @@
-"""Provide HTTP GET transport for external environmental data sources.
+"""Run bounded HTTP requests shared by dashboard data and delivery owners.
 
-PurpleAir, Weather.gov, and NOAA owners retain their endpoint, header, timeout, credential,
-and response-shape policies. This module owns only request execution and response decoding so
-those sources do not independently rebuild the same ``urllib`` flow.
+Environmental collectors retain URL, header, timeout, and response-shape policy. InfluxDB
+writers and ChirpStack replay retain authentication, media type, payload, and accepted-status
+policy. This module owns only request execution, response decoding, and complete status/body
+capture for both successful and HTTP-error POST responses.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 import json
 from typing import Any
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+
+
+@dataclass(frozen=True)
+class HttpResponse:
+    """Retain one complete bounded HTTP response.
+
+    Attributes:
+        status: HTTP response status code.
+        body: Response body consumed before the request closes.
+    """
+
+    status: int
+    body: bytes
 
 
 def get_json(
@@ -75,6 +91,37 @@ def get_text(
     ).decode(encoding)
 
 
+def post_bytes(
+    url: str,
+    *,
+    payload: bytes,
+    headers: Mapping[str, str],
+    timeout_seconds: int,
+) -> HttpResponse:
+    """POST one byte payload and consume success or HTTP-error response evidence.
+
+    Args:
+        url: Absolute destination URL.
+        payload: Exact request body supplied by the delivery owner.
+        headers: Destination-specific request headers.
+        timeout_seconds: Socket timeout passed to ``urlopen``.
+
+    Returns:
+        Status and complete response body for both successful and rejected HTTP responses.
+
+    Raises:
+        OSError: If the request cannot be completed before receiving an HTTP response.
+    """
+
+    request = Request(url, data=payload, headers=dict(headers), method="POST")
+    try:
+        with urlopen(request, timeout=timeout_seconds) as response:
+            return HttpResponse(response.status, response.read())
+    except HTTPError as error:
+        with error:
+            return HttpResponse(error.code, error.read())
+
+
 def _get_bytes(
     url: str,
     *,
@@ -103,4 +150,4 @@ def _get_bytes(
         return response.read()
 
 
-__all__ = ["get_json", "get_text"]
+__all__ = ["HttpResponse", "get_json", "get_text", "post_bytes"]

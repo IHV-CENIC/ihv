@@ -11,7 +11,8 @@ from dashboard.influxdb.line_protocol import (
     render_field_value,
     render_tags,
 )
-from dashboard.influxdb.write_transport import InfluxResponse, post_line_protocol
+from dashboard.http_transport import HttpResponse
+from dashboard.influxdb.write_transport import post_line_protocol
 import dashboard.purpleair.telemetry_values as _telemetry_values
 
 
@@ -31,7 +32,7 @@ class LinePoster(Protocol):
         payload: bytes,
         timeout: int,
         user_agent: str | None = None,
-    ) -> InfluxResponse:
+    ) -> HttpResponse:
         """Post one prepared line-protocol payload."""
 
 

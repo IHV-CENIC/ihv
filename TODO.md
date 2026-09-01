@@ -66,6 +66,12 @@
 
 ## Pending Tasks
 
+- [x] Share one canonical dashboard HTTP transport across environmental GET sources,
+      authenticated InfluxDB mutations, and ChirpStack archive sink delivery; migrate direct
+      consumers and deployment bundles while preserving exact methods, headers, timeouts,
+      payload bytes, HTTP-error response bodies, caller-owned status policy, configuration
+      validation, and runtime paths, and retire the duplicate response records and request
+      execution flows.
 - [x] Replace the duplicate Field Capture and sensor-ingestion PostgreSQL settings records and
       five-field environment decoders with one canonical map owner, migrate direct consumers,
       and preserve exact service prefixes, default port, configuration exception types,
