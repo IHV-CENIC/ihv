@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from scripts.numeric_values import int_or_default as _int_or_default
 from scripts.text_values import stripped_text as _stripped_text
 
 DEFAULT_I360_EMBEDDED_CATALOG_SOURCE = "metadata/I360_EMBEDDED.csv"
@@ -26,7 +27,7 @@ def i360_embedded_metadata_reference(
 
     if source.strip().lower() != "i360":
         return None
-    point_count = _int_value(embedded_gps_summary.get("point_count"))
+    point_count = _int_or_default(embedded_gps_summary.get("point_count"))
     if point_count <= 0:
         return None
     records = _catalog_records(catalog_path, category=GPS_TELEMETRY_CATEGORY)
@@ -66,12 +67,3 @@ def _record_reference(row: Mapping[str, Any]) -> dict[str, str]:
         "scope": _stripped_text(row.get("scope")),
         "primary_group": _stripped_text(row.get("primary_group")),
     }
-
-
-def _int_value(value: Any) -> int:
-    """Coerce a report count value to an integer."""
-
-    try:
-        return int(value or 0)
-    except (TypeError, ValueError):
-        return 0

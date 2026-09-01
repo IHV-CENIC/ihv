@@ -17,6 +17,7 @@ from map.ingestion.altitude_samples import (
     coerce_altitude_m as _coerce_altitude_m,
     coerce_altitude_samples as _coerce_altitude_samples,
 )
+from scripts.numeric_values import int_or_default as _int_or_default
 
 
 def _coerce_altitudes_m(values: Sequence[Any] | None) -> list[float]:
@@ -101,7 +102,7 @@ def aggregate_altitude_summaries(
     tag_counts: Counter[str] = Counter()
     reference_counts: Counter[str] = Counter()
     for record in records:
-        sample_count = _int_value(record.get("altitude_count"))
+        sample_count = _int_or_default(record.get("altitude_count"))
         average = _coerce_altitude_m(record.get("average_altitude_m"))
         if sample_count <= 0 or average is None:
             continue
@@ -165,7 +166,7 @@ def has_only_altitude_reference(
     counts = _string_int_counts(summary.get("altitude_reference_counts"))
     if counts:
         total_reference_count = sum(counts.values())
-        altitude_count = _int_value(summary.get("altitude_count"))
+        altitude_count = _int_or_default(summary.get("altitude_count"))
         return (
             set(counts) == {reference}
             and altitude_count > 0
@@ -183,14 +184,6 @@ def _altitude_or_default(value: Any, default: float) -> float:
     """Return a parsed altitude while preserving valid zero values."""
     altitude = _coerce_altitude_m(value)
     return default if altitude is None else altitude
-
-
-def _int_value(value: Any) -> int:
-    """Return an integer value or zero for invalid inputs."""
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return 0
 
 
 def _altitude_provenance_summary(samples: Sequence[_AltitudeSample]) -> dict[str, Any]:
@@ -229,7 +222,7 @@ def _string_int_counts(value: Any) -> Counter[str]:
     counts: Counter[str] = Counter()
     for key, count in value.items():
         text = str(key).strip()
-        parsed_count = _int_value(count)
+        parsed_count = _int_or_default(count)
         if text and parsed_count > 0:
             counts[text] += parsed_count
     return counts

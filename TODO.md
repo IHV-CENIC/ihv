@@ -66,6 +66,13 @@
 
 ## Pending Tasks
 
+- [x] Move invalid-as-zero integer coercion into the repository numeric-value owner and route
+      altitude-summary counts, I360 embedded-metadata counts, sorter GPS-assignment refresh,
+      and map positive-count normalization directly through it; preserve exact JSON scalar
+      integer coercion, booleans, truncated floats, missing/blank/invalid fallbacks, positive
+      count clamping, report and refresh decisions, and isolated runtime packaging while
+      retiring redundant local integer helpers.
+
 - [x] Move value-preserving finite-number validation into the repository numeric-value owner
       and route PurpleAir local/API telemetry, Weather.gov measurements, and ChirpStack archive
       replay through it; preserve exact numeric-type retention, boolean/string/non-finite

@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Moved invalid-as-zero integer coercion into the repository numeric-value owner. Altitude
+  summary counts, I360 embedded-metadata counts, sorter GPS-assignment refresh, and map
+  positive-count normalization now share built-in integer conversion and invalid fallback while
+  retaining boolean and float-truncation behavior, positive-count clamping, report and refresh
+  decisions, and existing Dagster and sorter image dependencies; three redundant local integer
+  helpers are retired.
+
 - Moved value-preserving non-boolean finite-number validation into the repository numeric-value
   owner. PurpleAir local/API telemetry, bounded Weather.gov measurements, and ChirpStack replay
   payloads now share exact native integer/float retention and boolean, string, NaN, and

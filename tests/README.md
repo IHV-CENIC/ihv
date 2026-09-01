@@ -41,7 +41,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_grouped_dashboard_helpers.py`           | layout, template, and soil widget helper owners            |
 | `test_dashboard_kubectl_transport.py`                     | shared dashboard kubectl subprocess boundary               |
 | `test_dashboard_http_transport.py`                        | shared GET/POST opening, decoding, and response evidence   |
-| `test_dashboard_numeric_values.py`                        | finite native/coerced numbers, limits, and adapter reuse   |
+| `test_dashboard_numeric_values.py`                        | finite/defaulted numbers, limits, and adapter reuse        |
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing                |
 | `test_chirpstack_history_recovery.py`                     | shared UTC, authenticated RPC, device, history contracts   |
 | `test_chirpstack_archive_watchdog.py`                     | split Mac archive checks and LaunchAgent contracts         |

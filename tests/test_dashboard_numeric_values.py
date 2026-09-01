@@ -19,13 +19,17 @@ from dashboard.thingsboard import (
 )
 from ihv import index_papers, indexer_cli_arguments, indexer_cli_runner
 from map.ingestion import (
+    altitude_summaries,
     dagster_asset_payloads,
     dagster_production_payloads,
     dagster_report_writers,
     dagster_sorted_registration,
+    i360_embedded_metadata,
+    value_helpers,
 )
 from map.sensor_ingestion import influx_history
 from scripts import numeric_values
+from scripts.ihv_sorter import set_reuse_refresh_policy as sorter_set_reuse_refresh_policy
 
 
 @pytest.mark.parametrize(
@@ -114,6 +118,35 @@ def test_exact_int_normalizes_only_finite_integral_values(
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
+        (None, -1),
+        ("", -1),
+        ("not-an-integer", -1),
+        (0, 0),
+        (-3, -3),
+        ("4", 4),
+        (3.9, 3),
+        (True, 1),
+    ],
+)
+def test_int_or_default_preserves_builtin_integer_coercion(
+    value: object,
+    expected: int,
+) -> None:
+    """Share invalid fallback without narrowing int's boolean or truncation behavior."""
+
+    assert numeric_values.int_or_default(value, default=-1) == expected
+
+
+def test_int_or_default_preserves_non_finite_overflow() -> None:
+    """Do not hide overflow that the retired local converters also propagated."""
+
+    with pytest.raises(OverflowError):
+        numeric_values.int_or_default(float("inf"))
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
         (None, None),
         (0, None),
         (-3, None),
@@ -137,6 +170,7 @@ def test_source_adapters_use_repository_finite_numeric_owners() -> None:
         "exact_int",
         "finite_float",
         "finite_number",
+        "int_or_default",
         "positive_int_or_none",
     ]
     assert find_spec("dashboard.numeric_values") is None
@@ -147,6 +181,16 @@ def test_source_adapters_use_repository_finite_numeric_owners() -> None:
     assert fleet_backfill_serialization._exact_int is numeric_values.exact_int
     assert influx_history._exact_int is numeric_values.exact_int
     assert influx_history._finite_float is numeric_values.finite_float
+    for consumer in (
+        altitude_summaries,
+        i360_embedded_metadata,
+        sorter_set_reuse_refresh_policy,
+        value_helpers,
+    ):
+        assert consumer._int_or_default is numeric_values.int_or_default
+    assert not hasattr(altitude_summaries, "_int_value")
+    assert not hasattr(i360_embedded_metadata, "_int_value")
+    assert not hasattr(sorter_set_reuse_refresh_policy, "_record_gps_assignment_version")
     for consumer in (
         archive_payloads,
         purpleair_api_telemetry,

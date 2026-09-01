@@ -291,7 +291,9 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
   resolution, and final date-provenance records; cache updates reuse the repository time owner
   while retaining their explicit `+00:00` timestamps
 - `set_report_*.py` and `set_reuse*.py` modules - set-level report records and unchanged-set
-  reuse policy; reused-record timestamps share that same explicit-offset owner
+  reuse policy; reused-record timestamps share that same explicit-offset owner, while persisted
+  GPS-assignment versions reuse repository invalid-as-zero integer coercion without moving
+  refresh decisions out of the sorter
 - `reporting*.py` and `report_section_*.py` - text/JSON report assembly, paths, progress and
   plaintext output writes, and focused report-section renderers; canonical JSON persistence is
   reused directly from `scripts.json_helpers`, while current report and heartbeat timestamps

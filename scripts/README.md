@@ -55,13 +55,14 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   Weather.gov collector stages this dependency directly.
 - `scripts.numeric_values`: preserves native non-boolean finite integers/floats without
   coercion, normalizes finite floats with optional inclusive bounds and finite exact integers,
-  and handles positive integer limits where zero or negatives mean unbounded. PurpleAir,
-  Weather.gov, ChirpStack replay, fleet recovery, UgCS routes, sorter/map GPS coordinates, map
-  altitude samples, sensor-history reconstruction, MCP indexers, and Dagster set limits share
-  these mechanics while retaining source conversion, physical bounds, parser/config schemas,
-  report shapes, and diagnostics. The PurpleAir and Weather.gov ConfigMaps plus local-archive,
-  MCP, Dagster, sorter, and sensor-ingestion images stage this direct dependency under the same
-  package path.
+  provides invalid-as-default built-in integer coercion, and handles positive integer limits
+  where zero or negatives mean unbounded. PurpleAir, Weather.gov, ChirpStack replay, fleet
+  recovery, UgCS routes, sorter/map GPS coordinates and persisted assignment versions, map
+  altitude and I360 counts, sensor-history reconstruction, MCP indexers, and Dagster set limits
+  share these mechanics while retaining source conversion, physical bounds, positive-count
+  clamps, parser/config schemas, report shapes, and diagnostics. The PurpleAir and Weather.gov
+  ConfigMaps plus local-archive, MCP, Dagster, sorter, and sensor-ingestion images stage this
+  direct dependency under the same package path.
 - `scripts.summary_values`: counts values after exact string coercion, returns lexical key
   order, and formats caller-selected singular/plural count labels. Map-ingestion reports,
   fleet-backfill measurement summaries, GDD source evidence, and KSTS field coverage share the

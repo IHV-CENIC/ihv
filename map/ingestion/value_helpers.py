@@ -6,6 +6,7 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from scripts.numeric_values import int_or_default as _int_or_default
 from scripts.text_values import stripped_text as _stripped_text
 
 
@@ -173,10 +174,7 @@ def positive_int_or_zero(value: Any) -> int:
         The parsed integer when it is greater than zero; otherwise ``0``.
     """
 
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError):
-        return 0
+    parsed = _int_or_default(value)
     return parsed if parsed > 0 else 0
 
 

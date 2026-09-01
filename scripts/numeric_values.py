@@ -72,6 +72,27 @@ def exact_int(value: object) -> int | None:
     return int(normalized)
 
 
+def int_or_default(value: object, *, default: int = 0) -> int:
+    """Coerce an integer-compatible value or return a caller-selected default.
+
+    Args:
+        value: Candidate report, metadata, or persisted-record value.
+        default: Value returned when integer conversion rejects the candidate.
+
+    Returns:
+        The integer produced by ``int(value)``, including its boolean and float-truncation
+        behavior, or ``default`` when conversion raises ``TypeError`` or ``ValueError``.
+
+    Raises:
+        OverflowError: If conversion cannot represent a non-finite numeric value as an integer.
+    """
+
+    try:
+        return int(cast(Any, value))
+    except (TypeError, ValueError):
+        return default
+
+
 def positive_int_or_none(value: object) -> int | None:
     """Normalize a positive integer limit while treating non-positive values as unbounded.
 
@@ -90,4 +111,10 @@ def positive_int_or_none(value: object) -> int | None:
     return count if count > 0 else None
 
 
-__all__ = ["exact_int", "finite_float", "finite_number", "positive_int_or_none"]
+__all__ = [
+    "exact_int",
+    "finite_float",
+    "finite_number",
+    "int_or_default",
+    "positive_int_or_none",
+]

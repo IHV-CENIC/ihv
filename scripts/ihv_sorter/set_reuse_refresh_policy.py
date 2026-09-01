@@ -5,18 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from scripts.numeric_values import int_or_default as _int_or_default
 from scripts.ihv_sorter.gps_sidecar import SIDECAR_POINT_EXTS
 from scripts.ihv_sorter.block_hit_summaries import UNKNOWN_BLOCK
 from scripts.ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
-
-
-def _record_gps_assignment_version(record: dict[str, Any]) -> int:
-    """Return the GPS assignment version marker on a prior set record."""
-
-    try:
-        return int(record.get("gps_assignment_version") or 0)
-    except (TypeError, ValueError):
-        return 0
 
 
 def _record_has_unresolved_gps(record: dict[str, Any]) -> bool:
@@ -82,7 +74,10 @@ def needs_sidecar_aware_refresh(
         ``True`` when the previous record should be ignored and the set reprocessed.
     """
 
-    if _record_gps_assignment_version(previous_record) >= GPS_ASSIGNMENT_REPORT_VERSION:
+    if (
+        _int_or_default(previous_record.get("gps_assignment_version"))
+        >= GPS_ASSIGNMENT_REPORT_VERSION
+    ):
         return False
     if _record_has_stale_outside_polygon_note(previous_record):
         return True
