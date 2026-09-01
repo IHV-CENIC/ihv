@@ -54,6 +54,30 @@ The apply path creates or updates only the HTTP integration, preserves any Influ
 ThingsBoard integrations, verifies all applications by rereading them, and rolls back partial
 mutation failures. Reports never contain the token.
 
+## Sage H02A Forwarder (Prepared)
+
+H02A can consume the existing ChirpStack application stream directly; no ChirpStack
+integration, codec, or Mosquitto bridge change is required. Read-only checks from H02A on
+2026-09-01 verified that `ihv-mac-studio.localdomain` resolves to `192.168.1.200`, the address
+is reachable over the site LAN, port 1883 accepts connections, and a bounded MQTT subscriber
+received a current decoded uplink on `application/+/device/+/event/up`. This is narrower than
+adding a second server-side output path and leaves all existing archive and sink owners intact.
+
+The deployable Sage edge app is in `sage/ihv_chirpstack_forwarder/`. It adapts IHV's existing
+decoded-object shape to Sage measurements, preserves the source nanosecond timestamp and LoRa
+device identity, subscribes with a fixed persistent QoS-1 session, and acknowledges each MQTT
+delivery only after every scalar has been accepted by PyWaggle. The stock Sage LoRaWAN Listener
+expects `object.measurements[]`, while the IHV codecs intentionally emit named fields directly
+under `object`; the adapter keeps that difference at the Sage boundary instead of changing
+every live codec and downstream sink.
+
+The app is prepared but not registered or scheduled. Follow its README to export the app to a
+dedicated Sage ECR source repository, publish version 0.1.0, run a dry-run H02A canary with a
+separate MQTT client ID, stop the canary, and then schedule the production job with client ID
+`ihv-sage-h02a`. Completion requires a Sage Data API or H02A Latest Records readback containing
+a decoded measurement with matching `deviceName`, `devEui`, and `fCnt`; node reachability or a
+running job alone is not delivery proof.
+
 ## Durable Local Archive (Live)
 
 The repository implementation has three complementary layers:

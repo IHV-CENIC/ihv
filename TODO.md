@@ -62,7 +62,15 @@
   temperature readings from the other sensors that are in direct sunlight part of the day
   (mainly the em500s)
 
-- configure chirpstack/mqtt to also output to sage node
+<!-- working-on: configure chirpstack/mqtt to also output to sage node -->
+
+- [/] Configure ChirpStack/MQTT to also output to Sage node H02A.
+  - Direct H02A-to-broker connectivity and a live application uplink are verified. The Sage
+    edge app, payload contract, persistent QoS-1 subscriber, job manifest, and tests are in
+    `sage/ihv_chirpstack_forwarder/`; no ChirpStack, codec, or broker mutation is required.
+  - Remaining external step: publish version 0.1.0 through a dedicated Sage ECR repository, run
+    and stop the separate-client dry-run canary on H02A, schedule the production job, and
+    verify decoded records with LoRa identity through the Sage Data API and Latest Records.
 
 ## Pending Tasks
 

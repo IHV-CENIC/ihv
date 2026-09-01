@@ -10,6 +10,7 @@ src = [
   "mcp/src",
   "mcp/scripts",
   "notebooks",
+  "sage",
   "scripts",
   "splat",
   "storage",

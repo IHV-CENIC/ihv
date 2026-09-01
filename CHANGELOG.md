@@ -2,6 +2,14 @@
 
 ## 2026-09-01
 
+- Prepared a Sage H02A edge forwarder for the existing ChirpStack MQTT application stream. Live
+  read-only checks prove H02A can subscribe directly to the IHV Mac Studio broker, so no
+  ChirpStack integration, codec, or Mosquitto bridge mutation is needed; the versioned
+  multi-architecture app preserves source nanosecond timestamps and LoRa identity, flattens the
+  established decoded-object shape, and uses persistent QoS-1 delivery with post-publication
+  acknowledgement. ECR publication, dry-run canary execution, scheduling, and Sage data
+  readback remain external deployment steps.
+
 - Routed sixteen production, standalone, selected-set, direct-ODM, and parallel-report Dagster
   runtime-config merges through the shared schema/configuration owner. Defaults, op config, and
   final durable stage overrides retain their exact precedence without mutating source mappings;

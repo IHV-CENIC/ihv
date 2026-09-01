@@ -41,6 +41,7 @@ __pycache__/
 .coverage
 .ruff_cache/
 .dockerignore
+!sage/ihv_chirpstack_forwarder/.dockerignore
 .envrc
 !map/.envrc
 
