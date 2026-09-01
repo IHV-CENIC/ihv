@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-import math
-from typing import Any, TypeGuard
+from typing import Any
 
 from dashboard.chirpstack.local_archive.delivery_contracts import ReplayItem
 from dashboard.influxdb.line_protocol import (
@@ -12,6 +11,7 @@ from dashboard.influxdb.line_protocol import (
     render_field_value,
     render_tags,
 )
+from scripts.numeric_values import finite_number as _finite_number
 
 
 def thingsboard_attributes(item: ReplayItem) -> dict[str, str]:
@@ -94,10 +94,10 @@ def _flatten_thingsboard(prefix: str, value: object) -> Iterable[tuple[str, Any]
         yield prefix, value
         return
     if isinstance(value, int | float):
-        number = float(value)
-        if not math.isfinite(number):
+        number = _finite_number(value)
+        if number is None:
             raise ValueError(f"non-finite decoded telemetry at {prefix}")
-        yield prefix, number
+        yield prefix, float(number)
         return
     raise ValueError(f"unsupported decoded telemetry type at {prefix}: {type(value).__name__}")
 
@@ -112,9 +112,9 @@ def _influx_measurements(
         return []
     if isinstance(value, Mapping):
         lines: list[str] = []
-        latitude = value.get("latitude")
-        longitude = value.get("longitude")
-        if _finite_number(latitude) and _finite_number(longitude):
+        latitude = _finite_number(value.get("latitude"))
+        longitude = _finite_number(value.get("longitude"))
+        if latitude is not None and longitude is not None:
             lat = float(latitude)
             lon = float(longitude)
             lines.append(
@@ -142,10 +142,10 @@ def _influx_measurements(
     if isinstance(value, bool | str):
         return [_line(prefix, tags, {"value": value}, timestamp_ns)]
     if isinstance(value, int | float):
-        number = float(value)
-        if not math.isfinite(number):
+        number = _finite_number(value)
+        if number is None:
             raise ValueError(f"non-finite decoded telemetry at {prefix}")
-        return [_line(prefix, tags, {"value": number}, timestamp_ns)]
+        return [_line(prefix, tags, {"value": float(number)}, timestamp_ns)]
     raise ValueError(f"unsupported decoded telemetry type at {prefix}: {type(value).__name__}")
 
 
@@ -168,30 +168,19 @@ def _best_rx_value(
     rx_info: tuple[Mapping[str, Any], ...],
     key: str,
 ) -> int | float | None:
-    values = [entry.get(key) for entry in rx_info]
     numeric = [
-        value
-        for value in values
-        if isinstance(value, int | float)
-        and not isinstance(value, bool)
-        and math.isfinite(float(value))
+        normalized
+        for entry in rx_info
+        if (normalized := _finite_number(entry.get(key))) is not None
     ]
     return max(numeric) if numeric else None
 
 
 def _frequency(tx_info: Mapping[str, Any]) -> int | None:
-    value = tx_info.get("frequency")
-    if not _finite_number(value):
+    value = _finite_number(tx_info.get("frequency"))
+    if value is None:
         return None
     return int(value)
-
-
-def _finite_number(value: object) -> TypeGuard[int | float]:
-    return (
-        isinstance(value, int | float)
-        and not isinstance(value, bool)
-        and math.isfinite(float(value))
-    )
 
 
 def _geohash(latitude: float, longitude: float, precision: int = 12) -> str:

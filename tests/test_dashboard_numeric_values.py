@@ -6,8 +6,17 @@ from importlib.util import find_spec
 
 import pytest
 
+from dashboard.chirpstack.local_archive import payloads as archive_payloads
 from dashboard.influxdb import fleet_backfill_packets, fleet_backfill_serialization
-from dashboard.thingsboard import block_gdd, block_gdd_telemetry, ksts_daily_summary_gaps
+from dashboard.purpleair import api_telemetry as purpleair_api_telemetry
+from dashboard.purpleair import telemetry as purpleair_telemetry
+from dashboard.purpleair import telemetry_values as purpleair_telemetry_values
+from dashboard.thingsboard import (
+    block_gdd,
+    block_gdd_telemetry,
+    ksts_daily_summary_gaps,
+    weather_gov_telemetry,
+)
 from ihv import index_papers, indexer_cli_arguments, indexer_cli_runner
 from map.ingestion import (
     dagster_asset_payloads,
@@ -17,6 +26,28 @@ from map.ingestion import (
 )
 from map.sensor_ingestion import influx_history
 from scripts import numeric_values
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (0, 0),
+        (-3, -3),
+        (2.5, 2.5),
+        (True, None),
+        ("2.5", None),
+        (None, None),
+        (float("nan"), None),
+        (float("inf"), None),
+    ],
+)
+def test_finite_number_preserves_only_native_numeric_values(
+    value: object,
+    expected: int | float | None,
+) -> None:
+    """Preserve integer/float types while rejecting coercion and non-finite values."""
+
+    assert numeric_values.finite_number(value) == expected
 
 
 @pytest.mark.parametrize(
@@ -105,6 +136,7 @@ def test_source_adapters_use_repository_finite_numeric_owners() -> None:
     assert numeric_values.__all__ == [
         "exact_int",
         "finite_float",
+        "finite_number",
         "positive_int_or_none",
     ]
     assert find_spec("dashboard.numeric_values") is None
@@ -115,6 +147,14 @@ def test_source_adapters_use_repository_finite_numeric_owners() -> None:
     assert fleet_backfill_serialization._exact_int is numeric_values.exact_int
     assert influx_history._exact_int is numeric_values.exact_int
     assert influx_history._finite_float is numeric_values.finite_float
+    for consumer in (
+        archive_payloads,
+        purpleair_api_telemetry,
+        purpleair_telemetry,
+        weather_gov_telemetry,
+    ):
+        assert consumer._finite_number is numeric_values.finite_number
+    assert not hasattr(purpleair_telemetry_values, "finite_number")
     assert not hasattr(indexer_cli_arguments, "positive_int_or_none")
     assert not hasattr(dagster_report_writers, "positive_int_or_none")
     for consumer in (

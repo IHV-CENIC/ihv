@@ -421,6 +421,33 @@ def test_replay_omits_unavailable_radio_metadata_without_dropping_payload() -> N
     assert "f_cnt=9921i" in uplink
 
 
+def test_replay_finite_numbers_preserve_zero_coordinates_and_radio_values() -> None:
+    """Keep valid zero values while rejecting boolean and non-finite receiver evidence."""
+
+    item = replace(
+        _replay_item(),
+        object={"location": {"latitude": 0, "longitude": 0}},
+        rx_info=(
+            {"rssi": False, "snr": float("nan")},
+            {"rssi": 0, "snr": 0.0},
+        ),
+        tx_info={"frequency": 0},
+    )
+
+    telemetry = thingsboard_telemetry(item)[0]["values"]
+    assert telemetry["rssi"] == 0
+    assert telemetry["snr"] == 0.0
+    lines = influx_line_protocol(item).decode().splitlines()
+    assert any(
+        line.startswith("device_frmpayload_data_location_location,")
+        and "latitude=0.0" in line
+        and "longitude=0.0" in line
+        for line in lines
+    )
+    uplink = next(line for line in lines if line.startswith("device_uplink,"))
+    assert "frequency=0" in uplink
+
+
 def test_config_edits_are_idempotent_and_keep_replay_disabled_by_default() -> None:
     source = """
 [integration]
@@ -519,6 +546,7 @@ def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
         "dashboard/http_transport.py",
         "scripts/environment.py",
         "scripts/json_helpers.py",
+        "scripts/numeric_values.py",
         "scripts/time_helpers.py",
     ):
         assert dependency in dockerfile
@@ -715,6 +743,7 @@ def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path() -> Non
         "dashboard/http_transport.py",
         "scripts/__init__.py",
         "scripts/json_helpers.py",
+        "scripts/numeric_values.py",
         "scripts/time_helpers.py",
     ):
         assert dependency in deployer

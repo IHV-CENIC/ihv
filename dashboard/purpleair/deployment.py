@@ -33,6 +33,7 @@ REQUIRED_ENVIRONMENT = {
 CONFIG_MAP_FILES = {
     "http_transport.py": HTTP_TRANSPORT_PATH,
     "json_helpers.py": SCRIPTS_DIR / "json_helpers.py",
+    "numeric_values.py": SCRIPTS_DIR / "numeric_values.py",
     "scripts_init.py": SCRIPTS_DIR / "__init__.py",
     "time_helpers.py": SCRIPTS_DIR / "time_helpers.py",
     "purpleair_init.py": PACKAGE_DIR / "__init__.py",

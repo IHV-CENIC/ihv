@@ -844,14 +844,15 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   the dedicated Bearer token.
 - `dashboard/chirpstack/local_archive/` owns the native integration configuration patch, exact
   application MQTT envelopes, opaque gateway receipts, local archive schema, durable delivery
-  ledger, timestamp-safe sink payloads, disabled-by-default installation, guarded
-  delivery-owner cutover and rollback, continuous replay service, hardened Compose overlay,
-  separate receipt, delivery-ledger, and integration persistence repositories, direct external
-  sink adapters, shared schema, delivery and installation contracts, a reusable installation
-  runtime, and the rollback-capable Mac Studio installer.
+  ledger, timestamp-safe sink payloads over repository-wide value-preserving finite-number
+  validation, disabled-by-default installation, guarded delivery-owner cutover and rollback,
+  continuous replay service, hardened Compose overlay, separate receipt, delivery-ledger, and
+  integration persistence repositories, direct external sink adapters, shared schema, delivery
+  and installation contracts, a reusable installation runtime, and the rollback-capable Mac
+  Studio installer.
 - `dashboard/chirpstack/deploy_local_archive.sh` copies the archive runtime bundle and its
-  direct shared JSON/time dependencies to the Mac Studio, runs the guarded installer, and
-  retrieves its credential-free rollout report.
+  direct shared JSON/numeric/time dependencies to the Mac Studio, runs the guarded installer,
+  and retrieves its credential-free rollout report.
 - `map.sensor_ingestion` owns authenticated live event normalization and persistence, bounded
   replay-safe Influx reconstruction, independent source-count resume checks, and the additive
   `chirpstack` Postgres schema.

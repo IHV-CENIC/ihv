@@ -11,4 +11,5 @@
 !scripts/__init__.py
 !scripts/environment.py
 !scripts/json_helpers.py
+!scripts/numeric_values.py
 !scripts/time_helpers.py

@@ -66,6 +66,13 @@
 
 ## Pending Tasks
 
+- [x] Move value-preserving finite-number validation into the repository numeric-value owner
+      and route PurpleAir local/API telemetry, Weather.gov measurements, and ChirpStack archive
+      replay through it; preserve exact numeric-type retention, boolean/string/non-finite
+      rejection, bounds, zero coordinates, best-receiver selection, frequency handling,
+      commands, and isolated deployment packaging while retiring PurpleAir and archive-local
+      generic normalizers.
+
 - [x] Move whitespace-collapsing text normalization into the repository text-value owner and
       route GIS inventory, KMZ, dashboard attribute, and map sensor/reference consumers
       directly through it; preserve exact missing-value, string-coercion, surrounding-trim,

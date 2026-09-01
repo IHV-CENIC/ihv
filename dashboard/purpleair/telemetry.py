@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import dashboard.purpleair.telemetry_values as _telemetry_values
+from scripts.numeric_values import finite_number as _finite_number
 from dashboard.purpleair.source import parse_sensor_timestamp
 
 
@@ -65,7 +65,7 @@ def canonical_values(payload: dict[str, Any]) -> dict[str, int | float | str]:
         if isinstance(value, str) and value.strip():
             values[target_key] = value.strip()
     for source_key, target_key in _NUMERIC_FIELDS.items():
-        value = _telemetry_values.finite_number(payload.get(source_key))
+        value = _finite_number(payload.get(source_key))
         if value is not None:
             values[target_key] = value
     if "sensorId" not in values:

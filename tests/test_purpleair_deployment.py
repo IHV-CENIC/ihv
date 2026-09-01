@@ -44,6 +44,7 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
         "path": "dashboard/http_transport.py",
     } in items
     assert {"key": "json_helpers.py", "path": "scripts/json_helpers.py"} in items
+    assert {"key": "numeric_values.py", "path": "scripts/numeric_values.py"} in items
     assert {"key": "scripts_init.py", "path": "scripts/__init__.py"} in items
     assert {"key": "time_helpers.py", "path": "scripts/time_helpers.py"} in items
     assert {
@@ -90,6 +91,10 @@ def test_deploy_stages_sources_and_secret_without_rendering_them_to_logs(
     )
     assert (
         f"--from-file=time_helpers.py={deployment.CONFIG_MAP_FILES['time_helpers.py']}"
+        in calls[0][0]
+    )
+    assert (
+        f"--from-file=numeric_values.py={deployment.CONFIG_MAP_FILES['numeric_values.py']}"
         in calls[0][0]
     )
     assert (

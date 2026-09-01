@@ -53,13 +53,14 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   segmentation. It preserves the established mean-Earth kilometre and sorter metre radius
   conventions while every caller supplies latitude before longitude explicitly; the mounted
   Weather.gov collector stages this dependency directly.
-- `scripts.numeric_values`: normalizes non-boolean finite floats with optional inclusive
-  bounds, finite exact integers, and positive integer limits where zero or negatives mean
-  unbounded. Dashboard source adapters, fleet recovery, UgCS routes, sorter/map GPS
-  coordinates, map altitude samples, sensor-history reconstruction, MCP indexers, and Dagster
-  set limits share these mechanics while retaining source conversion, physical bounds,
-  parser/config schemas, report shapes, and diagnostics. The Weather.gov ConfigMap plus MCP,
-  Dagster, sorter, and sensor-ingestion images stage this direct dependency under the same
+- `scripts.numeric_values`: preserves native non-boolean finite integers/floats without
+  coercion, normalizes finite floats with optional inclusive bounds and finite exact integers,
+  and handles positive integer limits where zero or negatives mean unbounded. PurpleAir,
+  Weather.gov, ChirpStack replay, fleet recovery, UgCS routes, sorter/map GPS coordinates, map
+  altitude samples, sensor-history reconstruction, MCP indexers, and Dagster set limits share
+  these mechanics while retaining source conversion, physical bounds, parser/config schemas,
+  report shapes, and diagnostics. The PurpleAir and Weather.gov ConfigMaps plus local-archive,
+  MCP, Dagster, sorter, and sensor-ingestion images stage this direct dependency under the same
   package path.
 - `scripts.summary_values`: counts values after exact string coercion, returns lexical key
   order, and formats caller-selected singular/plural count labels. Map-ingestion reports,

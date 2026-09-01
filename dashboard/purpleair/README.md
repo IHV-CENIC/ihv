@@ -85,19 +85,19 @@ and
 ## Field contract
 
 `telemetry.py` directly owns local `/json` normalization, while `api_telemetry.py` directly
-owns the real-time and historical API record formats. Both use `telemetry_values.py` for
-finite, non-boolean numeric filtering; neither telemetry owner forwards the other's APIs. The
-cloud source, API record adapters, and Influx serializer also share that primitive owner's
-strict non-negative integer validation while retaining their boundary-specific diagnostics.
-`source.py` retains PurpleAir endpoint, credential, header, timeout, slash-date/lowercase-`z`
-compatibility, and response-validation diagnostics while reusing the repository's strict
-decoded JSON and aware-timestamp validators. `dashboard/http_transport.py` owns the shared
-GET/JSON mechanics used by live and historical reads plus the success/HTTP-error response
-contract used by authenticated Influx writes. The deployed ConfigMap stages every transitive
-source, shared time, telemetry, Influx write, and ThingsBoard write owner used by the
-namespace-package command. The API contract stores the documented A and B laser-counter
-channels separately so channel drift can be detected instead of being hidden by a precomputed
-average. The primary groups are:
+owns the real-time and historical API record formats. Both use `scripts.numeric_values`
+directly for value-preserving finite, non-boolean numeric filtering; neither telemetry owner
+forwards the other's APIs. The focused `telemetry_values.py` owner supplies strict non-negative
+integer validation to the cloud source, API record adapters, and Influx serializer while
+retaining their boundary-specific diagnostics. `source.py` retains PurpleAir endpoint,
+credential, header, timeout, slash-date/lowercase-`z` compatibility, and response-validation
+diagnostics while reusing the repository's strict decoded JSON and aware-timestamp validators.
+`dashboard/http_transport.py` owns the shared GET/JSON mechanics used by live and historical
+reads plus the success/HTTP-error response contract used by authenticated Influx writes. The
+deployed ConfigMap stages every transitive source, shared numeric/time, telemetry, Influx
+write, and ThingsBoard write owner used by the namespace-package command. The API contract
+stores the documented A and B laser-counter channels separately so channel drift can be
+detected instead of being hidden by a precomputed average. The primary groups are:
 
 - `pm1_0*`, `pm2_5*`, and `pm10_0*` mass concentrations for CF=1 and atmospheric estimates;
 - six particle-count thresholds for each channel;

@@ -14,7 +14,7 @@ COPY dashboard/chirpstack/__init__.py /workspace/dashboard/chirpstack/__init__.p
 COPY dashboard/chirpstack/local_archive/ /workspace/dashboard/chirpstack/local_archive/
 COPY dashboard/http_transport.py /workspace/dashboard/http_transport.py
 COPY dashboard/influxdb/line_protocol.py /workspace/dashboard/influxdb/line_protocol.py
-COPY scripts/__init__.py scripts/environment.py scripts/json_helpers.py scripts/time_helpers.py /workspace/scripts/
+COPY scripts/__init__.py scripts/environment.py scripts/json_helpers.py scripts/numeric_values.py scripts/time_helpers.py /workspace/scripts/
 
 USER archiveworker
 CMD ["python", "-m", "dashboard.chirpstack.local_archive.mqtt_archive"]

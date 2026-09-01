@@ -316,8 +316,8 @@ def test_local_and_api_telemetry_owners_do_not_forward_each_other() -> None:
         "historical_telemetry_record",
     ]
     assert telemetry_values.__all__ == [
-        "finite_number",
         "required_nonnegative_integer",
     ]
+    assert not hasattr(telemetry_values, "finite_number")
     assert not hasattr(telemetry, "api_telemetry_record")
     assert not hasattr(telemetry, "historical_telemetry_record")

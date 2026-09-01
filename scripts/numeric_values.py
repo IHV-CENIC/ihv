@@ -6,6 +6,23 @@ import math
 from typing import Any, cast
 
 
+def finite_number(value: object) -> int | float | None:
+    """Return a finite non-boolean number without changing its numeric type.
+
+    Args:
+        value: Candidate telemetry, archive, or source-adapter value.
+
+    Returns:
+        The original integer or float when it is finite and not boolean; otherwise ``None``.
+    """
+
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    if not math.isfinite(value):
+        return None
+    return value
+
+
 def finite_float(
     value: object,
     *,
@@ -73,4 +90,4 @@ def positive_int_or_none(value: object) -> int | None:
     return count if count > 0 else None
 
 
-__all__ = ["exact_int", "finite_float", "positive_int_or_none"]
+__all__ = ["exact_int", "finite_float", "finite_number", "positive_int_or_none"]

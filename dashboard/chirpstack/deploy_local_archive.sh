@@ -42,6 +42,7 @@ rsync -aR \
   dashboard/influxdb/line_protocol.py \
   scripts/__init__.py \
   scripts/json_helpers.py \
+  scripts/numeric_values.py \
   scripts/time_helpers.py \
   "$remote_user@$remote_host:$remote_bundle/"
 remote_path=/opt/homebrew/bin:/usr/local/bin:/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin:/usr/sbin:/sbin

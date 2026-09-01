@@ -9,7 +9,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from scripts import numeric_values as _numeric_values
+from scripts.numeric_values import finite_float as _finite_float
+from scripts.numeric_values import finite_number as _finite_number
 from scripts.time_helpers import rfc3339_timestamp_ms as _rfc3339_timestamp_ms
 
 
@@ -37,10 +38,10 @@ def _finite_measurement(
 
     if not isinstance(measurement, dict):
         return None
-    value = measurement.get("value")
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+    value = _finite_number(measurement.get("value"))
+    if value is None:
         return None
-    return _numeric_values.finite_float(value, minimum=minimum, maximum=maximum)
+    return _finite_float(value, minimum=minimum, maximum=maximum)
 
 
 def observation_telemetry_records(

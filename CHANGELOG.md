@@ -2,6 +2,14 @@
 
 ## 2026-09-01
 
+- Moved value-preserving non-boolean finite-number validation into the repository numeric-value
+  owner. PurpleAir local/API telemetry, bounded Weather.gov measurements, and ChirpStack replay
+  payloads now share exact native integer/float retention and boolean, string, NaN, and
+  infinity rejection while preserving source timestamps, sink types, physical bounds, zero
+  coordinates, best-receiver and frequency policy, and serialization; the PurpleAir ConfigMap
+  and local archive bundle stage the direct dependency, and both domain-local generic
+  normalizers are retired.
+
 - Moved generic surrounding and internal whitespace collapse into the repository text-value
   owner. GIS inventory, sensor-sheet, KMZ, and UgCS code plus dashboard device attributes and
   map sensor/reference adapters now import it directly while retaining exact missing-value,

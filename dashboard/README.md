@@ -167,9 +167,10 @@ credentials.
   PurpleAir, Weather.gov, NOAA, InfluxDB query/mutation, and ChirpStack replay owners;
   endpoints, headers, timeouts, credentials, payloads, stream decoding, empty-body behavior,
   and accepted-status policy remain caller-owned
-- `scripts.numeric_values`: repository-wide non-boolean finite-float coercion, optional
-  inclusive bounds, and finite exact-integer normalization reused by PurpleAir, ThingsBoard,
-  fleet recovery, Weather.gov, NOAA, sensor history, UgCS, GPS, and altitude adapters
+- `scripts.numeric_values`: repository-wide value-preserving native finite-number validation,
+  non-boolean finite-float coercion with optional inclusive bounds, and finite exact-integer
+  normalization reused by PurpleAir, ChirpStack replay, ThingsBoard, fleet recovery,
+  Weather.gov, NOAA, sensor history, UgCS, GPS, and altitude adapters
 - `dashboard/thingsboard/ksts_archive_observations.py`: pure NOAA KSTS CSV parsing, unit
   conversion, daily-summary selection, one equal-weighted day/hour aggregator shared by
   temperature and humidity fallbacks, and typed precipitation trace recovery

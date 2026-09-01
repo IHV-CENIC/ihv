@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import dashboard.purpleair.telemetry_values as _telemetry_values
+from scripts.numeric_values import finite_number as _finite_number
 
 
 _STRING_FIELDS = {
@@ -133,7 +134,7 @@ def _numeric_values(payload: dict[str, Any]) -> dict[str, int | float]:
 
     values: dict[str, int | float] = {}
     for source_key, target_key in _NUMERIC_FIELDS.items():
-        value = _telemetry_values.finite_number(payload.get(source_key))
+        value = _finite_number(payload.get(source_key))
         if value is not None:
             values[target_key] = int(value) if target_key in _INTEGER_VALUES else float(value)
     return values
@@ -142,7 +143,7 @@ def _numeric_values(payload: dict[str, Any]) -> dict[str, int | float]:
 def _uptime_value(payload: dict[str, Any]) -> dict[str, int]:
     """Convert API uptime minutes to canonical seconds when usable."""
 
-    uptime_minutes = _telemetry_values.finite_number(payload.get("uptime"))
+    uptime_minutes = _finite_number(payload.get("uptime"))
     if uptime_minutes is None:
         return {}
     return {"uptimeSeconds": int(round(uptime_minutes * 60))}
