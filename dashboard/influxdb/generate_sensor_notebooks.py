@@ -27,31 +27,31 @@ DEFINITIONS = (
         "influx-EM500-CO2-915M-1.ipynb",
         "EM500 CO2 sensor 1",
         "Inspect one week of CO2, humidity, pressure, and temperature data.",
-        'sources.em500_spec("EM500-CO2-915M-1")',
+        'sources.sensor_notebook_spec("em500", "EM500-CO2-915M-1")',
     ),
     NotebookDefinition(
         "influx-EM500-CO2-915M-2.ipynb",
         "EM500 CO2 sensor 2",
         "Inspect one week of CO2, humidity, pressure, and temperature data.",
-        'sources.em500_spec("EM500-CO2-915M-2")',
+        'sources.sensor_notebook_spec("em500", "EM500-CO2-915M-2")',
     ),
     NotebookDefinition(
         "influx-EM500-CO2-915M-3.ipynb",
         "EM500 CO2 sensor 3",
         "Inspect one week of CO2, humidity, pressure, and temperature data.",
-        'sources.em500_spec("EM500-CO2-915M-3")',
+        'sources.sensor_notebook_spec("em500", "EM500-CO2-915M-3")',
     ),
     NotebookDefinition(
         "influx-EM500-CO2-915M-4.ipynb",
         "EM500 CO2 sensor 4",
         "Inspect one week of CO2, humidity, pressure, and temperature data.",
-        'sources.em500_spec("EM500-CO2-915M-4")',
+        'sources.sensor_notebook_spec("em500", "EM500-CO2-915M-4")',
     ),
     NotebookDefinition(
         "influx-EM500-CO2-915M-ALL.ipynb",
         "EM500 CO2 sensors 1-4",
         "Compare one week of CO2, humidity, pressure, and temperature across four devices.",
-        "sources.em500_spec(\n"
+        'sources.sensor_notebook_spec(\n    "em500",\n'
         '    "EM500-CO2-915M-1",\n'
         '    "EM500-CO2-915M-2",\n'
         '    "EM500-CO2-915M-3",\n'
@@ -62,51 +62,51 @@ DEFINITIONS = (
         "influx-SDI-12-LS-ATMOS-41.ipynb",
         "ATMOS 41 weather station",
         "Decode and inspect one week of raw ATMOS 41 Gen2 observations from block I.",
-        "sources.atmos41_spec()",
+        'sources.sensor_notebook_spec("atmos41")',
         expand_atmos41=True,
     ),
     NotebookDefinition(
         "influx-SE01-LS-1.ipynb",
         "SE01 soil sensor 1",
         "Inspect one week of soil conductivity, temperature, and water content.",
-        'sources.se01_spec("SE01-LS-1")',
+        'sources.sensor_notebook_spec("se01", "SE01-LS-1")',
     ),
     NotebookDefinition(
         "influx-SE01-LS-2.ipynb",
         "SE01 soil sensor 2",
         "Inspect one week of soil conductivity, temperature, and water content.",
-        'sources.se01_spec("SE01-LS-2")',
+        'sources.sensor_notebook_spec("se01", "SE01-LS-2")',
     ),
     NotebookDefinition(
         "influx-SE01-LS-3.ipynb",
         "SE01 soil sensor 3",
         "Inspect one week of soil conductivity, temperature, and water content.",
-        'sources.se01_spec("SE01-LS-3")',
+        'sources.sensor_notebook_spec("se01", "SE01-LS-3")',
     ),
     NotebookDefinition(
         "influx-SE01-LS-4.ipynb",
         "SE01 soil sensor 4",
         "Inspect one week of soil conductivity, temperature, and water content.",
-        'sources.se01_spec("SE01-LS-4")',
+        'sources.sensor_notebook_spec("se01", "SE01-LS-4")',
     ),
     NotebookDefinition(
         "influx-SE0X-LS.ipynb",
         "SE0X four-probe soil sensor",
         "Inspect one week of conductivity, temperature, and water content "
         "for all four probes.",
-        'sources.se0x_spec("SE0X-LS-1")',
+        'sources.sensor_notebook_spec("se0x", "SE0X-LS-1")',
     ),
     NotebookDefinition(
         "influx-SenseCAP-S2103-CO2-1.ipynb",
         "SenseCAP S2103 CO2 sensor 1",
         "Inspect one week of temperature, humidity, and CO2 data.",
-        'sources.sensecap_spec("SenseCAP-S2103-CO2-1")',
+        'sources.sensor_notebook_spec("sensecap", "SenseCAP-S2103-CO2-1")',
     ),
     NotebookDefinition(
         "influx-SenseCAP-S2103-CO2-2.ipynb",
         "SenseCAP S2103 CO2 sensor 2",
         "Inspect one week of temperature, humidity, and CO2 data.",
-        'sources.sensecap_spec("SenseCAP-S2103-CO2-2")',
+        'sources.sensor_notebook_spec("sensecap", "SenseCAP-S2103-CO2-2")',
     ),
 )
 

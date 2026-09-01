@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Collapsed five sensor-specific notebook spec factories into one typed sensor-kind owner. All
+  13 generated notebooks now select EM500, SE01, SE0X, SenseCAP, or ATMOS 41 directly while
+  retaining exact titles, device order, measurement and display-label order, the default SE0X
+  identity, and the fixed block-I ATMOS source contract.
+
 - Collapsed the four slope/block air/soil `BlockGddMaterializer` methods into one typed
   curve-kind owner. The planner now selects each curve kind directly while retaining exact
   telemetry key families, per-device timestamp merging, series identities, deterministic

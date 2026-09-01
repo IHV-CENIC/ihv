@@ -909,10 +909,11 @@ The public sensor notebook suite under `dashboard/sensor-notebooks/` uses the ex
 `/public/api/v2/query` route and a checked-in bucket-read-only authorization. The normal
 `/api/v2/query` route remains standby-first; the public route targets primary because new
 authorization records in the primary Bolt database are not replicated to the standby. All other
-`/public/*` operations are denied with HTTP 403. Exact device and measurement contracts,
-including block-I ATMOS device `SDI-12-LS-US915-3`, are centralized in
-`dashboard.influxdb.sensor_notebook` and the notebooks are generated deterministically by
-`dashboard.influxdb.generate_sensor_notebooks`.
+`/public/*` operations are denied with HTTP 403. One typed selector in
+`dashboard.influxdb.sensor_notebook_sources` owns the exact device and measurement contracts,
+including block-I ATMOS device `SDI-12-LS-US915-3`; the notebooks are generated
+deterministically by `dashboard.influxdb.generate_sensor_notebooks` and share the generic query
+runtime in `dashboard.influxdb.sensor_notebook`.
 
 The two InfluxDB Pods stay online because the primary continuously accepts sensor writes and
 the standby is the first target for normal authenticated reads. Their periodic heavy work is

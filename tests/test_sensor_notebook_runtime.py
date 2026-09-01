@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.influxdb import sensor_notebook
+from dashboard.influxdb import sensor_notebook, sensor_notebook_sources
 from dashboard.influxdb.generate_sensor_notebooks import DEFINITIONS, render_notebook
 from dashboard.influxdb.sensor_notebook import (
     PUBLIC_READ_TOKEN,
@@ -16,24 +16,33 @@ from dashboard.influxdb.sensor_notebook import (
 from dashboard.influxdb.sensor_notebook_sources import (
     ATMOS41_DEVICE,
     ATMOS41_RAW_MEASUREMENT,
-    atmos41_spec,
+    SensorNotebookKind,
     decode_atmos41_response,
-    em500_spec,
-    se01_spec,
-    se0x_spec,
-    sensecap_spec,
+    sensor_notebook_spec,
 )
 
 
 def test_sensor_source_contracts_have_one_direct_owner() -> None:
     """Prevent the generic notebook runtime from becoming a source-contract facade."""
-    assert not hasattr(sensor_notebook, "em500_spec")
+    assert "SensorNotebookKind" in sensor_notebook_sources.__all__
+    assert "sensor_notebook_spec" in sensor_notebook_sources.__all__
+    assert not any(
+        hasattr(sensor_notebook_sources, name)
+        for name in (
+            "atmos41_spec",
+            "em500_spec",
+            "se01_spec",
+            "se0x_spec",
+            "sensecap_spec",
+        )
+    )
+    assert not hasattr(sensor_notebook, "sensor_notebook_spec")
     assert not hasattr(sensor_notebook, "decode_atmos41_response")
 
 
 def test_flux_query_uses_exact_devices_measurements_and_value_field() -> None:
     """Keep notebook queries on exact live tag and measurement contracts."""
-    spec = em500_spec("EM500-CO2-915M-1", "EM500-CO2-915M-2")
+    spec = sensor_notebook_spec("em500", "EM500-CO2-915M-1", "EM500-CO2-915M-2")
 
     query = build_flux_query(spec)
 
@@ -49,25 +58,105 @@ def test_flux_query_uses_exact_devices_measurements_and_value_field() -> None:
 def test_flux_query_rejects_unsupported_ranges(range_start: str) -> None:
     """Prevent notebook configuration from injecting arbitrary Flux source."""
     with pytest.raises(ValueError, match="Unsupported InfluxDB range"):
-        build_flux_query(em500_spec("EM500-CO2-915M-1"), range_start=range_start)
+        build_flux_query(
+            sensor_notebook_spec("em500", "EM500-CO2-915M-1"),
+            range_start=range_start,
+        )
 
 
 def test_sensor_specs_match_the_live_influx_contracts() -> None:
     """Pin audited device identities and measurement mappings."""
-    assert atmos41_spec().device_names == (ATMOS41_DEVICE,)
+    atmos41 = sensor_notebook_spec("atmos41")
+    assert atmos41.title == "ATMOS 41 at block I"
+    assert atmos41.device_names == (ATMOS41_DEVICE,)
     assert ATMOS41_DEVICE == "SDI-12-LS-US915-3"
-    assert atmos41_spec().measurements == (ATMOS41_RAW_MEASUREMENT,)
-    assert se01_spec("SE01-LS-4").measurements == (
-        "device_frmpayload_data_conduct_SOIL",
-        "device_frmpayload_data_temp_SOIL",
-        "device_frmpayload_data_water_SOIL",
+    assert atmos41.measurement_labels == ((ATMOS41_RAW_MEASUREMENT, "raw_response"),)
+
+    em500 = sensor_notebook_spec("em500", "EM500-CO2-915M-1")
+    assert em500.title == "EM500 CO2 sensors"
+    assert em500.measurement_labels == (
+        ("device_frmpayload_data_co2", "co2_ppm"),
+        ("device_frmpayload_data_humidity", "relative_humidity_percent"),
+        ("device_frmpayload_data_pressure", "pressure_hpa"),
+        ("device_frmpayload_data_temperature", "air_temperature_c"),
     )
-    assert len(se0x_spec().measurements) == 12
-    assert sensecap_spec("SenseCAP-S2103-CO2-1").labels == (
-        "air_temperature_c",
-        "relative_humidity_percent",
-        "co2_ppm",
+
+    se01 = sensor_notebook_spec("se01", "SE01-LS-4")
+    assert se01.title == "SE01-LS-4"
+    assert se01.measurement_labels == (
+        ("device_frmpayload_data_conduct_SOIL", "conductivity_us_cm"),
+        ("device_frmpayload_data_temp_SOIL", "soil_temperature_c"),
+        ("device_frmpayload_data_water_SOIL", "soil_water_content_percent"),
     )
+
+    se0x = sensor_notebook_spec("se0x")
+    assert se0x.title == "SE0X-LS-1"
+    assert se0x.device_names == ("SE0X-LS-1",)
+    assert se0x.measurement_labels == tuple(
+        pair
+        for index in range(1, 5)
+        for pair in (
+            (
+                f"device_frmpayload_data_conduct_SOIL{index}",
+                f"probe_{index}_conductivity_us_cm",
+            ),
+            (
+                f"device_frmpayload_data_temp_SOIL{index}",
+                f"probe_{index}_soil_temperature_c",
+            ),
+            (
+                f"device_frmpayload_data_water_SOIL{index}",
+                f"probe_{index}_soil_water_content_percent",
+            ),
+        )
+    )
+
+    sensecap = sensor_notebook_spec("sensecap", "SenseCAP-S2103-CO2-1")
+    assert sensecap.title == "SenseCAP-S2103-CO2-1"
+    assert sensecap.measurement_labels == (
+        ("device_frmpayload_data_messages_0_measurementValue", "air_temperature_c"),
+        (
+            "device_frmpayload_data_messages_1_measurementValue",
+            "relative_humidity_percent",
+        ),
+        ("device_frmpayload_data_messages_2_measurementValue", "co2_ppm"),
+    )
+
+
+@pytest.mark.parametrize("kind", ["se01", "sensecap"])
+def test_single_device_sensor_kinds_require_one_device_name(
+    kind: SensorNotebookKind,
+) -> None:
+    """Fail closed when a source kind cannot resolve its exact device identity."""
+    with pytest.raises(
+        ValueError,
+        match=rf"{kind} sensor notebook kind requires one device name",
+    ):
+        sensor_notebook_spec(kind)
+
+
+def test_se0x_sensor_kind_rejects_multiple_device_names() -> None:
+    """Keep the four-probe notebook scoped to one exact device."""
+    with pytest.raises(
+        ValueError,
+        match="se0x sensor notebook kind requires one device name",
+    ):
+        sensor_notebook_spec("se0x", "SE0X-LS-1", "SE0X-LS-2")
+
+
+def test_atmos_sensor_kind_rejects_device_identity_overrides() -> None:
+    """Keep the deployed block-I ATMOS identity owned by the source contract."""
+    with pytest.raises(
+        ValueError,
+        match="atmos41 sensor notebook kind owns its device identity",
+    ):
+        sensor_notebook_spec("atmos41", "other-device")
+
+
+def test_sensor_notebook_kind_rejects_unknown_sources() -> None:
+    """Fail closed before constructing a partial source contract."""
+    with pytest.raises(ValueError, match="unsupported sensor notebook kind: unknown"):
+        sensor_notebook_spec("unknown")  # type: ignore[arg-type]
 
 
 def test_public_notebook_token_is_explicit_and_environment_overridable() -> None:

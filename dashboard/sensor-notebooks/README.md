@@ -8,9 +8,10 @@ The notebooks import two direct shared owners:
 
 - `dashboard.influxdb.sensor_notebook` owns the public URL, organization, bucket, deliberately
   public read-only token, bounded Flux query, DataFrame loading, and plotting behavior; and
-- `dashboard.influxdb.sensor_notebook_sources` owns the exact `device_name` and `_measurement`
-  contracts, display labels for EM500, SE01, SE0X, and SenseCAP, and the ATMOS 41 Gen2
-  signed-value decoder aligned with the deployed ThingsBoard normalizer.
+- `dashboard.influxdb.sensor_notebook_sources` owns one typed sensor-kind selector for the
+  exact `device_name` and `_measurement` contracts, display labels for EM500, SE01, SE0X, and
+  SenseCAP, and the ATMOS 41 Gen2 signed-value decoder aligned with the deployed ThingsBoard
+  normalizer.
 
 The generic query owner always restricts reads to `_field == "value"`; generated notebooks
 import both modules directly rather than relying on a compatibility facade.

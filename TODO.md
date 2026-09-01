@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Replace five sensor-specific notebook spec factories with one typed sensor-kind owner,
+      migrate the deterministic generator and checked-in notebooks directly, and preserve exact
+      device names, measurement/label order, titles, ATMOS decoding, and default SE0X identity.
+
 - [x] Replace four slope/block air/soil GDD materializer methods with one typed curve-kind
       owner, migrate the planner directly, and preserve exact telemetry key families,
       per-device timestamp merging, series identities, ordering, and report contracts.

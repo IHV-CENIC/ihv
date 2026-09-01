@@ -4,13 +4,56 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 
 ATMOS41_DEVICE = "SDI-12-LS-US915-3"
 ATMOS41_RAW_MEASUREMENT = "device_frmpayload_data_data_sum"
 ATMOS41_ERROR_CODES = frozenset({-9999.0, -9992.0, -9991.0, -9990.0})
 _SIGNED_NUMBER_PATTERN = re.compile(r"[+-](?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
+SensorNotebookKind = Literal["em500", "se01", "se0x", "sensecap", "atmos41"]
+
+_SE0X_MEASUREMENT_LABELS = tuple(
+    pair
+    for index in range(1, 5)
+    for pair in (
+        (
+            f"device_frmpayload_data_conduct_SOIL{index}",
+            f"probe_{index}_conductivity_us_cm",
+        ),
+        (
+            f"device_frmpayload_data_temp_SOIL{index}",
+            f"probe_{index}_soil_temperature_c",
+        ),
+        (
+            f"device_frmpayload_data_water_SOIL{index}",
+            f"probe_{index}_soil_water_content_percent",
+        ),
+    )
+)
+_MEASUREMENT_LABELS_BY_KIND: dict[SensorNotebookKind, tuple[tuple[str, str], ...]] = {
+    "em500": (
+        ("device_frmpayload_data_co2", "co2_ppm"),
+        ("device_frmpayload_data_humidity", "relative_humidity_percent"),
+        ("device_frmpayload_data_pressure", "pressure_hpa"),
+        ("device_frmpayload_data_temperature", "air_temperature_c"),
+    ),
+    "se01": (
+        ("device_frmpayload_data_conduct_SOIL", "conductivity_us_cm"),
+        ("device_frmpayload_data_temp_SOIL", "soil_temperature_c"),
+        ("device_frmpayload_data_water_SOIL", "soil_water_content_percent"),
+    ),
+    "se0x": _SE0X_MEASUREMENT_LABELS,
+    "sensecap": (
+        ("device_frmpayload_data_messages_0_measurementValue", "air_temperature_c"),
+        (
+            "device_frmpayload_data_messages_1_measurementValue",
+            "relative_humidity_percent",
+        ),
+        ("device_frmpayload_data_messages_2_measurementValue", "co2_ppm"),
+    ),
+    "atmos41": ((ATMOS41_RAW_MEASUREMENT, "raw_response"),),
+}
 
 
 @dataclass(frozen=True)
@@ -88,94 +131,62 @@ def expand_atmos41_frame(frame: Any, *, raw_column: str = "raw_response") -> Any
     return pd.concat([frame.reset_index(drop=True), decoded], axis=1)
 
 
-def em500_spec(*device_names: str) -> SensorNotebookSpec:
-    """Return the verified Milesight EM500 CO2 notebook contract."""
+def sensor_notebook_spec(
+    kind: SensorNotebookKind,
+    *device_names: str,
+) -> SensorNotebookSpec:
+    """Return one verified sensor-kind source contract.
+
+    Args:
+        kind: Supported sensor family whose measurements and labels should be selected.
+        *device_names: Exact InfluxDB device tags. EM500 accepts any count; SE01, SE0X, and
+            SenseCAP require one. SE0X defaults to ``SE0X-LS-1`` when omitted, while ATMOS 41
+            owns its deployed block-I identity and accepts none.
+
+    Returns:
+        Source contract with stable title, device order, measurements, and display labels.
+
+    Raises:
+        ValueError: If the kind is unsupported or its device-name cardinality is invalid.
+
+    Examples:
+        >>> sensor_notebook_spec("se01", "SE01-LS-4").title
+        'SE01-LS-4'
+    """
+
+    try:
+        measurement_labels = _MEASUREMENT_LABELS_BY_KIND[kind]
+    except KeyError as error:
+        raise ValueError(f"unsupported sensor notebook kind: {kind}") from error
+
+    resolved_device_names = tuple(device_names)
+    if kind == "atmos41":
+        if resolved_device_names:
+            raise ValueError("atmos41 sensor notebook kind owns its device identity")
+        resolved_device_names = (ATMOS41_DEVICE,)
+        title = "ATMOS 41 at block I"
+    elif kind == "em500":
+        title = "EM500 CO2 sensors"
+    else:
+        if kind == "se0x" and not resolved_device_names:
+            resolved_device_names = ("SE0X-LS-1",)
+        if len(resolved_device_names) != 1:
+            raise ValueError(f"{kind} sensor notebook kind requires one device name")
+        title = resolved_device_names[0]
+
     return SensorNotebookSpec(
-        title="EM500 CO2 sensors",
-        device_names=tuple(device_names),
-        measurement_labels=(
-            ("device_frmpayload_data_co2", "co2_ppm"),
-            ("device_frmpayload_data_humidity", "relative_humidity_percent"),
-            ("device_frmpayload_data_pressure", "pressure_hpa"),
-            ("device_frmpayload_data_temperature", "air_temperature_c"),
-        ),
-    )
-
-
-def se01_spec(device_name: str) -> SensorNotebookSpec:
-    """Return the verified single-probe Dragino SE01 notebook contract."""
-    return SensorNotebookSpec(
-        title=device_name,
-        device_names=(device_name,),
-        measurement_labels=(
-            ("device_frmpayload_data_conduct_SOIL", "conductivity_us_cm"),
-            ("device_frmpayload_data_temp_SOIL", "soil_temperature_c"),
-            ("device_frmpayload_data_water_SOIL", "soil_water_content_percent"),
-        ),
-    )
-
-
-def se0x_spec(device_name: str = "SE0X-LS-1") -> SensorNotebookSpec:
-    """Return the verified four-probe Dragino SE0X notebook contract."""
-    labels: list[tuple[str, str]] = []
-    for index in range(1, 5):
-        labels.extend(
-            (
-                (
-                    f"device_frmpayload_data_conduct_SOIL{index}",
-                    f"probe_{index}_conductivity_us_cm",
-                ),
-                (
-                    f"device_frmpayload_data_temp_SOIL{index}",
-                    f"probe_{index}_soil_temperature_c",
-                ),
-                (
-                    f"device_frmpayload_data_water_SOIL{index}",
-                    f"probe_{index}_soil_water_content_percent",
-                ),
-            )
-        )
-    return SensorNotebookSpec(
-        title=device_name,
-        device_names=(device_name,),
-        measurement_labels=tuple(labels),
-    )
-
-
-def sensecap_spec(device_name: str) -> SensorNotebookSpec:
-    """Return the verified SenseCAP S2103 measurement-ID mapping."""
-    return SensorNotebookSpec(
-        title=device_name,
-        device_names=(device_name,),
-        measurement_labels=(
-            ("device_frmpayload_data_messages_0_measurementValue", "air_temperature_c"),
-            (
-                "device_frmpayload_data_messages_1_measurementValue",
-                "relative_humidity_percent",
-            ),
-            ("device_frmpayload_data_messages_2_measurementValue", "co2_ppm"),
-        ),
-    )
-
-
-def atmos41_spec() -> SensorNotebookSpec:
-    """Return the verified block-I ATMOS 41 raw-series contract."""
-    return SensorNotebookSpec(
-        title="ATMOS 41 at block I",
-        device_names=(ATMOS41_DEVICE,),
-        measurement_labels=((ATMOS41_RAW_MEASUREMENT, "raw_response"),),
+        title=title,
+        device_names=resolved_device_names,
+        measurement_labels=measurement_labels,
     )
 
 
 __all__ = [
     "ATMOS41_DEVICE",
     "ATMOS41_RAW_MEASUREMENT",
+    "SensorNotebookKind",
     "SensorNotebookSpec",
-    "atmos41_spec",
     "decode_atmos41_response",
-    "em500_spec",
     "expand_atmos41_frame",
-    "se01_spec",
-    "se0x_spec",
-    "sensecap_spec",
+    "sensor_notebook_spec",
 ]
