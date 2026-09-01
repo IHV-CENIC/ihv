@@ -17,7 +17,7 @@ from GIS.kmz.kml_polygon_geometry import point_in_polygon
 from map.ingestion.spatial_assignment_outliers import TAKEOFF_LANDING_OUTLIER_BLOCKS
 from map.ingestion.spatial_kml import BlockPolygons, Coordinate
 from map.ingestion.spatial_points import valid_lon_lat_points
-from scripts.ihv_sorter.kml_distance import haversine_dist_m
+from scripts.geographic_distance import haversine_distance as _haversine_distance
 
 FOOTPRINT_DISCONTINUITY_MIN_M = 100.0
 FOOTPRINT_DISCONTINUITY_MEDIAN_MULTIPLIER = 8.0
@@ -115,7 +115,13 @@ def _sequence_discontinuities(
     indexed: Sequence[_IndexedPoint],
 ) -> tuple[float, float, list[dict[str, Any]]]:
     distances = [
-        haversine_dist_m(first[1][0], first[1][1], second[1][0], second[1][1])
+        _haversine_distance(
+            first[1][1],
+            first[1][0],
+            second[1][1],
+            second[1][0],
+            unit="m",
+        )
         for first, second in zip(indexed, indexed[1:])
     ]
     positive_distances = [distance for distance in distances if distance > 0.0]

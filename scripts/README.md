@@ -47,6 +47,11 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   and YOLO26 checkpoint provenance/runtime validation. Both domains import the same lowercase
   hexadecimal digest owner, and the Dagster, I360 MediaSDK, and YOLO26 shim image paths stage
   that dependency directly.
+- `scripts.geographic_distance`: calculates unit-selected WGS84 Haversine distances shared by
+  Weather.gov station ranking, sorter nearest-block and seam analysis, and map footprint
+  segmentation. It preserves the established mean-Earth kilometre and sorter metre radius
+  conventions while every caller supplies latitude before longitude explicitly; the mounted
+  Weather.gov collector stages this dependency directly.
 - `scripts.numeric_values`: normalizes non-boolean finite floats with optional inclusive bounds
   and finite exact integers for dashboard source adapters, fleet recovery, UgCS routes,
   sorter/map GPS coordinates, map altitude samples, and bounded sensor-history reconstruction.

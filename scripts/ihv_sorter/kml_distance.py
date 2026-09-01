@@ -4,33 +4,7 @@ from __future__ import annotations
 
 import math
 
-_EARTH_RADIUS_M = 6_371_000.0
-
-
-def haversine_dist_m(
-    lon1: float,
-    lat1: float,
-    lon2: float,
-    lat2: float,
-) -> float:
-    """Compute the great-circle distance in metres between two WGS-84 points.
-
-    Args:
-        lon1: Longitude of the first point in decimal degrees.
-        lat1: Latitude of the first point in decimal degrees.
-        lon2: Longitude of the second point in decimal degrees.
-        lat2: Latitude of the second point in decimal degrees.
-
-    Returns:
-        Distance in metres.
-    """
-
-    dlat = math.radians(lat2 - lat1)
-    dlon = math.radians(lon2 - lon1)
-    lat1_r = math.radians(lat1)
-    lat2_r = math.radians(lat2)
-    a = math.sin(dlat / 2) ** 2 + math.cos(lat1_r) * math.cos(lat2_r) * math.sin(dlon / 2) ** 2
-    return _EARTH_RADIUS_M * 2 * math.asin(math.sqrt(a))
+from scripts.geographic_distance import haversine_distance as _haversine_distance
 
 
 def nearest_block_for_point(
@@ -57,7 +31,13 @@ def nearest_block_for_point(
     for block_id, polygons in block_polygons.items():
         for polygon in polygons:
             for vlon, vlat in polygon:
-                distance_m = haversine_dist_m(lon, lat, vlon, vlat)
+                distance_m = _haversine_distance(
+                    lat,
+                    lon,
+                    vlat,
+                    vlon,
+                    unit="m",
+                )
                 if distance_m < best_dist:
                     best_dist = distance_m
                     best_block = block_id
@@ -93,7 +73,6 @@ def nearest_block_across_points(
 
 
 __all__ = [
-    "haversine_dist_m",
     "nearest_block_across_points",
     "nearest_block_for_point",
 ]

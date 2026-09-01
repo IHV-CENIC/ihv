@@ -18,6 +18,9 @@ NAMESPACE = "ihv-cenic"
 CONFIG_MAP_NAME = "ihv-weather-gov-observation-sync"
 SECRET_NAME = "ihv-weather-gov-reference"
 ENVIRONMENTAL_SOURCE_HTTP_PATH = Path(__file__).parents[1] / "environmental_source_http.py"
+GEOGRAPHIC_DISTANCE_SOURCE_PATH = (
+    Path(__file__).parents[2] / "scripts" / "geographic_distance.py"
+)
 JSON_HELPERS_SOURCE_PATH = Path(__file__).parents[2] / "scripts" / "json_helpers.py"
 NUMERIC_VALUES_SOURCE_PATH = Path(__file__).parents[2] / "scripts" / "numeric_values.py"
 TIME_HELPERS_SOURCE_PATH = Path(__file__).parents[2] / "scripts" / "time_helpers.py"
@@ -55,6 +58,7 @@ def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
             "configmap",
             CONFIG_MAP_NAME,
             (f"--from-file=environmental_source_http.py={ENVIRONMENTAL_SOURCE_HTTP_PATH}"),
+            f"--from-file=geographic_distance.py={GEOGRAPHIC_DISTANCE_SOURCE_PATH}",
             f"--from-file=json_helpers.py={JSON_HELPERS_SOURCE_PATH}",
             f"--from-file=numeric_values.py={NUMERIC_VALUES_SOURCE_PATH}",
             f"--from-file=time_helpers.py={TIME_HELPERS_SOURCE_PATH}",
@@ -111,6 +115,7 @@ __all__ = [
     "CRONJOB_MANIFEST_PATH",
     "DEVICE_TELEMETRY_SOURCE_PATH",
     "ENVIRONMENTAL_SOURCE_HTTP_PATH",
+    "GEOGRAPHIC_DISTANCE_SOURCE_PATH",
     "JSON_HELPERS_SOURCE_PATH",
     "NAMESPACE",
     "NUMERIC_VALUES_SOURCE_PATH",

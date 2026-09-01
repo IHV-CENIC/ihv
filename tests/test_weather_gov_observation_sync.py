@@ -115,6 +115,7 @@ def test_weather_gov_owners_do_not_reexport_sibling_contracts() -> None:
         "HUMIDITY_KEY",
     ):
         assert name not in observations.__dict__
+    assert "haversine_distance_km" not in station_policy.__dict__
     assert "fetch_station_observations" not in station_policy.__dict__
     assert "get_json" not in station_policy.__dict__
     assert "fetch_station_observations" not in telemetry.__dict__

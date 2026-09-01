@@ -2,6 +2,13 @@
 
 ## 2026-08-31
 
+- Replaced the separate Weather.gov kilometre and sorter metre Haversine implementations with
+  one typed unit-selected repository owner. Nearest-station ranking, nearest-block geometry,
+  seam analysis, and footprint segmentation now share one latitude/longitude calculation while
+  preserving the exact `6,371.0088 km` and `6,371,000 m` radius conventions and downstream
+  results; the deployed Weather.gov collector stages the shared dependency and the two former
+  distance surfaces are retired.
+
 - Replaced six direct-ODM Job creation/name/namespace sequences and the automatic retry
   adoption copy with one typed stage-selected Kubernetes owner. Ordinary execution,
   publication, automatic retries, and operator retries now share submission plus durable Job

@@ -65,6 +65,10 @@ def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> N
             "path": "dashboard/environmental_source_http.py",
         },
         {
+            "key": "geographic_distance.py",
+            "path": "scripts/geographic_distance.py",
+        },
+        {
             "key": "json_helpers.py",
             "path": "scripts/json_helpers.py",
         },
@@ -137,6 +141,9 @@ def test_deployment_stages_every_collector_owner(
         f"{sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH}"
     ) in config_args
     assert (
+        f"--from-file=geographic_distance.py={sync_deployment.GEOGRAPHIC_DISTANCE_SOURCE_PATH}"
+    ) in config_args
+    assert (
         f"--from-file=json_helpers.py={sync_deployment.JSON_HELPERS_SOURCE_PATH}"
         in config_args
     )
@@ -196,6 +203,10 @@ def test_staged_collector_sources_import_as_a_namespace_package(tmp_path: Path) 
     shutil.copy(
         sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH,
         package_dir.parent / sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH.name,
+    )
+    shutil.copy(
+        sync_deployment.GEOGRAPHIC_DISTANCE_SOURCE_PATH,
+        scripts_dir / sync_deployment.GEOGRAPHIC_DISTANCE_SOURCE_PATH.name,
     )
     shutil.copy(
         sync_deployment.JSON_HELPERS_SOURCE_PATH,

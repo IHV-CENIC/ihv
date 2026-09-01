@@ -17,6 +17,7 @@ from dashboard.thingsboard.weather_gov_observations import (
     _WEATHER_GOV_REQUEST_HEADERS,
     _WEATHER_GOV_TIMEOUT_SECONDS,
 )
+from scripts.geographic_distance import haversine_distance as _haversine_distance
 
 
 VINEYARD_LATITUDE = 38.455323544
@@ -44,37 +45,6 @@ class WeatherStation:
     latitude: float
     longitude: float
     distance_km: float
-
-
-def haversine_distance_km(
-    latitude_a: float,
-    longitude_a: float,
-    latitude_b: float,
-    longitude_b: float,
-) -> float:
-    """Return the great-circle distance between two WGS84 points.
-
-    Args:
-        latitude_a: First point latitude in decimal degrees.
-        longitude_a: First point longitude in decimal degrees.
-        latitude_b: Second point latitude in decimal degrees.
-        longitude_b: Second point longitude in decimal degrees.
-
-    Returns:
-        Great-circle distance in kilometres.
-    """
-
-    latitude_delta = math.radians(latitude_b - latitude_a)
-    longitude_delta = math.radians(longitude_b - longitude_a)
-    latitude_a_rad = math.radians(latitude_a)
-    latitude_b_rad = math.radians(latitude_b)
-    haversine = (
-        math.sin(latitude_delta / 2) ** 2
-        + math.cos(latitude_a_rad)
-        * math.cos(latitude_b_rad)
-        * math.sin(longitude_delta / 2) ** 2
-    )
-    return 2 * 6371.0088 * math.asin(math.sqrt(haversine))
 
 
 def _station_from_feature(
@@ -124,11 +94,12 @@ def _station_from_feature(
         name=name,
         latitude=station_latitude,
         longitude=station_longitude,
-        distance_km=haversine_distance_km(
+        distance_km=_haversine_distance(
             latitude,
             longitude,
             station_latitude,
             station_longitude,
+            unit="km",
         ),
     )
 
@@ -207,6 +178,5 @@ __all__ = [
     "VINEYARD_LATITUDE",
     "VINEYARD_LONGITUDE",
     "WeatherStation",
-    "haversine_distance_km",
     "resolve_nearest_station",
 ]

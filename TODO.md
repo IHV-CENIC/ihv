@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Replace the duplicate Weather.gov and sorter Haversine implementations with one typed
+      unit-selected geographic-distance owner, migrate nearest-station, nearest-block, seam,
+      footprint, and deployed collector callers directly, and preserve the exact kilometre and
+      metre radii, coordinate ordering, and downstream ranking results.
+
 - [x] Replace repeated direct-ODM Job creation plus name/namespace persistence with one typed
       stage-selected submission owner, migrate ordinary execution, publication, and retry
       callers directly, and preserve exact Kubernetes conflict handling, durable states, retry

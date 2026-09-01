@@ -189,7 +189,8 @@ credentials.
   official NCEI Data Service recovery and exact-readback ownership for missing KSTS daily
   summary temperatures
 - `dashboard/thingsboard/weather_gov_station.py`: the station identity, GeoJSON adaptation,
-  vineyard-distance ranking, and nearest-station owner
+  vineyard-distance ranking, and nearest-station owner over the repository's shared
+  unit-selected Haversine calculation
 - `dashboard/thingsboard/weather_gov_observation_pages.py`: Weather.gov observation feature,
   timestamp, and next-page adaptation with explicit response-shape validation
 - `dashboard/thingsboard/weather_gov_observations.py`: Weather.gov request policy,
@@ -1683,11 +1684,13 @@ bounds, and CLI diagnostics. `thingsboard_telemetry_batches` owns positive-size 
 order-preserving request partitioning. `thingsboard_device_telemetry` owns device-scoped
 endpoint adaptation and is also consumed directly by the historical archive backfill, while
 `thingsboard_transport` owns its bounded HTTP/JSON execution. Station discovery and
-vineyard-distance ranking remain in `weather_gov_station`. The collector CLI retains only
-time-window selection and report composition, with insertion-order emission delegated to
-`scripts.json_helpers`. Its ConfigMap stages every direct Python owner used by the mounted
-namespace package, including the shared JSON, numeric, time, source-transport, and
-ThingsBoard-transport dependencies.
+vineyard-distance ranking remain in `weather_gov_station`, which reuses the exact kilometre
+policy in `scripts.geographic_distance`; sorter and map-ingestion distance consumers select the
+same owner's metre policy. The collector CLI retains only time-window selection and report
+composition, with insertion-order emission delegated to `scripts.json_helpers`. Its ConfigMap
+stages every direct Python owner used by the mounted namespace package, including the shared
+geographic-distance, JSON, numeric, time, source-transport, and ThingsBoard-transport
+dependencies.
 
 Provision or refresh the device-scoped collector with:
 

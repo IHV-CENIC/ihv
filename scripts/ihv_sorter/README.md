@@ -281,7 +281,8 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
   direct compact/expanded GPS text parsing with coordinate validation and bounded downsampling
 - `block_polygon_lookup.py` and `block_hit_summaries.py` - direct polygon containment/bounds
   and block-hit counting/ranking/report contracts; `kml_distance.py` owns nearest-block
-  geometry
+  traversal while `scripts.geographic_distance` supplies the shared unit-selected Haversine
+  calculation used by that traversal and seam analysis
 - remaining `gps_*` and `kmz_source.py` - GPS sampling, sidecar handling, block assignment, and
   KMZ source discovery
 - `set_date_*.py` modules - set-date candidate collection, metadata cache bookkeeping, metadata

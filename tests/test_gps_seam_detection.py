@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 
 from scripts.ihv_sorter import set_report_gps_seam, set_report_seam_analysis
-from scripts.ihv_sorter.kml_distance import haversine_dist_m
 from scripts.ihv_sorter.models import FileAssignment
 from scripts.ihv_sorter.set_report_gps_seam import build_folder_gps_seam_summary
 from scripts.ihv_sorter.set_report_seam_analysis import locate_seam_boundary
@@ -42,41 +41,6 @@ BLOCK_ORDER = {"A": 0, "B": 2, "C": 4, "D": 6}
 
 
 # ---------------------------------------------------------------------------
-# haversine_dist_m
-# ---------------------------------------------------------------------------
-
-
-class TestHaversineDistM:
-    """Exercise the distance helper used by seam-boundary analysis."""
-
-    def test_same_point_is_zero(self) -> None:
-        """Verify zero distance when both coordinates are identical."""
-        assert haversine_dist_m(-122.4, 38.5, -122.4, 38.5) == pytest.approx(
-            0.0,
-            abs=1e-6,
-        )
-
-    def test_known_distance(self) -> None:
-        """Verify one degree of latitude stays within the expected haversine range."""
-        # Roughly 1 degree of latitude ≈ 111 km at the equator.
-        d = haversine_dist_m(0.0, 0.0, 0.0, 1.0)
-        assert 110_000 < d < 112_000
-
-    def test_symmetric(self) -> None:
-        """Verify the distance calculation is symmetric across argument order."""
-        d1 = haversine_dist_m(-122.4, 38.5, -122.3, 38.6)
-        d2 = haversine_dist_m(-122.3, 38.6, -122.4, 38.5)
-        assert d1 == pytest.approx(d2, rel=1e-9)
-
-    def test_lon_displacement(self) -> None:
-        """Verify a small east-west offset near 38°N lands in the expected meter range."""
-        # Small east displacement near 38° N latitude.
-        d = haversine_dist_m(-122.4, 38.0, -122.3, 38.0)
-        # 0.1° lon at 38° N ≈ 8 700 m
-        assert 8_000 < d < 9_500
-
-
-# ---------------------------------------------------------------------------
 # locate_seam_boundary
 # ---------------------------------------------------------------------------
 
@@ -93,9 +57,7 @@ class TestLocateSeamBoundary:
         result = locate_seam_boundary(asgns, 0, 1, media_files=None)
         assert result["gps_seam_before"] == "a.jpg"
         assert result["gps_seam_after"] == "b.jpg"
-        assert result["gps_distance_m"] == pytest.approx(
-            haversine_dist_m(-122.40, 38.50, -121.90, 38.50), rel=0.01
-        )
+        assert result["gps_distance_m"] == pytest.approx(43_510.97479261474)
 
     def test_largest_gps_jump_chosen_across_multiple_pairs(self) -> None:
         """Verify GPS seam detection picks the largest jump within the candidate span."""

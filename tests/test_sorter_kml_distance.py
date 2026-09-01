@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import pytest
-
+from scripts.ihv_sorter import kml_distance
 from scripts.ihv_sorter.kml_distance import (
-    haversine_dist_m,
     nearest_block_across_points,
     nearest_block_for_point,
 )
@@ -38,6 +36,11 @@ def test_nearest_block_across_points_picks_minimum_distance() -> None:
     assert nearest[0] == "H4"
 
 
-def test_haversine_distance_is_zero_for_same_point() -> None:
-    """Verify the distance helper returns zero for identical coordinates."""
-    assert haversine_dist_m(-122.4, 38.5, -122.4, 38.5) == pytest.approx(0.0)
+def test_sorter_distance_owner_exposes_only_nearest_block_policy() -> None:
+    """Keep unit-selected Haversine math on the shared repository owner."""
+
+    assert kml_distance.__all__ == [
+        "nearest_block_across_points",
+        "nearest_block_for_point",
+    ]
+    assert not hasattr(kml_distance, "haversine_dist_m")

@@ -9,8 +9,9 @@ elsewhere in the repo do not run during normal validation.
 
 | File                                                      | Coverage area                                              |
 | --------------------------------------------------------- | ---------------------------------------------------------- |
-| `test_gps_seam_detection.py`                              | direct seam evidence and hard-transition owners            |
+| `test_geographic_distance.py`                             | shared unit-selected Haversine distance contract           |
 | `test_gen_nerfstudio_notebook.py`                         | direct phase owners and reproducible notebook asset        |
+| `test_gps_seam_detection.py`                              | direct seam evidence and hard-transition owners            |
 | `test_gps_exiftool.py`                                    | shared ExifTool pass, subprocess, and track policy         |
 | `test_gps_exiftool_parsing.py`                            | compact and expanded GPS text parser contracts             |
 | `test_gps_sidecar.py`                                     | coordinate, sidecar format, and alignment owners           |

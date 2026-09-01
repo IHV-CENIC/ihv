@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
-from scripts.ihv_sorter.kml_distance import haversine_dist_m
+from scripts.geographic_distance import haversine_distance as _haversine_distance
 from scripts.ihv_sorter.models import FileAssignment
 
 
@@ -158,7 +158,18 @@ def _largest_gps_distance(
             continue
         lon_a, lat_a = assignment_a.gps_point
         lon_b, lat_b = assignment_b.gps_point
-        candidates.append((index, haversine_dist_m(lon_a, lat_a, lon_b, lat_b)))
+        candidates.append(
+            (
+                index,
+                _haversine_distance(
+                    lat_a,
+                    lon_a,
+                    lat_b,
+                    lon_b,
+                    unit="m",
+                ),
+            )
+        )
     return _largest_measure(candidates)
 
 
