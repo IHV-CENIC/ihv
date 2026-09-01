@@ -167,7 +167,13 @@ def test_post_preserves_http_error_status_and_body(monkeypatch: pytest.MonkeyPat
 def test_source_domains_do_not_expose_transport_compatibility_surfaces() -> None:
     """Keep request mechanics public only from their direct transport owner."""
 
-    assert http_transport.__all__ == ["HttpResponse", "get_json", "get_text", "post_bytes"]
+    assert http_transport.__all__ == [
+        "HttpResponse",
+        "get_json",
+        "get_text",
+        "open_http_response",
+        "post_bytes",
+    ]
     assert "get_json" not in purpleair_source.__dict__
     assert "get_api_json" not in purpleair_source.__dict__
     assert "_api_json" not in purpleair_source.__dict__

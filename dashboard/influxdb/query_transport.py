@@ -1,7 +1,8 @@
-"""Stream unannotated InfluxDB Flux-query rows through one HTTP transport.
+"""Stream unannotated InfluxDB Flux-query rows through the shared HTTP executor.
 
 Recovery workflows retain their Flux source, timeout, row interpretation, and retry policy.
-This module owns the shared token-authenticated JSON dialect request and CSV response stream.
+This module owns InfluxDB endpoint, token, JSON-dialect, and CSV decoding policy while
+``dashboard.http_transport`` owns request construction and execution.
 """
 
 from __future__ import annotations
@@ -11,7 +12,8 @@ import io
 import json
 from collections.abc import Iterator
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+
+from dashboard.http_transport import open_http_response as _open_http_response
 
 
 def stream_flux_csv_rows(
@@ -46,17 +48,17 @@ def stream_flux_csv_rows(
             "dialect": {"annotations": [], "header": True, "delimiter": ","},
         }
     ).encode()
-    request = Request(
+    with _open_http_response(
         f"{base_url.rstrip('/')}/api/v2/query?{urlencode({'org': org})}",
-        data=body,
+        method="POST",
         headers={
             "Authorization": f"Token {token}",
             "Content-Type": "application/json",
             "Accept": "text/csv",
         },
-        method="POST",
-    )
-    with urlopen(request, timeout=timeout) as response:
+        timeout_seconds=timeout,
+        payload=body,
+    ) as response:
         yield from csv.DictReader(io.TextIOWrapper(response, encoding="utf-8", newline=""))
 
 

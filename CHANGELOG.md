@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Routed streaming InfluxDB Flux queries through the canonical dashboard HTTP request executor.
+  Query policy retains exact organization URL encoding, token and content headers, JSON dialect
+  bytes, timeout, unannotated CSV decoding, row order, and propagated HTTP/network errors while
+  the shared transport now owns `Request` construction and `urlopen` execution; the isolated
+  sensor-ingestion image stages that direct dependency, and the query-local HTTP execution flow
+  is retired.
+
 - Replaced the duplicate GDD year-selector and multi-year tenant widget-type payload builders
   with one typed definition serializer. Both provisioners now route domain-owned FQNs, names,
   descriptions, descriptor types, sizes, renderer assets, default-config factories, and tags

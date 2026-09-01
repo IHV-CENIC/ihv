@@ -161,11 +161,11 @@ credentials.
 - `dashboard/thingsboard/kafka_topic_durability.py`: dry-run-first, plan-hash-gated Kafka topic
   `min.insync.replicas` workflow with durable exact-override rollback reports and CLI
   sequencing
-- `dashboard/http_transport.py`: shared GET execution, JSON/text response decoding,
-  byte-payload POST execution, and complete success/HTTP-error response capture for PurpleAir,
-  Weather.gov, NOAA, InfluxDB mutation, and ChirpStack replay owners; endpoints, headers,
-  timeouts, credentials, payloads, empty-body behavior, and accepted-status policy remain
-  caller-owned
+- `dashboard/http_transport.py`: shared GET/POST request construction and bounded response
+  opening, JSON/text response decoding, and complete success/HTTP-error response capture for
+  PurpleAir, Weather.gov, NOAA, InfluxDB query/mutation, and ChirpStack replay owners;
+  endpoints, headers, timeouts, credentials, payloads, stream decoding, empty-body behavior,
+  and accepted-status policy remain caller-owned
 - `scripts.numeric_values`: repository-wide non-boolean finite-float coercion, optional
   inclusive bounds, and finite exact-integer normalization reused by PurpleAir, ThingsBoard,
   fleet recovery, Weather.gov, NOAA, sensor history, UgCS, GPS, and altitude adapters
@@ -568,7 +568,8 @@ consumers before treating ingestion as recovered:
    `dashboard.influxdb.write_transport` for InfluxDB token and media-type policy over the
    canonical dashboard HTTP transport, while fleet backfill, primary-replica replay, and
    PurpleAir exact-history verification share `dashboard.influxdb.query_transport` for
-   token-authenticated JSON-dialect Flux requests.
+   token-authenticated JSON-dialect Flux policy and streamed CSV decoding over the same
+   canonical request executor.
 3. Verify both a successful inventory query and a new device timestamp in InfluxDB; a healthy
    `/health` response proves service availability, not authenticated ingestion.
 

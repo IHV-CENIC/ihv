@@ -11,6 +11,7 @@ RUN python -m pip install --disable-pip-version-check --no-cache-dir \
       "uvicorn[standard]>=0.52.3,<1"
 
 WORKDIR /workspace
+COPY dashboard/http_transport.py /workspace/dashboard/http_transport.py
 COPY dashboard/influxdb/query_transport.py /workspace/dashboard/influxdb/query_transport.py
 COPY dashboard/influxdb/sensor_notebook.py /workspace/dashboard/influxdb/sensor_notebook.py
 COPY dashboard/influxdb/sensor_notebook_sources.py /workspace/dashboard/influxdb/sensor_notebook_sources.py

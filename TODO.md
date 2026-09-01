@@ -66,6 +66,12 @@
 
 ## Pending Tasks
 
+- [x] Route streaming InfluxDB Flux queries through the canonical dashboard HTTP request
+      executor; preserve exact token-authenticated JSON dialect, organization URL encoding,
+      request timeouts, unannotated CSV streaming and row order, HTTP/network error behavior,
+      and isolated sensor-ingestion packaging while retiring the query-local `Request` and
+      `urlopen` flow.
+
 - [x] Replace the duplicate GDD tenant widget-type payload builders with one typed shared
       descriptor serializer; route year-selector and multi-year definitions and provisioners
       through it while preserving exact FQNs, names, descriptions, descriptor types, sizes,

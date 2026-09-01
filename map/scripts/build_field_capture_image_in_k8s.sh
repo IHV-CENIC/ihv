@@ -118,6 +118,8 @@ if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
     rm -rf "${tmpdir}/context/map/better_auth/node_modules"
 elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
     mkdir -p "${tmpdir}/context/dashboard/influxdb" "${tmpdir}/context/scripts"
+    cp "${root}/dashboard/http_transport.py" \
+        "${tmpdir}/context/dashboard/http_transport.py"
     cp "${root}/dashboard/influxdb/query_transport.py" \
         "${tmpdir}/context/dashboard/influxdb/query_transport.py"
     cp "${root}/dashboard/influxdb/sensor_notebook.py" \

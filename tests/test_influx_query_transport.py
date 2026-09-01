@@ -5,8 +5,12 @@ from __future__ import annotations
 from io import BytesIO
 import json
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
+import pytest
+
+from dashboard import http_transport
 from dashboard.influxdb import query_transport
 
 
@@ -29,7 +33,7 @@ def test_stream_flux_csv_rows_owns_request_shape_and_streaming(monkeypatch) -> N
         observed.update(request=request, timeout=timeout)
         return _Response(b"device_name,event_ns\nSE01-LS-1,1000\nSE01-LS-2,2000\n")
 
-    monkeypatch.setattr(query_transport, "urlopen", open_request)
+    monkeypatch.setattr(http_transport, "urlopen", open_request)
 
     rows = list(
         query_transport.stream_flux_csv_rows(
@@ -60,8 +64,39 @@ def test_stream_flux_csv_rows_owns_request_shape_and_streaming(monkeypatch) -> N
     ]
 
 
+@pytest.mark.parametrize(
+    "error",
+    (
+        HTTPError("https://influx.example", 422, "rejected", {}, BytesIO(b"bad query")),
+        URLError("offline"),
+    ),
+)
+def test_stream_flux_csv_rows_propagates_transport_errors(
+    monkeypatch: pytest.MonkeyPatch,
+    error: HTTPError | URLError,
+) -> None:
+    """Retain caller-visible HTTP and network failures from the shared executor."""
+
+    def reject(_request: Request, *, timeout: int) -> _Response:
+        del timeout
+        raise error
+
+    monkeypatch.setattr(http_transport, "urlopen", reject)
+
+    with pytest.raises(type(error)):
+        list(
+            query_transport.stream_flux_csv_rows(
+                "https://influx.example",
+                "secret-token",
+                "Iron Horse Vineyards",
+                'from(bucket: "ihv")',
+                timeout=180,
+            )
+        )
+
+
 def test_flux_query_consumers_use_the_direct_transport_owner() -> None:
-    """Keep HTTP request and CSV parsing out of recovery workflow policy modules."""
+    """Keep request execution and CSV parsing in their direct shared owners."""
 
     repository = Path(__file__).resolve().parents[1]
     for relative_path in (
@@ -75,3 +110,8 @@ def test_flux_query_consumers_use_the_direct_transport_owner() -> None:
         assert "urlopen" not in source
         assert "csv.DictReader" not in source
         assert '"dialect"' not in source
+
+    query_source = Path(query_transport.__file__).read_text(encoding="utf-8")
+    assert "from dashboard.http_transport import open_http_response" in query_source
+    assert "urlopen" not in query_source
+    assert "Request(" not in query_source

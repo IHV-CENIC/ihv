@@ -31,7 +31,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_live_catalog_store.py`                | live persistence and SQL integration behavior              |
 | `test_postgis_boundaries.py`                              | shared PostGIS GeoJSON and KMZ export boundaries           |
 | `test_dashboard_probe_influxdb.py`                        | Influx auth, rotation, Flux, and report command            |
-| `test_influx_query_transport.py`                          | cross-workflow Flux request and CSV stream ownership       |
+| `test_influx_query_transport.py`                          | shared Flux request execution and CSV stream ownership     |
 | `test_influx_write_transport.py`                          | shared Influx mutation POST ownership                      |
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts                  |
 | `test_dashboard_probe_thingsboard.py`                     | ThingsBoard auth, shaped transport, and inventory command  |
@@ -39,7 +39,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_dashboard_thingsboard_inventory_reporting.py`       | redacted variable summaries and Markdown rendering         |
 | `test_thingsboard_grouped_dashboard_helpers.py`           | layout, template, and soil widget helper owners            |
 | `test_dashboard_kubectl_transport.py`                     | shared dashboard kubectl subprocess boundary               |
-| `test_dashboard_http_transport.py`                        | shared GET/POST execution and response evidence            |
+| `test_dashboard_http_transport.py`                        | shared GET/POST opening, decoding, and response evidence   |
 | `test_dashboard_numeric_values.py`                        | repository finite floats/integers and adapter reuse        |
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing                |
 | `test_chirpstack_history_recovery.py`                     | shared UTC, authenticated RPC, device, history contracts   |

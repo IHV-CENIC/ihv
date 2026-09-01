@@ -862,16 +862,16 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   timestamp-parity admission, typed payload rendering, exclusions, and credential-free report
   schema; `backfill_atmos41_influx.py` retains live ThingsBoard and ChirpStack discovery,
   guarded Influx writes, report persistence, and CLI diagnostics.
-- `dashboard/http_transport.py` owns shared environmental GET execution plus byte-payload POST
-  execution and complete success/HTTP-error response capture.
+- `dashboard/http_transport.py` owns shared GET/POST request construction and bounded response
+  opening plus environmental decoding and complete success/HTTP-error response capture.
   `dashboard/influxdb/write_transport.py` retains InfluxDB token authentication and
   line/payload media-type policy for ChirpStack token probes, ATMOS/fleet/Dragino recovery,
   primary-replica replay, and PurpleAir collection. Each caller retains its exact endpoint,
   precision, batching, timeout, accepted-status policy, and report schema.
-- `dashboard/influxdb/query_transport.py` owns token-authenticated JSON-dialect Flux request
-  construction and streaming unannotated CSV decoding for fleet reconciliation and
-  primary-replica replay. Each caller retains its query, timeout, row interpretation, and
-  recovery policy.
+- `dashboard/influxdb/query_transport.py` owns token-authenticated JSON-dialect Flux policy and
+  streaming unannotated CSV decoding over the canonical dashboard request executor for fleet
+  reconciliation and primary-replica replay. Each caller retains its query, timeout, row
+  interpretation, and recovery policy.
 - `dashboard/influxdb/fleet_backfill_packets.py` owns typed ThingsBoard column adaptation,
   packet-correlation field validation, and complete source-packet projection while reusing
   `scripts.numeric_values` for finite exact-integer normalization.

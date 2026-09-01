@@ -484,6 +484,7 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
     assert "${FIELD_CAPTURE_COMPONENT:=api}" in build_script
     assert "sensor)" in build_script
     for dependency in (
+        "dashboard/http_transport.py",
         "dashboard/influxdb/query_transport.py",
         "dashboard/influxdb/sensor_notebook.py",
         "dashboard/influxdb/sensor_notebook_sources.py",

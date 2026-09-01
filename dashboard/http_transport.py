@@ -1,17 +1,19 @@
-"""Run bounded HTTP requests shared by dashboard data and delivery owners.
+"""Run bounded HTTP requests shared by dashboard data, query, and delivery owners.
 
 Environmental collectors retain URL, header, timeout, and response-shape policy. InfluxDB
-writers and ChirpStack replay retain authentication, media type, payload, and accepted-status
-policy. This module owns only request execution, response decoding, and complete status/body
-capture for both successful and HTTP-error POST responses.
+query and mutation owners plus ChirpStack replay retain authentication, media type, payload,
+stream decoding, and accepted-status policy. This module owns request construction and
+execution, environmental response decoding, and complete status/body capture for both
+successful and HTTP-error POST responses.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 import json
-from typing import Any
+from typing import Any, Literal
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -27,6 +29,41 @@ class HttpResponse:
 
     status: int
     body: bytes
+
+
+@contextmanager
+def open_http_response(
+    url: str,
+    *,
+    method: Literal["GET", "POST"],
+    headers: Mapping[str, str],
+    timeout_seconds: int,
+    payload: bytes | None = None,
+) -> Iterator[Any]:
+    """Open one bounded HTTP response stream through the canonical request executor.
+
+    Args:
+        url: Absolute source or destination URL.
+        method: Explicit supported HTTP method.
+        headers: Caller-owned request headers.
+        timeout_seconds: Socket timeout passed directly to ``urlopen``.
+        payload: Optional exact request body.
+
+    Yields:
+        Open urllib response for caller-owned streaming or complete body consumption.
+
+    Raises:
+        OSError: If the request cannot be completed or the server rejects it.
+    """
+
+    request = Request(
+        url,
+        data=payload,
+        headers=dict(headers),
+        method=method,
+    )
+    with urlopen(request, timeout=timeout_seconds) as response:
+        yield response
 
 
 def get_json(
@@ -113,9 +150,14 @@ def post_bytes(
         OSError: If the request cannot be completed before receiving an HTTP response.
     """
 
-    request = Request(url, data=payload, headers=dict(headers), method="POST")
     try:
-        with urlopen(request, timeout=timeout_seconds) as response:
+        with open_http_response(
+            url,
+            method="POST",
+            headers=headers,
+            timeout_seconds=timeout_seconds,
+            payload=payload,
+        ) as response:
             return HttpResponse(response.status, response.read())
     except HTTPError as error:
         with error:
@@ -145,9 +187,13 @@ def _get_bytes(
 
     if timeout_seconds < 1:
         raise ValueError("timeout_seconds must be positive")
-    request = Request(url, headers=dict(headers), method="GET")
-    with urlopen(request, timeout=timeout_seconds) as response:
+    with open_http_response(
+        url,
+        method="GET",
+        headers=headers,
+        timeout_seconds=timeout_seconds,
+    ) as response:
         return response.read()
 
 
-__all__ = ["HttpResponse", "get_json", "get_text", "post_bytes"]
+__all__ = ["HttpResponse", "get_json", "get_text", "open_http_response", "post_bytes"]
