@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from map.ingestion.kubernetes_job_identity import bounded_kubernetes_job_name
-from map.ingestion.value_helpers import identifier_slug as _identifier_slug
+from scripts.text_values import identifier_slug as _identifier_slug
 
 I360_STITCH_JOB_NAMESPACE = "ihv-cenic"
 I360_STITCH_SCRATCH_CLAIM = "map-direct-odm-scratch"

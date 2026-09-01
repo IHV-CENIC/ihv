@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from importlib.util import find_spec
 import json
 from pathlib import Path
 import re
@@ -23,7 +24,6 @@ from dashboard.thingsboard import (
     thingsboard_template_payloads,
     thingsboard_transport,
 )
-from map.ingestion import value_helpers
 from scripts import json_helpers
 from scripts.json_helpers import (
     clone_json_object,
@@ -216,8 +216,7 @@ def test_tolerant_mapping_consumers_use_the_repository_json_owner() -> None:
         assert "from map.ingestion.value_helpers import mapping_or_empty" not in source, (
             relative_path
         )
-    assert not hasattr(value_helpers, "mapping_or_empty")
-    assert "mapping_or_empty" not in value_helpers.__all__
+    assert find_spec("map.ingestion.value_helpers") is None
 
 
 def test_clone_json_object_detaches_and_normalizes_json_values() -> None:

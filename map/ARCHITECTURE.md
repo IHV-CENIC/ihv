@@ -840,24 +840,23 @@ product-policy surface. `scripts.text_values` owns surrounding and internal whit
 shared by GIS, dashboard, and map sensor/reference adapters; present optional conversion,
 optional stripped text, strict nonempty provider strings, and first-seen stripped-text
 deduplication shared by catalog, S3 inventory, spatial, metadata, review/publish, and
-upload-watcher adapters; and lowercase ASCII alphanumeric keys shared by GPS headers, altitude
-tags/labels, and capture-source alias matching. Map and sorter callers retain placeholder,
-field-selection, format-parsing, source-classification, and fallback policy.
-`scripts.summary_values` owns string coercion, counting, and lexical key order shared by map
-report summaries and dashboard evidence; the Dagster image stages that direct dependency, and
-the former map-specific summary module has no compatibility path. `scripts.numeric_values` owns
-finite-float, exact-integer, and invalid-as-default built-in integer normalization shared by
-bounded sensor-history reconstruction, dashboard source adapters, altitude and I360 count
-projections, sorter persisted assignment versions, and map's positive-count adapter. Those
-consumers retain raw conversion diagnostics, report decisions, refresh policy, and
-positive-only clamping; the Dagster, sensor-ingestion, and sorter images stage the direct
-owner. `value_helpers.py` owns map-specific scalar normalization shared by stable identifiers,
-sorted metadata merging, source/day/block grouping, direct-ODM inventory facts, split planning,
-mismatch artifacts, split-candidate reports, and spatial analysis. Its false-like report text,
-lowercase ASCII identifier slug, non-negative integer, zero-clamping positive-count, and
-guarded one-decimal percentage contracts keep stable identities and report rounding consistent
-without changing those owners' fallback, length, resource, report, or review policy. The
-retired map-local tolerant-mapping export is not a compatibility surface.
+upload-watcher adapters; lowercase ASCII alphanumeric keys shared by GPS headers, altitude
+tags/labels, and capture-source alias matching; and false-like report text, lowercase ASCII
+identifier slugs, and Markdown report-cell escaping shared by map dataset identity, lineage,
+split-planning, and mismatch artifacts. Map and sorter callers retain placeholder,
+field-selection, format-parsing, source-classification, fallback, stable-ID length, and report
+policy. `scripts.summary_values` owns string coercion, counting, and lexical key order shared
+by map report summaries and dashboard evidence; the Dagster image stages that direct
+dependency, and the former map-specific summary module has no compatibility path.
+`scripts.numeric_values` owns finite-float, exact-integer, invalid-as-default, loose
+non-negative, zero-clamping positive, and guarded one-decimal percentage normalization shared
+by bounded sensor-history reconstruction, dashboard source adapters, altitude and I360 count
+projections, sorter persisted assignment versions, direct-ODM inventory facts, split planning,
+mismatch artifacts, and spatial analysis. Those consumers retain raw conversion diagnostics,
+resource tiers, report decisions, refresh policy, and unavailable-total rendering; the Dagster,
+sensor-ingestion, and sorter images stage the direct owner. The retired
+`map.ingestion.value_helpers` grab bag and its earlier tolerant-mapping export are not
+compatibility surfaces.
 
 `path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
 unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,

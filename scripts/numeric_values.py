@@ -93,6 +93,60 @@ def int_or_default(value: object, *, default: int = 0) -> int:
         return default
 
 
+def nonnegative_int_or_none(value: object) -> int | None:
+    """Coerce an integer-compatible value when its result is non-negative.
+
+    Args:
+        value: Report, inventory, or metadata value expected to contain a count or index.
+
+    Returns:
+        The integer produced by ``int(value)`` when it is non-negative; otherwise ``None``.
+
+    Raises:
+        OverflowError: If conversion cannot represent a non-finite numeric value as an integer.
+    """
+
+    try:
+        parsed = int(cast(Any, value))
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed >= 0 else None
+
+
+def percentage_or_zero(count: int, total: int) -> float:
+    """Return a guarded one-decimal percentage for two integer counts.
+
+    Args:
+        count: Number of observations represented by the percentage.
+        total: Total observation count used as the denominator.
+
+    Returns:
+        ``count / total * 100`` rounded to one decimal place, or ``0.0`` when ``total`` is not
+        positive.
+    """
+
+    if total <= 0:
+        return 0.0
+    return round(count / total * 100, 1)
+
+
+def positive_int_or_zero(value: object) -> int:
+    """Coerce an integer-compatible value and clamp non-positive results to zero.
+
+    Args:
+        value: Report, inventory, or metadata value expected to contain a positive count.
+
+    Returns:
+        The integer produced by ``int(value)`` when it is positive; otherwise ``0``.
+
+    Raises:
+        OverflowError: If conversion cannot represent a non-finite numeric value as an integer.
+    """
+
+    parsed = int_or_default(value)
+    return parsed if parsed > 0 else 0
+
+
 def positive_int_or_none(value: object) -> int | None:
     """Normalize a positive integer limit while treating non-positive values as unbounded.
 
@@ -116,5 +170,8 @@ __all__ = [
     "finite_float",
     "finite_number",
     "int_or_default",
+    "nonnegative_int_or_none",
+    "percentage_or_zero",
+    "positive_int_or_zero",
     "positive_int_or_none",
 ]

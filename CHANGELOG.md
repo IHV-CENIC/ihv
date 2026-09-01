@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Retired the remaining `map.ingestion.value_helpers` grab bag. All 28 production importers now
+  use repository text and numeric owners directly for false-like report text, lowercase ASCII
+  identifiers, Markdown cells, loose non-negative and zero-clamping positive integers, and
+  guarded one-decimal percentages while retaining stable IDs, resource tiers, report schemas,
+  runtime packaging, and edge-case behavior; the module-specific tests are folded into the
+  repository owner suites.
+
 - Moved tolerant mapping-shape normalization into the repository JSON owner. Ingestion reports,
   Dagster previews, sensor-event projection, reviewed split materialization, capture-evidence
   grouping, and local-archive Compose checks now share original-`Mapping` retention and empty

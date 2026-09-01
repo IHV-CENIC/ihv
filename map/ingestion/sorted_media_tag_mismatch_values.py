@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from map.ingestion.value_helpers import (
+from scripts.numeric_values import (
     nonnegative_int_or_none as _positive_int,
     percentage_or_zero as _percentage_or_zero,
-    report_text as _text_value,
 )
+from scripts.text_values import report_text as _text_value
 
 
 def format_percent(value: Any) -> str:

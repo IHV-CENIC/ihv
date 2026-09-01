@@ -13,11 +13,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from map.ingestion.filename_metadata import file_order_key as _filename_file_order_key
-from map.ingestion.value_helpers import (
-    nonnegative_int_or_none as _positive_int,
-    report_text as _text,
-)
 from scripts.json_helpers import mapping_or_empty as _mapping
+from scripts.numeric_values import nonnegative_int_or_none as _positive_int
+from scripts.text_values import report_text as _text
 
 
 @dataclass(frozen=True)

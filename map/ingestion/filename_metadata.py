@@ -11,11 +11,9 @@ from collections.abc import Mapping
 import re
 from typing import Any
 
-from map.ingestion.value_helpers import (
-    positive_int_or_zero as _positive_int,
-    report_text as _text,
-)
 from scripts.json_helpers import mapping_or_empty as _mapping
+from scripts.numeric_values import positive_int_or_zero as _positive_int
+from scripts.text_values import report_text as _text
 
 _FILENAME_DATETIME_RE = re.compile(r"(?P<date>20\d{6})[_-]?(?P<time>\d{6})?")
 _POINT_RE = re.compile(r"(?:^|_)point(?P<point>\d+)(?:\.|_|$)", re.IGNORECASE)

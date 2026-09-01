@@ -11,8 +11,8 @@ from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
 from GIS.scripts.sensor_altitude_policy import derived_altitude_provenance
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.text_normalization import normalize_block, normalize_eui_hint
-from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 from scripts.text_values import collapsed_text as _collapsed_text
+from scripts.text_values import identifier_slug as _identifier_slug
 
 DEFAULT_SENSOR_SOURCE = "GIS/IHV Sensors.csv"
 DEFAULT_INFLUX_DEVICE_SOURCE = "metadata/influxdb device query.csv"

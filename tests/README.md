@@ -41,7 +41,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_grouped_dashboard_helpers.py`           | layout, template, and soil widget helper owners            |
 | `test_dashboard_kubectl_transport.py`                     | shared dashboard kubectl subprocess boundary               |
 | `test_dashboard_http_transport.py`                        | shared GET/POST opening, decoding, and response evidence   |
-| `test_dashboard_numeric_values.py`                        | finite/defaulted numbers, limits, and adapter reuse        |
+| `test_numeric_values.py`                                  | finite/count/percentage values, limits, and direct owners  |
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing                |
 | `test_chirpstack_history_recovery.py`                     | shared UTC, authenticated RPC, device, history contracts   |
 | `test_chirpstack_archive_watchdog.py`                     | split Mac archive checks and LaunchAgent contracts         |
@@ -200,10 +200,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_s3_mount_rclone.py`                                 | direct rclone runtime and mount-mode boundaries            |
 | `test_json_helpers.py`                                    | strict/tolerant JSON values, persistence, and emission     |
 | `test_summary_values.py`                                  | shared count summaries, labels, and retired local owners   |
-| `test_text_values.py`                                     | optional/stripped text, keys, dedup, and direct owners     |
+| `test_text_values.py`                                     | optional/report text, IDs, Markdown, and direct owners     |
 | `test_time_helpers.py`                                    | shared Z/offset UTC, Unix rendering, and timestamp parsing |
 | `test_map_ingestion_s3_cli.py`                            | shared S3 CLI text/byte execution and boundaries           |
-| `test_map_ingestion_value_helpers.py`                     | map scalar normalization and direct owners                 |
 | `test_map_ingestion_publish_service.py`                   | report-driven dataset publish selection and transitions    |
 | `test_s3_object_metadata.py`                              | shared S3 ETag and placeholder metadata ownership          |
 | `test_s3_uri.py`                                          | canonical S3 URI handling and ownership guards             |

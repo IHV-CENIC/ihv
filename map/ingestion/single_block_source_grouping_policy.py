@@ -17,8 +17,8 @@ from map.ingestion.spatial_assignment_contract import (
 )
 from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from map.ingestion.unsorted_intake_paths import set_id_for_path as _set_id_for_path
-from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 from scripts.json_helpers import mapping_or_empty as _mapping
+from scripts.text_values import identifier_slug as _identifier_slug
 
 
 @dataclass(frozen=True)

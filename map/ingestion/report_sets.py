@@ -12,8 +12,7 @@ from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from map.ingestion.value_helpers import report_text
-from scripts.text_values import stripped_text as _stripped_text
+from scripts.text_values import report_text, stripped_text as _stripped_text
 
 
 def report_set_id(item: Mapping[str, Any]) -> str:

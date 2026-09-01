@@ -29,7 +29,7 @@ from map.ingestion.spatial_set_relations import (
 )
 from scripts.json_helpers import mapping_or_empty as _mapping
 from scripts.summary_values import sorted_string_counts
-from map.ingestion.value_helpers import report_text as _text
+from scripts.text_values import report_text as _text
 
 
 def merge_sorted_metadata_report_payloads(

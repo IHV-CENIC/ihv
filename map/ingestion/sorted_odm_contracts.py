@@ -12,8 +12,8 @@ from collections.abc import Mapping
 from typing import Any
 from urllib.parse import quote as _url_quote
 
-from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 from scripts.s3_uri import s3_uri
+from scripts.text_values import identifier_slug as _identifier_slug
 from scripts.text_values import stripped_text as _stripped_text
 
 COG_MEDIA_TYPE = "image/tiff; application=geotiff; profile=cloud-optimized"

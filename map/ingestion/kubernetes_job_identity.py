@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 
-from map.ingestion.value_helpers import identifier_slug as kubernetes_slug
+from scripts.text_values import identifier_slug as kubernetes_slug
 
 
 def bounded_kubernetes_job_name(

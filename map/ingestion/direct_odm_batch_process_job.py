@@ -26,7 +26,7 @@ from map.ingestion.kubernetes_job_manifest import (
     kubernetes_job_resources,
     volume_mounts,
 )
-from map.ingestion.value_helpers import identifier_slug as _identifier_slug
+from scripts.text_values import identifier_slug as _identifier_slug
 
 DIRECT_ODM_PROCESS_IMAGE = "docker.io/opendronemap/odm:3.6.2"
 

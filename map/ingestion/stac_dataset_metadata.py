@@ -15,8 +15,8 @@ from map.ingestion.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
     ready_sorting_candidate,
 )
-from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 from scripts.s3_uri import s3_uri
+from scripts.text_values import identifier_slug as _identifier_slug
 from scripts.text_values import stripped_text as _stripped_text
 
 

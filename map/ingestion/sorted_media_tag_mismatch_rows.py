@@ -21,11 +21,9 @@ from map.ingestion.sorted_media_tag_mismatch_values import (
     split_candidate_sections as _split_candidate_sections,
 )
 from map.ingestion.sorted_split_candidate_plan import build_split_candidate_plan
-from map.ingestion.value_helpers import (
-    nonnegative_int_or_none as _parse_positive_int,
-    report_text as _text_value,
-)
 from scripts.json_helpers import mapping_or_empty as _mapping_value
+from scripts.numeric_values import nonnegative_int_or_none as _parse_positive_int
+from scripts.text_values import report_text as _text_value
 
 TAG_MISMATCH_COLUMNS = [
     "relative_set_path",

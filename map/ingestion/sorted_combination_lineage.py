@@ -7,8 +7,8 @@ from copy import deepcopy
 from typing import Any
 
 from map.ingestion.report_sets import report_file_name as _report_file_name
-from map.ingestion.value_helpers import report_text as _text
 from scripts.json_helpers import mapping_or_empty as _mapping
+from scripts.text_values import report_text as _text
 
 TRACKED_COMBINATION = "tracked_combination"
 TRACKED_COMBINATION_PENDING_MARKER = "tracked_combination_pending_marker"

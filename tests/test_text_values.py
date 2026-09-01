@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from importlib import import_module
+from importlib.util import find_spec
 
 import pytest
 
@@ -19,29 +20,48 @@ from dashboard.thingsboard import (
 from map.ingestion import (
     altitude_samples,
     asset_organizer,
+    boundaries,
     dagster_upload_watcher_snapshot,
     dagster_upload_watcher_state,
     derivative_planning,
     derived_product_links,
     direct_odm_batch_approval,
+    direct_odm_batch_process_job,
+    direct_odm_batch_transfer_jobs,
+    filename_metadata,
     i360_embedded_metadata,
+    i360_stitch_job_support,
+    kubernetes_job_identity,
     metadata_set_validation,
     publish_service,
     report_sets,
     review_queue,
     s3_media_objects,
+    sensors,
+    single_block_source_grouping_policy,
     source_normalization,
     spatial_capture_context,
     spatial_classifier,
     stac_query,
+    sorted_combination_lineage,
+    sorted_media_set_relations,
+    sorted_media_tag_mismatch_rows,
+    sorted_media_tag_mismatch_values,
+    sorted_media_tag_mismatches,
+    sorted_metadata_report_merge,
+    sorted_metadata_report_payload,
     sorted_odm_contracts,
     sorted_odm_planning,
     sorted_odm_publication,
     sorted_odm_registration,
+    sorted_paths,
+    sorted_set_duplicate_lineage,
+    sorted_split_candidate_plan,
+    sorted_split_media_assignment,
     stac_dataset_metadata,
     storage_locations,
+    unsorted_intake_paths,
     unsorted_intake_sidecar_altitude,
-    value_helpers,
 )
 from scripts import text_values
 from scripts.ihv_sorter import gps_sidecar_parsing
@@ -192,6 +212,60 @@ def test_ascii_alphanumeric_key_removes_non_ascii_separators(
     assert text_values.ascii_alphanumeric_key(value) == expected
 
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (None, ""),
+        ("", ""),
+        ("  H4 / North  ", "h4-north"),
+        ("M3M_2026", "m3m-2026"),
+        ("---", ""),
+        (0, ""),
+        (42, "42"),
+    ],
+)
+def test_identifier_slug_normalizes_false_like_ascii_values(
+    value: object,
+    expected: str,
+) -> None:
+    """Preserve stable lowercase hyphenated identities without accepting non-ASCII text."""
+
+    assert text_values.identifier_slug(value) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(None, ""), ("", ""), ("  H4  ", "H4"), (0, ""), (False, "")],
+)
+def test_report_text_treats_false_like_values_as_blank(
+    value: object,
+    expected: str,
+) -> None:
+    """Keep report-specific false-like blanking distinct from present-value stripping."""
+
+    assert text_values.report_text(value) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (None, ""),
+        (0, ""),
+        (False, ""),
+        ("  north|west  ", "north\\|west"),
+        ("path\\name", "path\\\\name"),
+        ("two\nlines", "two lines"),
+    ],
+)
+def test_markdown_report_cell_preserves_single_line_escaping(
+    value: object,
+    expected: str,
+) -> None:
+    """Keep false-like blanking plus backslash, pipe, and newline serialization exact."""
+
+    assert text_values.markdown_report_cell(value) == expected
+
+
 def test_sorted_unique_nonempty_strings_preserves_exact_string_values() -> None:
     """Drop only empty strings while sorting and deduplicating any string iterable."""
 
@@ -206,9 +280,12 @@ def test_map_and_ugcs_consumers_use_the_repository_text_owner() -> None:
     assert text_values.__all__ == [
         "ascii_alphanumeric_key",
         "collapsed_text",
+        "identifier_slug",
+        "markdown_report_cell",
         "nonempty_string_or_none",
         "optional_str",
         "optional_stripped_text",
+        "report_text",
         "sorted_unique_nonempty_strings",
         "stripped_text",
         "unique_stripped_texts",
@@ -230,8 +307,6 @@ def test_map_and_ugcs_consumers_use_the_repository_text_owner() -> None:
         storage_locations,
     ):
         assert owner._stripped_text is text_values.stripped_text
-    assert not hasattr(value_helpers, "stripped_text")
-    assert "stripped_text" not in value_helpers.__all__
     assert not hasattr(ugcs_route_summary_values, "text_cell")
     assert "text_cell" not in ugcs_route_summary_values.__all__
 
@@ -250,14 +325,6 @@ def test_generic_text_consumers_use_the_repository_owner() -> None:
     assert spatial_classifier.optional_stripped_text is text_values.optional_stripped_text
     for owner in (review_queue, publish_service):
         assert owner._unique_stripped_texts is text_values.unique_stripped_texts
-    for retired_name in (
-        "nonempty_string_or_none",
-        "optional_str",
-        "optional_stripped_text",
-        "unique_stripped_texts",
-    ):
-        assert not hasattr(value_helpers, retired_name)
-        assert retired_name not in value_helpers.__all__
     assert not hasattr(review_queue, "_dedupe")
     assert not hasattr(publish_service, "_stable_unique")
 
@@ -302,3 +369,56 @@ def test_matching_key_consumers_use_the_repository_text_owner() -> None:
     assert not hasattr(altitude_samples, "_normalize_altitude_tag")
     assert not hasattr(unsorted_intake_sidecar_altitude, "_normalize_altitude_label")
     assert not hasattr(gps_sidecar_parsing, "_normalize_csv_key")
+
+
+def test_map_identity_consumers_use_the_repository_text_owner() -> None:
+    """Keep stable identifier policy direct after retiring the map scalar facade."""
+
+    assert find_spec("map.ingestion.value_helpers") is None
+    for consumer in (
+        boundaries,
+        direct_odm_batch_process_job,
+        direct_odm_batch_transfer_jobs,
+        i360_stitch_job_support,
+        sensors,
+        single_block_source_grouping_policy,
+        sorted_odm_contracts,
+        sorted_paths,
+        stac_dataset_metadata,
+        unsorted_intake_paths,
+    ):
+        assert consumer._identifier_slug is text_values.identifier_slug
+    assert kubernetes_job_identity.kubernetes_slug is text_values.identifier_slug
+    assert "kubernetes_slug" in kubernetes_job_identity.__all__
+    assert "_slug" not in sorted_odm_contracts.__dict__
+    assert "_slug" not in single_block_source_grouping_policy.__dict__
+    assert "DATASET_ID_RE" not in sorted_paths.__dict__
+    assert "DATASET_ID_RE" not in stac_dataset_metadata.__dict__
+
+
+def test_map_report_consumers_use_the_repository_text_owner() -> None:
+    """Keep report traversal and Markdown policy direct on the repository text owner."""
+
+    for consumer, attribute in (
+        (filename_metadata, "_text"),
+        (report_sets, "report_text"),
+        (sorted_combination_lineage, "_text"),
+        (sorted_media_set_relations, "_text"),
+        (sorted_media_tag_mismatch_rows, "_text_value"),
+        (sorted_media_tag_mismatch_values, "_text_value"),
+        (sorted_media_tag_mismatches, "_text_value"),
+        (sorted_metadata_report_merge, "_text"),
+        (sorted_set_duplicate_lineage, "_text"),
+        (sorted_split_candidate_plan, "_text"),
+        (sorted_split_media_assignment, "_text"),
+    ):
+        assert getattr(consumer, attribute) is text_values.report_text
+    for consumer in (sorted_media_set_relations, sorted_media_tag_mismatches):
+        assert consumer._markdown_cell is text_values.markdown_report_cell
+    assert "_markdown" not in sorted_media_set_relations.__dict__
+    assert (
+        "merge_sorted_metadata_report_payloads" not in sorted_metadata_report_payload.__dict__
+    )
+    for retired_name in ("mapping_value", "positive_int", "text_value"):
+        assert retired_name not in sorted_media_tag_mismatch_values.__dict__
+        assert retired_name not in sorted_media_tag_mismatch_values.__all__

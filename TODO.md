@@ -66,6 +66,13 @@
 
 ## Pending Tasks
 
+- [x] Move the remaining generic map scalar adapters into the repository text and numeric
+      owners; route all 28 production importers directly through them while preserving
+      false-like report text, lowercase ASCII identifiers, Markdown escaping, loose
+      non-negative and positive integer coercion, guarded one-decimal percentages, stable IDs,
+      reports, and runtime packaging, then retire the empty map helper module and its
+      module-specific test surface.
+
 - [x] Move tolerant mapping-shape normalization from the map-ingestion value module into the
       repository JSON owner; route ingestion reports, Dagster previews, sensor-event
       projection, reviewed split materialization, capture-evidence grouping, and local-archive

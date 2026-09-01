@@ -480,13 +480,15 @@ The behavior in this document is distributed across these focused owners:
   disconnected-boundary evidence, report eligibility/payload assembly, and tunable thresholds.
 - `filename_metadata.py` — capture-token parsing, date/timestamp rendering, and stable
   report-file ordering shared by sorted and unsorted scans, review tables, and split planning.
-- `scripts.text_values` — present optional-value stripping plus lowercase ASCII alphanumeric
-  keys shared by map report/catalog fields, UgCS CSV cells, GPS headers, altitude tags/labels,
-  and capture-source aliases without absorbing their field, format, classification, or fallback
-  policy.
-- `value_helpers.py` — direct mapping, false-like text, lowercase ASCII identifier-slug, and
-  non-negative integer normalization shared by sorted metadata merging, source/day/block
-  grouping, dataset identity, split planning, and mismatch artifacts.
+- `scripts.text_values` — present optional-value stripping, lowercase ASCII alphanumeric keys,
+  false-like report text, identifier slugs, and Markdown report-cell escaping shared by map
+  report/catalog fields, UgCS CSV cells, GPS headers, altitude tags/labels, capture-source
+  aliases, source/day/block grouping, dataset identity, lineage, and mismatch artifacts without
+  absorbing their field, format, classification, fallback, or length policy.
+- `scripts.numeric_values` — loose non-negative and zero-clamping positive integer coercion
+  plus guarded one-decimal percentages shared by direct-ODM inventory tiers, split planning,
+  mismatch rows, and spatial analysis while those modules retain resource, availability, and
+  report policy. The retired map scalar grab bag has no compatibility path.
 - `sorted_media_tag_mismatch_rows.py` and `sorted_media_tag_mismatch_values.py` — flattened
   sorted-path mismatch rows plus domain-specific percentage, block-count, and split-section
   formatting.

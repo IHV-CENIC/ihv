@@ -16,11 +16,9 @@ from map.ingestion.sorted_media_tag_mismatch_rows import (
     TAG_MISMATCH_COLUMNS as _TAG_MISMATCH_COLUMNS,
     sorted_tag_mismatch_rows,
 )
-from map.ingestion.value_helpers import (
-    markdown_report_cell as _markdown_cell,
-    report_text as _text_value,
-)
 from scripts.json_helpers import mapping_or_empty as _mapping_value, write_json
+from scripts.text_values import markdown_report_cell as _markdown_cell
+from scripts.text_values import report_text as _text_value
 
 
 def build_sorted_media_tag_mismatch_report(

@@ -21,6 +21,20 @@ def ascii_alphanumeric_key(value: Any) -> str:
     return re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
 
 
+def identifier_slug(value: Any) -> str:
+    """Normalize an optional identifier to lowercase ASCII slug text.
+
+    Args:
+        value: Value used to build a stable identifier, path, Job name, or label.
+
+    Returns:
+        Lowercase ASCII letters and digits separated by single hyphens, or an empty string
+        when the value is missing, false-like, or contains no usable characters.
+    """
+
+    return re.sub(r"[^a-z0-9]+", "-", str(value or "").lower()).strip("-")
+
+
 def collapsed_text(value: Any) -> str:
     """Return text with surrounding and repeated internal whitespace removed.
 
@@ -48,6 +62,33 @@ def stripped_text(value: Any) -> str:
     """
 
     return str(value).strip() if value is not None else ""
+
+
+def report_text(value: Any) -> str:
+    """Return stripped text while treating every false-like value as blank.
+
+    Args:
+        value: Report or metadata value that may be absent or false-like.
+
+    Returns:
+        Stripped text, or an empty string when the value is false-like.
+    """
+
+    return str(value or "").strip()
+
+
+def markdown_report_cell(value: Any) -> str:
+    """Normalize and escape one false-like-aware Markdown report cell.
+
+    Args:
+        value: Report or metadata value to normalize and escape.
+
+    Returns:
+        Single-line report text with Markdown backslash and pipe escaping, or an empty string
+        for false-like values.
+    """
+
+    return report_text(value).replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ")
 
 
 def optional_str(value: Any) -> str | None:
@@ -131,9 +172,12 @@ def sorted_unique_nonempty_strings(values: Iterable[str]) -> list[str]:
 __all__ = [
     "ascii_alphanumeric_key",
     "collapsed_text",
+    "identifier_slug",
+    "markdown_report_cell",
     "nonempty_string_or_none",
     "optional_str",
     "optional_stripped_text",
+    "report_text",
     "sorted_unique_nonempty_strings",
     "stripped_text",
     "unique_stripped_texts",

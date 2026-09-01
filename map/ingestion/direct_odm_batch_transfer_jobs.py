@@ -34,7 +34,7 @@ from map.ingestion.kubernetes_rclone_container import (
     build_rclone_source_download_script,
     build_rclone_transfer_job,
 )
-from map.ingestion.value_helpers import identifier_slug as _identifier_slug
+from scripts.text_values import identifier_slug as _identifier_slug
 
 _DIRECT_ODM_SOURCE_PATTERNS = (
     "*.jpg",

@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from map.ingestion.value_helpers import positive_int_or_zero as _positive_int
+from scripts.numeric_values import positive_int_or_zero as _positive_int
 
 DEFAULT_MAX_SPLIT_OVERLAP_RATIO = 0.25
 DEFAULT_MIN_BLOCK_POINT_COUNT = 2

@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from map.ingestion.value_helpers import nonnegative_int_or_none as _nonnegative_int
+from scripts.numeric_values import nonnegative_int_or_none as _nonnegative_int
 
 _GIBIBYTE = 1024**3
 

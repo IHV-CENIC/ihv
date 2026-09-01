@@ -10,7 +10,7 @@ from map.ingestion.source_normalization import normalize_source
 from map.ingestion.filename_metadata import filename_metadata_date
 from map.ingestion.grouping_helpers import latest_timestamp
 from map.ingestion.s3_media_objects import S3MediaObject
-from map.ingestion.value_helpers import identifier_slug as _identifier_slug
+from scripts.text_values import identifier_slug as _identifier_slug
 
 REVIEW_BLOCK = "_review"
 UNKNOWN_DATE = "_unknown_date"

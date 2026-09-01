@@ -1,4 +1,4 @@
-"""Regression coverage for repository-wide finite numeric normalization."""
+"""Regression coverage for repository-wide numeric normalization."""
 
 from __future__ import annotations
 
@@ -24,8 +24,18 @@ from map.ingestion import (
     dagster_production_payloads,
     dagster_report_writers,
     dagster_sorted_registration,
+    direct_odm_batch_profiles,
+    filename_metadata,
     i360_embedded_metadata,
-    value_helpers,
+    review_table_split_rows,
+    sorted_media_tag_mismatch_rows,
+    sorted_media_tag_mismatch_values,
+    sorted_split_candidate_plan,
+    sorted_split_media_assignment,
+    spatial_best_fit,
+    split_candidate_policy,
+    split_candidate_sections,
+    split_candidates,
 )
 from map.sensor_ingestion import influx_history
 from scripts import numeric_values
@@ -163,6 +173,60 @@ def test_positive_int_or_none_normalizes_bounded_limits(
     assert numeric_values.positive_int_or_none(value) == expected
 
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("8", 8),
+        (3.9, 3),
+        (0, 0),
+        (-2, None),
+        (None, None),
+        ("bad", None),
+    ],
+)
+def test_nonnegative_int_or_none_preserves_loose_count_coercion(
+    value: object,
+    expected: int | None,
+) -> None:
+    """Accept zero and truncating conversion while rejecting invalid and negative values."""
+
+    assert numeric_values.nonnegative_int_or_none(value) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("8", 8),
+        (3.9, 3),
+        (0, 0),
+        (-2, 0),
+        (None, 0),
+        ("bad", 0),
+    ],
+)
+def test_positive_int_or_zero_clamps_invalid_nonpositive_values(
+    value: object,
+    expected: int,
+) -> None:
+    """Retain positive truncating conversion with zero as the malformed-value fallback."""
+
+    assert numeric_values.positive_int_or_zero(value) == expected
+
+
+@pytest.mark.parametrize(
+    ("count", "total", "expected"),
+    [(3, 8, 37.5), (1, 3, 33.3), (4, 0, 0.0), (4, -2, 0.0)],
+)
+def test_percentage_or_zero_preserves_guarded_report_rounding(
+    count: int,
+    total: int,
+    expected: float,
+) -> None:
+    """Keep one-decimal percentages and a numeric zero for empty totals."""
+
+    assert numeric_values.percentage_or_zero(count, total) == expected
+
+
 def test_source_adapters_use_repository_finite_numeric_owners() -> None:
     """Keep conversion policy local and finite/integral mechanics in the neutral owner."""
 
@@ -171,9 +235,13 @@ def test_source_adapters_use_repository_finite_numeric_owners() -> None:
         "finite_float",
         "finite_number",
         "int_or_default",
+        "nonnegative_int_or_none",
+        "percentage_or_zero",
+        "positive_int_or_zero",
         "positive_int_or_none",
     ]
     assert find_spec("dashboard.numeric_values") is None
+    assert find_spec("map.ingestion.value_helpers") is None
     assert not hasattr(block_gdd, "_finite")
     assert not hasattr(block_gdd_telemetry, "_finite_value")
     assert not hasattr(ksts_daily_summary_gaps, "_finite_temperature")
@@ -185,7 +253,6 @@ def test_source_adapters_use_repository_finite_numeric_owners() -> None:
         altitude_summaries,
         i360_embedded_metadata,
         sorter_set_reuse_refresh_policy,
-        value_helpers,
     ):
         assert consumer._int_or_default is numeric_values.int_or_default
     assert not hasattr(altitude_summaries, "_int_value")
@@ -209,3 +276,31 @@ def test_source_adapters_use_repository_finite_numeric_owners() -> None:
         dagster_sorted_registration,
     ):
         assert consumer._positive_int_or_none is numeric_values.positive_int_or_none
+
+
+def test_map_count_consumers_use_repository_numeric_owners() -> None:
+    """Keep report policy local after retiring the map-specific scalar facade."""
+
+    for consumer, attribute in (
+        (direct_odm_batch_profiles, "_nonnegative_int"),
+        (sorted_media_tag_mismatch_rows, "_parse_positive_int"),
+        (sorted_media_tag_mismatch_values, "_positive_int"),
+        (sorted_split_media_assignment, "_positive_int"),
+    ):
+        assert getattr(consumer, attribute) is numeric_values.nonnegative_int_or_none
+    for consumer in (
+        filename_metadata,
+        review_table_split_rows,
+        spatial_best_fit,
+        split_candidate_policy,
+        split_candidate_sections,
+        split_candidates,
+    ):
+        assert consumer._positive_int is numeric_values.positive_int_or_zero
+    for consumer in (spatial_best_fit, split_candidate_sections, split_candidates):
+        assert consumer._percent is numeric_values.percentage_or_zero
+    assert (
+        sorted_media_tag_mismatch_values._percentage_or_zero
+        is numeric_values.percentage_or_zero
+    )
+    assert "_positive_int" not in sorted_split_candidate_plan.__dict__

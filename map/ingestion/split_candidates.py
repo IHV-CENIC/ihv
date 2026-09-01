@@ -22,7 +22,7 @@ from map.ingestion.split_candidate_sections import (
 )
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_kml import SpatialBoundaryPolygons
-from map.ingestion.value_helpers import (
+from scripts.numeric_values import (
     percentage_or_zero as _percent,
     positive_int_or_zero as _positive_int,
 )

@@ -9,7 +9,7 @@ from map.ingestion.spatial_kml import (
     UGCS_ROUTE_BOUNDARY_TYPE,
     VINEYARD_BLOCK_BOUNDARY_TYPE,
 )
-from map.ingestion.value_helpers import (
+from scripts.numeric_values import (
     percentage_or_zero as _percent,
     positive_int_or_zero as _positive_int,
 )

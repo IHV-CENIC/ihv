@@ -19,7 +19,7 @@ from map.ingestion.spatial_kml import (
     VINEYARD_BLOCK_BOUNDARY_TYPE,
     parse_spatial_boundary_polygons,
 )
-from map.ingestion.value_helpers import identifier_slug as _identifier_slug
+from scripts.text_values import identifier_slug as _identifier_slug
 
 
 def boundary_records_from_source(

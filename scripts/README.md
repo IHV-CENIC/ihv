@@ -55,14 +55,16 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   Weather.gov collector stages this dependency directly.
 - `scripts.numeric_values`: preserves native non-boolean finite integers/floats without
   coercion, normalizes finite floats with optional inclusive bounds and finite exact integers,
-  provides invalid-as-default built-in integer coercion, and handles positive integer limits
-  where zero or negatives mean unbounded. PurpleAir, Weather.gov, ChirpStack replay, fleet
-  recovery, UgCS routes, sorter/map GPS coordinates and persisted assignment versions, map
-  altitude and I360 counts, sensor-history reconstruction, MCP indexers, and Dagster set limits
-  share these mechanics while retaining source conversion, physical bounds, positive-count
-  clamps, parser/config schemas, report shapes, and diagnostics. The PurpleAir and Weather.gov
-  ConfigMaps plus local-archive, MCP, Dagster, sorter, and sensor-ingestion images stage this
-  direct dependency under the same package path.
+  provides invalid-as-default and loose non-negative built-in integer coercion, clamps
+  non-positive integer counts to zero, calculates guarded one-decimal percentages, and handles
+  positive integer limits where zero or negatives mean unbounded. PurpleAir, Weather.gov,
+  ChirpStack replay, fleet recovery, UgCS routes, sorter/map GPS coordinates and persisted
+  assignment versions, map altitude and I360 counts, sensor-history reconstruction, direct-ODM
+  inventory, split and spatial reports, MCP indexers, and Dagster set limits share these
+  mechanics while retaining source conversion, physical bounds, resource tiers, parser/config
+  schemas, report shapes, and diagnostics. The PurpleAir and Weather.gov ConfigMaps plus
+  local-archive, MCP, Dagster, sorter, and sensor-ingestion images stage this direct dependency
+  under the same package path.
 - `scripts.summary_values`: counts values after exact string coercion, returns lexical key
   order, and formats caller-selected singular/plural count labels. Map-ingestion reports,
   fleet-backfill measurement summaries, GDD source evidence, and KSTS field coverage share the
@@ -73,13 +75,15 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   dashboard attribute, and map sensor/reference values; converts present optional values with
   or without stripping; rejects non-string optional provider text; and deduplicates stripped
   text in first-seen order for map review/publish selection. It also owns lowercase ASCII
-  alphanumeric matching keys shared by GPS CSV headers, map altitude tags and sidecar labels,
-  and capture-source aliases, plus sorted unique non-empty strings shared by ThingsBoard
-  variable aggregation and UgCS summary cells. Catalog queries, S3 inventory, spatial and
-  metadata adapters, and upload-watcher snapshot/cursor owners import the applicable primitive
-  directly. Domain owners retain placeholder, EUI, fix-label, report, source-classification,
-  fallback, traversal, joining, and formatting policy; Dagster and sorter images stage this
-  direct dependency under the same package path.
+  alphanumeric matching keys, false-like report text, lowercase hyphenated identifier slugs,
+  false-like-aware Markdown report-cell escaping, and sorted unique non-empty strings. GPS CSV
+  headers, map altitude tags and sidecar labels, capture-source aliases, dataset IDs, lineage,
+  mismatch artifacts, ThingsBoard variable aggregation, and UgCS summary cells share those
+  primitives. Catalog queries, S3 inventory, spatial and metadata adapters, and upload-watcher
+  snapshot/cursor owners import the applicable primitive directly. Domain owners retain
+  placeholder, EUI, fix-label, stable-ID length, source-classification, fallback, traversal,
+  joining, and report policy; Dagster and sorter images stage this direct dependency under the
+  same package path.
 - `scripts.failure_log_upload_settings` and `scripts.failure_log_upload`: resolve the
   Python-native destination, credentials, and canonical object prefix separately from direct
   path-style SigV4 upload transport.

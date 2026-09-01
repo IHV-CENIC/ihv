@@ -9,8 +9,8 @@ from map.ingestion.set_lineage import split_lineage_marker
 from map.ingestion.sorted_split_media_assignment import (
     assign_split_media as _assign_split_media,
 )
-from map.ingestion.value_helpers import report_text as _text
 from scripts.json_helpers import mapping_or_empty as _mapping
+from scripts.text_values import report_text as _text
 
 
 def build_split_candidate_plan(

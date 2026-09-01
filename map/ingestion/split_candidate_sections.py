@@ -14,7 +14,7 @@ from typing import Any
 
 from map.ingestion.split_candidate_evidence import CaptureGroup
 from map.ingestion.spatial_kml import Coordinate
-from map.ingestion.value_helpers import (
+from scripts.numeric_values import (
     percentage_or_zero as _percent,
     positive_int_or_zero as _positive_int,
 )
