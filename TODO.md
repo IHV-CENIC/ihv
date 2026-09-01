@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Replace 14 static text-subprocess callbacks across embedded-GPS, extractor, and S3
+      correction tests with the shared typed recording command double, preserving exact
+      arguments, keyword options, return codes, stdout, and stderr while retaining dynamic
+      multi-result and exception scenarios locally.
+
 - [x] Replace repeated static text-subprocess callbacks across ExifTool, subprocess-helper, and
       Python failure-wrapper tests with one typed recording command double, preserving exact
       arguments, keyword options, return codes, stdout, and stderr.

@@ -27,6 +27,7 @@ from map.ingestion.extractor_requirements import (
     required_extractor_packages,
     required_tools,
 )
+from subprocess_test_support import RecordingTextCommandRunner
 
 
 def test_extractor_recording_and_execution_have_direct_owners() -> None:
@@ -68,8 +69,7 @@ def test_extractor_recording_and_execution_have_direct_owners() -> None:
 def test_build_extractor_output_config_normalizes_local_root(tmp_path: Path) -> None:
     """Ingestion options should share one extractor-output config builder."""
 
-    def fake_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+    runner = RecordingTextCommandRunner()
 
     def fake_rasterio_reader(path: Path) -> dict[str, Any]:
         return {"path": path.name}
@@ -78,14 +78,14 @@ def test_build_extractor_output_config_normalizes_local_root(tmp_path: Path) -> 
         enabled=True,
         local_root=str(tmp_path),
         max_output_bytes=12,
-        runner=fake_runner,
+        runner=runner,
         rasterio_reader=fake_rasterio_reader,
     )
 
     assert config.enabled is True
     assert config.local_root == tmp_path
     assert config.max_output_bytes == 12
-    assert config.runner is fake_runner
+    assert config.runner is runner
     assert config.rasterio_reader is fake_rasterio_reader
 
 
@@ -203,11 +203,7 @@ def test_attach_extractor_outputs_processes_only_eligible_files(tmp_path: Path) 
     local_path = tmp_path / key
     local_path.parent.mkdir(parents=True, exist_ok=True)
     local_path.write_text("fixture", encoding="utf-8")
-    calls: list[list[str]] = []
-
-    def fake_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
-        calls.append(command)
-        return subprocess.CompletedProcess(command, 0, stdout="{}", stderr="")
+    runner = RecordingTextCommandRunner(stdout="{}")
 
     files: list[dict[str, Any]] = [
         {
@@ -221,11 +217,11 @@ def test_attach_extractor_outputs_processes_only_eligible_files(tmp_path: Path) 
     attach_extractor_outputs(
         "ihv-cenic",
         files,
-        config=ExtractorOutputConfig(enabled=True, local_root=tmp_path, runner=fake_runner),
+        config=ExtractorOutputConfig(enabled=True, local_root=tmp_path, runner=runner),
         workers=2,
     )
 
-    assert calls == [["exiftool", "-json", str(local_path)]]
+    assert [call.args for call in runner.calls] == [["exiftool", "-json", str(local_path)]]
     assert files[0]["extractor_outputs"] == [
         {
             "command": ["exiftool", "-json", str(local_path)],
@@ -275,7 +271,7 @@ def test_extractor_outputs_materialize_s3_inputs_and_remove_them_afterwards(
     """An opt-in S3 temporary root should replace a missing FUSE-style mount."""
 
     calls: list[tuple[str, str, Path, str | None]] = []
-    commands: list[list[str]] = []
+    runner = RecordingTextCommandRunner(stdout="[]")
 
     def materializer(
         bucket: str,
@@ -286,10 +282,6 @@ def test_extractor_outputs_materialize_s3_inputs_and_remove_them_afterwards(
         calls.append((bucket, key, destination, endpoint_url))
         destination.write_text("fixture", encoding="utf-8")
 
-    def fake_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
-        commands.append(command)
-        return subprocess.CompletedProcess(command, 0, stdout="[]", stderr="")
-
     temp_root = tmp_path / "extractor-temp"
     outputs = extractor_outputs_for_key(
         "IHV/SORTED/BLOCKS/H4/image.JPG",
@@ -299,7 +291,7 @@ def test_extractor_outputs_materialize_s3_inputs_and_remove_them_afterwards(
             local_root=None,
             s3_temp_root=temp_root,
             endpoint_url="https://s3.example.invalid",
-            runner=fake_runner,
+            runner=runner,
             s3_materializer=materializer,
         ),
         bucket="ihv-cenic",
@@ -311,7 +303,7 @@ def test_extractor_outputs_materialize_s3_inputs_and_remove_them_afterwards(
         "IHV/SORTED/BLOCKS/H4/image.JPG",
     )
     assert calls[0][3] == "https://s3.example.invalid"
-    assert commands[0][0:2] == ["exiftool", "-json"]
+    assert runner.calls[0].args[0:2] == ["exiftool", "-json"]
     assert outputs[0]["input_source"] == "s3_temporary_download"
     assert list(temp_root.iterdir()) == []
 

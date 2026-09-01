@@ -14,38 +14,28 @@ from map.ingestion.embedded_gps_local import (
     extract_local_embedded_gps_metadata,
     extract_local_embedded_gps_metadata_batch,
 )
+from subprocess_test_support import RecordingTextCommandRunner
 
 
 def test_extract_local_embedded_gps_metadata_uses_video_track_flag(tmp_path: Path) -> None:
     """Video files should use ExifTool embedded-track extraction."""
 
-    seen_commands: list[list[str]] = []
     media_path = tmp_path / "VID_20260107_120100_00_022.insv"
     media_path.write_text("placeholder", encoding="utf-8")
-
-    def fake_runner(
-        command: list[str],
-        *,
-        check: bool,
-        capture_output: bool,
-        text: bool,
-    ) -> subprocess.CompletedProcess[str]:
-        seen_commands.append(command)
-        return subprocess.CompletedProcess(
-            command,
-            1,
-            stdout=(f"SourceFile,GPSLatitude,GPSLongitude\n{media_path},38.5001,-122.4001\n"),
-            stderr="minor warning",
-        )
+    runner = RecordingTextCommandRunner(
+        returncode=1,
+        stdout=f"SourceFile,GPSLatitude,GPSLongitude\n{media_path},38.5001,-122.4001\n",
+        stderr="minor warning",
+    )
 
     metadata = extract_local_embedded_gps_metadata(
         media_path,
         exiftool_cmd="exiftool",
-        runner=fake_runner,
+        runner=runner,
     )
 
     assert metadata["points"] == [(-122.4001, 38.5001)]
-    assert seen_commands[0][:6] == [
+    assert runner.calls[0].args[:6] == [
         "exiftool",
         "-ee",
         "-csv",
@@ -63,27 +53,12 @@ def test_extract_local_embedded_gps_metadata_ignores_retired_env_override(
 
     media_path = tmp_path / "DJI_20260325150238_0001_D.JPG"
     media_path.write_text("placeholder", encoding="utf-8")
-    seen_commands: list[list[str]] = []
     monkeypatch.setenv("MAP_EXIFTOOL_CMD", "retired-exiftool")
+    runner = RecordingTextCommandRunner(stdout="SourceFile,GPSLatitude,GPSLongitude\n")
 
-    def fake_runner(
-        command: list[str],
-        *,
-        check: bool,
-        capture_output: bool,
-        text: bool,
-    ) -> subprocess.CompletedProcess[str]:
-        seen_commands.append(command)
-        return subprocess.CompletedProcess(
-            command,
-            0,
-            stdout="SourceFile,GPSLatitude,GPSLongitude\n",
-            stderr="",
-        )
+    extract_local_embedded_gps_metadata(media_path, runner=runner)
 
-    extract_local_embedded_gps_metadata(media_path, runner=fake_runner)
-
-    assert seen_commands == [
+    assert [call.args for call in runner.calls] == [
         [
             "exiftool",
             "-csv",
@@ -114,38 +89,25 @@ def test_extract_local_embedded_gps_metadata_batch_maps_points_by_source(
     video_path = tmp_path / "DJI_20260325150240_0003_D.MP4"
     image_path.write_text("placeholder", encoding="utf-8")
     video_path.write_text("placeholder", encoding="utf-8")
-    seen_commands: list[list[str]] = []
-
-    def fake_runner(
-        command: list[str],
-        *,
-        check: bool,
-        capture_output: bool,
-        text: bool,
-    ) -> subprocess.CompletedProcess[str]:
-        seen_commands.append(command)
-        return subprocess.CompletedProcess(
-            command,
-            0,
-            stdout=(
-                "SourceFile,GPSLatitude,GPSLongitude\n"
-                f"{image_path},38.5001,-122.4001\n"
-                f"{video_path},38.5002,-122.4002\n"
-                f"{video_path},38.5003,-122.4003\n"
-            ),
-            stderr="",
+    runner = RecordingTextCommandRunner(
+        stdout=(
+            "SourceFile,GPSLatitude,GPSLongitude\n"
+            f"{image_path},38.5001,-122.4001\n"
+            f"{video_path},38.5002,-122.4002\n"
+            f"{video_path},38.5003,-122.4003\n"
         )
+    )
 
     metadata = extract_local_embedded_gps_metadata_batch(
         [image_path, video_path],
         exiftool_cmd="exiftool",
         sample_every=2,
         max_points=2,
-        runner=fake_runner,
+        runner=runner,
     )
 
-    assert len(seen_commands) == 1
-    assert "-ee" in seen_commands[0]
+    assert len(runner.calls) == 1
+    assert "-ee" in runner.calls[0].args
     assert metadata[str(image_path)]["points"] == [(-122.4001, 38.5001)]
     assert metadata[str(video_path)]["points"] == [(-122.4002, 38.5002)]
 
@@ -157,25 +119,14 @@ def test_extract_local_embedded_gps_metadata_records_camera_capture_fields(
 
     media_path = tmp_path / "DSC00147.ARW"
     media_path.write_text("placeholder", encoding="utf-8")
-
-    def fake_runner(
-        command: list[str],
-        *,
-        check: bool,
-        capture_output: bool,
-        text: bool,
-    ) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(
-            command,
-            0,
-            stdout=(
-                "SourceFile,DateTimeOriginal,CreateDate,Make,Model\n"
-                f"{media_path},2026:08:06 16:12:57,2026:08:06 16:12:58,SONY,ILCE-7CR\n"
-            ),
-            stderr="",
+    runner = RecordingTextCommandRunner(
+        stdout=(
+            "SourceFile,DateTimeOriginal,CreateDate,Make,Model\n"
+            f"{media_path},2026:08:06 16:12:57,2026:08:06 16:12:58,SONY,ILCE-7CR\n"
         )
+    )
 
-    metadata = extract_local_embedded_gps_metadata(media_path, runner=fake_runner)
+    metadata = extract_local_embedded_gps_metadata(media_path, runner=runner)
 
     assert metadata == {
         "altitude_samples": [],
@@ -203,34 +154,23 @@ def test_extract_local_embedded_gps_metadata_batch_downsamples_full_point_stream
     video_path = tmp_path / "DJI_20260325150240_0003_D.MP4"
     image_path.write_text("placeholder", encoding="utf-8")
     video_path.write_text("placeholder", encoding="utf-8")
-
-    def fake_runner(
-        command: list[str],
-        *,
-        check: bool,
-        capture_output: bool,
-        text: bool,
-    ) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(
-            command,
-            0,
-            stdout=(
-                "SourceFile,GPSLatitude,GPSLongitude,GPSAltitude,AbsoluteAltitude,"
-                "RelativeAltitude\n"
-                f"{image_path},38.5001,-122.4001,91.2,101.2,31.2\n"
-                f"{video_path},38.5002,-122.4002,92.2,102.2,32.2\n"
-                f"{video_path},38.5003,-122.4003,93.2,103.2,33.2\n"
-                f"{video_path},38.5004,-122.4004,94.2,104.2,34.2\n"
-            ),
-            stderr="",
+    runner = RecordingTextCommandRunner(
+        stdout=(
+            "SourceFile,GPSLatitude,GPSLongitude,GPSAltitude,AbsoluteAltitude,"
+            "RelativeAltitude\n"
+            f"{image_path},38.5001,-122.4001,91.2,101.2,31.2\n"
+            f"{video_path},38.5002,-122.4002,92.2,102.2,32.2\n"
+            f"{video_path},38.5003,-122.4003,93.2,103.2,33.2\n"
+            f"{video_path},38.5004,-122.4004,94.2,104.2,34.2\n"
         )
+    )
 
     metadata = extract_local_embedded_gps_metadata_batch(
         [image_path, video_path],
         exiftool_cmd="exiftool",
         sample_every=1,
         max_points=2,
-        runner=fake_runner,
+        runner=runner,
     )
 
     assert metadata[str(image_path)] == {

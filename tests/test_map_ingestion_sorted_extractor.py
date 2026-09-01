@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 from map.ingestion.dagster_sorted_extractor_run_config import (
@@ -10,6 +9,7 @@ from map.ingestion.dagster_sorted_extractor_run_config import (
 )
 from map.ingestion.metadata_report_options import MetadataReportOptions
 from map.ingestion.sorted_extractor import build_selected_sorted_extractor_report
+from subprocess_test_support import RecordingTextCommandRunner
 
 
 def test_selected_sorted_extractor_requires_a_selection() -> None:
@@ -62,8 +62,7 @@ def test_selected_sorted_extractor_runs_source_files_without_derivatives(
             {"Key": derivative_key, "Size": 12, "ETag": '"derivative"'},
         ]
 
-    def fake_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(command, 0, stdout="[]", stderr="")
+    runner = RecordingTextCommandRunner(stdout="[]")
 
     report = build_selected_sorted_extractor_report(
         "H4/2026-01-08/m3m/DJI_001",
@@ -75,7 +74,7 @@ def test_selected_sorted_extractor_runs_source_files_without_derivatives(
             parse_sidecar_content=False,
         ),
         object_lister=fake_lister,
-        extractor_runner=fake_runner,
+        extractor_runner=runner,
         rasterio_reader=lambda _path: {"driver": "GTiff"},
     )
 

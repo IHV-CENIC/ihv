@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Migrated 14 more static text-subprocess callbacks across embedded-GPS, extractor, and S3
+  correction tests to the shared typed recording command double. Exact command arguments,
+  keyword options, return codes, stdout, and stderr remain scenario-owned, while dynamic
+  multi-result and exception command doubles stay local to the tests that need them.
+
 - Replaced 13 repeated static text-subprocess callbacks across ExifTool, subprocess-helper, and
   Python failure-wrapper tests with one typed recording command double. Each scenario retains
   its exact arguments, keyword options, return code, stdout, and stderr while shared capture

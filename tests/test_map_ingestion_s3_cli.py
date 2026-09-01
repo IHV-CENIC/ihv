@@ -28,6 +28,7 @@ from map.ingestion import (
     sorted_mismatch_corrections,
     sorted_mismatch_s3_transport,
 )
+from subprocess_test_support import RecordingTextCommandRunner
 from scripts import s3_cli
 from scripts.ihv_sorter import runtime_s3
 from scripts.s3_cli import list_s3_objects
@@ -372,18 +373,14 @@ def test_sorted_mismatch_operations_use_shared_execution_and_json_decoding(
         aws="/opt/ihv/bin/aws",
         endpoint_url="https://s3.example.test",
     )
-    text_commands: list[list[str]] = []
     json_commands: list[list[str]] = []
-
-    def run_text(command: list[str]) -> subprocess.CompletedProcess[str]:
-        text_commands.append(command)
-        return subprocess.CompletedProcess(command, 0, "", "")
+    text_runner = RecordingTextCommandRunner()
 
     def run_json(command: list[str]) -> dict[str, object]:
         json_commands.append(command)
         return {"ContentLength": 42}
 
-    monkeypatch.setattr(s3_cli, "run_aws_cli", run_text)
+    monkeypatch.setattr(s3_cli, "run_aws_cli", text_runner)
     monkeypatch.setattr(s3_cli, "aws_cli_json", run_json)
 
     sorted_mismatch_s3_transport.sync_prefix(
@@ -409,7 +406,7 @@ def test_sorted_mismatch_operations_use_shared_execution_and_json_decoding(
         "--cli-read-timeout",
         "300",
     ]
-    assert text_commands == [
+    assert [call.args for call in text_runner.calls] == [
         [
             *expected_base,
             "s3",

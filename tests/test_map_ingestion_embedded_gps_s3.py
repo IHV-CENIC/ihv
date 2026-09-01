@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 from map.ingestion import embedded_gps_s3
@@ -11,6 +10,7 @@ from map.ingestion.embedded_gps_s3 import (
     load_s3_embedded_gps_metadata,
     load_s3_embedded_gps_metadata_batch,
 )
+from subprocess_test_support import RecordingTextCommandRunner
 
 
 def test_load_s3_embedded_gps_metadata_passes_sample_density(
@@ -19,10 +19,7 @@ def test_load_s3_embedded_gps_metadata_passes_sample_density(
     """S3 embedded extraction should preserve the requested GPS sample density."""
 
     seen: dict[str, object] = {}
-
-    def fake_run(command, *, check, capture_output, text):
-        seen["download_command"] = command
-        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+    runner = RecordingTextCommandRunner()
 
     def fake_extract(local_path, *, sample_every, max_points):
         seen["local_path_suffix"] = Path(local_path).suffix
@@ -30,7 +27,7 @@ def test_load_s3_embedded_gps_metadata_passes_sample_density(
         seen["max_points"] = max_points
         return {"points": [(-122.4001, 38.5001)], "altitude_samples": [AltitudeSample(31.2)]}
 
-    monkeypatch.setattr("scripts.s3_cli.subprocess.run", fake_run)
+    monkeypatch.setattr("scripts.s3_cli.subprocess.run", runner)
     monkeypatch.setattr(
         "map.ingestion.embedded_gps_local.extract_local_embedded_gps_metadata",
         fake_extract,
@@ -58,12 +55,8 @@ def test_load_s3_embedded_gps_metadata_batch_batches_local_exiftool(
         "IHV/SORTED/BLOCKS/H4/DJI_001/image.JPG",
         "IHV/SORTED/BLOCKS/H4/DJI_001/video.MP4",
     ]
-    commands: list[list[str]] = []
     batch_sizes: list[int] = []
-
-    def fake_run(command, *, check, capture_output, text):
-        commands.append(command)
-        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+    runner = RecordingTextCommandRunner()
 
     def fake_batch(local_paths, *, sample_every, max_points):
         batch_sizes.append(len(local_paths))
@@ -75,7 +68,7 @@ def test_load_s3_embedded_gps_metadata_batch_batches_local_exiftool(
             for index, local_path in enumerate(local_paths)
         }
 
-    monkeypatch.setattr("scripts.s3_cli.subprocess.run", fake_run)
+    monkeypatch.setattr("scripts.s3_cli.subprocess.run", runner)
     monkeypatch.setattr(
         "map.ingestion.embedded_gps_local.extract_local_embedded_gps_metadata_batch",
         fake_batch,
@@ -91,6 +84,7 @@ def test_load_s3_embedded_gps_metadata_batch_batches_local_exiftool(
 
     assert sorted(metadata) == keys
     assert all(metadata[key]["points"] for key in keys)
+    commands = [call.args for call in runner.calls]
     assert [command[1] for command in commands] == ["--endpoint-url", "--endpoint-url"]
     assert commands[0][3:5] == ["s3api", "get-object"]
     assert commands[1][3:5] == ["s3", "cp"]
@@ -104,16 +98,13 @@ def test_load_s3_embedded_gps_metadata_uses_image_header_range(
     """Still images should try bounded S3 range reads before full downloads."""
 
     seen: dict[str, object] = {}
-
-    def fake_run(command, *, check, capture_output, text):
-        seen["download_command"] = command
-        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+    runner = RecordingTextCommandRunner()
 
     def fake_extract(local_path, *, sample_every, max_points):
         seen["local_path_name"] = Path(local_path).name
         return {"points": [(-122.4001, 38.5001)], "altitude_samples": [AltitudeSample(31.2)]}
 
-    monkeypatch.setattr("scripts.s3_cli.subprocess.run", fake_run)
+    monkeypatch.setattr("scripts.s3_cli.subprocess.run", runner)
     monkeypatch.setattr(
         "map.ingestion.embedded_gps_local.extract_local_embedded_gps_metadata",
         fake_extract,
@@ -128,7 +119,8 @@ def test_load_s3_embedded_gps_metadata_uses_image_header_range(
 
     assert metadata["points"] == [(-122.4001, 38.5001)]
     assert seen["local_path_name"] == "media-range.JPG"
-    assert seen["download_command"][1:] == [
+    download_command = runner.calls[0].args
+    assert download_command[1:] == [
         "--endpoint-url",
         "https://s3-west.nrp-nautilus.io",
         "s3api",
@@ -139,7 +131,7 @@ def test_load_s3_embedded_gps_metadata_uses_image_header_range(
         "IHV/SORTED/BLOCKS/H4/DJI_001/image.JPG",
         "--range",
         "bytes=0-4194303",
-        seen["download_command"][-1],
+        download_command[-1],
     ]
 
 
@@ -148,12 +140,8 @@ def test_load_s3_embedded_gps_metadata_falls_back_after_empty_image_range(
 ) -> None:
     """Still images should fall back to full download when range metadata is empty."""
 
-    commands: list[list[str]] = []
     extracted_paths: list[str] = []
-
-    def fake_run(command, *, check, capture_output, text):
-        commands.append(command)
-        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+    runner = RecordingTextCommandRunner()
 
     def fake_extract(local_path, *, sample_every, max_points):
         extracted_paths.append(Path(local_path).name)
@@ -161,7 +149,7 @@ def test_load_s3_embedded_gps_metadata_falls_back_after_empty_image_range(
             return {"points": [], "altitude_samples": []}
         return {"points": [(-122.4001, 38.5001)], "altitude_samples": [AltitudeSample(31.2)]}
 
-    monkeypatch.setattr("scripts.s3_cli.subprocess.run", fake_run)
+    monkeypatch.setattr("scripts.s3_cli.subprocess.run", runner)
     monkeypatch.setattr(
         "map.ingestion.embedded_gps_local.extract_local_embedded_gps_metadata",
         fake_extract,
@@ -176,6 +164,7 @@ def test_load_s3_embedded_gps_metadata_falls_back_after_empty_image_range(
     )
 
     assert metadata["points"] == [(-122.4001, 38.5001)]
+    commands = [call.args for call in runner.calls]
     assert [command[0] for command in commands] == ["aws", "aws"]
     assert commands[0][1:4] == ["s3api", "get-object", "--bucket"]
     assert commands[1][1:3] == ["s3", "cp"]
