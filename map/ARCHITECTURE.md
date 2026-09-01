@@ -288,10 +288,11 @@ point-list serialization, while `unsorted_intake_sidecar_gps.py` retains format-
 parsing and its separate 500-point sampling policy.
 
 `single_block_source_grouping_policy.py` owns shared readiness/source/block eligibility, stable
-group identity and lineage schema, and merged spatial-assignment policy.
-`single_block_source_grouping.py` owns the distinct unsorted and sorted record/path projections
-for those source/day/block groups. The redundant former sorted grouping module is absent rather
-than retained as a forwarding surface.
+group identity and lineage schema, merged spatial-assignment policy, and one typed projection
+selector for the exact sorted or unsorted group path and `grouped_for` label.
+`single_block_source_grouping.py` owns the distinct unsorted and sorted record projections and
+selects that shared identity policy directly. The redundant former sorted grouping module and
+projection-specific identity functions are absent rather than retained as forwarding surfaces.
 
 `geojson_polygon_geometry` is the direct PostGIS GeoJSON decoder shared by live boundary
 consumers and explicit archive exporters. It validates coordinate pairs once, preserves full

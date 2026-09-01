@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Replaced the separate sorted and unsorted single-block source-group identity builders with
+  one typed projection-selected owner. Both report flows now select their projection directly
+  while preserving exact set names, report paths, stable group IDs, lineage fields, and
+  `grouped_for` labels; the two projection-specific function surfaces are retired.
+
 - Replaced the duplicate SAM3 and YOLO26 dashboard-version environment adapters with one typed
   shared CVAT version owner. Each independently deployed model app now supplies only its exact
   environment prefix and default label while the common route preserves architecture, commit,

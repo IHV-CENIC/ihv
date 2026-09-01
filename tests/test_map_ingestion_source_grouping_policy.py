@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from map.ingestion import single_block_source_grouping, single_block_source_grouping_policy
 
 
@@ -53,13 +55,15 @@ def test_group_key_centralizes_readiness_source_and_block_agreement() -> None:
 def test_group_identity_retains_report_specific_paths_and_shared_lineage() -> None:
     """Keep distinct sorted paths while sharing group names, IDs, and lineage schema."""
 
-    unsorted = single_block_source_grouping_policy.build_unsorted_single_block_source_group(
+    unsorted = single_block_source_grouping_policy.build_single_block_source_group(
+        projection="unsorted",
         source="iphone",
         capture_date="2026-01-07",
         block_id="H 4",
         source_root="iPhone16",
     )
-    sorted_group = single_block_source_grouping_policy.build_sorted_single_block_source_group(
+    sorted_group = single_block_source_grouping_policy.build_single_block_source_group(
+        projection="sorted",
         source="iphone",
         capture_date="2026-01-07",
         block_id="H 4",
@@ -87,6 +91,25 @@ def test_group_identity_retains_report_specific_paths_and_shared_lineage() -> No
         "member_set_ids": ["a", "b"],
         "member_relative_set_paths": ["iPhone16/a", "iPhone16/b"],
     }
+
+
+def test_group_identity_rejects_incomplete_or_unknown_projections() -> None:
+    """Fail closed before an invalid projection can choose a report path or lineage label."""
+
+    with pytest.raises(ValueError, match="source_root is required"):
+        single_block_source_grouping_policy.build_single_block_source_group(
+            projection="unsorted",
+            source="iphone",
+            capture_date="2026-01-07",
+            block_id="H4",
+        )
+    with pytest.raises(ValueError, match="Unsupported single-block group projection future"):
+        single_block_source_grouping_policy.build_single_block_source_group(
+            projection="future",  # type: ignore[arg-type]
+            source="iphone",
+            capture_date="2026-01-07",
+            block_id="H4",
+        )
 
 
 def test_assignment_merge_sums_evidence_and_uses_weakest_confidence() -> None:
@@ -128,8 +151,7 @@ def test_grouping_owners_expose_direct_surfaces_and_retire_duplicate_module() ->
 
     assert single_block_source_grouping_policy.__all__ == [
         "SingleBlockSourceGroup",
-        "build_sorted_single_block_source_group",
-        "build_unsorted_single_block_source_group",
+        "build_single_block_source_group",
         "merge_single_block_assignments",
         "single_block_group_key",
     ]
@@ -146,3 +168,8 @@ def test_grouping_owners_expose_direct_surfaces_and_retire_duplicate_module() ->
     assert "def _single_block_group_key(" not in source
     assert "def _merge_assignments(" not in source
     assert "def _slug(" not in source
+    policy_source = Path(single_block_source_grouping_policy.__file__).read_text(
+        encoding="utf-8"
+    )
+    assert "def build_sorted_single_block_source_group(" not in policy_source
+    assert "def build_unsorted_single_block_source_group(" not in policy_source

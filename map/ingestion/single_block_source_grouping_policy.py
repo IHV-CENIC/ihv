@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from map.ingestion.spatial_assignment_contract import (
     BlockAssignment as _BlockAssignment,
@@ -109,60 +109,53 @@ def single_block_group_key(
     return key
 
 
-def build_unsorted_single_block_source_group(
+def build_single_block_source_group(
     *,
+    projection: Literal["sorted", "unsorted"],
     source: str,
     capture_date: str,
     block_id: str,
-    source_root: str,
+    source_root: str | None = None,
 ) -> SingleBlockSourceGroup:
-    """Build the canonical identity for an unsorted source/day/block group.
+    """Build one canonical identity through the selected report projection.
 
     Args:
+        projection: Report projection that owns the group path and lineage label.
         source: Normalized capture-source token.
         capture_date: ISO capture day shared by every member.
         block_id: Canonical vineyard block shared by every member.
-        source_root: Relative unsorted source container retained in the report path.
+        source_root: Relative source container required by the unsorted projection.
 
     Returns:
-        Stable identity for sorting reports, moves, and actions.
+        Stable identity for the selected report flow.
+
+    Raises:
+        ValueError: If the projection is unsupported or the unsorted projection lacks its
+            source root.
     """
 
     set_name = _set_name(source, capture_date, block_id)
-    return _build_group(
-        source=source,
-        capture_date=capture_date,
-        block_id=block_id,
-        set_name=set_name,
-        relative_set_path=(
+    if projection == "sorted":
+        relative_set_path = f"{block_id}/{capture_date}/{source}/{set_name}"
+        grouped_for = "sorted_validation_and_actions"
+    elif projection == "unsorted":
+        if source_root is None:
+            raise ValueError("source_root is required for the unsorted projection")
+        relative_set_path = (
             f"{source_root}/{capture_date}/{_identifier_slug(block_id) or 'unknown'}"
-        ),
-        grouped_for="sorting_reports_moves_and_actions",
-    )
+        )
+        grouped_for = "sorting_reports_moves_and_actions"
+    else:
+        raise ValueError(f"Unsupported single-block group projection {projection}")
 
-
-def build_sorted_single_block_source_group(
-    *, source: str, capture_date: str, block_id: str
-) -> SingleBlockSourceGroup:
-    """Build the canonical identity for a sorted source/day/block group.
-
-    Args:
-        source: Normalized capture-source token.
-        capture_date: ISO capture day shared by every member.
-        block_id: Canonical vineyard block shared by every member.
-
-    Returns:
-        Stable identity for sorted validation and action records.
-    """
-
-    set_name = _set_name(source, capture_date, block_id)
-    return _build_group(
+    return SingleBlockSourceGroup(
         source=source,
         capture_date=capture_date,
         block_id=block_id,
         set_name=set_name,
-        relative_set_path=f"{block_id}/{capture_date}/{source}/{set_name}",
-        grouped_for="sorted_validation_and_actions",
+        relative_set_path=relative_set_path,
+        group_id=_set_id_for_path(source, capture_date, set_name, relative_set_path),
+        grouped_for=grouped_for,
     )
 
 
@@ -206,28 +199,6 @@ def merge_single_block_assignments(
     }
 
 
-def _build_group(
-    *,
-    source: str,
-    capture_date: str,
-    block_id: str,
-    set_name: str,
-    relative_set_path: str,
-    grouped_for: str,
-) -> SingleBlockSourceGroup:
-    """Build one immutable group after its report-specific path is known."""
-
-    return SingleBlockSourceGroup(
-        source=source,
-        capture_date=capture_date,
-        block_id=block_id,
-        set_name=set_name,
-        relative_set_path=relative_set_path,
-        group_id=_set_id_for_path(source, capture_date, set_name, relative_set_path),
-        grouped_for=grouped_for,
-    )
-
-
 def _set_name(source: str, capture_date: str, block_id: str) -> str:
     """Return the shared source/day/block set name."""
 
@@ -236,8 +207,7 @@ def _set_name(source: str, capture_date: str, block_id: str) -> str:
 
 __all__ = [
     "SingleBlockSourceGroup",
-    "build_sorted_single_block_source_group",
-    "build_unsorted_single_block_source_group",
+    "build_single_block_source_group",
     "merge_single_block_assignments",
     "single_block_group_key",
 ]

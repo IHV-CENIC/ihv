@@ -432,8 +432,8 @@ The behavior in this document is distributed across these focused owners:
 - `unsorted_intake_paths.py` — grouping, source, date, and placeholder destination fields.
 - `unsorted_intake_metadata.py` and `classifier.py` — file evidence and classification.
 - `single_block_source_grouping_policy.py` and `single_block_source_grouping.py` — canonical
-  readiness, identity, lineage, and assignment policy plus unsorted/sorted source/day/block
-  record projection for I360, iPhone, phone, and glasses.
+  readiness, typed sorted/unsorted identity projection, lineage, and assignment policy plus
+  source/day/block record projection for I360, iPhone, phone, and glasses.
 - `unsorted_intake_sets.py` and `sorted_metadata_report_assembly.py` — current-intake set
   assembly plus embedded-GPS cache-status preservation for sorted reports.
 - `unsorted_embedded_gps_records.py` — eligible unsorted file selection plus extracted,

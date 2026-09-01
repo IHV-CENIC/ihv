@@ -13,8 +13,7 @@ from typing import Any
 
 from map.ingestion.gps_metadata_summary import gps_evidence as _gps_evidence
 from map.ingestion.single_block_source_grouping_policy import (
-    build_sorted_single_block_source_group as _build_sorted_group_identity,
-    build_unsorted_single_block_source_group as _build_unsorted_group_identity,
+    build_single_block_source_group as _build_group_identity,
     merge_single_block_assignments as _merge_assignments,
     single_block_group_key as _single_block_group_key,
 )
@@ -174,7 +173,8 @@ def _merge_group(
 
     members = sorted(records, key=lambda item: str(item.get("relative_set_path") or ""))
     first = members[0]
-    group = _build_unsorted_group_identity(
+    group = _build_group_identity(
+        projection="unsorted",
         source=source,
         capture_date=capture_date,
         block_id=block_id,
@@ -267,7 +267,8 @@ def _merge_sorted_group(
 
     members = sorted(records, key=lambda item: str(item.get("relative_set_path") or ""))
     first = deepcopy(dict(members[0]))
-    group = _build_sorted_group_identity(
+    group = _build_group_identity(
+        projection="sorted",
         source=source,
         capture_date=capture_date,
         block_id=block_id,

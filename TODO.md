@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Replace the separate sorted and unsorted single-block source-group identity builders with
+      one typed projection-selected owner, migrate both report flows directly, and preserve
+      exact set names, report paths, group IDs, lineage fields, and grouped-for labels.
+
 - [x] Replace the duplicate SAM3 and YOLO26 dashboard-version environment adapters with one
       typed shared CVAT version owner, preserving exact environment names, defaults, payload
       fields, and independently deployed model behavior.
