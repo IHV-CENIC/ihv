@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Replace the duplicate GDD tenant widget-type payload builders with one typed shared
+      descriptor serializer; route year-selector and multi-year definitions and provisioners
+      through it while preserving exact FQNs, names, descriptions, descriptor types, sizes,
+      assets, schemas, default-config encoding, tags, command output, and dashboard instances.
+
 - [x] Replace the separate skipped and failed MCP indexing-result builders with one typed
       unprocessed-disposition owner; migrate code, image, paper, video, and runtime callers
       directly while preserving exact statuses, document IDs, zero chunk counts, errors, extra

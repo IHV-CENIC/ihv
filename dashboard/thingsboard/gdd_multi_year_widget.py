@@ -9,7 +9,6 @@ lifecycle lives in :mod:`dashboard.thingsboard.gdd_multi_year_controller`.
 from __future__ import annotations
 
 import copy
-import json
 from typing import Any
 
 from dashboard.thingsboard.gdd_daily_contract import (
@@ -27,6 +26,7 @@ from dashboard.thingsboard.gdd_multi_year_template import (
     TEMPLATE_CSS as _TEMPLATE_CSS,
     TEMPLATE_HTML as _TEMPLATE_HTML,
 )
+from dashboard.thingsboard.widget_type_payloads import WidgetTypeDefinition
 
 
 WIDGET_FQN = "ihv_gdd_multi_year_comparison"
@@ -124,36 +124,22 @@ def default_widget_config(
     }
 
 
-def widget_type_payload() -> dict[str, Any]:
-    """Return the idempotent tenant widget-type definition.
-
-    Returns:
-        A ThingsBoard widget-type payload containing the direct renderer assets
-        and serialized default configuration.
-    """
-    return {
-        "fqn": WIDGET_FQN,
-        "name": WIDGET_NAME,
-        "deprecated": False,
-        "description": (
-            "Overlays January 1 through September 30 cumulative KSTS GDD for every "
-            "available year and corrected ATMOS GDD where vineyard data exists."
-        ),
-        "descriptor": {
-            "type": "timeseries",
-            "sizeX": 24,
-            "sizeY": 13,
-            "resources": [],
-            "templateHtml": _TEMPLATE_HTML,
-            "templateCss": _TEMPLATE_CSS,
-            "controllerScript": _CONTROLLER_SCRIPT,
-            "settingsSchema": "{}",
-            "dataKeySettingsSchema": "{}",
-            "defaultConfig": json.dumps(default_widget_config(), separators=(",", ":")),
-        },
-        "scada": False,
-        "tags": ["gdd", "comparison", "timeseries", "year"],
-    }
+WIDGET_TYPE_DEFINITION = WidgetTypeDefinition(
+    fqn=WIDGET_FQN,
+    name=WIDGET_NAME,
+    description=(
+        "Overlays January 1 through September 30 cumulative KSTS GDD for every "
+        "available year and corrected ATMOS GDD where vineyard data exists."
+    ),
+    descriptor_type="timeseries",
+    size_x=24,
+    size_y=13,
+    template_html=_TEMPLATE_HTML,
+    template_css=_TEMPLATE_CSS,
+    controller_script=_CONTROLLER_SCRIPT,
+    default_config_factory=default_widget_config,
+    tags=("gdd", "comparison", "timeseries", "year"),
+)
 
 
 def dashboard_widget(
@@ -185,9 +171,9 @@ def dashboard_widget(
 __all__ = [
     "WIDGET_FQN",
     "WIDGET_NAME",
+    "WIDGET_TYPE_DEFINITION",
     "WIDGET_TYPE_FULL_FQN",
     "comparison_timewindow",
     "dashboard_widget",
     "default_widget_config",
-    "widget_type_payload",
 ]

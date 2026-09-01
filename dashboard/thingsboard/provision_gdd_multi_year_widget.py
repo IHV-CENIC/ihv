@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dashboard.thingsboard.gdd_multi_year_widget import (
-    widget_type_payload as _widget_type_payload,
+    WIDGET_TYPE_DEFINITION as _WIDGET_TYPE_DEFINITION,
 )
 from dashboard.thingsboard.widget_type_provisioning import (
     run_widget_type_provisioner as _run_widget_type_provisioner,
@@ -18,7 +18,7 @@ def main() -> int:
     """
 
     return _run_widget_type_provisioner(
-        _widget_type_payload,
+        _WIDGET_TYPE_DEFINITION,
         description=__doc__,
     )
 

@@ -11,7 +11,12 @@ import pytest
 
 import dashboard.thingsboard.provision_gdd_multi_year_widget as comparison_command
 import dashboard.thingsboard.provision_gdd_year_selector as selector_command
+import dashboard.thingsboard.widget_type_payloads as payloads
 import dashboard.thingsboard.widget_type_provisioning as provisioning
+from dashboard.thingsboard.widget_type_payloads import (
+    WidgetTypeDefinition,
+    build_widget_type_payload,
+)
 
 
 def _widget_payload() -> dict[str, Any]:
@@ -22,6 +27,56 @@ def _widget_payload() -> dict[str, Any]:
         "name": "IHV test widget",
         "descriptor": {"type": "static"},
     }
+
+
+def _widget_definition() -> WidgetTypeDefinition:
+    """Return a complete typed widget definition for shared serialization tests."""
+
+    return WidgetTypeDefinition(
+        fqn="ihv_test_widget",
+        name="IHV test widget",
+        description="Test the shared tenant widget payload owner.",
+        descriptor_type="static",
+        size_x=4,
+        size_y=2,
+        template_html="<div>test</div>",
+        template_css="div { color: green; }",
+        controller_script="self.onInit = function() {};",
+        default_config_factory=lambda: {"showTitle": False},
+        tags=("ihv", "test"),
+    )
+
+
+def test_widget_definition_builds_the_standard_descriptor_payload() -> None:
+    """Serialize exact shared fields while retaining domain-owned definition values."""
+
+    assert build_widget_type_payload(_widget_definition()) == {
+        "fqn": "ihv_test_widget",
+        "name": "IHV test widget",
+        "deprecated": False,
+        "description": "Test the shared tenant widget payload owner.",
+        "descriptor": {
+            "type": "static",
+            "sizeX": 4,
+            "sizeY": 2,
+            "resources": [],
+            "templateHtml": "<div>test</div>",
+            "templateCss": "div { color: green; }",
+            "controllerScript": "self.onInit = function() {};",
+            "settingsSchema": "{}",
+            "dataKeySettingsSchema": "{}",
+            "defaultConfig": '{"showTitle":false}',
+        },
+        "scada": False,
+        "tags": ["ihv", "test"],
+    }
+    assert payloads.__all__ == ["WidgetTypeDefinition", "build_widget_type_payload"]
+    assert provisioning.__all__ == [
+        "provision_widget_type",
+        "run_widget_type_provisioner",
+    ]
+    assert not hasattr(provisioning, "WidgetTypeDefinition")
+    assert not hasattr(provisioning, "build_widget_type_payload")
 
 
 def test_dry_run_reports_identity_without_authenticating(
@@ -170,7 +225,7 @@ def test_shared_cli_writes_the_dry_run_report_and_stdout(
 
     assert (
         provisioning.run_widget_type_provisioner(
-            _widget_payload,
+            _widget_definition(),
             description="test provisioner",
             argv=["--report", str(report_path)],
         )
@@ -192,7 +247,7 @@ def test_shared_cli_requires_a_report_for_apply() -> None:
 
     with pytest.raises(SystemExit):
         provisioning.run_widget_type_provisioner(
-            _widget_payload,
+            _widget_definition(),
             description="test provisioner",
             argv=["--apply"],
         )
@@ -214,11 +269,14 @@ def test_gdd_commands_are_thin_payload_specific_entrypoints(
 
     calls: list[dict[str, object]] = []
 
-    def fake_runner(payload_factory: object, *, description: str) -> int:
-        assert callable(payload_factory)
+    def fake_runner(
+        definition: WidgetTypeDefinition,
+        *,
+        description: str,
+    ) -> int:
         calls.append(
             {
-                "payload": payload_factory(),
+                "payload": build_widget_type_payload(definition),
                 "description": description,
             }
         )

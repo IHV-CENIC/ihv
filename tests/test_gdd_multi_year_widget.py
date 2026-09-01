@@ -25,11 +25,14 @@ from dashboard.thingsboard.gdd_multi_year_template import (
 )
 from dashboard.thingsboard.gdd_multi_year_widget import (
     WIDGET_FQN,
+    WIDGET_NAME,
+    WIDGET_TYPE_DEFINITION,
     WIDGET_TYPE_FULL_FQN,
     comparison_timewindow,
     dashboard_widget,
-    widget_type_payload,
+    default_widget_config,
 )
+from dashboard.thingsboard.widget_type_payloads import build_widget_type_payload
 
 
 def test_comparison_timewindow_covers_all_seasons_and_excludes_october_first() -> None:
@@ -50,12 +53,26 @@ def test_comparison_timewindow_covers_all_seasons_and_excludes_october_first() -
 def test_widget_type_and_dashboard_instance_use_a_fixed_timeseries_subscription() -> None:
     """Keep the custom chart independent from the selected dashboard year."""
 
-    payload = widget_type_payload()
+    payload = build_widget_type_payload(WIDGET_TYPE_DEFINITION)
     assert payload["fqn"] == WIDGET_FQN
+    assert payload["name"] == WIDGET_NAME
+    assert payload["deprecated"] is False
+    assert payload["description"] == (
+        "Overlays January 1 through September 30 cumulative KSTS GDD for every "
+        "available year and corrected ATMOS GDD where vineyard data exists."
+    )
     assert payload["descriptor"]["type"] == "timeseries"
+    assert payload["descriptor"]["sizeX"] == 24
+    assert payload["descriptor"]["sizeY"] == 13
+    assert payload["descriptor"]["resources"] == []
     assert payload["descriptor"]["templateHtml"] == TEMPLATE_HTML
     assert payload["descriptor"]["templateCss"] == TEMPLATE_CSS
     assert payload["descriptor"]["controllerScript"] == CONTROLLER_SCRIPT
+    assert payload["descriptor"]["settingsSchema"] == "{}"
+    assert payload["descriptor"]["dataKeySettingsSchema"] == "{}"
+    assert json.loads(payload["descriptor"]["defaultConfig"]) == default_widget_config()
+    assert payload["scada"] is False
+    assert payload["tags"] == ["gdd", "comparison", "timeseries", "year"]
 
     datasources = [{"name": "KSTS"}, {"name": "ATMOS 41"}]
     widget = dashboard_widget(widget_id="comparison", datasources=datasources)
@@ -92,6 +109,7 @@ def test_widget_owner_consumes_direct_assets_without_reexporting_them() -> None:
     assert "Intl.DateTimeFormat" in series_source
     assert "SERIES_SCRIPT as _SERIES_SCRIPT" in controller_source
     assert "SERIES_SCRIPT" not in controller_owner.__dict__
+    assert not hasattr(widget_owner, "widget_type_payload")
     assert not retired_renderer.exists()
 
 

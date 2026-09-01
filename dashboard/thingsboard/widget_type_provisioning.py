@@ -1,14 +1,14 @@
 """Own authenticated persistence and CLI wiring for tenant widget types.
 
-Widget-specific modules retain payload construction. Their package commands pass those
-payload factories to this owner so authentication, save-response validation, and durable
-report behavior remain consistent across every tenant widget type.
+Widget-specific modules retain typed definitions and instance construction. Their package
+commands pass those definitions to this owner so authentication, save-response validation, and
+durable report behavior remain consistent across every tenant widget type. Pure descriptor
+serialization remains in :mod:`dashboard.thingsboard.widget_type_payloads`.
 """
 
 from __future__ import annotations
 
 import argparse as _argparse
-from collections.abc import Callable as _Callable
 from collections.abc import Mapping as _Mapping
 from collections.abc import Sequence as _Sequence
 from pathlib import Path as _Path
@@ -23,11 +23,16 @@ from dashboard.thingsboard.thingsboard_auth import (
 from dashboard.thingsboard.thingsboard_transport import (
     session_object_request as _session_object_request,
 )
+from dashboard.thingsboard.widget_type_payloads import (
+    WidgetTypeDefinition as _WidgetTypeDefinition,
+)
+from dashboard.thingsboard.widget_type_payloads import (
+    build_widget_type_payload as _build_widget_type_payload,
+)
 from scripts.json_helpers import emit_json_report as _emit_json_report
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 _DEFAULT_CONFIG_PATH = THINGSBOARD_CREDENTIALS_PATH
-_WidgetTypePayloadFactory = _Callable[[], _Mapping[str, _Any]]
 
 
 def provision_widget_type(
@@ -39,7 +44,7 @@ def provision_widget_type(
     """Create or update one widget type by its stable FQN.
 
     Args:
-        payload: Complete ThingsBoard widget-type payload from its domain owner.
+        payload: Complete ThingsBoard widget-type payload to persist or report.
         config_path: Local ThingsBoard credentials file.
         apply: Whether to persist the payload instead of returning a dry-run report.
 
@@ -77,7 +82,7 @@ def provision_widget_type(
 
 
 def run_widget_type_provisioner(
-    payload_factory: _WidgetTypePayloadFactory,
+    definition: _WidgetTypeDefinition,
     *,
     description: str,
     argv: _Sequence[str] | None = None,
@@ -85,7 +90,7 @@ def run_widget_type_provisioner(
     """Run the common widget-type provisioning command.
 
     Args:
-        payload_factory: Widget-specific payload builder invoked after argument validation.
+        definition: Domain-owned widget identity, renderer assets, defaults, and search tags.
         description: Command description displayed in ``--help`` output.
         argv: Optional argument sequence. ``None`` reads the process arguments.
 
@@ -102,7 +107,7 @@ def run_widget_type_provisioner(
         parser.error("--report is required with --apply")
 
     report = provision_widget_type(
-        payload_factory(),
+        _build_widget_type_payload(definition),
         config_path=args.config,
         apply=args.apply,
     )
@@ -115,4 +120,7 @@ def run_widget_type_provisioner(
     return 0
 
 
-__all__ = ["provision_widget_type", "run_widget_type_provisioner"]
+__all__ = [
+    "provision_widget_type",
+    "run_widget_type_provisioner",
+]

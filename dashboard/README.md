@@ -116,8 +116,9 @@ credentials.
   the single-season charts, selectors, and multi-year comparison card
 - `dashboard/thingsboard/gdd_dashboard_timewindow.py`: the shared exact vineyard-season
   dashboard timewindow owner used by both GDD generators
-- `dashboard/thingsboard/gdd_year_selector_widget.py`: the tenant widget definition and exact
-  vineyard-local year windows used by the GDD season dropdown
+- `dashboard/thingsboard/gdd_year_selector_widget.py`: the typed tenant widget definition,
+  instance defaults, renderer assets, and exact vineyard-local year windows used by the GDD
+  season dropdown
 - `dashboard/thingsboard/provision_gdd_year_selector.py`: the payload-specific GDD selector
   package command
 - `dashboard/thingsboard/gdd_multi_year_template.py`: the tenant-owned accessible HTML and
@@ -127,9 +128,11 @@ credentials.
 - `dashboard/thingsboard/gdd_multi_year_controller.py`: the SVG rendering lifecycle with
   per-line visibility toggles and hover/focus emphasis across normalized cumulative GDD series
 - `dashboard/thingsboard/gdd_multi_year_widget.py`: the fixed comparison timewindow, default
-  configuration, widget-type descriptor, and generated dashboard-instance payload
+  configuration, typed tenant widget definition, and generated dashboard-instance payload
 - `dashboard/thingsboard/provision_gdd_multi_year_widget.py`: the payload-specific multi-year
   widget package command
+- `dashboard/thingsboard/widget_type_payloads.py`: the pure typed-definition contract and
+  shared tenant widget descriptor serializer
 - `dashboard/thingsboard/widget_type_provisioning.py`: the shared authenticated widget-type
   persistence, save-response validation, CLI argument, and insertion-order report composition
   over the repository JSON emitter
@@ -1553,8 +1556,10 @@ tenant-owned SVG widget with no CDN or external chart-library dependency. Intern
 `gdd_multi_year_template.py` owns the accessible HTML and CSS presentation, and
 `gdd_multi_year_controller.py` privately composes the normalization asset while owning the SVG
 lifecycle. `gdd_multi_year_widget.py` consumes the assembled controller and template owners
-directly and owns the fixed subscription, default configuration, widget-type descriptor, and
-dashboard-instance payload without re-exporting their asset surfaces.
+directly and owns the fixed subscription, default configuration, typed widget definition, and
+dashboard-instance payload without re-exporting their asset surfaces. The shared
+`widget_type_payloads.py` owner serializes that definition and the year selector's definition
+into the identical tenant widget-type descriptor envelope.
 
 Internally, `gdd_dashboard_series.py` owns the post-processing scripts, telemetry data-key
 construction, and daily-versus-cumulative axis policy. `gdd_dashboard_widgets.py` consumes that
@@ -1741,10 +1746,11 @@ python -m dashboard.thingsboard.provision_gdd_multi_year_widget \
   --report dashboard/thingsboard/reconciliation/gdd_multi_year_widget.json
 ```
 
-Both package commands keep their widget-specific payload factories while
-`widget_type_provisioning.py` owns the shared authentication, idempotent save endpoint,
-returned widget-ID validation, and report contract. This keeps the operational commands
-unchanged without duplicating tenant-write policy.
+Both package commands pass their domain-owned typed definitions through
+`widget_type_payloads.py` for shared descriptor serialization, then
+`widget_type_provisioning.py` owns authentication, the idempotent save endpoint, returned
+widget-ID validation, and the report contract. This keeps the operational commands unchanged
+without duplicating payload or tenant-write policy.
 
 The live dashboard ID is `7268efb0-8b6a-11f1-8f07-39f8212df08f`. It was initially tenant-only,
 then was explicitly assigned to the built-in `Public` customer and Iron Horse Vineyards. Both

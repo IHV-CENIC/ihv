@@ -1,8 +1,11 @@
-"""Define the reusable ThingsBoard year selector for the GDD dashboard."""
+"""Define the reusable ThingsBoard year selector for the GDD dashboard.
+
+This module owns season windows, renderer assets, instance defaults, and the typed tenant
+widget definition consumed by the shared widget-type payload and provisioning owner.
+"""
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from dashboard.thingsboard.gdd_daily_contract import (
@@ -10,6 +13,7 @@ from dashboard.thingsboard.gdd_daily_contract import (
     LATEST_GDD_SEASON_YEAR,
     season_bounds,
 )
+from dashboard.thingsboard.widget_type_payloads import WidgetTypeDefinition
 
 
 WIDGET_FQN = "ihv_gdd_year_selector"
@@ -135,7 +139,14 @@ def year_windows() -> list[dict[str, int]]:
 
 
 def default_widget_config(*, compact: bool = False) -> dict[str, Any]:
-    """Return the instance defaults shared by the widget type and dashboard."""
+    """Return the instance defaults shared by the widget type and dashboard.
+
+    Args:
+        compact: Whether to omit the card treatment used by the standalone selector.
+
+    Returns:
+        Detached widget configuration with exact season windows and selected-year policy.
+    """
 
     return {
         "datasources": [],
@@ -159,32 +170,22 @@ def default_widget_config(*, compact: bool = False) -> dict[str, Any]:
     }
 
 
-def widget_type_payload() -> dict[str, Any]:
-    """Return the idempotent tenant widget-type definition."""
-
-    return {
-        "fqn": WIDGET_FQN,
-        "name": WIDGET_NAME,
-        "deprecated": False,
-        "description": (
-            "Selects a vineyard GDD season year and updates the dashboard to that year's "
-            "January 1 through September 30 window."
-        ),
-        "descriptor": {
-            "type": "static",
-            "sizeX": 24,
-            "sizeY": 3,
-            "resources": [],
-            "templateHtml": TEMPLATE_HTML,
-            "templateCss": TEMPLATE_CSS,
-            "controllerScript": CONTROLLER_SCRIPT,
-            "settingsSchema": "{}",
-            "dataKeySettingsSchema": "{}",
-            "defaultConfig": json.dumps(default_widget_config(), separators=(",", ":")),
-        },
-        "scada": False,
-        "tags": ["date", "gdd", "time-window", "year"],
-    }
+WIDGET_TYPE_DEFINITION = WidgetTypeDefinition(
+    fqn=WIDGET_FQN,
+    name=WIDGET_NAME,
+    description=(
+        "Selects a vineyard GDD season year and updates the dashboard to that year's "
+        "January 1 through September 30 window."
+    ),
+    descriptor_type="static",
+    size_x=24,
+    size_y=3,
+    template_html=TEMPLATE_HTML,
+    template_css=TEMPLATE_CSS,
+    controller_script=CONTROLLER_SCRIPT,
+    default_config_factory=default_widget_config,
+    tags=("date", "gdd", "time-window", "year"),
+)
 
 
 def dashboard_widget(
@@ -196,7 +197,19 @@ def dashboard_widget(
     size_y: int = 3,
     compact: bool = False,
 ) -> dict[str, Any]:
-    """Build one configured year-selector instance for a dashboard export."""
+    """Build one configured year-selector instance for a dashboard export.
+
+    Args:
+        widget_id: Stable widget identifier written into the dashboard payload.
+        row: Main-layout row for the widget.
+        col: Main-layout column for the widget.
+        size_x: Widget width in ThingsBoard grid units.
+        size_y: Widget height in ThingsBoard grid units.
+        compact: Whether to use the transparent compact instance treatment.
+
+    Returns:
+        Static dashboard widget bound to the shared tenant year-selector type.
+    """
 
     return {
         "typeFullFqn": WIDGET_TYPE_FULL_FQN,
@@ -216,9 +229,9 @@ __all__ = [
     "TEMPLATE_HTML",
     "WIDGET_FQN",
     "WIDGET_NAME",
+    "WIDGET_TYPE_DEFINITION",
     "WIDGET_TYPE_FULL_FQN",
     "dashboard_widget",
     "default_widget_config",
-    "widget_type_payload",
     "year_windows",
 ]

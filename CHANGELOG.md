@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Replaced the duplicate GDD year-selector and multi-year tenant widget-type payload builders
+  with one typed definition serializer. Both provisioners now route domain-owned FQNs, names,
+  descriptions, descriptor types, sizes, renderer assets, default-config factories, and tags
+  through the shared pure payload owner while retaining exact serialized payloads, command
+  output, persistence behavior, and dashboard instances; both widget-specific payload-builder
+  surfaces are retired without coupling dashboard generation to authenticated persistence.
+
 - Replaced the separate skipped and failed MCP indexing-result builders with one typed
   unprocessed-disposition owner. Code, image, paper, video, and runtime callers now select
   their exact disposition directly while retaining document IDs, zero chunk counts, errors,
