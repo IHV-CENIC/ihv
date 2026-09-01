@@ -37,8 +37,6 @@ scripts/persist_k8s_failure_logs.sh
 scripts/failure_log_upload_settings.py
 scripts/failure_log_upload.py
 scripts/failure_log_python_commands.py
-scripts/k8s_service_account.py
-scripts/k8s_failure_capture_client.py
 scripts/k8s_failure_bundle_artifacts.py
 scripts/k8s_failure_capture.py
 scripts/persist_k8s_failure_logs.py

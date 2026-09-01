@@ -2,6 +2,12 @@
 
 ## 2026-08-31
 
+- Replaced the separate failure-capture and alert-state Kubernetes HTTP transports with one
+  service-account API client. Failure bundles and CronJob annotation state now share bearer,
+  TLS, query, JSON/text response, merge-PATCH, timeout, and typed HTTP-error mechanics while
+  preserving their distinct endpoint discovery and operator diagnostics; the capture-only
+  client module and duplicate generated ConfigMap asset declaration are retired.
+
 - Centralized parser creation and required `--report` registration for eight prepared-report
   map-ingestion commands. Catalog-report, derivative, and intake-workflow owners now reuse one
   parser boundary while retaining command-specific argument order, output requirements,

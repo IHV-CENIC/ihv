@@ -2,7 +2,7 @@
 
 The Python-native persistence command supplies a bundle directory and target identity. This
 module owns resource-specific traversal. In-cluster API transport belongs to
-:mod:`scripts.k8s_failure_capture_client`, canonical JSON persistence belongs to
+:mod:`scripts.k8s_service_account`, canonical JSON persistence belongs to
 :mod:`scripts.json_helpers`, and per-Pod log materialization belongs to
 :mod:`scripts.k8s_failure_bundle_artifacts`.
 """
@@ -16,7 +16,9 @@ from typing import Any, Literal
 from scripts.k8s_failure_bundle_artifacts import (
     capture_pod_logs as _capture_pod_logs,
 )
-from scripts.k8s_failure_capture_client import KubernetesClient as _KubernetesClient
+from scripts.k8s_service_account import (
+    KubernetesServiceAccountClient as _KubernetesServiceAccountClient,
+)
 from scripts.json_helpers import write_json as _write_json
 
 
@@ -84,7 +86,7 @@ def _pod_names_from_list(payload: dict[str, Any]) -> list[str]:
 
 
 def capture_workload_bundle(
-    client: _KubernetesClient,
+    client: _KubernetesServiceAccountClient,
     bundle_dir: Path,
     namespace: str,
     *,
@@ -145,7 +147,7 @@ def capture_workload_bundle(
 
 
 def capture_pod_bundle(
-    client: _KubernetesClient,
+    client: _KubernetesServiceAccountClient,
     bundle_dir: Path,
     namespace: str,
     resource_name: str,
@@ -166,7 +168,7 @@ def capture_pod_bundle(
 
 
 def _capture_selected_pods(
-    client: _KubernetesClient,
+    client: _KubernetesServiceAccountClient,
     bundle_dir: Path,
     namespace: str,
     selector: str,

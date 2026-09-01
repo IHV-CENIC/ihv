@@ -12,14 +12,15 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
-import ssl
 import sys
 from typing import Any
-import urllib.error
-import urllib.request
 
 from scripts.k8s_failure_alert_state import empty_state
-from scripts.k8s_service_account import build_service_account_ssl_context
+from scripts.k8s_service_account import (
+    KubernetesApiError,
+    KubernetesServiceAccountClient,
+    build_service_account_ssl_context,
+)
 
 
 ANNOTATION_KEY = "ihv-cenic.org/failure-alert-state"
@@ -32,16 +33,12 @@ class KubernetesAnnotationStateStore:
     """Read and write one CronJob's failure-alert state annotation.
 
     Attributes:
-        base_url: Kubernetes API server origin.
-        token: Projected service-account bearer token.
-        context: TLS context that trusts the cluster certificate authority.
+        client: Shared service-account-authenticated Kubernetes API transport.
         namespace: Namespace containing the state-owning CronJob.
         resource_name: Stable CronJob name.
     """
 
-    base_url: str
-    token: str
-    context: ssl.SSLContext
+    client: KubernetesServiceAccountClient
     namespace: str
     resource_name: str
 
@@ -84,9 +81,11 @@ class KubernetesAnnotationStateStore:
             raise ValueError("Projected Kubernetes service-account token is empty")
         context = build_service_account_ssl_context(service_account_dir / "ca.crt")
         return cls(
-            base_url=f"https://{host}:{port}",
-            token=token,
-            context=context,
+            client=KubernetesServiceAccountClient(
+                base_url=f"https://{host}:{port}",
+                token=token,
+                context=context,
+            ),
             namespace=namespace,
             resource_name=resource_name,
         )
@@ -122,33 +121,18 @@ class KubernetesAnnotationStateStore:
             json.JSONDecodeError: If the response body is malformed.
         """
 
-        body = None if payload is None else json.dumps(payload).encode("utf-8")
-        headers = {
-            "Accept": "application/json",
-            "Authorization": f"Bearer {self.token}",
-        }
-        if payload is not None:
-            headers["Content-Type"] = "application/merge-patch+json"
-        request = urllib.request.Request(
-            f"{self.base_url}{self.resource_path}",
-            data=body,
-            headers=headers,
-            method=method,
-        )
         try:
-            with urllib.request.urlopen(
-                request,
-                context=self.context,
-                timeout=20,
-            ) as response:
-                response_body = response.read()
-        except urllib.error.HTTPError as exc:
-            with exc:
-                detail = exc.read().decode("utf-8", errors="replace")
+            return self.client.request(
+                self.resource_path,
+                method=method,
+                payload=payload,
+                content_type="application/merge-patch+json" if payload is not None else None,
+            )
+        except KubernetesApiError as exc:
             raise RuntimeError(
-                f"Kubernetes alert-state {method} failed with HTTP {exc.code}: {detail}"
+                f"Kubernetes alert-state {method} failed with HTTP "
+                f"{exc.status_code}: {exc.detail}"
             ) from exc
-        return json.loads(response_body.decode("utf-8")) if response_body else {}
 
     def load(self) -> dict[str, Any]:
         """Load versioned transition state from the CronJob annotation.

@@ -70,8 +70,8 @@ Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap con
 - `scripts.failure_log_upload_settings` - Python-native S3 environment, credential, and
   canonical object-prefix policy
 - `scripts.failure_log_upload` - Python-native direct path-style SigV4 upload transport
-- `scripts.k8s_failure_capture_client` - In-cluster authentication and read-only Kubernetes API
-  transport
+- `scripts.k8s_service_account` - Shared in-cluster authentication, TLS, and JSON/text
+  Kubernetes API transport for failure capture and annotation-backed alert state
 - `scripts.k8s_failure_bundle_artifacts` - Stable JSON/text and per-Pod log bundle artifacts
 - `scripts.k8s_failure_capture` - typed Python Job/controller selection, dependent-resource
   capture, and shared selected-Pod traversal

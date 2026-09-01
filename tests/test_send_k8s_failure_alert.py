@@ -313,9 +313,8 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
     ).read_text(encoding="utf-8")
     package_imports = {
         "failure_log_python_commands.py": "DEFAULT_HELPER_MODULE =",
-        "k8s_service_account.py": "def build_service_account_ssl_context(",
+        "k8s_service_account.py": "class KubernetesServiceAccountClient:",
         "k8s_failure_alert_audit.py": "class AlertDeliveryAuditSettings:",
-        "k8s_failure_capture_client.py": "class KubernetesClient:",
         "k8s_failure_bundle_artifacts.py": "def capture_pod_logs(",
         "k8s_failure_capture.py": "capture_pod_logs as _capture_pod_logs",
         "persist_k8s_failure_logs.py": "from scripts.k8s_failure_capture import",
@@ -342,7 +341,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
     assert "  failure_log_upload_settings.py: |" in configmap_manifest
     assert "  k8s_service_account.py: |" in configmap_manifest
     assert "  k8s_failure_alert_audit.py: |" in configmap_manifest
-    assert "  k8s_failure_capture_client.py: |" in configmap_manifest
+    assert "  k8s_failure_capture_client.py: |" not in configmap_manifest
     assert "  k8s_failure_bundle_artifacts.py: |" in configmap_manifest
     assert "  k8s_failure_alert_notification.py: |" in configmap_manifest
     assert "  k8s_failure_alert_smtp.py: |" in configmap_manifest
@@ -373,6 +372,8 @@ def test_failure_logging_configmap_matches_every_declared_asset() -> None:
         text=True,
     )
     assert proc.returncode == 0, proc.stderr
+    declared_assets = proc.stdout.splitlines()
+    assert len(declared_assets) == len(set(declared_assets))
 
     configmap_path = (
         REPO_ROOT / "notebooks" / "k8s" / "k8s-failure-logging-scripts.configmap.yaml"

@@ -1276,195 +1276,6 @@ data:
             arguments.extend(["--details-file", str(bundle_dir / "stderr.log")])
         _run_module(arguments)
 
-  k8s_service_account.py: |
-    """Build TLS contexts for Kubernetes service-account API clients.
-
-    Python 3.13 enabled strict RFC 5280 certificate checks in
-    ``ssl.create_default_context``. The Nautilus cluster CA predates those checks and lacks an
-    Authority Key Identifier, so in-cluster clients must disable only the strict-X.509 flag while
-    continuing to validate the API server certificate, hostname, and mounted CA trust chain.
-    """
-
-    from __future__ import annotations
-
-    from functools import wraps
-    from pathlib import Path
-    import ssl
-    from typing import Any
-
-
-    SERVICE_ACCOUNT_CA_PATH = Path("/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
-    _URLLIB3_PATCH_MARKER = "__ihv_service_account_ca_compat__"
-
-
-    def build_service_account_ssl_context(
-        ca_path: str | Path = SERVICE_ACCOUNT_CA_PATH,
-    ) -> ssl.SSLContext:
-        """Return a CA-validating context compatible with the cluster certificate.
-
-        Args:
-            ca_path: Projected Kubernetes service-account CA certificate.
-
-        Returns:
-            Client TLS context that retains CA and hostname verification while allowing the
-            cluster's pre-RFC-5280 CA certificate.
-        """
-
-        context = ssl.create_default_context(cafile=str(ca_path))
-        context.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
-        return context
-
-
-    def install_urllib3_service_account_ssl_context(
-        ca_path: str | Path = SERVICE_ACCOUNT_CA_PATH,
-    ) -> bool:
-        """Use the compatible context only for urllib3 clients trusting the cluster CA.
-
-        Kubernetes' Python client delegates TLS context creation to urllib3, which enables strict
-        X.509 validation independently on Python 3.13 and newer. Patching ``PoolManager`` at its
-        public constructor boundary keeps the exception scoped to clients configured with the
-        projected service-account CA; unrelated HTTPS clients retain urllib3's defaults.
-
-        Args:
-            ca_path: Projected Kubernetes service-account CA certificate.
-
-        Returns:
-            ``True`` when the adapter was installed, or ``False`` when already installed.
-        """
-        import urllib3
-
-        original_init = urllib3.PoolManager.__init__
-        if getattr(original_init, _URLLIB3_PATCH_MARKER, False):
-            return False
-
-        expected_ca = str(ca_path)
-
-        @wraps(original_init)
-        def compatible_init(
-            pool_manager: urllib3.PoolManager,
-            *args: Any,
-            **kwargs: Any,
-        ) -> None:
-            if str(kwargs.get("ca_certs", "")) == expected_ca and "ssl_context" not in kwargs:
-                kwargs["ssl_context"] = build_service_account_ssl_context(ca_path)
-            original_init(pool_manager, *args, **kwargs)
-
-        setattr(compatible_init, _URLLIB3_PATCH_MARKER, True)
-        setattr(urllib3.PoolManager, "__init__", compatible_init)
-        return True
-
-
-    __all__ = [
-        "SERVICE_ACCOUNT_CA_PATH",
-        "build_service_account_ssl_context",
-        "install_urllib3_service_account_ssl_context",
-    ]
-
-  k8s_failure_capture_client.py: |
-    """Perform read-only Kubernetes API requests for Python failure-log capture."""
-
-    from __future__ import annotations
-
-    from dataclasses import dataclass
-    import json
-    import os
-    from pathlib import Path
-    import ssl
-    from typing import Any
-    import urllib.error
-    import urllib.parse
-    import urllib.request
-
-    from scripts.k8s_service_account import build_service_account_ssl_context
-
-
-    @dataclass(frozen=True)
-    class KubernetesClient:
-        """Perform read-only Kubernetes API requests with an in-cluster service account.
-
-        Attributes:
-            base_url: Kubernetes API origin including its HTTPS port.
-            token: Bearer token read from the projected service-account mount.
-            context: TLS context anchored to the projected cluster CA.
-        """
-
-        base_url: str
-        token: str
-        context: ssl.SSLContext
-
-        @classmethod
-        def from_environment(cls) -> "KubernetesClient":
-            """Build a client from the current pod's service-account mount.
-
-            Returns:
-                Client configured for the discovered Kubernetes service endpoint.
-
-            Raises:
-                OSError: If the projected token or CA file cannot be read.
-            """
-
-            token = (
-                Path("/var/run/secrets/kubernetes.io/serviceaccount/token")
-                .read_text(encoding="utf-8")
-                .strip()
-            )
-            context = build_service_account_ssl_context()
-            host = os.environ.get("KUBERNETES_SERVICE_HOST", "kubernetes.default.svc")
-            port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
-            return cls(base_url=f"https://{host}:{port}", token=token, context=context)
-
-        def request(
-            self,
-            path: str,
-            *,
-            query: dict[str, str] | None = None,
-            response_json: bool = True,
-            accept_header: str | None = None,
-        ) -> Any:
-            """Perform one authenticated GET request against the Kubernetes API.
-
-            Args:
-                path: Absolute Kubernetes API path beginning with ``/``.
-                query: Optional query parameters encoded onto the request URL.
-                response_json: Whether to decode the response as JSON instead of text.
-                accept_header: Optional explicit ``Accept`` value. JSON is requested by default.
-
-            Returns:
-                Decoded JSON data when ``response_json`` is true, otherwise decoded response text.
-
-            Raises:
-                RuntimeError: If the Kubernetes API returns an HTTP error.
-                urllib.error.URLError: If the Kubernetes API cannot be reached.
-                json.JSONDecodeError: If a requested JSON response is malformed.
-            """
-
-            query_string = ""
-            if query:
-                query_string = "?" + urllib.parse.urlencode(query)
-            headers: dict[str, str] = {"Authorization": f"Bearer {self.token}"}
-            if accept_header is not None:
-                headers["Accept"] = accept_header
-            elif response_json:
-                headers["Accept"] = "application/json"
-            request = urllib.request.Request(
-                url=f"{self.base_url}{path}{query_string}",
-                headers=headers,
-                method="GET",
-            )
-            try:
-                with urllib.request.urlopen(request, context=self.context, timeout=20) as response:
-                    body = response.read()
-            except urllib.error.HTTPError as exc:
-                with exc:
-                    message = exc.read().decode("utf-8", errors="replace")
-                raise RuntimeError(f"HTTP {exc.code} for {path}: {message}") from exc
-            if response_json:
-                return json.loads(body.decode("utf-8")) if body else {}
-            return body.decode("utf-8", errors="replace")
-
-
-    __all__ = ["KubernetesClient"]
-
   k8s_failure_bundle_artifacts.py: |
     """Materialize local artifacts for Python-native Kubernetes failure-log bundles.
 
@@ -1481,7 +1292,9 @@ data:
 
     from scripts.failure_log_upload_settings import slugify_path_component
     from scripts.json_helpers import write_json as _write_json
-    from scripts.k8s_failure_capture_client import KubernetesClient as _KubernetesClient
+    from scripts.k8s_service_account import (
+        KubernetesServiceAccountClient as _KubernetesServiceAccountClient,
+    )
 
 
     def write_text(path: Path, content: str) -> None:
@@ -1500,7 +1313,7 @@ data:
 
 
     def capture_pod_logs(
-        client: _KubernetesClient,
+        client: _KubernetesServiceAccountClient,
         bundle_dir: Path,
         namespace: str,
         pod_payload: dict[str, Any],
@@ -1558,7 +1371,7 @@ data:
 
     The Python-native persistence command supplies a bundle directory and target identity. This
     module owns resource-specific traversal. In-cluster API transport belongs to
-    :mod:`scripts.k8s_failure_capture_client`, canonical JSON persistence belongs to
+    :mod:`scripts.k8s_service_account`, canonical JSON persistence belongs to
     :mod:`scripts.json_helpers`, and per-Pod log materialization belongs to
     :mod:`scripts.k8s_failure_bundle_artifacts`.
     """
@@ -1572,7 +1385,9 @@ data:
     from scripts.k8s_failure_bundle_artifacts import (
         capture_pod_logs as _capture_pod_logs,
     )
-    from scripts.k8s_failure_capture_client import KubernetesClient as _KubernetesClient
+    from scripts.k8s_service_account import (
+        KubernetesServiceAccountClient as _KubernetesServiceAccountClient,
+    )
     from scripts.json_helpers import write_json as _write_json
 
 
@@ -1640,7 +1455,7 @@ data:
 
 
     def capture_workload_bundle(
-        client: _KubernetesClient,
+        client: _KubernetesServiceAccountClient,
         bundle_dir: Path,
         namespace: str,
         *,
@@ -1701,7 +1516,7 @@ data:
 
 
     def capture_pod_bundle(
-        client: _KubernetesClient,
+        client: _KubernetesServiceAccountClient,
         bundle_dir: Path,
         namespace: str,
         resource_name: str,
@@ -1722,7 +1537,7 @@ data:
 
 
     def _capture_selected_pods(
-        client: _KubernetesClient,
+        client: _KubernetesServiceAccountClient,
         bundle_dir: Path,
         namespace: str,
         selector: str,
@@ -1781,7 +1596,7 @@ data:
         capture_pod_bundle,
         capture_workload_bundle,
     )
-    from scripts.k8s_failure_capture_client import KubernetesClient
+    from scripts.k8s_service_account import KubernetesServiceAccountClient
     from scripts.time_helpers import utc_now_compact
 
 
@@ -1845,7 +1660,7 @@ data:
             + "\n",
         )
 
-        client = KubernetesClient.from_environment()
+        client = KubernetesServiceAccountClient.from_environment()
         if args.resource_type == "pod":
             capture_pod_bundle(client, bundle_dir, args.namespace, args.resource_name, args.tail)
         else:
@@ -2412,24 +2227,150 @@ data:
     ]
 
   k8s_service_account.py: |
-    """Build TLS contexts for Kubernetes service-account API clients.
+    """Build authenticated Kubernetes service-account API clients and TLS contexts.
 
     Python 3.13 enabled strict RFC 5280 certificate checks in
     ``ssl.create_default_context``. The Nautilus cluster CA predates those checks and lacks an
     Authority Key Identifier, so in-cluster clients must disable only the strict-X.509 flag while
-    continuing to validate the API server certificate, hostname, and mounted CA trust chain.
+    continuing to validate the API server certificate, hostname, and mounted CA trust chain. The
+    shared client also centralizes JSON/text request encoding for failure capture and alert-state
+    persistence.
     """
 
     from __future__ import annotations
 
+    from collections.abc import Mapping
+    from dataclasses import dataclass
     from functools import wraps
+    import json
+    import os
     from pathlib import Path
     import ssl
     from typing import Any
+    import urllib.error
+    import urllib.parse
+    import urllib.request
 
 
-    SERVICE_ACCOUNT_CA_PATH = Path("/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
+    SERVICE_ACCOUNT_DIRECTORY = Path("/var/run/secrets/kubernetes.io/serviceaccount")
+    SERVICE_ACCOUNT_CA_PATH = SERVICE_ACCOUNT_DIRECTORY / "ca.crt"
     _URLLIB3_PATCH_MARKER = "__ihv_service_account_ca_compat__"
+
+
+    class KubernetesApiError(RuntimeError):
+        """Describe one HTTP rejection from the Kubernetes API.
+
+        Attributes:
+            method: HTTP method sent to the API server.
+            path: Absolute Kubernetes API path without encoded query parameters.
+            status_code: HTTP response status.
+            detail: Decoded error response body.
+        """
+
+        def __init__(self, method: str, path: str, status_code: int, detail: str) -> None:
+            """Initialize a transport error with stable caller-visible diagnostics.
+
+            Args:
+                method: HTTP method rejected by the API server.
+                path: Absolute Kubernetes API path without query parameters.
+                status_code: HTTP rejection status.
+                detail: Decoded error response body.
+            """
+
+            self.method = method
+            self.path = path
+            self.status_code = status_code
+            self.detail = detail
+            super().__init__(f"HTTP {status_code} for {path}: {detail}")
+
+
+    @dataclass(frozen=True)
+    class KubernetesServiceAccountClient:
+        """Perform authenticated Kubernetes API requests from an in-cluster workload.
+
+        Attributes:
+            base_url: Kubernetes API origin including its HTTPS port.
+            token: Bearer token read from the projected service-account mount.
+            context: TLS context anchored to the projected cluster CA.
+        """
+
+        base_url: str
+        token: str
+        context: ssl.SSLContext
+
+        @classmethod
+        def from_environment(cls) -> "KubernetesServiceAccountClient":
+            """Build a client from the default projected service-account identity.
+
+            Returns:
+                Client configured for the discovered Kubernetes service endpoint.
+
+            Raises:
+                OSError: If the projected token or CA file cannot be read.
+            """
+
+            token = (SERVICE_ACCOUNT_DIRECTORY / "token").read_text(encoding="utf-8").strip()
+            context = build_service_account_ssl_context()
+            host = os.environ.get("KUBERNETES_SERVICE_HOST", "kubernetes.default.svc")
+            port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
+            return cls(base_url=f"https://{host}:{port}", token=token, context=context)
+
+        def request(
+            self,
+            path: str,
+            *,
+            method: str = "GET",
+            query: Mapping[str, str] | None = None,
+            payload: Mapping[str, Any] | None = None,
+            response_json: bool = True,
+            accept_header: str | None = None,
+            content_type: str | None = None,
+        ) -> Any:
+            """Perform one authenticated Kubernetes API request.
+
+            Args:
+                path: Absolute Kubernetes API path beginning with ``/``.
+                method: HTTP method sent to the API server.
+                query: Optional query parameters encoded onto the request URL.
+                payload: Optional JSON request body.
+                response_json: Whether to decode the response as JSON instead of text.
+                accept_header: Optional explicit ``Accept`` value. JSON is requested by default.
+                content_type: Optional media type for a JSON request body.
+
+            Returns:
+                Decoded JSON data when ``response_json`` is true, otherwise decoded response text.
+
+            Raises:
+                KubernetesApiError: If the Kubernetes API returns an HTTP error.
+                urllib.error.URLError: If the Kubernetes API cannot be reached.
+                json.JSONDecodeError: If a requested JSON response is malformed.
+            """
+
+            query_string = "?" + urllib.parse.urlencode(query) if query else ""
+            headers: dict[str, str] = {"Authorization": f"Bearer {self.token}"}
+            if accept_header is not None:
+                headers["Accept"] = accept_header
+            elif response_json:
+                headers["Accept"] = "application/json"
+            if content_type is not None:
+                headers["Content-Type"] = content_type
+            body = None if payload is None else json.dumps(payload).encode("utf-8")
+            request = urllib.request.Request(
+                url=f"{self.base_url}{path}{query_string}",
+                data=body,
+                headers=headers,
+                method=method,
+            )
+            try:
+                with urllib.request.urlopen(request, context=self.context, timeout=20) as response:
+                    response_body = response.read()
+            except urllib.error.HTTPError as exc:
+                with exc:
+                    detail = exc.read().decode("utf-8", errors="replace")
+                raise KubernetesApiError(method, path, exc.code, detail) from exc
+            if response_json:
+                return json.loads(response_body.decode("utf-8")) if response_body else {}
+            return response_body.decode("utf-8", errors="replace")
 
 
     def build_service_account_ssl_context(
@@ -2490,7 +2431,10 @@ data:
 
 
     __all__ = [
+        "KubernetesApiError",
+        "KubernetesServiceAccountClient",
         "SERVICE_ACCOUNT_CA_PATH",
+        "SERVICE_ACCOUNT_DIRECTORY",
         "build_service_account_ssl_context",
         "install_urllib3_service_account_ssl_context",
     ]
@@ -2873,14 +2817,15 @@ data:
     import json
     import os
     from pathlib import Path
-    import ssl
     import sys
     from typing import Any
-    import urllib.error
-    import urllib.request
 
     from scripts.k8s_failure_alert_state import empty_state
-    from scripts.k8s_service_account import build_service_account_ssl_context
+    from scripts.k8s_service_account import (
+        KubernetesApiError,
+        KubernetesServiceAccountClient,
+        build_service_account_ssl_context,
+    )
 
 
     ANNOTATION_KEY = "ihv-cenic.org/failure-alert-state"
@@ -2893,16 +2838,12 @@ data:
         """Read and write one CronJob's failure-alert state annotation.
 
         Attributes:
-            base_url: Kubernetes API server origin.
-            token: Projected service-account bearer token.
-            context: TLS context that trusts the cluster certificate authority.
+            client: Shared service-account-authenticated Kubernetes API transport.
             namespace: Namespace containing the state-owning CronJob.
             resource_name: Stable CronJob name.
         """
 
-        base_url: str
-        token: str
-        context: ssl.SSLContext
+        client: KubernetesServiceAccountClient
         namespace: str
         resource_name: str
 
@@ -2945,9 +2886,11 @@ data:
                 raise ValueError("Projected Kubernetes service-account token is empty")
             context = build_service_account_ssl_context(service_account_dir / "ca.crt")
             return cls(
-                base_url=f"https://{host}:{port}",
-                token=token,
-                context=context,
+                client=KubernetesServiceAccountClient(
+                    base_url=f"https://{host}:{port}",
+                    token=token,
+                    context=context,
+                ),
                 namespace=namespace,
                 resource_name=resource_name,
             )
@@ -2983,33 +2926,18 @@ data:
                 json.JSONDecodeError: If the response body is malformed.
             """
 
-            body = None if payload is None else json.dumps(payload).encode("utf-8")
-            headers = {
-                "Accept": "application/json",
-                "Authorization": f"Bearer {self.token}",
-            }
-            if payload is not None:
-                headers["Content-Type"] = "application/merge-patch+json"
-            request = urllib.request.Request(
-                f"{self.base_url}{self.resource_path}",
-                data=body,
-                headers=headers,
-                method=method,
-            )
             try:
-                with urllib.request.urlopen(
-                    request,
-                    context=self.context,
-                    timeout=20,
-                ) as response:
-                    response_body = response.read()
-            except urllib.error.HTTPError as exc:
-                with exc:
-                    detail = exc.read().decode("utf-8", errors="replace")
+                return self.client.request(
+                    self.resource_path,
+                    method=method,
+                    payload=payload,
+                    content_type="application/merge-patch+json" if payload is not None else None,
+                )
+            except KubernetesApiError as exc:
                 raise RuntimeError(
-                    f"Kubernetes alert-state {method} failed with HTTP {exc.code}: {detail}"
+                    f"Kubernetes alert-state {method} failed with HTTP "
+                    f"{exc.status_code}: {exc.detail}"
                 ) from exc
-            return json.loads(response_body.decode("utf-8")) if response_body else {}
 
         def load(self) -> dict[str, Any]:
             """Load versioned transition state from the CronJob annotation.

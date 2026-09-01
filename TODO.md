@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Replace the separate failure-capture and alert-state Kubernetes transports with one
+      shared service-account API client, preserving endpoint discovery, TLS, request encoding,
+      timeout, and owner-specific errors.
+
 - [x] Share parser creation and required report-input registration across eight map-ingestion
       commands, preserving option names, command-specific argument order, output requirements,
       dispatch, and result behavior.

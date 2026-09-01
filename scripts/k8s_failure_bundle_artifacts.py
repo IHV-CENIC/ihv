@@ -13,7 +13,9 @@ from typing import Any
 
 from scripts.failure_log_upload_settings import slugify_path_component
 from scripts.json_helpers import write_json as _write_json
-from scripts.k8s_failure_capture_client import KubernetesClient as _KubernetesClient
+from scripts.k8s_service_account import (
+    KubernetesServiceAccountClient as _KubernetesServiceAccountClient,
+)
 
 
 def write_text(path: Path, content: str) -> None:
@@ -32,7 +34,7 @@ def write_text(path: Path, content: str) -> None:
 
 
 def capture_pod_logs(
-    client: _KubernetesClient,
+    client: _KubernetesServiceAccountClient,
     bundle_dir: Path,
     namespace: str,
     pod_payload: dict[str, Any],

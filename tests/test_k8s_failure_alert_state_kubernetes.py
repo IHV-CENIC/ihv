@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from scripts import k8s_failure_alert_state_kubernetes as kubernetes_state
+from scripts import k8s_service_account
 
 
 class _Response:
@@ -66,11 +67,13 @@ def test_kubernetes_annotation_store_reads_and_patches_state(monkeypatch) -> Non
         return _Response(responses.pop(0))
 
     tls_context = ssl.create_default_context()
-    monkeypatch.setattr(kubernetes_state.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(k8s_service_account.urllib.request, "urlopen", fake_urlopen)
     store = kubernetes_state.KubernetesAnnotationStateStore(
-        base_url="https://10.0.0.1:443",
-        token="projected-token",
-        context=tls_context,
+        client=k8s_service_account.KubernetesServiceAccountClient(
+            base_url="https://10.0.0.1:443",
+            token="projected-token",
+            context=tls_context,
+        ),
         namespace="ihv-cenic",
         resource_name="map-dagster-run-pod-health",
     )
@@ -100,9 +103,11 @@ def test_kubernetes_annotation_store_resets_malformed_state(monkeypatch, capsys)
 
     tls_context = ssl.create_default_context()
     store = kubernetes_state.KubernetesAnnotationStateStore(
-        base_url="https://10.0.0.1:443",
-        token="projected-token",
-        context=tls_context,
+        client=k8s_service_account.KubernetesServiceAccountClient(
+            base_url="https://10.0.0.1:443",
+            token="projected-token",
+            context=tls_context,
+        ),
         namespace="ihv-cenic",
         resource_name="map-dagster-run-pod-health",
     )
@@ -152,10 +157,32 @@ def test_kubernetes_annotation_store_builds_from_projected_identity(
         resource_name="map-dagster-run-pod-health",
     )
 
-    assert store.base_url == "https://10.0.0.1:6443"
-    assert store.token == "projected-token"
-    assert store.context is tls_context
+    assert store.client.base_url == "https://10.0.0.1:6443"
+    assert store.client.token == "projected-token"
+    assert store.client.context is tls_context
     assert requested_ca_files == [str(service_account_dir / "ca.crt")]
+
+
+def test_kubernetes_annotation_store_preserves_owner_specific_http_error() -> None:
+    """Translate the shared transport error into the alert-state diagnostic contract."""
+
+    class RejectingClient:
+        """Reject every request with one typed Kubernetes API error."""
+
+        def request(self, path, **_kwargs):
+            raise k8s_service_account.KubernetesApiError("GET", path, 403, "forbidden")
+
+    store = kubernetes_state.KubernetesAnnotationStateStore(
+        client=RejectingClient(),  # type: ignore[arg-type]
+        namespace="ihv-cenic",
+        resource_name="map-dagster-run-pod-health",
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match="Kubernetes alert-state GET failed with HTTP 403: forbidden",
+    ):
+        store.load()
 
 
 def test_kubernetes_annotation_store_rejects_non_cronjob_identity(monkeypatch) -> None:

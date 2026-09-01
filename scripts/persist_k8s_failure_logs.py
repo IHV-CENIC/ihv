@@ -20,7 +20,7 @@ from scripts.k8s_failure_capture import (
     capture_pod_bundle,
     capture_workload_bundle,
 )
-from scripts.k8s_failure_capture_client import KubernetesClient
+from scripts.k8s_service_account import KubernetesServiceAccountClient
 from scripts.time_helpers import utc_now_compact
 
 
@@ -84,7 +84,7 @@ def main() -> int:
         + "\n",
     )
 
-    client = KubernetesClient.from_environment()
+    client = KubernetesServiceAccountClient.from_environment()
     if args.resource_type == "pod":
         capture_pod_bundle(client, bundle_dir, args.namespace, args.resource_name, args.tail)
     else:

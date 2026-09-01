@@ -11,7 +11,7 @@ from scripts import failure_log_upload
 from scripts import failure_log_upload_settings
 from scripts import k8s_failure_bundle_artifacts
 from scripts import k8s_failure_capture
-from scripts import k8s_failure_capture_client
+from scripts import k8s_service_account
 
 
 def test_failure_log_upload_owners_expose_only_their_direct_contracts() -> None:
@@ -99,7 +99,7 @@ def test_python_failure_log_consumers_import_direct_owners() -> None:
         encoding="utf-8"
     )
     capture_source = Path("scripts/k8s_failure_capture.py").read_text(encoding="utf-8")
-    client_source = Path("scripts/k8s_failure_capture_client.py").read_text(encoding="utf-8")
+    client_source = Path("scripts/k8s_service_account.py").read_text(encoding="utf-8")
     persistence_source = Path("scripts/persist_k8s_failure_logs.py").read_text(
         encoding="utf-8"
     )
@@ -108,8 +108,13 @@ def test_python_failure_log_consumers_import_direct_owners() -> None:
         "capture_pod_logs",
         "write_text",
     ]
-    assert k8s_failure_capture_client.__all__ == ["KubernetesClient"]
-    for moved_name in ("KubernetesClient", "capture_pod_logs", "write_json", "write_text"):
+    assert "KubernetesServiceAccountClient" in k8s_service_account.__all__
+    for moved_name in (
+        "KubernetesServiceAccountClient",
+        "capture_pod_logs",
+        "write_json",
+        "write_text",
+    ):
         assert not hasattr(k8s_failure_capture, moved_name)
     assert "from scripts.failure_log_upload_settings import slugify_path_component" in (
         artifact_source
@@ -121,13 +126,16 @@ def test_python_failure_log_consumers_import_direct_owners() -> None:
     assert "def capture_pod_logs(" not in capture_source
     assert "def write_json(" not in capture_source
     assert "def write_text(" not in capture_source
-    assert "KubernetesClient as _KubernetesClient" in capture_source
+    assert "KubernetesServiceAccountClient as _KubernetesServiceAccountClient" in (
+        capture_source
+    )
     assert "write_text as _write_text" in persistence_source
-    assert "from scripts.k8s_failure_capture_client import KubernetesClient" in (
+    assert "from scripts.k8s_service_account import KubernetesServiceAccountClient" in (
         persistence_source
     )
     assert "urllib.request" not in artifact_source + capture_source + persistence_source
     assert "urllib.request" in client_source
+    assert not Path("scripts/k8s_failure_capture_client.py").exists()
     assert "from scripts.failure_log_upload import S3Uploader" in persistence_source
     assert "from scripts.failure_log_upload_settings import FailureLogUploadSettings" in (
         persistence_source
