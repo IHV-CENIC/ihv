@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Replaced the duplicate Field Capture and sensor-ingestion PostgreSQL settings records and
+  five-field environment decoders with one canonical `postgres_runtime` contract. Both map
+  services now share host, port, database, user, and password projection plus the direct
+  initial/reconnect connection factory while preserving exact environment prefixes, default
+  port, service-specific configuration errors, Sensor Ingestion identity and deadlines,
+  transaction behavior, and schemas; the two service-local connection wrappers are retired.
+
 - Replaced the soil-block and grouped metric dashboard families' separate existing-layout
   readers with one typed `dashboard_layout_source` projection. Both generators now decode the
   main layout, widgets, titles, reverse title index, layout cells, title-to-cell index, and

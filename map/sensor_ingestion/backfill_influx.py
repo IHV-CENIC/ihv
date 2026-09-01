@@ -22,8 +22,8 @@ from dashboard.influxdb.sensor_notebook import (
 )
 from map.sensor_ingestion import backfill_reports
 from map.sensor_ingestion.influx_history import count_influx_uplinks, read_influx_window
+from map.postgres_runtime import PostgresSettings
 from map.sensor_ingestion.repository import SensorRepository
-from map.sensor_ingestion.settings import PostgresSettings
 from scripts.json_helpers import emit_json_report
 from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import (

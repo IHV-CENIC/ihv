@@ -45,6 +45,7 @@ from map.sensor_ingestion.repository_writes import (
     write_events,
     write_uplinks,
 )
+from map.postgres_runtime import PostgresSettings
 from map.sensor_ingestion.schema import initialize_sensor_schema
 from map.sensor_ingestion.settings import SensorIngestionSettings
 from scripts.time_helpers import parse_rfc3339_ns
@@ -96,9 +97,58 @@ def _settings() -> SensorIngestionSettings:
 def test_runtime_settings_bound_postgres_connection_and_operations() -> None:
     settings = _settings()
 
+    assert isinstance(settings.postgres, PostgresSettings)
     assert settings.postgres_connect_timeout_seconds == 5
     assert settings.postgres_statement_timeout_ms == 10_000
     assert settings.postgres_lock_timeout_ms == 5_000
+
+
+def test_repository_reuses_one_policy_bound_connection_factory(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Preserve sensor identity and deadlines across initial connection and reconnect."""
+
+    initial = _RetryConnection(_RetryCursor())
+    replacement = _RetryConnection(_RetryCursor())
+    connections = iter((initial, replacement))
+    connect_calls: list[tuple[PostgresSettings, dict[str, object]]] = []
+
+    def open_connection(settings: PostgresSettings, **kwargs: object) -> _RetryConnection:
+        connect_calls.append((settings, kwargs))
+        return next(connections)
+
+    monkeypatch.setattr(sensor_repository, "open_postgres_connection", open_connection)
+    settings = _settings().postgres
+    repository = SensorRepository.from_settings(
+        settings,
+        connect_timeout_seconds=7,
+        statement_timeout_ms=11_000,
+        lock_timeout_ms=6_000,
+    )
+    initial.closed = 1
+
+    assert "_open_connection" not in SensorRepository.__dict__
+    assert repository.connection is replacement
+    assert connect_calls == [
+        (
+            settings,
+            {
+                "application_name": "ihv-sensor-ingestion",
+                "connect_timeout": 7,
+                "statement_timeout_ms": 11_000,
+                "lock_timeout_ms": 6_000,
+            },
+        ),
+        (
+            settings,
+            {
+                "application_name": "ihv-sensor-ingestion",
+                "connect_timeout": 7,
+                "statement_timeout_ms": 11_000,
+                "lock_timeout_ms": 6_000,
+            },
+        ),
+    ]
 
 
 def test_rfc3339_parser_preserves_nanosecond_identity() -> None:

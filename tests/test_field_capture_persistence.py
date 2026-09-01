@@ -171,6 +171,7 @@ def test_repository_reopens_a_closed_settings_connection(
     )
     initial_connection.closed = 1
 
+    assert "_open_connection" not in FieldCaptureRepository.__dict__
     assert repository.connection is replacement_connection
     assert register_calls == [initial_connection, replacement_connection]
 

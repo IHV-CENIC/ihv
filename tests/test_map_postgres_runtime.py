@@ -8,12 +8,17 @@ from types import SimpleNamespace
 
 import pytest
 
+from map import postgres_runtime
+from map.field_capture import settings as field_capture_settings
 from map.postgres_runtime import (
+    PostgresSettings,
     ReconnectablePostgresRepository,
     initialize_repository,
     initialize_repository_from_environment,
     open_postgres_connection,
+    postgres_settings_from_environment,
 )
+from map.sensor_ingestion import settings as sensor_ingestion_settings
 
 
 class Repository:
@@ -50,6 +55,25 @@ class Connection:
         self.close_calls += 1
 
 
+def test_postgres_runtime_has_the_only_public_map_connection_settings() -> None:
+    """Keep service settings modules off the retired duplicate record surfaces."""
+
+    assert postgres_runtime.__all__ == [
+        "PostgresSettings",
+        "ReconnectablePostgresRepository",
+        "initialize_repository",
+        "initialize_repository_from_environment",
+        "open_postgres_connection",
+        "postgres_settings_from_environment",
+    ]
+    assert "PostgresSettings" not in field_capture_settings.__dict__
+    assert "PostgresSettings" not in sensor_ingestion_settings.__dict__
+    assert sensor_ingestion_settings.__all__ == [
+        "ConfigurationError",
+        "SensorIngestionSettings",
+    ]
+
+
 def test_reconnectable_repository_replaces_and_closes_one_connection() -> None:
     """Share locked closed-connection replacement without service-specific policy."""
 
@@ -75,6 +99,55 @@ def test_reconnectable_repository_replaces_and_closes_one_connection() -> None:
     repository.close()
     repository.close()
     assert replacement.close_calls == 1
+
+
+def test_postgres_settings_decode_one_prefixed_service_contract() -> None:
+    """Share field decoding while preserving caller-selected prefixes and errors."""
+
+    class ConfigurationError(ValueError):
+        """Represent one service's public configuration failure."""
+
+    values = {
+        "MAP_TEST_POSTGRES_HOST": "map-postgis",
+        "MAP_TEST_POSTGRES_PORT": "6543",
+        "MAP_TEST_POSTGRES_DATABASE": "ihv-cenic",
+        "MAP_TEST_POSTGRES_USER": "ihv-cenic",
+        "MAP_TEST_POSTGRES_PASSWORD": "secret",
+    }
+
+    assert postgres_settings_from_environment(
+        "MAP_TEST_POSTGRES",
+        values,
+        error_type=ConfigurationError,
+    ) == PostgresSettings(
+        host="map-postgis",
+        port=6543,
+        database="ihv-cenic",
+        user="ihv-cenic",
+        password="secret",
+    )
+
+    default_port_values = dict(values)
+    default_port_values.pop("MAP_TEST_POSTGRES_PORT")
+    assert (
+        postgres_settings_from_environment(
+            "MAP_TEST_POSTGRES",
+            default_port_values,
+            error_type=ConfigurationError,
+        ).port
+        == 5432
+    )
+
+    invalid_port_values = {**values, "MAP_TEST_POSTGRES_PORT": "invalid"}
+    with pytest.raises(
+        ConfigurationError,
+        match="MAP_TEST_POSTGRES_PORT must be an integer",
+    ):
+        postgres_settings_from_environment(
+            "MAP_TEST_POSTGRES",
+            invalid_port_values,
+            error_type=ConfigurationError,
+        )
 
 
 def test_open_postgres_connection_applies_optional_runtime_identity(
@@ -103,7 +176,7 @@ def test_open_postgres_connection_applies_optional_runtime_identity(
         "psycopg2.extras",
         SimpleNamespace(register_uuid=register_uuid),
     )
-    settings = SimpleNamespace(
+    settings = PostgresSettings(
         host="map-postgis",
         port=5432,
         database="ihv-cenic",
@@ -141,7 +214,7 @@ def test_open_postgres_connection_rejects_nonpositive_operation_timeout(
 ) -> None:
     """Never allow an explicit operation deadline to disable its bound."""
 
-    settings = SimpleNamespace(
+    settings = PostgresSettings(
         host="map-postgis",
         port=5432,
         database="ihv-cenic",

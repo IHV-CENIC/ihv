@@ -4,11 +4,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import partial
 from threading import Lock
 from typing import Any, Callable, Mapping, cast
 from uuid import UUID
 
-from map.postgres_runtime import ReconnectablePostgresRepository, open_postgres_connection
+from map.postgres_runtime import (
+    PostgresSettings,
+    ReconnectablePostgresRepository,
+    open_postgres_connection,
+)
 from map.sensor_ingestion.contracts import SensorUplink
 from map.sensor_ingestion.event_records import project_event
 from map.sensor_ingestion.repository_writes import (
@@ -18,7 +23,6 @@ from map.sensor_ingestion.repository_writes import (
     write_uplinks,
 )
 from map.sensor_ingestion.schema import SCHEMA, initialize_sensor_schema
-from map.sensor_ingestion.settings import PostgresSettings
 
 
 def _read_historical_uplink_window(
@@ -89,50 +93,28 @@ class SensorRepository(ReconnectablePostgresRepository):
         statement_timeout_ms: int | None = None,
         lock_timeout_ms: int | None = None,
     ) -> "SensorRepository":
-        """Open a reconnect-aware repository from validated settings."""
-
-        return cls(
-            cls._open_connection(
-                settings,
-                connect_timeout_seconds=connect_timeout_seconds,
-                statement_timeout_ms=statement_timeout_ms,
-                lock_timeout_ms=lock_timeout_ms,
-            ),
-            _reconnect=lambda: cls._open_connection(
-                settings,
-                connect_timeout_seconds=connect_timeout_seconds,
-                statement_timeout_ms=statement_timeout_ms,
-                lock_timeout_ms=lock_timeout_ms,
-            ),
-        )
-
-    @staticmethod
-    def _open_connection(
-        settings: PostgresSettings,
-        *,
-        connect_timeout_seconds: int,
-        statement_timeout_ms: int | None,
-        lock_timeout_ms: int | None,
-    ) -> Any:
-        """Open one sensor-ingestion connection with its runtime identity and deadlines.
+        """Open a reconnect-aware repository from validated shared settings.
 
         Args:
-            settings: Validated sensor-ingestion PostgreSQL settings.
+            settings: Canonical map PostgreSQL connection settings.
             connect_timeout_seconds: Connection-establishment deadline in seconds.
             statement_timeout_ms: Optional server-side statement deadline in milliseconds.
             lock_timeout_ms: Optional server-side lock-wait deadline in milliseconds.
 
         Returns:
-            UUID-enabled psycopg2-compatible connection.
+            Sensor repository whose initial and replacement connections retain the selected
+            runtime identity and deadlines.
         """
 
-        return open_postgres_connection(
+        connect = partial(
+            open_postgres_connection,
             settings,
             application_name="ihv-sensor-ingestion",
             connect_timeout=connect_timeout_seconds,
             statement_timeout_ms=statement_timeout_ms,
             lock_timeout_ms=lock_timeout_ms,
         )
+        return cls(connect(), _reconnect=connect)
 
     def _run_transaction(self, operation: Callable[[Any], Any]) -> Any:
         """Run one transaction and reconnect once after a transport-level failure."""
@@ -271,7 +253,7 @@ class SensorRepository(ReconnectablePostgresRepository):
         stop: object,
         *,
         device_name: str | None = None,
-    ) -> tuple[int, object | None, object | None]:
+    ) -> tuple[int, datetime | None, datetime | None]:
         """Return device cardinality and time bounds for historical rows.
 
         Args:
@@ -293,7 +275,11 @@ class SensorRepository(ReconnectablePostgresRepository):
                 device_name=device_name,
             )
         )
-        return int(distinct_devices), earliest, latest
+        return (
+            int(distinct_devices),
+            cast(datetime | None, earliest),
+            cast(datetime | None, latest),
+        )
 
 
 __all__ = ["SensorRepository", "WatchdogHeartbeatStatus"]

@@ -33,6 +33,7 @@ from map.field_capture.stt_runtime import (
     SttConfigurationError,
 )
 from map.field_capture.storage import UploadValidationError
+from map.postgres_runtime import PostgresSettings
 
 
 def test_field_capture_regressions_remain_split_by_direct_owner() -> None:
@@ -214,6 +215,7 @@ def test_settings_require_explicit_better_auth_s3_postgis_and_stt_contracts() ->
     assert settings.better_auth.audience == "field-capture-api"
     assert settings.s3.bucket == "ihv-cenic"
     assert settings.s3.presign_ttl_seconds == 900
+    assert isinstance(settings.postgres, PostgresSettings)
     assert settings.postgres.host == "map-postgis"
     assert settings.stt.model == CANARY_QWEN_MODEL
 

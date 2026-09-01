@@ -1,14 +1,33 @@
-"""Share lifecycle primitives for map-owned PostgreSQL repositories."""
+"""Share settings and lifecycle primitives for map-owned PostgreSQL repositories."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from functools import partial
 from threading import Lock
-from typing import Any, Protocol, TypeVar
+from typing import Any, Protocol
+
+from scripts.environment import bounded_int_env, required_text_env
 
 
-_PostgresSettingsT_co = TypeVar("_PostgresSettingsT_co", covariant=True)
-_PostgresSettingsT = TypeVar("_PostgresSettingsT")
+@dataclass(frozen=True)
+class PostgresSettings:
+    """Hold the PostgreSQL connection fields shared by map services.
+
+    Attributes:
+        host: PostgreSQL service hostname.
+        port: PostgreSQL TCP port.
+        database: Database name supplied to psycopg.
+        user: Database login role.
+        password: Database login password.
+    """
+
+    host: str
+    port: int
+    database: str
+    user: str
+    password: str
 
 
 class InitializableRepository(Protocol):
@@ -19,25 +38,6 @@ class InitializableRepository(Protocol):
 
     def close(self) -> None:
         """Release the process-owned database connection."""
-
-
-class PostgresConnectionSettings(Protocol):
-    """Structural connection settings shared by map services."""
-
-    @property
-    def host(self) -> str: ...
-
-    @property
-    def port(self) -> int: ...
-
-    @property
-    def database(self) -> str: ...
-
-    @property
-    def user(self) -> str: ...
-
-    @property
-    def password(self) -> str: ...
 
 
 class ReconnectablePostgresRepository:
@@ -103,30 +103,74 @@ class ReconnectablePostgresRepository:
             self._connection.close()
 
 
-class _PostgresBackedSettings(Protocol[_PostgresSettingsT_co]):
-    """Expose service-specific PostgreSQL settings to the migration bootstrap.
+class _PostgresBackedSettings(Protocol):
+    """Expose canonical PostgreSQL settings to the migration bootstrap.
 
     Attributes:
         postgres: Repository-specific PostgreSQL settings nested in the service contract.
     """
 
     @property
-    def postgres(self) -> _PostgresSettingsT_co:
+    def postgres(self) -> PostgresSettings:
         """Return the repository-specific PostgreSQL settings."""
 
 
+def postgres_settings_from_environment(
+    prefix: str,
+    environ: Mapping[str, str],
+    *,
+    error_type: type[Exception] = ValueError,
+) -> PostgresSettings:
+    """Decode one map service's prefixed PostgreSQL environment contract.
+
+    Args:
+        prefix: Environment-variable prefix before ``_HOST``, ``_PORT``, ``_DATABASE``,
+            ``_USER``, and ``_PASSWORD``.
+        environ: Environment values to decode without consulting process globals.
+        error_type: Service-specific exception class for missing, malformed, or out-of-range
+            values.
+
+    Returns:
+        Validated shared PostgreSQL connection settings. An absent port selects ``5432``.
+
+    Raises:
+        Exception: ``error_type`` when a required field is absent or the port is invalid.
+    """
+
+    required = partial(
+        required_text_env,
+        environ=environ,
+        error_type=error_type,
+    )
+
+    return PostgresSettings(
+        host=required(f"{prefix}_HOST"),
+        port=bounded_int_env(
+            f"{prefix}_PORT",
+            default=5432,
+            minimum=1,
+            maximum=65535,
+            environ=environ,
+            error_type=error_type,
+        ),
+        database=required(f"{prefix}_DATABASE"),
+        user=required(f"{prefix}_USER"),
+        password=required(f"{prefix}_PASSWORD"),
+    )
+
+
 def open_postgres_connection(
-    settings: PostgresConnectionSettings,
+    settings: PostgresSettings,
     *,
     application_name: str | None = None,
     connect_timeout: int | None = None,
     statement_timeout_ms: int | None = None,
     lock_timeout_ms: int | None = None,
 ) -> object:
-    """Open one UUID-enabled psycopg connection from structural settings.
+    """Open one UUID-enabled psycopg connection from canonical map settings.
 
     Args:
-        settings: Validated host, port, database, user, and password values.
+        settings: Validated shared host, port, database, user, and password values.
         application_name: Optional PostgreSQL client label for runtime observability.
         connect_timeout: Optional connection timeout in seconds.
         statement_timeout_ms: Optional server-side statement deadline in milliseconds.
@@ -188,19 +232,20 @@ def initialize_repository(repository: InitializableRepository) -> None:
 
 def initialize_repository_from_environment(
     *,
-    settings_factory: Callable[[], _PostgresBackedSettings[_PostgresSettingsT]],
-    repository_factory: Callable[[_PostgresSettingsT], InitializableRepository],
+    settings_factory: Callable[[], _PostgresBackedSettings],
+    repository_factory: Callable[[PostgresSettings], InitializableRepository],
 ) -> None:
     """Construct and initialize one service repository from its environment settings.
 
     Service entrypoints supply their direct settings and repository factories. This owner
-    selects the nested PostgreSQL settings and delegates the established initialize/always-
-    close lifecycle without coupling service-specific schemas or connection policy.
+    selects the nested shared PostgreSQL settings and delegates the established
+    initialize/always-close lifecycle without coupling service-specific schemas or connection
+    policy.
 
     Args:
         settings_factory: Zero-argument loader for validated service settings containing a
             ``postgres`` field.
-        repository_factory: Constructor accepting that service's PostgreSQL settings.
+        repository_factory: Constructor accepting the shared PostgreSQL settings.
 
     Returns:
         ``None`` after repository initialization and closure complete.
@@ -215,8 +260,10 @@ def initialize_repository_from_environment(
 
 
 __all__ = [
+    "PostgresSettings",
     "ReconnectablePostgresRepository",
     "initialize_repository",
     "initialize_repository_from_environment",
     "open_postgres_connection",
+    "postgres_settings_from_environment",
 ]

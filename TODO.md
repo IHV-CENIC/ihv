@@ -66,6 +66,16 @@
 
 ## Pending Tasks
 
+- [x] Replace the duplicate Field Capture and sensor-ingestion PostgreSQL settings records and
+      five-field environment decoders with one canonical map owner, migrate direct consumers,
+      and preserve exact service prefixes, default port, configuration exception types,
+      connection identity, timeout policy, reconnect behavior, and schema initialization.
+
+- [ ] Establish a clean repository Mypy baseline: add or route optional pandas, InfluxDB
+      client, and Matplotlib typing support for the dashboard analytics modules, and resolve
+      the redundant decoded-container casts in `scripts/json_helpers.py` without blanket
+      ignores.
+
 - [x] Reuse one typed existing-dashboard layout-source projection across the soil-block and
       grouped metric ThingsBoard generators, preserving exact widget, title, layout-cell, and
       preferred-size data; generator-specific defaults; existing grid settings; render order;

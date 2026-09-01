@@ -8,6 +8,7 @@ and Scout-route owners without re-exporting their persistence methods.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import partial
 from threading import Lock
 from typing import Any, Callable
 
@@ -18,8 +19,11 @@ from map.field_capture.schema import initialize_field_capture_schema
 from map.field_capture.scout_event_queries import ScoutEventQueryRepository
 from map.field_capture.scout_event_visibility import ScoutEventVisibilityRepository
 from map.field_capture.scout_routes import ScoutRouteRepository
-from map.field_capture.settings import PostgresSettings
-from map.postgres_runtime import ReconnectablePostgresRepository, open_postgres_connection
+from map.postgres_runtime import (
+    PostgresSettings,
+    ReconnectablePostgresRepository,
+    open_postgres_connection,
+)
 
 
 @dataclass
@@ -52,23 +56,8 @@ class FieldCaptureRepository(ReconnectablePostgresRepository):
             Repository that can rebind direct owners after a dropped connection.
         """
 
-        return cls(
-            cls._open_connection(settings),
-            _reconnect=lambda: cls._open_connection(settings),
-        )
-
-    @staticmethod
-    def _open_connection(settings: PostgresSettings) -> Any:
-        """Open and UUID-enable one database connection from the owned settings.
-
-        Args:
-            settings: Validated database connection settings.
-
-        Returns:
-            Open psycopg2 connection with UUID adaptation registered.
-        """
-
-        return open_postgres_connection(settings)
+        connect = partial(open_postgres_connection, settings)
+        return cls(connect(), _reconnect=connect)
 
     def initialize(self) -> None:
         """Apply the additive Field Capture schema before serving traffic."""

@@ -9,9 +9,9 @@ import sys
 
 import psycopg2
 
+from map.postgres_runtime import PostgresSettings
 from map.sensor_ingestion import backfill_reports
 from map.sensor_ingestion.repository import SensorRepository
-from map.sensor_ingestion.settings import PostgresSettings
 from scripts.environment import required_raw_env
 from scripts.json_helpers import emit_json_report, load_json_object
 from scripts.incluster_runtime import require_incluster_runtime

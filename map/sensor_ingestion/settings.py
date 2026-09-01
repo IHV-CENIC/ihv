@@ -7,6 +7,10 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Mapping
 
+from map.postgres_runtime import PostgresSettings as _PostgresSettings
+from map.postgres_runtime import (
+    postgres_settings_from_environment as _postgres_settings_from_environment,
+)
 from scripts.environment import bounded_int_env, required_text_env
 
 
@@ -15,22 +19,20 @@ class ConfigurationError(ValueError):
 
 
 @dataclass(frozen=True)
-class PostgresSettings:
-    """Connection settings for the existing IHV-CENIC Postgres database."""
-
-    host: str
-    port: int
-    database: str
-    user: str
-    password: str
-
-
-@dataclass(frozen=True)
 class SensorIngestionSettings:
-    """Validated settings for authenticated ChirpStack HTTP delivery."""
+    """Validated settings for authenticated ChirpStack HTTP delivery.
+
+    Attributes:
+        token: Shared secret required by the ingestion endpoint.
+        postgres: Shared map PostgreSQL connection settings.
+        max_event_bytes: Maximum accepted ChirpStack request body.
+        postgres_connect_timeout_seconds: Database connection deadline in seconds.
+        postgres_statement_timeout_ms: Server-side statement deadline in milliseconds.
+        postgres_lock_timeout_ms: Server-side lock-wait deadline in milliseconds.
+    """
 
     token: str
-    postgres: PostgresSettings
+    postgres: _PostgresSettings
     max_event_bytes: int
     postgres_connect_timeout_seconds: int
     postgres_statement_timeout_ms: int
@@ -41,7 +43,17 @@ class SensorIngestionSettings:
         cls,
         environ: Mapping[str, str] | None = None,
     ) -> "SensorIngestionSettings":
-        """Load the fail-closed service settings from environment variables."""
+        """Load the fail-closed service settings from environment variables.
+
+        Args:
+            environ: Optional environment mapping; process values are used when omitted.
+
+        Returns:
+            Validated token, shared PostgreSQL, payload-size, and timeout settings.
+
+        Raises:
+            ConfigurationError: If a required value is absent or a bounded value is invalid.
+        """
 
         values = os.environ if environ is None else environ
         required = partial(
@@ -51,19 +63,10 @@ class SensorIngestionSettings:
         )
         return cls(
             token=required("SENSOR_INGESTION_TOKEN"),
-            postgres=PostgresSettings(
-                host=required("SENSOR_INGESTION_POSTGRES_HOST"),
-                port=bounded_int_env(
-                    "SENSOR_INGESTION_POSTGRES_PORT",
-                    default=5432,
-                    minimum=1,
-                    maximum=65535,
-                    environ=values,
-                    error_type=ConfigurationError,
-                ),
-                database=required("SENSOR_INGESTION_POSTGRES_DATABASE"),
-                user=required("SENSOR_INGESTION_POSTGRES_USER"),
-                password=required("SENSOR_INGESTION_POSTGRES_PASSWORD"),
+            postgres=_postgres_settings_from_environment(
+                "SENSOR_INGESTION_POSTGRES",
+                values,
+                error_type=ConfigurationError,
             ),
             max_event_bytes=bounded_int_env(
                 "SENSOR_INGESTION_MAX_EVENT_BYTES",
@@ -102,6 +105,5 @@ class SensorIngestionSettings:
 
 __all__ = [
     "ConfigurationError",
-    "PostgresSettings",
     "SensorIngestionSettings",
 ]

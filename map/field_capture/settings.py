@@ -7,6 +7,10 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Mapping
 
+from map.postgres_runtime import PostgresSettings as _PostgresSettings
+from map.postgres_runtime import (
+    postgres_settings_from_environment as _postgres_settings_from_environment,
+)
 from scripts.environment import bounded_int_env, comma_separated_env, required_text_env
 
 
@@ -38,17 +42,6 @@ class S3Settings:
 
 
 @dataclass(frozen=True)
-class PostgresSettings:
-    """Configuration for the dedicated PostGIS field-capture tables."""
-
-    host: str
-    port: int
-    database: str
-    user: str
-    password: str
-
-
-@dataclass(frozen=True)
 class SttSettings:
     """OpenAI-compatible STT endpoint contract for the background worker."""
 
@@ -63,17 +56,34 @@ class FieldCaptureSettings:
     """Dedicated settings required by the protected API and worker.
 
     Deployment owners must map shared Secret keys into this service-specific contract.
+
+    Attributes:
+        better_auth: Issuer, key, and audience settings for bearer-token verification.
+        s3: Object-storage and presigned-upload policy.
+        postgres: Shared map PostgreSQL connection settings.
+        stt: OpenAI-compatible speech-to-text endpoint settings.
+        allowed_origins: Exact browser origins accepted by the protected API.
     """
 
     better_auth: BetterAuthSettings
     s3: S3Settings
-    postgres: PostgresSettings
+    postgres: _PostgresSettings
     stt: SttSettings
     allowed_origins: tuple[str, ...]
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> "FieldCaptureSettings":
-        """Load a fail-closed service configuration from environment variables."""
+        """Load a fail-closed service configuration from environment variables.
+
+        Args:
+            environ: Optional environment mapping; process values are used when omitted.
+
+        Returns:
+            Validated Better Auth, S3, shared PostgreSQL, STT, and origin settings.
+
+        Raises:
+            ConfigurationError: If a required value is absent or a bounded value is invalid.
+        """
 
         values = os.environ if environ is None else environ
         required = partial(
@@ -112,19 +122,10 @@ class FieldCaptureSettings:
                 error_type=ConfigurationError,
             ),
         )
-        postgres = PostgresSettings(
-            host=required("FIELD_CAPTURE_POSTGRES_HOST"),
-            port=bounded_int_env(
-                "FIELD_CAPTURE_POSTGRES_PORT",
-                default=5432,
-                minimum=1,
-                maximum=65535,
-                environ=values,
-                error_type=ConfigurationError,
-            ),
-            database=required("FIELD_CAPTURE_POSTGRES_DATABASE"),
-            user=required("FIELD_CAPTURE_POSTGRES_USER"),
-            password=required("FIELD_CAPTURE_POSTGRES_PASSWORD"),
+        postgres = _postgres_settings_from_environment(
+            "FIELD_CAPTURE_POSTGRES",
+            values,
+            error_type=ConfigurationError,
         )
         stt = SttSettings(
             url=required("FIELD_CAPTURE_STT_URL").rstrip("/"),
