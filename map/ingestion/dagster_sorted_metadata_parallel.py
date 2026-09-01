@@ -47,6 +47,10 @@ from map.ingestion.dagster_parallel_report_sets import (
 from map.ingestion.dagster_run_config import (
     sorted_media_metadata_run_config as _sorted_media_metadata_run_config,
 )
+from map.ingestion.dagster_stage_metadata import (
+    report_stage_metadata as _report_stage_metadata,
+)
+from map.ingestion.dagster_stage_outputs import report_stage_output as _report_stage_output
 from map.ingestion.dagster_report_coordination import (
     acquire_report_operation_lock as _acquire_report_operation_lock,
     release_report_operation_lock as _release_report_operation_lock,
@@ -121,7 +125,17 @@ def sorted_metadata_merge_sets(
     coordination_token: str,
     partial_report_paths: list[str],
 ) -> Any:
-    """Merge per-set partial reports and write the standard sorted metadata report."""
+    """Merge per-set partial reports and write the standard sorted metadata report.
+
+    Args:
+        context: Dagster execution context providing merge-stage configuration.
+        coordination_token: Token for the report operation lock held by this run.
+        partial_report_paths: Paths emitted by the per-set extraction operations.
+
+    Yields:
+        A materialization for the standalone sorted report followed by the full merged report
+        output, both carrying canonical stage metadata plus sorted-report details.
+    """
 
     try:
         config = _sorted_metadata_config(context.op_config)
@@ -152,11 +166,13 @@ def sorted_metadata_merge_sets(
             config.get("final_report_root"),
         )
         tag_mismatch_report = report.get("set_validation") or {}
-        summary = dict(report.get("summary") or {})
+        stage_output = _report_stage_output(output_path, report)
         materialization_metadata = {
-            "output_path": MetadataValue.path(str(output_path)),
+            **_report_stage_metadata(
+                stage_output,
+                _sorted_media_metadata_preview(report),
+            ),
             "partial_report_count": MetadataValue.int(len(partial_reports)),
-            "summary": MetadataValue.json(summary),
             "tag_mismatch_json_path": MetadataValue.path(str(tag_mismatch_paths["json"])),
             "tag_mismatch_csv_path": MetadataValue.path(str(tag_mismatch_paths["csv"])),
             "tag_mismatch_markdown_path": MetadataValue.path(str(tag_mismatch_paths["md"])),
@@ -166,7 +182,6 @@ def sorted_metadata_merge_sets(
             "set_relations_json_path": MetadataValue.path(str(set_relation_paths["json"])),
             "set_relations_csv_path": MetadataValue.path(str(set_relation_paths["csv"])),
             "set_relations_markdown_path": MetadataValue.path(str(set_relation_paths["md"])),
-            "preview": MetadataValue.md(_sorted_media_metadata_preview(report)),
         }
         if published_artifacts:
             materialization_metadata["s3_reports"] = MetadataValue.json(published_artifacts)

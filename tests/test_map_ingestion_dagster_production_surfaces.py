@@ -224,6 +224,7 @@ def test_dagster_production_outputs_exposes_only_output_helpers() -> None:
         "production_stage_preview",
         "PRODUCTION_STAGE_REPORT_PATH_KEYS",
         "production_pipeline_stage",
+        "report_stage_metadata",
         "report_stage_output",
     ):
         assert name not in dagster_production_outputs.__dict__

@@ -2,6 +2,12 @@
 
 ## 2026-09-01
 
+- Centralized the path, summary, and preview metadata shared by production, standalone,
+  sorted-parallel, and unsorted-parallel Dagster report materializations. Both parallel merge
+  paths now consume the canonical detached stage payload while retaining their specialized
+  metadata, full report outputs, review-table payloads, and S3 publication evidence; four
+  repeated metadata projections are retired without adding Dagster to the pure payload owner.
+
 - Routed the file-backed JSON report reader and three specialized sorted report assets through
   the canonical Dagster stage-output payload owner. Production metadata now reuses the
   projected summary while preserving exact report paths, detached summary dictionaries,

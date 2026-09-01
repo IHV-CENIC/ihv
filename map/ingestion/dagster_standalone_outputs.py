@@ -1,7 +1,7 @@
 """Shared output helpers for standalone Dagster map-ingestion assets.
 
-The module owns the standalone output wrapper; common report-stage serialization remains a
-private dependency.
+The module owns the standalone output wrapper; common report-stage payload and metadata
+projection remain private dependencies.
 """
 
 from __future__ import annotations
@@ -9,8 +9,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Mapping
 
-from dagster import MetadataValue, Output  # type: ignore[import-not-found]
+from dagster import Output  # type: ignore[import-not-found]
 
+from map.ingestion.dagster_stage_metadata import (
+    report_stage_metadata as _report_stage_metadata,
+)
 from map.ingestion.dagster_stage_outputs import report_stage_output as _report_stage_output
 
 
@@ -35,11 +38,7 @@ def standalone_report_output(
     output = _report_stage_output(path, report)
     return Output(
         output,
-        metadata={
-            "output_path": MetadataValue.path(str(output["output_path"])),
-            "summary": MetadataValue.json(output["summary"]),
-            "preview": MetadataValue.md(preview_markdown),
-        },
+        metadata=_report_stage_metadata(output, preview_markdown),
     )
 
 

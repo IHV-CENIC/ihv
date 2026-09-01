@@ -45,6 +45,10 @@ from map.ingestion.dagster_parallel_report_sets import (
 from map.ingestion.dagster_run_config import (
     unsorted_media_review_table_run_config as _unsorted_media_review_table_run_config,
 )
+from map.ingestion.dagster_stage_metadata import (
+    report_stage_metadata as _report_stage_metadata,
+)
+from map.ingestion.dagster_stage_outputs import report_stage_output as _report_stage_output
 from map.ingestion.dagster_report_coordination import (
     acquire_report_operation_lock as _acquire_report_operation_lock,
     release_report_operation_lock as _release_report_operation_lock,
@@ -116,7 +120,17 @@ def unsorted_intake_merge_sets(
     coordination_token: str,
     partial_report_paths: list[str],
 ) -> Any:
-    """Merge per-set intake reports and write the review-table artifacts."""
+    """Merge per-set intake reports and write the review-table artifacts.
+
+    Args:
+        context: Dagster execution context providing merge-stage configuration.
+        coordination_token: Token for the report operation lock held by this run.
+        partial_report_paths: Paths emitted by the per-set extraction operations.
+
+    Yields:
+        Intake and review-table materializations followed by their compact combined output,
+        retaining review-table fields and canonical intake-stage metadata.
+    """
 
     try:
         config = _unsorted_review_config(context.op_config)
@@ -140,11 +154,13 @@ def unsorted_intake_merge_sets(
             },
             config.get("final_report_root"),
         )
+        intake_output = _report_stage_output(output_path, report)
         intake_metadata = {
-            "output_path": MetadataValue.path(str(output_path)),
+            **_report_stage_metadata(
+                intake_output,
+                _unsorted_media_intake_preview(report),
+            ),
             "partial_report_count": MetadataValue.int(len(partial_reports)),
-            "summary": MetadataValue.json(dict(report.get("summary") or {})),
-            "preview": MetadataValue.md(_unsorted_media_intake_preview(report)),
         }
         table_metadata = {
             "markdown_path": MetadataValue.path(artifacts["markdown_path"]),
@@ -168,10 +184,7 @@ def unsorted_intake_merge_sets(
         )
         yield Output(
             {
-                "unsorted_intake": {
-                    "output_path": str(output_path),
-                    "summary": report.get("summary") or {},
-                },
+                "unsorted_intake": intake_output,
                 "unsorted_review_table": artifacts,
                 "published_artifacts": published_artifacts,
             },

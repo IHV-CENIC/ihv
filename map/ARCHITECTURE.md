@@ -728,8 +728,10 @@ its specific owner documentation when it does not change the cross-stack contrac
 
 `dagster_stage_outputs.py` owns the detached report-path and summary projection shared by
 production workflow results, production and standalone materializations, specialized sorted
-report assets, and file-backed report reconstruction. Production materialization metadata
-reuses that projected summary instead of adapting the source report a second time.
+report assets, parallel report merges, and file-backed report reconstruction without importing
+Dagster. `dagster_stage_metadata.py` owns the common path, summary, and preview metadata shared
+by production, standalone, sorted-parallel, and unsorted-parallel materializations. Parallel
+merge owners retain their specialized metadata and full report outputs.
 `dagster_artifact_io.py` owns local/S3 location normalization, stable local JSON persistence,
 remote dispatch, and best-effort optional-cache behavior. `dagster_artifact_s3.py` owns S3 JSON
 transfer, same-parent batch downloads, final report publication, endpoint selection, and

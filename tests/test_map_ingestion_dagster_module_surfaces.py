@@ -147,7 +147,9 @@ def test_report_stage_payload_consumers_use_the_canonical_owner() -> None:
     for module_path in (
         "map/ingestion/dagster_outputs.py",
         "map/ingestion/dagster_sorted_extractor_assets.py",
+        "map/ingestion/dagster_sorted_metadata_parallel.py",
         "map/ingestion/dagster_sorted_odm_assets.py",
+        "map/ingestion/dagster_unsorted_intake_parallel.py",
     ):
         source = Path(module_path).read_text(encoding="utf-8")
         assert (
@@ -156,6 +158,21 @@ def test_report_stage_payload_consumers_use_the_canonical_owner() -> None:
         ) in source
         assert "_report_stage_output(" in source
         assert '"summary": dict(report.get("summary") or {})' not in source
+
+
+def test_report_stage_metadata_consumers_use_the_canonical_owner() -> None:
+    """Report materializations should share one path, summary, and preview projection."""
+
+    for module_path in (
+        "map/ingestion/dagster_production_outputs.py",
+        "map/ingestion/dagster_sorted_metadata_parallel.py",
+        "map/ingestion/dagster_standalone_outputs.py",
+        "map/ingestion/dagster_unsorted_intake_parallel.py",
+    ):
+        source = Path(module_path).read_text(encoding="utf-8")
+        assert "from map.ingestion.dagster_stage_metadata import" in source
+        assert "report_stage_metadata as _report_stage_metadata" in source
+        assert "_report_stage_metadata(" in source
 
 
 def test_standalone_asset_aggregate_keeps_implementation_modules_private() -> None:
@@ -332,6 +349,8 @@ def test_parallel_dagster_jobs_expose_only_job_and_op_operations() -> None:
             "build_unsorted_media_intake_report_for_set",
             "discover_unsorted_media_intake_sets",
             "merge_unsorted_media_intake_reports",
+            "report_stage_metadata",
+            "report_stage_output",
             "k8s_job_executor",
         },
         dagster_sorted_metadata_parallel: {
@@ -349,6 +368,8 @@ def test_parallel_dagster_jobs_expose_only_job_and_op_operations() -> None:
             "build_sorted_media_metadata_report_for_set",
             "discover_sorted_media_metadata_sets",
             "merge_sorted_media_metadata_reports",
+            "report_stage_metadata",
+            "report_stage_output",
             "write_sorted_media_tag_mismatch_reports",
             "k8s_job_executor",
         },
@@ -435,6 +456,7 @@ def test_standalone_output_adapter_exposes_only_its_declared_operation() -> None
     pytest.importorskip("dagster")
     from map.ingestion import dagster_standalone_outputs
 
+    assert "report_stage_metadata" not in dagster_standalone_outputs.__dict__
     assert "report_stage_output" not in dagster_standalone_outputs.__dict__
     assert dagster_standalone_outputs.__all__ == ["standalone_report_output"]
 

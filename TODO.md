@@ -66,6 +66,12 @@
 
 ## Pending Tasks
 
+- [x] Reuse one canonical Dagster report-stage metadata projection across production,
+      standalone, sorted-parallel, and unsorted-parallel materializations; route both parallel
+      metadata paths and the compact unsorted result through the canonical stage payload while
+      preserving exact paths, detached summaries, previews, specialized metadata, full report
+      outputs, and export boundaries.
+
 - [x] Route the file-backed report reader and three specialized sorted report assets through
       the canonical Dagster stage-output payload owner, reuse the projected summary for
       production metadata, and preserve exact output paths, detached summary dictionaries,

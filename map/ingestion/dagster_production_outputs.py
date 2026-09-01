@@ -1,7 +1,7 @@
 """Dagster output helpers for the map production ingestion pipeline.
 
-The module owns the exported production output helpers; guidance, pipeline, and stage-output
-primitives remain private implementation dependencies.
+The module owns the exported production output helpers; guidance, pipeline, stage-payload, and
+stage-metadata primitives remain private implementation dependencies.
 """
 
 from __future__ import annotations
@@ -20,6 +20,9 @@ from map.ingestion.dagster_production_results import (
 )
 from map.ingestion.dagster_production_sequence import (
     production_pipeline_stage as _production_pipeline_stage,
+)
+from map.ingestion.dagster_stage_metadata import (
+    report_stage_metadata as _report_stage_metadata,
 )
 from map.ingestion.dagster_stage_outputs import report_stage_output as _report_stage_output
 
@@ -49,9 +52,10 @@ def production_stage_metadata(
     """
 
     return {
-        "output_path": MetadataValue.path(str(output["output_path"])),
-        "summary": MetadataValue.json(output["summary"]),
-        "preview": MetadataValue.md(_production_stage_preview(asset_name, output)),
+        **_report_stage_metadata(
+            output,
+            _production_stage_preview(asset_name, output),
+        ),
         **production_pipeline_metadata(asset_name),
     }
 
