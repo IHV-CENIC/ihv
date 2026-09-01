@@ -831,26 +831,28 @@ directly, and the MediaSDK image packages every direct dependency, including
 `scripts.file_hashes` and `scripts.json_helpers`. The generated processor script emits only
 options consumed by this active contract. `derivative_planning.py` retains set eligibility,
 canonical source extraction, report metadata, events, and summaries without re-exporting the
-product-policy surface. `scripts.text_values` owns present optional-value stripping shared by
-map report and catalog adapters plus UgCS CSV summaries, and lowercase ASCII alphanumeric keys
-shared by GPS headers, altitude tags/labels, and capture-source alias matching. Map and sorter
-callers retain field selection, format parsing, source classification, and fallback policy.
-`scripts.summary_values` owns string coercion, counting, and lexical key order shared by map
-report summaries and dashboard evidence; the Dagster image stages that direct dependency, and
-the former map-specific summary module has no compatibility path. `scripts.numeric_values` owns
-finite-float and exact-integer normalization shared by bounded sensor-history reconstruction
-and dashboard source adapters; sensor ingestion retains raw CSV conversion and typed
-diagnostics, and its isolated image stages the direct owner. `value_helpers.py` owns neutral
-value normalization shared by sorted metadata merging, source/day/block grouping, review
-reasons, publish selection, direct-ODM inventory facts, split planning, mismatch artifacts,
-split-candidate reports, spatial analysis, and the five Dagster preview renderers. Those
-previews borrow valid nested report mappings through the shared malformed-mapping guard while
-retaining their own counts, source URI, empty-value, and operator-text policy. The owner's
-strict optional-string, ordered text deduplication, false-like text, lowercase ASCII
-identifier-slug, non-negative integer, zero-clamping positive-count, and guarded one-decimal
-percentage contracts reuse the repository text primitive where applicable and keep malformed
-payload handling, stable identities, and report rounding consistent without changing those
-owners' fallback, length, resource, report, or review policy.
+product-policy surface. `scripts.text_values` owns surrounding and internal whitespace collapse
+shared by GIS, dashboard, and map sensor/reference adapters, present optional-value stripping
+shared by map report and catalog adapters plus UgCS CSV summaries, and lowercase ASCII
+alphanumeric keys shared by GPS headers, altitude tags/labels, and capture-source alias
+matching. Map and sorter callers retain placeholder, field-selection, format-parsing,
+source-classification, and fallback policy. `scripts.summary_values` owns string coercion,
+counting, and lexical key order shared by map report summaries and dashboard evidence; the
+Dagster image stages that direct dependency, and the former map-specific summary module has no
+compatibility path. `scripts.numeric_values` owns finite-float and exact-integer normalization
+shared by bounded sensor-history reconstruction and dashboard source adapters; sensor ingestion
+retains raw CSV conversion and typed diagnostics, and its isolated image stages the direct
+owner. `value_helpers.py` owns neutral value normalization shared by sorted metadata merging,
+source/day/block grouping, review reasons, publish selection, direct-ODM inventory facts, split
+planning, mismatch artifacts, split-candidate reports, spatial analysis, and the five Dagster
+preview renderers. Those previews borrow valid nested report mappings through the shared
+malformed-mapping guard while retaining their own counts, source URI, empty-value, and
+operator-text policy. The owner's strict optional-string, ordered text deduplication,
+false-like text, lowercase ASCII identifier-slug, non-negative integer, zero-clamping
+positive-count, and guarded one-decimal percentage contracts reuse the repository text
+primitive where applicable and keep malformed payload handling, stable identities, and report
+rounding consistent without changing those owners' fallback, length, resource, report, or
+review policy.
 
 `path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
 unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,

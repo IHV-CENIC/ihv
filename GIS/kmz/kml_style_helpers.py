@@ -18,7 +18,7 @@ from GIS.kmz.kml_tree_queries import (
     placemark_style_id,
     style_url_id,
 )
-from GIS.scripts.text_normalization import normalize_text
+from scripts.text_values import collapsed_text as _collapsed_text
 
 STYLE_SELECTOR_TAGS = {f"{KML}Style", f"{KML}StyleMap"}
 ID_SANITIZE_RE = re.compile(r"[^A-Za-z0-9_]+")
@@ -105,7 +105,7 @@ def resolve_style_selector(
     style_map_key: str = "normal",
 ) -> ET.Element | None:
     """Resolve a style URL or ID to its Style selector, following one StyleMap key."""
-    selector_id = style_url_id(style_ref) or normalize_text(style_ref).lstrip("#")
+    selector_id = style_url_id(style_ref) or _collapsed_text(style_ref).lstrip("#")
     if not selector_id:
         return None
 

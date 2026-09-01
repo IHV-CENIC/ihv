@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from GIS.scripts import enrich_sensor_sheet_inventory_matching as _matching_owner
-from GIS.scripts.text_normalization import normalize_text
+from scripts.text_values import collapsed_text as _collapsed_text
 
 
 def apply_inventory_record(row: dict[str, str], record: dict[str, str]) -> dict[str, str]:
@@ -17,17 +17,17 @@ def apply_inventory_record(row: dict[str, str], record: dict[str, str]) -> dict[
         Updated copy of the sensor-sheet row.
     """
     updated = dict(row)
-    current_eui = normalize_text(updated.get("euid")).lower()
-    current_inventory_name = normalize_text(updated.get("IDB Device Name"))
+    current_eui = _collapsed_text(updated.get("euid")).lower()
+    current_inventory_name = _collapsed_text(updated.get("IDB Device Name"))
     if not (current_eui == record["dev_eui"] and current_inventory_name):
         updated["IDB Device Name"] = record["inventory_name"]
     updated["euid"] = record["dev_eui"]
 
-    if "###" in normalize_text(updated.get("Device Name")):
+    if "###" in _collapsed_text(updated.get("Device Name")):
         updated["Match with EUI"] = record["dev_eui"][-5:]
 
-    description = normalize_text(updated.get("Description"))
-    if (not description or "###" in normalize_text(updated.get("Device Name"))) and record[
+    description = _collapsed_text(updated.get("Description"))
+    if (not description or "###" in _collapsed_text(updated.get("Device Name"))) and record[
         "description"
     ]:
         updated["Description"] = record["description"]

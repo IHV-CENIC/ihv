@@ -67,13 +67,15 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   count owner; sorter range lines and map review-table summaries also share unit selection
   while retaining their distinct number-grouping and report schemas. The Dagster image stages
   this direct dependency under the same package path.
-- `scripts.text_values`: normalizes present optional values to stripped text for map-ingestion
-  reports and UgCS CSV summaries while preserving false-like values other than `None`. It also
-  owns lowercase ASCII alphanumeric matching keys shared by GPS CSV headers, map altitude tags
-  and sidecar labels, and capture-source aliases, plus sorted unique non-empty string values
-  shared by ThingsBoard variable aggregation and UgCS summary cells. Report fields, source
-  classification, fallback, traversal, joining, and format policy remain with their domain
-  owners; Dagster and sorter images stage this direct dependency under the same package path.
+- `scripts.text_values`: collapses surrounding and internal whitespace for GIS inventory, KMZ,
+  dashboard attribute, and map sensor/reference values, and normalizes present optional values
+  to stripped text for map-ingestion reports and UgCS CSV summaries while preserving false-like
+  values other than `None`. It also owns lowercase ASCII alphanumeric matching keys shared by
+  GPS CSV headers, map altitude tags and sidecar labels, and capture-source aliases, plus
+  sorted unique non-empty strings shared by ThingsBoard variable aggregation and UgCS summary
+  cells. Domain owners retain placeholder, EUI, fix-label, report, source-classification,
+  fallback, traversal, joining, and formatting policy; Dagster and sorter images stage this
+  direct dependency under the same package path.
 - `scripts.failure_log_upload_settings` and `scripts.failure_log_upload`: resolve the
   Python-native destination, credentials, and canonical object prefix separately from direct
   path-style SigV4 upload transport.

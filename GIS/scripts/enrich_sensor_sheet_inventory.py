@@ -9,12 +9,12 @@ from pathlib import Path
 from typing import Any
 
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
-from GIS.scripts.text_normalization import normalize_text
 from GIS.scripts.xlsx_workbook import (
     iter_xlsx_rows,
     xlsx_shared_strings,
     xlsx_sheet_targets,
 )
+from scripts.text_values import collapsed_text as _collapsed_text
 
 INVENTORY_SUFFIX_RE = re.compile(r"\s+\([^)]*\)$")
 FAMILY_SUFFIX_RE = re.compile(r"^(.*?)-(?:[0-9]+|[A-Fa-f0-9]{5}|#+)$")
@@ -99,7 +99,7 @@ DEVICE_DESCRIPTION_RULES = (
 
 def inventory_base_name(value: Any) -> str:
     """Strip trailing parenthetical suffixes from an inventory device name."""
-    return INVENTORY_SUFFIX_RE.sub("", normalize_text(value))
+    return INVENTORY_SUFFIX_RE.sub("", _collapsed_text(value))
 
 
 def family_key(value: Any) -> str:
@@ -121,7 +121,7 @@ def default_description(inventory_name: str) -> str:
         Description text for known LoRaWAN sensor families, or an empty string for
         unrecognized devices.
     """
-    name = normalize_text(inventory_name)
+    name = _collapsed_text(inventory_name)
     upper_name = name.upper()
     base_name = inventory_base_name(name)
     if base_name.startswith("SDI-12-LS-US915"):
@@ -177,10 +177,10 @@ def load_inventory_records(path: Path) -> list[dict[str, str]]:
         for values in iter_xlsx_rows(archive, sheet_path, shared_strings):
             if len(values) < 4:
                 continue
-            brand = normalize_text(values[0])
-            inventory_name = normalize_text(values[1])
-            serial_number = normalize_text(values[2])
-            dev_eui = normalize_text(values[3]).lower()
+            brand = _collapsed_text(values[0])
+            inventory_name = _collapsed_text(values[1])
+            serial_number = _collapsed_text(values[2])
+            dev_eui = _collapsed_text(values[3]).lower()
             if inventory_name == "sensor_name" or not inventory_name or not dev_eui:
                 continue
             if is_ignored_sensor_identity(device_name=inventory_name, dev_eui=dev_eui):

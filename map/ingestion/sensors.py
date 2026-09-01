@@ -10,8 +10,9 @@ from typing import Any
 from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
 from GIS.scripts.sensor_altitude_policy import derived_altitude_provenance
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
-from GIS.scripts.text_normalization import normalize_block, normalize_eui_hint, normalize_text
+from GIS.scripts.text_normalization import normalize_block, normalize_eui_hint
 from map.ingestion.value_helpers import identifier_slug as _identifier_slug
+from scripts.text_values import collapsed_text as _collapsed_text
 
 DEFAULT_SENSOR_SOURCE = "GIS/IHV Sensors.csv"
 DEFAULT_INFLUX_DEVICE_SOURCE = "metadata/influxdb device query.csv"
@@ -58,7 +59,7 @@ def influx_device_names_from_csv(source: str | Path) -> dict[str, str]:
         return {}
     devices: dict[str, str] = {}
     for row in csv.DictReader(rows):
-        device_name = normalize_text(row.get("device_name")) or normalize_text(
+        device_name = _collapsed_text(row.get("device_name")) or _collapsed_text(
             row.get("_value")
         )
         if not device_name:
@@ -74,7 +75,7 @@ def _sensor_record(
     influx_devices: dict[str, str],
     influx_source_uri: str | None,
 ) -> dict[str, Any] | None:
-    sensor_name = normalize_text(row.get("Device Name"))
+    sensor_name = _collapsed_text(row.get("Device Name"))
     dev_eui = normalize_eui_hint(row.get("euid"))
     if not sensor_name or is_ignored_sensor_identity(
         device_name=sensor_name,
@@ -85,17 +86,17 @@ def _sensor_record(
     if coordinates is None:
         return None
     lat, lon = coordinates
-    label = normalize_text(row.get("Label")) or None
-    description = normalize_text(row.get("Description")) or None
-    idb_device_name = normalize_text(row.get("IDB Device Name")) or None
+    label = _collapsed_text(row.get("Label")) or None
+    description = _collapsed_text(row.get("Description")) or None
+    idb_device_name = _collapsed_text(row.get("IDB Device Name")) or None
     record = {
         "sensor_id": _sensor_id(sensor_name),
         "sensor_name": sensor_name,
         "block_id": normalize_block(row.get("Block")) or None,
         "label": label,
         "description": description,
-        "slope": normalize_text(row.get("Slope")) or None,
-        "fix": normalize_text(row.get("Fix")) or None,
+        "slope": _collapsed_text(row.get("Slope")) or None,
+        "fix": _collapsed_text(row.get("Fix")) or None,
         "idb_device_name": idb_device_name,
         "dev_eui": dev_eui,
         "source_uri": source_uri,
@@ -105,7 +106,7 @@ def _sensor_record(
         "longitude": lon,
         "geometry": {"type": "Point", "coordinates": [lon, lat]},
     }
-    altitude_text = normalize_text(row.get(ALTITUDE_ASL_HEADER))
+    altitude_text = _collapsed_text(row.get(ALTITUDE_ASL_HEADER))
     if altitude_text:
         try:
             record["altitude_asl_m"] = float(altitude_text)
@@ -159,6 +160,6 @@ def _matching_influx_device(
 def _device_key(value: Any) -> str:
     """Normalize GIS and Influx device names for matching."""
 
-    text = normalize_text(value)
+    text = _collapsed_text(value)
     text = re.sub(r"\s*\([^)]*\)", "", text).strip()
     return text.lower()

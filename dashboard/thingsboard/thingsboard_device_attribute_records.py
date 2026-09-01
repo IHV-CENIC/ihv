@@ -6,13 +6,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, TypedDict
 
-from GIS.scripts.text_normalization import normalize_text
 from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_name,
     fetch_device_attributes,
     load_device_snapshot,
 )
+from scripts.text_values import collapsed_text as _collapsed_text
 
 
 class DeviceAttributeRecord(TypedDict):
@@ -60,7 +60,7 @@ def load_device_attribute_records(
             current_device_id=current_device_id,
             keys=attribute_keys,
         )
-        current_name = normalize_text(attributes.get("device_name")) or normalize_text(
+        current_name = _collapsed_text(attributes.get("device_name")) or _collapsed_text(
             device_name(info)
         )
         if current_name:

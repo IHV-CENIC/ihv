@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from GIS.scripts.text_normalization import normalize_text
+from scripts.text_values import collapsed_text as _collapsed_text
 
 IGNORED_SENSOR_DEVICE_NAMES = frozenset(
     {
@@ -28,8 +28,8 @@ def is_ignored_sensor_identity(*, device_name: Any = "", dev_eui: Any = "") -> b
     platform cannot reintroduce an excluded device into GIS, dashboard, or sync outputs.
     """
 
-    normalized_name = normalize_text(device_name).casefold()
-    normalized_eui = re.sub(r"[^0-9a-f]", "", normalize_text(dev_eui).lower())
+    normalized_name = _collapsed_text(device_name).casefold()
+    normalized_eui = re.sub(r"[^0-9a-f]", "", _collapsed_text(dev_eui).lower())
     return (
         normalized_name in IGNORED_SENSOR_DEVICE_NAMES
         or normalized_eui in IGNORED_SENSOR_DEV_EUIS

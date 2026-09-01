@@ -200,7 +200,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_s3_mount_rclone.py`                                 | direct rclone runtime and mount-mode boundaries            |
 | `test_json_helpers.py`                                    | JSON persistence, strict values, emission, and path policy |
 | `test_summary_values.py`                                  | shared count summaries, labels, and retired local owners   |
-| `test_text_values.py`                                     | shared text/key/dedup normalization and retired copies     |
+| `test_text_values.py`                                     | collapsed/stripped text, keys, dedup, and retired copies   |
 | `test_time_helpers.py`                                    | shared Z/offset UTC, Unix rendering, and timestamp parsing |
 | `test_map_ingestion_s3_cli.py`                            | shared S3 CLI text/byte execution and boundaries           |
 | `test_map_ingestion_value_helpers.py`                     | shared neutral value normalization and direct owners       |

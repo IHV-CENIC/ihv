@@ -21,6 +21,22 @@ def ascii_alphanumeric_key(value: Any) -> str:
     return re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
 
 
+def collapsed_text(value: Any) -> str:
+    """Return text with surrounding and repeated internal whitespace removed.
+
+    Args:
+        value: Inventory, KML, dashboard, or catalog value that may be absent.
+
+    Returns:
+        Text with whitespace runs replaced by single spaces, or an empty string when ``value``
+        is ``None``.
+    """
+
+    if value is None:
+        return ""
+    return " ".join(str(value).strip().split())
+
+
 def stripped_text(value: Any) -> str:
     """Return stripped text for a present value and an empty string for ``None``.
 
@@ -50,6 +66,7 @@ def sorted_unique_nonempty_strings(values: Iterable[str]) -> list[str]:
 
 __all__ = [
     "ascii_alphanumeric_key",
+    "collapsed_text",
     "sorted_unique_nonempty_strings",
     "stripped_text",
 ]

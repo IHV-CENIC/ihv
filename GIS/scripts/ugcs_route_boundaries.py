@@ -11,13 +11,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from GIS.scripts.text_normalization import normalize_text
 from GIS.scripts.ugcs_route_points import (
     COORDINATE_UNITS,
     UgcsPoint,
     closed_polygon_points,
 )
 from GIS.scripts.ugcs_route_sources import SourcePayload
+from scripts.text_values import collapsed_text as _collapsed_text
 
 
 @dataclass(frozen=True)
@@ -82,7 +82,7 @@ def extract_route_boundaries(
     if not isinstance(mission, Mapping):
         return [], []
 
-    mission_name = normalize_text(mission.get("name")) or Path(source.name).stem
+    mission_name = _collapsed_text(mission.get("name")) or Path(source.name).stem
     routes = mission.get("routes")
     if not isinstance(routes, list):
         return [], []
@@ -92,7 +92,7 @@ def extract_route_boundaries(
     for route_index, route_payload in enumerate(routes, start=1):
         if not isinstance(route_payload, Mapping):
             continue
-        route_name = normalize_text(route_payload.get("name")) or f"Route {route_index}"
+        route_name = _collapsed_text(route_payload.get("name")) or f"Route {route_index}"
         segments = route_payload.get("segments")
         if not isinstance(segments, list):
             skipped.append(route_name)
@@ -137,7 +137,7 @@ def _extract_route_polygons(
         polygons.append(
             UgcsBoundaryPolygon(
                 segment_index=segment_index,
-                segment_type=normalize_text(segment.get("type")) or "Polygon",
+                segment_type=_collapsed_text(segment.get("type")) or "Polygon",
                 points=tuple(points),
             )
         )

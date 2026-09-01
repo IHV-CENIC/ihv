@@ -6,7 +6,7 @@ import html
 import re
 from typing import Any
 
-from GIS.scripts.text_normalization import normalize_text
+from scripts.text_values import collapsed_text as _collapsed_text
 
 HTML_TAG_RE = re.compile(r"<[^>]+>")
 FIX_QUALITY_RE = re.compile(r"(?:^|\b)FIX QUALITY:\s*(.+)$", re.IGNORECASE)
@@ -17,7 +17,7 @@ EUID_RE = re.compile(r"\beuid\s*(?:=|:)\s*([0-9a-f]+)\b", re.IGNORECASE)
 def clean_kml_text(value: Any) -> str:
     """Strip HTML markup from KML text and normalize surrounding whitespace."""
     text = html.unescape(str(value or ""))
-    return normalize_text(HTML_TAG_RE.sub(" ", text))
+    return _collapsed_text(HTML_TAG_RE.sub(" ", text))
 
 
 def description_lines(value: Any) -> list[str]:
@@ -26,7 +26,7 @@ def description_lines(value: Any) -> list[str]:
     text = re.sub(r"(?i)<br\s*/?>", "\n", text)
     text = re.sub(r"(?i)</p\s*>", "\n", text)
     text = HTML_TAG_RE.sub("\n", text)
-    return [line for line in (normalize_text(part) for part in text.splitlines()) if line]
+    return [line for line in (_collapsed_text(part) for part in text.splitlines()) if line]
 
 
 def extract_fix_quality(value: Any) -> str:
@@ -35,7 +35,7 @@ def extract_fix_quality(value: Any) -> str:
         match = FIX_QUALITY_RE.search(line)
         if match is None:
             continue
-        candidate = normalize_text(match.group(1))
+        candidate = _collapsed_text(match.group(1))
         candidate = re.split(FIX_METADATA_SPLIT_RE, candidate, maxsplit=1)[0].strip()
         if candidate:
             return candidate
@@ -47,7 +47,7 @@ def extract_description_euid(value: Any) -> str:
     match = EUID_RE.search(html.unescape(str(value or "")))
     if match is None:
         return ""
-    return normalize_text(match.group(1)).lower()
+    return _collapsed_text(match.group(1)).lower()
 
 
 def is_photo_description(value: Any) -> bool:

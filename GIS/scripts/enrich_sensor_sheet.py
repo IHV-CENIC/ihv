@@ -25,7 +25,6 @@ from GIS.scripts.sensor_sheet_command import (
     REPO_ROOT,
     build_sensor_sheet_command as _build_sensor_sheet_command,
 )
-from GIS.scripts.text_normalization import normalize_text
 from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_name,
@@ -35,6 +34,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
 from dashboard.thingsboard.thingsboard_telemetry_snapshot_reads import (
     fetch_latest_timeseries_values,
 )
+from scripts.text_values import collapsed_text as _collapsed_text
 
 DEFAULT_INVENTORY = REPO_ROOT / "GIS" / "IHV-LoRaWAN devices.xlsx"
 THINGSBOARD_ATTRIBUTE_KEYS = (
@@ -75,10 +75,10 @@ def load_thingsboard_devices(
             current_device_id=current_id,
             keys=THINGSBOARD_ATTRIBUTE_KEYS,
         )
-        current_name = normalize_text(attributes.get("device_name")) or normalize_text(
+        current_name = _collapsed_text(attributes.get("device_name")) or _collapsed_text(
             device_name(info)
         )
-        dev_eui = normalize_text(attributes.get("dev_eui")).lower()
+        dev_eui = _collapsed_text(attributes.get("dev_eui")).lower()
         if not current_name:
             continue
         if is_ignored_sensor_identity(device_name=current_name, dev_eui=dev_eui):
@@ -90,9 +90,9 @@ def load_thingsboard_devices(
         )
         firmware_version = next(
             (
-                normalize_text(latest.get(key))
+                _collapsed_text(latest.get(key))
                 for key in FIRMWARE_TELEMETRY_KEYS
-                if normalize_text(latest.get(key))
+                if _collapsed_text(latest.get(key))
             ),
             "unknown",
         )

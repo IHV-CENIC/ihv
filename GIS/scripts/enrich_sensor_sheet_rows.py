@@ -17,7 +17,8 @@ from GIS.scripts.enrich_sensor_sheet_reference import (
     SensorSheetEnrichmentReference,
     SensorSheetRowEvidence,
 )
-from GIS.scripts.text_normalization import clean_fix_value, normalize_text
+from GIS.scripts.text_normalization import clean_fix_value
+from scripts.text_values import collapsed_text as _collapsed_text
 
 
 ENRICHMENT_HEADERS = [
@@ -150,7 +151,7 @@ def _apply_postgis_evidence(
         altitude_m = evidence.postgis.get("altitude_asl_m")
         if isinstance(altitude_m, (float, int)):
             enriched["Altitude ASL (m, NAVD88)"] = format_decimal(float(altitude_m))
-        block = normalize_text(evidence.postgis.get("block"))
+        block = _collapsed_text(evidence.postgis.get("block"))
         if block:
             enriched["Block"] = block
 

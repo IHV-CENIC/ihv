@@ -188,7 +188,11 @@ projects normalized evidence into output fields and block suggestions. The
 `enrich_sensor_sheet` package command composes the direct owners and writes the maintained CSV.
 It and `generate_device_block_map` reuse `sensor_sheet_command` for the canonical sensor CSV
 and ThingsBoard configuration defaults, page-size/output arguments, expected source failures,
-and exit status; their enrichment, mapping, and output policies remain independent.
+and exit status; their enrichment, mapping, and output policies remain independent. Generic
+surrounding and internal whitespace collapse belongs to `scripts.text_values` and is consumed
+directly by inventory, KMZ, UgCS, dashboard-attribute, and map-reference code. The focused
+`GIS.scripts.text_normalization` owner retains only GIS placeholder, block, EUI-hint, and
+fix-label policy rather than re-exporting the repository primitive.
 
 ### PostGIS GIS reference
 

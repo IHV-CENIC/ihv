@@ -24,7 +24,8 @@ from GIS.scripts.generate_device_block_map import (
     DEVICE_BLOCK_ATTRIBUTE_KEYS as device_map_attribute_keys,
     load_live_devices,
 )
-from GIS.scripts.text_normalization import normalize_block, normalize_eui_hint, normalize_text
+from GIS.scripts.text_normalization import normalize_block, normalize_eui_hint
+from scripts.text_values import collapsed_text
 from tests.thingsboard_test_support import patch_function_globals
 
 
@@ -63,7 +64,7 @@ def test_shared_text_helpers_keep_device_map_and_enrichment_aligned() -> None:
     }
 
     for raw_value, expected in text_cases.items():
-        assert normalize_text(raw_value) == expected
+        assert collapsed_text(raw_value) == expected
 
     eui_cases: dict[str | None, str | None] = {
         None: None,

@@ -66,6 +66,12 @@
 
 ## Pending Tasks
 
+- [x] Move whitespace-collapsing text normalization into the repository text-value owner and
+      route GIS inventory, KMZ, dashboard attribute, and map sensor/reference consumers
+      directly through it; preserve exact missing-value, string-coercion, surrounding-trim,
+      internal whitespace, placeholder, EUI, fix-label, command, report, and isolated-image
+      behavior while retiring the misplaced GIS-generic normalization surface.
+
 - [x] Move raw boolean, integer, float, comma-separated, positive-integer, and integer-list
       parsing into the repository environment-value owner and route MCP embedding, server, and
       Qdrant configuration directly through it; preserve exact missing, blank, invalid-token,

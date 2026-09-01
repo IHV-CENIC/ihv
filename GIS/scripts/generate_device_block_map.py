@@ -19,6 +19,7 @@ from GIS.scripts.sensor_sheet_command import (
 )
 from GIS.scripts import text_normalization
 from scripts.json_helpers import write_json
+from scripts.text_values import collapsed_text as _collapsed_text
 from dashboard.thingsboard.thingsboard_device_attribute_records import (
     load_device_attribute_records,
 )
@@ -38,7 +39,7 @@ def load_live_devices(config_path: Path, page_size: int) -> list[dict[str, str]]
     ):
         current_name = record["device_name"]
         attributes = record["attributes"]
-        dev_eui = text_normalization.normalize_text(attributes.get("dev_eui")).lower()
+        dev_eui = _collapsed_text(attributes.get("dev_eui")).lower()
         if not current_name or not dev_eui:
             continue
         if is_ignored_sensor_identity(device_name=current_name, dev_eui=dev_eui):
@@ -47,9 +48,7 @@ def load_live_devices(config_path: Path, page_size: int) -> list[dict[str, str]]
             {
                 "device_name": current_name,
                 "dev_eui": dev_eui,
-                "application_name": text_normalization.normalize_text(
-                    attributes.get("application_name")
-                ),
+                "application_name": _collapsed_text(attributes.get("application_name")),
             }
         )
     return sorted(devices, key=lambda item: item["device_name"])
@@ -62,10 +61,10 @@ def resolve_entry(
     devices_by_dev_eui: dict[str, dict[str, str]],
 ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     """Resolve one GIS CSV row against the live ThingsBoard device inventory."""
-    gis_device_name = text_normalization.normalize_text(row.get("Device Name"))
-    description = text_normalization.normalize_text(row.get("Description"))
+    gis_device_name = _collapsed_text(row.get("Device Name"))
+    description = _collapsed_text(row.get("Description"))
     block = text_normalization.normalize_block(row.get("Block"))
-    label = text_normalization.normalize_text(row.get("Label")) or None
+    label = _collapsed_text(row.get("Label")) or None
     slope = text_normalization.normalize_optional_text(row.get("Slope"))
     fix = text_normalization.normalize_optional_text(row.get("Fix"))
     altitude_asl_m = parse_float(row.get(ALTITUDE_ASL_HEADER))

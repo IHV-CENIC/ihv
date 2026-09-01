@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from importlib import import_module
+
 import pytest
 
 from GIS.scripts import (
@@ -34,6 +36,52 @@ from map.ingestion import (
 )
 from scripts import text_values
 from scripts.ihv_sorter import gps_sidecar_parsing
+
+
+COLLAPSED_TEXT_CONSUMER_MODULES = (
+    "GIS.kmz.create_sensor_label_kmz",
+    "GIS.kmz.kml_style_helpers",
+    "GIS.kmz.kml_text_helpers",
+    "GIS.kmz.kml_tree_queries",
+    "GIS.kmz.kmz_placemark_normalization",
+    "GIS.kmz.kmz_sensor_description",
+    "GIS.scripts.coordinate_parsing",
+    "GIS.scripts.enrich_sensor_sheet",
+    "GIS.scripts.enrich_sensor_sheet_blocks",
+    "GIS.scripts.enrich_sensor_sheet_inventory",
+    "GIS.scripts.enrich_sensor_sheet_inventory_matching",
+    "GIS.scripts.enrich_sensor_sheet_inventory_rows",
+    "GIS.scripts.enrich_sensor_sheet_postgis",
+    "GIS.scripts.enrich_sensor_sheet_reference",
+    "GIS.scripts.enrich_sensor_sheet_rows",
+    "GIS.scripts.generate_device_block_map",
+    "GIS.scripts.se0x_names",
+    "GIS.scripts.sensor_altitude_policy",
+    "GIS.scripts.sensor_inventory_policy",
+    "GIS.scripts.text_normalization",
+    "GIS.scripts.ugcs_route_boundaries",
+    "GIS.scripts.ugcs_route_outputs",
+    "GIS.scripts.ugcs_route_sources",
+    "dashboard.thingsboard.thingsboard_device_attribute_records",
+    "map.ingestion.postgis_reference",
+    "map.ingestion.sensors",
+)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (None, ""),
+        ("", ""),
+        ("  H4\tNorth\nSouth  ", "H4 North South"),
+        (0, "0"),
+        (False, "False"),
+    ],
+)
+def test_collapsed_text_normalizes_whitespace(value: object, expected: str) -> None:
+    """Preserve generic GIS coercion while moving ownership to the repository helper."""
+
+    assert text_values.collapsed_text(value) == expected
 
 
 @pytest.mark.parametrize(
@@ -84,6 +132,7 @@ def test_map_and_ugcs_consumers_use_the_repository_text_owner() -> None:
 
     assert text_values.__all__ == [
         "ascii_alphanumeric_key",
+        "collapsed_text",
         "sorted_unique_nonempty_strings",
         "stripped_text",
     ]
@@ -109,6 +158,17 @@ def test_map_and_ugcs_consumers_use_the_repository_text_owner() -> None:
     assert "stripped_text" not in value_helpers.__all__
     assert not hasattr(ugcs_route_summary_values, "text_cell")
     assert "text_cell" not in ugcs_route_summary_values.__all__
+
+
+def test_collapsed_text_consumers_use_the_repository_owner() -> None:
+    """Keep GIS, dashboard, and map callers direct after retiring the GIS-generic surface."""
+
+    for module_name in COLLAPSED_TEXT_CONSUMER_MODULES:
+        owner = import_module(module_name)
+        assert owner._collapsed_text is text_values.collapsed_text
+
+    text_normalization = import_module("GIS.scripts.text_normalization")
+    assert not hasattr(text_normalization, "normalize_text")
 
 
 def test_sorted_unique_consumers_use_the_repository_text_owner() -> None:

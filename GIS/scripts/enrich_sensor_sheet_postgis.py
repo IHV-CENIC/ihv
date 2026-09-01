@@ -9,7 +9,7 @@ from typing import Any, Iterable
 
 from GIS.scripts.coordinate_parsing import format_coordinate_pair
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
-from GIS.scripts.text_normalization import normalize_text
+from scripts.text_values import collapsed_text as _collapsed_text
 from map.ingestion.live_catalog import LiveCatalogStore
 from map.ingestion.postgis_reference import block_polygons_from_rows
 from scripts.ihv_sorter.block_polygon_lookup import build_block_bounds
@@ -37,18 +37,18 @@ def build_postgis_reference(
 
     sensors: list[dict[str, Any]] = []
     for sensor_name, dev_eui, block_id, altitude_m, lon, lat, record in sensor_rows:
-        name = normalize_text(sensor_name)
+        name = _collapsed_text(sensor_name)
         if not name:
             continue
         payload = json.loads(record) if isinstance(record, str) else dict(record or {})
-        normalized_eui = normalize_text(dev_eui).lower()
+        normalized_eui = _collapsed_text(dev_eui).lower()
         if is_ignored_sensor_identity(device_name=name, dev_eui=normalized_eui):
             continue
         sensors.append(
             {
                 "device_name": name,
                 "dev_eui": normalized_eui,
-                "block": normalize_text(block_id),
+                "block": _collapsed_text(block_id),
                 "altitude_asl_m": float(altitude_m) if altitude_m is not None else None,
                 "postgis_coords": format_coordinate_pair(lat=float(lat), lon=float(lon)),
                 "record": payload,
@@ -126,8 +126,8 @@ def merge_rows_with_postgis(
     seen_unique_euis: set[str] = set()
     for source_row in rows:
         row = dict(source_row)
-        row_name = normalize_text(row.get("Device Name"))
-        row_eui = normalize_text(row.get("euid")).lower()
+        row_name = _collapsed_text(row.get("Device Name"))
+        row_eui = _collapsed_text(row.get("euid")).lower()
         canonical = reference.sensors_by_dev_eui.get(row_eui) if row_eui else None
         if isinstance(canonical, dict) and eui_counts[row_eui] == 1:
             if row_eui in seen_unique_euis:
@@ -138,15 +138,15 @@ def merge_rows_with_postgis(
                 row.update(
                     {
                         "Device Name": canonical["device_name"],
-                        "Label": normalize_text(record.get("label")),
-                        "Description": normalize_text(record.get("description")),
-                        "Slope": normalize_text(record.get("slope")),
-                        "Fix": normalize_text(record.get("fix")),
-                        "IDB Device Name": normalize_text(record.get("idb_device_name")),
+                        "Label": _collapsed_text(record.get("label")),
+                        "Description": _collapsed_text(record.get("description")),
+                        "Slope": _collapsed_text(record.get("slope")),
+                        "Fix": _collapsed_text(record.get("fix")),
+                        "IDB Device Name": _collapsed_text(record.get("idb_device_name")),
                     }
                 )
         merged.append(row)
-    existing_names = {normalize_text(row.get("Device Name")) for row in merged}
+    existing_names = {_collapsed_text(row.get("Device Name")) for row in merged}
     for sensor in reference.sensors:
         if sensor["device_name"] in existing_names:
             continue
@@ -156,11 +156,11 @@ def merge_rows_with_postgis(
             {
                 "Device Name": sensor["device_name"],
                 "Block": sensor["block"],
-                "Label": normalize_text(record.get("label")),
-                "Description": normalize_text(record.get("description")),
-                "Slope": normalize_text(record.get("slope")),
-                "Fix": normalize_text(record.get("fix")),
-                "IDB Device Name": normalize_text(record.get("idb_device_name")),
+                "Label": _collapsed_text(record.get("label")),
+                "Description": _collapsed_text(record.get("description")),
+                "Slope": _collapsed_text(record.get("slope")),
+                "Fix": _collapsed_text(record.get("fix")),
+                "IDB Device Name": _collapsed_text(record.get("idb_device_name")),
                 "euid": sensor["dev_eui"],
             }
         )

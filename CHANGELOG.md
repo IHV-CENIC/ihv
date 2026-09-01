@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Moved generic surrounding and internal whitespace collapse into the repository text-value
+  owner. GIS inventory, sensor-sheet, KMZ, and UgCS code plus dashboard device attributes and
+  map sensor/reference adapters now import it directly while retaining exact missing-value,
+  string-coercion, placeholder, block, EUI, fix-label, command, report, and runtime-image
+  behavior; the GIS text module now owns only its domain policy and no longer exposes the
+  repository-generic normalizer.
+
 - Moved raw boolean, integer, float, comma-separated, positive-integer, and integer-list
   parsing into the repository environment-value owner. MCP embedding, server, and Qdrant
   configuration now share exact missing, invalid-token, float-truncation, truthy/falsy,

@@ -16,7 +16,7 @@ from GIS.scripts.enrich_sensor_sheet_postgis import (
     BlockPolygons,
     PostGISReference,
 )
-from GIS.scripts.text_normalization import normalize_text
+from scripts.text_values import collapsed_text as _collapsed_text
 
 
 @dataclass(frozen=True)
@@ -94,8 +94,8 @@ class SensorSheetEnrichmentReference:
             Normalized identity plus the preferred ThingsBoard and PostGIS records.
         """
 
-        inventory_name = normalize_text(row.get("IDB Device Name"))
-        dev_eui = normalize_text(row.get("euid")).lower()
+        inventory_name = _collapsed_text(row.get("IDB Device Name"))
+        dev_eui = _collapsed_text(row.get("euid")).lower()
         return SensorSheetRowEvidence(
             inventory_name=inventory_name,
             dev_eui=dev_eui,
@@ -121,7 +121,7 @@ class SensorSheetEnrichmentReference:
         for candidate in (
             inventory_name,
             inventory_base_name(inventory_name),
-            normalize_text(row.get("Device Name")),
+            _collapsed_text(row.get("Device Name")),
         ):
             if candidate and candidate in self.thingsboard_by_name:
                 return self.thingsboard_by_name[candidate]
@@ -133,7 +133,7 @@ class SensorSheetEnrichmentReference:
         *,
         dev_eui: str,
     ) -> dict[str, Any] | None:
-        entry = self.postgis_by_name.get(normalize_text(row.get("Device Name")))
+        entry = self.postgis_by_name.get(_collapsed_text(row.get("Device Name")))
         if entry is None and dev_eui:
             return self.postgis_by_dev_eui.get(dev_eui)
         return entry

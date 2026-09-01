@@ -29,10 +29,8 @@ from GIS.kmz.kml_tree_queries import (
     visible_name,
 )
 from GIS.scripts.se0x_names import normalize_kmz_name, se0x_sensor_number
-from GIS.scripts.text_normalization import (
-    normalize_optional_text,
-    normalize_text,
-)
+from GIS.scripts.text_normalization import normalize_optional_text
+from scripts.text_values import collapsed_text as _collapsed_text
 
 GIS_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = GIS_ROOT / "IHV-2026-06-24.kmz"
@@ -85,7 +83,7 @@ def sensor_display_label(
 ) -> str:
     """Build the visible label for one non-child sensor placemark."""
     row = sensor_row or {}
-    label = normalize_text(row.get("Label")) or normalized_name
+    label = _collapsed_text(row.get("Label")) or normalized_name
     slope = normalize_optional_text(row.get("Slope"))
     if slope:
         return f"{label} ({slope.title()})"

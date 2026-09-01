@@ -53,7 +53,8 @@ credentials.
   identity and name-index projection, server-scope attribute reads, and shared session/snapshot
   ownership
 - `dashboard/thingsboard/thingsboard_device_attribute_records.py`: normalized device and
-  caller-selected attribute records consumed by the GIS device-map and sensor-sheet workflows
+  caller-selected attribute records consumed by the GIS device-map and sensor-sheet workflows;
+  device names use the repository whitespace-collapse owner directly
 - `dashboard/thingsboard/thingsboard_device_block_sync_inventory.py`: sync-specific live device
   ID/name/DevEUI projection plus shared non-IHV identity exclusion
 - `dashboard/thingsboard/thingsboard_device_block_sync_plan.py`: pure live-device target

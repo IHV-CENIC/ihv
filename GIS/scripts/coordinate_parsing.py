@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from GIS.scripts.text_normalization import normalize_text
+from scripts.text_values import collapsed_text as _collapsed_text
 
 
 COORDINATE_PAIR_RE = re.compile(
@@ -17,7 +17,7 @@ COORDINATE_PAIR_RE = re.compile(
 def parse_canonical_coordinate_pairs(value: Any) -> list[tuple[float, float]]:
     """Parse canonical ``lat=..., lon=...`` strings into ``(lat, lon)`` pairs."""
     pairs: list[tuple[float, float]] = []
-    for lat_text, lon_text in COORDINATE_PAIR_RE.findall(normalize_text(value)):
+    for lat_text, lon_text in COORDINATE_PAIR_RE.findall(_collapsed_text(value)):
         pairs.append((float(lat_text), float(lon_text)))
     return pairs
 
@@ -41,7 +41,7 @@ def parse_first_canonical_coordinate_pair(
 def parse_kml_coordinate_points(value: Any) -> list[tuple[float, float]]:
     """Parse KML coordinate text into ``(lon, lat)`` points."""
     points: list[tuple[float, float]] = []
-    for token in normalize_text(value).split():
+    for token in _collapsed_text(value).split():
         parts = token.split(",")
         if len(parts) < 2:
             continue

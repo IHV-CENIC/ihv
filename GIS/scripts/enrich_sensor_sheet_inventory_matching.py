@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections import Counter
 
 from GIS.scripts.enrich_sensor_sheet_inventory import family_key, inventory_base_name
-from GIS.scripts.text_normalization import normalize_eui_hint, normalize_text
+from GIS.scripts.text_normalization import normalize_eui_hint
+from scripts.text_values import collapsed_text as _collapsed_text
 
 
 def unique_inventory_name_map(records: list[dict[str, str]]) -> dict[str, dict[str, str]]:
@@ -42,9 +43,9 @@ def inventory_name_candidates(row: dict[str, str]) -> tuple[str, ...]:
     """
 
     candidates = (
-        normalize_text(row.get("IDB Device Name")),
+        _collapsed_text(row.get("IDB Device Name")),
         inventory_base_name(row.get("IDB Device Name")),
-        normalize_text(row.get("Device Name")),
+        _collapsed_text(row.get("Device Name")),
         inventory_base_name(row.get("Device Name")),
     )
     return tuple(candidate for candidate in candidates if candidate)
@@ -106,7 +107,7 @@ def match_inventory_record_by_placeholder_family(
         placeholder device name.
     """
 
-    device_name = normalize_text(row.get("Device Name"))
+    device_name = _collapsed_text(row.get("Device Name"))
     if "###" not in device_name:
         return None
     family = family_key(device_name)
@@ -135,7 +136,7 @@ def match_inventory_record(
         The selected inventory record, or ``None`` when the row cannot be matched.
     """
 
-    current_eui = normalize_text(row.get("euid")).lower()
+    current_eui = _collapsed_text(row.get("euid")).lower()
     if current_eui and current_eui in remaining_by_eui:
         return remaining_by_eui[current_eui]
 

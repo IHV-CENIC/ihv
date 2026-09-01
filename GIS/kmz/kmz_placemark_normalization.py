@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 from typing import Any
 
 from GIS.scripts.se0x_names import normalize_kmz_name, se0x_parent_name
-from GIS.scripts.text_normalization import normalize_text
+from scripts.text_values import collapsed_text as _collapsed_text
 
 from GIS.kmz.kml_text_helpers import clean_kml_text, is_photo_description
 from GIS.kmz.kml_tree_mutations import (
@@ -45,7 +45,7 @@ def normalize_name(name: str) -> tuple[str | None, str]:
 
 def normalize_container_name(name: str | None) -> str:
     """Drop a trailing ``.kml`` suffix from a visible container name."""
-    cleaned = normalize_text(name)
+    cleaned = _collapsed_text(name)
     if cleaned.lower().endswith(".kml"):
         return cleaned[:-4]
     return cleaned
@@ -60,13 +60,13 @@ def sanitize_kml_payload(kml_payload: bytes) -> bytes:
 
 def is_photo_style(style: str) -> bool:
     """Return whether a KML style token points at a photo-style marker."""
-    normalized = normalize_text(style).lower()
+    normalized = _collapsed_text(style).lower()
     return "photoicon" in normalized or "__image" in normalized
 
 
 def is_block_label_style(style: str) -> bool:
     """Return whether a placemark uses the block-label anchor style."""
-    return normalize_text(style).startswith("#BlockLabelStyle")
+    return _collapsed_text(style).startswith("#BlockLabelStyle")
 
 
 def formatted_description(
@@ -164,7 +164,7 @@ def is_device_point_placemark(placemark: ET.Element) -> bool:
         return False
 
     name = visible_name(placemark)
-    description = normalize_text(child_text(placemark, "description"))
+    description = _collapsed_text(child_text(placemark, "description"))
     if "EUID=" in description.upper():
         return True
     return bool(DEVICE_NAME_RE.match(name))

@@ -5,7 +5,7 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 
-from GIS.scripts.text_normalization import normalize_text
+from scripts.text_values import collapsed_text as _collapsed_text
 
 
 KML_NS_URI = "http://www.opengis.net/kml/2.2"
@@ -25,7 +25,7 @@ def visible_name(node: ET.Element) -> str:
     """
 
     name_el = node.find("kml:name", KML_NS)
-    return normalize_text(name_el.text if name_el is not None else "")
+    return _collapsed_text(name_el.text if name_el is not None else "")
 
 
 def require_document(root: ET.Element) -> ET.Element:
@@ -78,7 +78,7 @@ def style_url_id(value: str | None) -> str | None:
         The identifier after ``#`` for a local style reference, otherwise ``None``.
     """
 
-    text = normalize_text(value)
+    text = _collapsed_text(value)
     if not text.startswith("#"):
         return None
     return text[1:]
@@ -239,7 +239,7 @@ def placemark_style_url(placemark: ET.Element) -> str:
         Normalized direct ``styleUrl`` text.
     """
 
-    return normalize_text(child_text(placemark, "styleUrl"))
+    return _collapsed_text(child_text(placemark, "styleUrl"))
 
 
 def placemark_style_id(placemark: ET.Element) -> str | None:
@@ -267,7 +267,7 @@ def referenced_archive_paths(root: ET.Element) -> set[str]:
 
     paths: set[str] = set()
     for href in root.findall(".//kml:href", KML_NS):
-        value = normalize_text(href.text)
+        value = _collapsed_text(href.text)
         if not value or "://" in value or value.startswith("#"):
             continue
         paths.add(value)

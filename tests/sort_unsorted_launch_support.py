@@ -98,6 +98,11 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "def normalize_s3_etag(value):\n    return str(value or '').strip('\"')\n",
         encoding="utf-8",
     )
+    (temp_repo / "scripts" / "text_values.py").write_text(
+        "def collapsed_text(value):\n"
+        "    return ' '.join(str(value).strip().split()) if value is not None else ''\n",
+        encoding="utf-8",
+    )
     (temp_repo / "mcp" / "src" / "ihv" / "__init__.py").write_text(
         "",
         encoding="utf-8",
@@ -108,10 +113,6 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
     )
     (temp_repo / "GIS" / "scripts" / "coordinate_parsing.py").write_text(
         "def parse_kml_coordinate_points(*args, **kwargs):\n    return []\n",
-        encoding="utf-8",
-    )
-    (temp_repo / "GIS" / "scripts" / "text_normalization.py").write_text(
-        "def normalize_text(value):\n    return str(value or '')\n",
         encoding="utf-8",
     )
     (temp_repo / "GIS" / "kmz" / "kml_tree_queries.py").write_text(

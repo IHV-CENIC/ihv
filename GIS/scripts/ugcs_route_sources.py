@@ -13,9 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from GIS.scripts.text_normalization import normalize_text
 import scripts.s3_cli as _s3_cli
 from scripts.s3_uri import parse_s3_uri, s3_uri as _s3_uri
+from scripts.text_values import collapsed_text as _collapsed_text
 
 
 @dataclass(frozen=True)
@@ -144,7 +144,7 @@ def _list_s3_json_keys(
         executable=aws_cli,
     )
     for item in objects:
-        key = normalize_text(item.get("Key"))
+        key = _collapsed_text(item.get("Key"))
         if key.lower().endswith(".json") and not _should_ignore_source_name(Path(key).name):
             keys.append(key)
     return sorted(keys)

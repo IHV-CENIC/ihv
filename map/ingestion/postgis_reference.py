@@ -5,8 +5,6 @@ from __future__ import annotations
 import json
 from typing import Any, Iterable
 
-from GIS.scripts.text_normalization import normalize_text
-
 from map.ingestion.geojson_polygon_geometry import outer_rings_from_geojson
 from map.ingestion.live_catalog import LiveCatalogStore
 from map.ingestion.spatial_kml import (
@@ -14,6 +12,7 @@ from map.ingestion.spatial_kml import (
     UGCS_ROUTE_BOUNDARY_TYPE,
     VINEYARD_BLOCK_BOUNDARY_TYPE,
 )
+from scripts.text_values import collapsed_text as _collapsed_text
 
 BlockPolygons = dict[str, list[list[tuple[float, float]]]]
 
@@ -23,7 +22,7 @@ def block_polygons_from_rows(boundary_rows: Iterable[tuple[Any, ...]]) -> BlockP
 
     block_polygons: BlockPolygons = {}
     for boundary_name, geometry in boundary_rows:
-        name = normalize_text(boundary_name)
+        name = _collapsed_text(boundary_name)
         polygons = outer_rings_from_geojson(geometry)
         if name and polygons:
             block_polygons.setdefault(name, []).extend(polygons)
@@ -97,8 +96,8 @@ def spatial_boundary_polygons_from_records(
     vineyard_blocks: BlockPolygons = {}
     ugcs_route_boundaries: BlockPolygons = {}
     for record in records:
-        boundary_name = normalize_text(record.get("boundary_name"))
-        boundary_type = normalize_text(record.get("boundary_type"))
+        boundary_name = _collapsed_text(record.get("boundary_name"))
+        boundary_type = _collapsed_text(record.get("boundary_type"))
         polygons = outer_rings_from_geojson(record.get("geometry"))
         if not boundary_name or not polygons:
             continue

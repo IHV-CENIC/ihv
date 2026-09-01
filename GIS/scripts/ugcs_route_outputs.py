@@ -12,9 +12,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 
-from GIS.scripts.text_normalization import normalize_text
 from GIS.scripts.ugcs_route_boundaries import UgcsRouteBoundaries, extract_route_boundaries
 from GIS.scripts.ugcs_route_sources import SourcePayload
+from scripts.text_values import collapsed_text as _collapsed_text
 
 
 DEFAULT_ROUTE_OUTPUT_DIR = (
@@ -35,7 +35,7 @@ def safe_path_component(value: str, *, fallback: str = "unnamed") -> str:
         Whitespace-normalized text without platform-unsafe path characters.
     """
 
-    text = normalize_text(value)
+    text = _collapsed_text(value)
     text = text.replace("/", " - ")
     text = UNSAFE_PATH_CHARS_RE.sub("-", text)
     text = WHITESPACE_RE.sub(" ", text).strip(" .-_")

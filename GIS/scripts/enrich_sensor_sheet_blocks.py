@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from GIS.scripts.coordinate_parsing import parse_canonical_lon_lat_pairs
 from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name
-from GIS.scripts.text_normalization import normalize_text
 from scripts.ihv_sorter.block_polygon_lookup import (
     blocks_for_point,
 )
 from scripts.ihv_sorter.kml_distance import nearest_block_across_points
+from scripts.text_values import collapsed_text as _collapsed_text
 
 
 def coordinate_points_from_row(row: dict[str, str]) -> list[tuple[float, float]]:
@@ -44,8 +44,8 @@ def containing_block_hits(
 
 def is_direct_inventory_row(row: dict[str, str]) -> bool:
     """Return whether a sheet row already points directly at an inventory device name."""
-    device_name = normalize_text(row.get("Device Name"))
-    inventory_name = normalize_text(row.get("IDB Device Name"))
+    device_name = _collapsed_text(row.get("Device Name"))
+    inventory_name = _collapsed_text(row.get("IDB Device Name"))
     if not device_name or not inventory_name:
         return False
     return device_name in {inventory_name, inventory_base_name(inventory_name)}
@@ -58,7 +58,7 @@ def infer_block_from_coords(
     block_bounds: dict[str, list[tuple[float, float, float, float]]],
 ) -> str:
     """Infer a missing block only when direct-inventory coordinates land in one block."""
-    if normalize_text(row.get("Block")) or not is_direct_inventory_row(row):
+    if _collapsed_text(row.get("Block")) or not is_direct_inventory_row(row):
         return ""
 
     block_hits = containing_block_hits(

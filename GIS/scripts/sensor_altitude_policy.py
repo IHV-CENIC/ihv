@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from GIS.scripts.text_normalization import normalize_text
+from scripts.text_values import collapsed_text as _collapsed_text
 
 
 @dataclass(frozen=True)
@@ -51,8 +51,8 @@ def derived_altitude_provenance(
 ) -> dict[str, str]:
     """Return persistent PostGIS record metadata for a known derived altitude."""
 
-    normalized_name = normalize_text(device_name).casefold()
-    normalized_eui = normalize_text(dev_eui).lower()
+    normalized_name = _collapsed_text(device_name).casefold()
+    normalized_eui = _collapsed_text(dev_eui).lower()
     for reference in DERIVED_ALTITUDE_REFERENCES:
         if (
             normalized_name == reference.device_name.casefold()
