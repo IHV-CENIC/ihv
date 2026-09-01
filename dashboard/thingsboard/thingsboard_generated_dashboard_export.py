@@ -62,6 +62,34 @@ class GeneratedDashboardJsonInput:
 
 
 @dataclass(frozen=True)
+class GeneratedDashboardCliInvocation:
+    """Resolved output and builder policy for one generated-dashboard command.
+
+    Attributes:
+        output_path: Destination for the generated dashboard export.
+        builder_kwargs: Optional domain arguments supplied to the dashboard builder.
+    """
+
+    output_path: Path
+    builder_kwargs: Mapping[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class GeneratedDashboardCliExtension:
+    """Keep command-specific parsing and resolution inside a shared CLI lifecycle.
+
+    Attributes:
+        configure_parser: Callback that registers command-specific options after the declared
+            object-JSON inputs.
+        resolve_invocation: Callback that resolves the output path and builder keyword
+            arguments from parsed command options.
+    """
+
+    configure_parser: Callable[[argparse.ArgumentParser], None]
+    resolve_invocation: Callable[[argparse.Namespace], GeneratedDashboardCliInvocation]
+
+
+@dataclass(frozen=True)
 class GeneratedDashboardExport:
     """Generated dashboard payload plus its mutable configuration sections.
 
@@ -116,6 +144,7 @@ def run_generated_dashboard_cli(
     *,
     description: str | None,
     json_inputs: Sequence[GeneratedDashboardJsonInput] | None = None,
+    extension: GeneratedDashboardCliExtension | None = None,
     create_output_parents: bool = False,
     argv: Sequence[str] | None = None,
 ) -> None:
@@ -125,6 +154,9 @@ def run_generated_dashboard_cli(
         builder: Pure dashboard builder accepting the loaded JSON objects in declared order.
         description: Command description presented by ``argparse``.
         json_inputs: Ordered input declarations. The default is one required ``--source``.
+        extension: Optional command-owned parser and invocation policy. When omitted, the
+            shared lifecycle registers a required ``--output`` option and supplies no builder
+            keyword arguments.
         create_output_parents: Create missing output parent directories when ``True``.
         argv: Optional command arguments. Process arguments are used when omitted.
 
@@ -148,12 +180,21 @@ def run_generated_dashboard_cli(
             default=json_input.default_path,
             required=json_input.default_path is None,
         )
-    parser.add_argument("--output", type=Path, required=True)
+    if extension is None:
+        parser.add_argument("--output", type=Path, required=True)
+    else:
+        extension.configure_parser(parser)
     args = parser.parse_args(argv)
+    invocation = (
+        extension.resolve_invocation(args)
+        if extension is not None
+        else GeneratedDashboardCliInvocation(output_path=args.output)
+    )
     write_generated_dashboard_from_json(
         builder,
         [getattr(args, item.name) for item in resolved_inputs],
-        output_path=args.output,
+        output_path=invocation.output_path,
+        builder_kwargs=invocation.builder_kwargs,
         create_output_parents=create_output_parents,
     )
 
@@ -324,6 +365,8 @@ def replace_generated_dashboard_widgets(
 
 __all__ = [
     "DashboardLayoutSections",
+    "GeneratedDashboardCliExtension",
+    "GeneratedDashboardCliInvocation",
     "GeneratedDashboardJsonInput",
     "GeneratedDashboardExport",
     "prepare_generated_dashboard_export",

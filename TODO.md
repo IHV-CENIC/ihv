@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Route the two layout-preserving GIS dashboard generators through the canonical generated
+      dashboard CLI lifecycle with a typed local-policy extension, preserving exact options,
+      defaults, dynamic output selection, optional existing-layout reads, JSON validation and
+      formatting, output-parent creation, builder inputs, and zero exit status.
+
 - [x] Reuse one canonical Dagster report-stage metadata projection across production,
       standalone, sorted-parallel, and unsorted-parallel materializations; route both parallel
       metadata paths and the compact unsorted result through the canonical stage payload while

@@ -9,9 +9,12 @@ from pathlib import Path
 from typing import Any
 
 from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
-    prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
+    GeneratedDashboardCliExtension as _GeneratedDashboardCliExtension,
+    GeneratedDashboardCliInvocation as _GeneratedDashboardCliInvocation,
+    GeneratedDashboardJsonInput as _GeneratedDashboardJsonInput,
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
-    write_generated_dashboard_from_json as _write_generated_dashboard_from_json,
+    prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
+    run_generated_dashboard_cli as _run_generated_dashboard_cli,
 )
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_existing import (
     preserve_existing_layout_settings as _preserve_existing_layout_settings,
@@ -102,33 +105,74 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     Returns:
         Zero after writing the generated dashboard successfully.
+
+    Raises:
+        OSError: If an input cannot be read or the output cannot be written.
+        ValueError: If an input is not object-shaped or dashboard generation fails.
+        TypeError: If the generated dashboard is not JSON serializable.
     """
 
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--template", type=Path, default=DEFAULT_TEMPLATE)
-    parser.add_argument("--telemetry-inventory", type=Path, default=DEFAULT_TELEMETRY)
-    parser.add_argument("--mapping", type=Path, default=DEFAULT_MAPPING)
+    _run_generated_dashboard_cli(
+        generate_dashboard,
+        description=None,
+        json_inputs=(
+            _GeneratedDashboardJsonInput("template", DEFAULT_TEMPLATE),
+            _GeneratedDashboardJsonInput("telemetry_inventory", DEFAULT_TELEMETRY),
+            _GeneratedDashboardJsonInput("mapping", DEFAULT_MAPPING),
+        ),
+        extension=_GeneratedDashboardCliExtension(
+            configure_parser=_configure_soil_dashboard_parser,
+            resolve_invocation=_resolve_soil_dashboard_invocation,
+        ),
+        create_output_parents=True,
+        argv=argv,
+    )
+    return 0
+
+
+def _configure_soil_dashboard_parser(parser: argparse.ArgumentParser) -> None:
+    """Register soil-dashboard output and existing-layout options.
+
+    Args:
+        parser: Shared generated-dashboard parser to extend.
+
+    Returns:
+        ``None``. The command-specific options are registered in place.
+    """
+
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument(
         "--existing-dashboard",
         type=Path,
         help="Optional existing dashboard export used to preserve widget sizing and layout.",
     )
-    args = parser.parse_args(argv)
+
+
+def _resolve_soil_dashboard_invocation(
+    args: argparse.Namespace,
+) -> _GeneratedDashboardCliInvocation:
+    """Resolve the soil-dashboard output and optional saved layout.
+
+    Args:
+        args: Parsed generated-dashboard command options.
+
+    Returns:
+        Output path and existing-dashboard builder arguments for the shared lifecycle.
+
+    Raises:
+        OSError: If the selected existing dashboard cannot be read.
+        ValueError: If the selected existing dashboard is not object-shaped JSON.
+    """
 
     existing_dashboard = (
         load_json_object(args.existing_dashboard)
         if args.existing_dashboard is not None
         else load_json_object_if_exists(args.output)
     )
-    _write_generated_dashboard_from_json(
-        generate_dashboard,
-        (args.template, args.telemetry_inventory, args.mapping),
+    return _GeneratedDashboardCliInvocation(
         output_path=args.output,
         builder_kwargs={"existing_dashboard": existing_dashboard},
-        create_output_parents=True,
     )
-    return 0
 
 
 if __name__ == "__main__":

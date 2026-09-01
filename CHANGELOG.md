@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Routed the two layout-preserving GIS dashboard generators through the canonical generated
+  ThingsBoard CLI lifecycle. Soil, matric, and CO2 commands now share parser construction,
+  declared template/inventory/mapping inputs, builder dispatch, output writing, and parent
+  creation with device-health and GDD commands while typed local policy preserves exact metric
+  choices, output defaults and overrides, optional saved-layout reads, and zero exit status;
+  both manual command lifecycles are retired.
+
 - Centralized the path, summary, and preview metadata shared by production, standalone,
   sorted-parallel, and unsorted-parallel Dagster report materializations. Both parallel merge
   paths now consume the canonical detached stage payload while retaining their specialized

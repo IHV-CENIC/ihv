@@ -43,6 +43,8 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
     }
     assert set(generated_exports.__all__) == {
         "DashboardLayoutSections",
+        "GeneratedDashboardCliExtension",
+        "GeneratedDashboardCliInvocation",
         "GeneratedDashboardExport",
         "GeneratedDashboardJsonInput",
         "prepare_generated_dashboard_export",
@@ -127,6 +129,38 @@ def test_generated_dashboard_cli_loads_declared_json_inputs_in_order(tmp_path: P
         '    "sensor-1": "Block F"\n'
         "  }\n"
         "}\n"
+    )
+
+
+def test_generated_dashboard_cli_resolves_command_owned_builder_policy(tmp_path: Path) -> None:
+    """Keep custom options and dynamic outputs inside the shared command lifecycle."""
+
+    source = tmp_path / "source.json"
+    output = tmp_path / "generated" / "metric.json"
+    source.write_text('{"title": "Template"}\n', encoding="utf-8")
+
+    def configure_parser(parser) -> None:
+        parser.add_argument("--metric", choices=("soil", "co2"), required=True)
+
+    def resolve_invocation(args):
+        return generated_exports.GeneratedDashboardCliInvocation(
+            output_path=output,
+            builder_kwargs={"metric": args.metric},
+        )
+
+    generated_exports.run_generated_dashboard_cli(
+        lambda payload, *, metric: {"sourceTitle": payload["title"], "metric": metric},
+        description="Build a custom test dashboard",
+        extension=generated_exports.GeneratedDashboardCliExtension(
+            configure_parser=configure_parser,
+            resolve_invocation=resolve_invocation,
+        ),
+        create_output_parents=True,
+        argv=("--source", str(source), "--metric", "co2"),
+    )
+
+    assert output.read_text(encoding="utf-8") == (
+        '{\n  "sourceTitle": "Template",\n  "metric": "co2"\n}\n'
     )
 
 

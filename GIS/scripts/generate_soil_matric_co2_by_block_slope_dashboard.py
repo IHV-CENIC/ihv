@@ -13,9 +13,12 @@ from dashboard.thingsboard.thingsboard_dashboard_templates import (
     chart_widget_template_parts as _chart_widget_template_parts,
 )
 from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
+    GeneratedDashboardCliExtension as _GeneratedDashboardCliExtension,
+    GeneratedDashboardCliInvocation as _GeneratedDashboardCliInvocation,
+    GeneratedDashboardJsonInput as _GeneratedDashboardJsonInput,
     prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
-    write_generated_dashboard_from_json as _write_generated_dashboard_from_json,
+    run_generated_dashboard_cli as _run_generated_dashboard_cli,
 )
 from dashboard.thingsboard.thingsboard_grouped_layout_defaults import (
     default_layout_positions,
@@ -55,7 +58,16 @@ DEFAULT_BLOCK_LAYOUT_DASHBOARD = (
 
 @dataclass(frozen=True)
 class MetricSpec:
-    """Configuration for one generated dashboard variant."""
+    """Configuration for one generated dashboard variant.
+
+    Attributes:
+        metric: Command-line metric selector and entry filter.
+        title: Generated ThingsBoard dashboard title.
+        description: Generated dashboard description.
+        group_by_slope: Whether widget groups distinguish vineyard slope.
+        output_path: Default generated export destination.
+        layout_template_path: Fallback layout source when no prior export exists.
+    """
 
     metric: str
     title: str
@@ -96,7 +108,18 @@ METRIC_SPECS = {
 
 
 def metric_spec(metric: str) -> MetricSpec:
-    """Return the dashboard configuration for one metric."""
+    """Return the dashboard configuration for one metric.
+
+    Args:
+        metric: Metric selector from the generated-dashboard command.
+
+    Returns:
+        Immutable title, grouping, output, and fallback-layout policy.
+
+    Raises:
+        ValueError: If ``metric`` is not a supported dashboard variant.
+    """
+
     try:
         return METRIC_SPECS[metric]
     except KeyError as exc:
@@ -104,7 +127,18 @@ def metric_spec(metric: str) -> MetricSpec:
 
 
 def default_layout_dashboard(metric: str) -> Path:
-    """Return the preferred layout source for one metric's generated dashboard."""
+    """Return the preferred layout source for one metric's generated dashboard.
+
+    Args:
+        metric: Supported dashboard metric selector.
+
+    Returns:
+        The existing metric export when present, otherwise its fallback layout template.
+
+    Raises:
+        ValueError: If ``metric`` is not a supported dashboard variant.
+    """
+
     spec = metric_spec(metric)
     if spec.output_path.exists():
         return spec.output_path
@@ -119,7 +153,23 @@ def generate_dashboard(
     layout_dashboard: dict[str, Any] | None = None,
     metric_filter: str,
 ) -> dict[str, Any]:
-    """Generate a grouped dashboard export for a single metric type."""
+    """Generate a grouped dashboard export for a single metric type.
+
+    Args:
+        template: Source ThingsBoard dashboard export containing the chart template.
+        telemetry_inventory: Live device IDs and available telemetry keys.
+        mapping: Canonical device-to-block and block-order mapping.
+        layout_dashboard: Optional prior export whose widget dimensions and cells are reused.
+        metric_filter: Metric variant to select from the telemetry inventory.
+
+    Returns:
+        Generated metric-specific ThingsBoard dashboard export.
+
+    Raises:
+        ValueError: If the metric is unsupported or required dashboard/template payloads are
+            missing or malformed.
+    """
+
     spec = metric_spec(metric_filter)
     configuration = template.get("configuration")
     if not isinstance(configuration, dict):
@@ -214,31 +264,72 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     Returns:
         Zero after writing the generated dashboard successfully.
+
+    Raises:
+        OSError: If an input cannot be read or the output cannot be written.
+        ValueError: If an input is not object-shaped or dashboard generation fails.
+        TypeError: If the generated dashboard is not JSON serializable.
     """
 
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--template", type=Path, default=DEFAULT_TEMPLATE)
-    parser.add_argument("--telemetry-inventory", type=Path, default=DEFAULT_TELEMETRY)
-    parser.add_argument("--mapping", type=Path, default=DEFAULT_MAPPING)
+    _run_generated_dashboard_cli(
+        generate_dashboard,
+        description=None,
+        json_inputs=(
+            _GeneratedDashboardJsonInput("template", DEFAULT_TEMPLATE),
+            _GeneratedDashboardJsonInput("telemetry_inventory", DEFAULT_TELEMETRY),
+            _GeneratedDashboardJsonInput("mapping", DEFAULT_MAPPING),
+        ),
+        extension=_GeneratedDashboardCliExtension(
+            configure_parser=_configure_metric_dashboard_parser,
+            resolve_invocation=_resolve_metric_dashboard_invocation,
+        ),
+        create_output_parents=True,
+        argv=argv,
+    )
+    return 0
+
+
+def _configure_metric_dashboard_parser(parser: argparse.ArgumentParser) -> None:
+    """Register metric, layout, and output options on the shared parser.
+
+    Args:
+        parser: Shared generated-dashboard parser to extend.
+
+    Returns:
+        ``None``. The command-specific options are registered in place.
+    """
+
     parser.add_argument("--metric", type=str, choices=["soil", "matric", "co2"], required=True)
     parser.add_argument("--layout-dashboard", type=Path)
     parser.add_argument("--output", type=Path)
-    args = parser.parse_args(argv)
+
+
+def _resolve_metric_dashboard_invocation(
+    args: argparse.Namespace,
+) -> _GeneratedDashboardCliInvocation:
+    """Resolve the selected metric's output and optional saved layout.
+
+    Args:
+        args: Parsed generated-dashboard command options.
+
+    Returns:
+        Output path plus metric and layout builder arguments for the shared lifecycle.
+
+    Raises:
+        OSError: If the selected layout dashboard cannot be read.
+        ValueError: If the selected layout dashboard is not object-shaped JSON.
+    """
 
     layout_dashboard_path = args.layout_dashboard or default_layout_dashboard(args.metric)
     layout_dashboard = load_json_object_if_exists(layout_dashboard_path)
     output_path = args.output or metric_spec(args.metric).output_path
-    _write_generated_dashboard_from_json(
-        generate_dashboard,
-        (args.template, args.telemetry_inventory, args.mapping),
+    return _GeneratedDashboardCliInvocation(
         output_path=output_path,
         builder_kwargs={
             "layout_dashboard": layout_dashboard,
             "metric_filter": args.metric,
         },
-        create_output_parents=True,
     )
-    return 0
 
 
 if __name__ == "__main__":

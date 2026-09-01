@@ -26,11 +26,11 @@ from dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets import (
 from scripts.json_helpers import load_json_object
 
 
-def test_soil_dashboard_command_reuses_generated_json_writer(
+def test_soil_dashboard_command_reuses_generated_cli_lifecycle(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Retain existing-layout policy while sharing ordered input and output JSON I/O."""
+    """Retain existing-layout policy while sharing the complete JSON command lifecycle."""
 
     template = tmp_path / "template.json"
     inventory = tmp_path / "inventory.json"
@@ -82,6 +82,47 @@ def test_soil_dashboard_command_reuses_generated_json_writer(
             {"layout": "preserved"},
         )
     ]
+    assert output.read_text(encoding="utf-8") == '{\n  "generated": true\n}\n'
+
+
+def test_soil_dashboard_command_defaults_to_output_as_existing_layout(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep the tracked output as both the default destination and saved-layout source."""
+
+    template = tmp_path / "template.json"
+    inventory = tmp_path / "inventory.json"
+    mapping = tmp_path / "mapping.json"
+    output = tmp_path / "generated" / "soil.json"
+    template.write_text('{"template": true}\n', encoding="utf-8")
+    inventory.write_text('{"devices": []}\n', encoding="utf-8")
+    mapping.write_text("{}\n", encoding="utf-8")
+    output.parent.mkdir()
+    output.write_text('{"layout": "saved"}\n', encoding="utf-8")
+    seen: list[dict[str, object] | None] = []
+
+    def generate(*_payloads, existing_dashboard=None):
+        seen.append(existing_dashboard)
+        return {"generated": True}
+
+    monkeypatch.setattr(dashboard_command, "DEFAULT_OUTPUT", output)
+    monkeypatch.setattr(dashboard_command, "generate_dashboard", generate)
+
+    assert (
+        dashboard_command.main(
+            (
+                "--template",
+                str(template),
+                "--telemetry-inventory",
+                str(inventory),
+                "--mapping",
+                str(mapping),
+            )
+        )
+        == 0
+    )
+    assert seen == [{"layout": "saved"}]
     assert output.read_text(encoding="utf-8") == '{\n  "generated": true\n}\n'
 
 

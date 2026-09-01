@@ -12,11 +12,11 @@ from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
 )
 
 
-def test_metric_dashboard_command_reuses_generated_json_writer(
+def test_metric_dashboard_command_reuses_generated_cli_lifecycle(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Retain metric/layout policy while sharing ordered input and output JSON I/O."""
+    """Retain metric/layout policy while sharing the complete JSON command lifecycle."""
 
     template = tmp_path / "template.json"
     inventory = tmp_path / "inventory.json"
@@ -78,6 +78,60 @@ def test_metric_dashboard_command_reuses_generated_json_writer(
             "co2",
         )
     ]
+    assert output.read_text(encoding="utf-8") == '{\n  "metric": "co2"\n}\n'
+
+
+def test_metric_dashboard_command_resolves_metric_output_and_layout_defaults(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep metric-selected output and fallback layout policy when options are omitted."""
+
+    template = tmp_path / "template.json"
+    inventory = tmp_path / "inventory.json"
+    mapping = tmp_path / "mapping.json"
+    layout = tmp_path / "layout.json"
+    output = tmp_path / "generated" / "co2.json"
+    template.write_text('{"template": true}\n', encoding="utf-8")
+    inventory.write_text('{"devices": []}\n', encoding="utf-8")
+    mapping.write_text("{}\n", encoding="utf-8")
+    layout.write_text('{"layout": "fallback"}\n', encoding="utf-8")
+    seen: list[tuple[dict[str, object] | None, str]] = []
+
+    def generate(*_payloads, layout_dashboard=None, metric_filter):
+        seen.append((layout_dashboard, metric_filter))
+        return {"metric": metric_filter}
+
+    monkeypatch.setitem(
+        dashboard_command.METRIC_SPECS,
+        "co2",
+        dashboard_command.MetricSpec(
+            metric="co2",
+            title="CO2 by Block",
+            description="One CO2 widget per vineyard block group.",
+            group_by_slope=False,
+            output_path=output,
+            layout_template_path=layout,
+        ),
+    )
+    monkeypatch.setattr(dashboard_command, "generate_dashboard", generate)
+
+    assert (
+        dashboard_command.main(
+            (
+                "--template",
+                str(template),
+                "--telemetry-inventory",
+                str(inventory),
+                "--mapping",
+                str(mapping),
+                "--metric",
+                "co2",
+            )
+        )
+        == 0
+    )
+    assert seen == [({"layout": "fallback"}, "co2")]
     assert output.read_text(encoding="utf-8") == '{\n  "metric": "co2"\n}\n'
 
 
