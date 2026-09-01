@@ -9,8 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping
 
-from map.ingestion.value_helpers import optional_str as _optional_str
 from scripts.s3_object_metadata import normalize_s3_etag as _normalize_s3_etag
+from scripts.text_values import optional_str as _optional_str
 
 S3ObjectLister = Callable[[str, str, str | None], list[dict[str, Any]]]
 

@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Moved generic optional string conversion, optional stripped text, strict nonempty-string
+  normalization, and ordered stripped-text deduplication into the repository text-value owner.
+  Nine catalog, S3 inventory, spatial, metadata, review/publish, and upload-watcher consumers
+  now import that owner directly while retaining exact `None`, false-like, non-string,
+  whitespace, first-occurrence, report, and cursor behavior; the four map-specific exports are
+  retired, and the existing Dagster image already stages the direct dependency.
+
 - Moved invalid-as-zero integer coercion into the repository numeric-value owner. Altitude
   summary counts, I360 embedded-metadata counts, sorter GPS-assignment refresh, and map
   positive-count normalization now share built-in integer conversion and invalid fallback while

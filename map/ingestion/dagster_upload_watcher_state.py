@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import json
 from typing import Any, Mapping, Protocol
 
-from map.ingestion.value_helpers import nonempty_string_or_none as _optional_text
+from scripts.text_values import nonempty_string_or_none as _optional_text
 
 
 class _SnapshotState(Protocol):

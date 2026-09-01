@@ -26,7 +26,7 @@ from map.ingestion.dagster_upload_watcher_snapshot import (
 from map.ingestion.dagster_upload_watcher_scaling import (
     apply_scale_decision,
 )
-from map.ingestion.value_helpers import nonempty_string_or_none
+from scripts.text_values import nonempty_string_or_none
 
 
 class _S3Client:

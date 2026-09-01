@@ -50,6 +50,70 @@ def stripped_text(value: Any) -> str:
     return str(value).strip() if value is not None else ""
 
 
+def optional_str(value: Any) -> str | None:
+    """Convert a present value to text while preserving ``None``.
+
+    Args:
+        value: Catalog, report, or provider value that may be absent.
+
+    Returns:
+        ``str(value)`` when present, otherwise ``None``. Whitespace and false-like values are
+        preserved by normal string conversion.
+    """
+
+    return str(value) if value is not None else None
+
+
+def optional_stripped_text(value: Any) -> str | None:
+    """Return stripped text for present values and ``None`` for blanks.
+
+    Args:
+        value: Optional report, timestamp, catalog, or classification value.
+
+    Returns:
+        ``str(value).strip()`` when non-empty, otherwise ``None``.
+    """
+
+    text = stripped_text(value)
+    return text or None
+
+
+def nonempty_string_or_none(value: Any) -> str | None:
+    """Return stripped text only when the supplied value is already a string.
+
+    Args:
+        value: Decoded or provider-supplied value that may contain optional text.
+
+    Returns:
+        Stripped text, or ``None`` for blanks and non-string values.
+    """
+
+    if not isinstance(value, str):
+        return None
+    return value.strip() or None
+
+
+def unique_stripped_texts(values: Iterable[Any]) -> list[str]:
+    """Return distinct non-empty stripped texts in first-seen order.
+
+    Args:
+        values: Report, catalog, or command-line values to normalize and deduplicate.
+
+    Returns:
+        Normalized texts with blanks removed and the first occurrence retained.
+    """
+
+    selected: list[str] = []
+    seen: set[str] = set()
+    for value in values:
+        text = stripped_text(value)
+        if not text or text in seen:
+            continue
+        selected.append(text)
+        seen.add(text)
+    return selected
+
+
 def sorted_unique_nonempty_strings(values: Iterable[str]) -> list[str]:
     """Return distinct non-empty strings in sorted order.
 
@@ -67,6 +131,10 @@ def sorted_unique_nonempty_strings(values: Iterable[str]) -> list[str]:
 __all__ = [
     "ascii_alphanumeric_key",
     "collapsed_text",
+    "nonempty_string_or_none",
+    "optional_str",
+    "optional_stripped_text",
     "sorted_unique_nonempty_strings",
     "stripped_text",
+    "unique_stripped_texts",
 ]

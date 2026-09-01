@@ -1,4 +1,4 @@
-"""Regression coverage for repository-wide optional text normalization."""
+"""Regression coverage for repository-wide text normalization."""
 
 from __future__ import annotations
 
@@ -19,12 +19,21 @@ from dashboard.thingsboard import (
 from map.ingestion import (
     altitude_samples,
     asset_organizer,
+    dagster_upload_watcher_snapshot,
+    dagster_upload_watcher_state,
     derivative_planning,
     derived_product_links,
     direct_odm_batch_approval,
     i360_embedded_metadata,
+    metadata_set_validation,
+    publish_service,
     report_sets,
+    review_queue,
+    s3_media_objects,
     source_normalization,
+    spatial_capture_context,
+    spatial_classifier,
+    stac_query,
     sorted_odm_contracts,
     sorted_odm_planning,
     sorted_odm_publication,
@@ -103,6 +112,70 @@ def test_stripped_text_normalizes_present_values(value: object, expected: str) -
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
+        (None, None),
+        ("", ""),
+        ("  H4 North  ", "  H4 North  "),
+        (0, "0"),
+        (False, "False"),
+    ],
+)
+def test_optional_str_preserves_present_values(value: object, expected: str | None) -> None:
+    """Convert only present values without adding whitespace or false-like policy."""
+
+    assert text_values.optional_str(value) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (None, None),
+        ("", None),
+        (" \t ", None),
+        ("  H4 North  ", "H4 North"),
+        (0, "0"),
+        (False, "False"),
+    ],
+)
+def test_optional_stripped_text_normalizes_blanks(
+    value: object,
+    expected: str | None,
+) -> None:
+    """Coerce present values while representing blank normalized text as absent."""
+
+    assert text_values.optional_stripped_text(value) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (None, None),
+        (0, None),
+        (False, None),
+        ("", None),
+        (" \t ", None),
+        ("  H4 North  ", "H4 North"),
+    ],
+)
+def test_nonempty_string_or_none_rejects_non_strings(
+    value: object,
+    expected: str | None,
+) -> None:
+    """Retain strict provider-string validation without coercing other scalar types."""
+
+    assert text_values.nonempty_string_or_none(value) == expected
+
+
+def test_unique_stripped_texts_preserves_first_normalized_occurrence() -> None:
+    """Normalize iterable values once while dropping blanks and later duplicates."""
+
+    values = (value for value in (" first ", "", None, "second", "first", 0, " 0 "))
+
+    assert text_values.unique_stripped_texts(values) == ["first", "second", "0"]
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
         (None, ""),
         (False, ""),
         ("GPS_Altitude (m)", "gpsaltitudem"),
@@ -133,8 +206,12 @@ def test_map_and_ugcs_consumers_use_the_repository_text_owner() -> None:
     assert text_values.__all__ == [
         "ascii_alphanumeric_key",
         "collapsed_text",
+        "nonempty_string_or_none",
+        "optional_str",
+        "optional_stripped_text",
         "sorted_unique_nonempty_strings",
         "stripped_text",
+        "unique_stripped_texts",
     ]
     for owner in (
         ugcs_route_segment_values,
@@ -151,13 +228,38 @@ def test_map_and_ugcs_consumers_use_the_repository_text_owner() -> None:
         sorted_odm_registration,
         stac_dataset_metadata,
         storage_locations,
-        value_helpers,
     ):
         assert owner._stripped_text is text_values.stripped_text
     assert not hasattr(value_helpers, "stripped_text")
     assert "stripped_text" not in value_helpers.__all__
     assert not hasattr(ugcs_route_summary_values, "text_cell")
     assert "text_cell" not in ugcs_route_summary_values.__all__
+
+
+def test_generic_text_consumers_use_the_repository_owner() -> None:
+    """Keep domain policy local without retaining a map-specific text facade."""
+
+    assert stac_query.optional_str is text_values.optional_str
+    assert s3_media_objects._optional_str is text_values.optional_str
+    for owner in (dagster_upload_watcher_snapshot, dagster_upload_watcher_state):
+        assert owner._optional_text is text_values.nonempty_string_or_none
+    assert (
+        metadata_set_validation._optional_stripped_text is text_values.optional_stripped_text
+    )
+    assert spatial_capture_context._optional_text is text_values.optional_stripped_text
+    assert spatial_classifier.optional_stripped_text is text_values.optional_stripped_text
+    for owner in (review_queue, publish_service):
+        assert owner._unique_stripped_texts is text_values.unique_stripped_texts
+    for retired_name in (
+        "nonempty_string_or_none",
+        "optional_str",
+        "optional_stripped_text",
+        "unique_stripped_texts",
+    ):
+        assert not hasattr(value_helpers, retired_name)
+        assert retired_name not in value_helpers.__all__
+    assert not hasattr(review_queue, "_dedupe")
+    assert not hasattr(publish_service, "_stable_unique")
 
 
 def test_collapsed_text_consumers_use_the_repository_owner() -> None:

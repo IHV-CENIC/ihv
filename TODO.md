@@ -66,6 +66,13 @@
 
 ## Pending Tasks
 
+- [x] Move generic optional string conversion, optional stripped text, strict nonempty-string
+      normalization, and ordered stripped-text deduplication from the map-ingestion value
+      module into the repository text-value owner; route catalog query, S3 inventory, spatial
+      classification, metadata validation, review/publish selection, and upload-watcher
+      snapshot/cursor consumers directly through it while preserving exact `None`, false-like,
+      non-string, whitespace, first-occurrence, report, cursor, and isolated-image behavior and
+      retiring the misplaced map exports.
 - [x] Move invalid-as-zero integer coercion into the repository numeric-value owner and route
       altitude-summary counts, I360 embedded-metadata counts, sorter GPS-assignment refresh,
       and map positive-count normalization directly through it; preserve exact JSON scalar

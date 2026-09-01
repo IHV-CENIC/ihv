@@ -16,7 +16,6 @@ from map.ingestion import (
     i360_stitch_job_support,
     kubernetes_job_identity,
     review_table_split_rows,
-    review_queue,
     sensors,
     single_block_source_grouping,
     single_block_source_grouping_policy,
@@ -32,14 +31,12 @@ from map.ingestion import (
     sorted_split_candidate_plan,
     sorted_split_media_assignment,
     spatial_best_fit,
-    spatial_capture_context,
     spatial_set_relations,
     split_candidate_policy,
     split_candidate_routes,
     split_candidate_sections,
     split_candidates,
     stac_dataset_metadata,
-    publish_service,
     unsorted_intake_paths,
     value_helpers,
 )
@@ -47,13 +44,10 @@ from map.ingestion.value_helpers import (
     identifier_slug,
     markdown_report_cell,
     mapping_or_empty,
-    nonempty_string_or_none,
     nonnegative_int_or_none,
-    optional_stripped_text,
     percentage_or_zero,
     positive_int_or_zero,
     report_text,
-    unique_stripped_texts,
 )
 
 
@@ -108,12 +102,6 @@ def test_sorted_report_value_helpers_preserve_coercion_contracts() -> None:
         None,
         None,
     ]
-    assert [nonempty_string_or_none(value) for value in (" H4 ", "", 0, None)] == [
-        "H4",
-        None,
-        None,
-        None,
-    ]
 
 
 def test_sorted_derivative_reports_share_markdown_cell_escaping() -> None:
@@ -135,12 +123,6 @@ def test_direct_odm_profiles_share_nonnegative_inventory_normalization() -> None
     assert direct_odm_batch_profiles._nonnegative_int is nonnegative_int_or_none
 
 
-def test_spatial_capture_context_shares_optional_text_normalization() -> None:
-    """Keep capture policy local while sharing loose optional text parsing."""
-
-    assert spatial_capture_context._optional_text is optional_stripped_text
-
-
 def test_positive_int_or_zero_rejects_invalid_nonpositive_values() -> None:
     """Count normalization should never promote malformed payload values."""
 
@@ -152,24 +134,6 @@ def test_positive_int_or_zero_rejects_invalid_nonpositive_values() -> None:
         0,
         0,
     ]
-
-
-def test_unique_stripped_texts_preserves_first_normalized_occurrence() -> None:
-    """Normalize iterable values once while dropping blanks and later duplicates."""
-
-    values = (value for value in (" first ", "", None, "second", "first", 0, " 0 "))
-
-    assert unique_stripped_texts(values) == ["first", "second", "0"]
-
-
-def test_review_and_publish_owners_share_ordered_text_normalization() -> None:
-    """Keep workflow policy local while retiring duplicate normalization loops."""
-
-    assert "unique_stripped_texts" in value_helpers.__all__
-    assert review_queue._unique_stripped_texts is unique_stripped_texts
-    assert publish_service._unique_stripped_texts is unique_stripped_texts
-    assert not hasattr(review_queue, "_dedupe")
-    assert not hasattr(publish_service, "_stable_unique")
 
 
 def test_percentage_or_zero_preserves_guarded_report_rounding() -> None:

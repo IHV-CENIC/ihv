@@ -24,7 +24,7 @@ from map.ingestion.spatial_kml import SpatialBoundaryPolygons
 from scripts.summary_values import sorted_string_counts
 from map.ingestion.unsorted_intake_options import DEFAULT_SORTED_PREFIX
 from map.ingestion.unsorted_sorting_candidate import build_sorting_candidate
-from map.ingestion.value_helpers import optional_stripped_text
+from scripts.text_values import optional_stripped_text
 from scripts.json_helpers import load_json_object
 
 

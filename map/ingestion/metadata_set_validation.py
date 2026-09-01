@@ -19,7 +19,7 @@ from map.ingestion.metadata_set_validation_findings import (
 )
 from map.ingestion.sorted_media_scan_contracts import SortedMediaSet as _SortedMediaSet
 from scripts.summary_values import sorted_string_counts as _sorted_string_counts
-from map.ingestion.value_helpers import optional_stripped_text as _optional_stripped_text
+from scripts.text_values import optional_stripped_text as _optional_stripped_text
 
 
 def build_sorted_set_validation(

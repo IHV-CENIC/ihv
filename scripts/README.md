@@ -70,12 +70,14 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   while retaining their distinct number-grouping and report schemas. The Dagster image stages
   this direct dependency under the same package path.
 - `scripts.text_values`: collapses surrounding and internal whitespace for GIS inventory, KMZ,
-  dashboard attribute, and map sensor/reference values, and normalizes present optional values
-  to stripped text for map-ingestion reports and UgCS CSV summaries while preserving false-like
-  values other than `None`. It also owns lowercase ASCII alphanumeric matching keys shared by
-  GPS CSV headers, map altitude tags and sidecar labels, and capture-source aliases, plus
-  sorted unique non-empty strings shared by ThingsBoard variable aggregation and UgCS summary
-  cells. Domain owners retain placeholder, EUI, fix-label, report, source-classification,
+  dashboard attribute, and map sensor/reference values; converts present optional values with
+  or without stripping; rejects non-string optional provider text; and deduplicates stripped
+  text in first-seen order for map review/publish selection. It also owns lowercase ASCII
+  alphanumeric matching keys shared by GPS CSV headers, map altitude tags and sidecar labels,
+  and capture-source aliases, plus sorted unique non-empty strings shared by ThingsBoard
+  variable aggregation and UgCS summary cells. Catalog queries, S3 inventory, spatial and
+  metadata adapters, and upload-watcher snapshot/cursor owners import the applicable primitive
+  directly. Domain owners retain placeholder, EUI, fix-label, report, source-classification,
   fallback, traversal, joining, and formatting policy; Dagster and sorter images stage this
   direct dependency under the same package path.
 - `scripts.failure_log_upload_settings` and `scripts.failure_log_upload`: resolve the

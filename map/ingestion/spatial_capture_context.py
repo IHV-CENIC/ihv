@@ -19,7 +19,7 @@ from map.ingestion.spatial_capture_boundary_policy import (
     SINGLE_BLOCK_SOURCE_TOKENS,
     filter_route_boundaries_for_capture,
 )
-from map.ingestion.value_helpers import optional_stripped_text as _optional_text
+from scripts.text_values import optional_stripped_text as _optional_text
 
 
 @dataclass(frozen=True)

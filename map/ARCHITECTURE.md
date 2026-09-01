@@ -218,8 +218,8 @@ The separate `map_unified_upload_watcher` Dagster sensor is not an S3 event list
 `dagster_upload_watcher_snapshot` owns the bounded S3 snapshot, `dagster_upload_watcher_state`
 owns durable cursor decoding plus pure queue-count and replica decisions, and
 `dagster_upload_watcher_scaling` owns Postgres queue access and Kubernetes scale-subresource
-transport. Snapshot and cursor decoding share strict optional-string normalization from
-`value_helpers` without sharing provider or state policy. The retired
+transport. Snapshot and cursor decoding share strict optional-string normalization directly
+from `scripts.text_values` without sharing provider or state policy. The retired
 `dagster_upload_watcher_core` module is not a compatibility surface. The sensor checks
 immutable ready markers under `IHV_UPLOAD/_watch/` every 15 seconds, records the settled
 starting snapshot without replaying historic uploads, and starts a catalog-only production
@@ -832,29 +832,29 @@ directly, and the MediaSDK image packages every direct dependency, including
 options consumed by this active contract. `derivative_planning.py` retains set eligibility,
 canonical source extraction, report metadata, events, and summaries without re-exporting the
 product-policy surface. `scripts.text_values` owns surrounding and internal whitespace collapse
-shared by GIS, dashboard, and map sensor/reference adapters, present optional-value stripping
-shared by map report and catalog adapters plus UgCS CSV summaries, and lowercase ASCII
-alphanumeric keys shared by GPS headers, altitude tags/labels, and capture-source alias
-matching. Map and sorter callers retain placeholder, field-selection, format-parsing,
-source-classification, and fallback policy. `scripts.summary_values` owns string coercion,
-counting, and lexical key order shared by map report summaries and dashboard evidence; the
-Dagster image stages that direct dependency, and the former map-specific summary module has no
-compatibility path. `scripts.numeric_values` owns finite-float, exact-integer, and
-invalid-as-default built-in integer normalization shared by bounded sensor-history
-reconstruction, dashboard source adapters, altitude and I360 count projections, sorter
-persisted assignment versions, and map's positive-count adapter. Those consumers retain raw
-conversion diagnostics, report decisions, refresh policy, and positive-only clamping; the
-Dagster, sensor-ingestion, and sorter images stage the direct owner. `value_helpers.py` owns
-neutral value normalization shared by sorted metadata merging, source/day/block grouping,
-review reasons, publish selection, direct-ODM inventory facts, split planning, mismatch
-artifacts, split-candidate reports, spatial analysis, and the five Dagster preview renderers.
-Those previews borrow valid nested report mappings through the shared malformed-mapping guard
-while retaining their own counts, source URI, empty-value, and operator-text policy. The
-owner's strict optional-string, ordered text deduplication, false-like text, lowercase ASCII
-identifier-slug, non-negative integer, zero-clamping positive-count, and guarded one-decimal
-percentage contracts reuse the repository text primitive where applicable and keep malformed
-payload handling, stable identities, and report rounding consistent without changing those
-owners' fallback, length, resource, report, or review policy.
+shared by GIS, dashboard, and map sensor/reference adapters; present optional conversion,
+optional stripped text, strict nonempty provider strings, and first-seen stripped-text
+deduplication shared by catalog, S3 inventory, spatial, metadata, review/publish, and
+upload-watcher adapters; and lowercase ASCII alphanumeric keys shared by GPS headers, altitude
+tags/labels, and capture-source alias matching. Map and sorter callers retain placeholder,
+field-selection, format-parsing, source-classification, and fallback policy.
+`scripts.summary_values` owns string coercion, counting, and lexical key order shared by map
+report summaries and dashboard evidence; the Dagster image stages that direct dependency, and
+the former map-specific summary module has no compatibility path. `scripts.numeric_values` owns
+finite-float, exact-integer, and invalid-as-default built-in integer normalization shared by
+bounded sensor-history reconstruction, dashboard source adapters, altitude and I360 count
+projections, sorter persisted assignment versions, and map's positive-count adapter. Those
+consumers retain raw conversion diagnostics, report decisions, refresh policy, and
+positive-only clamping; the Dagster, sensor-ingestion, and sorter images stage the direct
+owner. `value_helpers.py` owns neutral value normalization shared by sorted metadata merging,
+source/day/block grouping, review reasons, publish selection, direct-ODM inventory facts, split
+planning, mismatch artifacts, split-candidate reports, spatial analysis, and the five Dagster
+preview renderers. Those previews borrow valid nested report mappings through the shared
+malformed-mapping guard while retaining their own counts, source URI, empty-value, and
+operator-text policy. The owner's false-like report text, lowercase ASCII identifier slug,
+non-negative integer, zero-clamping positive-count, and guarded one-decimal percentage
+contracts keep malformed payload handling, stable identities, and report rounding consistent
+without changing those owners' fallback, length, resource, report, or review policy.
 
 `path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
 unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,

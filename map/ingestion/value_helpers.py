@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from typing import Any
 
 from scripts.numeric_values import int_or_default as _int_or_default
-from scripts.text_values import stripped_text as _stripped_text
 
 
 def mapping_or_empty(value: Any) -> Mapping[str, Any]:
@@ -40,11 +39,6 @@ def nonnegative_int_or_none(value: Any) -> int | None:
     return parsed if parsed >= 0 else None
 
 
-def optional_str(value: Any) -> str | None:
-    """Convert an optional value to ``str`` while preserving ``None``."""
-    return str(value) if value is not None else None
-
-
 def identifier_slug(value: Any) -> str:
     """Normalize an optional identifier value to a lowercase ASCII slug.
 
@@ -57,56 +51,6 @@ def identifier_slug(value: Any) -> str:
     """
 
     return re.sub(r"[^a-z0-9]+", "-", str(value or "").lower()).strip("-")
-
-
-def unique_stripped_texts(values: Iterable[Any]) -> list[str]:
-    """Return distinct non-empty stripped texts in first-seen order.
-
-    Args:
-        values: Report, catalog, or command-line values to normalize and deduplicate.
-
-    Returns:
-        Normalized texts with blanks removed and the first occurrence retained.
-    """
-
-    selected: list[str] = []
-    seen: set[str] = set()
-    for value in values:
-        text = _stripped_text(value)
-        if not text or text in seen:
-            continue
-        selected.append(text)
-        seen.add(text)
-    return selected
-
-
-def optional_stripped_text(value: Any) -> str | None:
-    """Return stripped text for present values and ``None`` for blanks.
-
-    Args:
-        value: Optional report, timestamp, or catalog value to normalize.
-
-    Returns:
-        ``str(value).strip()`` when non-empty, otherwise ``None``.
-    """
-
-    text = _stripped_text(value)
-    return text or None
-
-
-def nonempty_string_or_none(value: Any) -> str | None:
-    """Return stripped text only when the supplied value is already a string.
-
-    Args:
-        value: Decoded or provider-supplied value that may contain optional text.
-
-    Returns:
-        Stripped text, or ``None`` for blanks and non-string values.
-    """
-
-    if not isinstance(value, str):
-        return None
-    return value.strip() or None
 
 
 def report_text(value: Any) -> str:
@@ -182,12 +126,8 @@ __all__ = [
     "identifier_slug",
     "markdown_report_cell",
     "mapping_or_empty",
-    "nonempty_string_or_none",
     "nonnegative_int_or_none",
-    "optional_str",
-    "optional_stripped_text",
     "percentage_or_zero",
     "positive_int_or_zero",
     "report_text",
-    "unique_stripped_texts",
 ]

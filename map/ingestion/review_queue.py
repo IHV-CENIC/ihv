@@ -15,7 +15,7 @@ from map.ingestion.sorting_candidates import (
     sorting_candidate_review_payload,
 )
 from scripts.summary_values import sorted_string_counts
-from map.ingestion.value_helpers import unique_stripped_texts as _unique_stripped_texts
+from scripts.text_values import unique_stripped_texts as _unique_stripped_texts
 
 
 def build_unsorted_review_queue(sets: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:

@@ -15,7 +15,7 @@ from typing import Any
 from map.ingestion.catalog_backends import CatalogBackend
 from map.ingestion.pipeline import publish_dataset
 from scripts.summary_values import sorted_string_counts
-from map.ingestion.value_helpers import unique_stripped_texts as _unique_stripped_texts
+from scripts.text_values import unique_stripped_texts as _unique_stripped_texts
 from scripts.json_helpers import load_json_object
 
 
