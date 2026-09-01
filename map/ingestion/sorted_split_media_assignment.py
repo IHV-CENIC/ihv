@@ -14,10 +14,10 @@ from typing import Any
 
 from map.ingestion.filename_metadata import file_order_key as _filename_file_order_key
 from map.ingestion.value_helpers import (
-    mapping_or_empty as _mapping,
     nonnegative_int_or_none as _positive_int,
     report_text as _text,
 )
+from scripts.json_helpers import mapping_or_empty as _mapping
 
 
 @dataclass(frozen=True)

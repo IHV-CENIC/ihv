@@ -10,7 +10,7 @@ from typing import Any
 from map.ingestion.filename_metadata import filename_metadata_timestamp
 from map.ingestion.set_lineage import combination_lineage_markers
 from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
-from map.ingestion.value_helpers import mapping_or_empty as _mapping
+from scripts.json_helpers import mapping_or_empty as _mapping
 
 _PATH_TIMESTAMP_RE = re.compile(r"(?P<date>20\d{6})[_-]?(?P<time>\d{6})")
 

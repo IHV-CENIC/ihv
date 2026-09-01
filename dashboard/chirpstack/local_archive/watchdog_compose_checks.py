@@ -9,6 +9,7 @@ from dashboard.chirpstack.local_archive import watchdog_contracts
 from dashboard.chirpstack.local_archive.compose_commands import (
     compose_command as _compose_command,
 )
+from scripts.json_helpers import mapping_or_empty as _mapping
 
 
 MONITORED_SERVICES = (
@@ -69,8 +70,8 @@ def service_check(
         A credential-free service health result.
     """
 
-    container = services.get(service, {})
-    state = container.get("State", {}) if isinstance(container, Mapping) else {}
+    container = _mapping(services.get(service))
+    state = container.get("State", {})
     running = bool(state.get("Running"))
     status = str(state.get("Status", "missing"))
     return watchdog_contracts.CheckResult(

@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from stat import S_IMODE
 from threading import Barrier, Thread
+from types import MappingProxyType
 from typing import Any
 
 import pytest
@@ -22,6 +23,7 @@ from dashboard.thingsboard import (
     thingsboard_template_payloads,
     thingsboard_transport,
 )
+from map.ingestion import value_helpers
 from scripts import json_helpers
 from scripts.json_helpers import (
     clone_json_object,
@@ -29,10 +31,40 @@ from scripts.json_helpers import (
     load_json_object,
     load_json_object_if_exists,
     load_json_records,
+    mapping_or_empty,
     required_json_container,
     required_json_text,
     write_json,
     write_json_object_atomically,
+)
+
+
+REPOSITORY_TOLERANT_MAPPING_CONSUMERS = (
+    "dashboard/chirpstack/local_archive/watchdog_compose_checks.py",
+    "map/ingestion/dagster_cluster_smoke_payloads.py",
+    "map/ingestion/dagster_guidance.py",
+    "map/ingestion/dagster_media_report_previews.py",
+    "map/ingestion/dagster_registration_preview.py",
+    "map/ingestion/dagster_validation_preview.py",
+    "map/ingestion/filename_metadata.py",
+    "map/ingestion/review_action_split_sets.py",
+    "map/ingestion/review_table_split_rows.py",
+    "map/ingestion/single_block_source_grouping.py",
+    "map/ingestion/single_block_source_grouping_policy.py",
+    "map/ingestion/sorted_combination_lineage.py",
+    "map/ingestion/sorted_media_set_relations.py",
+    "map/ingestion/sorted_media_tag_mismatch_rows.py",
+    "map/ingestion/sorted_media_tag_mismatches.py",
+    "map/ingestion/sorted_metadata_report_merge.py",
+    "map/ingestion/sorted_set_duplicate_lineage.py",
+    "map/ingestion/sorted_split_candidate_plan.py",
+    "map/ingestion/sorted_split_media_assignment.py",
+    "map/ingestion/sorting_candidates.py",
+    "map/ingestion/spatial_set_relations.py",
+    "map/ingestion/split_candidate_evidence.py",
+    "map/ingestion/split_candidate_routes.py",
+    "map/ingestion/split_candidates.py",
+    "map/sensor_ingestion/event_records.py",
 )
 
 
@@ -161,6 +193,31 @@ REPOSITORY_JSON_REPORT_COMMANDS = (
     "dashboard/chirpstack/verify_em500_local_history.py",
     "dashboard/thingsboard/audit_public_transport_contract.py",
 )
+
+
+def test_mapping_or_empty_preserves_mappings_and_rejects_other_shapes() -> None:
+    """Keep tolerant decoded-object traversal non-copying and shape-safe."""
+
+    mapping = MappingProxyType({"block_id": "H4"})
+
+    assert mapping_or_empty(mapping) is mapping
+    for value in (None, [], "not an object", 0, False):
+        assert mapping_or_empty(value) == {}
+
+
+def test_tolerant_mapping_consumers_use_the_repository_json_owner() -> None:
+    """Keep malformed-value policy direct without restoring a map-specific facade."""
+
+    repository = Path(__file__).resolve().parents[1]
+    for relative_path in REPOSITORY_TOLERANT_MAPPING_CONSUMERS:
+        source = (repository / relative_path).read_text(encoding="utf-8")
+        assert "from scripts.json_helpers import" in source, relative_path
+        assert "mapping_or_empty" in source, relative_path
+        assert "from map.ingestion.value_helpers import mapping_or_empty" not in source, (
+            relative_path
+        )
+    assert not hasattr(value_helpers, "mapping_or_empty")
+    assert "mapping_or_empty" not in value_helpers.__all__
 
 
 def test_clone_json_object_detaches_and_normalizes_json_values() -> None:

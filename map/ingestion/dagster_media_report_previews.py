@@ -15,7 +15,7 @@ from map.ingestion.sorting_candidates import (
     sorting_candidate_reasons as _sorting_candidate_reasons,
     sorting_candidate_status as _sorting_candidate_status,
 )
-from map.ingestion.value_helpers import mapping_or_empty as _mapping
+from scripts.json_helpers import mapping_or_empty as _mapping
 
 
 def _human_readable_bytes(value: int) -> str:

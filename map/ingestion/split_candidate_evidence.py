@@ -14,6 +14,7 @@ from map.ingestion.filename_metadata import (
 )
 from map.ingestion.spatial_kml import Coordinate
 from map.ingestion.spatial_points import valid_lon_lat_point
+from scripts.json_helpers import mapping_or_empty as _mapping
 
 MEDIA_KINDS_WITH_SPLIT_FILES = frozenset({"image", "raster", "video"})
 SEQUENCE_RE = re.compile(r"_(?P<sequence>\d{4})(?:_|$)")
@@ -155,8 +156,7 @@ def _capture_group_key(item: Mapping[str, Any]) -> str:
     """Return the grouping key for one media sibling capture."""
 
     file_name = str(item.get("file_name") or Path(str(item.get("relative_path") or "")).name)
-    metadata = item.get("filename_metadata")
-    metadata = metadata if isinstance(metadata, Mapping) else {}
+    metadata = _mapping(item.get("filename_metadata"))
     sequence = ""
     match = SEQUENCE_RE.search(file_name)
     if match:

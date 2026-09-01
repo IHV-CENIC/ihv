@@ -8,6 +8,7 @@ from typing import Any, Iterable, Mapping, Sequence
 from uuid import UUID, uuid5
 
 from map.sensor_ingestion.contracts import SensorUplink
+from scripts.json_helpers import mapping_or_empty as _mapping
 from scripts.time_helpers import format_aware_rfc3339, parse_rfc3339_ns
 
 
@@ -35,8 +36,7 @@ def project_event(event_type: str, payload: Mapping[str, Any]) -> EventProjectio
     observed_at_ns = None
     if isinstance(payload.get("time"), str):
         observed_at, observed_at_ns = parse_rfc3339_ns(payload["time"])
-    device_info_value = payload.get("deviceInfo", {})
-    device_info = device_info_value if isinstance(device_info_value, Mapping) else {}
+    device_info = _mapping(payload.get("deviceInfo"))
     if isinstance(deduplication_id, str) and deduplication_id:
         event_id = UUID(deduplication_id)
     else:

@@ -3,23 +3,9 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
 from typing import Any
 
 from scripts.numeric_values import int_or_default as _int_or_default
-
-
-def mapping_or_empty(value: Any) -> Mapping[str, Any]:
-    """Return a mapping value without requiring callers to branch on malformed fields.
-
-    Args:
-        value: Report or metadata value expected to contain a mapping.
-
-    Returns:
-        The supplied mapping, or an empty mapping when the value has another shape.
-    """
-
-    return value if isinstance(value, Mapping) else {}
 
 
 def nonnegative_int_or_none(value: Any) -> int | None:
@@ -125,7 +111,6 @@ def positive_int_or_zero(value: Any) -> int:
 __all__ = [
     "identifier_slug",
     "markdown_report_cell",
-    "mapping_or_empty",
     "nonnegative_int_or_none",
     "percentage_or_zero",
     "positive_int_or_zero",

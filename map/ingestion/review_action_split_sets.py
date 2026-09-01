@@ -15,7 +15,7 @@ from map.ingestion.report_sets import report_relative_set_path, report_set_id
 from map.ingestion.review_decisions import split_review_set_id
 from map.ingestion.sorting_candidates import mutable_sorting_candidate
 from map.ingestion.sorted_split_candidate_plan import build_split_candidate_plan
-from scripts.json_helpers import clone_json_object
+from scripts.json_helpers import clone_json_object, mapping_or_empty as _mapping
 
 
 def split_set_candidates(
@@ -40,10 +40,8 @@ def split_set_candidates(
         ValueError: If the route plan is unsafe, block choices differ, or media is missing.
     """
 
-    extracted = item.get("extracted_metadata")
-    extracted = extracted if isinstance(extracted, Mapping) else {}
-    split_candidate = extracted.get("split_candidate")
-    split_candidate = split_candidate if isinstance(split_candidate, Mapping) else {}
+    extracted = _mapping(item.get("extracted_metadata"))
+    split_candidate = _mapping(extracted.get("split_candidate"))
     files = [file for file in item.get("files") or [] if isinstance(file, Mapping)]
     plan = build_split_candidate_plan(item, split_candidate, files)
     if plan.get("status") != "ready":
@@ -95,11 +93,7 @@ def split_set_candidates(
             for marker in block_plan.get("lineage_marker_files") or []
             if isinstance(marker, Mapping)
         ]
-        split_metadata = dict(
-            split_item.get("extracted_metadata")
-            if isinstance(split_item.get("extracted_metadata"), Mapping)
-            else {}
-        )
+        split_metadata = dict(_mapping(split_item.get("extracted_metadata")))
         split_metadata["set_lineage"] = {
             "relation_type": "split",
             "source_set_id": original_set_id,

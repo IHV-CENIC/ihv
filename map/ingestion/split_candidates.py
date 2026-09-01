@@ -23,10 +23,10 @@ from map.ingestion.split_candidate_sections import (
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_kml import SpatialBoundaryPolygons
 from map.ingestion.value_helpers import (
-    mapping_or_empty as _mapping,
     percentage_or_zero as _percent,
     positive_int_or_zero as _positive_int,
 )
+from scripts.json_helpers import mapping_or_empty as _mapping
 
 
 def build_split_candidate(

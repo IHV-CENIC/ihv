@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping as _Mapping
 from typing import Any as _Any
 
-from map.ingestion.value_helpers import mapping_or_empty as _mapping
+from scripts.json_helpers import mapping_or_empty as _mapping
 
 
 def map_validation_reports_preview(summary: _Mapping[str, _Any]) -> str:

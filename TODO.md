@@ -66,6 +66,13 @@
 
 ## Pending Tasks
 
+- [x] Move tolerant mapping-shape normalization from the map-ingestion value module into the
+      repository JSON owner; route ingestion reports, Dagster previews, sensor-event
+      projection, reviewed split materialization, capture-evidence grouping, and local-archive
+      Compose checks directly through it while preserving original `Mapping` identity, empty
+      malformed-value fallbacks, nested traversal, report text, event identities, split plans,
+      runtime packaging, generated failure-logging assets, and service diagnostics and retiring
+      the misplaced map export and repeated inline guards.
 - [x] Move generic optional string conversion, optional stripped text, strict nonempty-string
       normalization, and ordered stripped-text deduplication from the map-ingestion value
       module into the repository text-value owner; route catalog query, S3 inventory, spatial

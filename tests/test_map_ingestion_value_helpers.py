@@ -4,11 +4,6 @@ from __future__ import annotations
 
 from map.ingestion import (
     boundaries,
-    dagster_cluster_smoke_payloads,
-    dagster_guidance,
-    dagster_media_report_previews,
-    dagster_registration_preview,
-    dagster_validation_preview,
     direct_odm_batch_process_job,
     direct_odm_batch_transfer_jobs,
     direct_odm_batch_profiles,
@@ -17,9 +12,7 @@ from map.ingestion import (
     kubernetes_job_identity,
     review_table_split_rows,
     sensors,
-    single_block_source_grouping,
     single_block_source_grouping_policy,
-    sorting_candidates,
     sorted_odm_contracts,
     sorted_paths,
     sorted_media_set_relations,
@@ -31,9 +24,7 @@ from map.ingestion import (
     sorted_split_candidate_plan,
     sorted_split_media_assignment,
     spatial_best_fit,
-    spatial_set_relations,
     split_candidate_policy,
-    split_candidate_routes,
     split_candidate_sections,
     split_candidates,
     stac_dataset_metadata,
@@ -43,7 +34,6 @@ from map.ingestion import (
 from map.ingestion.value_helpers import (
     identifier_slug,
     markdown_report_cell,
-    mapping_or_empty,
     nonnegative_int_or_none,
     percentage_or_zero,
     positive_int_or_zero,
@@ -83,10 +73,6 @@ def test_map_identity_owners_share_ascii_slug_normalization() -> None:
 def test_sorted_report_value_helpers_preserve_coercion_contracts() -> None:
     """Shared report normalization should retain each former helper's edge cases."""
 
-    mapping = {"block_id": "H4"}
-
-    assert mapping_or_empty(mapping) is mapping
-    assert mapping_or_empty(["not", "a", "mapping"]) == {}
     assert [report_text(value) for value in (None, "", "  H4  ", 0, False)] == [
         "",
         "",
@@ -175,7 +161,6 @@ def test_sorted_report_owners_use_direct_value_normalization() -> None:
     """Retired report-local helpers should stay owned by the shared value module."""
 
     assert {
-        "mapping_or_empty",
         "nonnegative_int_or_none",
         "report_text",
     }.issubset(value_helpers.__all__)
@@ -184,9 +169,7 @@ def test_sorted_report_owners_use_direct_value_normalization() -> None:
         sorted_split_candidate_plan,
         sorted_split_media_assignment,
     ):
-        assert owner._mapping is mapping_or_empty
         assert owner._text is report_text
-    assert single_block_source_grouping._mapping is mapping_or_empty
     assert (
         "merge_sorted_metadata_report_payloads" not in sorted_metadata_report_payload.__dict__
     )
@@ -194,39 +177,9 @@ def test_sorted_report_owners_use_direct_value_normalization() -> None:
     assert "_positive_int" not in sorted_split_candidate_plan.__dict__
     assert sorted_media_tag_mismatch_values._positive_int is nonnegative_int_or_none
     assert sorted_media_tag_mismatch_values._text_value is report_text
-    assert sorted_media_tag_mismatch_rows._mapping_value is mapping_or_empty
     assert sorted_media_tag_mismatch_rows._parse_positive_int is nonnegative_int_or_none
     assert sorted_media_tag_mismatch_rows._text_value is report_text
-    assert sorted_media_tag_mismatches._mapping_value is mapping_or_empty
     assert sorted_media_tag_mismatches._text_value is report_text
     for retired_name in ("mapping_value", "positive_int", "text_value"):
         assert retired_name not in sorted_media_tag_mismatch_values.__dict__
         assert retired_name not in sorted_media_tag_mismatch_values.__all__
-
-
-def test_spatial_owners_use_direct_mapping_normalization() -> None:
-    """Report and spatial owners should reuse the canonical malformed-mapping guard."""
-
-    for owner in (
-        review_table_split_rows,
-        single_block_source_grouping_policy,
-        sorting_candidates,
-        spatial_set_relations,
-        split_candidate_routes,
-        split_candidates,
-    ):
-        assert owner._mapping is mapping_or_empty
-    assert "_shared_context" not in review_table_split_rows.__dict__
-
-
-def test_dagster_previews_use_direct_mapping_normalization() -> None:
-    """Keep read-only nested report traversal on the malformed-mapping guard."""
-
-    for owner in (
-        dagster_cluster_smoke_payloads,
-        dagster_guidance,
-        dagster_media_report_previews,
-        dagster_registration_preview,
-        dagster_validation_preview,
-    ):
-        assert owner._mapping is mapping_or_empty

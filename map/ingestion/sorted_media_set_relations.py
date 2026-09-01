@@ -12,11 +12,10 @@ from map.ingestion.sorted_combination_lineage import (
     combination_tracking_classification as _combination_tracking_classification,
 )
 from map.ingestion.value_helpers import (
-    mapping_or_empty as _mapping,
     markdown_report_cell as _markdown_cell,
     report_text as _text,
 )
-from scripts.json_helpers import write_json
+from scripts.json_helpers import mapping_or_empty as _mapping, write_json
 
 SET_RELATION_COLUMNS = [
     "relative_set_path",

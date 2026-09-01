@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Moved tolerant mapping-shape normalization into the repository JSON owner. Ingestion reports,
+  Dagster previews, sensor-event projection, reviewed split materialization, capture-evidence
+  grouping, and local-archive Compose checks now share original-`Mapping` retention and empty
+  malformed-value fallback while preserving report, event-identity, split-policy, and
+  service-health behavior; the map-specific export and repeated inline guards are retired, and
+  the generated failure-logging ConfigMap is synchronized with the direct dependency.
+
 - Moved generic optional string conversion, optional stripped text, strict nonempty-string
   normalization, and ordered stripped-text deduplication into the repository text-value owner.
   Nine catalog, S3 inventory, spatial, metadata, review/publish, and upload-watcher consumers

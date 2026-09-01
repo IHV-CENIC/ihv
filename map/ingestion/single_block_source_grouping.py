@@ -25,7 +25,7 @@ from map.ingestion.unsorted_intake_extracted_metadata import build_extracted_met
 from map.ingestion.unsorted_intake_paths import (
     sorting_destination_prefix,
 )
-from map.ingestion.value_helpers import mapping_or_empty as _mapping
+from scripts.json_helpers import mapping_or_empty as _mapping
 from scripts.s3_uri import s3_uri as _s3_uri
 
 

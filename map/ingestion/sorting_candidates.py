@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from map.ingestion.value_helpers import mapping_or_empty as _mapping
+from scripts.json_helpers import mapping_or_empty as _mapping
 
 SORTING_CANDIDATE_NOT_READY_REASON = "sorting_candidate_not_ready"
 SORTING_CANDIDATE_REVIEW_FIELDS = (

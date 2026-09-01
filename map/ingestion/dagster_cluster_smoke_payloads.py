@@ -6,7 +6,7 @@ from typing import Any
 
 import map.ingestion.dagster_outputs as _dagster_outputs
 import map.ingestion.review_action_requests as _review_action_requests
-from map.ingestion.value_helpers import mapping_or_empty as _mapping
+from scripts.json_helpers import mapping_or_empty as _mapping
 
 
 def cluster_smoke_review_request(

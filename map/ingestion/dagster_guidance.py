@@ -15,7 +15,7 @@ from map.ingestion.dagster_production_sequence import (
     PRODUCTION_PIPELINE_STAGES as _PRODUCTION_PIPELINE_STAGES,
     production_pipeline_stage as _production_pipeline_stage,
 )
-from map.ingestion.value_helpers import mapping_or_empty as _mapping
+from scripts.json_helpers import mapping_or_empty as _mapping
 
 STANDALONE_DAGSTER_SURFACES: tuple[dict[str, str], ...] = (
     {

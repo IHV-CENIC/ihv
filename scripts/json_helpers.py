@@ -14,6 +14,20 @@ ReportT = TypeVar("ReportT")
 JsonContainerT = TypeVar("JsonContainerT", dict[str, Any], list[Any])
 
 
+def mapping_or_empty(value: object) -> Mapping[str, Any]:
+    """Return a mapping value or an empty mapping for another decoded shape.
+
+    Args:
+        value: Decoded JSON, report, provider, or Kubernetes value expected to be a mapping.
+
+    Returns:
+        The original mapping without copying it, or an empty mapping when ``value`` has another
+        shape.
+    """
+
+    return value if isinstance(value, Mapping) else {}
+
+
 def clone_json_object(payload: Mapping[str, Any]) -> dict[str, Any]:
     """Return a detached object through JSON serialization and decoding.
 

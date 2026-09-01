@@ -8,7 +8,7 @@ from typing import Any as _Any
 from map.ingestion.dagster_sorted_media_defaults import (
     sorted_media_store_root_default as _sorted_media_store_root_default,
 )
-from map.ingestion.value_helpers import mapping_or_empty as _mapping
+from scripts.json_helpers import mapping_or_empty as _mapping
 from scripts.s3_uri import s3_uri as _s3_uri
 
 

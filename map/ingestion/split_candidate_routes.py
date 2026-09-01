@@ -16,7 +16,7 @@ from map.ingestion.spatial_boundary_fit import (
 )
 from map.ingestion.spatial_kml import BlockPolygons, SpatialBoundaryPolygons
 from map.ingestion.split_candidate_evidence import GpsEvidence
-from map.ingestion.value_helpers import mapping_or_empty as _mapping
+from scripts.json_helpers import mapping_or_empty as _mapping
 
 
 def attach_route_footprints(

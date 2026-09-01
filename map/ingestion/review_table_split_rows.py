@@ -10,10 +10,8 @@ from map.ingestion.spatial_kml import UGCS_ROUTE_BOUNDARY_TYPE
 from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from map.ingestion.split_candidate_policy import SplitCandidatePolicy
 from map.ingestion.review_table_split_cells import split_section_cells as _split_section_cells
-from map.ingestion.value_helpers import (
-    mapping_or_empty as _mapping,
-    positive_int_or_zero as _positive_int,
-)
+from map.ingestion.value_helpers import positive_int_or_zero as _positive_int
+from scripts.json_helpers import mapping_or_empty as _mapping
 
 
 def split_review_rows(

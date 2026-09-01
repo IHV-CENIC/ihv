@@ -7,8 +7,8 @@ from copy import deepcopy
 from typing import Any
 
 from map.ingestion.report_sets import report_file_name as _report_file_name
-from map.ingestion.value_helpers import mapping_or_empty as _mapping
 from map.ingestion.value_helpers import report_text as _text
+from scripts.json_helpers import mapping_or_empty as _mapping
 
 _SPLIT_MARKER_PREFIX = "_SPLIT SET - from set "
 _COMBINATION_MARKER_PREFIX = "_COMBINED SET - continues "

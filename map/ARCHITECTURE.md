@@ -742,13 +742,18 @@ bounded AWS CLI retries; review-action, mismatch-correction, and parallel report
 import that transport directly instead of routing publication through the generic IO owner.
 File-backed ingestion report, approval, manifest, and summary consumers use repository-wide
 `scripts.json_helpers.load_json_object`, so every local workflow rejects a non-object document
-at the same boundary before applying report-specific policy. Review-action report and split-set
-mutation also reuse its JSON-round-trip object clone rather than retaining a map-only cloning
-surface. Repository-wide `scripts.s3_cli` owns AWS executable/endpoint selection, captured text
-and byte execution, object-shaped JSON validation, and paginated raw-object listing shared by
-map, GIS, sorter, and storage workflows. Sorted sidecar loading retains maximum-size and decode
-policy while reusing that byte runner. Sorted-mismatch corrections pass their bounded CLI
-timeout options through the listing owner while retaining local mutation and verification
+at the same boundary before applying report-specific policy. Its non-copying `mapping_or_empty`
+adapter owns tolerant nested-object traversal for ingestion reports, all five Dagster previews,
+sensor-event projection, reviewed split planning, capture grouping, and local-archive Compose
+state. Those callers retain their report text, event identity, split-policy, and service-health
+decisions. Review-action report and split-set mutation also reuse the owner's JSON-round-trip
+object clone rather than retaining map-only cloning or mapping surfaces. The Dagster and sensor
+images plus the generated failure-logging ConfigMap and local-archive bundle stage this direct
+dependency. Repository-wide `scripts.s3_cli` owns AWS executable/endpoint selection, captured
+text and byte execution, object-shaped JSON validation, and paginated raw-object listing shared
+by map, GIS, sorter, and storage workflows. Sorted sidecar loading retains maximum-size and
+decode policy while reusing that byte runner. Sorted-mismatch corrections pass their bounded
+CLI timeout options through the listing owner while retaining local mutation and verification
 policy. Map scanner and intake owners retain source-specific placeholder filtering, while
 `s3_media_objects.py` owns the normalized object and listing contracts shared by sorted and
 unsorted ingestion. The retired map-local `s3_cli` and `s3_inventory` modules are not
@@ -846,15 +851,13 @@ bounded sensor-history reconstruction, dashboard source adapters, altitude and I
 projections, sorter persisted assignment versions, and map's positive-count adapter. Those
 consumers retain raw conversion diagnostics, report decisions, refresh policy, and
 positive-only clamping; the Dagster, sensor-ingestion, and sorter images stage the direct
-owner. `value_helpers.py` owns neutral value normalization shared by sorted metadata merging,
-source/day/block grouping, review reasons, publish selection, direct-ODM inventory facts, split
-planning, mismatch artifacts, split-candidate reports, spatial analysis, and the five Dagster
-preview renderers. Those previews borrow valid nested report mappings through the shared
-malformed-mapping guard while retaining their own counts, source URI, empty-value, and
-operator-text policy. The owner's false-like report text, lowercase ASCII identifier slug,
-non-negative integer, zero-clamping positive-count, and guarded one-decimal percentage
-contracts keep malformed payload handling, stable identities, and report rounding consistent
-without changing those owners' fallback, length, resource, report, or review policy.
+owner. `value_helpers.py` owns map-specific scalar normalization shared by stable identifiers,
+sorted metadata merging, source/day/block grouping, direct-ODM inventory facts, split planning,
+mismatch artifacts, split-candidate reports, and spatial analysis. Its false-like report text,
+lowercase ASCII identifier slug, non-negative integer, zero-clamping positive-count, and
+guarded one-decimal percentage contracts keep stable identities and report rounding consistent
+without changing those owners' fallback, length, resource, report, or review policy. The
+retired map-local tolerant-mapping export is not a compatibility surface.
 
 `path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
 unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,
