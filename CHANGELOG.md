@@ -2,6 +2,12 @@
 
 ## 2026-09-01
 
+- Routed sixteen production, standalone, selected-set, direct-ODM, and parallel-report Dagster
+  runtime-config merges through the shared schema/configuration owner. Defaults, op config, and
+  final durable stage overrides retain their exact precedence without mutating source mappings;
+  asset names, schemas, reports, metadata, fan-out behavior, and runtime packaging remain
+  unchanged while the production-only merge facade and inline dictionary assembly are retired.
+
 - Routed the four direct-ODM submitted-state handlers through one typed Kubernetes observation
   owner. Recorded stage names and namespaces take precedence while deterministic legacy names,
   the canonical namespace, and normalized Job states remain exact; ordinary failure and

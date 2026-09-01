@@ -17,6 +17,7 @@ from map.ingestion.dagster_sorted_odm_config import (
 )
 from map.ingestion.dagster_schema import (
     config_schema_from_defaults as _config_schema_from_defaults,
+    runtime_config_from_defaults as _runtime_config_from_defaults,
 )
 from map.ingestion.dagster_stage_outputs import report_stage_output as _report_stage_output
 from map.ingestion.sorted_odm_planning import (
@@ -52,7 +53,10 @@ def map_sorted_odm_01_plan(context) -> Any:
         One Dagster output with the plan path and summary for later pipeline stages.
     """
 
-    config = {**_SORTED_ODM_PIPELINE_DEFAULTS, **dict(context.op_config)}
+    config = _runtime_config_from_defaults(
+        _SORTED_ODM_PIPELINE_DEFAULTS,
+        context.op_config,
+    )
     report = _build_plan(
         config["metadata_report_path"],
         selected_set_id=config["selected_set_id"],
@@ -91,7 +95,10 @@ def map_sorted_odm_02_stac_registration(
         One Dagster output with the registration-report path and summary.
     """
 
-    config = {**_SORTED_ODM_PIPELINE_DEFAULTS, **dict(context.op_config)}
+    config = _runtime_config_from_defaults(
+        _SORTED_ODM_PIPELINE_DEFAULTS,
+        context.op_config,
+    )
     store = _catalog_store(
         store_kind=config["store_kind"],
         store_root=config["store_root"],

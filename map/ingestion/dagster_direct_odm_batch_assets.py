@@ -15,6 +15,7 @@ from map.ingestion.dagster_direct_odm_batch_config import (
 )
 from map.ingestion.dagster_schema import (
     config_schema_from_defaults as _config_schema_from_defaults,
+    runtime_config_from_defaults as _runtime_config_from_defaults,
 )
 from map.ingestion.direct_odm_batch_runner import (
     advance_direct_odm_batch as _advance_batch,
@@ -52,7 +53,10 @@ def map_direct_odm_batch(context) -> Any:
         One Dagster output containing the batch report and its approval/summary metadata.
     """
 
-    config = {**_DIRECT_ODM_BATCH_DEFAULTS, **dict(context.op_config)}
+    config = _runtime_config_from_defaults(
+        _DIRECT_ODM_BATCH_DEFAULTS,
+        context.op_config,
+    )
     report = _advance_batch(**config)
     yield Output(
         report,

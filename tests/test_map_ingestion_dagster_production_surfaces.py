@@ -185,7 +185,7 @@ def test_dagster_production_assets_exposes_only_asset_declarations() -> None:
         "spatial_classification_report_output",
         "stac_registration_report_output",
         "storage_location_report_output",
-        "production_config_from_context",
+        "runtime_config_from_defaults",
         "registration_publish_report",
         "registration_store_overrides",
         "stage_output_path",

@@ -7,7 +7,11 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
-from map.ingestion.dagster_schema import config_schema_from_defaults
+from map.ingestion import dagster_schema
+from map.ingestion.dagster_schema import (
+    config_schema_from_defaults,
+    runtime_config_from_defaults,
+)
 
 
 class _FakeField:
@@ -91,6 +95,69 @@ def test_config_schema_from_defaults_pairs_each_type_with_its_named_default(
     assert schema["apply"].default_value is False
     assert schema["output_path"].dagster_type == "String"
     assert schema["output_path"].default_value == "/tmp/report.json"
+
+
+def test_runtime_config_from_defaults_preserves_sources_and_override_precedence() -> None:
+    """Runtime config copies inputs and applies defaults, op config, then final values."""
+
+    defaults = {"default_only": 1, "precedence": "default"}
+    op_config = {"op_only": 2, "precedence": "op"}
+
+    config = runtime_config_from_defaults(
+        defaults,
+        op_config,
+        precedence="final",
+        final_only=3,
+    )
+
+    assert config == {
+        "default_only": 1,
+        "op_only": 2,
+        "precedence": "final",
+        "final_only": 3,
+    }
+    assert defaults == {"default_only": 1, "precedence": "default"}
+    assert op_config == {"op_only": 2, "precedence": "op"}
+    assert dagster_schema.__all__ == [
+        "config_schema_from_defaults",
+        "runtime_config_from_defaults",
+    ]
+
+
+def test_dagster_asset_modules_share_runtime_config_precedence() -> None:
+    """Keep every defaults-backed asset and fan-out adapter on the canonical owner."""
+
+    repo_root = Path(__file__).parents[1]
+    for relative_path in (
+        "map/ingestion/dagster_direct_odm_batch_assets.py",
+        "map/ingestion/dagster_operator_review_assets.py",
+        "map/ingestion/dagster_production_assets.py",
+        "map/ingestion/dagster_sorted_extractor_assets.py",
+        "map/ingestion/dagster_sorted_metadata_parallel.py",
+        "map/ingestion/dagster_sorted_odm_assets.py",
+        "map/ingestion/dagster_standalone_sorted_assets.py",
+        "map/ingestion/dagster_unsorted_intake_parallel.py",
+    ):
+        source = (repo_root / relative_path).read_text(encoding="utf-8")
+
+        assert "runtime_config_from_defaults as _runtime_config_from_defaults" in source
+        assert "**dict(context.op_config)" not in source
+        assert "**dict(op_config)" not in source
+
+    for relative_path in (
+        "map/ingestion/dagster_sorted_metadata_parallel.py",
+        "map/ingestion/dagster_unsorted_intake_parallel.py",
+    ):
+        source = (repo_root / relative_path).read_text(encoding="utf-8")
+        assert "from functools import partial" in source
+        assert "= partial(\n    _runtime_config_from_defaults," in source
+        assert "def _sorted_metadata_config(" not in source
+        assert "def _unsorted_review_config(" not in source
+
+    production_context = (repo_root / "map/ingestion/dagster_production_context.py").read_text(
+        encoding="utf-8"
+    )
+    assert "def production_config_from_context(" not in production_context
 
 
 def test_specialized_assets_do_not_restore_private_default_to_field_adapters() -> None:

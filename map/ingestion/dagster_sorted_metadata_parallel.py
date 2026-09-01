@@ -6,6 +6,7 @@ metadata helpers remain private dependencies of those declarations.
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 from dagster import (  # type: ignore[import-not-found]
@@ -47,6 +48,9 @@ from map.ingestion.dagster_parallel_report_sets import (
 from map.ingestion.dagster_run_config import (
     sorted_media_metadata_run_config as _sorted_media_metadata_run_config,
 )
+from map.ingestion.dagster_schema import (
+    runtime_config_from_defaults as _runtime_config_from_defaults,
+)
 from map.ingestion.dagster_stage_metadata import (
     report_stage_metadata as _report_stage_metadata,
 )
@@ -73,6 +77,11 @@ try:
     )
 except ImportError:  # pragma: no cover - local Dagster-only installs are optional.
     _k8s_job_executor = multiprocess_executor
+
+_sorted_metadata_config = partial(
+    _runtime_config_from_defaults,
+    _SORTED_METADATA_DEFAULTS,
+)
 
 
 @op(name="sorted_metadata_operation_lock", out=Out(str))
@@ -209,12 +218,6 @@ def standalone_sorted_media_metadata_report_job() -> None:
         sorted_metadata_extract_set
     )
     sorted_metadata_merge_sets(coordination_token, partial_reports.collect())
-
-
-def _sorted_metadata_config(op_config: dict[str, Any]) -> dict[str, Any]:
-    """Return sorted metadata config merged with environment-backed defaults."""
-
-    return {**_SORTED_METADATA_DEFAULTS, **dict(op_config)}
 
 
 __all__ = [

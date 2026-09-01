@@ -1,39 +1,39 @@
-"""Runtime context helpers for production Dagster assets."""
+"""Project durable outputs between production Dagster asset stages."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
 
-from map.ingestion.dagster_production_config import MAP_PRODUCTION_INGESTION_DEFAULTS
-
-
-def production_config_from_context(context: Any, **overrides: Any) -> dict[str, Any]:
-    """Return production defaults merged with Dagster op config and overrides.
-
-    Args:
-        context: Dagster execution context exposing an ``op_config`` mapping.
-        overrides: Final values that should override defaults and op config.
-
-    Returns:
-        Production ingestion config for one asset materialization.
-    """
-
-    return {
-        **MAP_PRODUCTION_INGESTION_DEFAULTS,
-        **dict(context.op_config),
-        **overrides,
-    }
-
 
 def stage_output_path(stage_output: Mapping[str, Any]) -> str:
-    """Return the report output path from a previous production stage."""
+    """Return the report output path from a previous production stage.
+
+    Args:
+        stage_output: Materialized stage payload containing ``output_path``.
+
+    Returns:
+        String form of the required report path.
+
+    Raises:
+        KeyError: If the upstream stage omitted ``output_path``.
+    """
 
     return str(stage_output["output_path"])
 
 
 def registration_store_overrides(registration_output: Mapping[str, Any]) -> dict[str, str]:
-    """Return store settings propagated from STAC registration to publish decisions."""
+    """Return store settings propagated from STAC registration to publish decisions.
+
+    Args:
+        registration_output: Registration-stage payload containing its durable catalog store.
+
+    Returns:
+        String-valued store root and kind for the publish-stage runtime config.
+
+    Raises:
+        KeyError: If either required store value is absent.
+    """
 
     return {
         "store_root": str(registration_output["store_root"]),
@@ -42,7 +42,17 @@ def registration_store_overrides(registration_output: Mapping[str, Any]) -> dict
 
 
 def registration_publish_report(registration_output: Mapping[str, Any]) -> dict[str, Any]:
-    """Return the minimal registration report consumed by the publish stage."""
+    """Return the minimal registration report consumed by the publish stage.
+
+    Args:
+        registration_output: Registration-stage payload with summary and optional dataset IDs.
+
+    Returns:
+        Registration summary and a stable list of registered dataset IDs.
+
+    Raises:
+        KeyError: If the registration summary is absent.
+    """
 
     return {
         "summary": registration_output["summary"],
@@ -51,7 +61,6 @@ def registration_publish_report(registration_output: Mapping[str, Any]) -> dict[
 
 
 __all__ = [
-    "production_config_from_context",
     "registration_publish_report",
     "registration_store_overrides",
     "stage_output_path",

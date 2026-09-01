@@ -28,6 +28,9 @@ from map.ingestion.dagster_media_report_previews import (
 from map.ingestion.dagster_registration_preview import (
     sorted_media_registration_preview as _sorted_media_registration_preview,
 )
+from map.ingestion.dagster_schema import (
+    runtime_config_from_defaults as _runtime_config_from_defaults,
+)
 from map.ingestion.dagster_sorted_registration import (
     sorted_registration_summary as _sorted_registration_summary,
 )
@@ -45,9 +48,19 @@ from map.ingestion.dagster_standalone_outputs import (
     config_schema=_SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA,
 )
 def standalone_sorted_media_registration(context) -> Any:
-    """Batch-register discovered sorted S3 media sets."""
+    """Batch-register discovered sorted S3 media sets.
 
-    config = {**_SORTED_MEDIA_REGISTRATION_DEFAULTS, **dict(context.op_config)}
+    Args:
+        context: Dagster execution context providing registration configuration overrides.
+
+    Yields:
+        One registration summary with count, store, and Markdown preview metadata.
+    """
+
+    config = _runtime_config_from_defaults(
+        _SORTED_MEDIA_REGISTRATION_DEFAULTS,
+        context.op_config,
+    )
     summary = _sorted_registration_summary(
         config,
         default_store_root=_sorted_media_store_root_default(),
@@ -75,9 +88,19 @@ def standalone_sorted_media_registration(context) -> Any:
     config_schema=_SORTED_MEDIA_METADATA_CONFIG_SCHEMA,
 )
 def standalone_sorted_media_metadata_report(context) -> Any:
-    """Write a fresh all-file sorted-media metadata report."""
+    """Write a fresh all-file sorted-media metadata report.
 
-    config = {**_SORTED_MEDIA_METADATA_REPORT_DEFAULTS, **dict(context.op_config)}
+    Args:
+        context: Dagster execution context providing metadata-report configuration overrides.
+
+    Yields:
+        One standalone report output with the report path, summary, and Markdown preview.
+    """
+
+    config = _runtime_config_from_defaults(
+        _SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
+        context.op_config,
+    )
     path, report = _sorted_metadata_report_output(config)
     yield _standalone_report_output(
         path,

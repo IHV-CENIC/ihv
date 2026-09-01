@@ -26,10 +26,12 @@ from map.ingestion.dagster_production_payloads import (
     storage_location_report_output as _storage_location_report_output,
 )
 from map.ingestion.dagster_production_context import (
-    production_config_from_context as _production_config_from_context,
     registration_publish_report as _registration_publish_report,
     registration_store_overrides as _registration_store_overrides,
     stage_output_path as _stage_output_path,
+)
+from map.ingestion.dagster_production_config import (
+    MAP_PRODUCTION_INGESTION_DEFAULTS as _MAP_PRODUCTION_INGESTION_DEFAULTS,
 )
 from map.ingestion.dagster_production_outputs import (
     production_stage_output as _production_stage_output,
@@ -49,6 +51,9 @@ from map.ingestion.dagster_operator_schemas import (
     UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA as _UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA,
     UNSORTED_REVIEW_INTAKE_DEFAULTS as _UNSORTED_REVIEW_INTAKE_DEFAULTS,
 )
+from map.ingestion.dagster_schema import (
+    runtime_config_from_defaults as _runtime_config_from_defaults,
+)
 
 
 @asset(
@@ -57,9 +62,19 @@ from map.ingestion.dagster_operator_schemas import (
     config_schema=_UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA,
 )
 def map_ingestion_01_unsorted_intake(context) -> Any:
-    """Scan unsorted uploads as the first production pipeline stage."""
+    """Scan unsorted uploads as the first production pipeline stage.
 
-    config = {**_UNSORTED_REVIEW_INTAKE_DEFAULTS, **dict(context.op_config)}
+    Args:
+        context: Dagster execution context providing intake configuration overrides.
+
+    Yields:
+        One stage output containing the intake report path and summary.
+    """
+
+    config = _runtime_config_from_defaults(
+        _UNSORTED_REVIEW_INTAKE_DEFAULTS,
+        context.op_config,
+    )
     path, report = _unsorted_intake_report_output(config)
     yield _production_stage_output("map_ingestion_01_unsorted_intake", path, report)
 
@@ -73,9 +88,20 @@ def map_ingestion_02_spatial_classification(
     context,
     map_ingestion_01_unsorted_intake: dict[str, Any],
 ) -> Any:
-    """Write the production spatial-classification report."""
+    """Write the production spatial-classification report.
 
-    config = _production_config_from_context(context)
+    Args:
+        context: Dagster execution context providing stage configuration overrides.
+        map_ingestion_01_unsorted_intake: Prior intake-stage output with its report path.
+
+    Yields:
+        One stage output containing the spatial report path and summary.
+    """
+
+    config = _runtime_config_from_defaults(
+        _MAP_PRODUCTION_INGESTION_DEFAULTS,
+        context.op_config,
+    )
     path, report = _spatial_classification_report_output(
         config,
         intake_report_path=_stage_output_path(map_ingestion_01_unsorted_intake),
@@ -92,9 +118,20 @@ def map_ingestion_03_asset_organization(
     context,
     map_ingestion_02_spatial_classification: dict[str, Any],
 ) -> Any:
-    """Write the production asset-organization report."""
+    """Write the production asset-organization report.
 
-    config = _production_config_from_context(context)
+    Args:
+        context: Dagster execution context providing stage configuration overrides.
+        map_ingestion_02_spatial_classification: Prior spatial-stage output and report path.
+
+    Yields:
+        One stage output containing the organization report path and summary.
+    """
+
+    config = _runtime_config_from_defaults(
+        _MAP_PRODUCTION_INGESTION_DEFAULTS,
+        context.op_config,
+    )
     path, report = _asset_organization_report_output(
         config,
         spatial_report_path=_stage_output_path(map_ingestion_02_spatial_classification),
@@ -111,9 +148,20 @@ def map_ingestion_04_derivative_planning(
     context,
     map_ingestion_03_asset_organization: dict[str, Any],
 ) -> Any:
-    """Write the production derivative-generation report."""
+    """Write the production derivative-generation report.
 
-    config = _production_config_from_context(context)
+    Args:
+        context: Dagster execution context providing stage configuration overrides.
+        map_ingestion_03_asset_organization: Prior organization-stage output and report path.
+
+    Yields:
+        One stage output containing the derivative report path and summary.
+    """
+
+    config = _runtime_config_from_defaults(
+        _MAP_PRODUCTION_INGESTION_DEFAULTS,
+        context.op_config,
+    )
     path, report = _derivative_generation_report_output(
         config,
         organized_report_path=_stage_output_path(map_ingestion_03_asset_organization),
@@ -130,9 +178,20 @@ def map_ingestion_05_storage_locations(
     context,
     map_ingestion_04_derivative_planning: dict[str, Any],
 ) -> Any:
-    """Write the production storage-location report."""
+    """Write the production storage-location report.
 
-    config = _production_config_from_context(context)
+    Args:
+        context: Dagster execution context providing stage configuration overrides.
+        map_ingestion_04_derivative_planning: Prior derivative-stage output and report path.
+
+    Yields:
+        One stage output containing the storage-location report path and summary.
+    """
+
+    config = _runtime_config_from_defaults(
+        _MAP_PRODUCTION_INGESTION_DEFAULTS,
+        context.op_config,
+    )
     path, report = _storage_location_report_output(
         config,
         derivative_report_path=_stage_output_path(map_ingestion_04_derivative_planning),
@@ -150,9 +209,22 @@ def map_ingestion_06_stac_registration(
     map_ingestion_04_derivative_planning: dict[str, Any],
     map_ingestion_05_storage_locations: dict[str, Any],
 ) -> Any:
-    """Write the production STAC registration report."""
+    """Write the production STAC registration report.
 
-    config = _production_config_from_context(context)
+    Args:
+        context: Dagster execution context providing stage configuration overrides.
+        map_ingestion_04_derivative_planning: Derivative-stage output and report path.
+        map_ingestion_05_storage_locations: Storage-stage output used as materialization
+            evidence.
+
+    Yields:
+        One stage output containing registration results and durable store identity.
+    """
+
+    config = _runtime_config_from_defaults(
+        _MAP_PRODUCTION_INGESTION_DEFAULTS,
+        context.op_config,
+    )
     path, report = _stac_registration_report_output(
         config,
         derivative_report_path=_stage_output_path(map_ingestion_04_derivative_planning),
@@ -183,10 +255,20 @@ def map_ingestion_07_publish_decision(
     context,
     map_ingestion_06_stac_registration: dict[str, Any],
 ) -> Any:
-    """Write the production publish report."""
+    """Write the production publish report.
 
-    config = _production_config_from_context(
-        context,
+    Args:
+        context: Dagster execution context providing stage configuration overrides.
+        map_ingestion_06_stac_registration: Registration-stage output whose durable store
+            identity must override local run config.
+
+    Yields:
+        One stage output containing publication decisions and selected store metadata.
+    """
+
+    config = _runtime_config_from_defaults(
+        _MAP_PRODUCTION_INGESTION_DEFAULTS,
+        context.op_config,
         **_registration_store_overrides(map_ingestion_06_stac_registration),
     )
     path, report = _publish_report_output(

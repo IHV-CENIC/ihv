@@ -182,6 +182,13 @@ shared across media workflows, while `dagster_sorted_media_defaults.py` and
 extractor settings. The retired mixed `dagster_media_defaults.py` module and its former
 unsorted-named shared limit are not compatibility surfaces.
 
+`dagster_schema.py` owns both default-to-Dagster-field projection and runtime configuration
+precedence shared by production, standalone, direct-ODM, selected-set, and parallel report
+assets. Source defaults are copied first, Dagster op config replaces them second, and only
+explicit durable values propagated by a later stage may override both. The production context
+owner now retains only upstream-output and registration projection; it is not a second config
+merge surface.
+
 Dagster execution definitions use the same direct composition boundary. `dagster_asset_jobs.py`
 constructs the ten explicit named asset jobs in stable display order, while
 `dagster_schedules.py` owns the two nightly report schedules plus approval and active-run

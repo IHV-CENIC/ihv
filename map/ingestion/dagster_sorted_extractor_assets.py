@@ -23,6 +23,7 @@ from map.ingestion.dagster_sorted_extractor_config import (
 )
 from map.ingestion.dagster_schema import (
     config_schema_from_defaults as _config_schema_from_defaults,
+    runtime_config_from_defaults as _runtime_config_from_defaults,
 )
 from map.ingestion.dagster_stage_outputs import report_stage_output as _report_stage_output
 from map.ingestion.dagster_sorted_extractor_resources import (
@@ -69,7 +70,10 @@ def map_sorted_extractor(context) -> Any:
         One Dagster output containing the report path, summary, and extractor metadata.
     """
 
-    config = {**_SORTED_EXTRACTOR_DEFAULTS, **dict(context.op_config)}
+    config = _runtime_config_from_defaults(
+        _SORTED_EXTRACTOR_DEFAULTS,
+        context.op_config,
+    )
     report = _build_extractor_report(
         config["selected_set_path"],
         _MetadataReportOptions(

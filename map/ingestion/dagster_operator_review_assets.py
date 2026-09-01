@@ -21,6 +21,9 @@ from map.ingestion.dagster_operator_schemas import (
 from map.ingestion.dagster_media_report_previews import (
     unsorted_media_intake_preview as _unsorted_media_intake_preview,
 )
+from map.ingestion.dagster_schema import (
+    runtime_config_from_defaults as _runtime_config_from_defaults,
+)
 from map.ingestion.dagster_standalone_outputs import (
     standalone_report_output as _standalone_report_output,
 )
@@ -35,9 +38,19 @@ from map.ingestion.review_table import (
     config_schema=_UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA,
 )
 def operator_review_unsorted_intake(context) -> Any:
-    """Scan unsorted uploads and write sorting candidates."""
+    """Scan unsorted uploads and write sorting candidates.
 
-    config = {**_UNSORTED_REVIEW_INTAKE_DEFAULTS, **dict(context.op_config)}
+    Args:
+        context: Dagster execution context providing intake configuration overrides.
+
+    Yields:
+        One standalone report output with the intake path, summary, and Markdown preview.
+    """
+
+    config = _runtime_config_from_defaults(
+        _UNSORTED_REVIEW_INTAKE_DEFAULTS,
+        context.op_config,
+    )
     path, report = _unsorted_intake_report_output(config)
     yield _standalone_report_output(
         path,
@@ -55,7 +68,15 @@ def operator_review_table(
     context,
     operator_review_unsorted_intake: dict[str, Any],
 ) -> Any:
-    """Write compact operator-review artifacts for the unsorted intake report."""
+    """Write compact operator-review artifacts for the unsorted intake report.
+
+    Args:
+        context: Dagster execution context providing the review-table output base path.
+        operator_review_unsorted_intake: Intake-stage output containing its report path.
+
+    Yields:
+        One output containing review artifacts and their materialization metadata.
+    """
 
     output_base_path = str(context.op_config["output_base_path"])
     artifacts = _write_unsorted_review_table_artifacts(

@@ -66,6 +66,12 @@
 
 ## Pending Tasks
 
+- [x] Route sixteen Dagster runtime-config merges through the shared configuration owner;
+      preserve defaults-first, op-config-second, explicit-final-override precedence, immutable
+      source mappings, asset names, schemas, reports, metadata, fan-out behavior, commands, and
+      runtime packaging while retiring the production-only config facade and repeated inline
+      dictionary assembly.
+
 - [x] Route the four direct-ODM submitted-state observers through one typed stage-aware
       Kubernetes owner; preserve persisted and deterministic fallback names, namespace
       fallback, normalized Job states, failure and retry reasons, dry-run submission gates,
