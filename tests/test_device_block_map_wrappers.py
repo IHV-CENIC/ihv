@@ -24,15 +24,15 @@ from GIS.scripts.generate_device_block_map import (
     DEVICE_BLOCK_ATTRIBUTE_KEYS as device_map_attribute_keys,
     load_live_devices,
 )
-from GIS.scripts.text_normalization import normalize_block, normalize_eui_hint
+from GIS.scripts.text_normalization import normalize_eui_hint, normalize_optional_text
 from scripts.text_values import collapsed_text
 from tests.thingsboard_test_support import patch_function_globals
 
 
 def test_normalize_helpers_trim_values() -> None:
-    """Normalize block and EUI hint values while collapsing placeholders."""
-    assert normalize_block("  B   North ") == "B North"
-    assert normalize_block("-") is None
+    """Normalize optional GIS and EUI hint values while collapsing placeholders."""
+    assert normalize_optional_text("  B   North ") == "B North"
+    assert normalize_optional_text("-") is None
     assert normalize_eui_hint(" dd933 ") == "dd933"
     assert normalize_eui_hint("not seen") is None
 

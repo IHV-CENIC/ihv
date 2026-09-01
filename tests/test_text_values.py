@@ -338,6 +338,7 @@ def test_collapsed_text_consumers_use_the_repository_owner() -> None:
 
     text_normalization = import_module("GIS.scripts.text_normalization")
     assert not hasattr(text_normalization, "normalize_text")
+    assert not hasattr(text_normalization, "normalize_block")
 
 
 def test_sorted_unique_consumers_use_the_repository_text_owner() -> None:

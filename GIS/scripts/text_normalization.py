@@ -1,4 +1,8 @@
-"""Apply GIS placeholder, EUI-hint, and fix-label policy to normalized text."""
+"""Apply GIS placeholder, EUI-hint, and fix-label policy to normalized text.
+
+Block labels use the same blank-and-dash placeholder contract as other optional GIS text, so
+their consumers import :func:`normalize_optional_text` directly instead of a block-named alias.
+"""
 
 from __future__ import annotations
 
@@ -9,16 +13,18 @@ from scripts.text_values import collapsed_text as _collapsed_text
 
 
 def normalize_optional_text(value: str | None) -> str | None:
-    """Normalize text and treat empty or dash placeholders as missing."""
+    """Normalize optional GIS text and treat blank or dash placeholders as missing.
+
+    Args:
+        value: Optional block, slope, fix, or other GIS field value.
+
+    Returns:
+        Whitespace-collapsed text, or ``None`` when the value is blank or exactly ``-``.
+    """
     normalized = _collapsed_text(value)
     if not normalized or normalized == "-":
         return None
     return normalized
-
-
-def normalize_block(value: str | None) -> str | None:
-    """Normalize a GIS block label while preserving missing values."""
-    return normalize_optional_text(value)
 
 
 def normalize_eui_hint(value: Any) -> str | None:

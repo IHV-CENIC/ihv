@@ -2,6 +2,12 @@
 
 ## 2026-09-01
 
+- Routed five GIS and map block-label call sites directly through the placeholder-aware
+  optional text owner. Device-map generation, live sensor records, and field-capture schedule
+  inputs retain exact whitespace collapse, blank and dash handling, boundary filtering,
+  payloads, and commands while the redundant `normalize_block` forwarding alias and its pinned
+  wrapper test surface are retired.
+
 - Retired the remaining `map.ingestion.value_helpers` grab bag. All 28 production importers now
   use repository text and numeric owners directly for false-like report text, lowercase ASCII
   identifiers, Markdown cells, loose non-negative and zero-clamping positive integers, and

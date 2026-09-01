@@ -63,7 +63,7 @@ def resolve_entry(
     """Resolve one GIS CSV row against the live ThingsBoard device inventory."""
     gis_device_name = _collapsed_text(row.get("Device Name"))
     description = _collapsed_text(row.get("Description"))
-    block = text_normalization.normalize_block(row.get("Block"))
+    block = text_normalization.normalize_optional_text(row.get("Block"))
     label = _collapsed_text(row.get("Label")) or None
     slope = text_normalization.normalize_optional_text(row.get("Slope"))
     fix = text_normalization.normalize_optional_text(row.get("Fix"))

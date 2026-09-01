@@ -191,8 +191,9 @@ and ThingsBoard configuration defaults, page-size/output arguments, expected sou
 and exit status; their enrichment, mapping, and output policies remain independent. Generic
 surrounding and internal whitespace collapse belongs to `scripts.text_values` and is consumed
 directly by inventory, KMZ, UgCS, dashboard-attribute, and map-reference code. The focused
-`GIS.scripts.text_normalization` owner retains only GIS placeholder, block, EUI-hint, and
-fix-label policy rather than re-exporting the repository primitive.
+`GIS.scripts.text_normalization` owner applies one blank-and-dash placeholder contract directly
+to block and other optional GIS fields, alongside distinct EUI-hint and fix-label policy; it no
+longer exposes a block-named forwarding alias or re-exports the repository primitive.
 
 ### PostGIS GIS reference
 

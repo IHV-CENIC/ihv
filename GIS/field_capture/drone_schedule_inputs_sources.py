@@ -10,7 +10,7 @@ from typing import Any, Mapping
 
 from GIS.kmz.kml_style_helpers import resolve_style_selector
 from GIS.kmz.kml_tree_queries import child_text, iter_kml_children
-from GIS.scripts.text_normalization import normalize_block
+from GIS.scripts.text_normalization import normalize_optional_text
 from map.ingestion.gis_reference_archive import DEFAULT_GIS_REFERENCE_ID
 from map.ingestion.live_catalog import LiveCatalogStore
 
@@ -32,7 +32,7 @@ def parse_sensor_blocks() -> dict[str, list[str]]:
     with SENSOR_CSV.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
         for row in reader:
-            block = normalize_block(str(row.get("Block") or ""))
+            block = normalize_optional_text(str(row.get("Block") or ""))
             device_name = str(row.get("Device Name") or "").strip()
             if not block or not device_name or block.lower() == "office":
                 continue
@@ -108,7 +108,7 @@ def parse_blocks() -> dict[str, dict[str, Any]]:
                 "where boundary_type = %s order by boundary_name",
                 ("vineyard_block",),
             )
-            boundary_names = {normalize_block(row[0]) for row in cursor.fetchall()}
+            boundary_names = {normalize_optional_text(row[0]) for row in cursor.fetchall()}
             cursor.execute(
                 f"select feature_name, container_path, style_url, record "
                 f"from {store.schema}.map_catalog_gis_features "
@@ -139,7 +139,7 @@ def parse_blocks() -> dict[str, dict[str, Any]]:
         placemark_counts[tuple(container_path)] += 1
     blocks: dict[str, dict[str, Any]] = {}
     for feature_name, container_path, style_url, record in features:
-        block_name = normalize_block(feature_name)
+        block_name = normalize_optional_text(feature_name)
         if not block_name or block_name not in boundary_names or block_name in blocks:
             continue
         style = parse_style_color(document, str(style_url or ""))

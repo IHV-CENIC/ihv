@@ -10,7 +10,7 @@ from typing import Any
 from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
 from GIS.scripts.sensor_altitude_policy import derived_altitude_provenance
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
-from GIS.scripts.text_normalization import normalize_block, normalize_eui_hint
+from GIS.scripts.text_normalization import normalize_eui_hint, normalize_optional_text
 from scripts.text_values import collapsed_text as _collapsed_text
 from scripts.text_values import identifier_slug as _identifier_slug
 
@@ -92,7 +92,7 @@ def _sensor_record(
     record = {
         "sensor_id": _sensor_id(sensor_name),
         "sensor_name": sensor_name,
-        "block_id": normalize_block(row.get("Block")) or None,
+        "block_id": normalize_optional_text(row.get("Block")) or None,
         "label": label,
         "description": description,
         "slope": _collapsed_text(row.get("Slope")) or None,

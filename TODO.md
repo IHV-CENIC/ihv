@@ -66,6 +66,12 @@
 
 ## Pending Tasks
 
+- [x] Route GIS and map block-label consumers directly through the placeholder-aware text
+      owner; preserve surrounding and internal whitespace collapse, blank and dash placeholder
+      handling, boundary-name filtering, device-block payloads, sensor records, drone schedule
+      inputs, commands, and runtime packaging while retiring the redundant `normalize_block`
+      alias and its pinned wrapper test surface.
+
 - [x] Move the remaining generic map scalar adapters into the repository text and numeric
       owners; route all 28 production importers directly through them while preserving
       false-like report text, lowercase ASCII identifiers, Markdown escaping, loose
