@@ -290,7 +290,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_chirpstack_archive_deadman.py`                      | external heartbeat, SMTP state, and least privilege        |
 | `test_ihv_cronjob_monitoring.py`                          | CronJob, deadline, freshness, and CephFS rule coverage     |
 | `test_external_cluster_monitor.py`                        | Mac-side Prometheus and Alertmanager failure-domain checks |
-| `test_script_environment.py`                              | normalized and exact environment parsing ownership         |
+| `test_script_environment.py`                              | raw, normalized, and exact environment parsing ownership   |
 | `test_check_k8s_resource_ratio.py`                        | manifest policy owner and package command boundary         |
 | `test_python_maintainability.py`                          | duplicate, wrapper, and module fan-in audit                |
 | `test_audit_cluster.py`                                   | direct audit time and resource summary owners              |

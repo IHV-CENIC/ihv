@@ -66,6 +66,13 @@
 
 ## Pending Tasks
 
+- [x] Move raw boolean, integer, float, comma-separated, positive-integer, and integer-list
+      parsing into the repository environment-value owner and route MCP embedding, server, and
+      Qdrant configuration directly through it; preserve exact missing, blank, invalid-token,
+      float-truncation, truthy/falsy, digit-filtering, defaults, runtime image and generated
+      failure-logging dependencies, and public configuration behavior while retiring the
+      MCP-local parser module and keeping the maintainability audit deletion-aware.
+
 - [x] Move zero-as-unbounded positive-limit normalization into the repository numeric-value
       owner and route MCP indexer limits plus all three Dagster set-limit paths through it;
       preserve exact integer coercion, non-positive handling, parser/config schemas, runtime

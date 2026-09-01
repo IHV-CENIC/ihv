@@ -34,15 +34,16 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `failure_logging_asset_paths.sh`: owns the exact shared failure-logging package inventory
   used by ConfigMap generation and by service-image build contexts that execute those Python
   modules.
-- `scripts.environment`: parses shared boolean, integer, bounded-integer, comma-separated,
-  normalized/exact required-text, and positive numeric process settings. Exact-value consumers
-  share missing-value validation without changing secret, DSN, hash, or username bytes; bounded
+- `scripts.environment`: parses shared raw boolean, integer, float, comma-separated,
+  positive-integer, and integer-list values plus environment-selected bounded integers,
+  normalized/exact required text, and positive numbers. Exact-value consumers share
+  missing-value validation without changing secret, DSN, hash, or username bytes; bounded
   readers preserve caller-specific exception types. List consumers share trimming, empty-item
   removal, default selection, and optional stable de-duplication. Positive numeric readers
   retain strict conversion and bounds by default, while explicit blank-as-missing and
   invalid-as-default policies preserve the operational callers that deliberately restore safe
-  maintained defaults. Map runtimes and their isolated images import this repository owner
-  directly rather than carrying a map-specific facade.
+  maintained defaults. MCP configuration and map runtimes import this repository owner
+  directly, and their isolated images stage the dependency under the same package path.
 - `scripts.file_hashes`: streams file SHA-256 calculation for I360 source-attachment identity
   and YOLO26 checkpoint provenance/runtime validation. Both domains import the same lowercase
   hexadecimal digest owner, and the Dagster, I360 MediaSDK, and YOLO26 shim image paths stage

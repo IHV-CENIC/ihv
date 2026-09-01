@@ -2,6 +2,14 @@
 
 ## 2026-09-01
 
+- Moved raw boolean, integer, float, comma-separated, positive-integer, and integer-list
+  parsing into the repository environment-value owner. MCP embedding, server, and Qdrant
+  configuration now share exact missing, invalid-token, float-truncation, truthy/falsy,
+  digit-filtering, and default behavior with other runtimes; every MCP image stages the shared
+  dependency, the generated failure-logging ConfigMap is synchronized, the MCP-local parser
+  module is retired, and maintainability discovery now ignores tracked modules already removed
+  from the worktree instead of reporting false parse failures.
+
 - Moved zero-as-unbounded positive-limit normalization into the repository numeric-value owner.
   MCP file and parent-chunk limits plus Dagster intake, production registration, and standalone
   registration limits now share integer coercion and non-positive handling while retaining

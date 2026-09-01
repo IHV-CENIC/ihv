@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 from scripts.dev import audit_python_maintainability as command
 from scripts.dev.python_maintainability import analyze_python_files, render_report
@@ -124,3 +125,19 @@ def test_command_uses_tracked_paths_and_propagates_parse_failure(
     assert "production_functions=1" in output
     assert "parse_failures=1" in output
     assert "invalid.py" in output
+
+
+def test_tracked_python_paths_ignore_deleted_worktree_entries(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Keep staged or unstaged module retirement out of parse-failure evidence."""
+
+    valid = _write(tmp_path / "valid.py", "def valid():\n    return 1\n")
+    monkeypatch.setattr(
+        command.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(stdout=b"valid.py\0deleted.py\0"),
+    )
+
+    assert command._tracked_python_paths(tmp_path, include_tests=False) == [valid]

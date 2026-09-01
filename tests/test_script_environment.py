@@ -2,21 +2,74 @@
 
 from __future__ import annotations
 
+from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
 
+from scripts import environment
 from scripts.environment import (
+    FALSY_ENV_VALUES,
+    TRUTHY_ENV_VALUES,
     bool_env,
     bounded_int_env,
     comma_separated_env,
     int_env,
+    parse_bool,
+    parse_csv,
+    parse_csv_ints,
+    parse_float,
+    parse_int,
+    parse_positive_int,
     positive_float_env,
     positive_int_env,
     required_raw_env,
     required_text_env,
     text_env,
 )
+
+
+def test_raw_environment_parsers_preserve_mcp_value_contracts() -> None:
+    """Share MCP raw-value parsing without changing token or fallback behavior."""
+
+    assert TRUTHY_ENV_VALUES == {"1", "true", "yes", "on"}
+    assert FALSY_ENV_VALUES == {"0", "false", "no", "off"}
+    assert parse_bool(None, default=True) is True
+    assert parse_bool("unknown", default=True) is True
+    assert parse_bool(" YES ", default=False) is True
+    assert parse_bool(" off ", default=True) is False
+    assert parse_int(None, default=12) == 12
+    assert parse_int("42", default=12) == 42
+    assert parse_int("2.9", default=12, allow_float=True) == 2
+    assert parse_float(None, default=0.35) == 0.35
+    assert parse_float(" 0.5 ", default=0.35) == 0.5
+    assert parse_csv(" node-a,, node-b ") == ("node-a", "node-b")
+    assert parse_csv("node-b,node-a,node-b", deduplicate=True) == ("node-b", "node-a")
+    assert parse_positive_int(" 4 ") == 4
+    for raw_value in (None, "", "0", "-1", "1.5", "invalid"):
+        assert parse_positive_int(raw_value) is None
+    assert parse_csv_ints("0, 2, -1, invalid, 3.0") == (0, 2)
+    assert parse_csv_ints(None) is None
+    with pytest.raises(ValueError):
+        parse_int("", default=12)
+    with pytest.raises(ValueError):
+        parse_float("", default=0.35)
+
+
+def test_mcp_configuration_uses_repository_environment_parsers() -> None:
+    """Retire the MCP-local parser module after migrating every direct consumer."""
+
+    from ihv import embedding_config, mcp_server_config, qdrant_transport
+
+    assert find_spec("ihv.env_helpers") is None
+    assert embedding_config._parse_bool is environment.parse_bool
+    assert embedding_config._parse_csv_ints is environment.parse_csv_ints
+    assert embedding_config._parse_positive_int is environment.parse_positive_int
+    assert mcp_server_config._parse_bool is environment.parse_bool
+    assert mcp_server_config._parse_csv is environment.parse_csv
+    assert mcp_server_config._parse_float is environment.parse_float
+    assert mcp_server_config._parse_int is environment.parse_int
+    assert qdrant_transport._parse_int is environment.parse_int
 
 
 def test_comma_separated_env_normalizes_defaults_and_explicit_values() -> None:

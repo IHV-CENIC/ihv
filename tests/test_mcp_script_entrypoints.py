@@ -56,7 +56,8 @@ def test_mcp_images_stage_shared_runtime_owners() -> None:
     """Keep every MCP runtime and its minimal build context import-complete."""
 
     copy_contract = (
-        "COPY scripts/__init__.py scripts/numeric_values.py scripts/time_helpers.py ./scripts/"
+        "COPY scripts/__init__.py scripts/environment.py scripts/numeric_values.py "
+        "scripts/time_helpers.py ./scripts/"
     )
     for relative_path in (
         "mcp/Dockerfile",
@@ -67,6 +68,7 @@ def test_mcp_images_stage_shared_runtime_owners() -> None:
 
     builder = (REPO_ROOT / "mcp/scripts/build_mcp_image_in_k8s.sh").read_text(encoding="utf-8")
     assert 'cp "${root}/scripts/__init__.py"' in builder
+    assert 'cp "${root}/scripts/environment.py"' in builder
     assert 'cp "${root}/scripts/numeric_values.py"' in builder
     assert 'cp "${root}/scripts/time_helpers.py"' in builder
 

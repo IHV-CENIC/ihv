@@ -43,7 +43,9 @@ def _tracked_python_paths(root: Path, *, include_tests: bool) -> list[Path]:
             continue
         if not include_tests and relative.parts[0] == "tests":
             continue
-        paths.append(root / relative)
+        path = root / relative
+        if path.is_file():
+            paths.append(path)
     return paths
 
 

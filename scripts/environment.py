@@ -8,6 +8,124 @@ from typing import TypeVar
 
 
 _NumberT = TypeVar("_NumberT", int, float)
+TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
+FALSY_ENV_VALUES = {"0", "false", "no", "off"}
+
+
+def parse_bool(raw_value: str | None, *, default: bool) -> bool:
+    """Parse a raw boolean-like environment value.
+
+    Args:
+        raw_value: Raw value to interpret. Missing and unrecognized values select ``default``.
+        default: Value returned for missing or unrecognized input.
+
+    Returns:
+        ``True`` for repository truthy tokens, ``False`` for falsy tokens, or ``default`` when
+        the normalized input matches neither set.
+    """
+
+    normalized = (raw_value or "").strip().lower()
+    if normalized in TRUTHY_ENV_VALUES:
+        return True
+    if normalized in FALSY_ENV_VALUES:
+        return False
+    return default
+
+
+def parse_int(
+    raw_value: str | None,
+    *,
+    default: int,
+    allow_float: bool = False,
+) -> int:
+    """Parse a raw integer-like environment value.
+
+    Args:
+        raw_value: Raw value to parse.
+        default: Value returned when ``raw_value`` is missing.
+        allow_float: Whether to accept float-like input and truncate it through ``int()``.
+
+    Returns:
+        The parsed integer, or ``default`` when the value is missing.
+
+    Raises:
+        ValueError: If an explicit value is not integer-like.
+        OverflowError: If float conversion succeeds but cannot be converted to an integer.
+    """
+
+    if raw_value is None:
+        return default
+    return int(float(raw_value)) if allow_float else int(raw_value)
+
+
+def parse_float(raw_value: str | None, *, default: float) -> float:
+    """Parse a raw floating-point environment value.
+
+    Args:
+        raw_value: Raw value to parse.
+        default: Value returned when ``raw_value`` is missing.
+
+    Returns:
+        The parsed floating-point value, or ``default`` when the value is missing.
+
+    Raises:
+        ValueError: If an explicit value is not numeric.
+    """
+
+    if raw_value is None:
+        return default
+    return float(raw_value)
+
+
+def parse_csv(
+    raw_value: str | None,
+    *,
+    deduplicate: bool = False,
+) -> tuple[str, ...]:
+    """Parse a raw comma-separated value into stripped nonempty items.
+
+    Args:
+        raw_value: Raw comma-separated text.
+        deduplicate: Whether to remove repeated items in first-seen order.
+
+    Returns:
+        Normalized items, or an empty tuple for missing or blank input.
+    """
+
+    items = tuple(item.strip() for item in (raw_value or "").split(",") if item.strip())
+    return tuple(dict.fromkeys(items)) if deduplicate else items
+
+
+def parse_positive_int(raw_value: str | None) -> int | None:
+    """Parse a raw positive integer while treating other input as absent.
+
+    Args:
+        raw_value: Raw value to parse.
+
+    Returns:
+        The positive integer when the stripped input contains only digits; otherwise ``None``.
+    """
+
+    stripped = (raw_value or "").strip()
+    if stripped.isdigit():
+        parsed = int(stripped)
+        if parsed > 0:
+            return parsed
+    return None
+
+
+def parse_csv_ints(raw_value: str | None) -> tuple[int, ...] | None:
+    """Parse digit-only items from a raw comma-separated integer list.
+
+    Args:
+        raw_value: Raw comma-separated text.
+
+    Returns:
+        Parsed integer items, or ``None`` when no valid items remain.
+    """
+
+    parsed = tuple(int(item) for item in parse_csv(raw_value) if item.isdigit())
+    return parsed or None
 
 
 def comma_separated_env(
@@ -35,8 +153,7 @@ def comma_separated_env(
     raw_value = values.get(name, ",".join(default))
     if blank_as_missing and not raw_value.strip():
         raw_value = ",".join(default)
-    items = tuple(item.strip() for item in raw_value.split(",") if item.strip())
-    return tuple(dict.fromkeys(items)) if deduplicate else items
+    return parse_csv(raw_value, deduplicate=deduplicate)
 
 
 def text_env(
@@ -83,7 +200,7 @@ def bool_env(
     value = values.get(name)
     if value is None:
         return default
-    return value.strip().lower() in {"1", "true", "yes", "on"}
+    return parse_bool(value, default=False)
 
 
 def int_env(
@@ -109,7 +226,7 @@ def int_env(
     value = values.get(name)
     if value is None or not value.strip():
         return default
-    return int(value)
+    return parse_int(value, default=default)
 
 
 def bounded_int_env(
@@ -140,9 +257,8 @@ def bounded_int_env(
     """
 
     values = os.environ if environ is None else environ
-    raw_value = values.get(name, str(default)).strip()
     try:
-        value = int(raw_value)
+        value = parse_int(values.get(name), default=default)
     except ValueError as exc:
         raise error_type(f"{name} must be an integer") from exc
     if not minimum <= value <= maximum:
