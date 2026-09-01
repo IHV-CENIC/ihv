@@ -66,6 +66,12 @@
 
 ## Pending Tasks
 
+- [x] Move singular/plural count-label formatting into the repository summary-value owner and
+      route sorter range lines plus map review-table summaries through it; preserve exact count
+      coercion, comma grouping, unit wording, range destinations, Markdown output, public
+      commands, and report schemas while retiring two map-local formatters and the sorter's
+      inline plural branch.
+
 - [x] Route the sensor/block KMZ pruner directly through the shared KML polygon and placemark
       query owners and inline its one-use remaining-content check; preserve exact sensor/block
       retention, excluded-folder counts, recursive empty-container pruning, style/resource

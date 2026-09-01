@@ -7,6 +7,7 @@ from typing import Any
 
 from scripts.ihv_sorter.field_extraction import as_dict, int_field, text_field
 from scripts.ihv_sorter.block_hit_summaries import UNKNOWN_BLOCK
+from scripts.summary_values import format_count as _format_count
 
 
 def format_report_range_line(
@@ -41,15 +42,15 @@ def format_report_range_line(
     """
     start_text = str(start)
     end_text = str(end)
-    count_unit = singular_unit if count == 1 else plural_unit
+    count_text = _format_count(count, singular_unit, plural_unit)
     single_prefix = f"{single_range_prefix} " if single_range_prefix else ""
     multi_prefix = f"{multi_range_prefix} " if multi_range_prefix else ""
     if start_text == end_text:
-        line = f"  - {single_prefix}{start_text} -> {block} ({count} {count_unit})"
+        line = f"  - {single_prefix}{start_text} -> {block} ({count_text})"
     else:
         line = (
             f"  - {multi_prefix}{start_text}{range_separator}{end_text} -> {block} "
-            f"({count} {count_unit})"
+            f"({count_text})"
         )
     if destination:
         line += f" | {destination}"

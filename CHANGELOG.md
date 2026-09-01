@@ -2,6 +2,12 @@
 
 ## 2026-09-01
 
+- Moved singular/plural count-label formatting into the repository summary-value owner. Sorter
+  range lines and map review-table summaries now share unit selection while preserving exact
+  integer coercion, caller-selected comma grouping, unit wording, range destinations, Markdown
+  output, commands, and report schemas; two map-local formatters and the sorter's inline plural
+  branch are retired.
+
 - Routed the sensor/block KMZ pruner directly through the shared polygon-geometry and placemark
   traversal owners, and inlined its one-use remaining-content check. Sensor and block
   retention, excluded-folder counts, recursive empty-container pruning, style and resource

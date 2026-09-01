@@ -2,9 +2,24 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any, Mapping
 
 from map.ingestion.review_table_cells import markdown_table_cell
+from scripts.summary_values import format_count as _format_count
+
+_format_rows = partial(
+    _format_count,
+    singular_unit="row",
+    plural_unit="rows",
+    group_thousands=True,
+)
+_format_source_sets = partial(
+    _format_count,
+    singular_unit="source set",
+    plural_unit="source sets",
+    group_thousands=True,
+)
 
 
 def render_review_table_markdown(
@@ -32,12 +47,12 @@ def render_review_table_markdown(
         f"- Rows: {int(summary.get('row_count', 0)):,}",
         f"- Source sets: {int(summary.get('source_set_count', 0)):,}",
         (
-            f"- Needs review: {_row_count_text(summary.get('review_row_count', 0))} / "
-            f"{_source_set_count_text(summary.get('review_source_set_count', 0))}"
+            f"- Needs review: {_format_rows(summary.get('review_row_count', 0))} / "
+            f"{_format_source_sets(summary.get('review_source_set_count', 0))}"
         ),
         (
-            f"- Ready: {_row_count_text(summary.get('ready_row_count', 0))} / "
-            f"{_source_set_count_text(summary.get('ready_source_set_count', 0))}"
+            f"- Ready: {_format_rows(summary.get('ready_row_count', 0))} / "
+            f"{_format_source_sets(summary.get('ready_source_set_count', 0))}"
         ),
         *_extra_summary_lines(summary),
         "",
@@ -111,8 +126,8 @@ def _route_boundary_summary_lines(summary: Mapping[str, Any]) -> list[str]:
     route_set_count = summary.get("route_boundary_best_fit_source_set_count", 0)
     lines = [
         (
-            f"- Route-boundary best fits: {_row_count_text(route_row_count)} / "
-            f"{_source_set_count_text(route_set_count)}"
+            f"- Route-boundary best fits: {_format_rows(route_row_count)} / "
+            f"{_format_source_sets(route_set_count)}"
         )
     ]
     big_row_count = int(summary.get("big_route_boundary_best_fit_row_count", 0))
@@ -120,8 +135,8 @@ def _route_boundary_summary_lines(summary: Mapping[str, Any]) -> list[str]:
         big_set_count = summary.get("big_route_boundary_best_fit_source_set_count", 0)
         lines.append(
             (
-                f"- Big route-boundary best fits: {_row_count_text(big_row_count)} / "
-                f"{_source_set_count_text(big_set_count)}"
+                f"- Big route-boundary best fits: {_format_rows(big_row_count)} / "
+                f"{_format_source_sets(big_set_count)}"
             )
         )
     block_line = _big_route_boundary_block_summary(summary)
@@ -139,26 +154,9 @@ def _big_route_boundary_block_summary(summary: Mapping[str, Any]) -> str:
     for block_id, row_count in sorted(row_counts.items()):
         source_set_count = int(set_counts.get(block_id, 0))
         parts.append(
-            f"{block_id}: {_row_count_text(row_count)} / "
-            f"{_source_set_count_text(source_set_count)}"
+            f"{block_id}: {_format_rows(row_count)} / {_format_source_sets(source_set_count)}"
         )
     return "; ".join(parts)
-
-
-def _source_set_count_text(value: Any) -> str:
-    """Return a pluralized source-set count."""
-
-    count = int(value or 0)
-    label = "source set" if count == 1 else "source sets"
-    return f"{count:,} {label}"
-
-
-def _row_count_text(value: Any) -> str:
-    """Return a pluralized row count."""
-
-    count = int(value or 0)
-    label = "row" if count == 1 else "rows"
-    return f"{count:,} {label}"
 
 
 def _duplicate_markdown_cell(item: Mapping[str, Any]) -> str:
