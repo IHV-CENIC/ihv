@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Reuse one typed existing-dashboard layout-source projection across the soil-block and
+      grouped metric ThingsBoard generators, preserving exact widget, title, layout-cell, and
+      preferred-size data; generator-specific defaults; existing grid settings; render order;
+      stable IDs; positions; and generated payloads while retiring family-specific projections.
+
 - [x] Route all five ElementTree KMZ commands through one canonical CLI lifecycle, preserving
       exact common and command-specific options, defaults, input-derived output, operation
       arguments, expected-error streams and statuses, and ordered terminal messages while

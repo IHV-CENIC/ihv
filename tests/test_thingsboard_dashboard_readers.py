@@ -21,14 +21,9 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
     """Existing-layout readers must not retain strict generated-template traversal."""
 
     assert set(dashboard_readers.__all__) == {
-        "DEFAULT_WIDGET_SIZE",
-        "dashboard_widgets",
-        "main_layout_from_dashboard",
-        "main_layout_widgets",
-        "preferred_widget_size",
-        "preferred_widget_size_or_default",
+        "DashboardLayoutSource",
+        "dashboard_layout_source",
         "widget_size_from_payload",
-        "widget_titles_by_id",
     }
     assert set(dashboard_templates.__all__) == {
         "ChartWidgetTemplateParts",
@@ -329,9 +324,26 @@ def test_dashboard_readers_tolerate_missing_data_while_templates_fail_explicitly
         }
     }
 
-    assert dashboard_readers.widget_titles_by_id(dashboard) == {"widget-a": "Template"}
-    assert dashboard_readers.preferred_widget_size(dashboard) == (8, 5)
-    assert dashboard_readers.main_layout_widgets(None) == {}
+    layout_source = dashboard_readers.dashboard_layout_source(
+        dashboard,
+        default_size=(24, 5),
+    )
+    assert layout_source.main_layout == {"widgets": {}}
+    assert layout_source.widgets == dashboard["configuration"]["widgets"]
+    assert layout_source.layout_cells == {}
+    assert layout_source.titles_by_widget_id == {"widget-a": "Template"}
+    assert layout_source.widget_ids_by_title == {"Template": "widget-a"}
+    assert layout_source.layout_cells_by_title == {}
+    assert layout_source.widget_size == (8, 5)
+
+    empty_layout_source = dashboard_readers.dashboard_layout_source(
+        None,
+        default_size=(24, 5),
+    )
+    assert empty_layout_source.main_layout is None
+    assert empty_layout_source.widgets == {}
+    assert empty_layout_source.layout_cells == {}
+    assert empty_layout_source.widget_size == (24, 5)
 
     with pytest.raises(ValueError, match="Template dashboard has no widgets"):
         template_payloads.first_widget_payload({})

@@ -33,8 +33,9 @@ credentials.
   keys, widget titles, and cross-dashboard links across the current Thingsboard tenant
 - `dashboard/thingsboard/soil_sensors_live.json`: the redacted live `Soil Sensors` export used
   as the template source for the grouped dashboard generators
-- `dashboard/thingsboard/thingsboard_dashboard_helpers.py`: tolerant readers for optional
-  existing-dashboard widgets, layout cells, titles, and dimensions used to preserve layouts
+- `dashboard/thingsboard/thingsboard_dashboard_helpers.py`: one typed, tolerant projection of
+  optional existing-dashboard widgets, layout cells, titles, indexes, and dimensions used to
+  preserve layouts
 - `dashboard/thingsboard/thingsboard_template_payloads.py`: strict traversal of required
   template widgets, layout cells, datasources, and data keys used by generated dashboard
   builders over the repository decoded-container validator
@@ -696,8 +697,10 @@ generation stage, while `thingsboard_soil_block_entry_discovery` owns template-w
 resolution, block grouping, and soil eligibility. `thingsboard_soil_block_quad_entries` owns
 cloning the standard soil datasource and expanding live numbered quad telemetry keys. The
 shared strict template decoder validates datasource lists once.
-`thingsboard_soil_block_dashboard_existing` owns existing widget/layout indexes, stable group
-anchors, grid settings, and preferred dimensions; `thingsboard_soil_block_dashboard_widgets`
+`thingsboard_dashboard_helpers.dashboard_layout_source` decodes the existing main layout,
+widgets, titles, layout cells, reverse title index, and preferred dimensions once for both
+layout-preserving generator families. `thingsboard_soil_block_dashboard_existing` owns only
+stable group anchors and grid-setting preservation; `thingsboard_soil_block_dashboard_widgets`
 owns deterministic IDs, merged datasources, and configured chart payloads; and
 `thingsboard_soil_block_dashboard_layout` composes those direct owners into final widget/layout
 maps. The retired underspecified dashboard-generation helper is not a compatibility surface,
@@ -717,10 +720,11 @@ instrumented block set `B North`, `F`, `Ca-Cc`, and `P`.
 `dashboard/thingsboard/co2_by_block.json` reuses that same block-grouped layout and emits only
 CO2 sensor datasources for the current block set `B North`, `F`, `Ca-Cc`, and `P`.
 
-The metric generator keeps reusable-layout responsibilities separate:
-`thingsboard_grouped_layout_source.py` reads optional export titles, coordinates, and widget
-dimensions; `thingsboard_grouped_layout_order.py` derives render order;
-`thingsboard_grouped_layout_exact.py` preserves matching source positions; and
+The metric generator keeps reusable-layout responsibilities separate: the shared typed
+dashboard layout source reads optional export titles, cells, and widget dimensions once;
+`thingsboard_grouped_layout_source.py` interprets cell coordinates;
+`thingsboard_grouped_layout_order.py` derives render order from the projected title-to-cell
+index; `thingsboard_grouped_layout_exact.py` preserves matching source positions; and
 `thingsboard_grouped_layout_defaults.py` assigns the remaining groups to reused or synthetic
 grid columns. The generator imports each owner directly; focused helper tests cover those
 surfaces, shared template payload extraction, and soil widget grouping separately from the full

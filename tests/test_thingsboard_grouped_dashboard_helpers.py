@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from dashboard.thingsboard import thingsboard_dashboard_helpers as dashboard_readers
 from dashboard.thingsboard import thingsboard_grouped_layout_defaults as layout_defaults
 from dashboard.thingsboard import thingsboard_grouped_layout_exact as layout_exact
 from dashboard.thingsboard import thingsboard_grouped_layout_order as layout_order
@@ -28,9 +29,7 @@ def test_grouped_layout_owners_keep_source_order_and_placements_separate() -> No
         "GROUPED_WIDGET_SIZE",
         "layout_cell_column",
         "layout_cell_position",
-        "preferred_widget_size",
         "sorted_layout_cells",
-        "title_to_layout_cells",
     }
     assert layout_order.__all__ == ["SLOPE_ORDER", "ordered_group_keys"]
     assert layout_exact.__all__ == ["exact_layout_positions"]
@@ -44,13 +43,13 @@ def test_grouped_layout_owners_keep_source_order_and_placements_separate() -> No
     for name in (
         "default_layout_positions",
         "exact_layout_positions",
-        "title_to_layout_cells",
+        "dashboard_layout_source",
     ):
         assert name not in layout_order.__dict__
     assert "default_layout_positions" not in layout_exact.__dict__
     assert "exact_layout_positions" not in layout_defaults.__dict__
     for owner in (layout_exact, layout_defaults):
-        for name in ("ordered_group_keys", "preferred_widget_size", "title_to_layout_cells"):
+        for name in ("dashboard_layout_source", "ordered_group_keys"):
             assert name not in owner.__dict__
     assert not Path("dashboard/thingsboard/thingsboard_grouped_layout_placement.py").exists()
     assert not Path("dashboard/thingsboard/thingsboard_grouped_layout_positions.py").exists()
@@ -83,15 +82,19 @@ def test_grouped_layout_owners_keep_source_order_and_placements_separate() -> No
         ("B", "upslope"): [],
     }
     mapping = {"by_block": {"P": {}, "B": {}}}
-    source_cells = layout_source.title_to_layout_cells(layout_dashboard)
+    source = dashboard_readers.dashboard_layout_source(
+        layout_dashboard,
+        default_size=layout_source.GROUPED_WIDGET_SIZE,
+    )
+    source_cells = source.layout_cells_by_title
     ordered_keys = layout_order.ordered_group_keys(
         mapping,
         grouped,
-        layout_dashboard,
+        source_cells,
         group_by_slope=True,
     )
 
-    assert layout_source.preferred_widget_size(layout_dashboard) == (8, 5)
+    assert source.widget_size == (8, 5)
     assert ordered_keys == [
         ("B", "upslope"),
         ("B", "downslope"),

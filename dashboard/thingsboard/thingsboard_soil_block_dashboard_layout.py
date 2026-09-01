@@ -10,14 +10,11 @@ import copy as _copy
 from dataclasses import dataclass as _dataclass
 from typing import Any as _Any
 
-from dashboard.thingsboard.thingsboard_soil_block_dashboard_existing import (
-    existing_dashboard_maps as _existing_dashboard_maps,
+from dashboard.thingsboard.thingsboard_dashboard_helpers import (
+    DashboardLayoutSource as _DashboardLayoutSource,
 )
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_existing import (
     existing_widget_id_for_group as _existing_widget_id_for_group,
-)
-from dashboard.thingsboard.thingsboard_soil_block_dashboard_existing import (
-    preferred_widget_size as _preferred_widget_size,
 )
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets import (
     configured_widget as _configured_widget,
@@ -52,23 +49,23 @@ class GeneratedWidgetMaps:
 def generated_widget_maps(
     mapping: dict[str, _Any],
     entries: list[_WidgetEntry],
-    existing_dashboard: dict[str, _Any] | None,
+    layout_source: _DashboardLayoutSource,
 ) -> GeneratedWidgetMaps:
     """Compose soil-block widgets and layout cells with stable live placement.
 
     Args:
         mapping: Device/block mapping used to order rendered block groups.
         entries: Supported standard and quad soil-widget entries.
-        existing_dashboard: Optional export used to retain dimensions, IDs, and positions.
+        layout_source: Shared existing-dashboard projection used to retain dimensions, IDs,
+            and positions.
 
     Returns:
         Generated widget and main-layout maps keyed by deterministic widget ID.
     """
 
-    default_size = _preferred_widget_size(existing_dashboard)
-    existing = _existing_dashboard_maps(existing_dashboard)
-    existing_ids = set(existing.widgets) | set(existing.layout_cells)
-    next_row = _next_generated_row(existing.layout_cells, default_size[1])
+    default_size = layout_source.widget_size
+    existing_ids = set(layout_source.widgets) | set(layout_source.layout_cells)
+    next_row = _next_generated_row(layout_source.layout_cells, default_size[1])
     widgets: dict[str, _Any] = {}
     layout_widgets: dict[str, _Any] = {}
 
@@ -79,12 +76,12 @@ def generated_widget_maps(
         existing_id = _existing_widget_id_for_group(
             group_name,
             existing_widget_ids=existing_ids,
-            title_to_widget_id=existing.title_to_widget_id,
+            title_to_widget_id=layout_source.widget_ids_by_title,
         )
         existing_widget, existing_cell = _existing_group_payloads(
             existing_id,
-            existing.widgets,
-            existing.layout_cells,
+            layout_source.widgets,
+            layout_source.layout_cells,
         )
         widget_id = _widget_id_for_block(group_name)
         widget = _configured_widget(

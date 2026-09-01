@@ -1,18 +1,42 @@
-"""Tolerant readers for reusable ThingsBoard dashboard export data.
+"""Project reusable ThingsBoard dashboard export data into tolerant layout indexes.
 
 Layout-preserving generators use this module to inspect optional widgets, titles,
-layout cells, and dimensions from existing exports. Strict template traversal for
-generated widget payloads lives in :mod:`thingsboard_dashboard_templates`.
+layout cells, and dimensions from existing exports once per generation. Strict template
+traversal for generated widget payloads lives in :mod:`thingsboard_dashboard_templates`.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
-DEFAULT_WIDGET_SIZE = (14, 10)
+_DEFAULT_WIDGET_SIZE = (14, 10)
 
 
-def main_layout_from_dashboard(dashboard: dict[str, Any] | None) -> dict[str, Any] | None:
+@dataclass(frozen=True)
+class DashboardLayoutSource:
+    """Hold reusable indexes decoded from one existing dashboard export.
+
+    Attributes:
+        main_layout: Existing default main-layout payload when object-shaped.
+        widgets: Existing widget payloads keyed by widget ID.
+        layout_cells: Existing main-layout cells keyed by widget ID.
+        titles_by_widget_id: Non-empty rendered titles keyed by widget ID.
+        widget_ids_by_title: Existing widget IDs keyed by rendered title.
+        layout_cells_by_title: Existing layout cells keyed by rendered title.
+        widget_size: Preferred existing dimensions or the caller's family default.
+    """
+
+    main_layout: dict[str, Any] | None
+    widgets: dict[str, Any]
+    layout_cells: dict[str, Any]
+    titles_by_widget_id: dict[str, str]
+    widget_ids_by_title: dict[str, str]
+    layout_cells_by_title: dict[str, dict[str, Any]]
+    widget_size: tuple[int, int]
+
+
+def _main_layout_from_dashboard(dashboard: dict[str, Any] | None) -> dict[str, Any] | None:
     """Return the main layout object from a ThingsBoard dashboard export when present.
 
     Navigates ``configuration → states → default → layouts → main`` and
@@ -45,7 +69,7 @@ def main_layout_from_dashboard(dashboard: dict[str, Any] | None) -> dict[str, An
     return main_layout
 
 
-def dashboard_widgets(dashboard: dict[str, Any] | None) -> dict[str, Any]:
+def _dashboard_widgets(dashboard: dict[str, Any] | None) -> dict[str, Any]:
     """Return the widget map from a dashboard export when it is object-shaped.
 
     Args:
@@ -66,17 +90,16 @@ def dashboard_widgets(dashboard: dict[str, Any] | None) -> dict[str, Any]:
     return widgets
 
 
-def main_layout_widgets(dashboard: dict[str, Any] | None) -> dict[str, Any]:
-    """Return the default main-layout widget map when it is object-shaped.
+def _main_layout_widgets(main_layout: dict[str, Any] | None) -> dict[str, Any]:
+    """Return the object-shaped widget map from a decoded main layout.
 
     Args:
-        dashboard: Dashboard export to inspect.
+        main_layout: Previously decoded default main-layout payload.
 
     Returns:
-        The ``configuration.states.default.layouts.main.widgets`` map, or an empty
-        dictionary when that path is absent or not object-shaped.
+        Layout cells keyed by widget ID, or an empty dictionary when absent or malformed.
     """
-    main_layout = main_layout_from_dashboard(dashboard)
+
     if main_layout is None:
         return {}
     widgets = main_layout.get("widgets")
@@ -85,18 +108,18 @@ def main_layout_widgets(dashboard: dict[str, Any] | None) -> dict[str, Any]:
     return widgets
 
 
-def widget_titles_by_id(dashboard: dict[str, Any] | None) -> dict[str, str]:
-    """Return non-empty widget titles keyed by widget ID.
+def _widget_titles_by_id(widgets: dict[str, Any]) -> dict[str, str]:
+    """Return non-empty titles from an already decoded widget map.
 
     Args:
-        dashboard: Dashboard export to inspect.
+        widgets: Existing widget payloads keyed by widget ID.
 
     Returns:
-        A mapping of widget IDs to their ``config.title`` values. Widgets with
-        malformed IDs, payloads, configs, or blank titles are omitted.
+        Non-empty rendered titles keyed by string widget ID.
     """
+
     result: dict[str, str] = {}
-    for widget_id, widget in dashboard_widgets(dashboard).items():
+    for widget_id, widget in widgets.items():
         if not isinstance(widget_id, str) or not isinstance(widget, dict):
             continue
         config = widget.get("config")
@@ -127,62 +150,78 @@ def widget_size_from_payload(payload: Any) -> tuple[int, int] | None:
     return None
 
 
-def preferred_widget_size(dashboard: dict[str, Any] | None) -> tuple[int, int]:
-    """Return the preferred widget size from a dashboard's layout cells.
-
-    Inspects the main layout for the first widget cell with integer
-    ``sizeX``/``sizeY`` attributes. Falls back to widget-level dimensions,
-    then to the default ``(14, 10)`` grid size.
+def _preferred_widget_size(
+    layout_cells: dict[str, Any],
+    widgets: dict[str, Any],
+) -> tuple[int, int]:
+    """Return preferred dimensions from already decoded layout and widget maps.
 
     Args:
-        dashboard: A ThingsBoard dashboard export, or ``None``.
+        layout_cells: Existing main-layout cells keyed by widget ID.
+        widgets: Existing widget payloads keyed by widget ID.
 
     Returns:
-        A ``(width, height)`` pair in grid units.
+        The first complete layout-cell or widget size, or the shared default ``(14, 10)``.
     """
-    for cell in main_layout_widgets(dashboard).values():
+
+    for cell in layout_cells.values():
         size = widget_size_from_payload(cell)
         if size is not None:
             return size
-    for widget in dashboard_widgets(dashboard).values():
+    for widget in widgets.values():
         size = widget_size_from_payload(widget)
         if size is not None:
             return size
-    return DEFAULT_WIDGET_SIZE
+    return _DEFAULT_WIDGET_SIZE
 
 
-def preferred_widget_size_or_default(
+def dashboard_layout_source(
     dashboard: dict[str, Any] | None,
+    *,
     default_size: tuple[int, int],
-) -> tuple[int, int]:
-    """Return a dashboard widget size or a generator-specific default size.
+) -> DashboardLayoutSource:
+    """Decode one reusable existing-dashboard layout source.
 
-    Generated dashboard families can use different default grid sizes. This helper treats
-    the shared ``DEFAULT_WIDGET_SIZE`` returned by ``preferred_widget_size`` as "no
-    dashboard-specific size found" so callers can keep their own default dimensions.
+    The projection keeps the tolerant reader behavior used by generated dashboards while
+    building the widget-ID, title, layout-cell, and preferred-size indexes once per source.
 
     Args:
-        dashboard: Dashboard export to inspect for existing widget dimensions.
-        default_size: Generator-specific ``(width, height)`` pair to use when no
-            dashboard-specific dimensions are available.
+        dashboard: Existing dashboard export to decode, or ``None``.
+        default_size: Generator-family ``(width, height)`` fallback when the export provides
+            no dashboard-specific dimensions.
 
     Returns:
-        The first dashboard-specific widget size, or ``default_size`` when the export
-        does not provide one.
+        Typed layout source containing the decoded main layout and reusable indexes.
     """
-    size = preferred_widget_size(dashboard)
-    if size != DEFAULT_WIDGET_SIZE:
-        return size
-    return default_size
+
+    main_layout = _main_layout_from_dashboard(dashboard)
+    widgets = _dashboard_widgets(dashboard)
+    layout_cells = _main_layout_widgets(main_layout)
+    titles_by_widget_id = _widget_titles_by_id(widgets)
+    widget_ids_by_title = {
+        title: widget_id for widget_id, title in titles_by_widget_id.items()
+    }
+    layout_cells_by_title = {
+        title: cell
+        for widget_id, title in titles_by_widget_id.items()
+        if isinstance((cell := layout_cells.get(widget_id)), dict)
+    }
+    widget_size = _preferred_widget_size(layout_cells, widgets)
+    if widget_size == _DEFAULT_WIDGET_SIZE:
+        widget_size = default_size
+    return DashboardLayoutSource(
+        main_layout=main_layout,
+        widgets=widgets,
+        layout_cells=layout_cells,
+        titles_by_widget_id=titles_by_widget_id,
+        widget_ids_by_title=widget_ids_by_title,
+        layout_cells_by_title=layout_cells_by_title,
+        widget_size=widget_size,
+    )
 
 
 __all__ = [
-    "DEFAULT_WIDGET_SIZE",
-    "dashboard_widgets",
-    "main_layout_from_dashboard",
-    "main_layout_widgets",
-    "preferred_widget_size",
-    "preferred_widget_size_or_default",
+    "DashboardLayoutSource",
+    "dashboard_layout_source",
     "widget_size_from_payload",
-    "widget_titles_by_id",
 ]

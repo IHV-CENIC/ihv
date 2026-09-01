@@ -421,10 +421,7 @@ def test_soil_dashboard_layout_uses_direct_existing_and_widget_owners() -> None:
     """Keep reconciliation and widget construction off the layout composition surface."""
 
     assert existing_owner.__all__ == [
-        "ExistingDashboardMaps",
-        "existing_dashboard_maps",
         "existing_widget_id_for_group",
-        "preferred_widget_size",
         "preserve_existing_layout_settings",
     ]
     assert widget_owner.__all__ == [

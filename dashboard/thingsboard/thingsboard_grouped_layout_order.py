@@ -10,7 +10,6 @@ from dashboard.thingsboard.thingsboard_grouped_layout_helpers import (
 )
 from dashboard.thingsboard.thingsboard_grouped_layout_source import (
     sorted_layout_cells as _sorted_layout_cells,
-    title_to_layout_cells as _title_to_layout_cells,
 )
 
 
@@ -20,7 +19,7 @@ SLOPE_ORDER = ("upslope", "downslope")
 def ordered_group_keys(
     mapping: dict[str, Any],
     grouped: dict[Any, list[Any]],
-    layout_dashboard: dict[str, Any] | None,
+    source_cells: dict[str, dict[str, Any]],
     *,
     group_by_slope: bool,
 ) -> list[Any]:
@@ -29,7 +28,7 @@ def ordered_group_keys(
     Args:
         mapping: Block mapping with the canonical ``by_block`` order.
         grouped: Present groups from the generated dashboard payload.
-        layout_dashboard: Existing dashboard export used as the layout source.
+        source_cells: Existing layout cells keyed by rendered widget title.
         group_by_slope: Whether group keys are ``(block, slope)`` tuples.
 
     Returns:
@@ -38,14 +37,13 @@ def ordered_group_keys(
     """
     present = set(grouped)
     block_order = _ordered_group_names(mapping, grouped)
-    cells_by_title = _title_to_layout_cells(layout_dashboard)
 
     ordered: list[Any] = []
     title_to_key = {
         _group_key_title(group_key, group_by_slope=group_by_slope): group_key
         for group_key in present
     }
-    for title, _cell in _sorted_layout_cells(cells_by_title):
+    for title, _cell in _sorted_layout_cells(source_cells):
         group_key = title_to_key.get(title)
         if group_key is not None and group_key not in ordered:
             ordered.append(group_key)

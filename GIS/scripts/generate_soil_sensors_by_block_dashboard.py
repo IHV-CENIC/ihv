@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from dashboard.thingsboard.thingsboard_dashboard_helpers import dashboard_layout_source
 from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     GeneratedDashboardCliExtension as _GeneratedDashboardCliExtension,
     GeneratedDashboardCliInvocation as _GeneratedDashboardCliInvocation,
@@ -35,6 +36,7 @@ DEFAULT_TEMPLATE = REPO_ROOT / "dashboard" / "thingsboard" / "soil_sensors_live.
 DEFAULT_TELEMETRY = REPO_ROOT / "dashboard" / "thingsboard" / "thingsboard_telemetry_keys.json"
 DEFAULT_MAPPING = REPO_ROOT / "dashboard" / "device_block_map.json"
 DEFAULT_OUTPUT = REPO_ROOT / "dashboard" / "thingsboard" / "soil_sensors_by_block.json"
+SOIL_BLOCK_WIDGET_SIZE = (24, 5)
 
 
 def generate_dashboard(
@@ -73,8 +75,12 @@ def generate_dashboard(
     configuration = prepared_dashboard.configuration
     layout_sections = prepared_dashboard.layout_sections
     main_layout = layout_sections.main_layout
+    layout_source = dashboard_layout_source(
+        existing_dashboard,
+        default_size=SOIL_BLOCK_WIDGET_SIZE,
+    )
 
-    _preserve_existing_layout_settings(main_layout, existing_dashboard)
+    _preserve_existing_layout_settings(main_layout, layout_source)
 
     template_entries = widget_entries(template, telemetry_inventory, mapping)
     entries = [entry for entry in template_entries if is_supported_soil_entry(entry)]
@@ -86,7 +92,7 @@ def generate_dashboard(
         )
     )
 
-    generated_maps = _generated_widget_maps(mapping, entries, existing_dashboard)
+    generated_maps = _generated_widget_maps(mapping, entries, layout_source)
 
     _replace_generated_dashboard_widgets(
         configuration,

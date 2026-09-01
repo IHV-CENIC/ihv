@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from dashboard.thingsboard.thingsboard_dashboard_helpers import dashboard_layout_source
 from dashboard.thingsboard.thingsboard_dashboard_templates import (
     chart_widget_template_parts as _chart_widget_template_parts,
 )
@@ -30,8 +31,7 @@ from dashboard.thingsboard.thingsboard_grouped_layout_order import (
     ordered_group_keys,
 )
 from dashboard.thingsboard.thingsboard_grouped_layout_source import (
-    preferred_widget_size,
-    title_to_layout_cells,
+    GROUPED_WIDGET_SIZE,
 )
 from dashboard.thingsboard.thingsboard_widget_shells import clone_layout_cell
 from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
@@ -180,8 +180,12 @@ def generate_dashboard(
     entries = [entry for entry in all_entries if entry.metric == spec.metric]
 
     grouped = grouped_entries(entries, group_by_slope=spec.group_by_slope)
-    widget_size = preferred_widget_size(layout_dashboard)
-    source_cells = title_to_layout_cells(layout_dashboard)
+    layout_source = dashboard_layout_source(
+        layout_dashboard,
+        default_size=GROUPED_WIDGET_SIZE,
+    )
+    widget_size = layout_source.widget_size
+    source_cells = layout_source.layout_cells_by_title
 
     prepared_dashboard = _prepare_generated_dashboard_export(
         template,
@@ -199,7 +203,7 @@ def generate_dashboard(
     ordered_keys = ordered_group_keys(
         mapping,
         grouped,
-        layout_dashboard,
+        source_cells,
         group_by_slope=spec.group_by_slope,
     )
     positions = exact_layout_positions(

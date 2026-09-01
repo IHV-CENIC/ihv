@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Replaced the soil-block and grouped metric dashboard families' separate existing-layout
+  readers with one typed `dashboard_layout_source` projection. Both generators now decode the
+  main layout, widgets, titles, reverse title index, layout cells, title-to-cell index, and
+  preferred family-specific dimensions once while preserving exact grid settings, stable IDs,
+  render order, positions, fallbacks, and generated payloads; four family-specific projection
+  surfaces and the orphaned low-level reader API are retired.
+
 - Routed all five ElementTree KMZ commands through one complete `run_kmz_cli` lifecycle.
   Block-label, normalization, presentation, sensor/block, and sensor-label commands now share
   parser construction, common path options, command-specific extension, parsing,

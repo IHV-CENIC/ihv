@@ -1,57 +1,15 @@
-"""Read reusable ThingsBoard layout source data for grouped dashboards.
+"""Interpret reusable ThingsBoard layout cells for grouped dashboards.
 
-Grouped dashboard generators use this module to recover widget titles, grid
-coordinates, and dimensions from an optional existing dashboard export. Layout
-ordering and placement policy live in dedicated sibling modules.
+The shared dashboard reader recovers existing widgets, titles, cells, and dimensions. This
+module retains only grouped-dashboard coordinate interpretation; layout ordering and placement
+policy live in dedicated sibling modules.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_dashboard_helpers import (
-    main_layout_widgets,
-    preferred_widget_size_or_default,
-    widget_titles_by_id,
-)
-
-
 GROUPED_WIDGET_SIZE = (14, 10)
-
-
-def title_to_layout_cells(
-    layout_dashboard: dict[str, Any] | None,
-) -> dict[str, dict[str, Any]]:
-    """Build a title-to-layout-cell lookup from an existing dashboard export.
-
-    Args:
-        layout_dashboard: Dashboard export used as the layout source.
-
-    Returns:
-        Layout cells keyed by widget title. Widgets without a title or matching layout cell
-        are omitted.
-    """
-    layout_widgets = main_layout_widgets(layout_dashboard)
-    titles_by_id = widget_titles_by_id(layout_dashboard)
-    result: dict[str, dict[str, Any]] = {}
-    for widget_id, title in titles_by_id.items():
-        cell = layout_widgets.get(widget_id)
-        if isinstance(cell, dict):
-            result[title] = cell
-    return result
-
-
-def preferred_widget_size(layout_dashboard: dict[str, Any] | None) -> tuple[int, int]:
-    """Return the preferred grouped-widget size from the layout source.
-
-    Args:
-        layout_dashboard: Existing dashboard export used as the layout source.
-
-    Returns:
-        The first dashboard-specific widget size, or this generator family's default
-        ``GROUPED_WIDGET_SIZE`` when no size is present.
-    """
-    return preferred_widget_size_or_default(layout_dashboard, GROUPED_WIDGET_SIZE)
 
 
 def layout_cell_column(cell: dict[str, Any]) -> int | None:
@@ -121,7 +79,5 @@ __all__ = [
     "GROUPED_WIDGET_SIZE",
     "layout_cell_column",
     "layout_cell_position",
-    "preferred_widget_size",
     "sorted_layout_cells",
-    "title_to_layout_cells",
 ]
