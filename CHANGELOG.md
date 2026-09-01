@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Replaced the separate soil and CO2 KSTS fallback builders and coupled offset/source constants
+  with one typed fallback specification and builder. Planning and reporting now select the
+  fallback kind directly while preserving the exact +0 C/+4 C offsets, finite-value filtering,
+  provenance labels, corrected series placement, and report fields.
+
 - Replaced twelve separate asset/product query and write methods across catalog protocols and
   local/live backends with six kind-selected operations backed by one related-record
   specification owner. Local JSON and PostGIS persistence now share directory, table,

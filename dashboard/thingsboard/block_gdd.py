@@ -11,16 +11,43 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
+from typing import Literal
 
 from dashboard.thingsboard.gdd_daily_contract import BASE_TEMPERATURE_C
 from scripts.numeric_values import finite_float
 
 
 KSTS_SOURCE = "KSTS"
-CO2_KSTS_OFFSET_C = 0
-KSTS_CO2_CORRECTED_SOURCE = f"KSTS-corrected(+{CO2_KSTS_OFFSET_C}C)"
-SOIL_KSTS_OFFSET_C = 4
-KSTS_SOIL_CORRECTED_SOURCE = f"KSTS-corrected(+{SOIL_KSTS_OFFSET_C}C)"
+KstsFallbackKind = Literal["co2", "soil"]
+
+
+@dataclass(frozen=True)
+class KstsFallbackSpec:
+    """Describe one corrected KSTS fallback policy.
+
+    Attributes:
+        kind: CO2-air or soil fallback category.
+        offset_c: Integer Celsius offset applied to every finite station value.
+        source_label: Provenance label stored whenever the fallback is used.
+    """
+
+    kind: KstsFallbackKind
+    offset_c: int
+    source_label: str
+
+
+_KSTS_FALLBACK_SPECS: dict[KstsFallbackKind, KstsFallbackSpec] = {
+    "co2": KstsFallbackSpec(
+        kind="co2",
+        offset_c=0,
+        source_label="KSTS-corrected(+0C)",
+    ),
+    "soil": KstsFallbackSpec(
+        kind="soil",
+        offset_c=4,
+        source_label="KSTS-corrected(+4C)",
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -220,63 +247,58 @@ def _materialize_gdd_point(
     )
 
 
-def build_soil_ksts_fallback(
-    ksts_temperatures: Mapping[date, float],
-) -> dict[date, float]:
-    """Apply the shared integer soil offset to every finite KSTS temperature.
+def ksts_fallback_spec(kind: KstsFallbackKind) -> KstsFallbackSpec:
+    """Return the offset and provenance policy for one KSTS fallback kind.
 
     Args:
-        ksts_temperatures: Raw daily KSTS temperatures.
+        kind: CO2-air or soil fallback category to resolve.
 
     Returns:
-        Finite daily temperatures shifted by :data:`SOIL_KSTS_OFFSET_C`.
+        Immutable offset and provenance metadata for the selected category.
+
+    Raises:
+        ValueError: If ``kind`` is not a supported KSTS fallback category.
     """
-    return _build_ksts_offset_fallback(
-        ksts_temperatures,
-        offset_c=SOIL_KSTS_OFFSET_C,
-    )
+
+    try:
+        return _KSTS_FALLBACK_SPECS[kind]
+    except KeyError as error:
+        raise ValueError(f"unsupported KSTS fallback kind: {kind}") from error
 
 
-def build_co2_ksts_fallback(
-    ksts_temperatures: Mapping[date, float],
-) -> dict[date, float]:
-    """Build the shared integer-offset KSTS baseline for every CO2 series.
-
-    Args:
-        ksts_temperatures: Raw daily KSTS temperatures.
-
-    Returns:
-        Finite daily temperatures shifted by :data:`CO2_KSTS_OFFSET_C`.
-    """
-    return _build_ksts_offset_fallback(
-        ksts_temperatures,
-        offset_c=CO2_KSTS_OFFSET_C,
-    )
-
-
-def _build_ksts_offset_fallback(
+def build_ksts_fallback(
     ksts_temperatures: Mapping[date, float],
     *,
-    offset_c: int,
+    kind: KstsFallbackKind,
 ) -> dict[date, float]:
-    """Project finite KSTS temperatures through one caller-owned Celsius offset."""
+    """Apply one typed fallback offset to every finite KSTS temperature.
 
+    Args:
+        ksts_temperatures: Raw daily KSTS temperatures.
+        kind: CO2-air or soil fallback category whose offset should be applied.
+
+    Returns:
+        Finite daily temperatures shifted by the selected policy's Celsius offset.
+
+    Raises:
+        ValueError: If ``kind`` is not a supported KSTS fallback category.
+    """
+
+    spec = ksts_fallback_spec(kind)
     adjusted: dict[date, float] = {}
     for day, raw_temperature in ksts_temperatures.items():
         temperature = finite_float(raw_temperature)
         if temperature is not None:
-            adjusted[day] = temperature + offset_c
+            adjusted[day] = temperature + spec.offset_c
     return adjusted
 
 
 __all__ = [
-    "CO2_KSTS_OFFSET_C",
-    "KSTS_CO2_CORRECTED_SOURCE",
-    "KSTS_SOIL_CORRECTED_SOURCE",
-    "SOIL_KSTS_OFFSET_C",
     "CorrectedGddPoint",
     "CorrectedGddSeries",
-    "build_co2_ksts_fallback",
+    "KstsFallbackKind",
+    "KstsFallbackSpec",
     "build_corrected_gdd_series",
-    "build_soil_ksts_fallback",
+    "build_ksts_fallback",
+    "ksts_fallback_spec",
 ]

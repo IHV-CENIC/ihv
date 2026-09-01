@@ -14,16 +14,16 @@ from datetime import date
 
 from dashboard.thingsboard import block_gdd_materialization as _materialization
 from dashboard.thingsboard.block_gdd import (
-    KSTS_CO2_CORRECTED_SOURCE,
-    KSTS_SOIL_CORRECTED_SOURCE,
     CorrectedGddSeries,
-    build_co2_ksts_fallback,
     build_corrected_gdd_series,
-    build_soil_ksts_fallback,
+    build_ksts_fallback,
+    ksts_fallback_spec,
 )
 from dashboard.thingsboard.block_gdd_sources import BlockGddSources
 
 DailyKeyMeans = Mapping[str, Mapping[str, Mapping[date, float]]]
+_CO2_KSTS_FALLBACK = ksts_fallback_spec("co2")
+_SOIL_KSTS_FALLBACK = ksts_fallback_spec("soil")
 
 
 @dataclass(frozen=True)
@@ -87,7 +87,7 @@ def _add_air_series(
             ksts_temperatures=inputs.ksts_temperatures,
             source_label="EM500-CO2",
             fallback_components=(inputs.co2_fallback,),
-            fallback_source_label=KSTS_CO2_CORRECTED_SOURCE,
+            fallback_source_label=_CO2_KSTS_FALLBACK.source_label,
         )
         accumulator.add_series(
             kind="slope-air",
@@ -118,7 +118,7 @@ def _add_block_air_series(
         ksts_temperatures=inputs.ksts_temperatures,
         source_label="EM500-CO2",
         fallback_components=(inputs.co2_fallback, inputs.co2_fallback),
-        fallback_source_label=KSTS_CO2_CORRECTED_SOURCE,
+        fallback_source_label=_CO2_KSTS_FALLBACK.source_label,
     )
     accumulator.add_series(
         kind="block-air",
@@ -163,7 +163,7 @@ def _add_soil_series(
             ksts_temperatures=inputs.ksts_temperatures,
             source_label=source_label,
             fallback_components=tuple(inputs.soil_fallback for _ in components),
-            fallback_source_label=KSTS_SOIL_CORRECTED_SOURCE,
+            fallback_source_label=_SOIL_KSTS_FALLBACK.source_label,
         )
         series_by_slope[slope] = series
         accumulator.add_series(
@@ -199,7 +199,7 @@ def _add_block_soil_series(
         ksts_temperatures=inputs.ksts_temperatures,
         source_label="Corrected slope-soil mean",
         fallback_components=(inputs.soil_fallback, inputs.soil_fallback),
-        fallback_source_label=KSTS_SOIL_CORRECTED_SOURCE,
+        fallback_source_label=_SOIL_KSTS_FALLBACK.source_label,
     )
     accumulator.add_series(
         kind="block-soil",
@@ -237,8 +237,8 @@ def build_block_gdd_plan(
         days=tuple(days),
         daily_means=daily_means,
         ksts_temperatures=ksts_temperatures,
-        co2_fallback=build_co2_ksts_fallback(ksts_temperatures),
-        soil_fallback=build_soil_ksts_fallback(ksts_temperatures),
+        co2_fallback=build_ksts_fallback(ksts_temperatures, kind="co2"),
+        soil_fallback=build_ksts_fallback(ksts_temperatures, kind="soil"),
     )
     accumulator = _materialization.BlockGddMaterializer()
     for block_sources in sources:

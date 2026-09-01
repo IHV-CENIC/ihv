@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Replace separate soil/CO2 KSTS fallback builders and coupled offset/source constants with
+      one typed fallback specification and builder, migrate plan/report consumers directly, and
+      preserve exact +0 C/+4 C offsets, finite filtering, provenance labels, and report fields.
+
 - [x] Share one typed related-record specification across catalog protocols and the local JSON
       and live PostGIS query/write owners, migrate callers to direct kind selection, and
       preserve exact paths, SQL, identifiers, audit actions, and STAC asset/product

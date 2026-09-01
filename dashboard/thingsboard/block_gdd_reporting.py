@@ -7,10 +7,8 @@ from datetime import date
 from typing import TYPE_CHECKING, Any
 
 from dashboard.thingsboard.block_gdd import (
-    CO2_KSTS_OFFSET_C,
     CorrectedGddSeries,
-    KSTS_CO2_CORRECTED_SOURCE,
-    SOIL_KSTS_OFFSET_C,
+    ksts_fallback_spec,
 )
 from dashboard.thingsboard.gdd_daily_contract import BASE_TEMPERATURE_C, iter_dates
 from scripts.summary_values import sorted_string_counts as _sorted_string_counts
@@ -18,6 +16,9 @@ from scripts.summary_values import sorted_string_counts as _sorted_string_counts
 if TYPE_CHECKING:
     from dashboard.thingsboard.block_gdd_materialization import BlockGddPlan
     from dashboard.thingsboard.block_gdd_sources import BlockGddSources
+
+_CO2_KSTS_FALLBACK = ksts_fallback_spec("co2")
+_SOIL_KSTS_FALLBACK = ksts_fallback_spec("soil")
 
 
 def _series_report(series: CorrectedGddSeries) -> dict[str, Any]:
@@ -89,8 +90,8 @@ def build_co2_coverage_report(
                     ),
                     "preStartBaselineDays": len(baseline_dates),
                     "postStartGapFallbackDays": len(post_start_gap_dates),
-                    "fallbackSource": KSTS_CO2_CORRECTED_SOURCE,
-                    "fallbackOffsetC": CO2_KSTS_OFFSET_C,
+                    "fallbackSource": _CO2_KSTS_FALLBACK.source_label,
+                    "fallbackOffsetC": _CO2_KSTS_FALLBACK.offset_c,
                 }
             )
     return coverage
@@ -126,8 +127,8 @@ def build_block_gdd_report(
         "endDate": end_date.isoformat(),
         "daysConsidered": (end_date - start_date).days + 1,
         "baseTemperatureC": BASE_TEMPERATURE_C,
-        "co2KstsOffsetC": CO2_KSTS_OFFSET_C,
-        "soilKstsOffsetC": SOIL_KSTS_OFFSET_C,
+        "co2KstsOffsetC": _CO2_KSTS_FALLBACK.offset_c,
+        "soilKstsOffsetC": _SOIL_KSTS_FALLBACK.offset_c,
         "blocks": [
             {
                 "block": block.block,

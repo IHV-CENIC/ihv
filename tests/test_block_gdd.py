@@ -6,17 +6,16 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+import dashboard.thingsboard.block_gdd as core_owner
 import dashboard.thingsboard.block_gdd_materialization as materialization_owner
 import dashboard.thingsboard.block_gdd_plan as plan_owner
 import dashboard.thingsboard.block_gdd_reporting as reporting_owner
 import pytest
 from dashboard.thingsboard import backfill_block_gdd as backfill_command
 from dashboard.thingsboard.block_gdd import (
-    CO2_KSTS_OFFSET_C,
-    SOIL_KSTS_OFFSET_C,
-    build_co2_ksts_fallback,
     build_corrected_gdd_series,
-    build_soil_ksts_fallback,
+    build_ksts_fallback,
+    ksts_fallback_spec,
 )
 from dashboard.thingsboard.block_gdd_materialization import (
     BLOCK_CUMULATIVE_GDD_KEY,
@@ -60,6 +59,24 @@ def test_corrected_series_core_excludes_materialization_ownership() -> None:
     assert "BlockGddSources" not in source
     assert "def build_block_gdd_plan" not in source
     assert "BLOCK_CUMULATIVE_GDD_KEY" not in source
+    assert core_owner.__all__ == [
+        "CorrectedGddPoint",
+        "CorrectedGddSeries",
+        "KstsFallbackKind",
+        "KstsFallbackSpec",
+        "build_corrected_gdd_series",
+        "build_ksts_fallback",
+        "ksts_fallback_spec",
+    ]
+    for retired_name in (
+        "CO2_KSTS_OFFSET_C",
+        "KSTS_CO2_CORRECTED_SOURCE",
+        "KSTS_SOIL_CORRECTED_SOURCE",
+        "SOIL_KSTS_OFFSET_C",
+        "build_co2_ksts_fallback",
+        "build_soil_ksts_fallback",
+    ):
+        assert not hasattr(core_owner, retired_name)
 
 
 def test_materialization_owner_is_direct_without_plan_reexports() -> None:
@@ -195,8 +212,14 @@ def test_soil_ksts_fallback_uses_one_integer_offset_for_every_date() -> None:
     january_day = date(2026, 1, 1)
     july_day = date(2026, 7, 1)
 
-    assert SOIL_KSTS_OFFSET_C == 4
-    assert build_soil_ksts_fallback({january_day: 10.0, july_day: 20.0}) == {
+    spec = ksts_fallback_spec("soil")
+
+    assert spec.offset_c == 4
+    assert spec.source_label == "KSTS-corrected(+4C)"
+    assert build_ksts_fallback(
+        {january_day: 10.0, july_day: 20.0},
+        kind="soil",
+    ) == {
         january_day: 14.0,
         july_day: 24.0,
     }
@@ -207,8 +230,11 @@ def test_co2_ksts_baseline_uses_the_shared_zero_degree_integer_offset() -> None:
 
     day = date(2026, 3, 1)
 
-    assert CO2_KSTS_OFFSET_C == 0
-    assert build_co2_ksts_fallback({day: 12.5}) == {day: 12.5}
+    spec = ksts_fallback_spec("co2")
+
+    assert spec.offset_c == 0
+    assert spec.source_label == "KSTS-corrected(+0C)"
+    assert build_ksts_fallback({day: 12.5}, kind="co2") == {day: 12.5}
 
 
 def test_ksts_fallback_builders_share_finite_filtering() -> None:
@@ -218,8 +244,17 @@ def test_ksts_fallback_builders_share_finite_filtering() -> None:
     invalid_day = date(2026, 3, 2)
     temperatures = {valid_day: 12.5, invalid_day: float("nan")}
 
-    assert build_soil_ksts_fallback(temperatures) == {valid_day: 16.5}
-    assert build_co2_ksts_fallback(temperatures) == {valid_day: 12.5}
+    assert build_ksts_fallback(temperatures, kind="soil") == {valid_day: 16.5}
+    assert build_ksts_fallback(temperatures, kind="co2") == {valid_day: 12.5}
+
+
+def test_ksts_fallback_builder_rejects_unknown_kinds() -> None:
+    """Fail closed before routing a new source through an arbitrary offset policy."""
+
+    unsupported_kind: Any = "weather-station"
+
+    with pytest.raises(ValueError, match="unsupported KSTS fallback kind: weather-station"):
+        build_ksts_fallback({}, kind=unsupported_kind)
 
 
 def test_corrected_series_rejects_boolean_temperature_components() -> None:
