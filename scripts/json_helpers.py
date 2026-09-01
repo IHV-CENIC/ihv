@@ -155,6 +155,7 @@ def write_json(
     create_parents: bool = False,
     ensure_ascii: bool = True,
     sort_keys: bool = False,
+    compact: bool = False,
 ) -> None:
     """Write one JSON payload to disk with the repo's canonical formatting.
 
@@ -164,6 +165,14 @@ def write_json(
         create_parents: Create missing parent directories before writing.
         ensure_ascii: Escape non-ASCII characters when ``True``.
         sort_keys: Serialize object keys in stable lexical order.
+        compact: Omit insignificant JSON whitespace instead of using two-space indentation.
+
+    Raises:
+        OSError: If a parent directory or the destination file cannot be written.
+        TypeError: If ``payload`` contains a value that JSON cannot serialize.
+
+    Side Effects:
+        Optionally creates parent directories and writes one newline-terminated UTF-8 file.
     """
     if create_parents:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -171,7 +180,8 @@ def write_json(
         json.dumps(
             payload,
             ensure_ascii=ensure_ascii,
-            indent=2,
+            indent=None if compact else 2,
+            separators=(",", ":") if compact else None,
             sort_keys=sort_keys,
         )
         + "\n",

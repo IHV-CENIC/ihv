@@ -12,10 +12,8 @@ from map.ingestion.sensors import (
     DEFAULT_SENSOR_SOURCE,
     sensor_records_from_csv,
 )
-from map.scripts.frontend_geojson import (
-    build_feature_collection,
-    write_feature_collection,
-)
+from map.scripts.frontend_geojson import build_feature_collection
+from scripts.json_helpers import write_json
 
 
 def _feature(record: dict[str, Any]) -> dict[str, Any]:
@@ -69,7 +67,7 @@ def main() -> None:
         )
         for record in records
     )
-    write_feature_collection(args.output, payload)
+    write_json(args.output, payload, create_parents=True, compact=True)
     print(f"wrote {len(payload['features'])} sensors to {args.output}")
 
 

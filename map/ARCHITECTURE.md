@@ -402,9 +402,11 @@ Better Auth cookie cannot affect public map loading. The browser sends a short-l
 JWT, not its auth cookie, for protected field-capture requests.
 
 The React application gets boundaries and sensors from static GeoJSON packaged in the frontend
-image. It gets map-loadable imagery by searching STAC for HTTP(S) GeoTIFF assets and asks
-TiTiler to render those explicit COG URLs. MapLibre owns map presentation; it does not access
-PostGIS, S3, or InfluxDB directly.
+image. The two exporters share FeatureCollection extent aggregation through
+`map.scripts.frontend_geojson` and compact, newline-terminated persistence through
+`scripts.json_helpers.write_json`. The application gets map-loadable imagery by searching STAC
+for HTTP(S) GeoTIFF assets and asks TiTiler to render those explicit COG URLs. MapLibre owns
+map presentation; it does not access PostGIS, S3, or InfluxDB directly.
 
 ### Catalog and spatial stores
 

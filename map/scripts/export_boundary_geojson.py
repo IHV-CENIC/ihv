@@ -8,10 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.postgis_reference import load_postgis_boundary_records
-from map.scripts.frontend_geojson import (
-    build_feature_collection,
-    write_feature_collection,
-)
+from map.scripts.frontend_geojson import build_feature_collection
+from scripts.json_helpers import write_json
 
 
 def _feature(record: dict[str, Any]) -> dict[str, Any]:
@@ -44,7 +42,7 @@ def main() -> None:
     payload = build_feature_collection(
         (_feature(record), record["bbox"]) for record in load_postgis_boundary_records()
     )
-    write_feature_collection(args.output, payload)
+    write_json(args.output, payload, create_parents=True, compact=True)
     print(f"wrote {len(payload['features'])} boundaries to {args.output}")
 
 

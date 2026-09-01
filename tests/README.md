@@ -134,7 +134,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_chirpstack_local_archive.py`                        | archive, parity, cutover, replay, deploy guards            |
 | `test_chirpstack_reconciliation_test_support.py`          | credential-free nested reconciliation-key assertions       |
 | `test_map_frontend_interactions.py`                       | app-state, UI-state policy/storage, catalog owners         |
-| `test_map_frontend_catalog.py`                            | raster, GeoJSON-owner, and reference-layer behavior        |
+| `test_map_frontend_catalog.py`                            | raster, GeoJSON extent/write owners, reference layers      |
 | `test_map_ingestion_catalog_boundaries.py`                | catalog composition and persistence boundaries             |
 | `test_map_ingestion_catalog_contracts.py`                 | dataset, note, and storage-prefix contracts                |
 | `test_map_ingestion_catalog_store.py`                     | composed local persistence, STAC, and search               |

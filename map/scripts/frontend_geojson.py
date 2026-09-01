@@ -1,10 +1,8 @@
-"""Build and persist static GeoJSON feature collections for the map frontend."""
+"""Build static GeoJSON feature collections for the map frontend."""
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-import json
-from pathlib import Path
 from typing import Any
 
 
@@ -42,19 +40,4 @@ def build_feature_collection(
     }
 
 
-def write_feature_collection(output: Path, payload: dict[str, Any]) -> None:
-    """Write a feature collection as compact, newline-terminated JSON.
-
-    Args:
-        output: Destination path whose missing parents should be created.
-        payload: GeoJSON FeatureCollection to serialize.
-    """
-
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(
-        json.dumps(payload, separators=(",", ":")) + "\n",
-        encoding="utf-8",
-    )
-
-
-__all__ = ["build_feature_collection", "write_feature_collection"]
+__all__ = ["build_feature_collection"]

@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Routed the static boundary and sensor GeoJSON exporters directly through
+  `scripts.json_helpers.write_json`. Its explicit compact mode retains exact insertion-order
+  keys, parent creation, UTF-8 bytes, and one trailing newline while the map owner keeps
+  FeatureCollection extent aggregation; the frontend-only persistence wrapper is retired and
+  both generated map assets remain byte-for-byte unchanged. The generated failure-logging
+  ConfigMap is synchronized with the expanded shared writer API.
+
 - Routed five GIS and map block-label call sites directly through the placeholder-aware
   optional text owner. Device-map generation, live sensor records, and field-capture schedule
   inputs retain exact whitespace collapse, blank and dash handling, boundary filtering,

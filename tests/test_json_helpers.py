@@ -406,6 +406,22 @@ def test_write_json_can_create_parents_and_sort_keys(tmp_path: Path) -> None:
     assert path.read_text(encoding="utf-8") == '{\n  "a": 2,\n  "z": 1\n}\n'
 
 
+def test_write_json_can_create_compact_json_artifacts(tmp_path: Path) -> None:
+    """Preserve insertion order while omitting whitespace in compact artifacts."""
+    path = tmp_path / "nested" / "payload.json"
+
+    write_json(
+        path,
+        {"type": "FeatureCollection", "features": [{"id": "first"}]},
+        create_parents=True,
+        compact=True,
+    )
+
+    assert path.read_text(encoding="utf-8") == (
+        '{"type":"FeatureCollection","features":[{"id":"first"}]}\n'
+    )
+
+
 def test_write_json_can_preserve_non_ascii_characters(tmp_path: Path) -> None:
     """Preserve readable Unicode when a report contract disables ASCII escaping."""
     path = tmp_path / "payload.json"

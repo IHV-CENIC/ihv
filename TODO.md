@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Route the static boundary and sensor GeoJSON exporters directly through the repository
+      JSON writer's compact mode; preserve exact parent creation, UTF-8 JSON bytes, key order,
+      trailing newline, commands, generated map assets, failure-logging packaging, and
+      FeatureCollection extent behavior while retiring the frontend-only persistence wrapper.
+
 - [x] Route GIS and map block-label consumers directly through the placeholder-aware text
       owner; preserve surrounding and internal whitespace collapse, blank and dash placeholder
       handling, boundary-name filtering, device-block payloads, sensor records, drone schedule
