@@ -146,12 +146,11 @@ def _advance_queued(transition: _Transition) -> dict[str, str]:
             stage="source-download",
             batch_id=transition.context.batch_id,
         )
-        _kubernetes.create_job(transition.context.batch_api, download_job)
-        transition.execution["direct_odm_download_job_name"] = str(
-            download_job["metadata"]["name"]
-        )
-        transition.execution["direct_odm_download_job_namespace"] = str(
-            download_job["metadata"]["namespace"]
+        _kubernetes.submit_job(
+            transition.context.batch_api,
+            download_job,
+            transition.execution,
+            stage="direct_odm_download",
         )
         transition.execution["state"] = "odm_download_submitted"
     return transition.result()
@@ -179,10 +178,11 @@ def _advance_download_submitted(transition: _Transition) -> dict[str, str]:
             transition.entry,
             batch_id=transition.context.batch_id,
         )
-        _kubernetes.create_job(transition.context.batch_api, direct_job)
-        transition.execution["direct_odm_job_name"] = str(direct_job["metadata"]["name"])
-        transition.execution["direct_odm_job_namespace"] = str(
-            direct_job["metadata"]["namespace"]
+        _kubernetes.submit_job(
+            transition.context.batch_api,
+            direct_job,
+            transition.execution,
+            stage="direct_odm",
         )
         transition.execution["state"] = "odm_submitted"
     return transition.result()
@@ -211,10 +211,11 @@ def _advance_odm_submitted(transition: _Transition) -> dict[str, str]:
             stage="workspace-upload",
             batch_id=transition.context.batch_id,
         )
-        _kubernetes.create_job(transition.context.batch_api, upload_job)
-        transition.execution["workspace_upload_job_name"] = str(upload_job["metadata"]["name"])
-        transition.execution["workspace_upload_job_namespace"] = str(
-            upload_job["metadata"]["namespace"]
+        _kubernetes.submit_job(
+            transition.context.batch_api,
+            upload_job,
+            transition.execution,
+            stage="workspace_upload",
         )
         transition.execution["state"] = "workspace_upload_submitted"
     return transition.result()

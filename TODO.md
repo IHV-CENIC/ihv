@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Replace repeated direct-ODM Job creation plus name/namespace persistence with one typed
+      stage-selected submission owner, migrate ordinary execution, publication, and retry
+      callers directly, and preserve exact Kubernetes conflict handling, durable states, retry
+      policy, and audit history.
+
 - [x] Consolidate the repeated base-50-F daily increment and cumulative-total calculation on
       the canonical GDD daily contract, migrate hybrid, block, and NOAA KSTS builders directly,
       and preserve exact unrounded accumulation plus caller-owned telemetry rounding and gap

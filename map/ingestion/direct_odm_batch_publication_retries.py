@@ -1,8 +1,9 @@
 """Queue and resume bounded automatic direct-ODM publication retries.
 
-The publication state registry delegates failed workspace-upload and COG Jobs here. This
-owner retains the retry-attempt limit, durable retry history, Job deletion, and replacement
-submission without taking ownership of state observation or final catalog registration.
+The publication state registry delegates failed workspace-upload and COG Jobs here. This owner
+retains the retry-attempt limit, durable retry history, Job deletion, and replacement decision;
+the shared Kubernetes owner submits or adopts the replacement and records its identity. State
+observation and final catalog registration remain outside this module.
 """
 
 from __future__ import annotations
@@ -119,6 +120,7 @@ def resume_publication_retry(
         ValueError: If the durable state is not a supported publication retry state.
     """
 
+    stage: _kubernetes.DirectOdmJobStage
     if transition.state == "workspace_upload_retry_queued":
         stage = "workspace_upload"
         job = _build_transfer_job(
@@ -155,11 +157,20 @@ def resume_publication_retry(
     if current_job_state == "missing":
         if not transition.context.submit:
             return transition.result()
-        _kubernetes.create_job(transition.context.batch_api, job)
+        _kubernetes.submit_job(
+            transition.context.batch_api,
+            job,
+            transition.execution,
+            stage=stage,
+        )
     elif current_job_state not in {"running", "succeeded"}:
         return transition.result()
-    transition.execution[f"{stage}_job_name"] = job_name
-    transition.execution[f"{stage}_job_namespace"] = job_namespace
+    else:
+        _kubernetes.record_job_identity(
+            transition.execution,
+            job,
+            stage=stage,
+        )
     transition.execution.pop("reason", None)
     transition.execution["state"] = submitted_state
     return transition.result()

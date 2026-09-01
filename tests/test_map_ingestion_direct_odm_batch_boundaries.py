@@ -7,6 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+from direct_odm_batch_runner_test_support import BatchApiDouble
 import map.ingestion.direct_odm_batch_entry as direct_odm_batch_entry
 import map.ingestion.direct_odm_batch_kubernetes as direct_odm_batch_kubernetes
 import map.ingestion.direct_odm_batch_publication as direct_odm_batch_publication
@@ -115,6 +116,53 @@ def test_direct_odm_runner_keeps_one_canonical_namespace_owner() -> None:
     assert not hasattr(direct_odm_batch_runner, "_job_namespace")
     assert "def job_namespace" in transport_source
     assert "scale" + "odm" not in source.lower()
+
+
+def test_direct_odm_submission_records_one_typed_durable_identity() -> None:
+    """Share Job creation and manifest identity projection without resubmitting adoption."""
+
+    api = BatchApiDouble()
+    job = {"metadata": {"name": "map-odm-example", "namespace": "ihv-cenic"}}
+    submitted_execution: dict[str, Any] = {}
+
+    submitted = direct_odm_batch_kubernetes.submit_job(
+        api,
+        job,
+        submitted_execution,
+        stage="direct_odm",
+    )
+    adopted_execution: dict[str, Any] = {}
+    adopted = direct_odm_batch_kubernetes.record_job_identity(
+        adopted_execution,
+        job,
+        stage="cog",
+    )
+
+    assert submitted == direct_odm_batch_kubernetes.DirectOdmJobIdentity(
+        name="map-odm-example",
+        namespace="ihv-cenic",
+    )
+    assert adopted == submitted
+    assert submitted_execution == {
+        "direct_odm_job_name": "map-odm-example",
+        "direct_odm_job_namespace": "ihv-cenic",
+    }
+    assert adopted_execution == {
+        "cog_job_name": "map-odm-example",
+        "cog_job_namespace": "ihv-cenic",
+    }
+    assert api.created == [job]
+    assert direct_odm_batch_kubernetes.__all__ == [
+        "DirectOdmJobIdentity",
+        "DirectOdmJobStage",
+        "batch_api",
+        "delete_job",
+        "job_namespace",
+        "job_state",
+        "record_job_identity",
+        "submit_job",
+    ]
+    assert not hasattr(direct_odm_batch_kubernetes, "create_job")
 
 
 def test_direct_odm_entry_delegates_execution_states_to_the_registry_owner() -> None:

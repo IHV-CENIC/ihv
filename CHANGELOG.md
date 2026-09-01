@@ -2,6 +2,12 @@
 
 ## 2026-08-31
 
+- Replaced six direct-ODM Job creation/name/namespace sequences and the automatic retry
+  adoption copy with one typed stage-selected Kubernetes owner. Ordinary execution,
+  publication, automatic retries, and operator retries now share submission plus durable Job
+  identity projection while preserving conflict handling, state transitions, retry limits,
+  deletion timing, and audit history; the standalone creation surface is retired.
+
 - Consolidated the repeated base-50-F daily increment and cumulative-total calculation on the
   canonical GDD daily contract. Hybrid ATMOS/KSTS records, corrected block series, and NOAA
   KSTS archive normalization now reuse one unrounded numerical owner while preserving exact

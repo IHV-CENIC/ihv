@@ -129,9 +129,12 @@ def _advance_workspace_upload_submitted(
             transition.product,
             batch_id=transition.context.batch_id,
         )
-        _kubernetes.create_job(transition.context.batch_api, cog_job)
-        transition.execution["cog_job_name"] = str(cog_job["metadata"]["name"])
-        transition.execution["cog_job_namespace"] = str(cog_job["metadata"]["namespace"])
+        _kubernetes.submit_job(
+            transition.context.batch_api,
+            cog_job,
+            transition.execution,
+            stage="cog",
+        )
         transition.execution["state"] = "cog_submitted"
     return transition.result()
 

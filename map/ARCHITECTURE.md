@@ -788,16 +788,18 @@ publication. The retired aggregate Job module is not a compatibility surface.
 `direct_odm_batch_transitions.py` owns the typed transition view plus queued, source-download,
 and ODM processor advancement; `direct_odm_batch_publication.py` consumes that structural
 contract and owns the later workspace-upload and COG state registry and Job observation.
-`direct_odm_batch_publication_retries.py` owns bounded automatic publication retry policy and
-replacement submission, while `direct_odm_batch_registration.py` owns public COG evidence
-persistence and catalog registration. `sorted_odm_publication.py` owns the shared HTTP
-reachability, range-read, TiTiler metadata, and GDAL spatial-evidence policy used by that state
-machine and selected-set registration. `direct_odm_batch_process_scripts.py` owns the ordinary
-full-workspace processor invocation and dispatches explicitly selected recovery strategies.
-`direct_odm_gdal_preflight.py` owns the GDAL capability check shared by every processor path;
-`direct_odm_orthophoto_recovery.py` validates measured settings and selects the approved
-strategy; `direct_odm_orthophoto_sequential.py` renders one aligned band at a time; and
-`direct_odm_orthophoto_tiled.py` owns OBJ mesh partitioning plus tiled band rendering.
+`direct_odm_batch_kubernetes.py` owns create/delete/observe transport, namespace fallback, and
+typed stage-to-execution Job identity persistence shared by ordinary transitions, publication,
+and retries. `direct_odm_batch_publication_retries.py` owns bounded automatic publication retry
+policy, deletion, and replacement decisions, while `direct_odm_batch_registration.py` owns
+public COG evidence persistence and catalog registration. `sorted_odm_publication.py` owns the
+shared HTTP reachability, range-read, TiTiler metadata, and GDAL spatial-evidence policy used
+by that state machine and selected-set registration. `direct_odm_batch_process_scripts.py` owns
+the ordinary full-workspace processor invocation and dispatches explicitly selected recovery
+strategies. `direct_odm_gdal_preflight.py` owns the GDAL capability check shared by every
+processor path; `direct_odm_orthophoto_recovery.py` validates measured settings and selects the
+approved strategy; `direct_odm_orthophoto_sequential.py` renders one aligned band at a time;
+and `direct_odm_orthophoto_tiled.py` owns OBJ mesh partitioning plus tiled band rendering.
 `fullres_cog_jobs.py` owns the later orthophoto download, GDAL conversion, and verified COG
 upload. I360 source download and verified publication share one stage-parameterized name and
 Job owner in `i360_stitch_transfer_jobs.py` while retaining their distinct containers and

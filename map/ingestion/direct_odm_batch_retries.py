@@ -1,7 +1,8 @@
-"""Submit operator-selected direct-ODM retries while retaining failed-job evidence.
+"""Orchestrate operator-selected direct-ODM retries while retaining failed-job evidence.
 
-This owner records a durable replacement Job and audit report while retaining failure evidence.
-It does not copy the CephFS workspace; the batch tick later advances the replacement normally.
+This owner validates retry policy and writes the audit report while the shared Kubernetes owner
+submits and records the replacement Job identity. It does not copy the CephFS workspace; the
+batch tick later advances the replacement normally.
 """
 
 from __future__ import annotations
@@ -89,12 +90,17 @@ def retry_failed_direct_odm_entry(
     job["metadata"]["name"] = retry_name
     job["metadata"]["labels"] = labels
     job["spec"]["template"]["metadata"]["labels"] = labels
-    _kubernetes.create_job(client, job)
+    previous_execution = deepcopy(execution)
+    submitted_job = _kubernetes.submit_job(
+        client,
+        job,
+        execution,
+        stage="direct_odm",
+    )
+    retry_name = submitted_job.name
+    retry_namespace = submitted_job.namespace
 
     retry_at = retried_at or _utc_now_iso(timespec="seconds")
-    previous_execution = deepcopy(execution)
-    execution["direct_odm_job_name"] = retry_name
-    execution["direct_odm_job_namespace"] = retry_namespace
     execution["requeue_reason"] = reason
     execution["requeued_at"] = retry_at
     execution["state"] = "odm_submitted"
