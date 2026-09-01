@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
 from pathlib import Path
 
 from scripts import failure_log_python_commands as failure_commands
 from scripts import run_with_python_failure_logging as failure_wrapper
+from subprocess_test_support import RecordingTextCommandRunner
 
 
 def test_python_wrapper_persists_with_the_canonical_package_module(
@@ -17,16 +17,8 @@ def test_python_wrapper_persists_with_the_canonical_package_module(
 ) -> None:
     """Invoke persistence through its package module without an executable override."""
 
-    recorded: dict[str, object] = {}
-
-    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        """Record the canonical persistence invocation without starting a subprocess."""
-
-        recorded["args"] = args
-        recorded["kwargs"] = kwargs
-        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
-
-    monkeypatch.setattr(failure_commands.subprocess, "run", fake_run)
+    runner = RecordingTextCommandRunner()
+    monkeypatch.setattr(failure_commands.subprocess, "run", runner)
     monkeypatch.setenv("PYTHONPATH", "mcp/src")
 
     failure_commands.persist_failure_logs(
@@ -35,7 +27,7 @@ def test_python_wrapper_persists_with_the_canonical_package_module(
         failure_commands.FailureLogTarget("statefulset", "demo-sts", "demo-ns"),
     )
 
-    assert recorded["args"] == [
+    assert runner.calls[0].args == [
         sys.executable,
         "-m",
         "scripts.persist_k8s_failure_logs",
@@ -51,7 +43,7 @@ def test_python_wrapper_persists_with_the_canonical_package_module(
     ]
     expected_environment = dict(os.environ)
     expected_environment["PYTHONPATH"] = "/:mcp/src"
-    assert recorded["kwargs"] == {"check": False, "env": expected_environment}
+    assert runner.calls[0].kwargs == {"check": False, "env": expected_environment}
 
 
 def test_python_wrapper_records_alerts_with_the_canonical_package_module(
@@ -60,16 +52,8 @@ def test_python_wrapper_records_alerts_with_the_canonical_package_module(
 ) -> None:
     """Invoke alerts through their package module without an executable override."""
 
-    recorded: dict[str, object] = {}
-
-    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        """Record the canonical alert invocation without starting a subprocess."""
-
-        recorded["args"] = args
-        recorded["kwargs"] = kwargs
-        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
-
-    monkeypatch.setattr(failure_commands.subprocess, "run", fake_run)
+    runner = RecordingTextCommandRunner()
+    monkeypatch.setattr(failure_commands.subprocess, "run", runner)
     monkeypatch.delenv("PYTHONPATH", raising=False)
 
     failure_commands.record_alert_status(
@@ -78,7 +62,7 @@ def test_python_wrapper_records_alerts_with_the_canonical_package_module(
         failure_commands.FailureLogTarget("statefulset", "demo-sts", "demo-ns"),
     )
 
-    assert recorded["args"] == [
+    assert runner.calls[0].args == [
         sys.executable,
         "-m",
         "scripts.send_k8s_failure_alert",
@@ -96,7 +80,7 @@ def test_python_wrapper_records_alerts_with_the_canonical_package_module(
     ]
     expected_environment = dict(os.environ)
     expected_environment["PYTHONPATH"] = "/"
-    assert recorded["kwargs"] == {"check": False, "env": expected_environment}
+    assert runner.calls[0].kwargs == {"check": False, "env": expected_environment}
 
 
 def test_python_wrapper_separates_alert_identity_from_capture_target(
@@ -105,15 +89,8 @@ def test_python_wrapper_separates_alert_identity_from_capture_target(
 ) -> None:
     """Use a stable alert owner without changing the concrete diagnostic target."""
 
-    calls: list[list[str]] = []
-
-    def fake_run(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
-        """Record package invocations without starting helper subprocesses."""
-
-        calls.append(args)
-        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
-
-    monkeypatch.setattr(failure_commands.subprocess, "run", fake_run)
+    runner = RecordingTextCommandRunner()
+    monkeypatch.setattr(failure_commands.subprocess, "run", runner)
     monkeypatch.setenv("ALERT_RESOURCE_TYPE", "cronjob")
     monkeypatch.setenv("ALERT_RESOURCE_NAME", "map-dagster-run-pod-health")
     monkeypatch.setenv("ALERT_RESOURCE_NAMESPACE", "ihv-cenic")
@@ -126,12 +103,12 @@ def test_python_wrapper_separates_alert_identity_from_capture_target(
     failure_commands.persist_failure_logs(tmp_path, 1, capture_target)
     failure_commands.record_alert_status(tmp_path, 1, capture_target)
 
-    assert calls[0][3:6] == [
+    assert runner.calls[0].args[3:6] == [
         "pod",
         "map-dagster-run-pod-health-12345-abcd",
         "ihv-cenic",
     ]
-    assert calls[1][3:6] == [
+    assert runner.calls[1].args[3:6] == [
         "cronjob",
         "map-dagster-run-pod-health",
         "ihv-cenic",

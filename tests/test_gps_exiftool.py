@@ -9,6 +9,7 @@ import pytest
 from scripts.ihv_sorter import gps_exiftool
 from scripts.ihv_sorter import gps_exiftool_track_policy as track_policy
 from scripts.ihv_sorter.scan_discovery_sources import VIDEO_EXTS
+from subprocess_test_support import RecordingTextCommandRunner
 
 
 def test_exiftool_track_policy_is_direct_without_runtime_forwarding() -> None:
@@ -87,29 +88,15 @@ def test_exiftool_uses_discovery_video_extensions_for_mini_lrf(
     monkeypatch,
 ) -> None:
     """Treat Mini LRF files as videos through the shared discovery suffix owner."""
-    recorded: dict[str, list[str]] = {}
     lrf_file = Path("DJI_20260325150238_0001.LRF")
-
-    def fake_run_text_command(
-        args: list[str], **kwargs: object
-    ) -> subprocess.CompletedProcess[str]:
-        """Simulate a clean LRF ExifTool run with one GPS point."""
-        recorded["args"] = args
-        recorded["kwargs"] = list(kwargs.keys())
-        return subprocess.CompletedProcess(
-            args,
-            0,
-            stdout="38.5001,-122.4001\n",
-            stderr="",
-        )
-
-    monkeypatch.setattr(gps_exiftool, "run_text_command", fake_run_text_command)
+    runner = RecordingTextCommandRunner(stdout="38.5001,-122.4001\n")
+    monkeypatch.setattr(gps_exiftool, "run_text_command", runner)
 
     points = gps_exiftool.exiftool_points("exiftool", lrf_file, sample_every=1, max_points=0)
 
     assert ".lrf" in VIDEO_EXTS
     assert points == [(-122.4001, 38.5001)]
-    assert recorded["args"] == [
+    assert runner.calls[0].args == [
         "exiftool",
         "-ee",
         "-n",
@@ -123,28 +110,18 @@ def test_exiftool_uses_discovery_video_extensions_for_mini_lrf(
 
 def test_exiftool_points_keeps_video_gps_points_when_exiftool_warns(monkeypatch) -> None:
     """Keep parsed video GPS points even when ExifTool returns a warning exit code."""
-    recorded: dict[str, list[str]] = {}
     video_file = Path("DJI_202510021649_002.mp4")
-
-    def fake_run_text_command(
-        args: list[str], **kwargs: object
-    ) -> subprocess.CompletedProcess[str]:
-        """Simulate ExifTool returning GPS points with a warning-only exit code."""
-        recorded["args"] = args
-        recorded["kwargs"] = list(kwargs.keys())
-        return subprocess.CompletedProcess(
-            args,
-            1,
-            stdout="38.5001,-122.4001\n38.5002,-122.4002\n",
-            stderr="Warning: embedded GPS track is partial\n",
-        )
-
-    monkeypatch.setattr(gps_exiftool, "run_text_command", fake_run_text_command)
+    runner = RecordingTextCommandRunner(
+        returncode=1,
+        stdout="38.5001,-122.4001\n38.5002,-122.4002\n",
+        stderr="Warning: embedded GPS track is partial\n",
+    )
+    monkeypatch.setattr(gps_exiftool, "run_text_command", runner)
 
     points = gps_exiftool.exiftool_points("exiftool", video_file, sample_every=1, max_points=0)
 
     assert points == [(-122.4001, 38.5001), (-122.4002, 38.5002)]
-    assert recorded["args"] == [
+    assert runner.calls[0].args == [
         "exiftool",
         "-ee",
         "-n",
@@ -251,28 +228,14 @@ def test_exiftool_points_prefers_expanded_insta360_track(monkeypatch) -> None:
 
 def test_exiftool_points_omits_embedded_track_flag_for_stills(monkeypatch) -> None:
     """Skip the embedded-track flag when extracting GPS points from still images."""
-    recorded: dict[str, list[str]] = {}
     image_file = Path("frame_0001.jpg")
-
-    def fake_run_text_command(
-        args: list[str], **kwargs: object
-    ) -> subprocess.CompletedProcess[str]:
-        """Simulate a clean still-image ExifTool run with one GPS point."""
-        recorded["args"] = args
-        recorded["kwargs"] = list(kwargs.keys())
-        return subprocess.CompletedProcess(
-            args,
-            0,
-            stdout="38.5001,-122.4001\n",
-            stderr="",
-        )
-
-    monkeypatch.setattr(gps_exiftool, "run_text_command", fake_run_text_command)
+    runner = RecordingTextCommandRunner(stdout="38.5001,-122.4001\n")
+    monkeypatch.setattr(gps_exiftool, "run_text_command", runner)
 
     points = gps_exiftool.exiftool_points("exiftool", image_file, sample_every=1, max_points=0)
 
     assert points == [(-122.4001, 38.5001)]
-    assert recorded["args"] == [
+    assert runner.calls[0].args == [
         "exiftool",
         "-n",
         "-GPSLatitude",
@@ -333,26 +296,18 @@ def test_exiftool_points_uses_lrv_proxy_for_insv_on_network_path(
     tmp_path: Path, monkeypatch
 ) -> None:
     """For .insv on a network path, ExifTool reads the .lrv proxy, not the .insv."""
-    recorded: dict[str, list[str]] = {}
     insv = tmp_path / "VID_20250826_120921_00_001.insv"
     insv.write_bytes(b"\x00fake insv data")
     lrv = tmp_path / "LRV_20250826_120921_01_001.lrv"
     lrv.write_bytes(b"\x00fake lrv data")
-
-    def fake_run_text_command(
-        args: list[str], **kwargs: object
-    ) -> subprocess.CompletedProcess[str]:
-        """Simulate ExifTool reading GPS data from a temporary local proxy file."""
-        recorded["args"] = list(args)
-        return subprocess.CompletedProcess(args, 0, stdout="38.5001,-122.4001\n", stderr="")
-
-    monkeypatch.setattr(gps_exiftool, "run_text_command", fake_run_text_command)
+    runner = RecordingTextCommandRunner(stdout="38.5001,-122.4001\n")
+    monkeypatch.setattr(gps_exiftool, "run_text_command", runner)
     monkeypatch.setattr(gps_exiftool, "_is_network_path", lambda _path: True)
 
     points = gps_exiftool.exiftool_points("exiftool", insv, sample_every=1, max_points=0)
 
     assert points == [(-122.4001, 38.5001)]
-    used_path = Path(recorded["args"][-1])
+    used_path = Path(runner.calls[0].args[-1])
     assert used_path == lrv, "Should have used the .lrv proxy, not the .insv"
 
 
@@ -381,24 +336,16 @@ def test_exiftool_points_does_not_copy_video_on_network_path(
     tmp_path: Path, monkeypatch
 ) -> None:
     """Video files on network mounts are passed directly to ExifTool."""
-    recorded: dict[str, list[str]] = {}
     video_file = tmp_path / "DJI_0001.mp4"
     video_file.write_bytes(b"\x00fake video data")
-
-    def fake_run_text_command(
-        args: list[str], **kwargs: object
-    ) -> subprocess.CompletedProcess[str]:
-        """Simulate ExifTool reading GPS data from the network video path."""
-        recorded["args"] = list(args)
-        return subprocess.CompletedProcess(args, 0, stdout="38.5001,-122.4001\n", stderr="")
-
-    monkeypatch.setattr(gps_exiftool, "run_text_command", fake_run_text_command)
+    runner = RecordingTextCommandRunner(stdout="38.5001,-122.4001\n")
+    monkeypatch.setattr(gps_exiftool, "run_text_command", runner)
     monkeypatch.setattr(gps_exiftool, "_is_network_path", lambda _path: True)
 
     points = gps_exiftool.exiftool_points("exiftool", video_file, sample_every=1, max_points=0)
 
     assert points == [(-122.4001, 38.5001)]
-    used_path = Path(recorded["args"][-1])
+    used_path = Path(runner.calls[0].args[-1])
     assert used_path == video_file, "Network video should use the original path"
 
 
@@ -406,21 +353,15 @@ def test_exiftool_points_skips_temp_copy_for_video_on_local_path(
     tmp_path: Path, monkeypatch
 ) -> None:
     """Video files on local mounts are passed directly to ExifTool."""
-    recorded: dict[str, list[str]] = {}
     video_file = tmp_path / "DJI_0001.mp4"
     video_file.write_bytes(b"\x00fake video data")
-
-    def fake_run_text_command(
-        args: list[str], **kwargs: object
-    ) -> subprocess.CompletedProcess[str]:
-        """Simulate ExifTool reading GPS data directly from a local video path."""
-        recorded["args"] = list(args)
-        return subprocess.CompletedProcess(args, 0, stdout="38.5001,-122.4001\n", stderr="")
-
-    monkeypatch.setattr(gps_exiftool, "run_text_command", fake_run_text_command)
+    runner = RecordingTextCommandRunner(stdout="38.5001,-122.4001\n")
+    monkeypatch.setattr(gps_exiftool, "run_text_command", runner)
     monkeypatch.setattr(gps_exiftool, "_is_network_path", lambda _path: False)
 
     points = gps_exiftool.exiftool_points("exiftool", video_file, sample_every=1, max_points=0)
 
     assert points == [(-122.4001, 38.5001)]
-    assert recorded["args"][-1] == str(video_file), "Local video should use the original path"
+    assert runner.calls[0].args[-1] == str(video_file), (
+        "Local video should use the original path"
+    )

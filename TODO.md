@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Replace repeated static text-subprocess callbacks across ExifTool, subprocess-helper, and
+      Python failure-wrapper tests with one typed recording command double, preserving exact
+      arguments, keyword options, return codes, stdout, and stderr.
+
 - [x] Replace the near-identical live asset/product transaction functions and their generic
       write-request bundle with one kind-selected related-record write policy, preserving exact
       PostGIS SQL, parameters, previous-state lookup, audit identity, URIs, and transaction

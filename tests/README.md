@@ -474,14 +474,17 @@ their policy or subprocess scenarios.
 The shell-script regression modules share generic executable command doubles and shell
 subprocess helpers in `shell_script_test_support.py`. Failure-logging regressions keep their
 wrapped-command alert and persistence-helper expectations, logged-command harnesses, fake
-command `PATH` setup, and fake SMTP alert harness in `failure_logging_test_support.py`.
-Persisted-bundle coverage keeps the fake S3 harness in `failure_log_s3_test_support.py` and
-failure-log `kubectl` fakes in `failure_log_kubectl_test_support.py` so each test can assert
-uploaded bundles or wrapper owner lookups without repeating file, process, and Kubernetes fake
-setup inline. Controller fakes use a typed config object so scenario-specific resource names,
-selectors, and captured command output stay grouped at the callsite. The fake S3 harness owns
-persisted-bundle file-content and reported-S3-URI assertions so tests do not duplicate fake
-object-store path construction.
+command `PATH` setup, and fake SMTP alert harness in `failure_logging_test_support.py`. Python
+subprocess regressions that need one static text result share invocation capture and
+`CompletedProcess` construction through `subprocess_test_support.py`; individual tests retain
+their exact result fields and argument assertions. Dynamic multi-result and exception scenarios
+remain local to their owning suites. Persisted-bundle coverage keeps the fake S3 harness in
+`failure_log_s3_test_support.py` and failure-log `kubectl` fakes in
+`failure_log_kubectl_test_support.py` so each test can assert uploaded bundles or wrapper owner
+lookups without repeating file, process, and Kubernetes fake setup inline. Controller fakes use
+a typed config object so scenario-specific resource names, selectors, and captured command
+output stay grouped at the callsite. The fake S3 harness owns persisted-bundle file-content and
+reported-S3-URI assertions so tests do not duplicate fake object-store path construction.
 
 The Bash failure-log entrypoint sources direct capture, Kubernetes-Secret credential, and AWS
 upload owners. Its focused regression checks that those source dependencies are also packaged

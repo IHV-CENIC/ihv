@@ -12,6 +12,7 @@ import zipfile
 import pytest
 
 from ihv.subprocess_helpers import require_binary, run_text_command
+from subprocess_test_support import RecordingTextCommandRunner
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -34,22 +35,15 @@ def test_require_binary_reports_a_missing_executable(monkeypatch):
 
 def test_run_text_command_uses_text_capture_defaults(monkeypatch):
     """Forward the shared text-capture defaults into ``subprocess.run``."""
-    recorded: dict[str, object] = {}
-
-    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        """Record subprocess arguments while returning a fixed successful result."""
-        recorded["args"] = args
-        recorded["kwargs"] = kwargs
-        return subprocess.CompletedProcess(args, 0, stdout="ok\n", stderr="warn\n")
-
-    monkeypatch.setattr(subprocess, "run", fake_run)
+    runner = RecordingTextCommandRunner(stdout="ok\n", stderr="warn\n")
+    monkeypatch.setattr(subprocess, "run", runner)
 
     result = run_text_command(["tool", "arg"], input_text="payload")
 
     assert result.stdout == "ok\n"
     assert result.stderr == "warn\n"
-    assert recorded["args"] == ["tool", "arg"]
-    assert recorded["kwargs"] == {
+    assert runner.calls[0].args == ["tool", "arg"]
+    assert runner.calls[0].kwargs == {
         "check": False,
         "capture_output": True,
         "text": True,
@@ -61,18 +55,12 @@ def test_run_text_command_uses_text_capture_defaults(monkeypatch):
 
 def test_run_text_command_honors_check_flag(monkeypatch):
     """Propagate the caller's ``check`` preference into ``subprocess.run``."""
-    recorded: dict[str, object] = {}
-
-    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        """Capture kwargs for the ``check=True`` path."""
-        recorded["kwargs"] = kwargs
-        return subprocess.CompletedProcess(args, 0, stdout="done", stderr="")
-
-    monkeypatch.setattr(subprocess, "run", fake_run)
+    runner = RecordingTextCommandRunner(stdout="done")
+    monkeypatch.setattr(subprocess, "run", runner)
 
     run_text_command(["tool"], check=True)
 
-    assert recorded["kwargs"] == {
+    assert runner.calls[0].kwargs == {
         "check": True,
         "capture_output": True,
         "text": True,
@@ -84,18 +72,12 @@ def test_run_text_command_honors_check_flag(monkeypatch):
 
 def test_run_text_command_forwards_an_explicit_timeout(monkeypatch):
     """Pass a timeout through only when the caller explicitly supplies one."""
-    recorded: dict[str, object] = {}
-
-    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        """Capture explicit timeout options without starting a child process."""
-        recorded["kwargs"] = kwargs
-        return subprocess.CompletedProcess(args, 0, stdout="done", stderr="")
-
-    monkeypatch.setattr(subprocess, "run", fake_run)
+    runner = RecordingTextCommandRunner(stdout="done")
+    monkeypatch.setattr(subprocess, "run", runner)
 
     run_text_command(["tool"], timeout=2.5)
 
-    assert recorded["kwargs"] == {
+    assert runner.calls[0].kwargs == {
         "check": False,
         "capture_output": True,
         "text": True,
@@ -280,21 +262,9 @@ def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
             ).decode("utf-8")
         }
     }
-    recorded: dict[str, object] = {}
     fetch_calls: list[tuple[str, str]] = []
-
-    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        """Return a deterministic secret payload for the registry access helper."""
-        recorded["args"] = args
-        recorded["kwargs"] = kwargs
-        return subprocess.CompletedProcess(
-            args,
-            0,
-            stdout=json.dumps(secret_payload),
-            stderr="",
-        )
-
-    monkeypatch.setattr(check_registry_access, "run_text_command", fake_run)
+    runner = RecordingTextCommandRunner(stdout=json.dumps(secret_payload))
+    monkeypatch.setattr(check_registry_access, "run_text_command", runner)
 
     def fake_fetch(url: str, token: str) -> tuple[int, str]:
         """Record GitLab API requests and return deterministic probe responses."""
@@ -316,7 +286,7 @@ def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
     monkeypatch.setattr(check_registry_access, "fetch", fake_fetch)
 
     exit_code = check_registry_access.main()
-    assert recorded["args"] == [
+    assert runner.calls[0].args == [
         "kubectl",
         "-n",
         "ihv-cenic",
@@ -326,7 +296,7 @@ def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
         "-o",
         "json",
     ]
-    assert recorded["kwargs"] == {"check": True}
+    assert runner.calls[0].kwargs == {"check": True}
 
     assert exit_code == 0
     assert [token for _, token in fetch_calls] == ["token-value", "token-value"]

@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Replaced 13 repeated static text-subprocess callbacks across ExifTool, subprocess-helper, and
+  Python failure-wrapper tests with one typed recording command double. Each scenario retains
+  its exact arguments, keyword options, return code, stdout, and stderr while shared capture
+  and `CompletedProcess` construction now live in one test-support owner.
+
 - Replaced the near-identical live asset and processed-product transaction functions plus their
   generic write-request bundle with one kind-selected related-record write policy. The live
   writer now shares previous-state lookup, transaction, audit, and URI mechanics while
