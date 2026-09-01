@@ -22,8 +22,7 @@ from map.ingestion.live_catalog_schema import (
 )
 from map.ingestion.live_catalog_spatial import (
     reconcile_boundary_taxonomy as _reconcile_boundary_taxonomy,
-    upsert_boundary as _upsert_boundary,
-    upsert_sensor as _upsert_sensor,
+    upsert_spatial_record as _upsert_spatial_record,
 )
 from map.ingestion.live_catalog_stac import LiveStacCatalog
 from scripts.incluster_runtime import require_incluster_runtime
@@ -168,7 +167,12 @@ class LiveCatalogStore:
             Stable Postgres-style boundary URI.
         """
 
-        return _upsert_boundary(self.connection, self.schema, boundary)
+        return _upsert_spatial_record(
+            self.connection,
+            self.schema,
+            boundary,
+            kind="boundary",
+        )
 
     def reconcile_boundary_taxonomy(
         self,
@@ -195,7 +199,12 @@ class LiveCatalogStore:
             Stable Postgres-style sensor URI.
         """
 
-        return _upsert_sensor(self.connection, self.schema, sensor)
+        return _upsert_spatial_record(
+            self.connection,
+            self.schema,
+            sensor,
+            kind="sensor",
+        )
 
 
 __all__ = ["LiveCatalogStore"]

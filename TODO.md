@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Replace the separate live boundary/sensor upsert functions and their long generic
+      dispatch bundle with one typed spatial-record owner, migrate `LiveCatalogStore` callers
+      directly, and preserve exact PostGIS SQL, parameters, audit actions, URIs, transaction
+      semantics, and boundary-taxonomy reconciliation.
+
 - [x] Replace the separate normalizer/sanitizer script loaders and synchronizer test wrappers
       with one typed checked-in ThingsBoard rule-chain script owner and direct command
       dispatch, preserving exact filenames, test payloads, metadata, input validation, and

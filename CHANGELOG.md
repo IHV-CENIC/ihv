@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Replaced separate live boundary and sensor upsert functions plus their long audited dispatch
+  bundle with one typed spatial-record owner. `LiveCatalogStore` now selects each projection
+  kind directly while preserving exact PostGIS tables, SQL, parameters, audit actions,
+  previous-state lookup, transaction scope, returned URIs, and boundary-taxonomy repair.
+
 - Replaced separate ATMOS normalizer and sensor-sanitizer script loaders plus their public
   synchronizer test wrappers with one typed checked-in rule-chain script owner. Graph planners
   and commands now select assets and tenant execution directly while preserving exact

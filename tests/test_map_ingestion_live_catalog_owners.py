@@ -26,6 +26,7 @@ def test_live_catalog_exposes_only_the_store_owner() -> None:
         "load_related",
         "previous_record",
         "upsert_boundary",
+        "upsert_spatial_record",
         "upsert_sensor",
         "write_audit",
         "upsert_stac_collections",

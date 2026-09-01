@@ -149,7 +149,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_s3_media_objects.py`                  | generic S3 object and lister contracts                     |
 | `test_map_ingestion_s3_paths.py`                          | map S3 classification and URI construction                 |
 | `test_map_ingestion_live_catalog_schema.py`               | immutable DDL plan and cursor execution ownership          |
-| `test_map_ingestion_live_catalog_store.py`                | live query/write owners and PostGIS/pgSTAC contracts       |
+| `test_map_ingestion_live_catalog_store.py`                | live kind-selected spatial and PostGIS/pgSTAC contracts    |
 | `test_map_ingestion_live_catalog_sources.py`              | live boundary and sensor source-record adapters            |
 | `test_map_ingestion_stac_dataset_metadata.py`             | base/enrichment metadata ownership and job grouping        |
 | `test_map_ingestion_stac_registrar.py`                    | report-set catalog registration and skip behavior          |
@@ -423,12 +423,13 @@ Local and live catalog boundary coverage also keeps dataset and related-record q
 from their audited write owners, with the former mixed backend modules and compatibility
 properties absent.
 
-Live-catalog regressions keep PostGIS/pgSTAC store and SQL behavior, boundary/sensor
-source-record adaptation, live-loader CLI options, and browser-loadable STAC serialization in
-their direct owner suites. The boundary regression keeps the retired mixed live-catalog suite
-absent and every focused replacement below 500 lines without an aggregate test-support facade.
-The map-wide Postgres JSON suite owns the shared psycopg driver contract once; Field Capture
-and live-catalog suites no longer repeat identical adapter tests.
+Live-catalog regressions keep PostGIS/pgSTAC store and SQL behavior, kind-selected
+boundary/sensor upserts, source-record adaptation, live-loader CLI options, and
+browser-loadable STAC serialization in their direct owner suites. The boundary regression keeps
+the retired mixed live-catalog suite absent and every focused replacement below 500 lines
+without an aggregate test-support facade. The map-wide Postgres JSON suite owns the shared
+psycopg driver contract once; Field Capture and live-catalog suites no longer repeat identical
+adapter tests.
 
 Unsorted-intake regressions keep public listing, report orchestration, and CLI behavior in the
 top-level workflow suite. Path grouping, source classification, and optional per-set caching

@@ -7,7 +7,9 @@ dependencies.
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any, Literal, Mapping, Sequence
 
 from map.ingestion.live_catalog_audit import write_audit as _write_audit
 from map.ingestion.live_catalog_record_queries import previous_record as _previous_record
@@ -16,32 +18,10 @@ from map.ingestion.live_catalog_sql_params import (
     sensor_params as _sensor_params,
 )
 
+SpatialRecordKind = Literal["boundary", "sensor"]
+"""Supported live spatial-record projection kinds."""
 
-def upsert_boundary(connection: Any, schema: str, boundary: Mapping[str, Any]) -> str:
-    """Upsert a typed boundary geometry and append its audit entry.
-
-    Args:
-        connection: Open Postgres connection that owns the transaction.
-        schema: Trusted live catalog schema name.
-        boundary: Parsed boundary payload with a stable ID and GeoJSON geometry.
-
-    Returns:
-        Stable Postgres-style boundary URI.
-    """
-
-    payload = dict(boundary)
-    boundary_id = str(payload["boundary_id"])
-    return _upsert_audited_record(
-        connection,
-        schema,
-        table="map_catalog_boundaries",
-        record_type="boundary",
-        record_id=boundary_id,
-        key_column="boundary_id",
-        insert_action="boundary_loaded",
-        update_action="boundary_updated",
-        payload=payload,
-        query=f"""
+_BOUNDARY_UPSERT_QUERY = """
             insert into {schema}.map_catalog_boundaries (
                 boundary_id, boundary_type, boundary_name, source_uri, bbox,
                 record, geom, created_at, updated_at
@@ -60,9 +40,125 @@ def upsert_boundary(connection: Any, schema: str, boundary: Mapping[str, Any]) -
                 record = excluded.record,
                 geom = excluded.geom,
                 updated_at = now()
-            """,
-        params=_boundary_params(payload),
-    )
+            """
+
+_SENSOR_UPSERT_QUERY = """
+            insert into {schema}.map_catalog_sensors (
+                sensor_id, sensor_name, block_id, dev_eui, source_uri,
+                coordinate_source, altitude_asl_m, record, geom, created_at, updated_at
+            )
+            values (
+                %(sensor_id)s, %(sensor_name)s, %(block_id)s, %(dev_eui)s,
+                %(source_uri)s, %(coordinate_source)s, %(altitude_asl_m)s, %(record)s,
+                ST_SetSRID(ST_GeomFromGeoJSON(%(geometry)s), 4326),
+                now(), now()
+            )
+            on conflict (sensor_id) do update set
+                sensor_name = excluded.sensor_name,
+                block_id = excluded.block_id,
+                dev_eui = excluded.dev_eui,
+                source_uri = excluded.source_uri,
+                coordinate_source = excluded.coordinate_source,
+                altitude_asl_m = excluded.altitude_asl_m,
+                record = excluded.record,
+                geom = excluded.geom,
+                updated_at = now()
+            """
+
+
+@dataclass(frozen=True)
+class _SpatialRecordSpec:
+    """Describe one live spatial table and its audited upsert policy.
+
+    Attributes:
+        table: Trusted PostGIS table containing the selected projection.
+        key_column: Stable record-identity column used for lookup and URI rendering.
+        insert_action: Audit action for a newly inserted row.
+        update_action: Audit action for a replaced row.
+        query_template: Parameterized upsert SQL with one trusted ``schema`` placeholder.
+        params_builder: Pure adapter from the record payload to driver parameters.
+    """
+
+    table: str
+    key_column: str
+    insert_action: str
+    update_action: str
+    query_template: str
+    params_builder: Callable[[Mapping[str, Any]], dict[str, Any]]
+
+
+_SPATIAL_RECORD_SPECS: dict[SpatialRecordKind, _SpatialRecordSpec] = {
+    "boundary": _SpatialRecordSpec(
+        table="map_catalog_boundaries",
+        key_column="boundary_id",
+        insert_action="boundary_loaded",
+        update_action="boundary_updated",
+        query_template=_BOUNDARY_UPSERT_QUERY,
+        params_builder=_boundary_params,
+    ),
+    "sensor": _SpatialRecordSpec(
+        table="map_catalog_sensors",
+        key_column="sensor_id",
+        insert_action="sensor_loaded",
+        update_action="sensor_updated",
+        query_template=_SENSOR_UPSERT_QUERY,
+        params_builder=_sensor_params,
+    ),
+}
+
+
+def upsert_spatial_record(
+    connection: Any,
+    schema: str,
+    record: Mapping[str, Any],
+    *,
+    kind: SpatialRecordKind,
+) -> str:
+    """Upsert one selected spatial projection and append its audit entry.
+
+    Args:
+        connection: Open Postgres connection that owns the transaction.
+        schema: Trusted live catalog schema name.
+        record: Parsed boundary or sensor payload with a stable ID and GeoJSON geometry.
+        kind: Boundary-polygon or sensor-point projection to persist.
+
+    Returns:
+        Stable Postgres-style URI for the selected spatial record.
+
+    Raises:
+        KeyError: If the selected record lacks a required field.
+        ValueError: If ``kind`` does not identify a supported spatial projection.
+    """
+
+    try:
+        spec = _SPATIAL_RECORD_SPECS[kind]
+    except KeyError as error:
+        raise ValueError(f"unsupported spatial record kind: {kind}") from error
+
+    payload = dict(record)
+    record_id = str(payload[spec.key_column])
+    with connection, connection.cursor() as cursor:
+        previous = _previous_record(
+            cursor,
+            schema,
+            spec.table,
+            (spec.key_column,),
+            (record_id,),
+        )
+        cursor.execute(
+            spec.query_template.format(schema=schema),
+            spec.params_builder(payload),
+        )
+        _write_audit(
+            cursor,
+            schema,
+            kind,
+            record_id,
+            spec.insert_action if previous is None else spec.update_action,
+            payload,
+            previous,
+        )
+    return f"postgresql://{schema}.{spec.table}/{record_id}"
 
 
 def reconcile_boundary_taxonomy(
@@ -127,108 +223,8 @@ def reconcile_boundary_taxonomy(
     return removed
 
 
-def upsert_sensor(connection: Any, schema: str, sensor: Mapping[str, Any]) -> str:
-    """Upsert a sensor point location and append its audit entry.
-
-    Args:
-        connection: Open Postgres connection that owns the transaction.
-        schema: Trusted live catalog schema name.
-        sensor: Parsed sensor payload with a stable ID and GeoJSON geometry.
-
-    Returns:
-        Stable Postgres-style sensor URI.
-    """
-
-    payload = dict(sensor)
-    sensor_id = str(payload["sensor_id"])
-    return _upsert_audited_record(
-        connection,
-        schema,
-        table="map_catalog_sensors",
-        record_type="sensor",
-        record_id=sensor_id,
-        key_column="sensor_id",
-        insert_action="sensor_loaded",
-        update_action="sensor_updated",
-        payload=payload,
-        query=f"""
-            insert into {schema}.map_catalog_sensors (
-                sensor_id, sensor_name, block_id, dev_eui, source_uri,
-                coordinate_source, altitude_asl_m, record, geom, created_at, updated_at
-            )
-            values (
-                %(sensor_id)s, %(sensor_name)s, %(block_id)s, %(dev_eui)s,
-                %(source_uri)s, %(coordinate_source)s, %(altitude_asl_m)s, %(record)s,
-                ST_SetSRID(ST_GeomFromGeoJSON(%(geometry)s), 4326),
-                now(), now()
-            )
-            on conflict (sensor_id) do update set
-                sensor_name = excluded.sensor_name,
-                block_id = excluded.block_id,
-                dev_eui = excluded.dev_eui,
-                source_uri = excluded.source_uri,
-                coordinate_source = excluded.coordinate_source,
-                altitude_asl_m = excluded.altitude_asl_m,
-                record = excluded.record,
-                geom = excluded.geom,
-                updated_at = now()
-            """,
-        params=_sensor_params(payload),
-    )
-
-
-def _upsert_audited_record(
-    connection: Any,
-    schema: str,
-    *,
-    table: str,
-    record_type: str,
-    record_id: str,
-    key_column: str,
-    insert_action: str,
-    update_action: str,
-    payload: Mapping[str, Any],
-    query: str,
-    params: Any,
-) -> str:
-    """Upsert one spatial record and append its previous-state-aware audit row.
-
-    Args:
-        connection: Open Postgres connection that owns the transaction.
-        schema: Trusted live catalog schema name.
-        table: Trusted spatial table name.
-        record_type: Logical audit record category.
-        record_id: Stable spatial-record identity.
-        key_column: Trusted primary-key column for the previous-state lookup.
-        insert_action: Audit action used when no prior row exists.
-        update_action: Audit action used when a prior row exists.
-        payload: New JSON-compatible record state.
-        query: Parameterized upsert SQL.
-        params: Driver parameters for ``query``.
-
-    Returns:
-        Stable Postgres-style record URI.
-    """
-
-    with connection, connection.cursor() as cursor:
-        previous = _previous_record(
-            cursor,
-            schema,
-            table,
-            (key_column,),
-            (record_id,),
-        )
-        cursor.execute(query, params)
-        _write_audit(
-            cursor,
-            schema,
-            record_type,
-            record_id,
-            insert_action if previous is None else update_action,
-            payload,
-            previous,
-        )
-    return f"postgresql://{schema}.{table}/{record_id}"
-
-
-__all__ = ["reconcile_boundary_taxonomy", "upsert_boundary", "upsert_sensor"]
+__all__ = [
+    "SpatialRecordKind",
+    "reconcile_boundary_taxonomy",
+    "upsert_spatial_record",
+]

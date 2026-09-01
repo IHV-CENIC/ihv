@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from importlib import import_module
 from importlib.util import find_spec
+from typing import Any
 
 import pytest
 
 from map.ingestion.live_catalog_record_queries import previous_record
 from map.ingestion.live_catalog_sql_params import geojson_text
+from map.ingestion.live_catalog_spatial import upsert_spatial_record
 
 
 def test_geojson_text_is_deterministic_and_rejects_non_mappings() -> None:
@@ -32,13 +34,29 @@ def test_live_catalog_sql_owners_are_direct_and_aggregate_is_retired() -> None:
     assert audit.__all__ == ["LiveCatalogAudit", "write_audit"]
     assert queries.__all__ == ["load_related_records", "previous_record"]
     assert spatial.__all__ == [
+        "SpatialRecordKind",
         "reconcile_boundary_taxonomy",
-        "upsert_boundary",
-        "upsert_sensor",
+        "upsert_spatial_record",
     ]
     assert not hasattr(audit, "previous_record")
     assert not hasattr(queries, "write_audit")
     assert not hasattr(spatial, "LiveCatalogAudit")
+    assert not hasattr(spatial, "upsert_boundary")
+    assert not hasattr(spatial, "upsert_sensor")
+
+
+def test_spatial_record_upsert_rejects_unknown_kinds() -> None:
+    """Fail closed before an unsupported record can select SQL or open a transaction."""
+
+    unsupported_kind: Any = "capture-path"
+
+    with pytest.raises(ValueError, match="unsupported spatial record kind: capture-path"):
+        upsert_spatial_record(
+            object(),
+            "gis",
+            {"capture_path_id": "path-1"},
+            kind=unsupported_kind,
+        )
 
 
 def test_previous_record_rejects_mismatched_key_columns() -> None:
