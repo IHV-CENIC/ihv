@@ -15,15 +15,16 @@ from typing import Any, Protocol
 from map.ingestion import direct_odm_batch_kubernetes as _kubernetes
 from map.ingestion import direct_odm_batch_publication as _publication
 from map.ingestion.direct_odm_batch_job_support import (
-    direct_odm_download_job_name as _download_job_name,
     direct_odm_job_name as _direct_job_name,
 )
 from map.ingestion.direct_odm_batch_process_job import (
     build_direct_odm_job as _build_direct_job,
 )
 from map.ingestion.direct_odm_batch_transfer_jobs import (
-    build_direct_odm_download_job as _build_download_job,
-    build_direct_odm_workspace_upload_job as _build_workspace_upload_job,
+    build_direct_odm_transfer_job as _build_transfer_job,
+)
+from map.ingestion.direct_odm_batch_transfer_jobs import (
+    direct_odm_transfer_job_name as _transfer_job_name,
 )
 from map.ingestion.sorted_odm_publication import (
     public_asset_is_available as _public_asset_is_available,
@@ -140,8 +141,9 @@ def _advance_queued(transition: _Transition) -> dict[str, str]:
         transition.execution["state"] = "awaiting_public_cog"
         return _publication.advance_publication_state(transition)
     if transition.context.submit:
-        download_job = _build_download_job(
+        download_job = _build_transfer_job(
             transition.entry,
+            stage="source-download",
             batch_id=transition.context.batch_id,
         )
         _kubernetes.create_job(transition.context.batch_api, download_job)
@@ -162,7 +164,7 @@ def _advance_download_submitted(transition: _Transition) -> dict[str, str]:
         transition.context.batch_api,
         str(
             transition.execution.get("direct_odm_download_job_name")
-            or _download_job_name(transition.dataset_id)
+            or _transfer_job_name(transition.dataset_id, stage="source-download")
         ),
         namespace=_kubernetes.job_namespace(
             transition.execution,
@@ -204,8 +206,9 @@ def _advance_odm_submitted(transition: _Transition) -> dict[str, str]:
         transition.execution["state"] = "failed"
         transition.execution["reason"] = "direct_odm_job_failed"
     elif job_state == "succeeded" and transition.context.submit:
-        upload_job = _build_workspace_upload_job(
+        upload_job = _build_transfer_job(
             transition.entry,
+            stage="workspace-upload",
             batch_id=transition.context.batch_id,
         )
         _kubernetes.create_job(transition.context.batch_api, upload_job)

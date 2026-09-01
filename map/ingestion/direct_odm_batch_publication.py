@@ -15,8 +15,8 @@ from typing import Any, Protocol
 from map.ingestion import direct_odm_batch_kubernetes as _kubernetes
 from map.ingestion import direct_odm_batch_publication_retries as _retries
 from map.ingestion import direct_odm_batch_registration as _registration
-from map.ingestion.direct_odm_batch_job_support import (
-    direct_odm_workspace_upload_job_name as _workspace_upload_job_name,
+from map.ingestion.direct_odm_batch_transfer_jobs import (
+    direct_odm_transfer_job_name as _transfer_job_name,
 )
 from map.ingestion.fullres_cog_jobs import build_fullres_cog_job as _build_cog_job
 from map.ingestion.fullres_cog_jobs import fullres_cog_job_name as _cog_job_name
@@ -100,7 +100,7 @@ def _advance_workspace_upload_submitted(
 
     job_name = str(
         transition.execution.get("workspace_upload_job_name")
-        or _workspace_upload_job_name(transition.dataset_id)
+        or _transfer_job_name(transition.dataset_id, stage="workspace-upload")
     )
     job_namespace = _kubernetes.job_namespace(
         transition.execution,

@@ -1,8 +1,9 @@
-"""Render direct-ODM source-download and workspace-publication Jobs.
+"""Render direct-ODM source-download and workspace-publication transfer Jobs.
 
-These low-resource rclone stages share transfer mechanics but remain separate from the
-high-resource processor renderer. Shared namespace, scratch-PVC, and bounded-name contracts
-belong to :mod:`map.ingestion.direct_odm_batch_job_support`.
+One stage-parameterized owner selects the two low-resource rclone stages while retaining their
+distinct containers, labels, and resource policy. The high-resource processor remains separate;
+the shared namespace and scratch PVC belong to
+:mod:`map.ingestion.direct_odm_batch_job_support`.
 """
 
 # ruff: noqa: E501
@@ -10,19 +11,20 @@ belong to :mod:`map.ingestion.direct_odm_batch_job_support`.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Literal
 
 from map.ingestion.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE,
-    direct_odm_download_job_name,
     direct_odm_scratch_workspace_volume,
-    direct_odm_workspace_upload_job_name,
 )
 from map.ingestion.direct_odm_batch_profiles import (
     DirectOdmResourceProfile,
     direct_odm_resource_profile,
 )
-from map.ingestion.kubernetes_job_identity import kubernetes_stage_labels
+from map.ingestion.kubernetes_job_identity import (
+    bounded_kubernetes_job_name,
+    kubernetes_stage_labels,
+)
 from map.ingestion.kubernetes_job_manifest import (
     kubernetes_job_resources,
     volume_mounts,
@@ -34,7 +36,6 @@ from map.ingestion.kubernetes_rclone_container import (
 )
 from map.ingestion.value_helpers import identifier_slug as _identifier_slug
 
-
 _DIRECT_ODM_SOURCE_PATTERNS = (
     "*.jpg",
     "*.jpeg",
@@ -45,68 +46,86 @@ _DIRECT_ODM_SOURCE_PATTERNS = (
     "*.TIFF",
     "*.TIF",
 )
+_DirectOdmTransferStage = Literal["source-download", "workspace-upload"]
+_DIRECT_ODM_TRANSFER_JOB_PREFIXES: dict[_DirectOdmTransferStage, str] = {
+    "source-download": "map-download",
+    "workspace-upload": "map-upload",
+}
 
 
-def build_direct_odm_download_job(
-    entry: Mapping[str, Any], *, batch_id: str
+def direct_odm_transfer_job_name(
+    dataset_id: str,
+    *,
+    stage: _DirectOdmTransferStage,
+) -> str:
+    """Return the bounded name for one direct-ODM transfer stage.
+
+    Args:
+        dataset_id: Stable direct-ODM dataset identifier.
+        stage: Source-download or workspace-upload stage.
+
+    Returns:
+        Deterministic Kubernetes Job name no longer than 63 characters.
+
+    Raises:
+        ValueError: If ``stage`` is not a supported direct-ODM transfer stage.
+    """
+
+    try:
+        prefix = _DIRECT_ODM_TRANSFER_JOB_PREFIXES[stage]
+    except KeyError as error:
+        raise ValueError(f"unsupported direct-ODM transfer stage: {stage}") from error
+    return bounded_kubernetes_job_name(prefix, dataset_id)
+
+
+def build_direct_odm_transfer_job(
+    entry: Mapping[str, Any],
+    *,
+    stage: _DirectOdmTransferStage,
+    batch_id: str,
 ) -> dict[str, Any]:
-    """Build the low-resource source-copy Job that precedes processor scheduling.
+    """Build one direct-ODM source-download or workspace-upload Job.
 
     Args:
         entry: Approved direct-ODM dataset entry.
+        stage: Source-download or workspace-upload stage to render.
         batch_id: Durable ID of the manifest batch that owns the Job.
 
     Returns:
-        Kubernetes Job manifest that copies supported source imagery to the shared workspace.
+        Kubernetes Job manifest for source transfer or workspace publication and cleanup.
+
+    Raises:
+        ValueError: If ``stage`` is not a supported direct-ODM transfer stage.
     """
 
     dataset_id = str(entry["dataset_id"])
     job_id = f"odm-{_identifier_slug(dataset_id)}"
-    profile = direct_odm_resource_profile(entry)
+    name = direct_odm_transfer_job_name(dataset_id, stage=stage)
+    resource_profile = None
+    if stage == "source-download":
+        profile = direct_odm_resource_profile(entry)
+        resource_profile = profile.name
+        container = _download_container(
+            str(entry["set_prefix"]).strip("/"),
+            f"/workspace/{job_id}",
+            profile,
+        )
+    else:
+        container = _workspace_upload_container(
+            str(entry["set_prefix"]).strip("/"),
+            f"/workspace/{job_id}",
+        )
     return build_rclone_transfer_job(
-        name=direct_odm_download_job_name(dataset_id),
+        name=name,
         namespace=DIRECT_ODM_JOB_NAMESPACE,
         labels=kubernetes_stage_labels(
             "map-direct-odm-batch",
             batch_id,
             dataset_id,
-            "source-download",
-            resource_profile=profile.name,
+            stage,
+            resource_profile=resource_profile,
         ),
-        container=_download_container(
-            str(entry["set_prefix"]).strip("/"),
-            f"/workspace/{job_id}",
-            profile,
-        ),
-        workspace_volume=direct_odm_scratch_workspace_volume(),
-    )
-
-
-def build_direct_odm_workspace_upload_job(
-    entry: Mapping[str, Any], *, batch_id: str
-) -> dict[str, Any]:
-    """Build the Job that publishes and removes one completed CephFS workspace.
-
-    Args:
-        entry: Approved direct-ODM dataset entry.
-        batch_id: Durable ID of the manifest batch that owns the Job.
-
-    Returns:
-        Kubernetes Job manifest for workspace publication and cleanup.
-    """
-
-    dataset_id = str(entry["dataset_id"])
-    job_id = f"odm-{_identifier_slug(dataset_id)}"
-    return build_rclone_transfer_job(
-        name=direct_odm_workspace_upload_job_name(dataset_id),
-        namespace=DIRECT_ODM_JOB_NAMESPACE,
-        labels=kubernetes_stage_labels(
-            "map-direct-odm-batch", batch_id, dataset_id, "workspace-upload"
-        ),
-        container=_workspace_upload_container(
-            str(entry["set_prefix"]).strip("/"),
-            f"/workspace/{job_id}",
-        ),
+        container=container,
         workspace_volume=direct_odm_scratch_workspace_volume(),
     )
 
@@ -168,4 +187,4 @@ def _workspace_upload_container(source_prefix: str, workdir: str) -> dict[str, A
     )
 
 
-__all__ = ["build_direct_odm_download_job", "build_direct_odm_workspace_upload_job"]
+__all__ = ["build_direct_odm_transfer_job", "direct_odm_transfer_job_name"]

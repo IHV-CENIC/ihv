@@ -142,7 +142,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_i360_metadata_attachment.py`          | I360 attachment, shared digest, integrity, and round trips |
 | `test_yolo26_cvat_shim.py`                                | YOLO26 contract, shared digest, and runtime validation     |
 | `test_map_ingestion_i360_stitch_jobs.py`                  | I360 shared transfer-stage and processor-script contracts  |
-| `test_map_ingestion_direct_odm_batch_jobs.py`             | shared rclone defaults and direct ODM stage manifests      |
+| `test_map_ingestion_direct_odm_batch_jobs.py`             | shared rclone defaults and direct ODM transfer stages      |
 | `test_map_ingestion_fullres_cog_jobs.py`                  | COG Job, shared upload-profile, and S3 URI contracts       |
 | `test_map_i360_media_sdk_image_build.py`                  | I360 SDK image and shared dependency packaging             |
 | `test_map_ingestion_extractor_outputs.py`                 | extractor object, attachment, and summary owners           |

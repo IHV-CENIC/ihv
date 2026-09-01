@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Collapsed the separate direct-ODM source-download and workspace-upload name/Job APIs into
+  one stage-parameterized transfer owner. Lifecycle and retry callers now select their transfer
+  stage directly while preserving exact names, labels, resources, containers, PVCs, and durable
+  execution keys; the four stage-specific public surfaces are retired.
+
 - Centralized ordinary, selected-device, and forced full-history Influx read-window selection
   in the fleet backfill reconciliation owner. Frame-time and payload-presence reads now share
   that policy while retaining their distinct merge and exact-identity result contracts.

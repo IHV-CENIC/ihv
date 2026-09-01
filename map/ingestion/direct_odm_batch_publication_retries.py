@@ -12,10 +12,9 @@ from typing import Any, Protocol
 
 from map.ingestion import direct_odm_batch_kubernetes as _kubernetes
 from map.ingestion.direct_odm_batch_transfer_jobs import (
-    build_direct_odm_workspace_upload_job as _build_workspace_upload_job,
+    build_direct_odm_transfer_job as _build_transfer_job,
 )
 from map.ingestion.fullres_cog_jobs import build_fullres_cog_job as _build_cog_job
-
 
 _AUTO_RETRY_LIMIT = 2
 
@@ -122,8 +121,9 @@ def resume_publication_retry(
 
     if transition.state == "workspace_upload_retry_queued":
         stage = "workspace_upload"
-        job = _build_workspace_upload_job(
+        job = _build_transfer_job(
             transition.entry,
+            stage="workspace-upload",
             batch_id=transition.context.batch_id,
         )
         submitted_state = "workspace_upload_submitted"

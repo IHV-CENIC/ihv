@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Replace separate direct-ODM download/upload name and Job APIs with one
+      stage-parameterized transfer owner, migrate lifecycle and retry callers directly, and
+      preserve exact names, labels, resources, containers, PVCs, and durable states.
+
 - [x] Share ordinary, selected-device, and forced full-history Influx read-window selection
       across fleet frame-time and payload-presence reconciliation while preserving their
       separate merge and identity result contracts.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import map.ingestion.direct_odm_batch_job_support as direct_odm_batch_job_support
 import map.ingestion.direct_odm_batch_process_job as direct_odm_batch_process_job
@@ -18,20 +19,19 @@ import map.ingestion.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
 import map.ingestion.kubernetes_job_identity as kubernetes_job_identity
 import map.ingestion.kubernetes_job_manifest as kubernetes_job_manifest
 import map.ingestion.kubernetes_rclone_container as kubernetes_rclone_container
+import pytest
 from map.ingestion.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE,
     DIRECT_ODM_SCRATCH_CLAIM,
-    direct_odm_download_job_name,
     direct_odm_job_name,
-    direct_odm_workspace_upload_job_name,
 )
 from map.ingestion.direct_odm_batch_process_job import (
     DIRECT_ODM_PROCESS_IMAGE,
     build_direct_odm_job,
 )
 from map.ingestion.direct_odm_batch_transfer_jobs import (
-    build_direct_odm_download_job,
-    build_direct_odm_workspace_upload_job,
+    build_direct_odm_transfer_job,
+    direct_odm_transfer_job_name,
 )
 
 
@@ -40,9 +40,15 @@ def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
 
     entry = _entry()
     direct = build_direct_odm_job(entry, batch_id="20260717-45-image-sets")
-    download = build_direct_odm_download_job(entry, batch_id="20260717-45-image-sets")
-    workspace_upload = build_direct_odm_workspace_upload_job(
-        entry, batch_id="20260717-45-image-sets"
+    download = build_direct_odm_transfer_job(
+        entry,
+        stage="source-download",
+        batch_id="20260717-45-image-sets",
+    )
+    workspace_upload = build_direct_odm_transfer_job(
+        entry,
+        stage="workspace-upload",
+        batch_id="20260717-45-image-sets",
     )
     process = direct["spec"]["template"]["spec"]["containers"][0]
     downloader = download["spec"]["template"]["spec"]["containers"][0]
@@ -108,14 +114,18 @@ def test_batch_job_names_are_stable_kubernetes_names() -> None:
 
     dataset_id = "drone-multispectral-20260108-h4-dji-202601081557-002"
     direct = direct_odm_job_name(dataset_id)
-    download = direct_odm_download_job_name(dataset_id)
-    workspace_upload = direct_odm_workspace_upload_job_name(dataset_id)
+    download = direct_odm_transfer_job_name(dataset_id, stage="source-download")
+    workspace_upload = direct_odm_transfer_job_name(dataset_id, stage="workspace-upload")
 
     assert len(direct) <= 63
     assert len(download) <= 63
     assert len(workspace_upload) <= 63
     assert direct != download
     assert direct != workspace_upload
+
+    unsupported_stage: Any = "archive"
+    with pytest.raises(ValueError, match="unsupported direct-ODM transfer stage: archive"):
+        direct_odm_transfer_job_name(dataset_id, stage=unsupported_stage)
 
 
 def test_direct_odm_job_renderers_expose_only_direct_stage_surfaces() -> None:
@@ -125,19 +135,17 @@ def test_direct_odm_job_renderers_expose_only_direct_stage_surfaces() -> None:
     assert set(direct_odm_batch_job_support.__all__) == {
         "DIRECT_ODM_JOB_NAMESPACE",
         "DIRECT_ODM_SCRATCH_CLAIM",
-        "direct_odm_download_job_name",
         "direct_odm_job_name",
         "direct_odm_retry_job_name",
         "direct_odm_scratch_workspace_volume",
-        "direct_odm_workspace_upload_job_name",
     }
     assert direct_odm_batch_process_job.__all__ == [
         "DIRECT_ODM_PROCESS_IMAGE",
         "build_direct_odm_job",
     ]
     assert direct_odm_batch_transfer_jobs.__all__ == [
-        "build_direct_odm_download_job",
-        "build_direct_odm_workspace_upload_job",
+        "build_direct_odm_transfer_job",
+        "direct_odm_transfer_job_name",
     ]
 
 
@@ -153,7 +161,11 @@ def test_direct_odm_resources_scale_only_for_complete_small_source_inventories()
     for file_count, total_size, profile, cpu, memory, download_cpu, cache_max_mib in cases:
         entry = _entry() | {"file_count": file_count, "total_size": total_size}
         direct = build_direct_odm_job(entry, batch_id="capacity-test")
-        download = build_direct_odm_download_job(entry, batch_id="capacity-test")
+        download = build_direct_odm_transfer_job(
+            entry,
+            stage="source-download",
+            batch_id="capacity-test",
+        )
         process = direct["spec"]["template"]["spec"]["containers"][0]
         downloader = download["spec"]["template"]["spec"]["containers"][0]
 
@@ -298,7 +310,7 @@ def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
     for source in (direct_odm_transfer_source, fullres_cog_source, i360_transfer_source):
         assert '"name": "rclone-config"' not in source
         assert 'volume_mounts("rclone-config"' not in source
-    assert direct_odm_transfer_source.count("build_rclone_transfer_job(") == 2
+    assert direct_odm_transfer_source.count("build_rclone_transfer_job(") == 1
     assert i360_transfer_source.count("build_rclone_transfer_job(") == 1
     for source in (direct_odm_transfer_source, i360_transfer_source):
         assert source.count("build_rclone_source_download_script(") == 1

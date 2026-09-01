@@ -772,10 +772,11 @@ low-resource profile shared by I360 publish, direct-ODM workspace upload, and fu
 COG publication containers. Download owners retain their source-type filters and larger
 stage-specific reservations. The retired mixed `kubernetes_job_support.py` module is not a
 compatibility surface. `direct_odm_batch_job_support.py` owns the direct-ODM namespace,
-scratch-PVC contract, and bounded stage names. `direct_odm_batch_process_job.py` owns the
-high-resource ODM processor manifest, while `direct_odm_batch_transfer_jobs.py` owns
-low-resource source download and workspace publication. The retired aggregate Job module is not
-a compatibility surface. `direct_odm_batch_transitions.py` owns the typed transition view plus
+scratch-PVC contract, and processor/retry names. `direct_odm_batch_process_job.py` owns the
+high-resource ODM processor manifest, while `direct_odm_batch_transfer_jobs.py` owns one
+stage-parameterized name and Job surface for low-resource source download and workspace
+publication. The retired aggregate Job module is not a compatibility surface.
+`direct_odm_batch_transitions.py` owns the typed transition view plus
 queued, source-download, and ODM processor advancement; `direct_odm_batch_publication.py`
 consumes that structural contract and owns the later workspace-upload and COG state registry
 and Job observation. `direct_odm_batch_publication_retries.py` owns bounded automatic
