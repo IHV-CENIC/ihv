@@ -10,11 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
-from map.ingestion.gps_metadata_summary import (
-    embedded_gps_points as _embedded_gps_points,
-    set_altitude_summary as _set_altitude_summary,
-    sidecar_gps_points as _sidecar_gps_points,
-)
+from map.ingestion.gps_metadata_summary import gps_evidence as _gps_evidence
 from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
 from map.ingestion.spatial_assignment import (
     assign_points_to_block as _assign_points_to_block,
@@ -88,14 +84,20 @@ def analyze_set_record(
     set_name = _set_name_from_path(relative_set_path)
     capture = _capture_date_for_set(files, relative_set_path, list(members))
     classification = _classify_unsorted_files(source, files)
-    altitude_summary = _set_altitude_summary(files) if source.lower() != "i360" else {}
+    sidecar_gps = _gps_evidence(files, source="sidecar")
+    embedded_gps = _gps_evidence(files, source="embedded")
+    altitude_summary = (
+        sidecar_gps.altitude_summary or embedded_gps.altitude_summary
+        if source.lower() != "i360"
+        else {}
+    )
     capture_context = _SpatialCaptureContext.from_classification(
         source=source,
         classification=classification,
         altitude_summary=altitude_summary,
     )
-    sidecar_points = _sidecar_gps_points(files)
-    embedded_points = _embedded_gps_points(files)
+    sidecar_points = sidecar_gps.points
+    embedded_points = embedded_gps.points
     spatial_assignment = _spatial_assignment(
         sidecar_points,
         embedded_points,
@@ -143,6 +145,8 @@ def analyze_set_record(
         split_candidate=split_candidate,
         capture_geometry=capture_geometry,
         set_id=set_id,
+        sidecar_gps=sidecar_gps,
+        embedded_gps=embedded_gps,
     )
     return SetRecordAnalysis(
         set_id=set_id,

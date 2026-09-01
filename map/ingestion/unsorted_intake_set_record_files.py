@@ -13,9 +13,7 @@ from typing import TYPE_CHECKING, Any, Sequence
 from map.ingestion.extractor_recording import (
     attach_extractor_outputs as _attach_extractor_outputs,
 )
-from map.ingestion.gps_metadata_summary import (
-    sidecar_gps_points as _sidecar_gps_points,
-)
+from map.ingestion.gps_metadata_summary import gps_evidence as _gps_evidence
 from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
 from map.ingestion import unsorted_embedded_gps as _unsorted_embedded_gps
 from map.ingestion.unsorted_embedded_gps_records import (
@@ -80,7 +78,7 @@ def build_set_files(
             workers=options.extractor_workers,
         )
     _annotate_i360_lrv_sidecars(files)
-    sidecar_points = _sidecar_gps_points(files)
+    sidecar_points = _gps_evidence(files, source="sidecar").points
     if (
         parse_embedded_gps_content
         and options.embedded_gps_loader is not None

@@ -2,6 +2,12 @@
 
 ## 2026-08-31
 
+- Collapsed five directional set-level GPS summary, point, and altitude functions into one
+  typed source-selection owner. Unsorted-set analysis and merged-group assembly now reuse each
+  source projection for report summaries, spatial points, and source-labelled altitude while
+  preserving exact sidecar-first altitude preference, point ordering, camera metadata, and
+  serialized fields.
+
 - Collapsed five sensor-specific notebook spec factories into one typed sensor-kind owner. All
   13 generated notebooks now select EM500, SE01, SE0X, SenseCAP, or ATMOS 41 directly while
   retaining exact titles, device order, measurement and display-label order, the default SE0X

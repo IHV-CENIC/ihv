@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Replace five directional set-level GPS summary/point/altitude functions with one typed
+      source-selection owner, reuse each source projection across analysis and report assembly,
+      and preserve exact sidecar-first altitude, point ordering, and serialized report fields.
+
 - [x] Replace five sensor-specific notebook spec factories with one typed sensor-kind owner,
       migrate the deterministic generator and checked-in notebooks directly, and preserve exact
       device names, measurement/label order, titles, ATMOS decoding, and default SE0X identity.

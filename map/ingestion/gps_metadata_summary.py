@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from map.ingestion.altitude_summaries import (
     aggregate_altitude_summaries,
@@ -29,6 +29,21 @@ class _GpsEvidenceKind:
     parsed_file_count_key: str
 
 
+@dataclass(frozen=True)
+class GpsEvidence:
+    """Collect every set-level projection for one GPS metadata source.
+
+    Attributes:
+        summary: Report-facing counts, endpoints, camera metadata, and altitude values.
+        points: Valid longitude/latitude samples in file and source order.
+        altitude_summary: Set-level altitude values including their source label.
+    """
+
+    summary: dict[str, Any]
+    points: tuple[tuple[float, float], ...]
+    altitude_summary: dict[str, Any]
+
+
 _SIDECAR_GPS = _GpsEvidenceKind(
     metadata_key="sidecar_gps_metadata",
     altitude_source="sidecar_gps",
@@ -41,6 +56,10 @@ _EMBEDDED_GPS = _GpsEvidenceKind(
     file_count_key="media_file_count",
     parsed_file_count_key="parsed_media_file_count",
 )
+_GPS_EVIDENCE_KINDS = {
+    "sidecar": _SIDECAR_GPS,
+    "embedded": _EMBEDDED_GPS,
+}
 
 
 def gps_file_summary(
@@ -78,59 +97,51 @@ def gps_file_summary(
     return summary
 
 
-def sidecar_gps_summary(files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Aggregate sidecar GPS parsing results across one grouped media set."""
+def gps_evidence(
+    files: Sequence[Mapping[str, Any]],
+    *,
+    source: Literal["sidecar", "embedded"],
+) -> GpsEvidence:
+    """Build every set-level projection for one selected GPS metadata source.
 
-    return _gps_summary(files, _SIDECAR_GPS)
+    Args:
+        files: File records belonging to one grouped media set.
+        source: Sidecar or embedded metadata to project.
 
+    Returns:
+        The report summary, ordered points, and source-labelled altitude summary derived from
+        one selection of the source records.
+    """
 
-def sidecar_gps_points(files: Sequence[Mapping[str, Any]]) -> list[tuple[float, float]]:
-    """Collect bounded parsed GPS points from file-level sidecar metadata."""
-
-    return _gps_points_from_metadata(files, _SIDECAR_GPS.metadata_key)
-
-
-def embedded_gps_summary(files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Aggregate embedded media GPS extraction results across one grouped media set."""
-
-    return _gps_summary(files, _EMBEDDED_GPS)
-
-
-def embedded_gps_points(files: Sequence[Mapping[str, Any]]) -> list[tuple[float, float]]:
-    """Collect bounded parsed GPS points from embedded media metadata."""
-
-    return _gps_points_from_metadata(files, _EMBEDDED_GPS.metadata_key)
-
-
-def set_altitude_summary(files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Aggregate preferred set-level altitude evidence from sidecars or media."""
-
-    summary: dict[str, Any] = {}
-    for kind in (_SIDECAR_GPS, _EMBEDDED_GPS):
-        summary = aggregate_altitude_summaries(
-            _gps_records(files, kind.metadata_key),
-            altitude_source=kind.altitude_source,
-        )
-        if summary:
-            break
-    return summary
+    kind = _GPS_EVIDENCE_KINDS[source]
+    records = _gps_records(files, kind.metadata_key)
+    altitude_summary = aggregate_altitude_summaries(
+        records,
+        altitude_source=kind.altitude_source,
+    )
+    return GpsEvidence(
+        summary=_gps_summary(records, kind, altitude_summary),
+        points=_gps_points(records),
+        altitude_summary=altitude_summary,
+    )
 
 
 def _gps_summary(
-    files: Sequence[Mapping[str, Any]],
+    gps_records: Sequence[Mapping[str, Any]],
     kind: _GpsEvidenceKind,
+    altitude_summary: Mapping[str, Any],
 ) -> dict[str, Any]:
     """Aggregate one GPS evidence source across a grouped media set.
 
     Args:
-        files: File records belonging to one grouped media set.
+        gps_records: Selected file-level GPS metadata in source order.
         kind: Evidence source whose metadata key and summary key names apply.
+        altitude_summary: Precomputed set-level altitude evidence for the selected source.
 
     Returns:
         Set-level counts, bounding points, and altitude evidence for that source.
     """
 
-    gps_records = _gps_records(files, kind.metadata_key)
     parsed_records = [item for item in gps_records if item.get("parsed")]
     first_points = [
         item.get("first_point") for item in parsed_records if item.get("first_point")
@@ -143,10 +154,7 @@ def _gps_summary(
         "first_point": first_points[0] if first_points else None,
         "last_point": last_points[-1] if last_points else None,
     }
-    altitude = aggregate_altitude_summaries(
-        gps_records,
-        altitude_source=kind.altitude_source,
-    )
+    altitude = dict(altitude_summary)
     altitude.pop("altitude_source", None)
     summary.update(altitude)
     for field, summary_key in (
@@ -186,14 +194,13 @@ def _gps_records(
     ]
 
 
-def _gps_points_from_metadata(
-    files: Sequence[Mapping[str, Any]],
-    metadata_key: str,
-) -> list[tuple[float, float]]:
-    """Collect parsed GPS point samples from one metadata key across file records."""
+def _gps_points(
+    gps_records: Sequence[Mapping[str, Any]],
+) -> tuple[tuple[float, float], ...]:
+    """Collect parsed GPS point samples from selected file metadata."""
 
     points: list[tuple[float, float]] = []
-    for metadata in _gps_records(files, metadata_key):
+    for metadata in gps_records:
         for point in metadata.get("points", []):
             if not isinstance(point, Sequence) or len(point) != 2:
                 continue
@@ -201,14 +208,11 @@ def _gps_points_from_metadata(
                 points.append((float(point[0]), float(point[1])))
             except (TypeError, ValueError):
                 continue
-    return points
+    return tuple(points)
 
 
 __all__ = [
-    "embedded_gps_points",
-    "embedded_gps_summary",
+    "GpsEvidence",
+    "gps_evidence",
     "gps_file_summary",
-    "set_altitude_summary",
-    "sidecar_gps_points",
-    "sidecar_gps_summary",
 ]

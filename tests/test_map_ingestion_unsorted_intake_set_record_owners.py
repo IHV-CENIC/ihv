@@ -35,6 +35,7 @@ def test_set_record_direct_owners_expose_only_their_respective_contracts() -> No
     for name in (
         "SetRecordOptions",
         "latest_timestamp",
+        "gps_evidence",
         "set_altitude_summary",
         "build_sorting_candidate",
     ):
@@ -69,6 +70,7 @@ def test_unsorted_intake_owners_keep_batching_and_set_construction_separate() ->
         "build_split_candidate",
         "is_ignored_object_name",
         "embedded_gps_points",
+        "gps_evidence",
         "sidecar_gps_points",
         "set_altitude_summary",
         "add_embedded_gps_metadata",

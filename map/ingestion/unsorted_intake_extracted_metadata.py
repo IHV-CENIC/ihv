@@ -14,11 +14,7 @@ from map.ingestion.extractor_requirements import (
     required_extractor_packages,
     required_tools,
 )
-from map.ingestion.gps_metadata_summary import (
-    embedded_gps_summary,
-    sidecar_gps_summary,
-    set_altitude_summary,
-)
+from map.ingestion.gps_metadata_summary import GpsEvidence
 from map.ingestion.i360_embedded_metadata import i360_embedded_metadata_reference
 from map.ingestion.spatial_record_candidates import build_spatial_record_candidates
 from scripts.summary_values import sorted_string_counts
@@ -34,6 +30,8 @@ def build_extracted_metadata(
     split_candidate: Mapping[str, Any] | None,
     capture_geometry: Mapping[str, Any] | None,
     set_id: str,
+    sidecar_gps: GpsEvidence,
+    embedded_gps: GpsEvidence,
 ) -> dict[str, Any]:
     """Build the report metadata block for one unsorted intake set.
 
@@ -46,6 +44,8 @@ def build_extracted_metadata(
         split_candidate: Optional split-candidate payload from ordered GPS evidence.
         capture_geometry: Optional point or line geometry built from GPS evidence.
         set_id: Stable set identifier used by spatial-record candidates.
+        sidecar_gps: Precomputed sidecar summary, points, and altitude evidence.
+        embedded_gps: Precomputed embedded summary, points, and altitude evidence.
 
     Returns:
         Nested ``extracted_metadata`` payload for the set record.
@@ -62,8 +62,8 @@ def build_extracted_metadata(
         "required_tools": required_tools(files),
         "required_extractor_packages": required_extractor_packages(files),
         "extractor_outputs_summary": extractor_output_summary(files),
-        "sidecar_gps_summary": sidecar_gps_summary(files),
-        "embedded_gps_summary": embedded_gps_summary(files),
+        "sidecar_gps_summary": sidecar_gps.summary,
+        "embedded_gps_summary": embedded_gps.summary,
         "filename_datetime_tokens": sorted(
             {
                 str(item["filename_metadata"]["date_token"])
@@ -80,7 +80,7 @@ def build_extracted_metadata(
         ),
     }
     if source.lower() != "i360":
-        altitude = set_altitude_summary(files)
+        altitude = sidecar_gps.altitude_summary or embedded_gps.altitude_summary
         if altitude:
             metadata["altitude_summary"] = altitude
     if spatial_assignment is not None:

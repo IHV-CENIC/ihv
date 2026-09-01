@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from typing import Any
 
+from map.ingestion.gps_metadata_summary import gps_evidence as _gps_evidence
 from map.ingestion.single_block_source_grouping_policy import (
     build_sorted_single_block_source_group as _build_sorted_group_identity,
     build_unsorted_single_block_source_group as _build_unsorted_group_identity,
@@ -191,6 +192,8 @@ def _merge_group(
     classification = _merged_classification(members, files, source=source)
     spatial_assignment = _merged_spatial_assignment(members, block_id=block_id)
     capture_geometry = _merged_capture_geometry(members)
+    sidecar_gps = _gps_evidence(files, source="sidecar")
+    embedded_gps = _gps_evidence(files, source="embedded")
     extracted = build_extracted_metadata(
         files,
         capture={"capture_date": capture_date, "source": "source_day_block_group"},
@@ -200,6 +203,8 @@ def _merge_group(
         split_candidate=None,
         capture_geometry=capture_geometry,
         set_id=group.group_id,
+        sidecar_gps=sidecar_gps,
+        embedded_gps=embedded_gps,
     )
     group_payload = group.lineage_payload(
         [str(item.get("relative_set_path") or "") for item in members],
