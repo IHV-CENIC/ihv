@@ -9,7 +9,6 @@ from typing import Any
 from yolo.cvat_shim_support import (
     CvatFunctionDocumentSettings,
     build_cvat_function_document,
-    cvat_dashboard_versions,
     mask_to_cvat_rle,
 )
 
@@ -58,16 +57,6 @@ def function_document(name: str | None = None) -> dict[str, Any]:
                 "startswith_box_optional": "true",
             },
         )
-    )
-
-
-def dashboard_versions() -> dict[str, Any]:
-    """Return SAM3's build metadata through the common dashboard-version owner."""
-
-    return cvat_dashboard_versions(
-        os.environ.get("SAM3_SHIM_ARCH", "amd64"),
-        os.environ.get("SAM3_SHIM_GIT_COMMIT", "local"),
-        os.environ.get("SAM3_SHIM_VERSION", "sam3-shim"),
     )
 
 

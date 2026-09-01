@@ -119,6 +119,8 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
 
     assert "def mask_to_cvat_rle" not in sam3_source
     assert "def mask_to_cvat_rle" not in yolo26_source
+    assert "def dashboard_versions" not in sam3_source
+    assert "def dashboard_versions" not in yolo26_source
     assert "def build_cvat_function_document" in support
     assert "def cvat_dashboard_versions" in support
     assert "def mask_to_cvat_rle" in support
@@ -127,12 +129,17 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     assert "def backend_from_env" not in yolo26_backend_source
     assert "_backend_factory_from_environment(" in sam3_backend_source
     assert "_backend_factory_from_environment(" in yolo26_backend_source
+    assert "class CvatDashboardVersionSettings" in contracts
     assert "class CvatShimAppSettings" in contracts
     assert "def register_cvat_discovery_routes" in routes
     assert "def register_cvat_invocation_route" in routes
     assert "def create_cvat_shim_app" in http
     assert "create_cvat_shim_app(" in sam3_app
     assert "create_cvat_shim_app(" in yolo26_app
+    assert 'environment_prefix="SAM3_SHIM"' in sam3_app
+    assert 'default_label="sam3-shim"' in sam3_app
+    assert 'environment_prefix="YOLO26_SHIM"' in yolo26_app
+    assert 'default_label="yolo26-shim"' in yolo26_app
     assert '@app.get("/api/versions")' not in sam3_app
     assert '@app.get("/api/versions")' not in yolo26_app
     assert cvat.mask_to_cvat_rle([0, 1, 1, 0], 2, 2) == yolo26_cvat.mask_to_cvat_rle(

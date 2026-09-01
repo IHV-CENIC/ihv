@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Replace the duplicate SAM3 and YOLO26 dashboard-version environment adapters with one
+      typed shared CVAT version owner, preserving exact environment names, defaults, payload
+      fields, and independently deployed model behavior.
+
 - [x] Replace 14 static text-subprocess callbacks across embedded-GPS, extractor, and S3
       correction tests with the shared typed recording command double, preserving exact
       arguments, keyword options, return codes, stdout, and stderr while retaining dynamic

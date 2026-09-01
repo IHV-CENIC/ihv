@@ -523,6 +523,7 @@ writer directly, verifies escaping and move-count output at the render owner, an
 writer or approval-plan owner from forwarding that API.
 
 CVAT shim coverage imports shared contracts and focused route registrars directly, verifies
+dashboard-version defaults and overrides through one typed model environment family, verifies
 normalized backend selection through the shared environment factory while retaining each
 model's defaults and invalid-value errors, keeps the application factory free of compatibility
 exports, and verifies that both direct model image contexts stage every runtime owner.

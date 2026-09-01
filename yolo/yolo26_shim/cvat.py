@@ -10,7 +10,6 @@ from typing import Any
 from yolo.cvat_shim_support import (
     CvatFunctionDocumentSettings,
     build_cvat_function_document,
-    cvat_dashboard_versions,
     mask_to_cvat_rle,
 )
 
@@ -100,16 +99,6 @@ def function_document(name: str | None = None) -> dict[str, Any]:
             public_port=int(os.environ.get("YOLO26_PUBLIC_PORT", "8070")),
             annotation_extras={"model_role": kind},
         )
-    )
-
-
-def dashboard_versions() -> dict[str, Any]:
-    """Return YOLO26's build metadata through the common dashboard-version owner."""
-
-    return cvat_dashboard_versions(
-        os.environ.get("YOLO26_SHIM_ARCH", "amd64"),
-        os.environ.get("YOLO26_SHIM_GIT_COMMIT", "local"),
-        os.environ.get("YOLO26_SHIM_VERSION", "yolo26-shim"),
     )
 
 

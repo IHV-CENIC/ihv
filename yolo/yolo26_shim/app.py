@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-from yolo.cvat_shim_contracts import CvatShimAppSettings
+from yolo.cvat_shim_contracts import CvatDashboardVersionSettings, CvatShimAppSettings
 from yolo.cvat_shim_http import create_cvat_shim_app
 from yolo.yolo26_shim.backends import DetectorBackend, yolo26_backend_from_env
-from yolo.yolo26_shim.cvat import dashboard_versions, function_document, function_name
+from yolo.yolo26_shim.cvat import function_document, function_name
 
 
 def create_app(backend: DetectorBackend | None = None) -> FastAPI:
@@ -28,7 +28,10 @@ def create_app(backend: DetectorBackend | None = None) -> FastAPI:
             failure_label="YOLO26",
             function_name=function_name,
             function_document=function_document,
-            dashboard_versions=dashboard_versions,
+            dashboard_version=CvatDashboardVersionSettings(
+                environment_prefix="YOLO26_SHIM",
+                default_label="yolo26-shim",
+            ),
         ),
         backend_factory=yolo26_backend_from_env,
         backend=backend,

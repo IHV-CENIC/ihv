@@ -15,6 +15,20 @@ class CvatInvocationBackend(Protocol):
 
 
 @dataclass(frozen=True)
+class CvatDashboardVersionSettings:
+    """Describe one model shim's shared dashboard-version environment family.
+
+    Attributes:
+        environment_prefix: Prefix for the ``_ARCH``, ``_GIT_COMMIT``, and ``_VERSION``
+            variables read by the shared version owner.
+        default_label: Human-readable build label used when ``_VERSION`` is absent.
+    """
+
+    environment_prefix: str
+    default_label: str
+
+
+@dataclass(frozen=True)
 class CvatShimAppSettings:
     """Supply model-specific values to the invariant CVAT HTTP application.
 
@@ -26,7 +40,8 @@ class CvatShimAppSettings:
         failure_label: Model name included in the operator-facing failure log.
         function_name: Resolve the only dashboard function this service exposes.
         function_document: Build the dashboard document for discovery or a targeted lookup.
-        dashboard_versions: Build the Nuclio dashboard-version response.
+        dashboard_version: Model-specific environment family and default build label used by
+            the shared Nuclio dashboard-version owner.
     """
 
     title: str
@@ -35,7 +50,11 @@ class CvatShimAppSettings:
     failure_label: str
     function_name: Callable[[], str]
     function_document: Callable[[str | None], dict[str, Any]]
-    dashboard_versions: Callable[[], dict[str, Any]]
+    dashboard_version: CvatDashboardVersionSettings
 
 
-__all__ = ["CvatInvocationBackend", "CvatShimAppSettings"]
+__all__ = [
+    "CvatDashboardVersionSettings",
+    "CvatInvocationBackend",
+    "CvatShimAppSettings",
+]

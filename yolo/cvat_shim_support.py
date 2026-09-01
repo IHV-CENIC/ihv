@@ -16,6 +16,8 @@ from dataclasses import dataclass, field
 import sys
 from typing import Any, TypeVar
 
+import yolo.cvat_shim_contracts as _contracts
+
 
 _Backend = TypeVar("_Backend")
 
@@ -122,26 +124,24 @@ def build_cvat_function_document(settings: CvatFunctionDocumentSettings) -> dict
 
 
 def cvat_dashboard_versions(
-    architecture: str,
-    git_commit: str,
-    label: str,
+    settings: _contracts.CvatDashboardVersionSettings,
 ) -> dict[str, Any]:
-    """Build the minimal Nuclio dashboard-version document required before discovery.
+    """Resolve and build one model's Nuclio dashboard-version document.
 
     Args:
-        architecture: Image architecture reported to CVAT.
-        git_commit: Build provenance identifier reported to CVAT.
-        label: Human-readable shim build label.
+        settings: Model-specific environment prefix and default build label. The shared owner
+            reads ``<prefix>_ARCH``, ``<prefix>_GIT_COMMIT``, and ``<prefix>_VERSION``.
 
     Returns:
         The dashboard metadata payload with the required Linux platform field.
     """
 
+    prefix = settings.environment_prefix
     return {
         "dashboard": {
-            "arch": architecture,
-            "gitCommit": git_commit,
-            "label": label,
+            "arch": os.environ.get(f"{prefix}_ARCH", "amd64"),
+            "gitCommit": os.environ.get(f"{prefix}_GIT_COMMIT", "local"),
+            "label": os.environ.get(f"{prefix}_VERSION", settings.default_label),
             "os": "linux",
         }
     }

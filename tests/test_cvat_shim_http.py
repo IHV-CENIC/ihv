@@ -11,6 +11,7 @@ from pytest import MonkeyPatch
 
 from yolo import cvat_shim_http, cvat_shim_routes
 from yolo.cvat_shim_contracts import (
+    CvatDashboardVersionSettings,
     CvatInvocationBackend,
     CvatShimAppSettings,
 )
@@ -59,10 +60,6 @@ def _settings() -> CvatShimAppSettings:
         """Build a minimal CVAT discovery document for one requested function."""
         return {"metadata": {"name": name or function_name()}, "status": {"state": "ready"}}
 
-    def dashboard_versions() -> dict[str, Any]:
-        """Build the minimal dashboard-version response used in this contract test."""
-        return {"dashboard": {"label": "test-shim"}}
-
     return CvatShimAppSettings(
         title="Test CVAT Shim",
         preload_environment="TEST_CVAT_LOAD_ON_STARTUP",
@@ -70,7 +67,10 @@ def _settings() -> CvatShimAppSettings:
         failure_label="test model",
         function_name=function_name,
         function_document=function_document,
-        dashboard_versions=dashboard_versions,
+        dashboard_version=CvatDashboardVersionSettings(
+            environment_prefix="TEST_CVAT_SHIM",
+            default_label="test-shim",
+        ),
     )
 
 
@@ -100,12 +100,23 @@ def test_cvat_http_factory_composes_direct_contract_and_route_owners() -> None:
     assert "_routes.register_cvat_health_route(" in factory_source
 
 
-def test_shared_routes_preserve_cvat_discovery_invocation_and_health_contract() -> None:
+def test_shared_routes_preserve_cvat_discovery_invocation_and_health_contract(
+    monkeypatch: MonkeyPatch,
+) -> None:
     """Expose one model's versions, discovery, targeted invocation, and readiness responses."""
     backend = RecordingBackend({"shapes": []})
+    for suffix in ("ARCH", "GIT_COMMIT", "VERSION"):
+        monkeypatch.delenv(f"TEST_CVAT_SHIM_{suffix}", raising=False)
 
     with TestClient(_app(backend)) as client:
-        assert client.get("/api/versions").json() == {"dashboard": {"label": "test-shim"}}
+        assert client.get("/api/versions").json() == {
+            "dashboard": {
+                "arch": "amd64",
+                "gitCommit": "local",
+                "label": "test-shim",
+                "os": "linux",
+            }
+        }
         assert client.get("/api/functions").json() == {
             "test-function": {
                 "metadata": {"name": "test-function"},
@@ -135,6 +146,25 @@ def test_shared_routes_preserve_cvat_discovery_invocation_and_health_contract() 
         assert client.get("/healthz").json() == {"status": "ok"}
 
     assert backend.payloads == [{"image": "first"}, {"image": "second"}]
+
+
+def test_shared_dashboard_versions_resolve_one_model_environment_family(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    """Resolve all model-owned build values through one typed shared version policy."""
+    monkeypatch.setenv("TEST_CVAT_SHIM_ARCH", "arm64")
+    monkeypatch.setenv("TEST_CVAT_SHIM_GIT_COMMIT", "deadbeef")
+    monkeypatch.setenv("TEST_CVAT_SHIM_VERSION", "test-shim-v2")
+
+    with TestClient(_app(RecordingBackend({}))) as client:
+        assert client.get("/api/versions").json() == {
+            "dashboard": {
+                "arch": "arm64",
+                "gitCommit": "deadbeef",
+                "label": "test-shim-v2",
+                "os": "linux",
+            }
+        }
 
 
 def test_shared_route_translates_model_validation_and_availability_errors() -> None:

@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import FastAPI, Header, HTTPException, Request
 
 import yolo.cvat_shim_contracts as _contracts
+from yolo.cvat_shim_support import cvat_dashboard_versions
 
 
 def register_cvat_discovery_routes(
@@ -24,7 +25,7 @@ def register_cvat_discovery_routes(
     @app.get("/api/versions")
     def versions() -> dict[str, Any]:
         """Return the Nuclio dashboard metadata required before discovery."""
-        return settings.dashboard_versions()
+        return cvat_dashboard_versions(settings.dashboard_version)
 
     @app.get("/api/functions")
     def functions() -> dict[str, Any]:

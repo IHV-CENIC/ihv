@@ -2,6 +2,11 @@
 
 ## 2026-08-31
 
+- Replaced the duplicate SAM3 and YOLO26 dashboard-version environment adapters with one typed
+  shared CVAT version owner. Each independently deployed model app now supplies only its exact
+  environment prefix and default label while the common route preserves architecture, commit,
+  version, Linux platform, environment overrides, and default payload fields.
+
 - Migrated 14 more static text-subprocess callbacks across embedded-GPS, extractor, and S3
   correction tests to the shared typed recording command double. Exact command arguments,
   keyword options, return codes, stdout, and stderr remain scenario-owned, while dynamic
