@@ -148,12 +148,14 @@ boundaries remain independent. `media_jobs` owns queue transitions, while
 directly to the queue repository and worker. Business persistence methods and record APIs
 therefore do not return to the aggregate facade. The former mixed `scout_events` and
 `scout_records` modules are retired rather than retained as aliases. `persistence` owns the
-shared not-found and ownership-predicate contracts used by those direct owners. Focused tests
-separate photo-job completion, S3 key signing, and upload authorization from Scout browsing,
-visibility, route, playback, and source-boundary workflows. `map.postgres_json` is the single
-psycopg JSON-adapter owner shared directly by Field Capture and live-catalog writers.
-`map.s3_client` likewise owns typed botocore configuration and boto3 client construction; Field
-Capture retains explicit credential and presigning policy.
+shared not-found contract and one typed record-kind ownership predicate used by those direct
+owners; session and event authorization retain their exact tables and identifier columns
+without separate helper surfaces. Focused tests separate photo-job completion, S3 key signing,
+and upload authorization from Scout browsing, visibility, route, playback, and source-boundary
+workflows. `map.postgres_json` is the single psycopg JSON-adapter owner shared directly by
+Field Capture and live-catalog writers. `map.s3_client` likewise owns typed botocore
+configuration and boto3 client construction; Field Capture retains explicit credential and
+presigning policy.
 
 `map.sensor_ingestion` owns the separate ChirpStack HTTP boundary, additive schema, idempotent
 event/uplink writes, and bounded Influx history reconstruction. `event_records` owns searchable

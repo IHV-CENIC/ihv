@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from map.field_capture.persistence import FieldCaptureNotFoundError, require_owned_session
+from map.field_capture.persistence import FieldCaptureNotFoundError, require_owned_record
 
 
 @dataclass(frozen=True)
@@ -83,7 +83,13 @@ class ScoutRouteRepository:
             FieldCaptureNotFoundError: If the session is absent or belongs to another owner.
         """
 
-        require_owned_session(self.connection, self.schema, session_id, owner_id)
+        require_owned_record(
+            self.connection,
+            self.schema,
+            session_id,
+            owner_id,
+            kind="session",
+        )
         return self._list_track_points(session_id, owner_id, observed_at, window_minutes)
 
     def _list_track_points(

@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Any, Mapping
 from uuid import UUID, uuid4
 
-from map.field_capture.persistence import require_owned_session
+from map.field_capture.persistence import require_owned_record
 from map.postgres_json import json_adapter
 
 
@@ -77,7 +77,13 @@ class CaptureRecordRepository:
             FieldCaptureNotFoundError: If the session is absent or belongs to another owner.
         """
 
-        require_owned_session(self.connection, self.schema, session_id, owner_id)
+        require_owned_record(
+            self.connection,
+            self.schema,
+            session_id,
+            owner_id,
+            kind="session",
+        )
         point_id = uuid4()
         with self.connection, self.connection.cursor() as cursor:
             cursor.execute(
@@ -123,7 +129,13 @@ class CaptureRecordRepository:
         session_value = event.get("session_id")
         session_id = UUID(str(session_value)) if session_value is not None else None
         if session_id is not None:
-            require_owned_session(self.connection, self.schema, session_id, owner_id)
+            require_owned_record(
+                self.connection,
+                self.schema,
+                session_id,
+                owner_id,
+                kind="session",
+            )
         event_id = uuid4()
         record = dict(event) | {"event_id": str(event_id), "owner_id": owner_id}
         with self.connection, self.connection.cursor() as cursor:

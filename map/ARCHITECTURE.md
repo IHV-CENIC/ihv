@@ -107,12 +107,13 @@ upload identity, parent authorization, explicit private-owner and public-event p
 queries, plus their shared execution/row projection. The service then reuses one
 completed-upload validation and signing path while `media_jobs` retains atomic queue
 transitions. `media_job_projection` owns the immutable claimed-job record and database-row
-conversion consumed directly by the queue repository and worker. `persistence` owns only the
-shared ownership predicates used by those direct persistence owners. The map-wide
-`postgres_json` owner supplies the required psycopg JSON adapter directly to Field Capture and
-live-catalog writers. `postgres_runtime` owns UUID-enabled connection construction, locked
-closed-connection replacement, process-owned closure, the canonical host/port/database/user/
-password settings record, prefixed environment decoding, and the
+conversion consumed directly by the queue repository and worker. `persistence` owns the single
+typed record-kind ownership predicate used by those direct persistence owners; session and
+event authorization select their trusted table and identifier column without separate query
+flows. The map-wide `postgres_json` owner supplies the required psycopg JSON adapter directly
+to Field Capture and live-catalog writers. `postgres_runtime` owns UUID-enabled connection
+construction, locked closed-connection replacement, process-owned closure, the canonical host,
+port, database, user, and password settings record, prefixed environment decoding, and the
 environment-settings-to-repository bootstrap and initialize-and-always-close lifecycle shared
 by Field Capture and sensor ingestion. Each service retains its exact environment prefix and
 configuration exception, while sensor ingestion retains its runtime identity and timeout

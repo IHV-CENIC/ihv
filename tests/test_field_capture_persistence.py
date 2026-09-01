@@ -24,7 +24,7 @@ from map.field_capture.scout_routes import ScoutRouteRepository
 from map.field_capture.settings import FieldCaptureSettings
 
 
-def test_shared_ownership_predicates_preserve_private_authorization_contracts() -> None:
+def test_shared_ownership_predicate_preserves_private_authorization_contracts() -> None:
     """Authorize aggregate and Scout persistence through one direct database boundary."""
 
     class Cursor:
@@ -62,8 +62,12 @@ def test_shared_ownership_predicates_preserve_private_authorization_contracts() 
     owner_id = "user_123"
     connection = Connection([(1,), (1,)])
 
-    field_capture_persistence.require_owned_session(connection, "gis", session_id, owner_id)
-    field_capture_persistence.require_owned_event(connection, "gis", event_id, owner_id)
+    field_capture_persistence.require_owned_record(
+        connection, "gis", session_id, owner_id, kind="session"
+    )
+    field_capture_persistence.require_owned_record(
+        connection, "gis", event_id, owner_id, kind="event"
+    )
 
     assert connection.queries == [
         (
@@ -77,15 +81,16 @@ def test_shared_ownership_predicates_preserve_private_authorization_contracts() 
     ]
 
     with pytest.raises(FieldCaptureNotFoundError, match=str(session_id)):
-        field_capture_persistence.require_owned_session(
-            Connection([None]), "gis", session_id, owner_id
+        field_capture_persistence.require_owned_record(
+            Connection([None]), "gis", session_id, owner_id, kind="session"
         )
 
     assert set(field_capture_persistence.__all__) == {
         "FieldCaptureNotFoundError",
-        "require_owned_event",
-        "require_owned_session",
+        "require_owned_record",
     }
+    assert "require_owned_session" not in field_capture_persistence.__dict__
+    assert "require_owned_event" not in field_capture_persistence.__dict__
     assert "_require_owned_session" not in FieldCaptureRepository.__dict__
     assert "_require_owned_parent" not in FieldCaptureRepository.__dict__
     assert "_require_owned_session" not in ScoutRouteRepository.__dict__

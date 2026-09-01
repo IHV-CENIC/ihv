@@ -2,6 +2,12 @@
 
 ## 2026-09-01
 
+- Replaced the separate Field Capture session and event ownership predicates with one typed
+  record-kind authorization owner. Capture, media, and Scout-route persistence now share the
+  transaction, owner check, and not-found boundary while retaining exact tables, identifier
+  columns, SQL parameters, record IDs, and private-owner behavior; the two record-specific
+  public helper surfaces are retired.
+
 - Routed the direct SAM3/YOLO26 model services and aggregate serverless gateway through one
   canonical CVAT API registrar. All three deployments now share version, discovery, targeted
   function lookup, invocation-header precedence, and health endpoints while retaining direct

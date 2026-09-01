@@ -13,8 +13,7 @@ from uuid import UUID
 
 from map.field_capture.persistence import (
     FieldCaptureNotFoundError,
-    require_owned_event,
-    require_owned_session,
+    require_owned_record,
 )
 from map.postgres_json import json_adapter
 
@@ -191,9 +190,21 @@ class MediaRecordRepository:
         """
 
         if session_id is not None:
-            require_owned_session(self.connection, self.schema, session_id, owner_id)
+            require_owned_record(
+                self.connection,
+                self.schema,
+                session_id,
+                owner_id,
+                kind="session",
+            )
         if event_id is not None:
-            require_owned_event(self.connection, self.schema, event_id, owner_id)
+            require_owned_record(
+                self.connection,
+                self.schema,
+                event_id,
+                owner_id,
+                kind="event",
+            )
 
 
 __all__ = ["MediaRecordRepository"]

@@ -66,6 +66,11 @@
 
 ## Pending Tasks
 
+- [x] Replace the separate Field Capture session and event ownership predicates with one typed
+      record-kind authorization owner; migrate capture, media, and Scout-route callers directly
+      while preserving exact tables, identifier columns, SQL parameters, transaction scope,
+      not-found identifiers, and private-owner behavior.
+
 - [x] Route the direct model shims and aggregate serverless gateway through one canonical CVAT
       API registrar; migrate direct and gateway providers and image contexts while preserving
       exact version payloads, discovery refresh, function lookup, target-header precedence,
