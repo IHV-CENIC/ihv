@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -11,6 +10,7 @@ import pytest
 
 import dashboard.chirpstack.apogee_uv_runtime_sources as runtime_sources
 import dashboard.chirpstack.audit_apogee_uv as audit_owner
+import dashboard.chirpstack.retained_uplinks as retained_uplinks
 from dashboard.chirpstack.apogee_uv_contract import (
     CHIRPSTACK_DEVICE_NAME,
     CHIRPSTACK_DEV_EUI,
@@ -40,60 +40,21 @@ def test_live_provider_readers_have_one_direct_owner() -> None:
 
     reader_names = [
         "influx_write_probe",
-        "latest_chirpstack_uplink",
         "latest_thingsboard_telemetry",
     ]
 
     assert runtime_sources.__all__ == reader_names
+    assert retained_uplinks.__all__ == ["latest_retained_uplink"]
     assert audit_owner.__all__ == [
         "INFLUX_MEASUREMENT",
         "THINGSBOARD_FIELD",
         "correlate_runtime",
     ]
     assert all(not hasattr(audit_owner, name) for name in reader_names)
-
-
-def test_latest_chirpstack_uplink_selects_newest_valid_event(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Select retained uplinks by event time while ignoring unrelated rows."""
-
-    captured: dict[str, object] = {}
-    stream = [
-        SimpleNamespace(description="join", body="{}"),
-        SimpleNamespace(description="up", body=json.dumps({"other": "invalid"})),
-        SimpleNamespace(
-            description="up",
-            body=json.dumps({"time": "2026-08-04T06:44:49Z", "fCnt": 10}),
-        ),
-        SimpleNamespace(
-            description="up",
-            body=json.dumps({"time": "2026-08-04T06:44:50Z", "fCnt": 11}),
-        ),
-    ]
-
-    class _FakeClient:
-        """Capture the retained-event request and return fixture rows."""
-
-        def stream_device_events(
-            self,
-            dev_eui: str,
-            *,
-            timeout: float,
-        ) -> list[SimpleNamespace]:
-            """Return the deterministic retained-event stream."""
-
-            captured.update(dev_eui=dev_eui, timeout=timeout)
-            return stream
-
-    monkeypatch.setattr(runtime_sources, "ChirpStackClient", lambda _settings: _FakeClient())
-    settings = SimpleNamespace(metadata=(("authorization", "Bearer test"),))
-
-    latest = runtime_sources.latest_chirpstack_uplink(settings, timeout_seconds=2.5)
-
-    assert latest["fCnt"] == 11
-    assert captured["timeout"] == 2.5
-    assert captured["dev_eui"] == CHIRPSTACK_DEV_EUI
+    assert not hasattr(runtime_sources, "latest_chirpstack_uplink")
+    source = Path(audit_owner.__file__).read_text(encoding="utf-8")
+    assert "latest_retained_uplink(" in source
+    assert "ChirpStack retained no Apogee uplink event" in source
 
 
 def test_latest_thingsboard_telemetry_reads_canonical_device(

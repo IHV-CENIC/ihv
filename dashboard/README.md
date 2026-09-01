@@ -1079,8 +1079,9 @@ now preserves the raw SDI-12 response and emits `uv_a_irradiance_w_m2`; the sink
 `data_uv_a_irradiance_w_m2` in ThingsBoard and `device_frmpayload_data_uv_a_irradiance_w_m2` in
 InfluxDB. The deployed codec correction is complete and retained in
 `reconciliation/apogee-uv-codec-rollout.json`. The direct
-`dashboard.chirpstack.apogee_uv_runtime_sources` owner reads the retained ChirpStack uplink,
-latest ThingsBoard keys, and configured InfluxDB token-probe status;
+`dashboard.chirpstack.retained_uplinks` owner selects the retained ChirpStack uplink for this
+audit and the EM500 DR2 extension audit, while `dashboard.chirpstack.apogee_uv_runtime_sources`
+reads the latest ThingsBoard keys and configured InfluxDB token-probe status;
 `dashboard.chirpstack.audit_apogee_uv` owns pure cross-sink correlation, credential-free report
 assembly, and the CLI. The missing-only `dashboard.thingsboard.backfill_apogee_uv` command
 replayed all 150,210 decodable raw rows that lacked the canonical key and proved zero remained

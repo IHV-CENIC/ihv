@@ -1,19 +1,15 @@
-"""Capture and correlate post-assignment EM500 DR2 uplink evidence.
+"""Correlate post-assignment EM500 DR2 uplink evidence.
 
-This owner selects the newest retained ChirpStack uplink after a guarded assignment boundary
-and correlates it with one exact ThingsBoard RF observation. Fleet admission and report
-orchestration remain in :mod:`dashboard.chirpstack.audit_em500_dr2_extension`.
+This owner correlates a retained ChirpStack uplink with one exact ThingsBoard RF observation.
+Fleet admission and report orchestration remain in
+:mod:`dashboard.chirpstack.audit_em500_dr2_extension`.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-import json
 from typing import Any
 
-import grpc
-
-from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
 from dashboard.chirpstack.history_recovery import format_utc_timestamp_ms
 from dashboard.chirpstack.milesight_reliability_policy import MilesightTarget
 from scripts.time_helpers import parse_rfc3339_utc
@@ -21,54 +17,6 @@ from scripts.time_helpers import parse_rfc3339_utc
 
 RF_KEYS = ("f_cnt", "dr", "rssi", "snr")
 MAX_THINGSBOARD_LAG_MS = 2_000
-
-
-def latest_uplink_after(
-    settings: ChirpStackSettings,
-    *,
-    target: MilesightTarget,
-    not_before: datetime,
-    timeout_seconds: float,
-) -> dict[str, Any]:
-    """Return the newest retained target uplink at or after the assignment boundary.
-
-    Args:
-        settings: ChirpStack connection settings.
-        target: Exact Milesight device identity.
-        not_before: Inclusive assignment boundary.
-        timeout_seconds: Bounded retained-event stream duration.
-
-    Returns:
-        Newest qualifying ChirpStack uplink event.
-
-    Raises:
-        grpc.RpcError: If the stream fails for a reason other than its deadline.
-        ValueError: If no qualifying retained uplink exists.
-    """
-
-    latest: dict[str, Any] | None = None
-    stream = ChirpStackClient(settings).stream_device_events(
-        target.dev_eui,
-        timeout=timeout_seconds,
-    )
-    try:
-        for item in stream:
-            if item.description != "up":
-                continue
-            event = json.loads(item.body)
-            event_time = event.get("time") if isinstance(event, dict) else None
-            if not isinstance(event_time, str) or parse_rfc3339_utc(event_time) < not_before:
-                continue
-            if latest is None or parse_rfc3339_utc(event_time) > parse_rfc3339_utc(
-                latest["time"]
-            ):
-                latest = event
-    except grpc.RpcError as error:
-        if error.code() != grpc.StatusCode.DEADLINE_EXCEEDED:
-            raise
-    if latest is None:
-        raise ValueError(f"ChirpStack retained no post-assignment uplink for {target.name}")
-    return latest
 
 
 def _matching_row(
@@ -186,4 +134,4 @@ def correlate_uplink(
     }
 
 
-__all__ = ["RF_KEYS", "correlate_uplink", "latest_uplink_after"]
+__all__ = ["RF_KEYS", "correlate_uplink"]

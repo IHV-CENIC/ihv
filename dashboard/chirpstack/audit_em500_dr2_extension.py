@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Coordinate the runtime audit after extending the weak-node DR2 pilot.
 
-Retained uplink selection and exact ThingsBoard correlation belong to
-:mod:`dashboard.chirpstack.em500_dr2_uplink_evidence`. This module retains live profile,
-inventory, queue, target, and durable report orchestration.
+Shared retained-uplink selection belongs to :mod:`dashboard.chirpstack.retained_uplinks`, and
+exact ThingsBoard correlation belongs to :mod:`dashboard.chirpstack.em500_dr2_uplink_evidence`.
+This module retains live profile, inventory, queue, target, and durable report orchestration.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from dashboard.chirpstack.milesight_dr2_pilot_planning import (
     PILOT_PROFILE_NAME,
 )
 from dashboard.chirpstack.milesight_reliability_policy import TARGETS
+from dashboard.chirpstack.retained_uplinks import latest_retained_uplink
 from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
 from dashboard.thingsboard.thingsboard_device_queries import (
     load_device_snapshot,
@@ -85,12 +86,17 @@ def audit_extension(
         current_id = entity_id_from_item(infos.get(target.name, {}))
         if current_id is None:
             raise ValueError(f"ThingsBoard device is missing: {target.name}")
-        event = em500_dr2_uplink_evidence.latest_uplink_after(
+        event = latest_retained_uplink(
             settings,
-            target=target,
+            dev_eui=target.dev_eui,
             not_before=not_before,
             timeout_seconds=timeout_seconds,
+            ordering="datetime",
         )
+        if event is None:
+            raise ValueError(
+                f"ChirpStack retained no post-assignment uplink for {target.name}"
+            )
         rows = fetch_timeseries_rows(
             snapshot.session,
             device_id=current_id,

@@ -16,10 +16,10 @@ from dashboard.chirpstack.apogee_uv_contract import (
 )
 from dashboard.chirpstack.apogee_uv_runtime_sources import (
     influx_write_probe as _influx_write_probe,
-    latest_chirpstack_uplink as _latest_chirpstack_uplink,
     latest_thingsboard_telemetry as _latest_thingsboard_telemetry,
 )
 from dashboard.chirpstack.client import load_settings
+from dashboard.chirpstack.retained_uplinks import latest_retained_uplink
 from scripts.json_helpers import run_json_report_command
 from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
@@ -152,8 +152,16 @@ def main() -> int:
         """Collect each live sink through one shared ChirpStack settings object."""
 
         settings = load_settings(args.env_file)
+        chirpstack = latest_retained_uplink(
+            settings,
+            dev_eui=CHIRPSTACK_DEV_EUI,
+            timeout_seconds=5,
+            ordering="milliseconds",
+        )
+        if chirpstack is None:
+            raise ValueError("ChirpStack retained no Apogee uplink event")
         return correlate_runtime(
-            chirpstack=_latest_chirpstack_uplink(settings),
+            chirpstack=chirpstack,
             thingsboard=_latest_thingsboard_telemetry(args.thingsboard_config),
             influx_http_status=_influx_write_probe(settings),
         )

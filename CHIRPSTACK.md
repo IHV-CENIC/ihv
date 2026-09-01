@@ -360,6 +360,10 @@ Correlate the newest ChirpStack object with ThingsBoard through the current runt
 PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.audit_apogee_uv
 ```
 
+The audit uses the shared `dashboard.chirpstack.retained_uplinks` selector with the existing
+whole-millisecond ordering contract, then retains its Apogee-specific missing-evidence
+diagnostic at the command boundary.
+
 ThingsBoard stores the value as `data_uv_a_irradiance_w_m2`; ChirpStack's InfluxDB integration
 maps it to `device_frmpayload_data_uv_a_irradiance_w_m2`. The repaired integration delivered
 frame 76673 to InfluxDB at `2026-08-09T15:43:17.406847815Z`; ThingsBoard retained the same
@@ -763,6 +767,9 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 - `dashboard/chirpstack/device_event_capture.py` owns object-shaped event parsing, fail-closed
   freshness checks, validated base64 decoding, and exact queue-item delivery correlation for
   every maintained live Milesight command.
+- `dashboard/chirpstack/retained_uplinks.py` owns bounded newest-uplink selection shared by the
+  Apogee and EM500 runtime audits, including valid-object filtering, expected deadline
+  handling, caller-selected timestamp ordering, and the optional inclusive assignment boundary.
 - `dashboard/chirpstack/history_recovery.py` owns pure vendor query encoding, Dragino interval
   command encoding, Milesight and SE01 history decoding, Unix-second projection through the
   shared strict aware-UTC parser, and timestamp-idempotent ThingsBoard planning.
@@ -787,9 +794,9 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   boundaries and owns their independent matched-window report and conclusion.
 - `dashboard/chirpstack/audit_em500_rf.py` owns the fixed unit-5 boundary, its pilot
   conclusion, CLI selection, and durable report output.
-- `dashboard/chirpstack/em500_dr2_uplink_evidence.py` selects the newest retained
-  post-assignment ChirpStack frame, correlates its exact ThingsBoard RF observation, and
-  establishes the per-device 24-hour evaluation gate.
+- `dashboard/chirpstack/em500_dr2_uplink_evidence.py` correlates the selected post-assignment
+  ChirpStack frame with its exact ThingsBoard RF observation and establishes the per-device
+  24-hour evaluation gate.
 - `dashboard/chirpstack/audit_em500_dr2_extension.py` owns live pilot-profile, device, and
   queue admission plus ThingsBoard readback, target orchestration, CLI status, and durable
   evidence.

@@ -46,11 +46,12 @@ elsewhere in the repo do not run during normal validation.
 | `test_chirpstack_influx_token_sync.py`                    | integration command, policy, mutation, and rollback        |
 | `test_chirpstack_milesight_dr2_pilot.py`                  | DR2 profile, rollback, and ADR plugin contracts            |
 | `test_chirpstack_concurrent_targets.py`                   | shared concurrent fleet result collection                  |
+| `test_chirpstack_retained_uplinks.py`                     | shared retained-uplink selection and ordering              |
 | `test_chirpstack_milesight_reliability.py`                | fleet, feature payload, and confirmed rollout contracts    |
 | `test_chirpstack_reconciliation_proofs.py`                | persisted ChirpStack reconciliation artifacts              |
 | `test_em500_co2_live_audit.py`                            | executable EM500 probe and audit contracts                 |
 | `test_em500_co2_reconciliation_proofs.py`                 | persisted EM500 and fleet reconciliation artifacts         |
-| `test_chirpstack_apogee_uv_codec.py`                      | direct UV sources, correlation, retired boundaries         |
+| `test_chirpstack_apogee_uv_codec.py`                      | UV sink sources, shared uplinks, correlation boundaries    |
 | `test_apogee_uv_backfill.py`                              | direct UV records, sources, and replay runtime             |
 | `test_weather_gov_observation_sync.py`                    | collector composition and RFC3339 owner boundaries         |
 | `test_weather_gov_provisioning.py`                        | KSTS profile, device, backfill, and CLI ownership          |

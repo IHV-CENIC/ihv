@@ -66,6 +66,10 @@
 
 ## Pending Tasks
 
+- [x] Replace the separate Apogee and EM500 retained-uplink selectors with one typed ChirpStack
+      owner, preserving exact device requests, timeout handling, timestamp ordering, assignment
+      filtering, and missing-evidence diagnostics.
+
 - [x] Replace the separate Job and controller Python failure-bundle traversals and the long
       controller argument bundle with one typed workload-kind owner, migrate the persistence
       coordinator directly, and preserve exact Kubernetes API paths, selectors, artifacts,

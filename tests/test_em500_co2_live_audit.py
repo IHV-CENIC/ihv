@@ -20,6 +20,7 @@ from dashboard.chirpstack import em500_rf_window_analysis
 from dashboard.chirpstack import em500_status_resume
 from dashboard.chirpstack import em500_status_stream
 from dashboard.chirpstack import probe_em500_status
+from dashboard.chirpstack import retained_uplinks
 from dashboard.chirpstack import verify_em500_local_history
 from dashboard.chirpstack.audit_em500_history_integrity import (
     analyze_measurement_history,
@@ -309,8 +310,11 @@ def test_dr2_runtime_command_delegates_uplink_evidence_ownership() -> None:
     """Keep retained-event selection and correlation out of fleet orchestration."""
 
     source = Path(audit_em500_dr2_extension.__file__).read_text(encoding="utf-8")
+    evidence_source = Path(em500_dr2_uplink_evidence.__file__).read_text(encoding="utf-8")
 
     assert audit_em500_dr2_extension.__all__ == ["audit_extension", "main"]
+    assert em500_dr2_uplink_evidence.__all__ == ["RF_KEYS", "correlate_uplink"]
+    assert retained_uplinks.__all__ == ["latest_retained_uplink"]
     for moved_definition in (
         "def parse_timestamp(",
         "def latest_uplink_after(",
@@ -318,7 +322,10 @@ def test_dr2_runtime_command_delegates_uplink_evidence_ownership() -> None:
         "def correlate_uplink(",
     ):
         assert moved_definition not in source
-    assert "em500_dr2_uplink_evidence.latest_uplink_after(" in source
+    assert "def latest_uplink_after(" not in evidence_source
+    assert "latest_retained_uplink(" in source
+    assert 'ordering="datetime"' in source
+    assert "ChirpStack retained no post-assignment uplink" in source
     assert "em500_dr2_uplink_evidence.correlate_uplink(" in source
 
 

@@ -1,21 +1,17 @@
-"""Collect current Apogee UV evidence from its three live runtime providers."""
+"""Collect current Apogee UV evidence from ThingsBoard and InfluxDB."""
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-import grpc
-
 from dashboard.chirpstack.apogee_uv_contract import (
-    CHIRPSTACK_DEV_EUI,
     THINGSBOARD_DEVICE_NAME,
     UV_FIELD,
 )
 from dashboard.chirpstack.application_integrations import ChirpStackIntegrationClient
-from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
+from dashboard.chirpstack.client import ChirpStackSettings
 from dashboard.chirpstack.sync_influxdb_integration_token import probe_v2_token
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
@@ -23,51 +19,6 @@ from dashboard.thingsboard.thingsboard_transport import session_request
 from dashboard.thingsboard.thingsboard_device_queries import (
     fetch_device_infos,
 )
-from scripts.time_helpers import rfc3339_timestamp_ms
-
-
-def latest_chirpstack_uplink(
-    settings: ChirpStackSettings,
-    *,
-    timeout_seconds: float = 5,
-) -> dict[str, Any]:
-    """Read the newest retained uplink from ChirpStack's device event stream.
-
-    Args:
-        settings: Authenticated ChirpStack connection settings.
-        timeout_seconds: Maximum retained-event stream duration.
-
-    Returns:
-        Newest valid Apogee uplink event payload.
-
-    Raises:
-        grpc.RpcError: If ChirpStack fails before the expected stream deadline.
-        ValueError: If ChirpStack retains no valid Apogee uplink event.
-    """
-
-    client = ChirpStackClient(settings)
-    latest: dict[str, Any] | None = None
-    try:
-        stream = client.stream_device_events(
-            CHIRPSTACK_DEV_EUI,
-            timeout=timeout_seconds,
-        )
-        for item in stream:
-            if item.description != "up":
-                continue
-            event = json.loads(item.body)
-            if not isinstance(event, dict) or not isinstance(event.get("time"), str):
-                continue
-            if latest is None or rfc3339_timestamp_ms(event["time"]) > rfc3339_timestamp_ms(
-                latest["time"]
-            ):
-                latest = event
-    except grpc.RpcError as error:
-        if error.code() != grpc.StatusCode.DEADLINE_EXCEEDED:
-            raise
-    if latest is None:
-        raise ValueError("ChirpStack retained no Apogee uplink event")
-    return latest
 
 
 def latest_thingsboard_telemetry(config_path: Path) -> dict[str, Any]:
@@ -136,6 +87,5 @@ def influx_write_probe(settings: ChirpStackSettings) -> int:
 
 __all__ = [
     "influx_write_probe",
-    "latest_chirpstack_uplink",
     "latest_thingsboard_telemetry",
 ]

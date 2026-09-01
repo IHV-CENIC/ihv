@@ -2,6 +2,12 @@
 
 ## 2026-08-31
 
+- Replaced the separate Apogee and EM500 retained-uplink stream selectors with one typed
+  ChirpStack owner. Both audits now share valid-object filtering and expected deadline handling
+  while preserving exact DevEUI and timeout requests, whole-millisecond versus full-datetime
+  ordering, the EM500 inclusive assignment boundary, and caller-specific missing-evidence
+  diagnostics; the two audit-specific selector surfaces are retired.
+
 - Replaced the separate Python Job and controller failure-bundle traversals plus the long
   controller argument bundle with one typed workload-kind owner. Job, Deployment, and
   StatefulSet capture now share selected-Pod traversal while preserving exact Kubernetes API
