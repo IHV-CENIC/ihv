@@ -1,16 +1,39 @@
-"""Measure timestamp and GPS evidence around sorter report seams."""
+"""Measure timestamp and GPS evidence around sorter report seams.
+
+Both evidence kinds use one typed strongest-pair selection and payload projection while
+retaining independent measurements, winning pairs, and report field names.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 from scripts.geographic_distance import haversine_distance as _haversine_distance
 from scripts.ihv_sorter.models import FileAssignment
 
 
-_IndexedMeasure = tuple[int, float]
 _AssignmentPair = tuple[int, FileAssignment, FileAssignment]
+_PairMeasure = Callable[[FileAssignment, FileAssignment], float | None]
+
+
+@dataclass(frozen=True)
+class _SeamEvidenceSpec:
+    """Describe one independently selected seam-evidence projection.
+
+    Attributes:
+        before_field: Report field for the assignment before the strongest pair.
+        after_field: Report field for the assignment after the strongest pair.
+        value_field: Report field for the rounded pair measurement.
+        measure_pair: Evidence-specific consecutive-assignment measurement.
+    """
+
+    before_field: str
+    after_field: str
+    value_field: str
+    measure_pair: _PairMeasure
 
 
 def locate_seam_boundary(
@@ -36,16 +59,35 @@ def locate_seam_boundary(
         an empty payload.
     """
 
-    timestamp_seam = _largest_timestamp_gap(
-        assignments,
-        from_idx,
-        to_idx,
-        media_files=media_files,
+    media_paths_by_name = {file_path.name: file_path for file_path in media_files or []}
+    timestamp_spec = _SeamEvidenceSpec(
+        before_field="timestamp_seam_before",
+        after_field="timestamp_seam_after",
+        value_field="timestamp_gap_s",
+        measure_pair=partial(
+            _timestamp_gap_seconds,
+            paths_by_name=media_paths_by_name,
+        ),
     )
-    gps_seam = _largest_gps_distance(assignments, from_idx, to_idx)
+    gps_spec = _SeamEvidenceSpec(
+        before_field="gps_seam_before",
+        after_field="gps_seam_after",
+        value_field="gps_distance_m",
+        measure_pair=_gps_distance_meters,
+    )
     return {
-        **_timestamp_seam_payload(assignments, timestamp_seam),
-        **_gps_seam_payload(assignments, gps_seam),
+        **_strongest_seam_payload(
+            assignments,
+            from_idx,
+            to_idx,
+            spec=timestamp_spec,
+        ),
+        **_strongest_seam_payload(
+            assignments,
+            from_idx,
+            to_idx,
+            spec=gps_spec,
+        ),
     }
 
 
@@ -69,60 +111,26 @@ def _assignment_pairs(
         yield index, assignments[index], assignments[index + 1]
 
 
-def _largest_timestamp_gap(
-    assignments: list[FileAssignment],
-    from_idx: int,
-    to_idx: int,
-    *,
-    media_files: list[Path] | None,
-) -> _IndexedMeasure | None:
-    """Return the indexed largest readable modification-time gap.
-
-    Args:
-        assignments: Ordered file assignments for the folder set.
-        from_idx: First assignment index in the span.
-        to_idx: Final assignment index in the span.
-        media_files: Optional local files keyed to assignments by basename.
-
-    Returns:
-        Pair index and gap seconds, or ``None`` when timestamp evidence is unavailable.
-    """
-
-    by_name = {file_path.name: file_path for file_path in media_files or []}
-    if not by_name:
-        return None
-    candidates: list[_IndexedMeasure] = []
-    for index, assignment_a, assignment_b in _assignment_pairs(
-        assignments,
-        from_idx,
-        to_idx,
-    ):
-        gap_seconds = _timestamp_gap_seconds(assignment_a, assignment_b, by_name=by_name)
-        if gap_seconds is not None:
-            candidates.append((index, gap_seconds))
-    return _largest_measure(candidates)
-
-
 def _timestamp_gap_seconds(
     assignment_a: FileAssignment,
     assignment_b: FileAssignment,
     *,
-    by_name: dict[str, Path],
+    paths_by_name: dict[str, Path],
 ) -> float | None:
     """Measure one assignment pair's timestamp gap when both files are readable.
 
     Args:
         assignment_a: Assignment immediately before the candidate boundary.
         assignment_b: Assignment immediately after the candidate boundary.
-        by_name: Local media paths keyed by basename.
+        paths_by_name: Local media paths keyed by basename.
 
     Returns:
         Absolute modification-time gap in seconds, or ``None`` when either file is absent or
         cannot be inspected.
     """
 
-    path_a = by_name.get(assignment_a.file_name)
-    path_b = by_name.get(assignment_b.file_name)
+    path_a = paths_by_name.get(assignment_a.file_name)
+    path_b = paths_by_name.get(assignment_b.file_name)
     if path_a is None or path_b is None:
         return None
     try:
@@ -131,92 +139,70 @@ def _timestamp_gap_seconds(
         return None
 
 
-def _largest_gps_distance(
+def _gps_distance_meters(
+    assignment_a: FileAssignment,
+    assignment_b: FileAssignment,
+) -> float | None:
+    """Measure one assignment pair's GPS distance when both points exist.
+
+    Args:
+        assignment_a: Assignment immediately before the candidate boundary.
+        assignment_b: Assignment immediately after the candidate boundary.
+
+    Returns:
+        Haversine distance in metres, or ``None`` when either assignment lacks a GPS point.
+    """
+
+    if assignment_a.gps_point is None or assignment_b.gps_point is None:
+        return None
+    lon_a, lat_a = assignment_a.gps_point
+    lon_b, lat_b = assignment_b.gps_point
+    return _haversine_distance(
+        lat_a,
+        lon_a,
+        lat_b,
+        lon_b,
+        unit="m",
+    )
+
+
+def _strongest_seam_payload(
     assignments: list[FileAssignment],
     from_idx: int,
     to_idx: int,
-) -> _IndexedMeasure | None:
-    """Return the indexed largest GPS distance across the candidate span.
+    *,
+    spec: _SeamEvidenceSpec,
+) -> dict[str, str | float]:
+    """Select and serialize one evidence kind's strongest consecutive pair.
 
     Args:
         assignments: Ordered file assignments for the folder set.
-        from_idx: First assignment index in the span.
-        to_idx: Final assignment index in the span.
+        from_idx: First assignment index in the candidate span.
+        to_idx: Final assignment index in the candidate span.
+        spec: Evidence-specific measurement and report-field contract.
 
     Returns:
-        Pair index and distance meters, or ``None`` when no consecutive pair has two GPS
-        points.
+        Before/after filenames and rounded value for the first largest measurement, or an empty
+        payload when no pair produces evidence.
     """
 
-    candidates: list[_IndexedMeasure] = []
-    for index, assignment_a, assignment_b in _assignment_pairs(
-        assignments,
-        from_idx,
-        to_idx,
-    ):
-        if assignment_a.gps_point is None or assignment_b.gps_point is None:
-            continue
-        lon_a, lat_a = assignment_a.gps_point
-        lon_b, lat_b = assignment_b.gps_point
-        candidates.append(
-            (
-                index,
-                _haversine_distance(
-                    lat_a,
-                    lon_a,
-                    lat_b,
-                    lon_b,
-                    unit="m",
-                ),
-            )
+    candidates = (
+        (index, value)
+        for index, assignment_a, assignment_b in _assignment_pairs(
+            assignments,
+            from_idx,
+            to_idx,
         )
-    return _largest_measure(candidates)
-
-
-def _largest_measure(
-    candidates: Iterable[_IndexedMeasure],
-) -> _IndexedMeasure | None:
-    """Return the first indexed measure with the largest value.
-
-    Args:
-        candidates: Indexed non-negative measurements in source order.
-
-    Returns:
-        Largest candidate, retaining the first candidate on ties, or ``None`` when empty.
-    """
-
-    return max(candidates, key=lambda candidate: candidate[1], default=None)
-
-
-def _timestamp_seam_payload(
-    assignments: list[FileAssignment],
-    seam: _IndexedMeasure | None,
-) -> dict[str, str | float]:
-    """Serialize timestamp evidence for one strongest indexed pair."""
-
-    if seam is None:
+        if (value := spec.measure_pair(assignment_a, assignment_b)) is not None
+    )
+    strongest = max(candidates, key=lambda candidate: candidate[1], default=None)
+    if strongest is None:
         return {}
-    index, gap_seconds = seam
+    index, value = strongest
     return {
-        "timestamp_seam_before": assignments[index].file_name,
-        "timestamp_seam_after": assignments[index + 1].file_name,
-        "timestamp_gap_s": round(gap_seconds, 1),
-    }
-
-
-def _gps_seam_payload(
-    assignments: list[FileAssignment],
-    seam: _IndexedMeasure | None,
-) -> dict[str, str | float]:
-    """Serialize GPS evidence for one strongest indexed pair."""
-
-    if seam is None:
-        return {}
-    index, distance_meters = seam
-    return {
-        "gps_seam_before": assignments[index].file_name,
-        "gps_seam_after": assignments[index + 1].file_name,
-        "gps_distance_m": round(distance_meters, 1),
+        spec.before_field: assignments[index].file_name,
+        spec.after_field: assignments[index + 1].file_name,
+        spec.value_field: round(value, 1),
     }
 
 

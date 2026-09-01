@@ -66,6 +66,12 @@
 
 ## Pending Tasks
 
+- [x] Replace the separate sorter timestamp-gap and GPS-distance candidate scans and payload
+      serializers with one typed strongest-pair evidence owner; invoke it independently for
+      both evidence kinds while preserving exact before/after/value fields, distinct winning
+      pairs, first-largest tie selection, one-decimal rounding, absent/unreadable evidence,
+      zero-width spans, and metre-distance policy.
+
 - [x] Route streaming InfluxDB Flux queries through the canonical dashboard HTTP request
       executor; preserve exact token-authenticated JSON dialect, organization URL encoding,
       request timeouts, unannotated CSV streaming and row order, HTTP/network error behavior,

@@ -2,6 +2,13 @@
 
 ## 2026-09-01
 
+- Replaced the separate sorter timestamp-gap and GPS-distance candidate scans and three-field
+  serializers with one typed strongest-pair evidence owner. Timestamp and GPS evidence still
+  run independently while retaining distinct winning pairs, exact before/after/value fields,
+  first-largest tie behavior, one-decimal rounding, missing and unreadable evidence handling,
+  zero-width spans, and metre-selected Haversine distances; all five duplicate private helper
+  flows are retired.
+
 - Routed streaming InfluxDB Flux queries through the canonical dashboard HTTP request executor.
   Query policy retains exact organization URL encoding, token and content headers, JSON dialect
   bytes, timeout, unannotated CSV decoding, row order, and propagated HTTP/network errors while

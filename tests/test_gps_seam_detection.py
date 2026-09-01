@@ -114,16 +114,64 @@ class TestLocateSeamBoundary:
         assert result["timestamp_seam_before"] == "f1.jpg"
         assert result["timestamp_seam_after"] == "f2.jpg"
 
+    def test_timestamp_and_gps_evidence_choose_pairs_independently(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        """Retain separate strongest pairs while sharing selection and serialization."""
+
+        files = [tmp_path / f"f{index}.jpg" for index in range(3)]
+        for path, mtime in zip(files, (1_000_000.0, 1_000_500.0, 1_000_501.0)):
+            path.write_bytes(b"img")
+            os.utime(path, (mtime, mtime))
+        assignments = [
+            _asgn("f0.jpg", "A", gps=(-122.40, 38.50)),
+            _asgn("f1.jpg", "UNKNOWN", gps=(-122.39, 38.50)),
+            _asgn("f2.jpg", "B", gps=(-121.80, 38.50)),
+        ]
+
+        result = locate_seam_boundary(assignments, 0, 2, media_files=files)
+
+        assert set(result) == {
+            "timestamp_seam_before",
+            "timestamp_seam_after",
+            "timestamp_gap_s",
+            "gps_seam_before",
+            "gps_seam_after",
+            "gps_distance_m",
+        }
+        assert result["timestamp_seam_before"] == "f0.jpg"
+        assert result["timestamp_seam_after"] == "f1.jpg"
+        assert result["gps_seam_before"] == "f1.jpg"
+        assert result["gps_seam_after"] == "f2.jpg"
+
+    def test_equal_timestamp_gaps_retain_the_first_pair(self, tmp_path: Path) -> None:
+        """Preserve the first candidate when multiple evidence values are equal."""
+
+        files = [tmp_path / f"f{index}.jpg" for index in range(3)]
+        for path, mtime in zip(files, (1_000_000.0, 1_000_100.0, 1_000_200.0)):
+            path.write_bytes(b"img")
+            os.utime(path, (mtime, mtime))
+        assignments = [_asgn(path.name, "A") for path in files]
+
+        result = locate_seam_boundary(assignments, 0, 2, media_files=files)
+
+        assert result == {
+            "timestamp_seam_before": "f0.jpg",
+            "timestamp_seam_after": "f1.jpg",
+            "timestamp_gap_s": 100.0,
+        }
+
     def test_missing_media_file_skipped_gracefully(self, tmp_path: Path) -> None:
         """Verify missing local media files do not crash timestamp seam analysis."""
         existing = tmp_path / "a.jpg"
         existing.write_bytes(b"img")
+        missing = tmp_path / "missing.jpg"
         asgns = [
             _asgn("a.jpg", "A"),
             _asgn("missing.jpg", "B"),
         ]
-        # Should not raise even though "missing.jpg" is absent from media_files
-        result = locate_seam_boundary(asgns, 0, 1, media_files=[existing])
+        result = locate_seam_boundary(asgns, 0, 1, media_files=[existing, missing])
         assert "timestamp_seam_before" not in result
 
     def test_from_equals_to_returns_empty(self) -> None:
@@ -135,9 +183,19 @@ class TestLocateSeamBoundary:
     def test_summary_composes_the_direct_owner_without_forwarding_it(self) -> None:
         """Keep boundary analysis public only from its direct module."""
 
+        analysis_source = Path(set_report_seam_analysis.__file__).read_text(encoding="utf-8")
         summary_source = Path(set_report_gps_seam.__file__).read_text(encoding="utf-8")
 
         assert set_report_seam_analysis.__all__ == ["locate_seam_boundary"]
+        for retired_helper in (
+            "_largest_timestamp_gap",
+            "_largest_gps_distance",
+            "_largest_measure",
+            "_timestamp_seam_payload",
+            "_gps_seam_payload",
+        ):
+            assert retired_helper not in analysis_source
+        assert analysis_source.count("_strongest_seam_payload(") == 3
         assert not hasattr(set_report_gps_seam, "locate_seam_boundary")
         assert "_set_report_seam_analysis.locate_seam_boundary(" in summary_source
 
