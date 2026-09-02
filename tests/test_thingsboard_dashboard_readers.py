@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from importlib.util import find_spec
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -14,6 +15,12 @@ from dashboard.thingsboard import thingsboard_template_payloads as template_payl
 from dashboard.thingsboard import thingsboard_widget_shells as widget_shells
 from dashboard.thingsboard import (
     thingsboard_generated_dashboard_export as generated_exports,
+)
+from dashboard.thingsboard import (
+    growing_degree_days_dashboard_generation as gdd_generation,
+)
+from dashboard.thingsboard import (
+    weather_station_dashboard_generation as weather_generation,
 )
 
 
@@ -58,6 +65,28 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
     for name in generated_exports.__all__:
         assert name not in dashboard_templates.__dict__
     assert find_spec("dashboard.thingsboard.thingsboard_generated_dashboard_helpers") is None
+
+
+@pytest.mark.parametrize(
+    ("module", "builder"),
+    (
+        (gdd_generation, gdd_generation.build_growing_degree_days_dashboard),
+        (weather_generation, weather_generation.build_weather_station_dashboard),
+    ),
+)
+def test_simple_generated_dashboard_commands_bind_shared_cli(
+    module: ModuleType,
+    builder: object,
+) -> None:
+    """Keep the simple generator entrypoints as direct shared-owner policy bindings."""
+
+    main = module.main
+    assert main.func is generated_exports.run_generated_dashboard_cli
+    assert main.args == (builder,)
+    assert main.keywords == {"description": module.__doc__}
+    source = Path(module.__file__).read_text(encoding="utf-8")
+    assert "def main(" not in source
+    assert "main = partial(" in source
 
 
 def test_generated_dashboard_main_owns_successful_source_build_and_output_io(

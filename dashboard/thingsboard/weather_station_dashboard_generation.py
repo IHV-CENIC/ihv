@@ -8,6 +8,7 @@ validation, the global time window, saved-layout preservation, and command-line 
 from __future__ import annotations
 
 import copy
+from functools import partial
 from typing import Any
 
 from dashboard.thingsboard.weather_station_dashboard_widgets import (
@@ -195,18 +196,11 @@ def build_weather_station_dashboard(source: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
-def main() -> None:
-    """Write a generated Weather Station export from a source dashboard JSON file.
-
-    The command reads ``--source``, validates that it contains a JSON object, and writes the
-    deterministic generated payload to ``--output``. Invalid source JSON propagates as an
-    exception and produces a nonzero process exit.
-    """
-
-    _run_generated_dashboard_cli(
-        build_weather_station_dashboard,
-        description=__doc__,
-    )
+main = partial(
+    _run_generated_dashboard_cli,
+    build_weather_station_dashboard,
+    description=__doc__,
+)
 
 
 if __name__ == "__main__":

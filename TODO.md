@@ -70,6 +70,11 @@
 
 ## Pending Tasks
 
+- [x] Bind the GDD and Weather Station generator commands directly to the shared generated-
+      dashboard CLI owner, preserving builder identity, module descriptions, arguments, JSON
+      validation and output, exception behavior, and process status while removing both
+      behavior-free wrappers.
+
 - [x] Bind the EM300-DI and EM500-PP profile commands directly to the shared synchronization
       CLI owner, preserving each device contract, decoder validator, arguments, operational
       error handling, reports, and exit status while removing the remaining command wrappers.

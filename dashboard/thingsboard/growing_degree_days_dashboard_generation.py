@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 from dashboard.thingsboard.gdd_dashboard_layout import (
@@ -70,17 +71,11 @@ def build_growing_degree_days_dashboard(source: dict[str, Any]) -> dict[str, Any
     return prepared.dashboard
 
 
-def main() -> None:
-    """Write a generated GDD export from the requested dashboard JSON template.
-
-    The command reads ``--source`` as a ThingsBoard dashboard export and writes a
-    deterministic JSON payload to ``--output``. Invalid or non-object JSON is reported as an
-    exception and produces a nonzero process exit.
-    """
-    _run_generated_dashboard_cli(
-        build_growing_degree_days_dashboard,
-        description=__doc__,
-    )
+main = partial(
+    _run_generated_dashboard_cli,
+    build_growing_degree_days_dashboard,
+    description=__doc__,
+)
 
 
 if __name__ == "__main__":

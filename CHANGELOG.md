@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Bound the GDD and Weather Station generator commands directly to the shared generated-
+  dashboard CLI. Builder identity, module descriptions, arguments, object-JSON validation,
+  canonical output, exception propagation, `None` return, and process status remain exact while
+  both behavior-free command wrappers are retired.
+
 - Bound the EM300-DI and EM500-PP profile commands directly to the shared Milesight
   synchronization CLI. Device identity, pinned decoder validation, arguments, dry-run/apply
   safeguards, operational error reporting, evidence JSON, and exit status remain exact while
