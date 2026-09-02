@@ -9,9 +9,40 @@ share strict traversal of the exported configuration and widget mappings.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
+
+
+@dataclass
+class RecordingThingsBoardSessionRequest:
+    """Return queued responses while retaining typed-session request calls.
+
+    Attributes:
+        responses: Response values consumed in call order.
+        calls: Session and keyword-argument pairs retained in call order.
+    """
+
+    responses: list[object]
+    calls: list[tuple[object, dict[str, object]]] = field(default_factory=list, init=False)
+
+    def __call__(self, session: object, **kwargs: object) -> object:
+        """Record one request and return its next configured response.
+
+        Args:
+            session: Typed ThingsBoard session supplied by the caller.
+            **kwargs: Request fields supplied by the caller.
+
+        Returns:
+            Next queued response value.
+
+        Raises:
+            IndexError: If the code under test issues more requests than configured.
+        """
+
+        self.calls.append((session, dict(kwargs)))
+        return self.responses.pop(0)
 
 
 def dashboard_widget_by_id(
@@ -101,6 +132,7 @@ def _dashboard_widgets(payload: dict[str, object]) -> dict[str, object]:
 
 
 __all__ = [
+    "RecordingThingsBoardSessionRequest",
     "dashboard_widget_by_id",
     "dashboard_widget_by_title",
     "patch_function_globals",

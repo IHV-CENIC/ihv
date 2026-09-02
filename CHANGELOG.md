@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Moved three typed-session request doubles from the ThingsBoard transport suite into its
+  existing shared test-support owner. Queued response order, exact session/keyword capture,
+  object and list validation failures, endpoint diagnostics, dashboard pagination, and local
+  call assertions remain unchanged without repeated callback bodies.
+
 - Moved three repeated fake psycopg module installations from Field Capture and map Postgres
   runtime tests into one shared recording harness. Ordered connection replacement, exact
   keyword capture, UUID-adapter registration, and service-specific repository assertions remain

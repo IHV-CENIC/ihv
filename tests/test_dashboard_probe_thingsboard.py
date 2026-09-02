@@ -21,7 +21,10 @@ from dashboard.thingsboard import (
     thingsboard_variables,
 )
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from tests.thingsboard_test_support import patch_function_globals
+from tests.thingsboard_test_support import (
+    RecordingThingsBoardSessionRequest,
+    patch_function_globals,
+)
 
 
 def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
@@ -344,20 +347,12 @@ def test_thingsboard_session_object_request_reuses_dispatch_and_requires_an_obje
 ) -> None:
     """Share required-object validation without losing endpoint diagnostics."""
 
-    responses: list[object] = [{"accepted": True}, []]
-    calls: list[tuple[ThingsBoardSession, dict[str, object]]] = []
-
-    def fake_session_request(
-        session: ThingsBoardSession,
-        **kwargs: object,
-    ) -> object:
-        calls.append((session, dict(kwargs)))
-        return responses.pop(0)
+    request = RecordingThingsBoardSessionRequest([{"accepted": True}, []])
 
     patch_function_globals(
         monkeypatch,
         thingsboard_transport.session_object_request,
-        {"session_request": fake_session_request},
+        {"session_request": request},
     )
     session = ThingsBoardSession(
         base_url="https://thingsboard.example.invalid",
@@ -381,7 +376,7 @@ def test_thingsboard_session_object_request_reuses_dispatch_and_requires_an_obje
             method="GET",
             error_message="dashboard response is not an object",
         )
-    assert calls == [
+    assert request.calls == [
         (
             session,
             {
@@ -402,20 +397,12 @@ def test_thingsboard_session_list_request_reuses_dispatch_and_requires_a_list(
 ) -> None:
     """Share required-list validation without losing endpoint diagnostics."""
 
-    responses: list[object] = [["temperature"], {}]
-    calls: list[tuple[ThingsBoardSession, dict[str, object]]] = []
-
-    def fake_session_request(
-        session: ThingsBoardSession,
-        **kwargs: object,
-    ) -> object:
-        calls.append((session, dict(kwargs)))
-        return responses.pop(0)
+    request = RecordingThingsBoardSessionRequest([["temperature"], {}])
 
     patch_function_globals(
         monkeypatch,
         thingsboard_transport.session_list_request,
-        {"session_request": fake_session_request},
+        {"session_request": request},
     )
     session = ThingsBoardSession(
         base_url="https://thingsboard.example.invalid",
@@ -438,7 +425,7 @@ def test_thingsboard_session_list_request_reuses_dispatch_and_requires_a_list(
             method="GET",
             error_message="telemetry keys are not a list",
         )
-    assert calls == [
+    assert request.calls == [
         (
             session,
             {"path": "/api/telemetry/keys", "method": "GET", "payload": None},
@@ -455,21 +442,12 @@ def test_thingsboard_dashboard_client_uses_the_typed_session_transport(
 ) -> None:
     """Fetch dashboard pages through the direct dashboard-read client."""
 
-    calls: list[tuple[ThingsBoardSession, dict[str, object]]] = []
-
-    def fake_session_request(
-        session: ThingsBoardSession,
-        **kwargs: object,
-    ) -> dict[str, object]:
-        """Capture the dashboard request and return one empty result page."""
-
-        calls.append((session, dict(kwargs)))
-        return {"data": [], "hasNext": False}
+    request = RecordingThingsBoardSessionRequest([{"data": [], "hasNext": False}])
 
     patch_function_globals(
         monkeypatch,
         thingsboard_dashboards.fetch_dashboards,
-        {"_session_object_request": fake_session_request},
+        {"_session_object_request": request},
     )
 
     session = ThingsBoardSession(
@@ -486,7 +464,7 @@ def test_thingsboard_dashboard_client_uses_the_typed_session_transport(
     )
 
     assert payload == {"data": [], "hasNext": False}
-    assert calls == [
+    assert request.calls == [
         (
             session,
             {
