@@ -1,6 +1,8 @@
 .env
 mcp/.env
-splat/notebooks/.env.notebook# --- System files ---
+splat/notebooks/.env.notebook
+
+# --- System files ---
 .DS_Store
 .AppleDouble
 .LSOverride
@@ -106,14 +108,4 @@ metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip
 metadata/Windows_CameraSDK-2.1.1_MediaSDK-3.1.3.zip
 
 .qwen*
-.hadolint.yaml
-.markdownlint.json
-.nvmrc
-.prettierignore
-.prettierrc.json
-mypy.ini
-setup.cfg
-.vscode/
 .playwright-cli/
-.githooks/
-.github/
