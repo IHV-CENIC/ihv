@@ -6,7 +6,6 @@ import base64
 from datetime import datetime
 import json
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -27,77 +26,60 @@ from dashboard.chirpstack.audit_em500_history_integrity import (
 )
 from dashboard.chirpstack.client import ChirpStackSettings
 from dashboard.chirpstack.milesight_reliability_policy import TARGETS
+from tests.chirpstack_event_test_support import (
+    FakeChirpStackEventClient,
+    FakeEvent,
+    FakeEventStream,
+)
 
 
-class FakeEvents:
-    """Yield a bounded status exchange and record stream cleanup."""
-
-    def __init__(self) -> None:
-        self.cancelled = False
-        self.events = [
-            SimpleNamespace(
-                description="txack",
-                body=json.dumps(
-                    {
-                        "time": "2099-01-01T00:00:00Z",
-                        "queueItemId": "queue-1",
-                        "fCntDown": 7,
-                    }
-                ),
-            ),
-            SimpleNamespace(
-                description="up",
-                body=json.dumps(
-                    {
-                        "time": "2099-01-01T00:00:00Z",
-                        "fCnt": 101,
-                        "fPort": 85,
-                        "adr": True,
-                        "dr": 3,
-                        "data": base64.b64encode(bytes.fromhex("fe3901a8009001")).decode(),
-                        "object": {
-                            "co2_abc_calibration_schedule": {
-                                "enable": "enable",
-                                "period": 168,
-                                "calibration_value": 400,
-                            }
-                        },
-                    }
-                ),
-            ),
-            SimpleNamespace(
-                description="ack",
-                body=json.dumps(
-                    {
-                        "time": "2099-01-01T00:00:01Z",
-                        "queueItemId": "queue-1",
-                        "acknowledged": True,
-                        "fCntDown": 7,
-                    }
-                ),
-            ),
-        ]
-
-    def __iter__(self):
-        return iter(self.events)
-
-    def cancel(self) -> None:
-        self.cancelled = True
-
-
-class FakeClient:
+class FakeClient(FakeChirpStackEventClient):
     """Provide the queue and event operations used by a status probe."""
 
     def __init__(self) -> None:
-        self.events = FakeEvents()
+        super().__init__(
+            FakeEventStream(
+                [
+                    FakeEvent(
+                        description="txack",
+                        body={
+                            "time": "2099-01-01T00:00:00Z",
+                            "queueItemId": "queue-1",
+                            "fCntDown": 7,
+                        },
+                    ),
+                    FakeEvent(
+                        description="up",
+                        body={
+                            "time": "2099-01-01T00:00:00Z",
+                            "fCnt": 101,
+                            "fPort": 85,
+                            "adr": True,
+                            "dr": 3,
+                            "data": base64.b64encode(bytes.fromhex("fe3901a8009001")).decode(),
+                            "object": {
+                                "co2_abc_calibration_schedule": {
+                                    "enable": "enable",
+                                    "period": 168,
+                                    "calibration_value": 400,
+                                }
+                            },
+                        },
+                    ),
+                    FakeEvent(
+                        description="ack",
+                        body={
+                            "time": "2099-01-01T00:00:01Z",
+                            "queueItemId": "queue-1",
+                            "acknowledged": True,
+                            "fCntDown": 7,
+                        },
+                    ),
+                ]
+            ),
+            expected_timeout=30,
+        )
         self.query = None
-
-    def queue_count(self, _dev_eui: str) -> int:
-        return 0
-
-    def stream_device_events(self, _dev_eui: str, *, timeout: float) -> FakeEvents:
-        assert timeout == 30
-        return self.events
 
     def enqueue(self, _dev_eui: str, query, *, confirmed: bool = False) -> str:
         assert confirmed is True
@@ -132,7 +114,7 @@ def test_status_probe_preserves_negative_calibration_readback(monkeypatch) -> No
     """Distinguish a normal status report from calibration configuration readback."""
 
     client = FakeClient()
-    status = client.events.events[1]
+    status = client.events[1]
     body = json.loads(status.body)
     body["data"] = base64.b64encode(bytes.fromhex("057d9001")).decode()
     body["object"] = {"co2": 400}
@@ -154,7 +136,7 @@ def test_status_resume_reuses_queue_identity_and_deduplicates_evidence(monkeypat
     """Use the same capture state machine without enqueueing or duplicating retained events."""
 
     client = FakeClient()
-    txack = json.loads(client.events.events[0].body)
+    txack = json.loads(client.events[0].body)
     pending = {
         "name": TARGETS[0].name,
         "dev_eui": TARGETS[0].dev_eui,
@@ -436,51 +418,40 @@ def test_local_history_resume_preserves_the_existing_queue_item(monkeypatch) -> 
 
     queue_id = "existing-queue-item"
     raw = bytes.fromhex("20ceb65a726a4e015727370154")
-    events = FakeEvents()
-    events.events = [
-        SimpleNamespace(
-            description="txack",
-            body=json.dumps(
-                {
+    events = FakeEventStream(
+        [
+            FakeEvent(
+                description="txack",
+                body={
                     "time": "2026-08-04T22:23:31Z",
                     "queueItemId": queue_id,
-                }
+                },
             ),
-        ),
-        SimpleNamespace(
-            description="ack",
-            body=json.dumps(
-                {
+            FakeEvent(
+                description="ack",
+                body={
                     "time": "2026-08-04T22:23:33Z",
                     "queueItemId": queue_id,
                     "acknowledged": True,
-                }
+                },
             ),
-        ),
-        SimpleNamespace(
-            description="up",
-            body=json.dumps(
-                {
+            FakeEvent(
+                description="up",
+                body={
                     "time": "2026-08-04T22:23:44Z",
                     "fPort": 85,
                     "data": base64.b64encode(raw).decode(),
-                }
+                },
             ),
-        ),
-    ]
+        ]
+    )
+    client = FakeChirpStackEventClient(events, expected_timeout=30)
 
-    class ResumeClient:
-        def __init__(self, _settings) -> None:
-            self.events = events
-
-        def stream_device_events(self, _dev_eui: str, *, timeout: float):
-            assert timeout == 30
-            return self.events
-
-        def queue_count(self, _dev_eui: str) -> int:
-            return 0
-
-    monkeypatch.setattr(em500_local_history_resume, "ChirpStackClient", ResumeClient)
+    monkeypatch.setattr(
+        em500_local_history_resume,
+        "ChirpStackClient",
+        lambda _settings: client,
+    )
     result = em500_local_history_resume.resume_target_history(
         settings=ChirpStackSettings("http://localhost:8080", "secret", "tenant"),
         result={

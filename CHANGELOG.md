@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Extended the shared ChirpStack event test support to own deterministic client playback and
+  queue counts, then reused it for EM500 status and retained-history captures. Exact timeout
+  checks, event payload order, enqueue capture, cancellation, decoded calibration state, queue
+  identity, and history verification remain intact without duplicate stream methods.
+
 - Moved two repeated in-memory Kubernetes alert-state stores and their identical recording
   environment factories into a focused shared test-support owner. JSON-copy isolation, ordered
   workload identities, failure deduplication, recovery, annotation-owner overrides, and logical

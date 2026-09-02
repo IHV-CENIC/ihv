@@ -518,6 +518,12 @@ owns typed Job/controller selection plus one shared selected-Pod traversal. Owne
 regressions preserve the selector-free controller boundary and verify that the generated
 ConfigMap stages the shared transport and JSON owners without the retired capture-only client.
 
+ChirpStack event-driven direct-owner tests share JSON event objects, cancellable deterministic
+streams, bounded-timeout client playback, and queue counts through
+`chirpstack_event_test_support.py`. EM500 status and retained-history tests keep their exact
+payloads, enqueue and queue-identity assertions, decoded state, and verification outcomes
+local.
+
 The macOS installer keeps its command-line coordination in `install.sh`, while direct support
 and summary owners retain launchd/filesystem effects and mode-specific operator guidance.
 Ownership regression coverage prevents those former installer concerns from collapsing back

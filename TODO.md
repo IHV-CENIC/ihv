@@ -70,6 +70,11 @@
 
 ## Pending Tasks
 
+- [x] Share deterministic ChirpStack event playback and queue-count behavior across EM500
+      status and retained-history tests, preserving timeout checks, event order and payloads,
+      enqueue capture, bounded-stream cancellation, decoded state, queue identity, and
+      verification.
+
 - [x] Share the in-memory Kubernetes alert-state store and recording environment factory across
       transition and annotation-owner tests, preserving JSON-copy isolation, ordered
       identities, deduplication, recovery, owner overrides, and logical-alert separation.
