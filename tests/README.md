@@ -98,10 +98,10 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_fleet_influx_backfill.py`               | shared fleet discovery, execution, and owner boundaries    |
 | `test_thingsboard_fleet_influx_planning.py`               | packet, source, time, point, and line policy               |
 | `test_dragino_numeric_history_rebuild.py`                 | artifact assembly, cleanup, and mutation guards            |
-| `test_extract_ugcs_route_boundaries.py`                   | UgCS route-boundary KML extraction helpers                 |
+| `test_extract_ugcs_route_boundaries.py`                   | UgCS route-boundary KML extraction and shared mutation     |
 | `test_extract_ugcs_route_sources.py`                      | UgCS source loading and shared S3 transport boundary       |
 | `test_extract_ugcs_route_summaries.py`                    | segment values, aggregation, and CSV export flow           |
-| `test_ugcs_route_module_boundaries.py`                    | direct route owners and shared CLI lifecycle               |
+| `test_ugcs_route_module_boundaries.py`                    | route, CLI, and shared KML mutation ownership              |
 | `test_indexing_progress.py`                               | incremental indexer state and result helpers               |
 | `test_indexing_runtime.py`                                | shared indexer context and loop requests                   |
 | `test_embeddings.py`                                      | embedding config, cache, and adapter owners                |

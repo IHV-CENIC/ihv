@@ -138,11 +138,12 @@ paginated raw-object listing; `scripts.numeric_values` owns finite-float convers
 `ugcs_route_points.py` retains coordinate-unit and point normalization;
 `ugcs_route_boundaries.py` extracts polygon-bearing route records; `ugcs_route_outputs.py` owns
 path sanitization, the shared default output root, and deterministic KML paths; and
-`ugcs_route_coverage.py` derives vineyard-block evidence. For CSV summaries,
-`ugcs_route_segment_values.py` normalizes one segment's waypoint, polygon, pattern, altitude,
-camera, and action values; `ugcs_route_summary_segments.py` aggregates those typed values
-across a route; `scripts.text_values` owns present optional text stripping shared with map
-ingestion and sorted unique non-empty strings shared with dashboard-variable aggregation;
+`GIS.kmz.kml_tree_mutations` supplies the namespaced child creation and text mutation used by
+the boundary KML renderer; `ugcs_route_coverage.py` derives vineyard-block evidence. For CSV
+summaries, `ugcs_route_segment_values.py` normalizes one segment's waypoint, polygon, pattern,
+altitude, camera, and action values; `ugcs_route_summary_segments.py` aggregates those typed
+values across a route; `scripts.text_values` owns present optional text stripping shared with
+map ingestion and sorted unique non-empty strings shared with dashboard-variable aggregation;
 `ugcs_route_summary_values.py` renders stable JSON, scalar, timestamp, and joined-value cells;
 and `ugcs_route_summary_rows.py` selects mission, route, and vehicle fields and assembles each
 row. The summary-value owner retains blank, scalar, and separator policy while using

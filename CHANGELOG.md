@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Routed UgCS route-boundary KML child creation and text assignment through the canonical
+  ElementTree mutation owner. Element order, namespaces, route descriptions, style values,
+  polygon coordinates, extended metadata, manifests, and command behavior remain exact while
+  the exporter's local XML helper is retired.
+
 - Bound the INI and Nginx validation commands directly to the shared path-validation owner.
   Positional arguments, ordered multi-path dispatch, concrete parsers, help descriptions,
   exception propagation, and zero exit statuses remain exact while the final two production

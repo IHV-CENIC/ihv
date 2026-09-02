@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from GIS.kmz import kml_tree_mutations
 from GIS.scripts import (
     extract_ugcs_route_boundaries,
     extract_ugcs_route_summaries,
@@ -120,6 +121,15 @@ def test_ugcs_route_entrypoints_use_shared_direct_cli_owners() -> None:
         assert not hasattr(module, "DEFAULT_OUTPUT_DIR")
     summary_source = Path(extract_ugcs_route_summaries.__file__).read_text(encoding="utf-8")
     assert "from GIS.scripts.extract_ugcs_route_boundaries import" not in summary_source
+
+
+def test_ugcs_route_boundary_kml_uses_shared_tree_mutation_owner() -> None:
+    """Keep namespaced KML child creation with the canonical mutation owner."""
+
+    assert extract_ugcs_route_boundaries._set_child_text is (kml_tree_mutations.set_child_text)
+    source = Path(extract_ugcs_route_boundaries.__file__).read_text(encoding="utf-8")
+    assert "def _child_text(" not in source
+    assert 'ET.SubElement(parent, f"{KML}{tag_name}")' not in source
 
 
 def test_ugcs_route_cli_resolves_shared_source_arguments(

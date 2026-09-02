@@ -3,7 +3,8 @@
 
 The package CLI delegates shared parsing and source selection to the UgCS route CLI owner and
 output-path planning to the route-output owner before this module writes KML and its export
-manifest.
+manifest. Namespaced child creation and text assignment use the shared KML tree mutation
+owner.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, Sequence
 
+from GIS.kmz.kml_tree_mutations import set_child_text as _set_child_text
 from GIS.kmz.kml_tree_queries import KML, KML_NS_URI
 from GIS.scripts.ugcs_route_boundaries import (
     UgcsBoundaryPolygon,
@@ -41,22 +43,22 @@ def write_route_boundary_kml(route: UgcsRouteBoundaries, output_path: Path) -> N
     ET.register_namespace("", KML_NS_URI)
     root = ET.Element(f"{KML}kml")
     document = ET.SubElement(root, f"{KML}Document")
-    _child_text(document, "name", f"{route.route_name} boundaries")
-    _child_text(document, "description", _route_description(route))
+    _set_child_text(document, "name", f"{route.route_name} boundaries")
+    _set_child_text(document, "description", _route_description(route))
     _append_boundary_style(document)
 
     for ordinal, polygon in enumerate(route.polygons, start=1):
         placemark = ET.SubElement(document, f"{KML}Placemark")
         suffix = "" if len(route.polygons) == 1 else f" {ordinal}"
-        _child_text(placemark, "name", f"{route.route_name} boundary{suffix}")
-        _child_text(placemark, "styleUrl", "#ugcs-route-boundary")
+        _set_child_text(placemark, "name", f"{route.route_name} boundary{suffix}")
+        _set_child_text(placemark, "styleUrl", "#ugcs-route-boundary")
         _append_extended_data(placemark, route, polygon)
         polygon_el = ET.SubElement(placemark, f"{KML}Polygon")
-        _child_text(polygon_el, "tessellate", "1")
-        _child_text(polygon_el, "altitudeMode", "clampToGround")
+        _set_child_text(polygon_el, "tessellate", "1")
+        _set_child_text(polygon_el, "altitudeMode", "clampToGround")
         outer = ET.SubElement(polygon_el, f"{KML}outerBoundaryIs")
         ring = ET.SubElement(outer, f"{KML}LinearRing")
-        _child_text(
+        _set_child_text(
             ring,
             "coordinates",
             " ".join(point.to_kml_coordinate() for point in polygon.points),
@@ -143,21 +145,14 @@ def export_route_boundaries(
     return manifest
 
 
-def _child_text(parent: ET.Element, tag_name: str, text: str) -> ET.Element:
-    """Append a KML child element with text."""
-    child = ET.SubElement(parent, f"{KML}{tag_name}")
-    child.text = text
-    return child
-
-
 def _append_boundary_style(document: ET.Element) -> None:
     """Append a shared boundary polygon style to the KML document."""
     style = ET.SubElement(document, f"{KML}Style", {"id": "ugcs-route-boundary"})
     line_style = ET.SubElement(style, f"{KML}LineStyle")
-    _child_text(line_style, "color", "ff00a5ff")
-    _child_text(line_style, "width", "2")
+    _set_child_text(line_style, "color", "ff00a5ff")
+    _set_child_text(line_style, "width", "2")
     poly_style = ET.SubElement(style, f"{KML}PolyStyle")
-    _child_text(poly_style, "color", "3300a5ff")
+    _set_child_text(poly_style, "color", "3300a5ff")
 
 
 def _append_extended_data(
@@ -177,7 +172,7 @@ def _append_extended_data(
         ("segment_type", polygon.segment_type),
     ):
         data = ET.SubElement(extended, f"{KML}Data", {"name": name})
-        _child_text(data, "value", value)
+        _set_child_text(data, "value", value)
 
 
 def _route_description(route: UgcsRouteBoundaries) -> str:

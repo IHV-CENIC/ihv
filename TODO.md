@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Share UgCS route-boundary KML child-text mutation with the canonical ElementTree mutation
+      owner, preserving element order, namespaces, text, KML output, manifests, and command
+      behavior while removing the local helper.
+
 - [x] Bind the INI and Nginx validation commands directly to the shared path-validation owner,
       preserving positional `argv`, ordered paths, concrete validators, descriptions, exception
       propagation, and exit statuses while removing the final `main` forwarders.
