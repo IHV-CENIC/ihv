@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Bind the five ElementTree KMZ commands directly to their shared CLI owner, preserving
+      positional `argv`, defaults, command-specific arguments, mutation functions, error
+      routing, operator messages, and exit statuses while removing the repeated wrappers.
+
 - [x] Bind the GDD and Weather Station generator commands directly to the shared generated-
       dashboard CLI owner, preserving builder identity, module descriptions, arguments, JSON
       validation and output, exception behavior, and process status while removing both

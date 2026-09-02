@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import xml.etree.ElementTree as ET
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -129,7 +130,11 @@ def test_normalize_cli_passes_custom_paths_and_sensor_sheet(
             "parent_missing": ["SE0X-LS-2"],
         }
 
-    monkeypatch.setattr(normalize_command, "update_kmz", update)
+    monkeypatch.setattr(
+        normalize_command,
+        "main",
+        partial(normalize_command.main.func, update, **normalize_command.main.keywords),
+    )
 
     assert (
         normalize_command.main(

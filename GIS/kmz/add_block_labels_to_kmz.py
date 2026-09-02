@@ -9,10 +9,10 @@ recomputing interior label positions from the polygon geometry and honoring any 
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
-from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 
-from GIS.kmz.kmz_command import run_kmz_cli
+from GIS.kmz.kmz_command import run_kmz_cli as _run_kmz_cli
 from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_label_placement import (
     collect_block_labels,
@@ -67,25 +67,16 @@ def update_kmz(input_path: Path, output_path: Path) -> int:
     )
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the block-label KMZ rewrite CLI.
-
-    Args:
-        argv: Optional command arguments. Process arguments are used when omitted.
-
-    Returns:
-        A process-style exit code.
-    """
-    return run_kmz_cli(
-        update_kmz,
-        default_input=DEFAULT_INPUT,
-        default_output=DEFAULT_OUTPUT,
-        failure_prefix="Block label update failed",
-        success_lines=lambda count, _output_path: (f"Added block labels: {count}",),
-        description=__doc__,
-        failure_to_stderr=False,
-        argv=argv,
-    )
+main = partial(
+    _run_kmz_cli,
+    update_kmz,
+    default_input=DEFAULT_INPUT,
+    default_output=DEFAULT_OUTPUT,
+    failure_prefix="Block label update failed",
+    success_lines=lambda count, _output_path: (f"Added block labels: {count}",),
+    description=__doc__,
+    failure_to_stderr=False,
+)
 
 
 if __name__ == "__main__":

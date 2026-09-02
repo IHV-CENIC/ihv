@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -78,7 +79,15 @@ def test_presentation_cli_defaults_output_to_input_and_passes_recolor_flag(
         calls.append((input_file, output_file, recolor_bright_green))
         return {"moved_photos": 2, "moved_markers": 3, "recolored_styles": 4}
 
-    monkeypatch.setattr(presentation_command, "update_kmz", update)
+    monkeypatch.setattr(
+        presentation_command,
+        "main",
+        partial(
+            presentation_command.main.func,
+            update,
+            **presentation_command.main.keywords,
+        ),
+    )
 
     assert presentation_command.main(("--input", str(input_path), "--bright-green")) == 0
     assert calls == [(input_path, input_path, True)]

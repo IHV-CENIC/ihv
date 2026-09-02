@@ -17,6 +17,7 @@ _EXPECTED_KMZ_COMMAND_ERRORS = (OSError, ValueError, zipfile.BadZipFile, ET.Pars
 
 def run_kmz_cli(
     operation: Callable[..., ResultT],
+    argv: Sequence[str] | None = None,
     *,
     default_input: Path,
     default_output: Path | None,
@@ -26,13 +27,13 @@ def run_kmz_cli(
     configure_parser: Callable[[argparse.ArgumentParser], object] | None = None,
     operation_kwargs: Callable[[argparse.Namespace], Mapping[str, Any]] | None = None,
     failure_to_stderr: bool = True,
-    argv: Sequence[str] | None = None,
 ) -> int:
     """Parse, execute, and report one ElementTree-based KMZ command.
 
     Args:
         operation: Archive operation accepting input and output paths followed by any resolved
             command-specific keyword arguments.
+        argv: Optional command arguments. Process arguments are used when omitted.
         default_input: Default source archive path.
         default_output: Default destination archive path, or ``None`` when the command
             should rewrite its selected input path.
@@ -44,7 +45,6 @@ def run_kmz_cli(
             the shared input and output paths. Its return value is ignored.
         operation_kwargs: Optional resolver for command-specific operation keyword arguments.
         failure_to_stderr: Whether expected failures use stderr instead of stdout.
-        argv: Optional command arguments. Process arguments are used when omitted.
 
     Returns:
         Zero after a successful operation, or one after an expected filesystem, archive,

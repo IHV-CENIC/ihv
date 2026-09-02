@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Bound the five ElementTree KMZ commands directly to their shared CLI lifecycle. Positional
+  arguments, input/output defaults, command-specific options, mutation dispatch, expected-error
+  routing, ordered operator messages, and exit statuses remain exact while five repeated `main`
+  wrappers and their accidental shared-runner exports are retired.
+
 - Bound the GDD and Weather Station generator commands directly to the shared generated-
   dashboard CLI. Builder identity, module descriptions, arguments, object-JSON validation,
   canonical output, exception propagation, `None` return, and process status remain exact while

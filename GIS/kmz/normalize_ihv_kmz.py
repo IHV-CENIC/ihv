@@ -4,11 +4,11 @@
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
-from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 from typing import Any
 
-from GIS.kmz.kmz_command import run_kmz_cli
+from GIS.kmz.kmz_command import run_kmz_cli as _run_kmz_cli
 from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_placemark_normalization import (
     normalize_container_names,
@@ -43,37 +43,28 @@ def update_kmz(input_path: Path, output_path: Path, *, sensors_csv: Path) -> dic
     )
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the KMZ normalizer CLI.
-
-    Args:
-        argv: Optional command arguments. Process arguments are used when omitted.
-
-    Returns:
-        A process-style exit code.
-    """
-    return run_kmz_cli(
-        update_kmz,
-        default_input=DEFAULT_INPUT,
-        default_output=DEFAULT_INPUT,
-        failure_prefix="KMZ normalization failed",
-        success_lines=lambda summary, _output_path: (
-            f"Reference style: {summary['reference_style']}",
-            f"Container names updated: {summary['container_name_count']}",
-            f"Renamed placemarks: {summary['renamed_count']}",
-            f"Restyled placemarks: {summary['styled_count']}",
-            f"Description updates: {summary['description_count']}",
-            "Parent placemarks present: " + ", ".join(summary["parent_present"]),
-            "Parent placemarks missing: " + ", ".join(summary["parent_missing"]),
-        ),
-        configure_parser=lambda parser: parser.add_argument(
-            "--sensors-csv",
-            type=Path,
-            default=DEFAULT_SENSORS_CSV,
-        ),
-        operation_kwargs=lambda args: {"sensors_csv": args.sensors_csv},
-        argv=argv,
-    )
+main = partial(
+    _run_kmz_cli,
+    update_kmz,
+    default_input=DEFAULT_INPUT,
+    default_output=DEFAULT_INPUT,
+    failure_prefix="KMZ normalization failed",
+    success_lines=lambda summary, _output_path: (
+        f"Reference style: {summary['reference_style']}",
+        f"Container names updated: {summary['container_name_count']}",
+        f"Renamed placemarks: {summary['renamed_count']}",
+        f"Restyled placemarks: {summary['styled_count']}",
+        f"Description updates: {summary['description_count']}",
+        "Parent placemarks present: " + ", ".join(summary["parent_present"]),
+        "Parent placemarks missing: " + ", ".join(summary["parent_missing"]),
+    ),
+    configure_parser=lambda parser: parser.add_argument(
+        "--sensors-csv",
+        type=Path,
+        default=DEFAULT_SENSORS_CSV,
+    ),
+    operation_kwargs=lambda args: {"sensors_csv": args.sensors_csv},
+)
 
 
 if __name__ == "__main__":

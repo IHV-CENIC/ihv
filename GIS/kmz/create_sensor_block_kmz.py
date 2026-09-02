@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 import zipfile
-from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 
-from GIS.kmz.kmz_command import run_kmz_cli
+from GIS.kmz.kmz_command import run_kmz_cli as _run_kmz_cli
 from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_placemark_normalization import (
     is_device_point_placemark,
@@ -137,33 +137,24 @@ def update_kmz(input_path: Path, output_path: Path) -> dict[str, int]:
     )
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the sensor/block KMZ export CLI.
-
-    Args:
-        argv: Optional command arguments. Process arguments are used when omitted.
-
-    Returns:
-        A process-style exit code.
-    """
-    return run_kmz_cli(
-        update_kmz,
-        default_input=DEFAULT_INPUT,
-        default_output=DEFAULT_OUTPUT,
-        failure_prefix="Sensor/block KMZ export failed",
-        success_lines=lambda summary, output_path: (
-            f"Sensor placemarks: {summary['sensor_placemarks']}",
-            f"Block polygon placemarks: {summary['block_polygon_placemarks']}",
-            f"Removed placemarks: {summary['removed_placemarks']}",
-            f"Removed folders: {summary['removed_folders']}",
-            f"Removed styles: {summary['removed_styles']}",
-            f"Copied resources: {summary['copied_resources']}",
-            f"Omitted resources: {summary['omitted_resources']}",
-            f"Wrote {output_path}",
-        ),
-        description=__doc__,
-        argv=argv,
-    )
+main = partial(
+    _run_kmz_cli,
+    update_kmz,
+    default_input=DEFAULT_INPUT,
+    default_output=DEFAULT_OUTPUT,
+    failure_prefix="Sensor/block KMZ export failed",
+    success_lines=lambda summary, output_path: (
+        f"Sensor placemarks: {summary['sensor_placemarks']}",
+        f"Block polygon placemarks: {summary['block_polygon_placemarks']}",
+        f"Removed placemarks: {summary['removed_placemarks']}",
+        f"Removed folders: {summary['removed_folders']}",
+        f"Removed styles: {summary['removed_styles']}",
+        f"Copied resources: {summary['copied_resources']}",
+        f"Omitted resources: {summary['omitted_resources']}",
+        f"Wrote {output_path}",
+    ),
+    description=__doc__,
+)
 
 
 if __name__ == "__main__":

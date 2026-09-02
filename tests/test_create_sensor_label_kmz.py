@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import xml.etree.ElementTree as ET
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -156,7 +157,15 @@ def test_sensor_label_cli_passes_custom_paths_and_sensor_sheet(
             "hidden_label_style_refs": 1,
         }
 
-    monkeypatch.setattr(sensor_label_command, "update_kmz", update)
+    monkeypatch.setattr(
+        sensor_label_command,
+        "main",
+        partial(
+            sensor_label_command.main.func,
+            update,
+            **sensor_label_command.main.keywords,
+        ),
+    )
 
     assert (
         sensor_label_command.main(
