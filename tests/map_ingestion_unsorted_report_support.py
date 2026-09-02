@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
+
 from map.ingestion.embedded_gps import EmbeddedGpsLoader
 
 UNSORTED_PREFIX = "IHV_UPLOAD/_unsorted"
@@ -12,6 +15,33 @@ M3M_SRT_KEY = f"{UNSORTED_PREFIX}/{M3M_SET}/DJI_20260325150238_0001_F_point0.SRT
 I360_KEY = f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/VID_20260107_120100_00_022.insv"
 I360_LRV_KEY = f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/LRV_20260107_120100_01_022.lrv"
 MINI_JPG_KEY = f"{UNSORTED_PREFIX}/Mini/DCIM/DJI_001/DJI_20260325150238_0001_D.JPG"
+
+
+def successful_extractor_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
+    """Return successful fixture output for an external metadata extractor.
+
+    Args:
+        command: Extractor command whose executable selects the JSON fixture and whose final
+            argument is echoed as the ExifTool source path.
+
+    Returns:
+        Successful completed process containing ExifTool, ffprobe, or GDAL JSON output.
+
+    Raises:
+        KeyError: If the command names an unsupported fixture extractor.
+    """
+
+    payloads = {
+        "exiftool": [{"SourceFile": command[-1], "Make": "fixture"}],
+        "ffprobe": {"streams": [{"codec_type": "video"}]},
+        "gdalinfo": {"driverShortName": "GTiff"},
+    }
+    return subprocess.CompletedProcess(
+        command,
+        0,
+        stdout=json.dumps(payloads[command[0]]),
+        stderr="",
+    )
 
 
 def s3_object(

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-import subprocess
 from pathlib import Path
 
 from map.ingestion.unsorted_intake import build_unsorted_media_intake_report
@@ -18,6 +16,7 @@ from tests.map_ingestion_unsorted_report_support import (
     h4_block_polygons,
     object_lister,
     s3_object,
+    successful_extractor_runner,
 )
 
 
@@ -203,19 +202,6 @@ def test_unsorted_intake_records_extractor_outputs(tmp_path: Path) -> None:
         local_path.parent.mkdir(parents=True, exist_ok=True)
         local_path.write_text("fixture", encoding="utf-8")
 
-    def fake_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
-        payloads = {
-            "exiftool": [{"SourceFile": command[-1], "Make": "fixture"}],
-            "ffprobe": {"streams": [{"codec_type": "video"}]},
-            "gdalinfo": {"driverShortName": "GTiff"},
-        }
-        return subprocess.CompletedProcess(
-            command,
-            0,
-            stdout=json.dumps(payloads[command[0]]),
-            stderr="",
-        )
-
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(
             record_extractor_outputs=True,
@@ -227,7 +213,7 @@ def test_unsorted_intake_records_extractor_outputs(tmp_path: Path) -> None:
                 s3_object(I360_KEY, size=40, etag="etag-video"),
             ]
         ),
-        extractor_runner=fake_runner,
+        extractor_runner=successful_extractor_runner,
         rasterio_reader=lambda path: {"crs": "EPSG:4326", "name": path.name},
     )
 

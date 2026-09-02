@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -13,6 +12,7 @@ from map.ingestion.metadata_report import (
     build_sorted_media_metadata_report,
 )
 from map.ingestion.metadata_report_options import MetadataReportOptions
+from tests.map_ingestion_unsorted_report_support import successful_extractor_runner
 
 
 def test_build_sorted_media_metadata_report_links_sidecars() -> None:
@@ -160,19 +160,6 @@ def test_build_sorted_media_metadata_report_records_extractor_outputs(
             {"Key": video_key, "Size": 40, "ETag": '"etag-video"'},
         ]
 
-    def fake_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
-        payloads = {
-            "exiftool": [{"SourceFile": command[-1], "Make": "fixture"}],
-            "ffprobe": {"streams": [{"codec_type": "video"}]},
-            "gdalinfo": {"driverShortName": "GTiff"},
-        }
-        return subprocess.CompletedProcess(
-            command,
-            0,
-            stdout=json.dumps(payloads[command[0]]),
-            stderr="",
-        )
-
     report = build_sorted_media_metadata_report(
         MetadataReportOptions(
             record_extractor_outputs=True,
@@ -180,7 +167,7 @@ def test_build_sorted_media_metadata_report_records_extractor_outputs(
             parse_sidecar_content=False,
         ),
         object_lister=fake_lister,
-        extractor_runner=fake_runner,
+        extractor_runner=successful_extractor_runner,
         rasterio_reader=lambda path: {"crs": "EPSG:4326", "name": path.name},
     )
 

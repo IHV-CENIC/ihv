@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Moved the identical successful external-extractor fake used by sorted and unsorted media
+  reports into their existing shared test-support owner. Per-tool JSON, ExifTool source-path
+  echoing, completed-process fields, Rasterio injection, recorded outputs, and summary
+  assertions remain exact without two local runner bodies.
+
 - Normalized the InfluxDB resource-tuning manifest-path assertion with the repository's current
   Ruff formatter so clean lint runs no longer fail or leave unrelated formatter churn.
 

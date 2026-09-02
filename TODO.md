@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Share the successful external-extractor runner across sorted and unsorted media-report
+      tests, preserving per-tool JSON, source-path echoing, completed-process fields, Rasterio
+      injection, recorded outputs, and summary assertions while removing both identical fakes.
+
 - [x] Normalize the InfluxDB resource-tuning test's manifest path with the current Ruff
       formatter so a clean `make lint` run no longer fails or mutates an unrelated file.
 
