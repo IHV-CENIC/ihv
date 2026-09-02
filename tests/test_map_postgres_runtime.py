@@ -19,6 +19,7 @@ from map.postgres_runtime import (
     postgres_settings_from_environment,
 )
 from map.sensor_ingestion import settings as sensor_ingestion_settings
+from tests.postgres_test_support import install_recording_psycopg_modules
 
 
 class Repository:
@@ -156,26 +157,7 @@ def test_open_postgres_connection_applies_optional_runtime_identity(
     """Retain sensor-ingestion observability and timeout on the shared transport."""
 
     connection = object()
-    connect_calls: list[dict[str, object]] = []
-    register_calls: list[object] = []
-
-    def connect(**kwargs: object) -> object:
-        connect_calls.append(kwargs)
-        return connection
-
-    def register_uuid(*, conn_or_curs: object) -> None:
-        register_calls.append(conn_or_curs)
-
-    monkeypatch.setitem(
-        __import__("sys").modules,
-        "psycopg2",
-        SimpleNamespace(connect=connect),
-    )
-    monkeypatch.setitem(
-        __import__("sys").modules,
-        "psycopg2.extras",
-        SimpleNamespace(register_uuid=register_uuid),
-    )
+    harness = install_recording_psycopg_modules(monkeypatch, connection)
     settings = PostgresSettings(
         host="map-postgis",
         port=5432,
@@ -193,7 +175,7 @@ def test_open_postgres_connection_applies_optional_runtime_identity(
     )
 
     assert result is connection
-    assert connect_calls == [
+    assert harness.connect_calls == [
         {
             "host": "map-postgis",
             "port": 5432,
@@ -205,7 +187,7 @@ def test_open_postgres_connection_applies_optional_runtime_identity(
             "options": "-c statement_timeout=10000 -c lock_timeout=5000",
         }
     ]
-    assert register_calls == [connection]
+    assert harness.register_calls == [connection]
 
 
 @pytest.mark.parametrize("timeout_name", ["statement_timeout_ms", "lock_timeout_ms"])

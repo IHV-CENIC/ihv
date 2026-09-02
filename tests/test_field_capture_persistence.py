@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
-from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -22,6 +21,7 @@ from map.field_capture.scout_event_queries import (
 )
 from map.field_capture.scout_routes import ScoutRouteRepository
 from map.field_capture.settings import FieldCaptureSettings
+from tests.postgres_test_support import install_recording_psycopg_modules
 
 
 def test_shared_ownership_predicate_preserves_private_authorization_contracts() -> None:
@@ -102,34 +102,15 @@ def test_repository_connection_registers_psycopg_uuid_adaptation(
     """All session, event, and media UUID parameters must be writable through psycopg2."""
 
     connection = object()
-    connect_calls: list[dict[str, object]] = []
-    register_calls: list[object] = []
-
-    def connect(**kwargs: object) -> object:
-        connect_calls.append(kwargs)
-        return connection
-
-    def register_uuid(*, conn_or_curs: object) -> None:
-        register_calls.append(conn_or_curs)
-
-    monkeypatch.setitem(
-        __import__("sys").modules,
-        "psycopg2",
-        SimpleNamespace(connect=connect),
-    )
-    monkeypatch.setitem(
-        __import__("sys").modules,
-        "psycopg2.extras",
-        SimpleNamespace(register_uuid=register_uuid),
-    )
+    harness = install_recording_psycopg_modules(monkeypatch, connection)
 
     repository = FieldCaptureRepository.from_settings(
         FieldCaptureSettings.from_env(field_capture_settings_values()).postgres
     )
 
     assert repository.connection is connection
-    assert register_calls == [connection]
-    assert connect_calls == [
+    assert harness.register_calls == [connection]
+    assert harness.connect_calls == [
         {
             "dbname": "ihv-cenic",
             "host": "map-postgis",
@@ -151,24 +132,10 @@ def test_repository_reopens_a_closed_settings_connection(
 
     initial_connection = Connection()
     replacement_connection = Connection()
-    connections = iter([initial_connection, replacement_connection])
-    register_calls: list[Connection] = []
-
-    def connect(**_: object) -> Connection:
-        return next(connections)
-
-    def register_uuid(*, conn_or_curs: Connection) -> None:
-        register_calls.append(conn_or_curs)
-
-    monkeypatch.setitem(
-        __import__("sys").modules,
-        "psycopg2",
-        SimpleNamespace(connect=connect),
-    )
-    monkeypatch.setitem(
-        __import__("sys").modules,
-        "psycopg2.extras",
-        SimpleNamespace(register_uuid=register_uuid),
+    harness = install_recording_psycopg_modules(
+        monkeypatch,
+        initial_connection,
+        replacement_connection,
     )
 
     repository = FieldCaptureRepository.from_settings(
@@ -178,7 +145,7 @@ def test_repository_reopens_a_closed_settings_connection(
 
     assert "_open_connection" not in FieldCaptureRepository.__dict__
     assert repository.connection is replacement_connection
-    assert register_calls == [initial_connection, replacement_connection]
+    assert harness.register_calls == [initial_connection, replacement_connection]
 
 
 def test_public_scout_queries_complete_their_database_transaction() -> None:

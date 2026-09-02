@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Share psycopg connection/module recording across Field Capture and map Postgres runtime
+      tests, preserving connection sequencing, exact keyword capture, UUID registration, and
+      service-specific repository assertions while removing repeated fake-module setup.
+
 - [x] Share the rclone-style filesystem move runner across sorted-prefix and processed-unsorted
       pre-upload reconciliation tests, preserving command capture, source/destination argument
       positions, opt-in destination-parent creation, file moves, and workflow assertions.

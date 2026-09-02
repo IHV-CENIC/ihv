@@ -435,7 +435,10 @@ browser-loadable STAC serialization in their direct owner suites. The boundary r
 the retired mixed live-catalog suite absent and every focused replacement below 500 lines
 without an aggregate test-support facade. The map-wide Postgres JSON suite owns the shared
 psycopg driver contract once; Field Capture and live-catalog suites no longer repeat identical
-adapter tests.
+adapter tests. Field Capture and the map Postgres runtime also share fake psycopg module
+installation, ordered connection sequencing, exact keyword capture, and UUID-registration
+recording through `postgres_test_support.py`; their service-specific lifecycle assertions stay
+in the owning suites.
 
 Unsorted-intake regressions keep public listing, report orchestration, and CLI behavior in the
 top-level workflow suite. Path grouping, source classification, and optional per-set caching

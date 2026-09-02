@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Moved three repeated fake psycopg module installations from Field Capture and map Postgres
+  runtime tests into one shared recording harness. Ordered connection replacement, exact
+  keyword capture, UUID-adapter registration, and service-specific repository assertions remain
+  intact without local `sys.modules` setup.
+
 - Moved six rclone-style filesystem move doubles from the sorted-prefix and processed-unsorted
   pre-upload reconciliation suites into the shared subprocess test-support owner. Complete
   command capture, source and destination argument positions, opt-in destination-parent
