@@ -543,11 +543,12 @@ normalized backend selection through the shared environment factory while retain
 model's defaults and invalid-value errors, keeps the application factory free of compatibility
 exports, and verifies that both direct model image contexts stage every runtime owner.
 
-Sorted and unsorted map media report tests reuse the recording embedded-GPS loader and
-successful external-extractor runner in `map_ingestion_unsorted_report_support.py`. The helpers
-emit the same in-block H4 fixture point and ExifTool/ffprobe/GDAL JSON while retaining
-requested object keys and extractor source paths; tests with key-specific points, dynamic
-failures, or specialized output assertions keep local doubles.
+Sorted and unsorted map media report tests reuse the recording embedded-GPS loader, SRT GPS
+footprint renderer, and successful external-extractor runner in
+`map_ingestion_unsorted_report_support.py`. The helpers emit the same in-block H4 fixture
+point, ordered 33-millisecond SRT samples, and ExifTool/ffprobe/GDAL JSON while retaining
+requested object keys and extractor source paths; tests with dynamic failures or specialized
+output assertions keep local doubles.
 
 Credential-free ChirpStack reconciliation tests use `chirpstack_reconciliation_test_support.py`
 to scan nested JSON keys and report any forbidden credential fields consistently. Each evidence

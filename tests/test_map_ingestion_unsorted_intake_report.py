@@ -7,6 +7,7 @@ from pathlib import Path
 from map.ingestion.unsorted_intake import build_unsorted_media_intake_report
 from map.ingestion.unsorted_intake_options import UnsortedIntakeOptions
 from tests.map_ingestion_unsorted_report_support import (
+    H4_FOOTPRINT_GPS_POINTS,
     I360_KEY,
     M3M_JPG_KEY,
     M3M_NIR_KEY,
@@ -16,6 +17,7 @@ from tests.map_ingestion_unsorted_report_support import (
     h4_block_polygons,
     object_lister,
     s3_object,
+    srt_gps_sidecar_loader,
     successful_extractor_runner,
 )
 
@@ -253,24 +255,6 @@ def test_unsorted_intake_records_extractor_outputs(tmp_path: Path) -> None:
 def test_unsorted_intake_assigns_block_from_sidecar_gps() -> None:
     """Parsed sidecar GPS can move a set from review into a block-specific candidate."""
 
-    def fake_sidecar_loader(
-        bucket: str,
-        key: str,
-        endpoint_url: str | None,
-        max_bytes: int,
-    ) -> str:
-        """Return a GPS footprint that contains the fixture H4 polygon."""
-        return (
-            "1\n00:00:00,000 --> 00:00:00,033\n"
-            "[latitude: 38.488] [longitude: -122.412]\n"
-            "2\n00:00:00,033 --> 00:00:00,066\n"
-            "[latitude: 38.488] [longitude: -122.388]\n"
-            "3\n00:00:00,066 --> 00:00:00,099\n"
-            "[latitude: 38.512] [longitude: -122.388]\n"
-            "4\n00:00:00,099 --> 00:00:00,132\n"
-            "[latitude: 38.512] [longitude: -122.412]\n"
-        )
-
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(parse_sidecar_content=True),
         object_lister=object_lister(
@@ -288,7 +272,7 @@ def test_unsorted_intake_assigns_block_from_sidecar_gps() -> None:
                 ),
             ]
         ),
-        sidecar_loader=fake_sidecar_loader,
+        sidecar_loader=srt_gps_sidecar_loader(H4_FOOTPRINT_GPS_POINTS),
         block_polygons=h4_block_polygons(),
     )
 

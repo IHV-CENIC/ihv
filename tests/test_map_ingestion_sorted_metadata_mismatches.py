@@ -13,7 +13,11 @@ from map.ingestion.sorted_media_tag_mismatches import (
     build_sorted_media_tag_mismatch_report,
     write_sorted_media_tag_mismatch_reports,
 )
-from tests.map_ingestion_unsorted_report_support import h4_block_polygons
+from tests.map_ingestion_unsorted_report_support import (
+    H4_FOOTPRINT_GPS_POINTS,
+    h4_block_polygons,
+    srt_gps_sidecar_loader,
+)
 
 
 def _split_block_polygons() -> dict[str, list[list[tuple[float, float]]]]:
@@ -54,28 +58,13 @@ def test_build_sorted_media_metadata_report_flags_spatial_block_discrepancy() ->
             {"Key": sidecar_key, "Size": 10, "ETag": '"etag-sidecar"'},
         ]
 
-    def fake_sidecar_loader(
-        bucket: str,
-        key: str,
-        endpoint_url: str | None,
-        max_bytes: int,
-    ) -> str:
-        assert key == sidecar_key
-        return (
-            "1\n00:00:00,000 --> 00:00:00,033\n"
-            "[latitude: 38.488] [longitude: -122.412]\n"
-            "2\n00:00:00,033 --> 00:00:00,066\n"
-            "[latitude: 38.488] [longitude: -122.388]\n"
-            "3\n00:00:00,066 --> 00:00:00,099\n"
-            "[latitude: 38.512] [longitude: -122.388]\n"
-            "4\n00:00:00,099 --> 00:00:00,132\n"
-            "[latitude: 38.512] [longitude: -122.412]\n"
-        )
-
     report = build_sorted_media_metadata_report(
         MetadataReportOptions(parse_sidecar_content=True),
         object_lister=fake_lister,
-        sidecar_loader=fake_sidecar_loader,
+        sidecar_loader=srt_gps_sidecar_loader(
+            H4_FOOTPRINT_GPS_POINTS,
+            expected_key=sidecar_key,
+        ),
         block_polygons=h4_block_polygons(),
     )
 
@@ -118,28 +107,18 @@ def test_build_sorted_media_metadata_report_flags_split_candidate() -> None:
             {"Key": sidecar_key, "Size": 10, "ETag": '"etag-sidecar"'},
         ]
 
-    def fake_sidecar_loader(
-        bucket: str,
-        key: str,
-        endpoint_url: str | None,
-        max_bytes: int,
-    ) -> str:
-        assert key == sidecar_key
-        return (
-            "1\n00:00:00,000 --> 00:00:00,033\n"
-            "[latitude: 38.488] [longitude: -122.452]\n"
-            "2\n00:00:00,033 --> 00:00:00,066\n"
-            "[latitude: 38.488] [longitude: -122.388]\n"
-            "3\n00:00:00,066 --> 00:00:00,099\n"
-            "[latitude: 38.512] [longitude: -122.388]\n"
-            "4\n00:00:00,099 --> 00:00:00,132\n"
-            "[latitude: 38.512] [longitude: -122.452]\n"
-        )
-
     report = build_sorted_media_metadata_report(
         MetadataReportOptions(parse_sidecar_content=True),
         object_lister=fake_lister,
-        sidecar_loader=fake_sidecar_loader,
+        sidecar_loader=srt_gps_sidecar_loader(
+            (
+                (38.488, -122.452),
+                (38.488, -122.388),
+                (38.512, -122.388),
+                (38.512, -122.452),
+            ),
+            expected_key=sidecar_key,
+        ),
         block_polygons=_split_block_polygons(),
     )
 
@@ -175,28 +154,13 @@ def test_sorted_mini_metadata_ignores_big_route_boundary_fit() -> None:
             {"Key": sidecar_key, "Size": 10, "ETag": '"etag-sidecar"'},
         ]
 
-    def fake_sidecar_loader(
-        bucket: str,
-        key: str,
-        endpoint_url: str | None,
-        max_bytes: int,
-    ) -> str:
-        assert key == sidecar_key
-        return (
-            "1\n00:00:00,000 --> 00:00:00,033\n"
-            "[latitude: 38.488] [longitude: -122.412]\n"
-            "2\n00:00:00,033 --> 00:00:00,066\n"
-            "[latitude: 38.488] [longitude: -122.388]\n"
-            "3\n00:00:00,066 --> 00:00:00,099\n"
-            "[latitude: 38.512] [longitude: -122.388]\n"
-            "4\n00:00:00,099 --> 00:00:00,132\n"
-            "[latitude: 38.512] [longitude: -122.412]\n"
-        )
-
     report = build_sorted_media_metadata_report(
         MetadataReportOptions(parse_sidecar_content=True),
         object_lister=fake_lister,
-        sidecar_loader=fake_sidecar_loader,
+        sidecar_loader=srt_gps_sidecar_loader(
+            H4_FOOTPRINT_GPS_POINTS,
+            expected_key=sidecar_key,
+        ),
         block_polygons={
             "Big 1/Still boundary": [
                 [

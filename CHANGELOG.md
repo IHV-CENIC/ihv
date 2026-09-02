@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Moved four repeated SRT GPS-footprint loaders from sorted and unsorted metadata-report tests
+  into their existing shared support owner. Exact optional object-key validation, ordered
+  33-millisecond samples, H4 and split-boundary coordinates, spatial findings, and sorting
+  candidate assertions remain intact without repeated SRT callback bodies.
+
 - Moved the two identical dashboard-payload preparation doubles from the ThingsBoard
   reconciliation suite into its existing shared test-support owner. Prepared payload identity,
   create/update inputs, live-layout flags, save order, saved IDs, and local orchestration

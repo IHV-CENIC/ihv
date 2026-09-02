@@ -6,6 +6,7 @@ import json
 import subprocess
 
 from map.ingestion.embedded_gps import EmbeddedGpsLoader
+from map.ingestion.metadata_file_contracts import SidecarLoader
 
 UNSORTED_PREFIX = "IHV_UPLOAD/_unsorted"
 M3M_SET = "M3M/DJI_202603251450_001"
@@ -15,6 +16,54 @@ M3M_SRT_KEY = f"{UNSORTED_PREFIX}/{M3M_SET}/DJI_20260325150238_0001_F_point0.SRT
 I360_KEY = f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/VID_20260107_120100_00_022.insv"
 I360_LRV_KEY = f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/LRV_20260107_120100_01_022.lrv"
 MINI_JPG_KEY = f"{UNSORTED_PREFIX}/Mini/DCIM/DJI_001/DJI_20260325150238_0001_D.JPG"
+H4_FOOTPRINT_GPS_POINTS = (
+    (38.488, -122.412),
+    (38.488, -122.388),
+    (38.512, -122.388),
+    (38.512, -122.412),
+)
+
+
+def srt_gps_sidecar_loader(
+    points: tuple[tuple[float, float], ...],
+    *,
+    expected_key: str | None = None,
+) -> SidecarLoader:
+    """Return an SRT loader for ordered latitude/longitude fixture points.
+
+    Args:
+        points: Latitude/longitude pairs rendered at consecutive 33-millisecond intervals.
+        expected_key: Exact object key required from the report, when key validation matters.
+
+    Returns:
+        Sidecar loader that returns the rendered SRT payload.
+
+    Raises:
+        AssertionError: If the report requests a key other than ``expected_key``.
+    """
+
+    content = "".join(
+        (
+            f"{index}\n"
+            f"00:00:00,{(index - 1) * 33:03d} --> 00:00:00,{index * 33:03d}\n"
+            f"[latitude: {latitude}] [longitude: {longitude}]\n"
+        )
+        for index, (latitude, longitude) in enumerate(points, start=1)
+    )
+
+    def load_sidecar(
+        bucket: str,
+        key: str,
+        endpoint_url: str | None,
+        max_bytes: int,
+    ) -> str:
+        """Validate the optional object key and return the rendered SRT payload."""
+
+        if expected_key is not None:
+            assert key == expected_key
+        return content
+
+    return load_sidecar
 
 
 def successful_extractor_runner(command: list[str]) -> subprocess.CompletedProcess[str]:

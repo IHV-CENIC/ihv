@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Share SRT GPS-footprint sidecar loading across sorted and unsorted metadata-report tests,
+      preserving exact object-key validation, point order, timestamps, footprint coordinates,
+      spatial assignments, split findings, and sorting candidates.
+
 - [x] Share dashboard-payload preparation recording across ThingsBoard reconciliation tests,
       preserving prepared payload identity, existing-dashboard inputs, layout flags, save
       order, saved IDs, and per-test orchestration assertions.
