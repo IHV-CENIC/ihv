@@ -203,7 +203,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_summary_values.py`                                  | shared count summaries, labels, and retired local owners   |
 | `test_text_values.py`                                     | optional/report text, IDs, Markdown, and direct owners     |
 | `test_time_helpers.py`                                    | shared Z/offset UTC, Unix rendering, and timestamp parsing |
-| `test_map_ingestion_s3_cli.py`                            | shared S3 CLI text/byte execution and boundaries           |
+| `test_map_ingestion_s3_cli.py`                            | shared S3 CLI execution, pagination, and command recording |
 | `test_map_ingestion_publish_service.py`                   | report-driven dataset publish selection and transitions    |
 | `test_s3_object_metadata.py`                              | shared S3 ETag and placeholder metadata ownership          |
 | `test_s3_uri.py`                                          | canonical S3 URI handling and ownership guards             |

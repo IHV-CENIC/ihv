@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import fields
 from importlib.util import find_spec
 from pathlib import Path
@@ -32,6 +33,25 @@ from subprocess_test_support import RecordingTextCommandRunner
 from scripts import s3_cli
 from scripts.ihv_sorter import runtime_s3
 from scripts.s3_cli import list_s3_objects
+
+
+def _empty_listing_recorder(
+    commands: list[list[str]],
+) -> Callable[[list[str]], dict[str, object]]:
+    """Return an empty-listing AWS fake that records commands in call order.
+
+    Args:
+        commands: Mutable command log owned by the calling test.
+
+    Returns:
+        AWS JSON callable that records each command and returns one complete empty page.
+    """
+
+    def record(command: list[str]) -> dict[str, object]:
+        commands.append(command)
+        return {"Contents": [], "IsTruncated": False}
+
+    return record
 
 
 def test_aws_cli_command_construction_and_execution_have_one_owner() -> None:
@@ -187,12 +207,7 @@ def test_list_s3_objects_uses_configured_aws_cli(
 
     commands: list[list[str]] = []
     monkeypatch.setenv("MAP_AWS_CLI", "/dagster-home/venv/bin/aws")
-
-    def fake_aws_cli_json(command: list[str]) -> dict[str, object]:
-        commands.append(command)
-        return {"Contents": [], "IsTruncated": False}
-
-    monkeypatch.setattr(s3_cli, "aws_cli_json", fake_aws_cli_json)
+    monkeypatch.setattr(s3_cli, "aws_cli_json", _empty_listing_recorder(commands))
 
     assert list_s3_objects("ihv-cenic", "IHV_UPLOAD/_unsorted") == []
     assert commands[0][:4] == [
@@ -225,12 +240,7 @@ def test_list_s3_objects_forwards_consumer_global_options(
     """Preserve operation-specific timeout policy without duplicating pagination."""
 
     commands: list[list[str]] = []
-
-    def fake_aws_cli_json(command: list[str]) -> dict[str, object]:
-        commands.append(command)
-        return {"Contents": [], "IsTruncated": False}
-
-    monkeypatch.setattr(s3_cli, "aws_cli_json", fake_aws_cli_json)
+    monkeypatch.setattr(s3_cli, "aws_cli_json", _empty_listing_recorder(commands))
 
     assert (
         list_s3_objects(
@@ -272,12 +282,7 @@ def test_list_s3_objects_uses_path_aws_without_an_explicit_override(
     monkeypatch.delenv("MAP_AWS_CLI", raising=False)
     monkeypatch.setenv("DAGSTER_HOME", "/retired/dagster-home")
     monkeypatch.setenv("VIRTUAL_ENV", "/retired/virtualenv")
-
-    def fake_aws_cli_json(command: list[str]) -> dict[str, object]:
-        commands.append(command)
-        return {"Contents": [], "IsTruncated": False}
-
-    monkeypatch.setattr(s3_cli, "aws_cli_json", fake_aws_cli_json)
+    monkeypatch.setattr(s3_cli, "aws_cli_json", _empty_listing_recorder(commands))
 
     assert list_s3_objects("ihv-cenic", "IHV_UPLOAD/_unsorted") == []
     assert commands[0][0] == "aws"

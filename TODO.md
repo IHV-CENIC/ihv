@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Share empty S3-listing command recording across AWS CLI resolution tests, preserving
+      configured/PATH executable selection, global-option ordering, empty pagination, and exact
+      command assertions while removing three identical local fakes.
+
 - [x] Share UgCS route-boundary KML child-text mutation with the canonical ElementTree mutation
       owner, preserving element order, namespaces, text, KML output, manifests, and command
       behavior while removing the local helper.

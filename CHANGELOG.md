@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Replaced three identical empty-listing AWS CLI test fakes with one shared command recorder.
+  Configured and PATH executable selection, consumer global-option ordering, empty pagination,
+  and exact command assertions remain independently covered without repeated fake transport
+  bodies.
+
 - Routed UgCS route-boundary KML child creation and text assignment through the canonical
   ElementTree mutation owner. Element order, namespaces, route descriptions, style values,
   polygon coordinates, extended metadata, manifests, and command behavior remain exact while
