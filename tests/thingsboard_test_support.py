@@ -16,6 +16,47 @@ import pytest
 
 
 @dataclass
+class RecordingDashboardPayloadPreparer:
+    """Return one prepared dashboard payload while recording preparation inputs.
+
+    Attributes:
+        prepared: Payload returned to the reconciliation workflow.
+        calls: Shared orchestration log that receives the preparation call.
+    """
+
+    prepared: dict[str, object]
+    calls: list[tuple[object, ...]]
+
+    def __call__(
+        self,
+        payload: dict[str, object],
+        *,
+        existing_dashboard: dict[str, object] | None,
+        preserve_live_weather_station_layout: bool,
+    ) -> dict[str, object]:
+        """Record exact preparation inputs and return the configured payload.
+
+        Args:
+            payload: Checked-in dashboard payload being reconciled.
+            existing_dashboard: Current live dashboard payload, when updating.
+            preserve_live_weather_station_layout: Whether live layout values must survive.
+
+        Returns:
+            The configured prepared dashboard payload.
+        """
+
+        self.calls.append(
+            (
+                "prepare",
+                payload,
+                existing_dashboard,
+                preserve_live_weather_station_layout,
+            )
+        )
+        return self.prepared
+
+
+@dataclass
 class RecordingThingsBoardSessionRequest:
     """Return queued responses while retaining typed-session request calls.
 
@@ -132,6 +173,7 @@ def _dashboard_widgets(payload: dict[str, object]) -> dict[str, object]:
 
 
 __all__ = [
+    "RecordingDashboardPayloadPreparer",
     "RecordingThingsBoardSessionRequest",
     "dashboard_widget_by_id",
     "dashboard_widget_by_title",

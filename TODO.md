@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Share dashboard-payload preparation recording across ThingsBoard reconciliation tests,
+      preserving prepared payload identity, existing-dashboard inputs, layout flags, save
+      order, saved IDs, and per-test orchestration assertions.
+
 - [x] Share queued typed-session request recording across ThingsBoard transport tests,
       preserving exact sessions, keyword arguments, response order, object/list validation,
       endpoint diagnostics, dashboard pages, and per-test call assertions.

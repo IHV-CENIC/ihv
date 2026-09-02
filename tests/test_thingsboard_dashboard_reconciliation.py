@@ -9,6 +9,7 @@ import pytest
 
 from dashboard.thingsboard import thingsboard_dashboard_reconciliation as owner
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
+from tests.thingsboard_test_support import RecordingDashboardPayloadPreparer
 
 
 def _session() -> ThingsBoardSession:
@@ -47,29 +48,13 @@ def test_save_dashboard_export_creates_without_fetching_live_content(
     export = owner.DashboardExport(Path("new.json"), "New dashboard", {"title": "New"})
     prepared = {"title": "New", "name": "New"}
     calls: list[tuple[object, ...]] = []
+    preparer = RecordingDashboardPayloadPreparer(prepared, calls)
     monkeypatch.setattr(
         owner,
         "_fetch_dashboard",
         lambda *_args, **_kwargs: pytest.fail("create must not fetch a live dashboard"),
     )
-
-    def prepare_dashboard_payload(
-        payload: dict[str, object],
-        *,
-        existing_dashboard: dict[str, object] | None,
-        preserve_live_weather_station_layout: bool,
-    ) -> dict[str, object]:
-        calls.append(
-            (
-                "prepare",
-                payload,
-                existing_dashboard,
-                preserve_live_weather_station_layout,
-            )
-        )
-        return prepared
-
-    monkeypatch.setattr(owner, "_prepare_dashboard_payload", prepare_dashboard_payload)
+    monkeypatch.setattr(owner, "_prepare_dashboard_payload", preparer)
     monkeypatch.setattr(
         owner,
         "_save_dashboard",
@@ -101,6 +86,7 @@ def test_save_dashboard_export_fetches_live_content_before_an_update(
     existing = {"id": {"id": "dash-1"}, "title": "Old"}
     prepared = {**existing, "title": "Updated"}
     calls: list[tuple[object, ...]] = []
+    preparer = RecordingDashboardPayloadPreparer(prepared, calls)
 
     def fetch_dashboard(
         current_session: ThingsBoardSession,
@@ -110,24 +96,8 @@ def test_save_dashboard_export_fetches_live_content_before_an_update(
         calls.append(("fetch", current_session, dashboard_id))
         return existing
 
-    def prepare_dashboard_payload(
-        payload: dict[str, object],
-        *,
-        existing_dashboard: dict[str, object] | None,
-        preserve_live_weather_station_layout: bool,
-    ) -> dict[str, object]:
-        calls.append(
-            (
-                "prepare",
-                payload,
-                existing_dashboard,
-                preserve_live_weather_station_layout,
-            )
-        )
-        return prepared
-
     monkeypatch.setattr(owner, "_fetch_dashboard", fetch_dashboard)
-    monkeypatch.setattr(owner, "_prepare_dashboard_payload", prepare_dashboard_payload)
+    monkeypatch.setattr(owner, "_prepare_dashboard_payload", preparer)
     monkeypatch.setattr(
         owner,
         "_save_dashboard",

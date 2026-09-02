@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Moved the two identical dashboard-payload preparation doubles from the ThingsBoard
+  reconciliation suite into its existing shared test-support owner. Prepared payload identity,
+  create/update inputs, live-layout flags, save order, saved IDs, and local orchestration
+  assertions remain unchanged without repeated callback bodies.
+
 - Moved three typed-session request doubles from the ThingsBoard transport suite into its
   existing shared test-support owner. Queued response order, exact session/keyword capture,
   object and list validation failures, endpoint diagnostics, dashboard pagination, and local

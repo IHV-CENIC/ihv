@@ -308,7 +308,9 @@ Block GDD, weather-station GDD, and weather-station export suites select widgets
 strict ID/title helpers in `thingsboard_test_support.py`, while their dashboard-specific
 datasource, layout, and calculation assertions remain local. ThingsBoard transport tests use
 that same support owner for queued typed-session responses and exact session/request capture,
-while object/list validation and endpoint-specific expectations remain at each callsite.
+while object/list validation and endpoint-specific expectations remain at each callsite. The
+dashboard reconciliation suite also shares its recording payload preparer there while retaining
+create/update inputs, save ordering, returned IDs, and orchestration assertions in each test.
 
 The split sorter reporting modules share local builders in `sorter_reporting_support.py` so the
 focused files can reuse the same `MediaSet` and `FileAssignment` fixture shapes without
