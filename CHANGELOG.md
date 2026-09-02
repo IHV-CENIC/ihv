@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Bound the INI and Nginx validation commands directly to the shared path-validation owner.
+  Positional arguments, ordered multi-path dispatch, concrete parsers, help descriptions,
+  exception propagation, and zero exit statuses remain exact while the final two production
+  `main` forwarders are retired.
+
 - Bound the InfluxDB-token and Postgres-HTTP integration synchronizers directly to their shared
   ChirpStack command lifecycle. Fresh parsers, positional arguments, protocol policy, exact
   secret lookup, dry-run/apply behavior, handled-error labels, canonical JSON reports, and exit

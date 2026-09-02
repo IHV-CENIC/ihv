@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Bind the INI and Nginx validation commands directly to the shared path-validation owner,
+      preserving positional `argv`, ordered paths, concrete validators, descriptions, exception
+      propagation, and exit statuses while removing the final `main` forwarders.
+
 - [x] Bind the InfluxDB-token and Postgres-HTTP integration synchronizers directly to their
       shared command owner, preserving fresh parsers, positional `argv`, protocol policies,
       credentials, dry-run/apply behavior, error labels, JSON reports, and exit statuses.

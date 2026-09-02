@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def run_path_validation_command(
-    argv: Sequence[str] | None,
+    argv: Sequence[str] | None = None,
     *,
     description: str | None,
     validator: Callable[[Path], None],

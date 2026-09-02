@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from functools import partial
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
-from typing import Sequence
 
 from ihv.subprocess_helpers import require_binary, run_text_command
-from scripts.dev.path_validation import run_path_validation_command
+from scripts.dev.path_validation import (
+    run_path_validation_command as _run_path_validation_command,
+)
 
 _UPSTREAM_HOST = re.compile(r"(?<=http://)[a-z][a-z0-9-]*(?=:\d+)")
 
@@ -58,21 +60,11 @@ def validate_nginx_config(path: Path) -> None:
             raise RuntimeError(f"Nginx rejected {path}: {diagnostic}")
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Validate every supplied server fragment.
-
-    Args:
-        argv: Optional argument vector for tests and embedded callers.
-
-    Returns:
-        Zero after Nginx accepts every configuration.
-    """
-
-    return run_path_validation_command(
-        argv,
-        description=__doc__,
-        validator=validate_nginx_config,
-    )
+main = partial(
+    _run_path_validation_command,
+    description=__doc__,
+    validator=validate_nginx_config,
+)
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ from __future__ import annotations
 from configparser import DuplicateSectionError
 import json
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 
 import pytest
 
@@ -44,6 +44,31 @@ def test_ini_validator_rejects_duplicate_sections(tmp_path: Path) -> None:
         check_ini_files.validate_ini_file(source)
 
 
+@pytest.mark.parametrize(
+    ("module", "validator"),
+    (
+        (check_ini_files, check_ini_files.validate_ini_file),
+        (check_nginx_config, check_nginx_config.validate_nginx_config),
+    ),
+)
+def test_file_validator_commands_bind_shared_path_owner(
+    module: ModuleType,
+    validator: object,
+) -> None:
+    """Bind each concrete validator and description directly to shared path dispatch."""
+
+    assert module.main.func.__module__ == "scripts.dev.path_validation"
+    assert module.main.args == ()
+    assert module.main.keywords == {
+        "description": module.__doc__,
+        "validator": validator,
+    }
+    source = Path(module.__file__).read_text(encoding="utf-8")
+    assert "def main(" not in source
+    assert "main = partial(" in source
+    assert not hasattr(module, "run_path_validation_command")
+
+
 def test_file_validator_commands_share_ordered_path_dispatch(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -53,14 +78,29 @@ def test_file_validator_commands_share_ordered_path_dispatch(
     paths = [tmp_path / "first.conf", tmp_path / "second.conf"]
     ini_paths: list[Path] = []
     nginx_paths: list[Path] = []
-    monkeypatch.setattr(check_ini_files, "validate_ini_file", ini_paths.append)
-    monkeypatch.setattr(check_nginx_config, "validate_nginx_config", nginx_paths.append)
+    monkeypatch.setitem(check_ini_files.main.keywords, "validator", ini_paths.append)
+    monkeypatch.setitem(check_nginx_config.main.keywords, "validator", nginx_paths.append)
 
     argv = [str(path) for path in paths]
     assert check_ini_files.main(argv) == 0
     assert check_nginx_config.main(argv) == 0
     assert ini_paths == paths
     assert nginx_paths == paths
+
+
+def test_shared_path_command_uses_process_arguments_when_argv_is_omitted(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Preserve the package entrypoints' no-argument process-dispatch contract."""
+
+    source = tmp_path / "runtime.ini"
+    observed: list[Path] = []
+    monkeypatch.setattr("sys.argv", ["check_ini_files", str(source)])
+    monkeypatch.setitem(check_ini_files.main.keywords, "validator", observed.append)
+
+    assert check_ini_files.main() == 0
+    assert observed == [source]
 
 
 def test_nginx_validator_wraps_server_fragment_for_local_parsing(tmp_path: Path) -> None:

@@ -132,7 +132,9 @@ JavaScript, shell, and PowerShell test in that order. Its tracked-file discovery
 Markdown, GitHub Actions workflows, JavaScript, Dockerfiles, PowerShell, QGIS XML,
 property-list templates, INI files, and the maintained Nginx fragment. Formatter and linter
 ignore rules exclude dependencies, vendored SDKs, reference material, generated output, and
-runtime data. macOS supplies the `xmllint` and `plutil` parsers used by these checks.
+runtime data. macOS supplies the `xmllint` and `plutil` parsers used by these checks. The INI
+and Nginx commands bind their concrete validators and help descriptions directly to one shared
+ordered path-validation command owner.
 
 Both development environments use the latest Python 3.14 patch. Dagster and dagster-k8s still
 use the dedicated `map/.venv` environment because their Protobuf constraint is incompatible
