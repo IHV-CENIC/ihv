@@ -18,6 +18,7 @@ from scripts import k8s_failure_alert_smtp
 from scripts import k8s_failure_alert_state
 from scripts import k8s_failure_alert_state_runtime
 from scripts import send_k8s_failure_alert
+from tests.k8s_failure_alert_test_support import RecordingAlertStateStoreFactory
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -618,40 +619,15 @@ def test_alert_helper_persists_transitions_through_kubernetes_annotation(
 ) -> None:
     """Deduplicate separate helper invocations through one stable Kubernetes owner."""
 
-    class FakeStore:
-        """Retain the state written by independently loaded helper invocations."""
-
-        def __init__(self) -> None:
-            """Initialize the fake store with an empty versioned document."""
-
-            self.state = k8s_failure_alert_state.empty_state()
-
-        def load(self) -> dict[str, object]:
-            """Return the latest stored document."""
-
-            return json.loads(json.dumps(self.state))
-
-        def write(self, state: dict[str, object]) -> None:
-            """Retain the updated document for the next invocation."""
-
-            self.state = json.loads(json.dumps(state))
-
-    store = FakeStore()
-    store_requests: list[dict[str, str]] = []
+    store_factory = RecordingAlertStateStoreFactory()
     sent_messages: list[EmailMessage] = []
     _set_required_smtp_env(monkeypatch)
     monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "kubernetes-annotation")
 
-    def from_environment(**identity: str) -> FakeStore:
-        """Record the stable workload identity and return the shared fake store."""
-
-        store_requests.append(identity)
-        return store
-
     monkeypatch.setattr(
         k8s_failure_alert_state_runtime.KubernetesAnnotationStateStore,
         "from_environment",
-        staticmethod(from_environment),
+        staticmethod(store_factory),
     )
     monkeypatch.setattr(
         k8s_failure_alert_smtp,
@@ -684,7 +660,7 @@ def test_alert_helper_persists_transitions_through_kubernetes_annotation(
     assert send_k8s_failure_alert.main(failure_argv) == 0
     assert len(sent_messages) == 2
     assert (
-        store_requests
+        store_factory.requests
         == [
             {
                 "namespace": "ihv-cenic",
@@ -701,32 +677,15 @@ def test_alert_helper_can_separate_alert_identity_from_annotation_owner(
 ) -> None:
     """Store many logical alerts on one stable CronJob annotation."""
 
-    class FakeStore:
-        """Retain one shared state document."""
-
-        def __init__(self) -> None:
-            self.state = k8s_failure_alert_state.empty_state()
-
-        def load(self) -> dict[str, object]:
-            return json.loads(json.dumps(self.state))
-
-        def write(self, state: dict[str, object]) -> None:
-            self.state = json.loads(json.dumps(state))
-
-    store = FakeStore()
-    store_requests: list[dict[str, str]] = []
+    store_factory = RecordingAlertStateStoreFactory()
     sent_messages: list[EmailMessage] = []
     _set_required_smtp_env(monkeypatch)
     monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "kubernetes-annotation")
 
-    def from_environment(**identity: str) -> FakeStore:
-        store_requests.append(identity)
-        return store
-
     monkeypatch.setattr(
         k8s_failure_alert_state_runtime.KubernetesAnnotationStateStore,
         "from_environment",
-        staticmethod(from_environment),
+        staticmethod(store_factory),
     )
     monkeypatch.setattr(
         k8s_failure_alert_smtp,
@@ -756,8 +715,8 @@ def test_alert_helper_can_separate_alert_identity_from_annotation_owner(
         )
 
     assert len(sent_messages) == 2
-    assert len(store.state["resources"]) == 2
-    assert store_requests == [
+    assert len(store_factory.store.state["resources"]) == 2
+    assert store_factory.requests == [
         {
             "namespace": "nrp-thingsboard",
             "resource_type": "cronjob",

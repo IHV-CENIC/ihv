@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Moved two repeated in-memory Kubernetes alert-state stores and their identical recording
+  environment factories into a focused shared test-support owner. JSON-copy isolation, ordered
+  workload identities, failure deduplication, recovery, annotation-owner overrides, and logical
+  alert separation remain unchanged without parallel fake implementations.
+
 - Moved four repeated SRT GPS-footprint loaders from sorted and unsorted metadata-report tests
   into their existing shared support owner. Exact optional object-key validation, ordered
   33-millisecond samples, H4 and split-boundary coordinates, spatial findings, and sorting

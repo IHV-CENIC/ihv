@@ -487,14 +487,17 @@ The shell-script regression modules share generic executable command doubles and
 subprocess helpers in `shell_script_test_support.py`. Failure-logging regressions keep their
 wrapped-command alert and persistence-helper expectations, logged-command harnesses, fake
 command `PATH` setup, and fake SMTP alert harness in `failure_logging_test_support.py`. Python
-subprocess regressions that need one static text result share invocation capture and
-`CompletedProcess` construction through `subprocess_test_support.py`; this covers ExifTool,
-failure-wrapper, embedded-GPS, extractor, and S3-correction suites while each test retains its
-exact result fields and argument assertions. The same owner supplies the rclone-style fixture
-move runner used by sorted-prefix and processed-unsorted pre-upload reconciliation, including
-complete command capture and opt-in destination-parent creation. Dynamic multi-result and
-exception scenarios remain local to their owning suites. Persisted-bundle coverage keeps the
-fake S3 harness in `failure_log_s3_test_support.py` and failure-log `kubectl` fakes in
+failure-alert transitions share an isolated in-memory state store and recording environment
+factory in `k8s_failure_alert_test_support.py`, while each test retains its expected workload
+identity and notification behavior. Python subprocess regressions that need one static text
+result share invocation capture and `CompletedProcess` construction through
+`subprocess_test_support.py`; this covers ExifTool, failure-wrapper, embedded-GPS, extractor,
+and S3-correction suites while each test retains its exact result fields and argument
+assertions. The same owner supplies the rclone-style fixture move runner used by sorted-prefix
+and processed-unsorted pre-upload reconciliation, including complete command capture and opt-in
+destination-parent creation. Dynamic multi-result and exception scenarios remain local to their
+owning suites. Persisted-bundle coverage keeps the fake S3 harness in
+`failure_log_s3_test_support.py` and failure-log `kubectl` fakes in
 `failure_log_kubectl_test_support.py` so each test can assert uploaded bundles or wrapper owner
 lookups without repeating file, process, and Kubernetes fake setup inline. Controller fakes use
 a typed config object so scenario-specific resource names, selectors, and captured command

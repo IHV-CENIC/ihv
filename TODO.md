@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Share the in-memory Kubernetes alert-state store and recording environment factory across
+      transition and annotation-owner tests, preserving JSON-copy isolation, ordered
+      identities, deduplication, recovery, owner overrides, and logical-alert separation.
+
 - [x] Share SRT GPS-footprint sidecar loading across sorted and unsorted metadata-report tests,
       preserving exact object-key validation, point order, timestamps, footprint coordinates,
       spatial assignments, split findings, and sorting candidates.
