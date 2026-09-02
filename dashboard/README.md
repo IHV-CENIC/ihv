@@ -355,7 +355,7 @@ credentials.
   evidence report, and dry-run-first CLI composition over the shared resource owner and exact
   Milesight contract
 - `dashboard/chirpstack/sync_em300_di_profile.py`: EM300-DI identity and retained-payload
-  validation supplied to the shared profile synchronization owner
+  validator bound directly to the shared profile synchronization command
 - `dashboard/chirpstack/reconciliation/em500-pp-profile-rollout.json` and
   `em500-pp-profile-before.json`: exact isolated Iron Horse assignment, pinned Milesight
   decoder, 600-second cadence, complete decode fixtures and readback evidence, plus the
@@ -364,7 +364,7 @@ credentials.
   post-update three-sink correlation, retained-payload legacy/current equivalence, and the
   evidence-backed no-historical-redecode decision
 - `dashboard/chirpstack/sync_em500_pp_profile.py`: EM500-PP identity and retained-payload
-  validation supplied to the shared profile synchronization owner
+  validator bound directly to the shared profile synchronization command
 - `dashboard/thingsboard/reconciliation/apogee-uv-historical-backfill.json`: credential-free
   150,210-row write result and complete zero-missing post-apply reread for retained SU-221 raw
   telemetry

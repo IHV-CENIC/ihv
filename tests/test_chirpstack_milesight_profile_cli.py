@@ -311,18 +311,13 @@ def test_device_commands_do_not_forward_shared_profile_operations() -> None:
 )
 def test_device_main_delegates_to_shared_cli(
     module: ModuleType,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Keep each module entrypoint bound to its own contract and validator."""
+    """Bind each module entrypoint to its own contract and validator."""
 
-    delegated: list[tuple[object, object]] = []
-
-    def fake_cli(contract: object, validator: object) -> int:
-        """Capture the device-specific values delegated by ``main``."""
-
-        delegated.append((contract, validator))
-        return 23
-
-    monkeypatch.setattr(module, "run_profile_sync_cli", fake_cli)
-    assert module.main() == 23
-    assert delegated == [(module.PROFILE_CONTRACT, module.validate_decoder)]
+    assert module.main.func is run_profile_sync_cli
+    assert module.main.args == (module.PROFILE_CONTRACT, module.validate_decoder)
+    assert module.main.keywords == {}
+    assert not hasattr(module, "run_profile_sync_cli")
+    source = Path(module.__file__).read_text(encoding="utf-8")
+    assert "def main(" not in source
+    assert "main = partial(" in source

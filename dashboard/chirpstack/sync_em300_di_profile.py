@@ -3,13 +3,16 @@
 
 from __future__ import annotations
 
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from dashboard.chirpstack.em300_di_audit_contract import DEVICE_NAME, DEV_EUI
 import dashboard.chirpstack.milesight_profile_contracts as _profile_contracts
 import dashboard.chirpstack.milesight_profile_decoder as _profile_decoder
-from dashboard.chirpstack.milesight_profile_sync import run_profile_sync_cli
+from dashboard.chirpstack.milesight_profile_sync import (
+    run_profile_sync_cli as _run_profile_sync_cli,
+)
 
 
 PROFILE_CONTRACT = _profile_contracts.MilesightProfileContract(
@@ -82,10 +85,7 @@ def validate_decoder(script: str) -> dict[str, dict[str, Any]]:
     return outputs
 
 
-def main() -> int:
-    """Run the EM300-DI command through the shared synchronization transaction."""
-
-    return run_profile_sync_cli(PROFILE_CONTRACT, validate_decoder)
+main = partial(_run_profile_sync_cli, PROFILE_CONTRACT, validate_decoder)
 
 
 if __name__ == "__main__":

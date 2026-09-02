@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Bound the EM300-DI and EM500-PP profile commands directly to the shared Milesight
+  synchronization CLI. Device identity, pinned decoder validation, arguments, dry-run/apply
+  safeguards, operational error reporting, evidence JSON, and exit status remain exact while
+  both behavior-free command wrappers and their accidental shared-runner exports are retired.
+
 - Bound the local Splat frame-extraction and scene-config submission commands directly to the
   shared parser-to-handler CLI owner. Both package and script entrypoints retain positional
   argument handling, fresh parser construction, exact handler results, and process exit status
