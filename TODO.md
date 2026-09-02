@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Share sequenced text-command response playback across sorter and map embedded-GPS tests,
+      preserving exact commands and subprocess options, compact/CSV first responses, expanded
+      telemetry fallbacks, return codes, warnings, track preference, and parsed GPS/altitude.
+
 - [x] Share processed-path call recording across typed indexer entrypoint and runtime tests,
       preserving run contexts, paths, source identities, mtimes, processed results, callback
       identity, request wiring, loop output, and per-layer orchestration assertions.

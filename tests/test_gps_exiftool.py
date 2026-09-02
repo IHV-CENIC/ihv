@@ -9,7 +9,11 @@ import pytest
 from scripts.ihv_sorter import gps_exiftool
 from scripts.ihv_sorter import gps_exiftool_track_policy as track_policy
 from scripts.ihv_sorter.scan_discovery_sources import VIDEO_EXTS
-from subprocess_test_support import RecordingTextCommandRunner
+from subprocess_test_support import (
+    RecordingTextCommandRunner,
+    SequencedTextCommandRunner,
+    TextCommandResult,
+)
 
 
 def test_exiftool_track_policy_is_direct_without_runtime_forwarding() -> None:
@@ -135,32 +139,26 @@ def test_exiftool_points_keeps_video_gps_points_when_exiftool_warns(monkeypatch)
 
 def test_exiftool_points_falls_back_to_expanded_insta360_output(monkeypatch) -> None:
     """Use expanded ExifTool output when compact latitude/longitude output is empty."""
-    calls: list[list[str]] = []
     video_file = Path("VID_20260107_120100_00_023.insv")
-
-    def fake_run_text_command(
-        args: list[str], **kwargs: object
-    ) -> subprocess.CompletedProcess[str]:
-        calls.append(args)
-        if "-p" in args:
-            return subprocess.CompletedProcess(args, 1, stdout="", stderr="no compact GPS")
-        return subprocess.CompletedProcess(
-            args,
-            1,
-            stdout=(
+    runner = SequencedTextCommandRunner(
+        [
+            TextCommandResult(1, "", "no compact GPS"),
+            TextCommandResult(
+                1,
                 "GPS Date/Time                   : 2026:01:07 21:01:01.4Z\n"
                 "GPS Latitude                    : 38 deg 27' 21.23\" N\n"
-                "GPS Longitude                   : 122 deg 53' 47.77\" W\n"
+                "GPS Longitude                   : 122 deg 53' 47.77\" W\n",
+                "minor warning",
             ),
-            stderr="minor warning",
-        )
+        ]
+    )
 
-    monkeypatch.setattr(gps_exiftool, "run_text_command", fake_run_text_command)
+    monkeypatch.setattr(gps_exiftool, "run_text_command", runner)
 
     points = gps_exiftool.exiftool_points("exiftool", video_file, sample_every=1, max_points=0)
 
     assert points == [pytest.approx((-122.89660277777778, 38.45589722222222))]
-    assert calls == [
+    assert [call.args for call in runner.calls] == [
         [
             "exiftool",
             "-ee",
@@ -188,42 +186,35 @@ def test_exiftool_points_falls_back_to_expanded_insta360_output(monkeypatch) -> 
 def test_exiftool_points_prefers_expanded_insta360_track(monkeypatch) -> None:
     """Prefer expanded Insta360 telemetry when compact output has only one point."""
 
-    calls: list[list[str]] = []
     video_file = Path("VID_20260107_120100_00_023.insv")
-
-    def fake_run_text_command(
-        args: list[str], **kwargs: object
-    ) -> subprocess.CompletedProcess[str]:
-        calls.append(args)
-        if "-p" in args:
-            return subprocess.CompletedProcess(
-                args,
+    runner = SequencedTextCommandRunner(
+        [
+            TextCommandResult(
                 0,
-                stdout="38.4558966666667,-122.896601666667\n",
-                stderr="",
-            )
-        return subprocess.CompletedProcess(
-            args,
-            0,
-            stdout=(
+                "38.4558966666667,-122.896601666667\n",
+                "",
+            ),
+            TextCommandResult(
+                0,
                 "GPS Date/Time                   : 2026:01:07 21:01:01.4Z\n"
                 "GPS Latitude                    : 38 deg 27' 21.23\" N\n"
                 "GPS Longitude                   : 122 deg 53' 47.77\" W\n"
                 "GPS Date/Time                   : 2026:01:07 21:01:01.5Z\n"
                 "GPS Latitude                    : 38 deg 27' 21.25\" N\n"
-                "GPS Longitude                   : 122 deg 53' 47.75\" W\n"
+                "GPS Longitude                   : 122 deg 53' 47.75\" W\n",
+                "",
             ),
-            stderr="",
-        )
+        ]
+    )
 
-    monkeypatch.setattr(gps_exiftool, "run_text_command", fake_run_text_command)
+    monkeypatch.setattr(gps_exiftool, "run_text_command", runner)
 
     points = gps_exiftool.exiftool_points("exiftool", video_file, sample_every=1, max_points=0)
 
     assert len(points) == 2
     assert points[0] == pytest.approx((-122.89660277777778, 38.45589722222222))
     assert points[1] == pytest.approx((-122.89659722222222, 38.45590277777778))
-    assert len(calls) == 2
+    assert len(runner.calls) == 2
 
 
 def test_exiftool_points_omits_embedded_track_flag_for_stills(monkeypatch) -> None:

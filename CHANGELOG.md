@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Added sequenced response playback to the shared text-command test harness and reused it for
+  four sorter and map ExifTool fallback tests. Exact command and subprocess-option capture,
+  compact/CSV first results, expanded telemetry, exit codes, warnings, preferred tracks, and
+  parsed GPS/altitude assertions remain intact while response policy stays at each callsite.
+
 - Moved the matching processed-path callbacks from typed indexer entrypoint and runtime tests
   into a focused shared recorder. Exact run context, path, source identity, mtime, successful
   result, callback identity, request wiring, loop output, and per-layer assertions remain

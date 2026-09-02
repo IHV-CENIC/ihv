@@ -489,14 +489,14 @@ wrapped-command alert and persistence-helper expectations, logged-command harnes
 command `PATH` setup, and fake SMTP alert harness in `failure_logging_test_support.py`. Python
 failure-alert transitions share an isolated in-memory state store and recording environment
 factory in `k8s_failure_alert_test_support.py`, while each test retains its expected workload
-identity and notification behavior. Python subprocess regressions that need one static text
-result share invocation capture and `CompletedProcess` construction through
+identity and notification behavior. Python subprocess regressions share static and sequenced
+text-result invocation capture plus `CompletedProcess` construction through
 `subprocess_test_support.py`; this covers ExifTool, failure-wrapper, embedded-GPS, extractor,
 and S3-correction suites while each test retains its exact result fields and argument
 assertions. The same owner supplies the rclone-style fixture move runner used by sorted-prefix
 and processed-unsorted pre-upload reconciliation, including complete command capture and opt-in
-destination-parent creation. Dynamic multi-result and exception scenarios remain local to their
-owning suites. Persisted-bundle coverage keeps the fake S3 harness in
+destination-parent creation. Command-dependent branching and exception scenarios remain local
+to their owning suites. Persisted-bundle coverage keeps the fake S3 harness in
 `failure_log_s3_test_support.py` and failure-log `kubectl` fakes in
 `failure_log_kubectl_test_support.py` so each test can assert uploaded bundles or wrapper owner
 lookups without repeating file, process, and Kubernetes fake setup inline. Controller fakes use

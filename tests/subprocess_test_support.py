@@ -21,8 +21,58 @@ class TextCommandCall:
     kwargs: dict[str, object]
 
 
+@dataclass(frozen=True)
+class TextCommandResult:
+    """Describe one completed text-command response.
+
+    Attributes:
+        returncode: Exit status exposed on the completed process.
+        stdout: Captured standard output exposed on the completed process.
+        stderr: Captured standard error exposed on the completed process.
+    """
+
+    returncode: int = 0
+    stdout: str = ""
+    stderr: str = ""
+
+
+class _RecordingTextCommandRunner:
+    """Own shared command capture and completed-process construction."""
+
+    calls: list[TextCommandCall]
+
+    def __call__(
+        self,
+        args: list[str],
+        **kwargs: object,
+    ) -> subprocess.CompletedProcess[str]:
+        """Record one invocation and return the selected result.
+
+        Args:
+            args: Command arguments supplied by the code under test.
+            **kwargs: Subprocess options supplied by the code under test.
+
+        Returns:
+            Completed process carrying the selected result fields.
+        """
+
+        self.calls.append(TextCommandCall(args=list(args), kwargs=dict(kwargs)))
+        result = self._next_result()
+        return subprocess.CompletedProcess(
+            args,
+            result.returncode,
+            stdout=result.stdout,
+            stderr=result.stderr,
+        )
+
+    def _next_result(self) -> TextCommandResult:
+        """Return the result fields selected by the concrete runner."""
+
+        raise NotImplementedError
+
+
 @dataclass
-class RecordingTextCommandRunner:
+class RecordingTextCommandRunner(_RecordingTextCommandRunner):
     """Return a static text result while retaining every command invocation.
 
     Attributes:
@@ -37,28 +87,36 @@ class RecordingTextCommandRunner:
     stderr: str = ""
     calls: list[TextCommandCall] = field(default_factory=list, init=False)
 
-    def __call__(
-        self,
-        args: list[str],
-        **kwargs: object,
-    ) -> subprocess.CompletedProcess[str]:
-        """Record one invocation and return its configured static result.
+    def _next_result(self) -> TextCommandResult:
+        """Return the configured static result fields."""
 
-        Args:
-            args: Command arguments supplied by the code under test.
-            **kwargs: Subprocess options supplied by the code under test.
-
-        Returns:
-            Completed process carrying the configured result fields.
-        """
-
-        self.calls.append(TextCommandCall(args=list(args), kwargs=dict(kwargs)))
-        return subprocess.CompletedProcess(
-            args,
-            self.returncode,
+        return TextCommandResult(
+            returncode=self.returncode,
             stdout=self.stdout,
             stderr=self.stderr,
         )
+
+
+@dataclass
+class SequencedTextCommandRunner(_RecordingTextCommandRunner):
+    """Return queued text results while retaining every command invocation.
+
+    Attributes:
+        results: Result fields consumed in call order.
+        calls: Command invocations retained in source order.
+    """
+
+    results: list[TextCommandResult]
+    calls: list[TextCommandCall] = field(default_factory=list, init=False)
+
+    def _next_result(self) -> TextCommandResult:
+        """Pop the next queued result fields.
+
+        Raises:
+            IndexError: If the code under test issues more commands than configured.
+        """
+
+        return self.results.pop(0)
 
 
 @dataclass
@@ -96,5 +154,7 @@ class RecordingRcloneMoveRunner:
 __all__ = [
     "RecordingRcloneMoveRunner",
     "RecordingTextCommandRunner",
+    "SequencedTextCommandRunner",
     "TextCommandCall",
+    "TextCommandResult",
 ]
