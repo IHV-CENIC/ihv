@@ -108,6 +108,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_indexer_entrypoint_helpers.py`                      | typed artifact indexer request boundaries                  |
 | `test_indexer_cli_arguments.py`                           | reusable indexer CLI argument registration                 |
 | `test_indexer_cli_parser.py`                              | shared indexer CLI parser specs                            |
+| `test_indexer_cli_runner.py`                              | shared indexer dispatch, summaries, and command bindings   |
 | `test_code_extraction.py`                                 | direct metadata and Python symbol owners                   |
 | `test_video_indexer.py`                                   | video request and direct extraction handoff                |
 | `test_chunk_owners.py`                                    | source identity, mtime, and record-field ownership         |

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-09-02
+
+- Bound the code, image, paper, and video indexer commands to one shared lazy `main` adapter.
+  Their artifact-specific parsers and typed request mapping remain local, every invocation
+  still builds a fresh parser, the PDF compact summary and standard multiline summaries remain
+  exact, and all four commands retain their zero exit status without repeated wrappers.
+
 ## 2026-09-01
 
 - Refreshed the superseded Sage forwarder staging Dockerfile to the repository's reviewed,

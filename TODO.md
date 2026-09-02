@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Share MCP indexer `main` dispatch across the code, image, paper, and video entrypoints,
+      preserving their parser construction, typed request mapping, summary format, and
+      zero-exit contracts while removing repeated wrappers.
+
 - [x] Refresh the superseded Sage forwarder staging-copy base image to the repository's
       reviewed, digest-pinned Python 3.14.7 Alpine image; validate the dependency installation
       without publishing or changing the canonical external Sage deployment.

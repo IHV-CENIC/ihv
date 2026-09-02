@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from ihv import index_code, index_images, index_papers, index_videos
 from ihv.indexer_cli_parser import IndexerCommandParserSpec
 from ihv.indexer_cli_runner import (
     IndexerCliRunSpec,
     build_indexer_run_settings,
     run_indexer_cli,
+    run_indexer_cli_main,
 )
 
 
@@ -166,6 +168,73 @@ def test_indexer_cli_run_spec_uses_standard_completion_defaults(capsys) -> None:
     )
 
 
+def test_indexer_cli_main_builds_a_fresh_parser_per_call(capsys) -> None:
+    """Keep reusable command bindings lazy without changing shared summary dispatch."""
+    built_parsers: list[argparse.ArgumentParser] = []
+
+    def parser_factory() -> argparse.ArgumentParser:
+        parser = argparse.ArgumentParser(description="Index docs")
+        parser.add_argument("--value", default="demo")
+        built_parsers.append(parser)
+        return parser
+
+    def run_indexer(args) -> dict[str, object]:
+        return {
+            "processed": 1,
+            "skipped": 0,
+            "failed": 0,
+            "collection": args.value,
+            "state_path": "state.json",
+        }
+
+    for value in ("first", "second"):
+        assert (
+            run_indexer_cli_main(
+                ["--value", value],
+                parser_factory=parser_factory,
+                run_indexer=run_indexer,
+            )
+            == 0
+        )
+        assert f"  Collection: {value}\n" in capsys.readouterr().out
+
+    assert len(built_parsers) == 2
+    assert built_parsers[0] is not built_parsers[1]
+
+
+def test_indexer_entrypoints_bind_shared_main_dispatch(
+    monkeypatch,
+    capsys,
+    tmp_path: Path,
+) -> None:
+    """Preserve each local parser and summary policy through the shared main adapter."""
+    cases = (
+        (index_code, "--repo-root", "repo_root", "Indexing complete"),
+        (index_images, "--images-dir", "images_dir", "Indexing complete"),
+        (index_papers, "--papers-dir", "papers_dir", "Indexed PDFs"),
+        (index_videos, "--videos-dir", "videos_dir", "Indexing complete"),
+    )
+
+    for module, path_flag, path_dest, summary_label in cases:
+        seen_paths: list[Path] = []
+
+        def run_indexer(args) -> dict[str, object]:
+            seen_paths.append(getattr(args, path_dest))
+            return {
+                "processed": 1,
+                "skipped": 0,
+                "failed": 0,
+                "collection": "artifacts",
+                "state_path": "state.json",
+            }
+
+        monkeypatch.setitem(module.main.keywords, "run_indexer", run_indexer)
+
+        assert module.main([path_flag, str(tmp_path)]) == 0
+        assert seen_paths == [tmp_path]
+        assert summary_label in capsys.readouterr().out
+
+
 def test_standard_indexers_use_shared_summary_defaults() -> None:
     """Keep standard commands free of copied summary settings while PDFs retain theirs."""
 
@@ -175,10 +244,14 @@ def test_standard_indexers_use_shared_summary_defaults() -> None:
         "mcp/src/ihv/index_videos.py",
     ):
         source = Path(source_path).read_text(encoding="utf-8")
+        assert "run_indexer_cli_main as _run_indexer_cli_main" in source
+        assert "def main(" not in source
         assert "summary_style=" not in source
         assert "summary_label=" not in source
 
     paper_source = Path("mcp/src/ihv/index_papers.py").read_text(encoding="utf-8")
+    assert "run_indexer_cli_main as _run_indexer_cli_main" in paper_source
+    assert "def main(" not in paper_source
     assert 'summary_style="single-line"' in paper_source
     assert 'summary_label="Indexed PDFs"' in paper_source
     assert "include_failed=False" not in paper_source
