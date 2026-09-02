@@ -9,7 +9,6 @@ from pathlib import Path
 from ihv import (
     code_indexer,
     image_indexer,
-    indexing_results,
     indexing_runtime,
     paper_indexer,
     video_indexer,
@@ -19,6 +18,7 @@ from ihv.indexer_entrypoint_helpers import (
     TypedIndexerEntrypointRequest,
     run_typed_indexer_entrypoint,
 )
+from tests.indexing_test_support import RecordingIndexingPathProcessor
 
 
 def test_typed_indexer_entrypoint_request_drives_discovery_and_runtime(
@@ -33,18 +33,7 @@ def test_typed_indexer_entrypoint_request_drives_discovery_and_runtime(
         calls["discover"] = (root, extensions)
         return [source_path]
 
-    def process_path(
-        context: indexing_runtime.IndexingRunContext,
-        path: Path,
-        source: str,
-        mtime_iso: str,
-    ) -> indexing_results.IndexingPathResult:
-        calls["process"] = (context, path, source, mtime_iso)
-        return indexing_results.IndexingPathResult(
-            status="processed",
-            doc_id="doc-1",
-            chunks=1,
-        )
+    processor = RecordingIndexingPathProcessor(calls)
 
     def fake_run_indexer(request: indexing_runtime.IndexingRunRequest) -> dict[str, object]:
         calls["run"] = request
@@ -69,7 +58,7 @@ def test_typed_indexer_entrypoint_request_drives_discovery_and_runtime(
             chunk_schema_version=7,
             extra_config_fields={"mode": "test"},
             discover_paths=discover_paths,
-            process_path=process_path,
+            process_path=processor,
         )
     )
 
@@ -91,7 +80,7 @@ def test_typed_indexer_entrypoint_request_drives_discovery_and_runtime(
     assert list(run_call.paths) == [source_path]
     assert run_call.force_reindex is True
     assert run_call.max_files == 3
-    assert run_call.process_path is process_path
+    assert run_call.process_path is processor
 
 
 def test_artifact_indexers_accept_one_typed_configuration_object() -> None:

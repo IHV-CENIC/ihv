@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Share processed-path call recording across typed indexer entrypoint and runtime tests,
+      preserving run contexts, paths, source identities, mtimes, processed results, callback
+      identity, request wiring, loop output, and per-layer orchestration assertions.
+
 - [x] Share deterministic ChirpStack event playback and queue-count behavior across EM500
       status and retained-history tests, preserving timeout checks, event order and payloads,
       enqueue capture, bounded-stream cancellation, decoded state, queue identity, and

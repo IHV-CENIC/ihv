@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Moved the matching processed-path callbacks from typed indexer entrypoint and runtime tests
+  into a focused shared recorder. Exact run context, path, source identity, mtime, successful
+  result, callback identity, request wiring, loop output, and per-layer assertions remain
+  intact without parallel processor bodies.
+
 - Extended the shared ChirpStack event test support to own deterministic client playback and
   queue counts, then reused it for EM500 status and retained-history captures. Exact timeout
   checks, event payload order, enqueue capture, cancellation, decoded calibration state, queue

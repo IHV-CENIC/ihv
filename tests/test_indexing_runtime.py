@@ -11,6 +11,7 @@ from ihv import (
     indexing_upsert,
     qdrant_embedded_upsert,
 )
+from tests.indexing_test_support import RecordingIndexingPathProcessor
 
 
 def test_unprocessed_result_builder_preserves_disposition_state() -> None:
@@ -54,6 +55,7 @@ def test_indexing_run_request_drives_context_and_loop(
     calls: dict[str, object] = {}
     context = object()
     source_path = tmp_path / "source.md"
+    processor = RecordingIndexingPathProcessor(calls)
 
     def build_indexing_context(
         request: indexing_runtime.IndexingContextRequest,
@@ -70,19 +72,6 @@ def test_indexing_run_request_drives_context_and_loop(
         )
         return {"processed": 1, "skipped": 0, "failed": 0}
 
-    def process_path(
-        process_context: indexing_runtime.IndexingRunContext,
-        path: Path,
-        source: str,
-        mtime_iso: str,
-    ) -> indexing_results.IndexingPathResult:
-        calls["process"] = (process_context, path, source, mtime_iso)
-        return indexing_results.IndexingPathResult(
-            status="processed",
-            doc_id="doc-1",
-            chunks=1,
-        )
-
     monkeypatch.setattr(indexing_runtime, "build_indexing_context", build_indexing_context)
     monkeypatch.setattr(indexing_runtime, "run_indexing_loop", run_indexing_loop)
 
@@ -97,7 +86,7 @@ def test_indexing_run_request_drives_context_and_loop(
             paths=[source_path],
             force_reindex=True,
             max_files=3,
-            process_path=process_path,
+            process_path=processor,
         )
     )
 

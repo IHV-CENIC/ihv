@@ -552,6 +552,11 @@ normalized backend selection through the shared environment factory while retain
 model's defaults and invalid-value errors, keeps the application factory free of compatibility
 exports, and verifies that both direct model image contexts stage every runtime owner.
 
+Typed indexer entrypoint and runtime tests share their successful processed-path recorder in
+`indexing_test_support.py`. Each layer retains its own discovery, request construction, loop,
+context, callback-identity, and result assertions while using the same path/source/mtime
+capture and processed result.
+
 Sorted and unsorted map media report tests reuse the recording embedded-GPS loader, SRT GPS
 footprint renderer, and successful external-extractor runner in
 `map_ingestion_unsorted_report_support.py`. The helpers emit the same in-block H4 fixture
