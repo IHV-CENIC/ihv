@@ -70,6 +70,11 @@
 
 ## Pending Tasks
 
+- [x] Bind the local frame-extraction and scene-config submission commands directly to the
+      shared Splat CLI owner, preserving positional `argv`, parser construction, handler
+      results, and package/script execution while removing the final exact duplicate `main`
+      wrappers.
+
 - [x] Bind the GDD year-selector and multi-year widget provisioner commands directly to the
       shared CLI owner, preserving definitions, descriptions, arguments, JSON output, and exit
       status while removing the duplicate `main` wrappers.

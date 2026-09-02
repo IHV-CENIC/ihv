@@ -10,6 +10,7 @@ import yaml
 
 from splat.scripts.submit_scene_config import (
     _submit_scene_script as submit_scene_script,
+    main as submit_scene_main,
     run_with_args,
 )
 
@@ -66,7 +67,7 @@ def test_run_with_args_sets_scene_config_path_and_calls_submit_helper(
         fake_call_submit_scene,
     )
 
-    exit_code = run_with_args(argparse.Namespace(scene_config_path=scene_config_path))
+    exit_code = submit_scene_main([str(scene_config_path)])
 
     assert exit_code == 17
     assert captured_env["SCENE_CONFIG_PATH"] == str(scene_config_path)

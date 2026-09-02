@@ -15,11 +15,11 @@ from __future__ import annotations
 
 import argparse
 import subprocess
-from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
-from splat.scripts.cli_utils import prefixed_stderr_logger, run_cli
+from splat.scripts.cli_utils import prefixed_stderr_logger, run_cli as _run_cli
 from splat.scripts.video_frame_processing import (
     FrameExtractionSettings,
     VideoInfo,
@@ -201,9 +201,7 @@ def run_with_args(args: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the CLI entrypoint for frame extraction."""
-    return run_cli(build_parser, run_with_args, argv)
+main = partial(_run_cli, build_parser, run_with_args)
 
 
 if __name__ == "__main__":

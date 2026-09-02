@@ -13,13 +13,13 @@ import argparse
 import os
 import subprocess
 import sys
-from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import yaml  # type: ignore[import-untyped]
 
-from splat.scripts.cli_utils import run_cli
+from splat.scripts.cli_utils import run_cli as _run_cli
 
 
 def _load_scene_config(path: Path) -> dict[str, Any]:
@@ -102,9 +102,7 @@ def run_with_args(args: argparse.Namespace) -> int:
     return _call_submit_scene(env)
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the CLI entrypoint for scene-config submission."""
-    return run_cli(build_parser, run_with_args, argv)
+main = partial(_run_cli, build_parser, run_with_args)
 
 
 if __name__ == "__main__":

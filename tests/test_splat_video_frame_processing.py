@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from argparse import Namespace
 from importlib import import_module
 from pathlib import Path
 
@@ -126,15 +125,17 @@ def test_cli_uses_shared_validation_before_inspecting_input_paths() -> None:
     module = import_module("splat.scripts.extract_video_frames")
 
     assert (
-        module.run_with_args(
-            Namespace(
-                input=["missing.mp4"],
-                output="frames",
-                fps=1.0,
-                interval=30,
-                quality=95,
-                prefix="frame",
-            )
+        module.main(
+            [
+                "--input",
+                "missing.mp4",
+                "--output",
+                "frames",
+                "--fps",
+                "1",
+                "--interval",
+                "30",
+            ]
         )
         == 1
     )

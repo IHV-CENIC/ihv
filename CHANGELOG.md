@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Bound the local Splat frame-extraction and scene-config submission commands directly to the
+  shared parser-to-handler CLI owner. Both package and script entrypoints retain positional
+  argument handling, fresh parser construction, exact handler results, and process exit status
+  while the repository's final exact duplicate one-statement `main` wrappers are retired.
+
 - Bound the GDD year-selector and multi-year widget-type commands directly to the shared
   provisioner. Both package entrypoints retain their exact typed definitions, module
   descriptions, arguments, insertion-order JSON reports, and zero exit status while the two

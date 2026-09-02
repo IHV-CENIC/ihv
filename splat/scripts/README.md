@@ -41,7 +41,11 @@ Core entrypoints:
   direct command/output owners into a run-scoped ConfigMap
 - `run_nerfstudio_standalone.sh`: run standalone image/video preprocessing and training from
   the ConfigMap-mounted command/output owners
-- `submit_scene_config.py`: invoke `submit_scene.sh` from a checked-in scene YAML config; run
+- `cli_utils.py`: shared parser-to-handler dispatch for the local Python package commands
+- `extract_video_frames.py`: bind local frame-extraction parsing and execution to the shared
+  Python CLI owner
+- `submit_scene_config.py`: bind checked-in scene parsing and `submit_scene.sh` execution to
+  the shared Python CLI owner; run
   `python3 -m splat.scripts.submit_scene_config <scene-config.yaml>` from the repo root
 - `scene_identity.sh`: config loading, bounded K8s naming, and required-environment validation
 - `kubectl_runtime.sh`: kubectl installation, namespace discovery, and projected in-cluster
