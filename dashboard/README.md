@@ -288,8 +288,8 @@ credentials.
   `local-archive-sink-parity.json`: credential-free broker durability, exact frozen-boundary
   parity, repair, cutover, and post-cutover live-delivery evidence
 - `dashboard/chirpstack/sync_postgres_http_integration.py`: preflighted, rollback-safe JSON
-  HTTP integration synchronization atop the shared application transport, with exact post-apply
-  reread and no token material in reports
+  HTTP integration policy bound directly to the shared synchronization command and application
+  transport, with exact post-apply reread and no token material in reports
 - `dashboard/chirpstack/reconciliation/postgres-sensor-backfill.json` and
   `postgres-sensor-rollout.json`: credential-free source/target history parity and immutable
   deployment, integration, and live-write evidence for the Postgres sensor copy

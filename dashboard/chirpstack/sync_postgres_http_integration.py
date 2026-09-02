@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Sequence
+from functools import partial
 from typing import Any
 from urllib.request import Request, urlopen
 
@@ -194,27 +194,17 @@ def _build_http_sync_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run a dry-run unless mutation is explicitly requested.
-
-    Args:
-        argv: Optional command arguments. Process arguments are used when omitted.
-
-    Returns:
-        Zero after a successful report, otherwise one for a handled operator error.
-    """
-
-    return _run_integration_sync_command(
-        _build_http_sync_parser(),
-        lambda synchronizer, token, args: synchronize(
-            synchronizer=synchronizer,
-            endpoint=args.endpoint,
-            token=token,
-            apply=args.apply,
-        ),
-        failure_label="Postgres HTTP integration synchronization",
-        argv=argv,
-    )
+main = partial(
+    _run_integration_sync_command,
+    parser_builder=_build_http_sync_parser,
+    operation=lambda synchronizer, token, args: synchronize(
+        synchronizer=synchronizer,
+        endpoint=args.endpoint,
+        token=token,
+        apply=args.apply,
+    ),
+    failure_label="Postgres HTTP integration synchronization",
+)
 
 
 if __name__ == "__main__":

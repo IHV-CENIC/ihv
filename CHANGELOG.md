@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Bound the InfluxDB-token and Postgres-HTTP integration synchronizers directly to their shared
+  ChirpStack command lifecycle. Fresh parsers, positional arguments, protocol policy, exact
+  secret lookup, dry-run/apply behavior, handled-error labels, canonical JSON reports, and exit
+  statuses remain exact while both repeated `main` wrappers are retired.
+
 - Bound both UgCS route exporters directly to their shared CLI lifecycle. Fresh
   command-specific parsers, positional arguments, local/S3 source resolution, boundary and
   summary operations, JSON reports, fail-fast behavior, and zero exit statuses remain exact

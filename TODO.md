@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Bind the InfluxDB-token and Postgres-HTTP integration synchronizers directly to their
+      shared command owner, preserving fresh parsers, positional `argv`, protocol policies,
+      credentials, dry-run/apply behavior, error labels, JSON reports, and exit statuses.
+
 - [x] Bind the boundary and summary UgCS route exporters directly to their shared CLI owner,
       preserving fresh command-specific parsers, positional `argv`, source resolution,
       operations, JSON reports, failures, and exit statuses while removing both wrappers.

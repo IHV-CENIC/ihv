@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Sequence
+from functools import partial
 from typing import Any
 from urllib.error import URLError
 from urllib.parse import urlencode
@@ -143,26 +143,16 @@ def _build_influx_sync_parser() -> argparse.ArgumentParser:
     )
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run a dry-run preflight unless ``--apply`` is explicit.
-
-    Args:
-        argv: Optional command arguments. Process arguments are used when omitted.
-
-    Returns:
-        Zero after a successful report, otherwise one for a handled operator error.
-    """
-
-    return _run_integration_sync_command(
-        _build_influx_sync_parser(),
-        lambda synchronizer, token, args: synchronize(
-            synchronizer=synchronizer,
-            token=token,
-            apply=args.apply,
-        ),
-        failure_label="InfluxDB integration synchronization",
-        argv=argv,
-    )
+main = partial(
+    _run_integration_sync_command,
+    parser_builder=_build_influx_sync_parser,
+    operation=lambda synchronizer, token, args: synchronize(
+        synchronizer=synchronizer,
+        token=token,
+        apply=args.apply,
+    ),
+    failure_label="InfluxDB integration synchronization",
+)
 
 
 if __name__ == "__main__":

@@ -209,9 +209,33 @@ def test_integration_commands_use_the_shared_application_transport_owner() -> No
     ]
     assert not hasattr(chirpstack_client, "ApplicationIntegrationInventory")
     assert not hasattr(chirpstack_client, "ChirpStackIntegrationClient")
-    for module in (influx_sync, http_sync):
+    for module, parser_builder, failure_label in (
+        (
+            influx_sync,
+            influx_sync._build_influx_sync_parser,
+            "InfluxDB integration synchronization",
+        ),
+        (
+            http_sync,
+            http_sync._build_http_sync_parser,
+            "Postgres HTTP integration synchronization",
+        ),
+    ):
+        assert module.main.func is integration_command.run_integration_sync_command
+        assert module.main.args == ()
+        assert module.main.keywords["parser_builder"] is parser_builder
+        assert callable(module.main.keywords["operation"])
+        assert module.main.keywords["failure_label"] == failure_label
+        assert set(module.main.keywords) == {
+            "parser_builder",
+            "operation",
+            "failure_label",
+        }
+        assert not hasattr(module, "run_integration_sync_command")
         source = Path(module.__file__).read_text(encoding="utf-8")
         assert "run_integration_sync_command" in source
+        assert "def main(" not in source
+        assert "main = partial(" in source
         assert "load_settings" not in source
         assert "emit_json_report" not in source
         assert "ListApplicationsRequest" not in source

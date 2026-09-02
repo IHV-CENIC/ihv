@@ -50,19 +50,19 @@ def add_integration_sync_arguments(
 
 
 def run_integration_sync_command(
-    parser: argparse.ArgumentParser,
-    operation: IntegrationSyncOperation,
-    *,
-    failure_label: str,
     argv: Sequence[str] | None = None,
+    *,
+    parser_builder: Callable[[], argparse.ArgumentParser],
+    operation: IntegrationSyncOperation,
+    failure_label: str,
 ) -> int:
     """Run one integration synchronizer through the shared command lifecycle.
 
     Args:
-        parser: Fully composed command-specific argument parser.
+        argv: Optional command arguments. Process arguments are used when omitted.
+        parser_builder: Factory for a fresh, fully composed command-specific argument parser.
         operation: Protocol-specific synchronization policy to execute.
         failure_label: Diagnostic prefix identifying the failed command.
-        argv: Optional command arguments. Process arguments are used when omitted.
 
     Returns:
         Zero after a successful canonical report, otherwise one for a handled operator error.
@@ -72,7 +72,7 @@ def run_integration_sync_command(
         TypeError: If a successful result cannot be serialized as JSON.
     """
 
-    args = parser.parse_args(argv)
+    args = parser_builder().parse_args(argv)
 
     def run_integration_sync() -> dict[str, Any]:
         """Resolve credentials and dispatch the protocol-specific synchronization."""
