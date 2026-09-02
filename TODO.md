@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Bind the boundary and summary UgCS route exporters directly to their shared CLI owner,
+      preserving fresh command-specific parsers, positional `argv`, source resolution,
+      operations, JSON reports, failures, and exit statuses while removing both wrappers.
+
 - [x] Bind the five ElementTree KMZ commands directly to their shared CLI owner, preserving
       positional `argv`, defaults, command-specific arguments, mutation functions, error
       routing, operator messages, and exit statuses while removing the repeated wrappers.

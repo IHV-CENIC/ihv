@@ -89,10 +89,27 @@ def test_ugcs_route_entrypoints_use_shared_direct_cli_owners() -> None:
     assert not hasattr(ugcs_route_sources, "add_source_arguments")
     assert not hasattr(ugcs_route_sources, "safe_path_component")
 
-    for module in (extract_ugcs_route_boundaries, extract_ugcs_route_summaries):
+    for module, operation in (
+        (
+            extract_ugcs_route_boundaries,
+            extract_ugcs_route_boundaries._boundary_export_report,
+        ),
+        (
+            extract_ugcs_route_summaries,
+            extract_ugcs_route_summaries._route_summary_report,
+        ),
+    ):
+        assert module.main.func is ugcs_route_cli.run_route_export_command
+        assert module.main.args == ()
+        assert module.main.keywords == {
+            "parser_builder": module.build_arg_parser,
+            "operation": operation,
+        }
+        assert not hasattr(module, "run_route_export_command")
         source = Path(module.__file__).read_text(encoding="utf-8")
         assert "build_route_export_parser(" in source
-        assert "run_route_export_command(" in source
+        assert "def main(" not in source
+        assert "main = partial(" in source
         assert "parse_route_export_sources(" not in source
         assert "emit_json_report(" not in source
         assert "add_source_arguments(parser)" not in source
@@ -179,9 +196,9 @@ def test_ugcs_route_cli_runs_one_shared_report_lifecycle(
         return {"coordinate_unit": args.coordinate_unit, "source_count": len(sources)}
 
     status = ugcs_route_cli.run_route_export_command(
-        extract_ugcs_route_boundaries.build_arg_parser(),
-        operation,
         ["--input", "mission.json", "--coordinate-unit", "degrees"],
+        parser_builder=extract_ugcs_route_boundaries.build_arg_parser,
+        operation=operation,
     )
 
     assert status == 0

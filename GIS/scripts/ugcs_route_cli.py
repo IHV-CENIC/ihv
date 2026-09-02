@@ -77,19 +77,21 @@ def parse_route_export_sources(
 
 
 def run_route_export_command(
-    parser: argparse.ArgumentParser,
+    argv: Sequence[str] | None = None,
+    *,
+    parser_builder: Callable[[], argparse.ArgumentParser],
     operation: Callable[
         [argparse.Namespace, Sequence[SourcePayload]],
         Mapping[str, Any],
     ],
-    argv: Sequence[str] | None = None,
 ) -> int:
     """Run one UgCS route export and emit its command-specific JSON report.
 
     Args:
-        parser: Parser containing shared and command-specific route-export options.
-        operation: Command-specific export accepting parsed arguments and loaded sources.
         argv: Optional arguments excluding the executable name.
+        parser_builder: Factory for a fresh parser containing shared and command-specific
+            route-export options.
+        operation: Command-specific export accepting parsed arguments and loaded sources.
 
     Returns:
         Zero after the operation completes and its report is emitted.
@@ -100,7 +102,7 @@ def run_route_export_command(
             fail-fast behavior.
     """
 
-    args, sources = parse_route_export_sources(parser, argv)
+    args, sources = parse_route_export_sources(parser_builder(), argv)
     emit_json_report(operation(args, sources))
     return 0
 

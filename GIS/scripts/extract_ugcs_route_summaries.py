@@ -12,12 +12,13 @@ import argparse
 import csv
 import sys
 from collections.abc import Mapping, Sequence
+from functools import partial
 from pathlib import Path
 from typing import Any, cast
 
 from GIS.scripts.ugcs_route_cli import (
     build_route_export_parser,
-    run_route_export_command,
+    run_route_export_command as _run_route_export_command,
 )
 from GIS.scripts.ugcs_route_outputs import plan_route_boundary_outputs
 from GIS.scripts.ugcs_route_summary_rows import route_summary_rows
@@ -200,21 +201,11 @@ def _route_summary_report(
     }
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the UgCS route-summary CLI.
-
-    Args:
-        argv: Optional arguments excluding the executable name.
-
-    Returns:
-        Zero after the per-source CSV files and summary manifest are written.
-    """
-
-    return run_route_export_command(
-        build_arg_parser(),
-        _route_summary_report,
-        argv,
-    )
+main = partial(
+    _run_route_export_command,
+    parser_builder=build_arg_parser,
+    operation=_route_summary_report,
+)
 
 
 if __name__ == "__main__":

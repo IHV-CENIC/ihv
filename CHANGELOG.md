@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Bound both UgCS route exporters directly to their shared CLI lifecycle. Fresh
+  command-specific parsers, positional arguments, local/S3 source resolution, boundary and
+  summary operations, JSON reports, fail-fast behavior, and zero exit statuses remain exact
+  while both repeated `main` wrappers and accidental runner exports are retired.
+
 - Bound the five ElementTree KMZ commands directly to their shared CLI lifecycle. Positional
   arguments, input/output defaults, command-specific options, mutation dispatch, expected-error
   routing, ordered operator messages, and exit statuses remain exact while five repeated `main`

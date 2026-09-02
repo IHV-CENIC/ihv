@@ -123,7 +123,10 @@ route has a boundary, infers covered blocks from the live PostGIS boundary table
 vehicle profile, route altitude/speed settings, pattern parameters, waypoint coordinates, and
 camera actions. Both commands use the same deterministic boundary-output planner, so each CSV
 `route_kml` link matches the emitted KML path exactly, including duplicate route-name suffixes.
-Run the boundary export before regenerating summaries when rebuilding the output directory.
+Each command binds its parser factory and export operation directly to the shared
+`ugcs_route_cli` lifecycle, which creates a fresh command-specific parser for every invocation
+before resolving sources and emitting the final JSON report. Run the boundary export before
+regenerating summaries when rebuilding the output directory.
 
 The route implementation keeps direct ownership boundaries: `ugcs_route_source_arguments.py`
 owns the shared local/S3 flags and environment-backed defaults, `ugcs_route_cli.py` composes
