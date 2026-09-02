@@ -70,6 +70,9 @@
 
 ## Pending Tasks
 
+- [x] Normalize the InfluxDB resource-tuning test's manifest path with the current Ruff
+      formatter so a clean `make lint` run no longer fails or mutates an unrelated file.
+
 - [x] Share empty S3-listing command recording across AWS CLI resolution tests, preserving
       configured/PATH executable selection, global-option ordering, empty pagination, and exact
       command assertions while removing three identical local fakes.

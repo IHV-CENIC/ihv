@@ -115,10 +115,7 @@ def test_standby_reconcile_retries_in_fresh_pods() -> None:
 
     patch = yaml.safe_load(
         (
-            REPO_ROOT
-            / "dashboard"
-            / "influxdb"
-            / "influxdb-standby-reconcile-patch.yaml"
+            REPO_ROOT / "dashboard" / "influxdb" / "influxdb-standby-reconcile-patch.yaml"
         ).read_text()
     )
     job_spec = patch["spec"]["jobTemplate"]["spec"]

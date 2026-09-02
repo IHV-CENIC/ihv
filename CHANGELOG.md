@@ -2,6 +2,9 @@
 
 ## 2026-09-02
 
+- Normalized the InfluxDB resource-tuning manifest-path assertion with the repository's current
+  Ruff formatter so clean lint runs no longer fail or leave unrelated formatter churn.
+
 - Replaced three identical empty-listing AWS CLI test fakes with one shared command recorder.
   Configured and PATH executable selection, consumer global-option ordering, empty pagination,
   and exact command assertions remain independently covered without repeated fake transport
