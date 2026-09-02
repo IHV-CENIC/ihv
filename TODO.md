@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Refresh the superseded Sage forwarder staging-copy base image to the repository's
+      reviewed, digest-pinned Python 3.14.7 Alpine image; validate the dependency installation
+      without publishing or changing the canonical external Sage deployment.
+
 - [x] Share successful generated-dashboard command exit handling across the four
       integer-returning dashboard entrypoints, preserving their exact argument, builder,
       output, exception, and zero-status contracts while removing repeated `main` wrappers.

@@ -123,6 +123,13 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             ),
         ),
         (
+            "sage/ihv_chirpstack_forwarder/Dockerfile",
+            (
+                "python:3.14.7-alpine3.24@"
+                "sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc",
+            ),
+        ),
+        (
             "yolo/k8s/cvat-sam3-shim.yaml",
             ("amazon/aws-cli:2.36.25", "busybox:1.37.0"),
         ),

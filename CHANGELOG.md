@@ -2,6 +2,11 @@
 
 ## 2026-09-01
 
+- Refreshed the superseded Sage forwarder staging Dockerfile to the repository's reviewed,
+  multi-platform Python 3.14.7 Alpine image and pinned its digest in the positive container
+  dependency policy. The in-tree copy remains non-publishable; the canonical external Sage
+  repository and deployed job are unchanged.
+
 - Bound the device-health, block-GDD, and two layout-preserving soil dashboard commands to one
   generated-dashboard success adapter. Their builders, parser extensions, ordered JSON inputs,
   dynamic and default outputs, parent creation, exception behavior, and zero exit status remain
