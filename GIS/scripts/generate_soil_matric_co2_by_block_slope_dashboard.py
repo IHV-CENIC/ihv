@@ -4,8 +4,8 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +19,7 @@ from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     GeneratedDashboardJsonInput as _GeneratedDashboardJsonInput,
     prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
-    run_generated_dashboard_cli as _run_generated_dashboard_cli,
+    run_generated_dashboard_main as _run_generated_dashboard_main,
 )
 from dashboard.thingsboard.thingsboard_grouped_layout_defaults import (
     default_layout_positions,
@@ -260,39 +260,6 @@ def generate_dashboard(
     return generated
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Parse CLI arguments, generate the dashboard, and write the export file.
-
-    Args:
-        argv: Optional command arguments; process arguments are used when omitted.
-
-    Returns:
-        Zero after writing the generated dashboard successfully.
-
-    Raises:
-        OSError: If an input cannot be read or the output cannot be written.
-        ValueError: If an input is not object-shaped or dashboard generation fails.
-        TypeError: If the generated dashboard is not JSON serializable.
-    """
-
-    _run_generated_dashboard_cli(
-        generate_dashboard,
-        description=None,
-        json_inputs=(
-            _GeneratedDashboardJsonInput("template", DEFAULT_TEMPLATE),
-            _GeneratedDashboardJsonInput("telemetry_inventory", DEFAULT_TELEMETRY),
-            _GeneratedDashboardJsonInput("mapping", DEFAULT_MAPPING),
-        ),
-        extension=_GeneratedDashboardCliExtension(
-            configure_parser=_configure_metric_dashboard_parser,
-            resolve_invocation=_resolve_metric_dashboard_invocation,
-        ),
-        create_output_parents=True,
-        argv=argv,
-    )
-    return 0
-
-
 def _configure_metric_dashboard_parser(parser: argparse.ArgumentParser) -> None:
     """Register metric, layout, and output options on the shared parser.
 
@@ -334,6 +301,23 @@ def _resolve_metric_dashboard_invocation(
             "metric_filter": args.metric,
         },
     )
+
+
+main = partial(
+    _run_generated_dashboard_main,
+    builder=generate_dashboard,
+    description=None,
+    json_inputs=(
+        _GeneratedDashboardJsonInput("template", DEFAULT_TEMPLATE),
+        _GeneratedDashboardJsonInput("telemetry_inventory", DEFAULT_TELEMETRY),
+        _GeneratedDashboardJsonInput("mapping", DEFAULT_MAPPING),
+    ),
+    extension=_GeneratedDashboardCliExtension(
+        configure_parser=_configure_metric_dashboard_parser,
+        resolve_invocation=_resolve_metric_dashboard_invocation,
+    ),
+    create_output_parents=True,
+)
 
 
 if __name__ == "__main__":

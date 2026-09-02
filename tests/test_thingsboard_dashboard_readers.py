@@ -45,6 +45,7 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
         "prepare_generated_dashboard_export",
         "replace_generated_dashboard_widgets",
         "run_generated_dashboard_cli",
+        "run_generated_dashboard_main",
         "write_generated_dashboard_from_json",
     }
     for name in (*dashboard_templates.__all__, *template_payloads.__all__):
@@ -59,19 +60,22 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
     assert find_spec("dashboard.thingsboard.thingsboard_generated_dashboard_helpers") is None
 
 
-def test_generated_dashboard_cli_owns_source_build_and_output_io(tmp_path: Path) -> None:
-    """Keep the common source/output interface at the generated-export owner."""
+def test_generated_dashboard_main_owns_successful_source_build_and_output_io(
+    tmp_path: Path,
+) -> None:
+    """Keep the common source/output lifecycle and zero status at one command owner."""
 
     source = tmp_path / "source.json"
     output = tmp_path / "output.json"
     source.write_text('{"title": "Template"}\n', encoding="utf-8")
 
-    generated_exports.run_generated_dashboard_cli(
-        lambda payload: {"sourceTitle": payload["title"], "generated": True},
+    status = generated_exports.run_generated_dashboard_main(
+        ("--source", str(source), "--output", str(output)),
+        builder=lambda payload: {"sourceTitle": payload["title"], "generated": True},
         description="Build a test dashboard",
-        argv=("--source", str(source), "--output", str(output)),
     )
 
+    assert status == 0
     assert output.read_text(encoding="utf-8") == (
         '{\n  "sourceTitle": "Template",\n  "generated": true\n}\n'
     )

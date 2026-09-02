@@ -75,9 +75,10 @@ def test_dashboard_generators_use_canonical_json_command_owners_without_a_facade
         assert module_spec.origin is not None
 
         source = Path(module_spec.origin).read_text(encoding="utf-8")
-        assert "run_generated_dashboard_cli as _run_generated_dashboard_cli" in source
+        assert "run_generated_dashboard_main as _run_generated_dashboard_main" in source
         assert "write_generated_dashboard_from_json" not in source
         assert "argparse.ArgumentParser()" not in source
+        assert "def main(" not in source
         assert "write_json" not in source
 
     device_health_spec = find_spec("GIS.scripts.generate_device_health_dashboard")
@@ -85,8 +86,9 @@ def test_dashboard_generators_use_canonical_json_command_owners_without_a_facade
     assert device_health_spec.origin is not None
     device_health_source = Path(device_health_spec.origin).read_text(encoding="utf-8")
     assert (
-        "run_generated_dashboard_cli as _run_generated_dashboard_cli" in device_health_source
+        "run_generated_dashboard_main as _run_generated_dashboard_main" in device_health_source
     )
+    assert "def main(" not in device_health_source
     assert "from scripts.json_helpers import" not in device_health_source
 
 

@@ -2,6 +2,12 @@
 
 ## 2026-09-01
 
+- Bound the device-health, block-GDD, and two layout-preserving soil dashboard commands to one
+  generated-dashboard success adapter. Their builders, parser extensions, ordered JSON inputs,
+  dynamic and default outputs, parent creation, exception behavior, and zero exit status remain
+  exact while four repeated `main` wrappers and both remaining same-name similarity candidates
+  are retired.
+
 - Recovered the Dagster daemon after the scheduled restart inherited a stale live-only node pin
   and left it Pending. The restart CronJob now clears obsolete service hostname pins, removes
   the retired ReadWriteOnce detach delay, and fails once within a bounded deadline instead of

@@ -55,7 +55,7 @@ def test_soil_dashboard_command_reuses_generated_cli_lifecycle(
         )
         return {"generated": True}
 
-    monkeypatch.setattr(dashboard_command, "generate_dashboard", generate)
+    monkeypatch.setitem(dashboard_command.main.keywords, "builder", generate)
 
     assert (
         dashboard_command.main(
@@ -107,7 +107,7 @@ def test_soil_dashboard_command_defaults_to_output_as_existing_layout(
         return {"generated": True}
 
     monkeypatch.setattr(dashboard_command, "DEFAULT_OUTPUT", output)
-    monkeypatch.setattr(dashboard_command, "generate_dashboard", generate)
+    monkeypatch.setitem(dashboard_command.main.keywords, "builder", generate)
 
     assert (
         dashboard_command.main(

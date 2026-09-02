@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Share successful generated-dashboard command exit handling across the four
+      integer-returning dashboard entrypoints, preserving their exact argument, builder,
+      output, exception, and zero-status contracts while removing repeated `main` wrappers.
+
 - [x] Investigate the Prometheus alerts since 0000 today and fix the underlying live failures.
 
 - [ ] Establish a clean repository Mypy baseline: add or route optional pandas, InfluxDB

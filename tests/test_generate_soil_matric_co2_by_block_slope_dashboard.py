@@ -48,7 +48,7 @@ def test_metric_dashboard_command_reuses_generated_cli_lifecycle(
         )
         return {"metric": metric_filter}
 
-    monkeypatch.setattr(dashboard_command, "generate_dashboard", generate)
+    monkeypatch.setitem(dashboard_command.main.keywords, "builder", generate)
 
     assert (
         dashboard_command.main(
@@ -114,7 +114,7 @@ def test_metric_dashboard_command_resolves_metric_output_and_layout_defaults(
             layout_template_path=layout,
         ),
     )
-    monkeypatch.setattr(dashboard_command, "generate_dashboard", generate)
+    monkeypatch.setitem(dashboard_command.main.keywords, "builder", generate)
 
     assert (
         dashboard_command.main(

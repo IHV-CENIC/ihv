@@ -362,7 +362,8 @@ below 500 lines.
 ThingsBoard dashboard readers tolerate missing existing-layout data, while generated-dashboard
 template extractors require complete widget, layout, datasource, and data-key payloads. Their
 focused regression imports the direct reader, template, datasource-payload, widget-shell, and
-export owners; it prevents cross-ownership exports and guards retired aggregate helpers absent.
+export owners; it verifies the shared successful command adapter and prevents cross-ownership
+exports or retired aggregate helpers from returning.
 
 Dashboard import regressions exercise pure create/update payload policy, authenticated
 dashboard endpoint operations, and checked-in export reconciliation through their direct

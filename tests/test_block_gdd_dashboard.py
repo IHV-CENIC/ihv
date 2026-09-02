@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import dashboard.thingsboard.block_gdd_dashboard_detail as detail_owner
+import dashboard.thingsboard.block_gdd_dashboard_generation as generation_owner
 import dashboard.thingsboard.block_gdd_dashboard_guide as guide_owner
 import dashboard.thingsboard.block_gdd_dashboard_overview as overview_owner
 import dashboard.thingsboard.block_gdd_dashboard_widgets as composition_owner
@@ -85,6 +87,29 @@ def test_tracked_block_gdd_dashboard_is_reproducible() -> None:
     )
 
     assert generated == load_json_object(DASHBOARD_PATH)
+
+
+def test_block_gdd_command_reuses_shared_success_adapter(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Preserve arguments, canonical output, and zero status without a local wrapper."""
+
+    output = tmp_path / "generated" / "block-gdd.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "block-gdd",
+            "--source",
+            str(SOURCE_PATH),
+            "--output",
+            str(output),
+        ],
+    )
+
+    assert generation_owner.main() == 0
+    assert load_json_object(output) == load_json_object(DASHBOARD_PATH)
 
 
 def test_overview_compares_four_corrected_blocks_with_atmos_and_ksts() -> None:

@@ -199,6 +199,49 @@ def run_generated_dashboard_cli(
     )
 
 
+def run_generated_dashboard_main(
+    argv: Sequence[str] | None = None,
+    *,
+    builder: Callable[..., dict[str, Any]],
+    description: str | None,
+    json_inputs: Sequence[GeneratedDashboardJsonInput] | None = None,
+    extension: GeneratedDashboardCliExtension | None = None,
+    create_output_parents: bool = False,
+) -> int:
+    """Run a generated-dashboard command and return its successful process status.
+
+    This adapter lets command modules bind their static builder and argument policy with
+    :class:`functools.partial` instead of repeating behavior-free ``main`` wrappers.
+
+    Args:
+        argv: Optional command arguments; process arguments are used when omitted.
+        builder: Pure dashboard builder accepting the loaded JSON objects in declared order.
+        description: Command description presented by ``argparse``.
+        json_inputs: Ordered input declarations. The default is one required ``--source``.
+        extension: Optional command-owned parser and invocation policy.
+        create_output_parents: Create missing output parent directories when ``True``.
+
+    Returns:
+        Zero after the generated dashboard is written successfully.
+
+    Raises:
+        OSError: If an input cannot be read or the output cannot be written.
+        ValueError: If an input does not contain object-shaped JSON or the builder rejects its
+            dashboard contract.
+        TypeError: If the generated dashboard is not JSON serializable.
+    """
+
+    run_generated_dashboard_cli(
+        builder,
+        description=description,
+        json_inputs=json_inputs,
+        extension=extension,
+        create_output_parents=create_output_parents,
+        argv=argv,
+    )
+    return 0
+
+
 def _dashboard_layout_sections(
     configuration: dict[str, Any],
     *,
@@ -372,5 +415,6 @@ __all__ = [
     "prepare_generated_dashboard_export",
     "replace_generated_dashboard_widgets",
     "run_generated_dashboard_cli",
+    "run_generated_dashboard_main",
     "write_generated_dashboard_from_json",
 ]

@@ -96,7 +96,7 @@ def test_device_health_command_reuses_generated_dashboard_cli(
         calls.append((template, telemetry_inventory))
         return {"generated": True}
 
-    monkeypatch.setattr(dashboard_command, "generate_device_health_dashboard", generate)
+    monkeypatch.setitem(dashboard_command.main.keywords, "builder", generate)
 
     assert (
         dashboard_command.main(

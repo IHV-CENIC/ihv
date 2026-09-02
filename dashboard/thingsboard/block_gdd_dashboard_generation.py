@@ -7,6 +7,7 @@ payload surface remains owned by its dedicated module.
 
 from __future__ import annotations
 
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +23,7 @@ from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     GeneratedDashboardJsonInput as _GeneratedDashboardJsonInput,
     prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
-    run_generated_dashboard_cli as _run_generated_dashboard_cli,
+    run_generated_dashboard_main as _run_generated_dashboard_main,
 )
 
 
@@ -83,30 +84,24 @@ def build_block_gdd_dashboard(
     return prepared.dashboard
 
 
-def main() -> int:
-    """Generate and write the tracked block-GDD dashboard export.
-
-    Returns:
-        Zero after the generated JSON is written successfully.
-    """
-
-    _run_generated_dashboard_cli(
-        build_block_gdd_dashboard,
-        description=__doc__,
-        json_inputs=(
-            _GeneratedDashboardJsonInput("source"),
-            _GeneratedDashboardJsonInput(
-                "telemetry_inventory",
-                Path("dashboard/thingsboard/thingsboard_telemetry_keys.json"),
-            ),
-            _GeneratedDashboardJsonInput(
-                "mapping",
-                Path("dashboard/device_block_map.json"),
-            ),
+main = partial(
+    _run_generated_dashboard_main,
+    argv=None,
+    builder=build_block_gdd_dashboard,
+    description=__doc__,
+    json_inputs=(
+        _GeneratedDashboardJsonInput("source"),
+        _GeneratedDashboardJsonInput(
+            "telemetry_inventory",
+            Path("dashboard/thingsboard/thingsboard_telemetry_keys.json"),
         ),
-        create_output_parents=True,
-    )
-    return 0
+        _GeneratedDashboardJsonInput(
+            "mapping",
+            Path("dashboard/device_block_map.json"),
+        ),
+    ),
+    create_output_parents=True,
+)
 
 
 if __name__ == "__main__":
