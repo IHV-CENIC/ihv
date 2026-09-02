@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Moved six rclone-style filesystem move doubles from the sorted-prefix and processed-unsorted
+  pre-upload reconciliation suites into the shared subprocess test-support owner. Complete
+  command capture, source and destination argument positions, opt-in destination-parent
+  creation, real fixture moves, and workflow assertions remain exact without local runners.
+
 - Moved the identical successful external-extractor fake used by sorted and unsorted media
   reports into their existing shared test-support owner. Per-tool JSON, ExifTool source-path
   echoing, completed-process fields, Rasterio injection, recorded outputs, and summary

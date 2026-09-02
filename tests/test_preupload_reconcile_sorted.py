@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Sequence
 
 from storage.scripts.preupload_reconcile_sorted import reconcile_sorted_prefix_moves
+from tests.subprocess_test_support import RecordingRcloneMoveRunner
 
 
 def test_reconcile_sorted_prefix_moves_uses_rclone_moveto(tmp_path: Path) -> None:
@@ -31,11 +31,7 @@ def test_reconcile_sorted_prefix_moves_uses_rclone_moveto(tmp_path: Path) -> Non
         ),
         encoding="utf-8",
     )
-    commands: list[list[str]] = []
-
-    def fake_runner(command: Sequence[str]) -> None:
-        commands.append(list(command))
-        Path(command[2]).rename(Path(command[3]))
+    runner = RecordingRcloneMoveRunner()
 
     rows, plan_counts = reconcile_sorted_prefix_moves(
         mismatch_report,
@@ -45,13 +41,13 @@ def test_reconcile_sorted_prefix_moves_uses_rclone_moveto(tmp_path: Path) -> Non
         plan_csv=tmp_path / "plan.csv",
         dry_run=False,
         rclone_bin="rclone",
-        runner=fake_runner,
+        runner=runner,
     )
 
     destination = sorted_root / "H4/new/DJI_0001.JPG"
     assert plan_counts == {"move": 1}
     assert [row.action for row in rows] == ["moved"]
-    assert commands == [["rclone", "moveto", str(source), str(destination)]]
+    assert runner.calls == [["rclone", "moveto", str(source), str(destination)]]
     assert destination.read_bytes() == b"image"
     assert not source.exists()
     assert "matched by applied S3 sorted-prefix correction" in (
@@ -87,8 +83,7 @@ def test_reconcile_sorted_prefix_moves_quarantines_existing_destination(
         encoding="utf-8",
     )
 
-    def fake_runner(command: Sequence[str]) -> None:
-        Path(command[2]).rename(Path(command[3]))
+    runner = RecordingRcloneMoveRunner()
 
     rows, _ = reconcile_sorted_prefix_moves(
         mismatch_report,
@@ -98,7 +93,7 @@ def test_reconcile_sorted_prefix_moves_quarantines_existing_destination(
         plan_csv=tmp_path / "plan.csv",
         dry_run=False,
         rclone_bin="rclone",
-        runner=fake_runner,
+        runner=runner,
     )
 
     quarantine = tmp_path / "quarantine/20260702T010203Z/SORTED/BLOCKS/H2/old/DJI_0001.JPG"
@@ -134,13 +129,7 @@ def test_reconcile_sorted_prefix_moves_supports_creek_sibling_root(
         ),
         encoding="utf-8",
     )
-    commands: list[list[str]] = []
-
-    def fake_runner(command: Sequence[str]) -> None:
-        commands.append(list(command))
-        destination = Path(command[3])
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        Path(command[2]).rename(destination)
+    runner = RecordingRcloneMoveRunner(create_destination_parent=True)
 
     rows, plan_counts = reconcile_sorted_prefix_moves(
         mismatch_report,
@@ -150,11 +139,11 @@ def test_reconcile_sorted_prefix_moves_supports_creek_sibling_root(
         plan_csv=tmp_path / "plan.csv",
         dry_run=False,
         rclone_bin="rclone",
-        runner=fake_runner,
+        runner=runner,
     )
 
     destination = tmp_path / "IHV/SORTED/CREEK/set/DJI_0001.JPG"
     assert plan_counts == {"move": 1}
     assert [row.action for row in rows] == ["moved"]
-    assert commands == [["rclone", "moveto", str(source), str(destination)]]
+    assert runner.calls == [["rclone", "moveto", str(source), str(destination)]]
     assert destination.read_bytes() == b"image"

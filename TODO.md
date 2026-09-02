@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Share the rclone-style filesystem move runner across sorted-prefix and processed-unsorted
+      pre-upload reconciliation tests, preserving command capture, source/destination argument
+      positions, opt-in destination-parent creation, file moves, and workflow assertions.
+
 - [x] Share the successful external-extractor runner across sorted and unsorted media-report
       tests, preserving per-tool JSON, source-path echoing, completed-process fields, Rasterio
       injection, recorded outputs, and summary assertions while removing both identical fakes.

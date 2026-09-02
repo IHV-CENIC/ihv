@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 import subprocess
 from dataclasses import dataclass, field
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -59,4 +61,40 @@ class RecordingTextCommandRunner:
         )
 
 
-__all__ = ["RecordingTextCommandRunner", "TextCommandCall"]
+@dataclass
+class RecordingRcloneMoveRunner:
+    """Execute fixture-path moves while retaining each rclone-style command.
+
+    Attributes:
+        create_destination_parent: Whether to create the destination directory before moving.
+        calls: Command arguments retained in source order.
+    """
+
+    create_destination_parent: bool = False
+    calls: list[list[str]] = field(default_factory=list, init=False)
+
+    def __call__(self, command: Sequence[str]) -> None:
+        """Move the path in arguments two and three and record the complete command.
+
+        Args:
+            command: Rclone-style command with source and destination paths at indexes two and
+                three.
+
+        Raises:
+            IndexError: If the command omits either path argument.
+            OSError: If directory creation or the filesystem move fails.
+        """
+
+        args = list(command)
+        self.calls.append(args)
+        destination = Path(args[3])
+        if self.create_destination_parent:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+        Path(args[2]).rename(destination)
+
+
+__all__ = [
+    "RecordingRcloneMoveRunner",
+    "RecordingTextCommandRunner",
+    "TextCommandCall",
+]

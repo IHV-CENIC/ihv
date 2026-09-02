@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Sequence
 
 from storage.scripts.preupload_reconcile_rclone import CommandRunner
 from storage.scripts.preupload_reconcile_unsorted_execution import (
@@ -15,6 +14,7 @@ from storage.scripts.preupload_reconcile_unsorted_report import (
     ProcessedUnsortedSourcePlan,
     load_processed_unsorted_plans,
 )
+from tests.subprocess_test_support import RecordingRcloneMoveRunner
 
 
 def _execution_context(
@@ -93,11 +93,7 @@ def test_execute_processed_unsorted_plans_moves_to_reported_destination(
     source = local_root / "_unsorted/I360/VID_20260625_120935_00_001.insv"
     source.parent.mkdir(parents=True)
     source.write_bytes(b"video")
-    commands: list[list[str]] = []
-
-    def fake_runner(command: Sequence[str]) -> None:
-        commands.append(list(command))
-        Path(command[2]).rename(Path(command[3]))
+    runner = RecordingRcloneMoveRunner()
 
     rows = execute_processed_unsorted_plans(
         (
@@ -112,14 +108,14 @@ def test_execute_processed_unsorted_plans_moves_to_reported_destination(
             tmp_path,
             local_root=local_root,
             sorted_root=sorted_root,
-            runner=fake_runner,
+            runner=runner,
         ),
     )
 
     destination = sorted_root / "H4/2026-06-25/i360/"
     destination /= "VID_20260625_120935_00_001.insv"
     assert [row.action for row in rows] == ["moved"]
-    assert commands == [["rclone", "moveto", str(source), str(destination)]]
+    assert runner.calls == [["rclone", "moveto", str(source), str(destination)]]
     assert not source.exists()
     assert destination.read_bytes() == b"video"
 
@@ -137,8 +133,7 @@ def test_execute_processed_unsorted_plans_drains_historical_quarantine(
     quarantined.parent.mkdir(parents=True)
     quarantined.write_bytes(b"video")
 
-    def fake_runner(command: Sequence[str]) -> None:
-        Path(command[2]).rename(Path(command[3]))
+    runner = RecordingRcloneMoveRunner()
 
     rows = execute_processed_unsorted_plans(
         (
@@ -151,7 +146,7 @@ def test_execute_processed_unsorted_plans_drains_historical_quarantine(
             tmp_path,
             local_root=local_root,
             sorted_root=sorted_root,
-            runner=fake_runner,
+            runner=runner,
         ),
     )
 
@@ -239,8 +234,7 @@ def test_execute_processed_unsorted_plans_quarantines_conflicting_destination(
     source.write_bytes(b"new")
     destination.write_bytes(b"existing")
 
-    def fake_runner(command: Sequence[str]) -> None:
-        Path(command[2]).rename(Path(command[3]))
+    runner = RecordingRcloneMoveRunner()
 
     rows = execute_processed_unsorted_plans(
         (
@@ -253,7 +247,7 @@ def test_execute_processed_unsorted_plans_quarantines_conflicting_destination(
             tmp_path,
             local_root=local_root,
             sorted_root=sorted_root,
-            runner=fake_runner,
+            runner=runner,
         ),
     )
 
