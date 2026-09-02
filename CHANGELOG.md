@@ -2,6 +2,15 @@
 
 ## 2026-09-01
 
+- Recovered the Dagster daemon after the scheduled restart inherited a stale live-only node pin
+  and left it Pending. The restart CronJob now clears obsolete service hostname pins, removes
+  the retired ReadWriteOnce detach delay, and fails once within a bounded deadline instead of
+  repeatedly scaling both services down after an unsuccessful rollout.
+
+- Quarantined the three nodes responsible for today's dead-man, Prometheus bridge, PurpleAir,
+  and Dagster pod-health startup stalls. The overlapping dead-man Jobs now have 300 seconds to
+  start and finish while the independent critical last-success threshold remains 180 seconds.
+
 - Deployed the standalone IHV-CENIC Sage H02A forwarder without changing ChirpStack, codecs, or
   Mosquitto. ECR version `0.1.1` is built for AMD64 and ARM64; dry-run job `5781` passed and
   was suspended, and production job `5782` is running with zero restarts. H02A logs confirm

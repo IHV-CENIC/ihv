@@ -140,12 +140,13 @@ Its ServiceAccount and state Role remain limited to `get` and `patch` on
 source runtime Secret into `ihv-chirpstack-archive-deadman-token`; it does not duplicate the
 source Secret's unrelated values. `concurrencyPolicy: Allow` lets each independent minute
 observation finish without killing it when the next schedule arrives; the operation's
-transition state keeps overlapping repeated observations idempotent. A 180-second active
-deadline bounds slow or stranded runs and prevents an overlap backlog. The 180-second
-last-success alert remains the authoritative outage threshold. Its failed Job, last-success
-age, and recovery are evaluated by `IHVChirpStackArchiveDeadmanStale`. The dead-man uses the
-same unstable-node exclusions as the email bridge so one impaired kubelet cannot suppress both
-monitoring paths.
+transition state keeps overlapping repeated observations idempotent. A 300-second active
+deadline gives a scheduled pod time to start on the distributed cluster while bounding slow or
+stranded runs. The independent 180-second last-success alert remains the authoritative outage
+threshold, so the extra Job-runtime headroom does not delay detection. Its failed Job,
+last-success age, and recovery are evaluated by `IHVChirpStackArchiveDeadmanStale`. The
+dead-man uses the same unstable-node exclusions as the email bridge so one impaired kubelet
+cannot suppress both monitoring paths.
 
 The dead-man also fails when a fresh Mac heartbeat reports `healthy=false`, so its successful
 run timestamp is the aggregate contract for the Mac's local Compose, receipt, backlog, disk,

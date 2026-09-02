@@ -251,7 +251,7 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
     ]
     assert cronjob["spec"]["schedule"] == "* * * * *"
     assert cronjob["spec"]["concurrencyPolicy"] == "Allow"
-    assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 180
+    assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 300
     assert pod_spec["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"] == [
@@ -263,6 +263,9 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
                 "gpn-cisco1-nautilus.greatplains.net",
                 "gpn-cisco2-nautilus.greatplains.net",
                 "pas.pitt.net.internet2.edu",
+                "pas.hart2.net.internet2.edu",
+                "hcc-nrp-sec-c1109.unl.edu",
+                "hcc-nrp-shor-c5834.unl.edu",
                 "nautilus01.hsrn.nyu.edu",
                 "nautilus02.hsrn.nyu.edu",
                 "bak-hpc1.csub.edu",

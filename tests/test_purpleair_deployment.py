@@ -38,6 +38,15 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
     assert container["envFrom"] == [{"secretRef": {"name": deployment.SECRET_NAME}}]
     assert container["securityContext"]["readOnlyRootFilesystem"] is True
     assert pod["securityContext"]["runAsNonRoot"] is True
+    assert pod["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
+        "nodeSelectorTerms"
+    ][0]["matchExpressions"] == [
+        {
+            "key": "kubernetes.io/hostname",
+            "operator": "NotIn",
+            "values": ["pas.hart2.net.internet2.edu"],
+        }
+    ]
     items = pod["volumes"][0]["configMap"]["items"]
     assert {
         "key": "http_transport.py",

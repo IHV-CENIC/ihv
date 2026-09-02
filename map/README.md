@@ -1847,11 +1847,13 @@ artifacts are available across pods.
 
 Earlier RWO block-backed claims could leave the daemon or webserver stranded behind stale RBD
 attachments after node or restart failures, and SQLite on shared storage could leave Dagster in
-disk sleep before binding port 3000. [k8s/dagster-restart.yaml](k8s/dagster-restart.yaml) still
-uses a safe restart sequence: scale both deployments down, wait for their pods to disappear,
-wait through a detach grace period for report-storage volumes, then start the webserver before
-the daemon. Do not use a blind `kubectl rollout restart` across both deployments for routine
-maintenance.
+disk sleep before binding port 3000. The active report PVC is now ReadWriteMany, but live-only
+recovery pins can still strand a later restart on an unavailable node.
+[k8s/dagster-restart.yaml](k8s/dagster-restart.yaml) therefore clears stale hostname pins,
+scales both deployments down, waits for their pods to disappear, then starts the webserver
+before the daemon. Its Job does not retry a failed restart because repeating the scale-down
+sequence would extend the outage. Do not use a blind `kubectl rollout restart` across both
+deployments for routine maintenance.
 
 If you need to inspect Dagster definitions from inside a pod, use
 `/opt/map-dagster-venv/bin/python` rather than system `python`.

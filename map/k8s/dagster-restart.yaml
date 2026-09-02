@@ -54,6 +54,8 @@ spec:
   failedJobsHistoryLimit: 2
   jobTemplate:
     spec:
+      activeDeadlineSeconds: 2400
+      backoffLimit: 0
       template:
         spec:
           imagePullSecrets:
@@ -70,8 +72,21 @@ spec:
                 - -ceu
                 - |
                   namespace="${POD_NAMESPACE:-ihv-cenic}"
-                  detach_grace_seconds="${DETACH_GRACE_SECONDS:-300}"
                   rollout_timeout="${ROLLOUT_TIMEOUT:-900s}"
+
+                  clear_hostname_pin() {
+                    deployment="$1"
+                    pinned_hostname="$(
+                      kubectl -n "${namespace}" get deployment "${deployment}" \
+                        -o jsonpath='{.spec.template.spec.nodeSelector.kubernetes\.io/hostname}'
+                    )"
+                    if [ -n "${pinned_hostname}" ]; then
+                      echo "Clearing stale ${deployment} hostname pin ${pinned_hostname}..."
+                      kubectl -n "${namespace}" patch deployment "${deployment}" \
+                        --type=json \
+                        -p='[{"op":"remove","path":"/spec/template/spec/nodeSelector/kubernetes.io~1hostname"}]'
+                    fi
+                  }
 
                   wait_for_deleted() {
                     selector="$1"
@@ -83,18 +98,8 @@ spec:
                     fi
                   }
 
-                  wait_for_detach_grace() {
-                    remaining="${detach_grace_seconds}"
-                    while [ "${remaining}" -gt 0 ]; do
-                      step=30
-                      if [ "${remaining}" -lt "${step}" ]; then
-                        step="${remaining}"
-                      fi
-                      echo "Waiting ${step}s for the ReadWriteOnce volume to detach..."
-                      sleep "${step}"
-                      remaining=$((remaining - step))
-                    done
-                  }
+                  clear_hostname_pin "map-dagster-daemon"
+                  clear_hostname_pin "map-dagster-webserver"
 
                   echo "Scaling Dagster daemon down before webserver..."
                   kubectl -n "${namespace}" scale deployment/map-dagster-daemon --replicas=0
@@ -106,15 +111,13 @@ spec:
                   echo "Waiting for Dagster webserver pods to terminate..."
                   wait_for_deleted "app=map-dagster-webserver"
 
-                  wait_for_detach_grace
-
                   echo "Starting Dagster webserver..."
                   kubectl -n "${namespace}" scale deployment/map-dagster-webserver --replicas=1
                   kubectl -n "${namespace}" rollout status \
                     deployment/map-dagster-webserver \
                     --timeout="${rollout_timeout}"
 
-                  echo "Starting Dagster daemon on the webserver node..."
+                  echo "Starting Dagster daemon..."
                   kubectl -n "${namespace}" scale deployment/map-dagster-daemon --replicas=1
                   kubectl -n "${namespace}" rollout status \
                     deployment/map-dagster-daemon \
@@ -124,8 +127,6 @@ spec:
               env:
                 - name: PERSIST_FAILURE_LOGS
                   value: "1"
-                - name: DETACH_GRACE_SECONDS
-                  value: "300"
                 - name: ROLLOUT_TIMEOUT
                   value: "900s"
                 - name: POD_NAME

@@ -331,6 +331,7 @@ def test_run_pod_health_cronjob_avoids_known_unstable_nodes() -> None:
                 "gpn-cisco1-nautilus.greatplains.net",
                 "gpn-cisco2-nautilus.greatplains.net",
                 "pas.pitt.net.internet2.edu",
+                "pas.hart2.net.internet2.edu",
                 "nautilus01.hsrn.nyu.edu",
             ],
         }

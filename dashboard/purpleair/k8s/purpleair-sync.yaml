@@ -25,6 +25,15 @@ spec:
             app.kubernetes.io/component: telemetry-ingestion
         spec:
           restartPolicy: Never
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values:
+                          - pas.hart2.net.internet2.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

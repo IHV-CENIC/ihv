@@ -55,6 +55,22 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     assert cronjob["spec"]["concurrencyPolicy"] == "Replace"
     job_spec = cronjob["spec"]["jobTemplate"]["spec"]
     assert job_spec["backoffLimit"] == 0
+    assert pod_spec["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"][0]["matchExpressions"] == [
+        {
+            "key": "kubernetes.io/hostname",
+            "operator": "NotIn",
+            "values": [
+                "k8s-chase-ci-05.calit2.optiputer.net",
+                "gpn-cisco1-nautilus.greatplains.net",
+                "gpn-cisco2-nautilus.greatplains.net",
+                "pas.pitt.net.internet2.edu",
+                "pas.hart2.net.internet2.edu",
+                "nautilus01.hsrn.nyu.edu",
+            ],
+        }
+    ]
     assert job_spec["podFailurePolicy"] == {
         "rules": [
             {
