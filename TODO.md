@@ -70,6 +70,10 @@
 
 ## Pending Tasks
 
+- [x] Bind the GDD year-selector and multi-year widget provisioner commands directly to the
+      shared CLI owner, preserving definitions, descriptions, arguments, JSON output, and exit
+      status while removing the duplicate `main` wrappers.
+
 - [x] Share MCP indexer `main` dispatch across the code, image, paper, and video entrypoints,
       preserving their parser construction, typed request mapping, summary format, and
       zero-exit contracts while removing repeated wrappers.

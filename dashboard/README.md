@@ -120,8 +120,8 @@ credentials.
 - `dashboard/thingsboard/gdd_year_selector_widget.py`: the typed tenant widget definition,
   instance defaults, renderer assets, and exact vineyard-local year windows used by the GDD
   season dropdown
-- `dashboard/thingsboard/provision_gdd_year_selector.py`: the payload-specific GDD selector
-  package command
+- `dashboard/thingsboard/provision_gdd_year_selector.py`: the GDD selector definition binding
+  for the shared widget-type provisioning command
 - `dashboard/thingsboard/gdd_multi_year_template.py`: the tenant-owned accessible HTML and
   self-contained CSS presentation for the multi-year comparison card
 - `dashboard/thingsboard/gdd_multi_year_series.py`: dependency-free vineyard-local timestamp,
@@ -130,8 +130,8 @@ credentials.
   per-line visibility toggles and hover/focus emphasis across normalized cumulative GDD series
 - `dashboard/thingsboard/gdd_multi_year_widget.py`: the fixed comparison timewindow, default
   configuration, typed tenant widget definition, and generated dashboard-instance payload
-- `dashboard/thingsboard/provision_gdd_multi_year_widget.py`: the payload-specific multi-year
-  widget package command
+- `dashboard/thingsboard/provision_gdd_multi_year_widget.py`: the multi-year definition binding
+  for the shared widget-type provisioning command
 - `dashboard/thingsboard/widget_type_payloads.py`: the pure typed-definition contract and
   shared tenant widget descriptor serializer
 - `dashboard/thingsboard/widget_type_provisioning.py`: the shared authenticated widget-type

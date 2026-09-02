@@ -2,6 +2,11 @@
 
 ## 2026-09-02
 
+- Bound the GDD year-selector and multi-year widget-type commands directly to the shared
+  provisioner. Both package entrypoints retain their exact typed definitions, module
+  descriptions, arguments, insertion-order JSON reports, and zero exit status while the two
+  remaining duplicate `main` wrappers are retired.
+
 - Bound the code, image, paper, and video indexer commands to one shared lazy `main` adapter.
   Their artifact-specific parsers and typed request mapping remain local, every invocation
   still builds a fresh parser, the PDF compact summary and standard multiline summaries remain

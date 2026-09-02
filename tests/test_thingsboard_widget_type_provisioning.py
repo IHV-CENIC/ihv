@@ -261,33 +261,21 @@ def test_shared_cli_requires_a_report_for_apply() -> None:
     ],
 )
 def test_gdd_commands_are_thin_payload_specific_entrypoints(
-    monkeypatch: pytest.MonkeyPatch,
     command: ModuleType,
     expected_fqn: str,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Keep duplicate provisioning policy out of both package commands."""
+    """Bind both package commands directly to the shared provisioning owner."""
 
-    calls: list[dict[str, object]] = []
-
-    def fake_runner(
-        definition: WidgetTypeDefinition,
-        *,
-        description: str,
-    ) -> int:
-        calls.append(
-            {
-                "payload": build_widget_type_payload(definition),
-                "description": description,
-            }
-        )
-        return 0
-
-    monkeypatch.setattr(command, "_run_widget_type_provisioner", fake_runner)
-
-    assert command.main() == 0
-    assert calls[0]["payload"]["fqn"] == expected_fqn
-    assert calls[0]["description"] == command.__doc__
+    assert command.main.func is provisioning.run_widget_type_provisioner
+    assert len(command.main.args) == 1
+    assert build_widget_type_payload(command.main.args[0])["fqn"] == expected_fqn
+    assert command.main.keywords == {"description": command.__doc__}
+    assert command.main(argv=[]) == 0
+    assert json.loads(capsys.readouterr().out)["fqn"] == expected_fqn
     assert not hasattr(command, "provision_widget_type")
     source = Path(command.__file__).read_text(encoding="utf-8")
+    assert "def main(" not in source
+    assert "main = partial(" in source
     assert "def provision_widget_type" not in source
     assert "widget_type_provisioning import" in source

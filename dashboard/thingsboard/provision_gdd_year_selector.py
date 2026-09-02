@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from functools import partial
+
 from dashboard.thingsboard.gdd_year_selector_widget import (
     WIDGET_TYPE_DEFINITION as _WIDGET_TYPE_DEFINITION,
 )
@@ -10,17 +12,11 @@ from dashboard.thingsboard.widget_type_provisioning import (
 )
 
 
-def main() -> int:
-    """Run the GDD year-selector widget provisioner.
-
-    Returns:
-        The shared provisioner's process exit code.
-    """
-
-    return _run_widget_type_provisioner(
-        _WIDGET_TYPE_DEFINITION,
-        description=__doc__,
-    )
+main = partial(
+    _run_widget_type_provisioner,
+    _WIDGET_TYPE_DEFINITION,
+    description=__doc__,
+)
 
 
 if __name__ == "__main__":
