@@ -2,6 +2,18 @@
 
 ## 2026-09-03
 
+- Published Sage ECR version `0.2.5` from standalone commit `78f7ab1` through Jenkins build `8`
+  for AMD64 and ARM64 at manifest-list digest
+  `sha256:587d318403966ad82010378fbda6cae81c37094982a37e0bd2e51c0d05c6f498`. H02A canary job
+  `5791` ran for 10 minutes 50 seconds with 53 decoded uplinks and no sentinel measurements,
+  runtime failures, or restarts before suspension; production `5789` was suspended and replaced
+  by sole active forwarder `5792`. The initial Data API proof returned 110 records from 17
+  uplinks across 13 devices with complete identity metadata, four false availability records,
+  and no filtered sentinels. The separate `0.2.5` Tracker deployment uses the installed
+  `django-token` node-auth credential and dedicated read-only ChirpStack key, reconciled and
+  live-refreshed the exact 27-device inventory with current timestamps and no sensitive fields,
+  and remained at zero restarts after isolating it from H02A's intermittent cluster DNS path.
+
 - Hardened all 14 live Dragino soil/SDI device assignments at their shared ChirpStack decoder
   profiles. SDI-12 now admits only the deployed live/status/debug FPorts, removes the known
   false `BatV == 7.2` value, and returns an empty object for the corrupt FPort 6 wrapper;

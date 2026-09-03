@@ -5,15 +5,14 @@
 > in-tree directory is the original staging copy and must not be published to Sage ECR.
 
 The production Sage app subscribes H02A to the existing IHV-CENIC ChirpStack MQTT uplink topic
-and republishes decoded measurements through PyWaggle. ECR version `0.2.0` is active as job
-`5787`, with live physical units and canonical device label, block, slope, and coordinate
-metadata. Catalog-only version `0.2.1` refreshes the Sage Science Overview without changing the
-deployed runtime. The optional Tracker mode remains deliberately undeployed because Sage
-LoRaWAN inventory registration is not required for measurement forwarding.
+and republishes decoded measurements through PyWaggle. ECR version `0.2.5` is active as job
+`5792`, with live physical units, canonical field metadata, and the complete documented sensor
+sentinel policy. The separate inventory-only Tracker deployment is also live on H02A and uses
+the same `0.2.5` image.
 
 ## Current design
 
-The two modes have distinct responsibilities; only forward mode is deployed:
+The two deployed modes have distinct responsibilities:
 
 - **Forward mode** reads `application/+/device/+/event/up` from the IHV-CENIC MQTT broker and
   publishes each decoded scalar as a Sage measurement. It preserves the source timestamp and

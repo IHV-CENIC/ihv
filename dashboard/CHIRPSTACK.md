@@ -75,13 +75,23 @@ stock Sage LoRaWAN Listener expects `object.measurements[]`, while the IHV-CENIC
 intentionally emit named fields directly under `object`; the adapter keeps that difference at
 the Sage boundary instead of changing every live codec and downstream sink.
 
-Production job `5789` runs Sage ECR version `0.2.3` with MQTT client ID `ihv-sage-h02a` while
-version `0.2.4` is prepared in the standalone repository with the full sensor-sentinel policy.
-H02A Secret `django-token` now contains the separately supplied node-auth credential, and the
-dedicated read-only tenant-scoped ChirpStack API key remains mounted from
-`ihv-cenic-chirpstack-api`. Tracker preflight reconciled the fresh 27-device enabled inventory
-after normalizing ChirpStack battery floats and names to Sage Auth's accepted contract; its
-long-running deployment remains gated on publishing the reviewed `0.2.4` image.
+Production job `5792` is the sole forwarder on Sage ECR version `0.2.5` with MQTT client ID
+`ihv-sage-h02a`; previous production job `5789` is suspended. Jenkins build `8` published the
+AMD64/ARM64 manifest list at digest
+`sha256:587d318403966ad82010378fbda6cae81c37094982a37e0bd2e51c0d05c6f498`. Canary `5791` ran
+for 10 minutes 50 seconds with 53 decoded uplinks and zero invalid sentinel measurements,
+runtime failures, or restarts before suspension. The initial production Data API proof returned
+110 `0.2.5` records from 17 uplinks across 13 devices with complete identity metadata, four
+explicit false availability records, and no filtered sentinel values.
+
+H02A Secret `django-token` contains the separately supplied node-auth credential, and the
+dedicated read-only tenant-scoped ChirpStack API key is mounted from
+`ihv-cenic-chirpstack-api`. The long-running `0.2.5` Tracker deployment reconciled all 27
+enabled devices at startup, subscribed to QoS-1 live refreshes, and remained at zero restarts
+on the published image digest. A fresh cross-system audit matched the 27 exact ChirpStack
+DevEUIs to 27 H02A Sage connections with exact current timestamps and no sensitive key,
+session, or device address fields. Tracker remains inventory-only: it did not install a second
+ChirpStack or change gateway packet forwarding.
 
 ## Dragino Decoder and Sink Safety (Live)
 

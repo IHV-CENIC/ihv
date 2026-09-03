@@ -73,27 +73,35 @@
 
 ## Pending Tasks
 
-<!-- working-on: sensor stack issues: FPort 6 corruption appears in PostgreSQL, InfluxDB, ThingsBoard, and Sage. This should be fixed in the ChirpStack decoder so every downstream sink benefits. BatV = 7.2 appears 21 times in the main PostgreSQL/InfluxDB data and ThingsBoard. Sage merely republishes it. temp_DS18B20 = 327.6 is also upstream: PostgreSQL contains 2,505 occurrences since September 1. ThingsBoard removes it through its pre-save sanitizer, and Sage 0.2.3 now does likewise. The remaining documented sentinels are filtered by ThingsBoard but would remain in the raw PostgreSQL/InfluxDB copies. Sage still needs equivalent safeguards. -->
-
-- [/] sensor stack issues: FPort 6 corruption appears in PostgreSQL, InfluxDB, ThingsBoard, and
-  Sage. This should be fixed in the ChirpStack decoder so every downstream sink benefits. BatV
-  = 7.2 appears 21 times in the main PostgreSQL/InfluxDB data and ThingsBoard. Sage merely
-  republishes it. temp_DS18B20 = 327.6 is also upstream: PostgreSQL contains 2,505 occurrences
-  since September 1. ThingsBoard removes it through its
-  [pre-save sanitizer](/Users/josephording/Downloads/ihv/dashboard/thingsboard/sensor_telemetry_sanitizer.js),
-  and Sage 0.2.3 now does likewise. The remaining documented sentinels are filtered by
-  ThingsBoard but would remain in the raw PostgreSQL/InfluxDB copies. Sage still needs
-  equivalent safeguards.
+- [x] sensor stack issues: FPort 6 corruption appears in PostgreSQL, InfluxDB, ThingsBoard, and
+      Sage. This should be fixed in the ChirpStack decoder so every downstream sink benefits.
+      BatV = 7.2 appears 21 times in the main PostgreSQL/InfluxDB data and ThingsBoard. Sage
+      merely republishes it. temp_DS18B20 = 327.6 is also upstream: PostgreSQL contains 2,505
+      occurrences since September 1. ThingsBoard removes it through its
+      [pre-save sanitizer](/Users/josephording/Downloads/ihv/dashboard/thingsboard/sensor_telemetry_sanitizer.js),
+      and Sage 0.2.3 now does likewise. The remaining documented sentinels are filtered by
+      ThingsBoard but would remain in the raw PostgreSQL/InfluxDB copies. Sage still needs
+      equivalent safeguards.
   - [x] Apply and reread the guarded four-profile decoder transaction for all 14 assigned
         Dragino devices with empty queues and complete rollback snapshots.
   - [x] Deploy the shared external-sink sanitizer to the archive replay owner while preserving
         exact raw receipts; verify healthy containers, advancing counters, and zero failures.
   - [x] Observe 86 post-codec events with zero FPort 6, `BatV == 7.2`, or
         `temp_DS18B20 == 327.6` values and 23 explicit unavailable-probe flags.
-  - [/] Publish and deploy Sage `0.2.4`, then prove the matching sentinel policy on H02A.
+  - [x] Publish and deploy Sage `0.2.5`, then prove the matching sentinel policy on H02A.
+        Jenkins build `8` published the AMD64/ARM64 image; canary `5791` ran for 10 minutes 50
+        seconds with 53 decoded uplinks and zero invalid sentinel measurements, runtime
+        failures, or restarts. Production `5792` returned 110 initial records from 17 uplinks
+        across 13 devices with complete identity metadata, four explicit false availability
+        records, and no filtered sentinel values.
 
-- [ ] SAGE_NODE_AUTH_KEY added to .env; wire the Sage app to use the 'tracker' integration for
+- [x] SAGE_NODE_AUTH_KEY added to .env; wire the Sage app to use the 'tracker' integration for
       the lora device data
+  - H02A mounts the node-auth key from `django-token` and the dedicated read-only ChirpStack
+    key from `ihv-cenic-chirpstack-api`; the long-running `0.2.5` Tracker reconciled and
+    live-refreshed all 27 enabled devices with zero restarts.
+  - A fresh exact comparison found 27 ChirpStack DevEUIs and 27 H02A Sage connections with no
+    missing or extra devices, timestamp differences, or sensitive key/session/address fields.
 
 - [x] Investigate and repair the failing `ihv-reference-ingest-nightly` CronJob and clear
       `IHVCronJobRunFailed`.
