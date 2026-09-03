@@ -150,12 +150,13 @@
   and Dagster pod-health startup stalls. The overlapping dead-man Jobs now have 300 seconds to
   start and finish while the independent critical last-success threshold remains 180 seconds.
 
-- Deployed the standalone IHV-CENIC Sage H02A forwarder without changing ChirpStack, codecs, or
-  Mosquitto. ECR version `0.1.1` is built for AMD64 and ARM64; dry-run job `5781` passed and
-  was suspended, and production job `5782` is running with zero restarts. H02A logs confirm
-  QoS-1 publication, while the Sage Data API and Latest Records page show decoded measurements
-  with source timestamps and LoRa identity. The canonical source is `ihv-cenic1/sage-lorawan`;
-  the in-tree staging copy is superseded.
+- Rolled the standalone IHV-CENIC Sage H02A forwarder to ECR version `0.2.0` without changing
+  ChirpStack, codecs, or Mosquitto. Dry-run job `5786` passed and was suspended; production job
+  `5787` publishes live units and canonical device label, block, slope, and coordinate metadata.
+  Catalog-only version `0.2.1` refreshes the Sage Science Overview with the completed rollout
+  status while retaining the same runtime image digest. Tracker remains deliberately undeployed
+  because it is not required for measurement forwarding. The canonical source is
+  `ihv-cenic1/sage-lorawan`; the in-tree staging copy is superseded.
 
 - Routed sixteen production, standalone, selected-set, direct-ODM, and parallel-report Dagster
   runtime-config merges through the shared schema/configuration owner. Defaults, op config, and

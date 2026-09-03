@@ -63,10 +63,13 @@
   (mainly the em500s)
 
 - [x] Configure ChirpStack/MQTT to also output to Sage node H02A.
-  - The canonical app is in `ihv-cenic1/sage-lorawan`; Sage ECR version `0.1.1` passed H02A
-    dry-run job `5781`, which was suspended after verification.
-  - Production job `5782` is running with zero restarts. The Sage Data API and H02A Latest
-    Records show decoded measurements with source timestamps and LoRa identity metadata.
+  - The canonical app is in `ihv-cenic1/sage-lorawan`; Sage ECR version `0.2.0` passed H02A
+    dry-run job `5786`, which was suspended after verification.
+  - Production job `5787` publishes live `0.2.0` measurements with units and canonical device
+    label, block, slope, and coordinate metadata. Catalog-only version `0.2.1` refreshes the
+    Sage Science Overview without changing the deployed runtime.
+  - Tracker remains deliberately undeployed because the working measurement path does not
+    require Sage LoRaWAN inventory registration.
 
 ## Pending Tasks
 

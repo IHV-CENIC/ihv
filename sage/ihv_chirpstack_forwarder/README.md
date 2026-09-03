@@ -5,14 +5,15 @@
 > in-tree directory is the original staging copy and must not be published to Sage ECR.
 
 The production Sage app subscribes H02A to the existing IHV-CENIC ChirpStack MQTT uplink topic
-and republishes decoded measurements through PyWaggle. ECR version `0.1.1` is active as job
-`5782`. The canonical repository's prepared version `0.2.0` adds a separate Tracker mode that
-registers the same devices in Sage's LoRaWAN inventory. Version `0.2.0` has not been published
-or deployed and remains subject to owner review.
+and republishes decoded measurements through PyWaggle. ECR version `0.2.0` is active as job
+`5787`, with live physical units and canonical device label, block, slope, and coordinate
+metadata. Catalog-only version `0.2.1` refreshes the Sage Science Overview without changing the
+deployed runtime. The optional Tracker mode remains deliberately undeployed because Sage
+LoRaWAN inventory registration is not required for measurement forwarding.
 
 ## Current design
 
-The two modes have distinct responsibilities:
+The two modes have distinct responsibilities; only forward mode is deployed:
 
 - **Forward mode** reads `application/+/device/+/event/up` from the IHV-CENIC MQTT broker and
   publishes each decoded scalar as a Sage measurement. It preserves the source timestamp and
@@ -60,7 +61,7 @@ node-auth token itself. H02A currently has no node-auth Secret, and the `ordingj
 cannot access Sage's node-token administration page, so a Sage administrator must generate or
 provide H02A's token. The prepared deployment expects Secret `django-token`, key `token`.
 
-Do not apply the Tracker deployment until version `0.2.0` has been reviewed and published and
+Do not apply the Tracker deployment unless the separate Sage LoRaWAN inventory is requested and
 the node-auth token has been installed. The prepared manifest is
 [`deploy/tracker-deployment.yaml`](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan/-/blob/main/deploy/tracker-deployment.yaml).
 
@@ -77,11 +78,16 @@ The in-tree staging Dockerfile follows the IHV repository's reviewed, digest-pin
 3.14.7 Alpine baseline. Sync and validate that dependency update in the canonical repository
 before its next release; do not publish the in-tree staging copy.
 
-Production completion requires all of the following:
+The production forwarder rollout is complete:
 
-- H02A **LoRaWAN Devices** matches a fresh enabled-device ChirpStack inventory;
-- Tracker is healthy with zero restarts and current connection timestamps; and
-- existing production forwarder job `5782` continues publishing measurements.
+- ECR `0.2.0` is published for AMD64 and ARM64;
+- canary job `5786` passed and is suspended; and
+- production job `5787` continues publishing current `0.2.0` measurements with units and field
+  metadata.
+
+If Tracker is later requested, completion additionally requires H02A **LoRaWAN Devices** to
+match a fresh enabled-device ChirpStack inventory and the Tracker deployment to remain healthy
+with zero restarts and current connection timestamps.
 
 ## References
 
