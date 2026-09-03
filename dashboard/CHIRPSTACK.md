@@ -75,12 +75,50 @@ stock Sage LoRaWAN Listener expects `object.measurements[]`, while the IHV-CENIC
 intentionally emit named fields directly under `object`; the adapter keeps that difference at
 the Sage boundary instead of changing every live codec and downstream sink.
 
-Sage ECR version `0.1.1` was built from reviewed commit `277f3af` for AMD64 and ARM64. Dry-run
-job `5781` decoded live uplinks on H02A with zero restarts and was suspended after
-verification. Production job `5782` is running the same image with MQTT client ID
-`ihv-sage-h02a`. Its logs show successful QoS-1 publication, an initial Sage Data API query
-returned 394 decoded records from 23 LoRa devices with `deviceName`, `devEui`, and `fCnt`
-provenance, and the H02A Latest Records page displays current measurements.
+Production job `5789` runs Sage ECR version `0.2.3` with MQTT client ID `ihv-sage-h02a` while
+version `0.2.4` is prepared in the standalone repository with the full sensor-sentinel policy.
+H02A Secret `django-token` now contains the separately supplied node-auth credential, and the
+dedicated read-only tenant-scoped ChirpStack API key remains mounted from
+`ihv-cenic-chirpstack-api`. Tracker preflight reconciled the fresh 27-device enabled inventory
+after normalizing ChirpStack battery floats and names to Sage Auth's accepted contract; its
+long-running deployment remains gated on publishing the reviewed `0.2.4` image.
+
+## Dragino Decoder and Sink Safety (Live)
+
+The live `SDI-12-LS`, `SDI-12-LS-Apogee`, `SE01-LS`, and `SE0X-LS` device profiles are hardened
+at the decoder boundary so all downstream consumers receive the same safe object. SDI-12 admits
+the deployed periodic-data, status, and debug FPorts 2, 5, and 100. Other ports return an empty
+object: observed FPort 6 packets contain a timestamp/length wrapper around ordinary data and
+were previously decoded as false battery and sensor values. FPort 3 history remains
+deliberately withheld until the sink contract can retain its embedded observation timestamps
+and the guarded history-recovery task authorizes those requests. The decoder also removes the
+known false `BatV == 7.2` value. The soil profiles remove the disconnected external-probe
+sentinel `temp_DS18B20 == 327.6` and emit `externalTemperatureSensorAvailable` instead.
+
+Apply or audit the complete four-profile transaction from the repository root:
+
+```bash
+.venv/bin/python -m dashboard.chirpstack.sync_dragino_codec_safety
+.venv/bin/python -m dashboard.chirpstack.sync_dragino_codec_safety \
+  --apply \
+  --snapshot dashboard/chirpstack/reconciliation/dragino-codec-safety-before.json \
+  --report dashboard/chirpstack/reconciliation/dragino-codec-safety-rollout.json
+```
+
+The synchronizer validates fixed live-derived samples before mutation, requires the exact 14
+device assignments and empty downlink queues, snapshots complete protobuf profiles, rereads
+every updated script, and rolls back all prior writes if any step fails. The 2026-09-03 rollout
+updated all four profiles. Its subsequent 86-event boundary contained no FPort 6 event,
+`BatV == 7.2`, or `temp_DS18B20 == 327.6` value and did contain 23 explicit unavailable-probe
+flags.
+
+`dashboard.chirpstack.sensor_telemetry_safety` applies the broader documented sentinel policy
+at the archive replay boundary before ThingsBoard, InfluxDB, and Postgres HTTP rendering. It
+also covers disconnected Dragino soil probes, TEROS-22 errors, and Milesight EM500 CO2 and
+pressure errors. The raw PostgreSQL archive remains byte-for-byte and object-for-object exact;
+only external-sink delivery is sanitized. The code-only rollout recreated only the archive and
+replay containers. Both became healthy, QoS counters did not regress, receipt and delivery
+counters advanced, and every replay batch reported zero failures.
 
 ## Durable Local Archive (Live)
 

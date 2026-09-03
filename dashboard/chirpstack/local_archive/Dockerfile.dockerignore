@@ -3,6 +3,7 @@
 !dashboard/http_transport.py
 !dashboard/chirpstack/
 !dashboard/chirpstack/__init__.py
+!dashboard/chirpstack/sensor_telemetry_safety.py
 !dashboard/chirpstack/local_archive/
 !dashboard/chirpstack/local_archive/**
 !dashboard/influxdb/

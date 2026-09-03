@@ -6,6 +6,7 @@ dashboard HTTP transport executes bounded requests and captures response evidenc
 
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 from typing import Any, Mapping
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
@@ -20,6 +21,7 @@ from dashboard.chirpstack.local_archive.payloads import (
     thingsboard_attributes,
     thingsboard_telemetry,
 )
+from dashboard.chirpstack.sensor_telemetry_safety import sanitize_sensor_object
 
 
 class MissingSinkConfiguration(ValueError):
@@ -47,6 +49,7 @@ def deliver(
         RuntimeError: If an external sink returns a non-success response.
     """
 
+    item = _sanitized_item(item)
     if item.sink == "thingsboard":
         return _deliver_thingsboard(item, integrations)
     if item.sink == "influxdb":
@@ -58,6 +61,21 @@ def deliver(
             path_suffix=postgres_http_path_suffix,
         )
     raise MissingSinkConfiguration(f"unsupported delivery sink: {item.sink}")
+
+
+def _sanitized_item(item: ReplayItem) -> ReplayItem:
+    """Copy one archived item with only its external-sink object sanitized."""
+
+    sanitized = sanitize_sensor_object(
+        item.object,
+        device_name=item.device_name,
+        f_port=item.f_port,
+    )
+    exact_payload = None
+    if item.exact_payload is not None:
+        exact_payload = dict(item.exact_payload)
+        exact_payload["object"] = sanitized
+    return replace(item, object=sanitized, exact_payload=exact_payload)
 
 
 def _deliver_thingsboard(

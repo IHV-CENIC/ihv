@@ -2,6 +2,18 @@
 
 ## 2026-09-03
 
+- Hardened all 14 live Dragino soil/SDI device assignments at their shared ChirpStack decoder
+  profiles. SDI-12 now admits only the deployed live/status/debug FPorts, removes the known
+  false `BatV == 7.2` value, and returns an empty object for the corrupt FPort 6 wrapper;
+  SE01-LS and SE0X-LS now remove `temp_DS18B20 == 327.6` and emit explicit external-probe
+  availability. The guarded synchronizer snapshots complete profiles, validates exact live
+  samples, verifies assignments and empty queues, rereads every write, and rolls back the
+  transaction on failure. The local archive replay now applies the complete documented sentinel
+  policy before all three external sinks while retaining the exact raw archive. Post-rollout
+  evidence spans 86 live events with zero FPort 6, `BatV == 7.2`, or `temp_DS18B20 == 327.6`
+  observations and 23 unavailable-probe flags; both archive containers are healthy and advanced
+  delivery counters without a failure.
+
 - Repaired the nightly reference-ingest failure by excluding `hcc-chase-shor-c4705.unl.edu`,
   where active GPU, NVLink, and NVIDIA RPC failures caused both pod attempts to end with
   `UnexpectedAdmissionError`. Added manifest regression coverage and synchronized the live

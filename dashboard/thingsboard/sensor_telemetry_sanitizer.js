@@ -73,6 +73,9 @@ function sanitizeDraginoSoil(message, deviceName) {
     return;
   }
 
+  var decoderAvailability = message.data_externalTemperatureSensorAvailable;
+  delete message.data_externalTemperatureSensorAvailable;
+
   // The Dragino decoder reports 0x0CCC / 10 as 327.6 C when the optional
   // external DS18B20 is not connected. It is not a physical temperature.
   if (equals(message.data_temp_DS18B20, 327.6)) {
@@ -80,6 +83,8 @@ function sanitizeDraginoSoil(message, deviceName) {
     message.externalTemperatureSensorAvailable = false;
   } else if (finiteNumber(message.data_temp_DS18B20) !== null) {
     message.externalTemperatureSensorAvailable = true;
+  } else if (decoderAvailability === true || decoderAvailability === false) {
+    message.externalTemperatureSensorAvailable = decoderAvailability;
   }
 
   // A zero sensor flag means the soil probe was not recognized, so any

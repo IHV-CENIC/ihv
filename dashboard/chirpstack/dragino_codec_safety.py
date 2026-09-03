@@ -1,0 +1,112 @@
+"""Harden live Dragino decoders against invalid ports and sentinel telemetry."""
+
+from __future__ import annotations
+
+
+_SDI_PROFILE_NAMES = {"SDI-12-LS", "SDI-12-LS-Apogee"}
+_SOIL_PROFILE_NAMES = {"SE01-LS", "SE0X-LS"}
+_DECODE_UPLINK_OPEN = "function decodeUplink(input) {"
+_SDI_PORT_GUARD_MARKER = "// IHV: only decode documented live-data and status ports."
+_SDI_PORT_GUARD = f"""{_DECODE_UPLINK_OPEN}
+    {_SDI_PORT_GUARD_MARKER}
+    if (input.fPort !== 2 && input.fPort !== 5 && input.fPort !== 100) {{
+        return {{ data: {{}} }};
+    }}"""
+_SDI_BATTERY_ASSIGNMENT = "decode.BatV= ((bytes[0]<<8 | bytes[1])&0x7FFF)/1000;"
+_SDI_BATTERY_ASSIGNMENT_COMPACT = "decode.BatV=((bytes[0]<<8 | bytes[1])&0x7FFF)/1000;"
+_SDI_BATTERY_GUARD_MARKER = "// IHV: 7.2 V is an observed invalid battery sentinel."
+_SOIL_SENTINEL_MARKER = "// IHV: omit the disconnected DS18B20 sentinel at the source."
+_SE01_TEMPERATURE_ASSIGNMENT = (
+    "decode.temp_DS18B20=Number((value/10).toFixed(2));//DS18B20,temperature"
+)
+_SE0X_TEMPERATURE_ASSIGNMENT = (
+    "data.temp_DS18B20=Number((value/10).toFixed(2));//DS18B20,temperature"
+)
+
+
+def harden_dragino_codec(profile_name: str, script: str) -> tuple[str, tuple[str, ...]]:
+    """Return a profile decoder with idempotent source-level telemetry guards.
+
+    Args:
+        profile_name: Exact live ChirpStack profile name.
+        script: Current complete JavaScript codec source.
+
+    Returns:
+        Patched source and stable names of newly applied guards.
+
+    Raises:
+        ValueError: If the profile or one of its reviewed source anchors changed.
+    """
+
+    if profile_name in _SDI_PROFILE_NAMES:
+        return _harden_sdi12(script)
+    if profile_name == "SE01-LS":
+        return _harden_soil_temperature(
+            script,
+            assignment=_SE01_TEMPERATURE_ASSIGNMENT,
+            target="decode",
+        )
+    if profile_name == "SE0X-LS":
+        return _harden_soil_temperature(
+            script,
+            assignment=_SE0X_TEMPERATURE_ASSIGNMENT,
+            target="data",
+        )
+    raise ValueError(f"unsupported Dragino profile: {profile_name}")
+
+
+def _harden_sdi12(script: str) -> tuple[str, tuple[str, ...]]:
+    changes: list[str] = []
+    hardened = script
+    if _SDI_PORT_GUARD_MARKER not in hardened:
+        if hardened.count(_DECODE_UPLINK_OPEN) != 1:
+            raise ValueError("SDI-12 decodeUplink boundary changed")
+        hardened = hardened.replace(_DECODE_UPLINK_OPEN, _SDI_PORT_GUARD, 1)
+        changes.append("documented-fport-allowlist")
+
+    if _SDI_BATTERY_GUARD_MARKER not in hardened:
+        assignment = next(
+            (
+                candidate
+                for candidate in (
+                    _SDI_BATTERY_ASSIGNMENT,
+                    _SDI_BATTERY_ASSIGNMENT_COMPACT,
+                )
+                if candidate in hardened
+            ),
+            None,
+        )
+        if assignment is None:
+            raise ValueError("SDI-12 BatV decoder boundary changed")
+        guard = f"""{assignment}
+      {_SDI_BATTERY_GUARD_MARKER}
+      if (decode.BatV === 7.2) {{
+        delete decode.BatV;
+      }}"""
+        hardened = hardened.replace(assignment, guard, 1)
+        changes.append("batv-7.2-sentinel")
+    return hardened, tuple(changes)
+
+
+def _harden_soil_temperature(
+    script: str,
+    *,
+    assignment: str,
+    target: str,
+) -> tuple[str, tuple[str, ...]]:
+    if _SOIL_SENTINEL_MARKER in script:
+        return script, ()
+    if script.count(assignment) != 1:
+        raise ValueError("Dragino DS18B20 decoder boundary changed")
+    guard = f"""{assignment}
+  {_SOIL_SENTINEL_MARKER}
+  if ({target}.temp_DS18B20 === 327.6) {{
+    delete {target}.temp_DS18B20;
+    {target}.externalTemperatureSensorAvailable = false;
+  }} else {{
+    {target}.externalTemperatureSensorAvailable = true;
+  }}"""
+    return script.replace(assignment, guard, 1), ("ds18b20-327.6-sentinel",)
+
+
+__all__ = ["harden_dragino_codec"]

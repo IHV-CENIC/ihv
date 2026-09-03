@@ -272,9 +272,17 @@ credentials.
   history probing and timestamp-preserving reconciliation, separate read-only DR2 planning,
   guarded DR2 execution, pure fleet/feature policy, authenticated device-feature rollout, thin
   package commands, dedicated application-integration inventory/detail/mutation transport and
-  shared synchronization command lifecycle, shared concurrent target-result collection, durable
-  local receipt/replay ownership, and current runtime audits; see the root
+  shared synchronization command lifecycle, shared concurrent target-result collection,
+  transactional Dragino decoder safety, external-sink telemetry sentinel policy, durable local
+  receipt/replay ownership, and current runtime audits; see the root
   [ChirpStack runbook](../CHIRPSTACK.md)
+- `dashboard/chirpstack/dragino_codec_safety.py` and `sync_dragino_codec_safety.py`: idempotent
+  SDI-12 FPort/battery and Dragino external-probe codec transforms plus fixed-sample
+  validation, exact profile/device admission, complete snapshots, verified readback, and
+  multi-profile rollback
+- `dashboard/chirpstack/sensor_telemetry_safety.py`: value-preserving external-sink admission
+  for invalid SDI-12 ports, Dragino probe state, TEROS-22 error codes, and Milesight EM500
+  sentinels while leaving the exact raw archive unchanged
 - `dashboard/chirpstack/local_archive/`: exact application and gateway MQTT persistence, native
   PostgreSQL receipt storage, per-sink delivery/attempt ledgers, timestamp-safe payload
   rendering, direct receipt, delivery-ledger, integration, schema, and external-sink delivery
@@ -287,6 +295,9 @@ credentials.
 - `dashboard/chirpstack/reconciliation/local-archive-rollout.json` and
   `local-archive-sink-parity.json`: credential-free broker durability, exact frozen-boundary
   parity, repair, cutover, and post-cutover live-delivery evidence
+- `dashboard/chirpstack/reconciliation/dragino-codec-safety-before.json` and
+  `dragino-codec-safety-rollout.json`: credential-free complete-profile rollback state, exact
+  assignments, live-derived decoder samples, and verified four-profile safety hashes
 - `dashboard/chirpstack/sync_postgres_http_integration.py`: preflighted, rollback-safe JSON
   HTTP integration policy bound directly to the shared synchronization command and application
   transport, with exact post-apply reread and no token material in reports

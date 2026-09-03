@@ -544,6 +544,7 @@ def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
     assert "USER archiveworker" in dockerfile
     for dependency in (
         "dashboard/http_transport.py",
+        "dashboard/chirpstack/sensor_telemetry_safety.py",
         "scripts/environment.py",
         "scripts/json_helpers.py",
         "scripts/numeric_values.py",
@@ -741,7 +742,9 @@ def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path() -> Non
     assert "dashboard/chirpstack/local_archive" in deployer
     for dependency in (
         "dashboard/http_transport.py",
+        "dashboard/chirpstack/sensor_telemetry_safety.py",
         "scripts/__init__.py",
+        "scripts/environment.py",
         "scripts/json_helpers.py",
         "scripts/numeric_values.py",
         "scripts/time_helpers.py",
@@ -1066,6 +1069,27 @@ def test_replay_uses_existing_sink_configuration_and_exact_event(
         "Content-Type": "application/json",
         "User-Agent": "ihv-chirpstack-local-replay/1",
     }
+
+
+def test_replay_sanitizes_both_rendered_fields_and_exact_postgres_envelope() -> None:
+    """Apply one cleaned object to ThingsBoard, InfluxDB, and exact HTTP replay."""
+
+    item = _replay_item()
+    exact_payload = dict(item.exact_payload or {})
+    exact_payload["object"] = {"BatV": 7.2, "data_sum": "valid"}
+    unsafe = replace(
+        item,
+        device_name="SDI-12-LS-US915-2",
+        object={"BatV": 7.2, "data_sum": "valid"},
+        exact_payload=exact_payload,
+    )
+
+    sanitized = delivery_sinks._sanitized_item(unsafe)
+
+    assert sanitized.object == {"data_sum": "valid"}
+    assert sanitized.event_payload()["object"] == {"data_sum": "valid"}
+    assert "device_frmpayload_data_BatV" not in influx_line_protocol(sanitized).decode()
+    assert thingsboard_telemetry(sanitized)[0]["values"]["data_data_sum"] == "valid"
 
 
 class _DisabledReplayRepository:

@@ -1,0 +1,199 @@
+{
+  "apply": true,
+  "operation": "synchronize-dragino-codec-safety",
+  "profiles": [
+    {
+      "already_current": false,
+      "assigned_devices": [
+        {
+          "application_name": "SDI-12-LS",
+          "dev_eui": "a8404111f05c5ef9",
+          "device_name": "SDI-12-LS-US915-1"
+        },
+        {
+          "application_name": "SDI-12-LS",
+          "dev_eui": "a840412d525f1056",
+          "device_name": "SDI-12-LS-US915-5"
+        },
+        {
+          "application_name": "SDI-12-LS",
+          "dev_eui": "a840415a365f1055",
+          "device_name": "SDI-12-LS-US915-4"
+        },
+        {
+          "application_name": "SDI-12-LS",
+          "dev_eui": "a8404166ab5c5efb",
+          "device_name": "SDI-12-LS-US915-3"
+        },
+        {
+          "application_name": "SDI-12-LS",
+          "dev_eui": "a8404185fc5c53fe",
+          "device_name": "SDI-12-LS-US915-2"
+        }
+      ],
+      "created_at": "2025-08-16T20:43:59.872885Z",
+      "downlink_queue_count": 0,
+      "hardened_sha256": "a5d80f90546d136d5da4d6f114bce1e10abb3c99a914b17ad29e0b4dce929f6c",
+      "id": "1bb85625-e082-4658-b7fe-44f356077fa5",
+      "name": "SDI-12-LS",
+      "new_guards": ["documented-fport-allowlist", "batv-7.2-sentinel"],
+      "original_sha256": "438a246b899a423c07cc95b33d0d07d3fb187b73fb569e9dc872ac5007e337d2",
+      "sample_outputs": {
+        "batv_sentinel_fport_2": {
+          "EXTI_Trigger": "FALSE",
+          "Node_type": "SDI12-LS",
+          "Payver": 1,
+          "data_sum": "-541.7 25."
+        },
+        "unsupported_fport_6": {},
+        "valid_fport_2": {
+          "BatV": 3.426,
+          "EXTI_Trigger": "FALSE",
+          "Node_type": "SDI12-LS",
+          "Payver": 1,
+          "data_sum": "-555.0 21."
+        }
+      },
+      "updated": true,
+      "updated_at_after": "2026-09-03T18:59:33.670398Z",
+      "updated_at_before": "2025-08-21T02:38:02.519780Z"
+    },
+    {
+      "already_current": false,
+      "assigned_devices": [
+        {
+          "application_name": "SDI-12-LS",
+          "dev_eui": "a8404117585fd05d",
+          "device_name": "SDI-12-LS-US915-6"
+        }
+      ],
+      "created_at": "2026-05-29T05:20:46.223434Z",
+      "downlink_queue_count": 0,
+      "hardened_sha256": "27f6cd9ec744c65abbf36f876e030b901776e7761980de12b6d913018538412c",
+      "id": "e681878e-9cef-41ef-95a9-42559726ee5a",
+      "name": "SDI-12-LS-Apogee",
+      "new_guards": ["documented-fport-allowlist", "batv-7.2-sentinel"],
+      "original_sha256": "a153c2e714ce4d026f70e0025c27a151cb1f491a0b552f33e67a410b4b37426b",
+      "sample_outputs": {
+        "batv_sentinel_fport_2": {
+          "EXTI_Trigger": "FALSE",
+          "Node_type": "SDI12-LS",
+          "Payver": 1,
+          "data_sum": "-541.7 25.",
+          "uv_a_irradiance_w_m2": 541.7
+        },
+        "unsupported_fport_6": {},
+        "valid_fport_2": {
+          "BatV": 3.426,
+          "EXTI_Trigger": "FALSE",
+          "Node_type": "SDI12-LS",
+          "Payver": 1,
+          "data_sum": "-555.0 21.",
+          "uv_a_irradiance_w_m2": 555
+        }
+      },
+      "updated": true,
+      "updated_at_after": "2026-09-03T18:59:33.680854Z",
+      "updated_at_before": "2026-08-04T06:35:54.127003Z"
+    },
+    {
+      "already_current": false,
+      "assigned_devices": [
+        {
+          "application_name": "SE01-LS-3",
+          "dev_eui": "a8404101e35dd92b",
+          "device_name": "SE01-LS-3"
+        },
+        {
+          "application_name": "SE01-LS-4",
+          "dev_eui": "a840412f365dd933",
+          "device_name": "SE01-LS-4"
+        },
+        {
+          "application_name": "SE01-LS-1",
+          "dev_eui": "a8404169155dcab2",
+          "device_name": "SE01-LS-1"
+        },
+        {
+          "application_name": "SE01-LS-2",
+          "dev_eui": "a84041d4915dcaab",
+          "device_name": "SE01-LS-2"
+        }
+      ],
+      "created_at": "2025-08-16T20:44:54.881146Z",
+      "downlink_queue_count": 0,
+      "hardened_sha256": "3d789f361a63d6f523b01539942100fc73020193c195897e97dee9720775f8b7",
+      "id": "a95042fd-c8ee-47dc-b1d3-388b68e41e3c",
+      "name": "SE01-LS",
+      "new_guards": ["ds18b20-327.6-sentinel"],
+      "original_sha256": "0d0176481699e2cf0ad575e6ad41bb78975e998be93607724c3bacebebf9169d",
+      "sample_outputs": {
+        "ds18b20_sentinel_fport_2": {
+          "BatV": 3.426,
+          "Mod": 0,
+          "Node_type": "SE01-LB",
+          "conduct_SOIL": 100,
+          "externalTemperatureSensorAvailable": false,
+          "i_flag": 0,
+          "s_flag": 0,
+          "temp_SOIL": 23,
+          "water_SOIL": 1
+        }
+      },
+      "updated": true,
+      "updated_at_after": "2026-09-03T18:59:33.689126Z",
+      "updated_at_before": "2026-08-20T18:32:09.460130Z"
+    },
+    {
+      "already_current": false,
+      "assigned_devices": [
+        {
+          "application_name": "SE0X-LS",
+          "dev_eui": "a840417c755dd3cf",
+          "device_name": "SE0X-LS-3"
+        },
+        {
+          "application_name": "SE0X-LS",
+          "dev_eui": "a840418ea85dcd91",
+          "device_name": "SE0X-LS-2"
+        },
+        {
+          "application_name": "SE0X-LS",
+          "dev_eui": "a84041d7245dcd90",
+          "device_name": "SE0X-LS-1"
+        },
+        {
+          "application_name": "SE0X-LS",
+          "dev_eui": "a84041d8ec5dcd94",
+          "device_name": "SE0X-LS-4"
+        }
+      ],
+      "created_at": "2025-08-16T20:45:12.825580Z",
+      "downlink_queue_count": 0,
+      "hardened_sha256": "3f2e0651f15c579e0d606fdc2b773806832a482dc01eaf8fe0b11fce5eafc494",
+      "id": "83e14a2c-0104-4308-b5d0-b11cb9a41858",
+      "name": "SE0X-LS",
+      "new_guards": ["ds18b20-327.6-sentinel"],
+      "original_sha256": "ce4ea9652c3603ca1ff145841e98bcfa373bea43dc823fcc617bed3b26c38ebe",
+      "sample_outputs": {
+        "ds18b20_sentinel_fport_2": {
+          "BatV": 3.426,
+          "Mod": 0,
+          "Node_type": "SE0X-LB",
+          "externalTemperatureSensorAvailable": false,
+          "i_flag": 0,
+          "s_flag": 0
+        }
+      },
+      "updated": true,
+      "updated_at_after": "2026-09-03T18:59:33.696702Z",
+      "updated_at_before": "2026-08-11T16:37:42.571490Z"
+    }
+  ],
+  "recorded_at": "2026-09-03T18:59:32.489632Z",
+  "schema_version": 1,
+  "tenant": {
+    "id": "68523723-483d-484e-a36b-8ae3ddc3fcd3",
+    "name": "Iron Horse Vineyards"
+  }
+}

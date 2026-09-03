@@ -73,6 +73,28 @@
 
 ## Pending Tasks
 
+<!-- working-on: sensor stack issues: FPort 6 corruption appears in PostgreSQL, InfluxDB, ThingsBoard, and Sage. This should be fixed in the ChirpStack decoder so every downstream sink benefits. BatV = 7.2 appears 21 times in the main PostgreSQL/InfluxDB data and ThingsBoard. Sage merely republishes it. temp_DS18B20 = 327.6 is also upstream: PostgreSQL contains 2,505 occurrences since September 1. ThingsBoard removes it through its pre-save sanitizer, and Sage 0.2.3 now does likewise. The remaining documented sentinels are filtered by ThingsBoard but would remain in the raw PostgreSQL/InfluxDB copies. Sage still needs equivalent safeguards. -->
+
+- [/] sensor stack issues: FPort 6 corruption appears in PostgreSQL, InfluxDB, ThingsBoard, and
+  Sage. This should be fixed in the ChirpStack decoder so every downstream sink benefits. BatV
+  = 7.2 appears 21 times in the main PostgreSQL/InfluxDB data and ThingsBoard. Sage merely
+  republishes it. temp_DS18B20 = 327.6 is also upstream: PostgreSQL contains 2,505 occurrences
+  since September 1. ThingsBoard removes it through its
+  [pre-save sanitizer](/Users/josephording/Downloads/ihv/dashboard/thingsboard/sensor_telemetry_sanitizer.js),
+  and Sage 0.2.3 now does likewise. The remaining documented sentinels are filtered by
+  ThingsBoard but would remain in the raw PostgreSQL/InfluxDB copies. Sage still needs
+  equivalent safeguards.
+  - [x] Apply and reread the guarded four-profile decoder transaction for all 14 assigned
+        Dragino devices with empty queues and complete rollback snapshots.
+  - [x] Deploy the shared external-sink sanitizer to the archive replay owner while preserving
+        exact raw receipts; verify healthy containers, advancing counters, and zero failures.
+  - [x] Observe 86 post-codec events with zero FPort 6, `BatV == 7.2`, or
+        `temp_DS18B20 == 327.6` values and 23 explicit unavailable-probe flags.
+  - [/] Publish and deploy Sage `0.2.4`, then prove the matching sentinel policy on H02A.
+
+- [ ] SAGE_NODE_AUTH_KEY added to .env; wire the Sage app to use the 'tracker' integration for
+      the lora device data
+
 - [x] Investigate and repair the failing `ihv-reference-ingest-nightly` CronJob and clear
       `IHVCronJobRunFailed`.
   - Excluded the node whose active GPU failures rejected both scheduled pod attempts, replaced

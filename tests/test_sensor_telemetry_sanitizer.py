@@ -87,6 +87,15 @@ def test_dragino_keeps_valid_temperature_and_filters_missing_soil_probe() -> Non
     }
 
 
+def test_dragino_uses_decoder_availability_without_saving_a_duplicate_key() -> None:
+    result = run_sanitizer(
+        message={"data_externalTemperatureSensorAvailable": False},
+        device_name="SE01-LS-1",
+    )
+
+    assert result["msg"] == {"externalTemperatureSensorAvailable": False}
+
+
 def test_documented_teros_and_milesight_sentinels_are_not_saved() -> None:
     teros = run_sanitizer(
         message={"matric_potential": -9999, "temp": -9992},

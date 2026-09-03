@@ -11,6 +11,7 @@ RUN python -m pip install --disable-pip-version-check --no-cache-dir \
       --requirement /workspace/requirements.txt
 
 COPY dashboard/chirpstack/__init__.py /workspace/dashboard/chirpstack/__init__.py
+COPY dashboard/chirpstack/sensor_telemetry_safety.py /workspace/dashboard/chirpstack/sensor_telemetry_safety.py
 COPY dashboard/chirpstack/local_archive/ /workspace/dashboard/chirpstack/local_archive/
 COPY dashboard/http_transport.py /workspace/dashboard/http_transport.py
 COPY dashboard/influxdb/line_protocol.py /workspace/dashboard/influxdb/line_protocol.py

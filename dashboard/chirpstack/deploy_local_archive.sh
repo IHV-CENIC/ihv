@@ -38,9 +38,11 @@ rsync -aR \
   -e "$rsync_ssh" \
   dashboard/http_transport.py \
   dashboard/chirpstack/__init__.py \
+  dashboard/chirpstack/sensor_telemetry_safety.py \
   dashboard/chirpstack/local_archive \
   dashboard/influxdb/line_protocol.py \
   scripts/__init__.py \
+  scripts/environment.py \
   scripts/json_helpers.py \
   scripts/numeric_values.py \
   scripts/time_helpers.py \
