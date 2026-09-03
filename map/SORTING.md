@@ -64,7 +64,9 @@ The production sorted and unsorted report jobs join the shared token-specific le
 `IHV_UPLOAD/_coordination/media-inventory.lock.d/` before this listing and retain their queue
 candidate through final artifact publication. The backup Mac's nightly reconciliation and
 upload use the same S3-server-ordered queue, so reporting waits for an active sync and
-uploading waits for an active report.
+uploading waits for an active report. Dagster report leases are limited to 13 hours: one hour
+beyond the run launcher's 12-hour hard deadline. A forcibly terminated report therefore keeps
+its safety margin without blocking the next nightly upload for the queue's 36-hour default.
 
 ### 2. Group objects into logical capture sets
 

@@ -2,6 +2,15 @@
 
 ## 2026-09-02
 
+- Recovered the Prometheus alert burst newest-first. The Influx read proxy now runs one Nginx
+  worker under its 100-millicore/64-MiB limit instead of inheriting dozens from high-core
+  hosts, and Dagster media-report locks expire one hour after the run Job's 12-hour hard
+  deadline instead of retaining an orphan for the general 36-hour lease. Released the verified
+  orphaned report token, resumed the Mac nightly upload, rolled out the proxy configuration,
+  terminalized one never-launched Dagster run that blocked later schedule ticks, and confirmed
+  its replacement run plus zero firing IHV alerts. Older sync, watchdog, and workload alerts
+  were one recovered NRP network/Kafka incident rather than threshold defects.
+
 - Added sequenced response playback to the shared text-command test harness and reused it for
   four sorter and map ExifTool fallback tests. Exact command and subprocess-option capture,
   compact/CSV first results, expanded telemetry, exit codes, warnings, preferred tracks, and

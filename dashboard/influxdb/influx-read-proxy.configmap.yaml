@@ -10,7 +10,9 @@ metadata:
   namespace: nrp-thingsboard
 data:
   nginx.conf: |
-    worker_processes auto;
+    # The proxy is limited to 100 millicores. Avoid deriving worker count from the host CPU
+    # topology: high-core nodes otherwise create dozens of idle workers and exhaust 64 MiB.
+    worker_processes 1;
     error_log /var/log/nginx/error.log info;
     pid /tmp/nginx.pid;
 

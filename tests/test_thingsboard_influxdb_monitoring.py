@@ -7,6 +7,7 @@ import yaml
 
 ROOT = Path(__file__).parents[1]
 MANIFEST = ROOT / "dashboard/monitoring/thingsboard-influxdb-alerts.yaml"
+READ_PROXY_CONFIG = ROOT / "dashboard/influxdb/influx-read-proxy.configmap.yaml"
 
 
 def _documents() -> list[dict[str, object]]:
@@ -70,6 +71,15 @@ def test_memory_alerts_use_limits_and_exact_warning_and_critical_thresholds() ->
     assert "< 0.85" in str(rules["IHVWorkloadMemoryWarning"]["expr"])
     assert rules["IHVWorkloadMemoryCritical"]["for"] == "2m"
     assert ">= 0.85" in str(rules["IHVWorkloadMemoryCritical"]["expr"])
+
+
+def test_read_proxy_uses_one_worker_with_its_fractional_cpu_limit() -> None:
+    """Do not multiply idle Nginx memory by a high-core node's CPU topology."""
+    config_map = yaml.safe_load(READ_PROXY_CONFIG.read_text())
+    nginx_config = config_map["data"]["nginx.conf"]
+
+    assert "worker_processes 1;" in nginx_config
+    assert "worker_processes auto;" not in nginx_config
 
 
 def test_lifecycle_alerts_detect_oom_eviction_and_any_restart() -> None:

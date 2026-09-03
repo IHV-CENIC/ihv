@@ -70,6 +70,17 @@
 
 ## Pending Tasks
 
+- [x] Investigate and repair Prometheus alerts from the last 24 hours, newest first.
+  - Limited the 100-millicore Influx read proxy to one Nginx worker, rolled out both replicas,
+    and reduced live memory from about 94% to less than 4% of the 64-MiB limit.
+  - Released the exact orphaned Dagster report lease after proving its 12-hour Job was
+    terminal, resumed the Mac nightly upload, and bounded future report leases to 13 hours.
+  - Terminalized the network-partition run that had no Job or pod, then verified the next
+    direct-ODM schedule created and completed a replacement run with the new lease policy.
+  - Traced older sync, watchdog, scrape, and workload alerts to one recovered NRP network/Kafka
+    incident; current Prometheus state, Kafka, InfluxDB, PurpleAir, and Weather.gov are
+    healthy.
+
 - [x] Share sequenced text-command response playback across sorter and map embedded-GPS tests,
       preserving exact commands and subprocess options, compact/CSV first responses, expanded
       telemetry fallbacks, return codes, warnings, track preference, and parsed GPS/altitude.

@@ -76,6 +76,10 @@ data:
         env_vars:
           - AWS_DEFAULT_REGION=us-west-2
           - DAGSTER_HOME=/dagster-home
+          # The run Job has a 12-hour hard deadline below. Keep the shared media lock one hour
+          # longer for abrupt pod termination without leaving the Mac uploader blocked for the
+          # 36-hour default lease.
+          - IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS=46800
           - MAP_AWS_CLI=/usr/local/bin/aws
           - MAP_INGESTION_STORE_ROOT=/var/lib/map-ingestion
           - MAP_REVIEW_ACTION_COPY_WORKERS=4

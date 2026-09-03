@@ -27,9 +27,8 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     )
     instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
     run_monitoring_config = instance_config["run_monitoring"]
-    job_spec_config = instance_config["run_launcher"]["config"]["run_k8s_config"][
-        "job_spec_config"
-    ]
+    launcher_config = instance_config["run_launcher"]["config"]
+    job_spec_config = launcher_config["run_k8s_config"]["job_spec_config"]
 
     assert run_monitoring_config == {
         "enabled": True,
@@ -39,6 +38,15 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     assert job_spec_config["backoff_limit"] == 2
     assert job_spec_config["active_deadline_seconds"] == 43200
     assert job_spec_config["ttl_seconds_after_finished"] == 86400
+    operation_lock_lease = next(
+        value
+        for value in launcher_config["env_vars"]
+        if value.startswith("IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS=")
+    )
+    assert operation_lock_lease == "IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS=46800"
+    assert int(operation_lock_lease.partition("=")[2]) == (
+        job_spec_config["active_deadline_seconds"] + 3600
+    )
 
     cronjob = next(
         item

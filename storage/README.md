@@ -292,7 +292,10 @@ in `storage.scripts.s3_operation_lock`; reusable boto3/AWS CLI adapters and cand
 live in `storage.scripts.s3_operation_lock_stores`, which both the Dagster image and installed
 macOS payload include directly. Override the timing bounds together with
 `IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS`, `IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS`, and
-`IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS` only for a measured runtime change.
+`IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS` only for a measured runtime change. The production
+Dagster launcher overrides only the lease to 13 hours, one hour beyond its 12-hour Job
+deadline, so a hard-killed report cannot strand the Mac uploader behind the general 36-hour
+boundary.
 
 The nightly wrapper and the 15-minute external-to-NVMe bisync wrapper also enter the same
 internal-disk advisory lock before touching `IHV-UPLOAD`. The lock descriptor survives the
