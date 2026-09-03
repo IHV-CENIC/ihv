@@ -21,11 +21,8 @@ Thumbs.db
 Desktop.ini
 
 # --- Repo-specific ---
-# Keep local GitHub prompts and archives private while tracking maintained workflows.
+# Keep local GitHub prompts and archives private.
 .github/*
-!.github/workflows/
-.github/workflows/*
-!.github/workflows/splat-images.yml
 .gitignore
 
 # Local Qdrant persistence (if you run the docker command from README)

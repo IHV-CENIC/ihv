@@ -242,12 +242,11 @@ yolo/scripts/activate_cvat_yolo26_model.sh semantic
 yolo/scripts/activate_cvat_yolo26_model.sh instance
 ```
 
-Native Nuclio is optional (`CVAT_ENABLE_NUCLIO=1`) and is not part of the operational SAM3
-path. It requires cluster-scoped Nuclio CRDs that this namespace cannot install. The optional
-values and namespace-scoped controller assets remain under `k8s/cvat-nuclio-values.yaml` and
-`k8s/nuclio-namespace-values.yaml`. The standalone deployer pins current chart 0.23.5 / Nuclio
-1.17.5 and current curl, AWS CLI, BusyBox, and Kaniko helpers for its selected build path; use
-it only for an intentional native-function rollout.
+Native Nuclio is not part of the operational annotation path. Its optional controller and
+function-build assets were retired because that third-party builder publishes directly instead
+of using the repository's Kaniko-to-archive-to-Skopeo contract. Build the maintained server,
+SAM3, YOLO26, and gateway images with `scripts/build_cvat_runtime_image_in_k8s.sh`; the direct
+gateway provides the Nuclio-compatible API consumed by CVAT.
 
 Idle capacity is deliberately bounded: the server and the chunk/export workers use at most 1
 CPU and 2 GiB. The server's backend-plus-nginx Pod requests exactly 1 CPU/2 GiB and limits

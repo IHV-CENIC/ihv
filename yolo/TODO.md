@@ -104,8 +104,8 @@
       s3:/ihv-cenic/\_cvat/models/sam3 and wire into cvat deployment; refer to
       <https://docs.cvat.ai/docs/administration/community/advanced/installation_automatic_annotation/>
   - [x] mirrored SAM3 in-cluster to `s3://ihv-cenic/_cvat/models/sam3/`
-  - [x] installed standalone `cvat-nuclio` Helm release in `ihv-cenic` with dashboard API
-        running
+  - [x] retired the standalone native builder assets after replacing the dashboard API with the
+        direct serverless gateway
   - [x] kept the deployed CVAT/SAM3 workaround as the active annotation path
   - [x] closed the native Nuclio cutover follow-up; revisit it only if cluster support is added
   - [x] moved the canonical model prefix to `s3://ihv-cenic/_cvat/models/sam3/` and retained

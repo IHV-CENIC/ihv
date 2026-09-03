@@ -16,7 +16,7 @@
 #                                    Archive size that selects resumable chunks (default: 2 GiB;
 #                                    0 selects chunks for every archive).
 #   IMAGE_PUBLISH_CHUNK_SIZE_BYTES  Resumable registry chunk size (default: 64 MiB).
-#   IMAGE_PUBLISH_REQUEST_TIMEOUT   Timeout for one chunk request (default: 10m).
+#   IMAGE_PUBLISH_REQUEST_TIMEOUT   Curl timeout in seconds for one chunk request (default: 600).
 #   IMAGE_PUBLISH_TMPDIR            Temporary directory (defaults beside the archive).
 # Side effects: Uploads image blobs and a manifest to DESTINATION_IMAGE.
 # Exit behavior: Fails when inputs are invalid or every bounded publication attempt fails.

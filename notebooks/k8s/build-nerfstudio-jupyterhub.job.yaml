@@ -1,7 +1,7 @@
-# Kaniko Job: build and push notebooks/Dockerfile.nerfstudio-jupyterhub
+# Kaniko archive build and Skopeo publish Job for notebooks/Dockerfile.nerfstudio-jupyterhub.
 #
 # This Job builds the thin JupyterHub wrapper image on top of the official
-# nerfstudio:latest image and pushes it to the GitLab project registry so
+# nerfstudio:latest image and publishes it to the GitLab project registry so
 # that the ihv-cenic JupyterHub Nerfstudio profile can pull it.
 #
 # Design notes:
@@ -167,7 +167,7 @@ spec:
         # The shared publisher copies the tar written by Kaniko to the GitLab registry.
         # It uses the same kaniko-registry-config Secret.
         - name: image-publish
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:a8de383d7a031ecd19c296997cef5f475a55684413cfee34986d5eff676bc0b7
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707
           imagePullPolicy: IfNotPresent
           command: ["/usr/local/bin/publish-image-archive"]
           env:

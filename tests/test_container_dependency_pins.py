@@ -81,7 +81,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         (
             "scripts/k8s/Dockerfile.image-archive-publisher",
             (
-                "quay.io/skopeo/stable:v1.22.2@sha256:8870d39b1f18e6421da42aa13e562ce61cc58f230d238f4a905efe959ff8f491",
+                "quay.io/skopeo/stable:v1.22.2-immutable@sha256:4a16d57b37617a04b3d643079a477a2848efe892dffcdf0ce56df4262b65f810",
             ),
         ),
         ("scripts/push_image_from_pod.sh", ("alpine/k8s:1.34.9",)),
@@ -92,14 +92,21 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             (
                 "alpine:3.24",
                 "gcr.io/kaniko-project/executor:v1.24.0-slim",
-                "ihv-image-archive-publisher@sha256:a8de383d7a031ecd19c296997cef5f475a55684413cfee34986d5eff676bc0b7",
+                "ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707",
             ),
         ),
         (
-            "mcp/k8s/build-mcp-image.buildkit.job.yaml",
-            ("public.ecr.aws/aws-cli/aws-cli:2.36.25", "alpine:3.24"),
+            "mcp/k8s/build-mcp-image.kaniko.job.yaml",
+            (
+                "public.ecr.aws/aws-cli/aws-cli:2.36.25",
+                "alpine:3.24",
+                "__KANIKO_IMAGE__",
+            ),
         ),
-        ("mcp/scripts/build_mcp_image_in_k8s.sh", ("moby/buildkit:v0.32.2-rootless",)),
+        (
+            "mcp/scripts/build_mcp_image_in_k8s.sh",
+            ("gcr.io/kaniko-project/executor:v1.24.0-slim",),
+        ),
         (
             "splat/k8s/jobs/build-colmap-image.job.yaml",
             ("__K8S_GIT_CLONE_IMAGE__", "gcr.io/kaniko-project/executor:v1.24.0-slim"),
@@ -132,10 +139,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         (
             "yolo/k8s/cvat-sam3-shim.yaml",
             ("amazon/aws-cli:2.36.25", "busybox:1.37.0"),
-        ),
-        (
-            "yolo/k8s/nuclio-namespace-values.yaml",
-            ("2.36.25", "1.37.0", "v1.24.0", "8.21.0@sha256:"),
         ),
         ("scripts/apply_restart_failure_logging_manifests.sh", ("mcp/k8s/mcp-gpu.yaml",)),
         (
@@ -312,23 +315,21 @@ def test_cvat_operator_checks_use_the_shared_curl_image_owner() -> None:
         assert "curlimages/curl:" not in source
 
 
-def test_github_actions_use_reviewed_stable_versions() -> None:
-    """Keep the Splat release workflow on exact current action releases."""
+def test_splat_images_have_no_alternate_github_publisher() -> None:
+    """Keep Splat image publication on the checked-in in-cluster path."""
 
-    source = (REPOSITORY_ROOT / ".github/workflows/splat-images.yml").read_text(
+    assert not (REPOSITORY_ROOT / ".github/workflows/splat-images.yml").exists()
+
+    readme = (REPOSITORY_ROOT / "splat/README.md").read_text(encoding="utf-8")
+    assert "./splat/images/build_images_in_k8s.sh" in readme
+    assert ".github/workflows/splat-images.yml" not in readme
+
+    source = (REPOSITORY_ROOT / "splat/images/build_images_in_k8s.sh").read_text(
         encoding="utf-8"
     )
-
-    assert "actions/checkout@v7.0.1" in source
-    assert "docker/setup-buildx-action@v4.2.0" in source
-    assert "docker/login-action@v4.6.0" in source
-    assert source.count("docker/build-push-action@v7.3.0") == 3
-    ignored = subprocess.run(
-        ["git", "check-ignore", "-q", ".github/workflows/splat-images.yml"],
-        cwd=REPOSITORY_ROOT,
-        check=False,
-    )
-    assert ignored.returncode == 1
+    assert "render_splat_image_build_job" in source
+    assert "IMAGE_ARCHIVE_PUBLISHER_IMAGE" in source
+    assert '"${wait_job_helper}"' in source
 
 
 @pytest.mark.parametrize(
@@ -449,7 +450,7 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "python:3.13-" + "slim",
         "python:3.11-" + "slim",
         "nvidia/cuda:12.3.2-" + "cudnn9-runtime-ubuntu22.04",
-        "moby/buildkit:" + "rootless",
+        "moby/" + "build" + "kit:" + "rootless",
         "httpx2>=2." + "10.0",
         "httpx2>=2." + "11.0",
         "mypy>=1." + "20.2",
@@ -459,9 +460,9 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "nginx-unprivileged:1." + "29.4",
         "NPM_VERSION=11." + "17.0",
         "actions/checkout@" + "v4",
-        "docker/setup-buildx-action@" + "v3",
+        "docker/" + "setup-" + "build" + "x-action@" + "v3",
         "docker/login-action@" + "v3",
-        "docker/build-push-action@" + "v5",
+        "docker/" + "build-push-action@" + "v5",
         "CHART_VERSION:-0." + "22.6",
         "node:24." + "19.0-alpine3.24",
         "python:3.12." + "14-alpine3.24",

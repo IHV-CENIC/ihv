@@ -2129,11 +2129,10 @@
   manifests and validation Job so the Debian/awscli/kubectl failure-log wrapper has enough
   headroom to finish without OOMKills while satisfying cluster request/limit ratio policy.
 
-- **Add a pinned in-cluster MCP GPU image build path**: Added
-  `mcp/scripts/build_mcp_image_in_k8s.sh` and `mcp/k8s/build-mcp-image.buildkit.job.yaml` to
-  build a minimal MCP context with rootless BuildKit, push the resulting Docker archive to
-  GitLab with retrying skopeo copy, and point the GPU deployment manifest at the pinned GitLab
-  image tag that contains the checked-in `mcp/scripts/run_mcp_server.py` layout.
+- **Add a pinned in-cluster MCP GPU image build path**: Added the initial MCP-specific builder
+  and publisher. That rootless implementation was superseded on 2026-09-03 by the repository's
+  established Kaniko-to-archive-to-Skopeo path; the GPU deployment remains pinned to the GitLab
+  image containing the checked-in `mcp/scripts/run_mcp_server.py` layout.
 
 - **Make the sorted metadata Dagster job zero-config in the UI**: Added Dagster config defaults
   and a markdown preview for `map_sorted_media_metadata_report`, so the UI launch form can run

@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-09-03
+
+- Repaired the nightly reference-ingest failure by excluding `hcc-chase-shor-c4705.unl.edu`,
+  where active GPU, NVLink, and NVIDIA RPC failures caused both pod attempts to end with
+  `UnexpectedAdmissionError`. Added manifest regression coverage and synchronized the live
+  CronJob before validating an immediate replacement run. PDF extraction now also replaces
+  malformed Unicode surrogates at the input boundary so the tokenizer can index the newly
+  discovered affected reference paper. The cluster-only MCP image builder now uses the
+  repository's Kaniko-to-archive-to-Skopeo path, removing the rootless user-namespace
+  dependency that prevented builds from starting on multiple cluster nodes. The conflicting
+  Splat GitHub image-publishing workflow and the unused native Nuclio function-builder assets
+  were retired so all maintained image builds use the same in-cluster contract. The chunked
+  Skopeo publisher now expresses its ten-minute curl timeout as 600 seconds instead of the
+  misparsed `10m` value, retries token acquisition, and falls through to a resumable upload
+  when an existence probe is inconclusive instead of aborting before a layer upload starts. Its
+  Skopeo base now uses the upstream immutable release tag so daily stable-tag rebuilds cannot
+  garbage collect the pinned manifest. The validation target now skips Actionlint cleanly when
+  the repository has no tracked GitHub Actions workflows, and the MCP Kaniko template now emits
+  reproducible layers for efficient reuse by later builds. Published and deployed the repaired
+  MCP image at immutable digest
+  `sha256:82f1f1fad147df9210573da6ec5c5c7d5779de78602dc2aee2a097d361bd33c7`; authenticated
+  health and search return HTTP 200, Qdrant is green with 14,704 points, and the final
+  replacement ingest reported `processed=6, skipped=532, failed=0` with no persisted failures.
+  The CronJob's `lastSuccessfulTime` advanced to `2026-09-03T17:52:31Z`, and repeated direct
+  Prometheus queries find no firing or pending `IHVCronJobRunFailed` series.
+
 ## 2026-09-02
 
 - Repaired the subsequent alert burst by tracing the 03:39 UTC Prometheus email bridge,
@@ -152,10 +178,10 @@
 
 - Rolled the standalone IHV-CENIC Sage H02A forwarder to ECR version `0.2.0` without changing
   ChirpStack, codecs, or Mosquitto. Dry-run job `5786` passed and was suspended; production job
-  `5787` publishes live units and canonical device label, block, slope, and coordinate metadata.
-  Catalog-only version `0.2.1` refreshes the Sage Science Overview with the completed rollout
-  status while retaining the same runtime image digest. Tracker remains deliberately undeployed
-  because it is not required for measurement forwarding. The canonical source is
+  `5787` publishes live units and canonical device label, block, slope, and coordinate
+  metadata. Catalog-only version `0.2.1` refreshes the Sage Science Overview with the completed
+  rollout status while retaining the same runtime image digest. Tracker remains deliberately
+  undeployed because it is not required for measurement forwarding. The canonical source is
   `ihv-cenic1/sage-lorawan`; the in-tree staging copy is superseded.
 
 - Routed sixteen production, standalone, selected-set, direct-ODM, and parallel-report Dagster
@@ -2043,14 +2069,11 @@
   owner. Revision 5 is live with both deployments available and the dashboard `/healthz` probe
   returning HTTP 200 from inside the namespace.
 
-- Upgraded the Splat image-release workflow to exact current stable GitHub Action releases:
-  checkout 7.0.1, Docker Buildx setup 4.2.0, Docker registry login 4.6.0, and Docker build/push
-  7.3.0. Consolidated its repeated registry Secret expressions into one job environment and
-  fixed the invalid direct Secret reference in the login-step condition. Added Actionlint
-  1.7.12 to the documented developer prerequisites and `make lint`, so `make all` now performs
-  semantic validation of every tracked workflow. Narrowed the repository's broad `.github`
-  ignore rule so the maintained workflow is now actually checked in while local prompts and
-  archives remain ignored.
+- The Splat image-release workflow was temporarily updated to newer GitHub Actions before being
+  retired on 2026-09-03. All maintained Splat images now use the repository's in-cluster
+  Kaniko-to-archive-to-Skopeo helper. Actionlint 1.7.12 remains part of the documented
+  developer prerequisites and `make lint` so any future tracked workflow receives semantic
+  validation.
 
 - Upgraded both the local compose server and immutable map frontend build from NGINX 1.29.4
   mainline to current stable NGINX 1.30.4 on Alpine 3.24, pinned to the reviewed upstream
@@ -2127,24 +2150,25 @@
   GPU-compatible CUDA 12 base, CUDA 12.9.1 with cuDNN on Ubuntu 24.04. CUDA 13 remains outside
   the reviewed ONNX Runtime CUDA 12 package contract. The newer base now installs application
   packages into a dedicated virtual environment with pip 26.2.1 instead of bypassing Ubuntu's
-  externally managed system-Python boundary. The in-cluster publisher now pins its previously
-  floating rootless BuildKit helper to the current stable v0.32.2 release, and every maintained
-  MCP image now rejects an incompatible installed Python dependency graph during its build. The
-  MCP publisher's caller wait is also bounded at two hours so large CUDA images can finish
-  without leaving an apparently failed but still-running Kubernetes Job, and its model-prefetch
-  smoke is explicitly CPU/thread bounded so a CPU-only builder does not emit false CUDA
-  warnings. Its Skopeo stage now precomputes reusable digests, serializes layer uploads, and
-  retries bounded 60-minute attempts in the same pod after live parallel uploads ended with
-  registry connection errors and a 30-minute attempt stopped with only 52 MB of one 2.3 GB CUDA
-  layer left in the socket buffer. FastMCP's construction-time tool allowlist now bypasses
-  request middleware explicitly; FastMCP 3.4 otherwise asked the HTTP access-control layer to
-  authorize a request that does not exist during server startup. Published the corrected image
-  at immutable digest `sha256:8a598e3e453c08e258621f650ef828b81ffbcf5e8e5622441972c43236b0d778`
-  and synchronized the live GPU Deployment and nightly reference-ingest CronJob. The live image
-  reports Python 3.12.3, FastMCP 3.4.7, Qdrant client 1.19.0, and ONNX Runtime GPU 1.29.0 with
-  CUDA/TensorRT providers; its dependency check is clean, authenticated health and search both
-  return HTTP 200, the persisted collection retains 13,875 points, and logs contain neither the
-  retired Authlib deprecation nor a startup traceback.
+  externally managed system-Python boundary. The then-current rootless builder helper was
+  pinned while it remained in service and was superseded on 2026-09-03 by the repository's
+  established Kaniko-to-archive-to-Skopeo path. Every maintained MCP image rejects an
+  incompatible installed Python dependency graph during its build. The MCP publisher's caller
+  wait is also bounded at two hours so large CUDA images can finish without leaving an
+  apparently failed but still-running Kubernetes Job, and its model-prefetch smoke is
+  explicitly CPU/thread bounded so a CPU-only builder does not emit false CUDA warnings. Its
+  Skopeo stage now precomputes reusable digests, serializes layer uploads, and retries bounded
+  60-minute attempts in the same pod after live parallel uploads ended with registry connection
+  errors and a 30-minute attempt stopped with only 52 MB of one 2.3 GB CUDA layer left in the
+  socket buffer. FastMCP's construction-time tool allowlist now bypasses request middleware
+  explicitly; FastMCP 3.4 otherwise asked the HTTP access-control layer to authorize a request
+  that does not exist during server startup. Published the corrected image at immutable digest
+  `sha256:8a598e3e453c08e258621f650ef828b81ffbcf5e8e5622441972c43236b0d778` and synchronized
+  the live GPU Deployment and nightly reference-ingest CronJob. The live image reports Python
+  3.12.3, FastMCP 3.4.7, Qdrant client 1.19.0, and ONNX Runtime GPU 1.29.0 with CUDA/TensorRT
+  providers; its dependency check is clean, authenticated health and search both return HTTP
+  200, the persisted collection retains 13,875 points, and logs contain neither the retired
+  Authlib deprecation nor a startup traceback.
 
 - Extended the Dagster image publisher's bounded Skopeo attempt window to 30 minutes and its
   caller's overall Kubernetes Job wait to 60 minutes. Large reproducible layers can now finish

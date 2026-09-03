@@ -8,7 +8,7 @@
 #   DESTINATION_IMAGE               Fully qualified destination image with tag (required).
 #   REGISTRY_AUTH_FILE              Docker authentication file (required).
 #   IMAGE_PUBLISH_CHUNK_SIZE_BYTES  Per-request blob chunk size (default: 67108864).
-#   IMAGE_PUBLISH_REQUEST_TIMEOUT   Curl timeout for one registry request (default: 10m).
+#   IMAGE_PUBLISH_REQUEST_TIMEOUT   Curl timeout in seconds for one registry request (default: 600).
 #   REGISTRY_TOKEN_REFRESH_SECONDS  Reuse one registry token for this many seconds (default: 45).
 # Side effects: Uploads missing image blobs and the manifest to DESTINATION_IMAGE.
 # Exit behavior: Fails for invalid inputs, unsupported registry authentication, rejected chunks,
@@ -46,9 +46,10 @@ require_value DESTINATION_IMAGE
 require_value REGISTRY_AUTH_FILE
 
 IMAGE_PUBLISH_CHUNK_SIZE_BYTES="${IMAGE_PUBLISH_CHUNK_SIZE_BYTES:-67108864}"
-IMAGE_PUBLISH_REQUEST_TIMEOUT="${IMAGE_PUBLISH_REQUEST_TIMEOUT:-10m}"
+IMAGE_PUBLISH_REQUEST_TIMEOUT="${IMAGE_PUBLISH_REQUEST_TIMEOUT:-600}"
 REGISTRY_TOKEN_REFRESH_SECONDS="${REGISTRY_TOKEN_REFRESH_SECONDS:-45}"
 require_positive_integer IMAGE_PUBLISH_CHUNK_SIZE_BYTES
+require_positive_integer IMAGE_PUBLISH_REQUEST_TIMEOUT
 require_positive_integer REGISTRY_TOKEN_REFRESH_SECONDS
 
 if [ ! -d "${IMAGE_DIRECTORY_PATH}" ]; then
@@ -108,7 +109,8 @@ if [ "${registry_credentials}" = ":" ]; then
 	exit 2
 fi
 
-curl -sS -D "${work_dir}/challenge.headers" -o /dev/null "${registry_url}/v2/" || true
+curl -sS --connect-timeout 20 --max-time "${IMAGE_PUBLISH_REQUEST_TIMEOUT}" \
+	-D "${work_dir}/challenge.headers" -o /dev/null "${registry_url}/v2/" || true
 auth_challenge="$(
 	tr -d '\r' <"${work_dir}/challenge.headers" |
 		sed -n 's/^[Ww][Ww][Ww]-[Aa]uthenticate: *[Bb]earer //p' |
@@ -122,7 +124,8 @@ if [ -z "${auth_realm}" ] || [ -z "${auth_service}" ]; then
 fi
 
 get_registry_token() {
-	curl -fsS --get -u "${registry_credentials}" \
+	curl -fsS --connect-timeout 20 --max-time "${IMAGE_PUBLISH_REQUEST_TIMEOUT}" \
+		--retry 5 --retry-all-errors --retry-delay 2 --get -u "${registry_credentials}" \
 		--data-urlencode "service=${auth_service}" \
 		--data-urlencode "scope=repository:${repository}:pull,push" \
 		"${auth_realm}" |
@@ -160,7 +163,8 @@ response_location() {
 }
 
 request_code() {
-	curl -sS -D "${work_dir}/response.headers" -o "${work_dir}/response.body" \
+	curl -sS --connect-timeout 20 --max-time "${IMAGE_PUBLISH_REQUEST_TIMEOUT}" \
+		-D "${work_dir}/response.headers" -o "${work_dir}/response.body" \
 		-w '%{http_code}' "$@"
 }
 
@@ -189,8 +193,11 @@ publish_blob() {
 	fi
 
 	ensure_registry_token
-	code="$(request_code -I -H "Authorization: Bearer ${registry_token}" \
-		"${registry_url}/v2/${repository}/blobs/${digest}")"
+	code=
+	if ! code="$(request_code -I -H "Authorization: Bearer ${registry_token}" \
+		"${registry_url}/v2/${repository}/blobs/${digest}")"; then
+		echo "Blob existence check was inconclusive for ${digest}; attempting a resumable upload." >&2
+	fi
 	# GitLab's registry redirects existing blob reads to object storage. The authenticated 307 is
 	# therefore the positive existence response for that backend, while other registries may serve
 	# the blob directly with 200.
@@ -198,7 +205,7 @@ publish_blob() {
 		echo "Reusing registry blob: ${digest}"
 		return 0
 	fi
-	if [ "${code}" != 404 ]; then
+	if [ -n "${code}" ] && [ "${code}" != 404 ]; then
 		echo "Blob existence check failed for ${digest}: HTTP ${code}" >&2
 		cat "${work_dir}/response.body" >&2
 		return 1

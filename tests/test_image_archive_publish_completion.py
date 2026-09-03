@@ -13,7 +13,7 @@ PUBLISH_TEMPLATES = (
         "/workspace/image.tar",
         "30m",
     ),
-    (Path("mcp/k8s/build-mcp-image.buildkit.job.yaml"), "/image-tar/image.tar", "60m"),
+    (Path("mcp/k8s/build-mcp-image.kaniko.job.yaml"), "/image-tar/image.tar", "60m"),
     (Path("notebooks/k8s/build-yolo-jupyterhub.job.yaml"), "/workspace/image.tar", "30m"),
     (Path("notebooks/k8s/build-sam3-jupyterhub.job.yaml"), "/workspace/image.tar", "60m"),
     (
@@ -79,16 +79,24 @@ def test_chunked_publisher_uses_distribution_resumable_uploads() -> None:
     mcp_builder = Path("mcp/scripts/build_mcp_image_in_k8s.sh").read_text(encoding="utf-8")
 
     assert 'IMAGE_PUBLISH_CHUNK_SIZE_BYTES="${' in chunked_publisher
+    assert 'IMAGE_PUBLISH_REQUEST_TIMEOUT="${IMAGE_PUBLISH_REQUEST_TIMEOUT:-600}"' in (
+        chunked_publisher
+    )
+    assert "require_positive_integer IMAGE_PUBLISH_REQUEST_TIMEOUT" in chunked_publisher
     assert '-H "Content-Range: ${offset}-${end}"' in chunked_publisher
     assert "blobs/uploads/" in chunked_publisher
     assert '[ "${code}" = 200 ] || [ "${code}" = 307 ]' in chunked_publisher
+    assert "Blob existence check was inconclusive" in chunked_publisher
+    assert '[ -n "${code}" ] && [ "${code}" != 404 ]' in chunked_publisher
     assert 'REGISTRY_TOKEN_REFRESH_SECONDS="${' in chunked_publisher
     assert "ensure_registry_token" in chunked_publisher
     assert chunked_publisher.count("get_registry_token") == 2
+    assert '--max-time "${IMAGE_PUBLISH_REQUEST_TIMEOUT}"' in chunked_publisher
+    assert "--retry 5 --retry-all-errors --retry-delay 2 --get" in chunked_publisher
     assert "query_separator='&'" in chunked_publisher
     assert "jq -r '.config.digest, .layers[].digest'" in chunked_publisher
     assert "publish-image-directory-chunks" in publisher_dockerfile
-    assert "dnf install --assumeyes jq-1.8.1-3.fc44" in publisher_dockerfile
+    assert "dnf install --assumeyes jq-1.8.1-3.fc43" in publisher_dockerfile
     assert "publish_image_directory_chunks.sh" in mcp_builder
 
 
@@ -117,3 +125,19 @@ def test_splat_train_builder_has_memory_for_cuda_layer_snapshots() -> None:
 
     assert builder.count('memory: "48Gi"') == 2
     assert 'memory: "32Gi"' not in builder
+
+
+def test_mcp_builder_uses_kaniko_without_rootless_user_namespaces() -> None:
+    """Keep MCP builds independent of nodes' rootless-user-namespace configuration."""
+
+    template = Path("mcp/k8s/build-mcp-image.kaniko.job.yaml").read_text(encoding="utf-8")
+    build_script = Path("mcp/scripts/build_mcp_image_in_k8s.sh").read_text(encoding="utf-8")
+
+    assert "name: kaniko-build" in template
+    assert "__KANIKO_IMAGE__" in template
+    assert "--no-push" in template
+    assert "--tarPath=/image-tar/image.tar" in template
+    assert "--reproducible" in template
+    assert "build" + "kit" not in template.lower()
+    assert "moby/" + "build" + "kit" not in build_script
+    assert "gcr.io/kaniko-project/executor:v1.24.0-slim" in build_script

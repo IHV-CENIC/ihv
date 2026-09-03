@@ -65,6 +65,7 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
     assert lint_run.returncode == 0, lint_run.stderr
     assert "npm run format:check" in lint_run.stdout
     assert "actionlint" in lint_run.stdout
+    assert "git ls-files -- '.github/workflows/*.yml'" in lint_run.stdout
     assert "prettier --check --parser markdown" in lint_run.stdout
     assert "-m ruff format --check ." in lint_run.stdout
     assert "-m ruff check ." in lint_run.stdout

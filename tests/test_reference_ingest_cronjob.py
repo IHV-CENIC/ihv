@@ -43,6 +43,15 @@ def test_reference_cronjob_syncs_s3_then_runs_incremental_indexing() -> None:
 
     pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
     assert "hostAliases" not in pod
+    assert pod["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
+        "nodeSelectorTerms"
+    ][0]["matchExpressions"] == [
+        {
+            "key": "kubernetes.io/hostname",
+            "operator": "NotIn",
+            "values": ["hcc-chase-shor-c4705.unl.edu"],
+        }
+    ]
 
     sync = pod["initContainers"][0]
     sync_command = sync["args"][0]

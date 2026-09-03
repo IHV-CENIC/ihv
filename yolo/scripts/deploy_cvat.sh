@@ -6,9 +6,8 @@ RELEASE="${RELEASE:-cvat}"
 CHART_VERSION="${CHART_VERSION:-2.73.0}"
 CHART_REF="${CHART_REF:-oci://registry-1.docker.io/cvat/cvat}"
 # The direct gateway combines SAM3 interactive annotation with parked YOLO26
-# detector services. Native Nuclio remains an explicit opt-in because it needs
-# cluster-scoped CRDs.
-CVAT_ENABLE_NUCLIO="${CVAT_ENABLE_NUCLIO:-0}"
+# detector services. Native function building is intentionally unsupported;
+# repository-owned images use the shared in-cluster archive publisher.
 CVAT_ENABLE_SAM3_SHIM="${CVAT_ENABLE_SAM3_SHIM:-1}"
 CVAT_ENABLE_SERVERLESS_GATEWAY="${CVAT_ENABLE_SERVERLESS_GATEWAY:-1}"
 CVAT_ENABLE_YOLO26_SHIMS="${CVAT_ENABLE_YOLO26_SHIMS:-1}"
@@ -65,28 +64,6 @@ values_args=(-f "${YOLO_DIR}/k8s/cvat-values.yaml")
 # one field's managed-owner conflict first, then restore the guarded value in this same run.
 helm_args=(upgrade --install "${RELEASE}" "${CHART_WORKDIR}/cvat" --namespace "${NAMESPACE}" --server-side=true --force-conflicts)
 set_args=()
-
-if [[ "${CVAT_ENABLE_NUCLIO}" == "1" ]]; then
-  missing_crds=()
-  for crd in \
-    nuclioapigateways.nuclio.io \
-    nucliofunctionevents.nuclio.io \
-    nucliofunctions.nuclio.io \
-    nuclioprojects.nuclio.io; do
-    if ! kubectl get crd "${crd}" >/dev/null 2>&1; then
-      missing_crds+=("${crd}")
-    fi
-  done
-  if ((${#missing_crds[@]})); then
-    echo "CVAT_ENABLE_NUCLIO=1 requires cluster-admin-installed Nuclio CRDs" >&2
-    printf 'Missing CRD: %s\n' "${missing_crds[@]}" >&2
-    echo "Ask a cluster admin to run:" >&2
-    echo "  yolo/scripts/render_nuclio_crds.sh | kubectl apply -f -" >&2
-    exit 1
-  fi
-  values_args+=(-f "${YOLO_DIR}/k8s/cvat-nuclio-values.yaml")
-  set_args+=(--set-string "nuclio.controller.namespace=${NAMESPACE}")
-fi
 
 helm pull "${CHART_REF}" \
   --version "${CHART_VERSION}" \

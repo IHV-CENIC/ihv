@@ -41,3 +41,13 @@ def test_extract_pdf_pages_keeps_usable_pages_after_one_malformed_page(
     assert [page.page_number for page in pages] == [1, 2]
     assert "KeyError: '/DescendantFonts'" in caplog.text
     assert "page 1" in caplog.text
+
+
+def test_extract_pdf_pages_replaces_invalid_unicode_surrogates(monkeypatch) -> None:
+    """Keep tokenizer-safe page text when a malformed character map emits surrogates."""
+    reader = SimpleNamespace(pages=[_Page("before\udd52middle\ud800after")])
+    monkeypatch.setattr(pdf_extract, "PdfReader", lambda *_args, **_kwargs: reader)
+
+    pages = pdf_extract.extract_pdf_pages("malformed-character-map.pdf")
+
+    assert [page.text for page in pages] == ["before\ufffdmiddle\ufffdafter"]

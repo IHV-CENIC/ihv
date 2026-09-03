@@ -1,4 +1,4 @@
-# Kaniko Job: build and push notebooks/Dockerfile.yolo-jupyterhub
+# Kaniko archive build and Skopeo publish Job for notebooks/Dockerfile.yolo-jupyterhub.
 #
 # Usage:
 #   kubectl -n ihv-cenic delete job build-yolo-jupyterhub --ignore-not-found
@@ -6,7 +6,7 @@
 #   kubectl -n ihv-cenic wait job/build-yolo-jupyterhub --for=condition=complete --timeout=45m
 #
 # Prerequisites:
-#   - Secret `kaniko-registry-config` with registry push credentials.
+#   - Secret `kaniko-registry-config` with Skopeo publication credentials.
 #   - Sufficient quota for CPU, memory, and image-build ephemeral storage.
 #
 # Keep the inline Dockerfile synchronized with notebooks/Dockerfile.yolo-jupyterhub.
@@ -127,7 +127,7 @@ spec:
               memory: "8Gi"
               ephemeral-storage: "24Gi"
         - name: image-publish
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:a8de383d7a031ecd19c296997cef5f475a55684413cfee34986d5eff676bc0b7
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:dc76ab8fc0fce33431476a1b431e1456f6b153758f50ae019a61fa91659a8707
           imagePullPolicy: IfNotPresent
           command: ["/usr/local/bin/publish-image-archive"]
           env:

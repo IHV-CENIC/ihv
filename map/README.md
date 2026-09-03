@@ -438,16 +438,16 @@ curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz
 ```
 
 The image-build helper creates a minimal context from the checked-in frontend sources and
-lockfile, runs `npm ci` and the Vite build in Kaniko, pushes through the namespace's registry
-secret, then resolves the registry's manifest digest. The deployment helper rejects mutable
-image tags and applies only that digest, so the bundle, Nginx proxy configuration, and rollout
-are atomic and reproducible. React, shadcn/ui, MapLibre 6.4.1, and all app assets are served
-from the image, so the map has no runtime dependency on a third-party JavaScript CDN. Vite
-resolves MapLibre's application code from the installed package source so Rolldown can split it
-at module boundaries, while the matching upstream worker modules remain explicit same-origin
-assets. The build fails when any emitted JavaScript file exceeds the default 500 kB Vite
-warning boundary; dependency upgrades must preserve that limit rather than raise the warning
-threshold.
+lockfile, runs `npm ci` and the Vite build in Kaniko, publishes the resulting archive through
+Skopeo with the namespace's registry secret, then resolves the registry's manifest digest. The
+deployment helper rejects mutable image tags and applies only that digest, so the bundle, Nginx
+proxy configuration, and rollout are atomic and reproducible. React, shadcn/ui, MapLibre 6.4.1,
+and all app assets are served from the image, so the map has no runtime dependency on a
+third-party JavaScript CDN. Vite resolves MapLibre's application code from the installed
+package source so Rolldown can split it at module boundaries, while the matching upstream
+worker modules remain explicit same-origin assets. The build fails when any emitted JavaScript
+file exceeds the default 500 kB Vite warning boundary; dependency upgrades must preserve that
+limit rather than raise the warning threshold.
 
 The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
 typed boundary export into a collapsible selector with all, none, and invert actions. Physical

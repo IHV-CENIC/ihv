@@ -307,7 +307,7 @@ Recommended: build in Kubernetes (no local Docker builds)
 
 This is the recommended flow on Nautilus/NRP if you don’t want to build locally.
 
-1. Create a registry secret in your namespace for Kaniko build auth and skopeo push/pull
+1. Create a registry secret in your namespace for base-image pulls and Skopeo publication
 
 ```bash
 kubectl -n <namespace> create secret docker-registry gitlab-registry-push \
@@ -322,9 +322,9 @@ If you already have a `kubernetes.io/dockerconfigjson` secret (for example
 
 If you want a starting template, use
 `splat/k8s/secrets/gitlab-registry-from-gitlab-credentials.secret.yaml` and replace the
-placeholders with your GitLab username and PAT before applying it. Docker and Kaniko will use
-that config to complete the GitLab JWT exchange at `https://gitlab.nrp-nautilus.io/jwt/auth`
-and then push/pull via `/v2/`.
+placeholders with your GitLab username and PAT before applying it. The build and publisher
+containers use that config to complete the GitLab JWT exchange at
+`https://gitlab.nrp-nautilus.io/jwt/auth` and then pull/push via `/v2/`.
 
 If you prefer SSH-based GitLab clone access, create a secret with the private key under
 `id_ed25519` and point `GIT_CLONE_SSH_SECRET_NAME` at it:
@@ -1272,19 +1272,11 @@ training job to `UPLOAD_S3=0` and runs `upload-<scene>-<run>` after training.
 
 ---
 
-## CI (optional): build and push images on tag
+## Build and publish images
 
-This repo includes a GitHub Actions workflow that builds the two splat images when you push a
-tag matching `splat-*`.
-
-Required GitHub Actions secrets:
-
-- `SPLAT_REGISTRY_HOST` (e.g. `ghcr.io` or `registry.example.com`)
-- `SPLAT_REGISTRY_USERNAME`
-- `SPLAT_REGISTRY_PASSWORD`
-- `SPLAT_REGISTRY_REPO` (e.g. `registry.example.com/myteam`)
-
-Workflow file: [../.github/workflows/splat-images.yml](../.github/workflows/splat-images.yml)
+Use `./splat/images/build_images_in_k8s.sh` for Splat image releases. It is the maintained
+cluster-only path: Kaniko writes image archives and the shared Skopeo publisher uploads them
+with the namespace registry Secret. The retired GitHub image workflow must not be restored.
 
 ---
 

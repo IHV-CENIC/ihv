@@ -98,7 +98,15 @@ format:
 
 lint:
 	npm run format:check
-	actionlint
+	@set --; \
+		for workflow_file in $$(git ls-files -- '.github/workflows/*.yml' '.github/workflows/*.yaml'); do \
+			[ ! -e "$$workflow_file" ] || set -- "$$@" "$$workflow_file"; \
+		done; \
+		if [ "$$#" -gt 0 ]; then \
+			actionlint "$$@"; \
+		else \
+			echo "actionlint: no tracked GitHub Actions workflows"; \
+		fi
 	git ls-files -z -- $(MARKDOWN_ARCHIVE_PATHS) | \
 		xargs -0 $(PRETTIER) --check --parser markdown
 	$(RUFF) format --check .

@@ -73,6 +73,15 @@
 
 ## Pending Tasks
 
+- [x] Investigate and repair the failing `ihv-reference-ingest-nightly` CronJob and clear
+      `IHVCronJobRunFailed`.
+  - Excluded the node whose active GPU failures rejected both scheduled pod attempts, replaced
+    malformed PDF Unicode surrogates before tokenization, and deployed the repaired immutable
+    MCP image through the repository's Kaniko/archive/Skopeo build path.
+  - Replacement Job `ihv-reference-ingest-repair-20260903174900` completed with
+    `processed=6, skipped=532, failed=0`; persisted failures are empty, the collection is green
+    with 14,704 points, and repeated direct alert queries return no firing or pending series.
+
 - [x] Investigate and repair newly firing Prometheus alerts, newest first.
   - Traced the 03:39 UTC bridge/dead-man/CVAT failures to three pods stranded on
     `hcc-chase-shor-c4705.unl.edu`, and the earlier dead-man/CVAT stall to
