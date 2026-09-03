@@ -70,6 +70,18 @@
 
 ## Pending Tasks
 
+- [x] Investigate and repair newly firing Prometheus alerts, newest first.
+  - Traced the 03:39 UTC bridge/dead-man/CVAT failures to three pods stranded on
+    `hcc-chase-shor-c4705.unl.edu`, and the earlier dead-man/CVAT stall to
+    `gpn-fiona-mizzou-7.rnet.missouri.edu`.
+  - Excluded both directly observed nodes from lightweight health Jobs and CVAT, deployed the
+    manifests, and observed no failed replacement Jobs across the post-repair soak.
+  - Made the independent email-bridge freshness query retain five minutes of last-success
+    samples so the two one-minute kube-state-metrics gaps behind the 03:10 UTC false failure
+    cannot rearm another notification.
+  - Deployed the Mac monitor update and verified healthy public endpoints, rule evaluation,
+    bridge freshness, zero firing IHV alerts, and no post-repair alert deliveries.
+
 - [x] Investigate and repair Prometheus alerts from the last 24 hours, newest first.
   - Limited the 100-millicore Influx read proxy to one Nginx worker, rolled out both replicas,
     and reduced live memory from about 94% to less than 4% of the 64-MiB limit.

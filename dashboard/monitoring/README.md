@@ -86,12 +86,13 @@ instead of leaving a warning active for 30 minutes. The alert compares the last 
 the terminal-failure recording so a brief kube-state-metrics scrape gap cannot reset the
 two-minute pending interval and rearm an email for one unchanged failed Job. The bridge,
 dead-man, and Dagster run-pod checker also exclude `k8s-chase-ci-05.calit2.optiputer.net`, the
-two Great Plains Cisco nodes, `pas.pitt.net.internet2.edu`, both HSRN Nautilus nodes, both CSUB
-backup nodes, and `k8s-3090-01.clemson.edu`, whose observed containerd, ConfigMap cache,
-Calico, startup, or terminal-phase failures have prevented these small monitoring Jobs from
-completing. The InfluxDB watchdog runs at minutes 7 and 37 so the quarter-hour metadata
-snapshot has time to write its verification marker before the watchdog evaluates the newest
-directory.
+two Great Plains Cisco nodes, `gpn-fiona-mizzou-7.rnet.missouri.edu`,
+`pas.pitt.net.internet2.edu`, `hcc-chase-shor-c4705.unl.edu`, both HSRN Nautilus nodes, both
+CSUB backup nodes, and `k8s-3090-01.clemson.edu`, whose observed containerd, ConfigMap cache,
+Calico, image-pull, startup, or terminal-phase failures have prevented these small monitoring
+Jobs from completing. The CVAT autoscaler shares the two newly observed exclusions. The
+InfluxDB watchdog runs at minutes 7 and 37 so the quarter-hour metadata snapshot has time to
+write its verification marker before the watchdog evaluates the newest directory.
 
 ## Alert delivery audit
 
@@ -180,11 +181,12 @@ CronJob annotations and steady-state notification policy are not modified.
 `com.ihv.external-cluster-monitor` runs every minute on the Mac Studio, outside the Kubernetes
 failure domain. It directly checks the public Prometheus and Alertmanager health endpoints, IHV
 rule-evaluation freshness and failures, and the email bridge's Prometheus-observed last-success
-age. It retains direct transition-aware SMTP because Prometheus and the namespace email bridge
-cannot reliably report their own total failure. A failure requires two consecutive observations
-and a recovery requires three, preventing brief threshold crossings from rearming repeated
-failure/recovery email pairs while preserving the 420-second bridge-freshness threshold. Deploy
-it with:
+age. The bridge query retains five minutes of observed last-success samples so a short
+kube-state-metrics scrape gap cannot become a false external-monitor failure. It retains direct
+transition-aware SMTP because Prometheus and the namespace email bridge cannot reliably report
+their own total failure. A failure requires two consecutive observations and a recovery
+requires three, preventing brief threshold crossings from rearming repeated failure/recovery
+email pairs while preserving the 420-second bridge-freshness threshold. Deploy it with:
 
 ```bash
 make ihv-external-cluster-monitor-deploy

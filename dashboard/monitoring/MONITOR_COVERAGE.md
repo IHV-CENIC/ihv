@@ -114,7 +114,9 @@ transition-based SMTP notifications directly for:
 
 This path deliberately remains outside Prometheus. It is the independent detector for a total
 Prometheus outage, a stopped rule evaluator, an Alertmanager outage, or failure of the
-namespace email adapter itself.
+namespace email adapter itself. Its bridge-freshness query retains the latest five minutes of
+last-success samples so a short kube-state-metrics scrape gap does not look like a missing
+CronJob.
 
 Failure delivery requires two consecutive bad observations, and recovery requires three
 consecutive healthy observations. This keeps the external failure-domain owner sensitive to a

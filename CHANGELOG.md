@@ -2,6 +2,15 @@
 
 ## 2026-09-02
 
+- Repaired the subsequent alert burst by tracing the 03:39 UTC Prometheus email bridge,
+  ChirpStack dead-man, and CVAT autoscaler deadline failures to pods stranded on
+  `hcc-chase-shor-c4705.unl.edu`, with an earlier matching dead-man/CVAT stall on
+  `gpn-fiona-mizzou-7.rnet.missouri.edu`. Both nodes are now excluded from the lightweight
+  health paths, and the Mac Studio external monitor retains five minutes of bridge-success
+  samples so short kube-state-metrics gaps cannot manufacture a missing-series failure.
+  Deployed both repairs and confirmed healthy repeated Jobs, external checks, and alert
+  delivery state.
+
 - Recovered the Prometheus alert burst newest-first. The Influx read proxy now runs one Nginx
   worker under its 100-millicore/64-MiB limit instead of inheriting dozens from high-core
   hosts, and Dagster media-report locks expire one hour after the run Job's 12-hour hard

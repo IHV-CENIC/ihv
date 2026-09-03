@@ -61,6 +61,13 @@ def test_collect_checks_covers_external_endpoints_rules_and_bridge(
     assert all(check.ok for check in checks)
 
 
+def test_email_bridge_freshness_tolerates_short_metric_scrape_gaps() -> None:
+    assert monitor.DEFAULT_EMAIL_BRIDGE_AGE_QUERY == (
+        "time() - max(max_over_time(kube_cronjob_status_last_successful_time"
+        '{namespace="nrp-thingsboard",cronjob="ihv-prometheus-alert-email"}[5m]))'
+    )
+
+
 def test_collect_checks_fails_closed_per_independent_observation(
     tmp_path: Path,
     monkeypatch,

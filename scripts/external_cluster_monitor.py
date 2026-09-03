@@ -39,8 +39,8 @@ DEFAULT_RULE_FAILURE_QUERY = (
     'sum(increase(prometheus_rule_evaluation_failures_total{rule_group=~".*ihv.*"}[5m]))'
 )
 DEFAULT_EMAIL_BRIDGE_AGE_QUERY = (
-    "time() - max(kube_cronjob_status_last_successful_time"
-    '{namespace="nrp-thingsboard",cronjob="ihv-prometheus-alert-email"})'
+    "time() - max(max_over_time(kube_cronjob_status_last_successful_time"
+    '{namespace="nrp-thingsboard",cronjob="ihv-prometheus-alert-email"}[5m]))'
 )
 _CONFIRMATION_STATE_KEY = "external_cluster_monitor_transition_candidates"
 _ALERT_NAMESPACE = "nrp-cluster"

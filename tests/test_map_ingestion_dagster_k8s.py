@@ -330,8 +330,10 @@ def test_run_pod_health_cronjob_avoids_known_unstable_nodes() -> None:
                 "k8s-chase-ci-05.calit2.optiputer.net",
                 "gpn-cisco1-nautilus.greatplains.net",
                 "gpn-cisco2-nautilus.greatplains.net",
+                "gpn-fiona-mizzou-7.rnet.missouri.edu",
                 "pas.pitt.net.internet2.edu",
                 "pas.hart2.net.internet2.edu",
+                "hcc-chase-shor-c4705.unl.edu",
                 "nautilus01.hsrn.nyu.edu",
             ],
         }
