@@ -277,7 +277,7 @@ def _path_timestamp(path: str) -> datetime | None:
     return datetime.strptime(
         match.group("date") + match.group("time"),
         "%Y%m%d%H%M%S",
-    )
+    ).replace(tzinfo=_PACIFIC_TIME_ZONE)
 
 
 def _parse_timestamp(value: str) -> datetime | None:

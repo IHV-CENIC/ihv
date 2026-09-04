@@ -159,6 +159,36 @@ def test_route_continuation_never_crosses_pacific_calendar_day() -> None:
     )
 
 
+def test_route_continuation_compares_path_fallback_as_pacific_time() -> None:
+    """Path-only and metadata timestamps share one aware Pacific time basis."""
+
+    first = _route_record(
+        "first",
+        "M3M/DJI_20260527150200_006",
+        start="150200",
+        end="150900",
+        route_count=95,
+        point_count=100,
+        average_altitude_m=128.3,
+    )
+    first["files"] = []
+    second = _route_record(
+        "second",
+        "M3M/DJI_202605271510_007",
+        start="151000",
+        end="152000",
+        route_count=82,
+        point_count=100,
+        average_altitude_m=138.2,
+    )
+
+    annotated = annotate_spatial_set_relations([first, second])
+
+    candidate = annotated[0]["extracted_metadata"]["route_continuation_candidates"][0]
+    assert candidate["max_gap_seconds"] == 480.0
+    assert {item["first_timestamp"][-6:] for item in candidate["contributions"]} == {"-07:00"}
+
+
 def _route_record(
     set_id: str,
     path: str,
