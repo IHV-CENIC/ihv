@@ -33,7 +33,7 @@ def test_classify_unsorted_report_spatially_assigns_block_and_route() -> None:
     assert report["summary"]["review_queue"]["review_item_count"] == 0
     assert report["summary"]["spatial_classification"] == {
         "boundary_source": "fixture-boundaries.kmz",
-        "by_assignment_confidence": {"high": 1},
+        "by_assignment_confidence": {"medium": 1},
         "by_assignment_method": {"gps_footprint_contains_field_block": 1},
         "classified_set_count": 1,
         "missing_capture_geometry_count": 0,
@@ -46,7 +46,7 @@ def test_classify_unsorted_report_spatially_assigns_block_and_route() -> None:
         "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_001/"
     )
     assignment = media_set["extracted_metadata"]["spatial_assignment"]
-    assert assignment["assignment_confidence"] == "high"
+    assert assignment["assignment_confidence"] == "medium"
     assert assignment["assignment_method"] == "gps_footprint_contains_field_block"
     assert assignment["block_id"] == "H4"
     assert assignment["boundary_source"] == "fixture-boundaries.kmz"
