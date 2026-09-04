@@ -295,7 +295,8 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
         "k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,"
         "pas.loui.net.internet2.edu,msu-nrp.aglt2.org,"
         "nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,"
-        "hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,"
+        "nautilus-ext-gpu01.fullerton.edu,hpc-nrp-g1.nmsu.edu,"
+        "ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,"
         "dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org"
         in launcher_config["env_vars"]
     )
@@ -373,7 +374,8 @@ def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
             "k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,"
             "pas.loui.net.internet2.edu,"
             "msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,"
-            "nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu,"
+            "nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,"
+            "hpc-nrp-g1.nmsu.edu,"
             "ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,"
             "dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org"
         ),
