@@ -24,6 +24,13 @@ if [[ -n "$bind_address" ]]; then
 fi
 
 cd "$repo_root"
+# shellcheck disable=SC1091
+source scripts/failure_logging_asset_paths.sh
+
+alert_assets=()
+while IFS= read -r relative_path; do
+  alert_assets+=("$relative_path")
+done < <(failure_alert_asset_paths)
 
 printf -v remote_prepare 'mkdir -p %q %q %q' \
   "$remote_bundle/dashboard/chirpstack" \
@@ -41,11 +48,8 @@ rsync -aR \
   dashboard/chirpstack/sensor_telemetry_safety.py \
   dashboard/chirpstack/local_archive \
   dashboard/influxdb/line_protocol.py \
-  scripts/__init__.py \
-  scripts/environment.py \
-  scripts/json_helpers.py \
   scripts/numeric_values.py \
-  scripts/time_helpers.py \
+  "${alert_assets[@]}" \
   "$remote_user@$remote_host:$remote_bundle/"
 remote_path=/opt/homebrew/bin:/usr/local/bin:/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin:/usr/sbin:/sbin
 case ${IHV_ARCHIVE_REPLAY_ENABLED:-false} in

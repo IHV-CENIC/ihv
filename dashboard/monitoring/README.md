@@ -88,11 +88,12 @@ two-minute pending interval and rearm an email for one unchanged failed Job. The
 dead-man, and Dagster run-pod checker also exclude `k8s-chase-ci-05.calit2.optiputer.net`, the
 two Great Plains Cisco nodes, `gpn-fiona-mizzou-7.rnet.missouri.edu`,
 `pas.pitt.net.internet2.edu`, `hcc-chase-shor-c4705.unl.edu`, both HSRN Nautilus nodes, both
-CSUB backup nodes, and `k8s-3090-01.clemson.edu`, whose observed containerd, ConfigMap cache,
-Calico, image-pull, startup, or terminal-phase failures have prevented these small monitoring
-Jobs from completing. The CVAT autoscaler shares the two newly observed exclusions. The
-InfluxDB watchdog runs at minutes 7 and 37 so the quarter-hour metadata snapshot has time to
-write its verification marker before the watchdog evaluates the newest directory.
+CSUB backup nodes, both observed `k8s-3090-01` sites, and `ry-gpu-15`/`ry-gpu-16` at SDSC,
+whose observed containerd, ConfigMap cache, Calico, image-pull, startup, or terminal-phase
+failures have prevented these small monitoring Jobs from completing. The CVAT autoscaler shares
+the incident-supported exclusions. The InfluxDB watchdog runs at minutes 7 and 37 so the
+quarter-hour metadata snapshot has time to write its verification marker before the watchdog
+evaluates the newest directory.
 
 ## Alert delivery audit
 

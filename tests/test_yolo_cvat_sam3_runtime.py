@@ -187,6 +187,9 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
                 "gpn-fiona-mizzou-7.rnet.missouri.edu",
                 "hcc-chase-shor-c4705.unl.edu",
                 "bak-hpc2.csub.edu",
+                "k8s-3090-01.usd.edu",
+                "ry-gpu-15.sdsc.optiputer.net",
+                "ry-gpu-16.sdsc.optiputer.net",
             ],
         }
     ]

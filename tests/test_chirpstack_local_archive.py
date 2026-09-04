@@ -740,14 +740,13 @@ def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path() -> Non
     assert "remote_path=/opt/homebrew/bin:/usr/local/bin:" in deployer
     assert "IHV_ARCHIVE_REPLAY_ENABLED" in deployer
     assert "dashboard/chirpstack/local_archive" in deployer
+    assert "source scripts/failure_logging_asset_paths.sh" in deployer
+    assert "done < <(failure_alert_asset_paths)" in deployer
+    assert '"${alert_assets[@]}"' in deployer
     for dependency in (
         "dashboard/http_transport.py",
         "dashboard/chirpstack/sensor_telemetry_safety.py",
-        "scripts/__init__.py",
-        "scripts/environment.py",
-        "scripts/json_helpers.py",
         "scripts/numeric_values.py",
-        "scripts/time_helpers.py",
     ):
         assert dependency in deployer
 

@@ -537,6 +537,9 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
                 "bak-hpc1.csub.edu",
                 "bak-hpc2.csub.edu",
                 "k8s-3090-01.clemson.edu",
+                "k8s-3090-01.usd.edu",
+                "ry-gpu-15.sdsc.optiputer.net",
+                "ry-gpu-16.sdsc.optiputer.net",
             ],
         }
     ]

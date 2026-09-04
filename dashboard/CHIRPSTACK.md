@@ -23,6 +23,11 @@ checkout, and every bind mount now run under the admin account `ihv`; none of th
 container paths depend on `johngraham`. The main image is pinned to
 `chirpstack/chirpstack:4.19.0`; related major-version image pins were left unchanged.
 
+The full archive deployer also refreshes the complete shared failure-alert package used by the
+bundled watchdog. This keeps `watchdog.py` and its transition API in one deployment closure;
+deploying new archive code cannot leave an older alert sender behind for the minute
+LaunchAgent.
+
 Docker Desktop has `AutoStart=true`, the Compose services retain `unless-stopped`, and macOS
 automatic login is configured for `ihv`. FileVault is off, as macOS requires for automatic
 login. This deliberately weakens physical-login security; the configuration has been read back

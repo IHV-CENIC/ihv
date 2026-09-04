@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] a number of prometheus alerts have come in since this afternoon; investigate and fix them
+
 - [ ] Establish a clean repository Mypy baseline: add or route optional pandas, InfluxDB
       client, and Matplotlib typing support for the dashboard analytics modules, and resolve
       the redundant decoded-container casts in `scripts/json_helpers.py` without blanket

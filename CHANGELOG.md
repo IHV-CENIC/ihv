@@ -2,6 +2,13 @@
 
 ## 2026-09-03
 
+- Repaired the Mac Studio archive-watchdog outage caused when the full local-archive deployer
+  refreshed `watchdog.py` without its newer shared alert-transition runtime. The full deployer
+  now ships the canonical failure-alert asset closure, preventing later archive rollouts from
+  reintroducing a mixed runtime bundle. Excluded `k8s-3090-01.usd.edu` and SDSC `ry-gpu-15` and
+  `ry-gpu-16` from the lightweight monitoring Jobs after repeated `Unknown` container losses
+  affected CVAT autoscaling, archive dead-man, and Prometheus email-bridge runs.
+
 - Published Sage ECR version `0.2.5` from standalone commit `78f7ab1` through Jenkins build `8`
   for AMD64 and ARM64 at manifest-list digest
   `sha256:587d318403966ad82010378fbda6cae81c37094982a37e0bd2e51c0d05c6f498`. H02A canary job

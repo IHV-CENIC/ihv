@@ -490,9 +490,8 @@ def test_launchagent_and_deployer_contract() -> None:
     plist = (
         ROOT / "dashboard/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist"
     ).read_text(encoding="utf-8")
-    deployer = (ROOT / "dashboard/chirpstack/deploy_local_archive_watchdog.sh").read_text(
-        encoding="utf-8"
-    )
+    deployer_path = ROOT / "dashboard/chirpstack/deploy_local_archive_watchdog.sh"
+    deployer = deployer_path.read_text(encoding="utf-8")
     runner = (ROOT / "dashboard/chirpstack/local_archive/run_watchdog.sh").read_text(
         encoding="utf-8"
     )
@@ -500,6 +499,7 @@ def test_launchagent_and_deployer_contract() -> None:
 
     assert "<integer>60</integer>" in plist
     assert "RunAtLoad" in plist
+    assert deployer_path.stat().st_mode & 0o111
     assert "IHV_CHIRPSTACK_SSH_HOST:-ihv-mac-studio}" in deployer
     assert "IHV_CHIRPSTACK_SSH_BIND_ADDRESS" in deployer
     assert "ihv-prometheus-email-smtp" in deployer
