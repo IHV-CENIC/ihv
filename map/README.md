@@ -1617,14 +1617,18 @@ shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
 The live deployments currently use immutable image
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:0afa6a2f5bf554b1d5e1c4669799c24c9586492bed8307bf18c6347016cc530c`
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:4eb42fcde4fae2b6fdc75992f3b48c9db6f77ec7be517f5284a5c59e5239f8f2`
 for the webserver, daemon, and Kubernetes-launched run pods.
 
 That digest was published by build Job
-`build-ihv-map-dagster-20260803-combo-acceptance-013630`. Live sorted verification completed in
-run `815d987e-8ff2-41c1-b81e-ae6ff7c0d0ee`: all 125 steps reached Dagster `SUCCESS`, all 99
-logical sets are ready, the mismatch report is empty, and the accepted Ce continuation is
-represented by two reciprocal `tracked_combination` rows with no remaining review action.
+`build-ihv-map-dagster-20260903-typed-route-footprint-v3-230943`. Live sorted verification run
+`33d94f6c-95b3-4d7f-8c37-962edb958cd2` reached Dagster `SUCCESS`: all 128 Kubernetes Jobs
+succeeded, all 100 logical sets are ready, and no set-validation findings remain. Live unsorted
+review run `f1a2980a-798e-4463-9de3-ef3189b78b45` also reached `SUCCESS`: all 1,229 Kubernetes
+Jobs succeeded, and the published 1,205-set report contains 45 ready sets, 1,160 review-needed
+sets, 10 route-boundary best-fit rows, 28 combination candidates, and 27 source sets with mixed
+combination-plus-split evidence. Both runs use only the pinned image digest and publish their
+current reports under `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/`.
 
 Build the packaged Dagster runtime image whenever `map.ingestion` product code, a Python
 package, a system package, or an extractor binary changes. The canonical path is an in-cluster
@@ -1651,11 +1655,14 @@ Prerequisites for that command:
 The image is built from [k8s/Dockerfile.dagster](k8s/Dockerfile.dagster) and carries ExifTool,
 ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s, dagster-postgres,
 dagster-webserver, `psycopg2-binary`, checksum-pinned AWS CLI v2, the complete `map.ingestion`
-workspace, shared `map.postgres_json` and `ihv` helpers, sorter/GIS packages, and immutable
-dataset fixtures. The live catalog requires that packaged adapter owner and driver for every
-JSON write; it does not silently send raw Python mappings to Postgres. Product Python and
-fixtures must not be overlaid with ConfigMaps: the webserver, daemon, and Kubernetes-launched
-run pods all execute the exact source in one image digest.
+workspace, shared `map.postgres_json`, `ihv`, and geographic-distance helpers, sorter/GIS
+packages, and immutable dataset fixtures. The runtime owns `/workspace` on `PYTHONPATH`; its
+build smoke-imports the spatial boundary-fit path with bytecode disabled so Kaniko's new-run
+snapshot cannot replace the staged source tree with a whiteout layer. The live catalog requires
+that packaged adapter owner and driver for every JSON write; it does not silently send raw
+Python mappings to Postgres. Product Python and fixtures must not be overlaid with ConfigMaps:
+the webserver, daemon, and Kubernetes-launched run pods all execute the exact source in one
+image digest.
 
 `../requirements-dagster.txt` is the single exact-version owner for Dagster, dagster-k8s,
 dagster-postgres, and dagster-webserver in both the dedicated local environment and runtime

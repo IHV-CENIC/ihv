@@ -20,19 +20,27 @@ from map.ingestion.spatial_kml import BlockPolygons, Coordinate
 def build_convex_footprint_segments(
     points: Sequence[Coordinate],
     block_polygons: BlockPolygons | None = None,
+    *,
+    route_boundary_polygons: BlockPolygons | None = None,
 ) -> tuple[list[list[Coordinate]], dict[str, Any]]:
     """Build one convex ring per retained contiguous GPS segment.
 
     Args:
         points: Ordered longitude/latitude samples from one capture.
-        block_polygons: Optional vineyard boundaries used by endpoint filtering.
+        block_polygons: Optional vineyard blocks used by endpoint filtering.
+        route_boundary_polygons: Optional typed route boundaries whose unique evidence keeps
+            a short disconnected segment from being discarded as incidental.
 
     Returns:
         Convex rings with at least three vertices and the point-filter diagnostics produced
         while selecting their source segments.
     """
 
-    point_segments, point_filter = _select_capture_footprint_segments(points, block_polygons)
+    point_segments, point_filter = _select_capture_footprint_segments(
+        points,
+        block_polygons,
+        route_boundary_polygons=route_boundary_polygons,
+    )
     footprints = [
         footprint for segment in point_segments if len(footprint := _convex_hull(segment)) >= 3
     ]

@@ -8,6 +8,7 @@ ARG AWS_CLI_AARCH64_SHA256=f2eb71f9a9412d51670cd7f2f383691262c5c5f0646be60369499
 
 ENV VIRTUAL_ENV=/opt/map-dagster-venv
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
+ENV PYTHONPATH=/workspace
 
 RUN mkdir -p /workspace/map /workspace/scripts /var/lib/map-ingestion \
     && touch /workspace/map/__init__.py /workspace/scripts/__init__.py
@@ -74,7 +75,7 @@ COPY map/ingestion/ /workspace/map/ingestion/
 COPY map/postgres_json.py /workspace/map/postgres_json.py
 COPY map/s3_client.py /workspace/map/s3_client.py
 COPY mcp/src/ihv/ /workspace/ihv/
-COPY scripts/__init__.py scripts/environment.py scripts/file_hashes.py scripts/incluster_runtime.py scripts/json_helpers.py scripts/nextcloud_temp_files.py scripts/numeric_values.py scripts/s3_cli.py scripts/s3_object_metadata.py scripts/s3_uri.py scripts/summary_values.py scripts/text_values.py scripts/time_helpers.py /workspace/scripts/
+COPY scripts/__init__.py scripts/environment.py scripts/file_hashes.py scripts/geographic_distance.py scripts/incluster_runtime.py scripts/json_helpers.py scripts/nextcloud_temp_files.py scripts/numeric_values.py scripts/s3_cli.py scripts/s3_object_metadata.py scripts/s3_uri.py scripts/summary_values.py scripts/text_values.py scripts/time_helpers.py /workspace/scripts/
 COPY scripts/k8s_service_account.py /workspace/scripts/k8s_service_account.py
 COPY map/k8s/sitecustomize.py /workspace/sitecustomize.py
 COPY scripts/ihv_sorter/ /workspace/scripts/ihv_sorter/
@@ -87,7 +88,7 @@ COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/
 RUN test -f /workspace/map/ingestion/dagster_defs.py \
     && test -f /workspace/map/ingestion/direct_odm_batch_runner.py \
     && test -f /workspace/scripts/environment.py \
-    && python -c "import GIS.scripts.ugcs_route_points; import GIS.scripts.xml_namespaces; import scripts.numeric_values; import scripts.summary_values; import scripts.text_values" \
+    && PYTHONDONTWRITEBYTECODE=1 python -c "import GIS.scripts.ugcs_route_points; import GIS.scripts.xml_namespaces; import map.ingestion.spatial_boundary_fit; import scripts.numeric_values; import scripts.summary_values; import scripts.text_values" \
     && test -f /workspace/ihv/subprocess_helpers.py \
     && test -f /workspace/scripts/ihv_sorter/scan_discovery_policy.py \
     && test -f /workspace/GIS/kmz/kml_tree_queries.py \

@@ -2,6 +2,19 @@
 
 ## 2026-09-03
 
+- Preserved short disconnected drone GPS segments when they uniquely cover an applicable UgCS
+  route boundary. Footprint filtering now keeps field and route identities typed, including
+  when their display labels match, while retaining the existing H2/H4/I endpoint policy and
+  smallest-contained boundary ranking. The Dagster image now also owns its `/workspace` Python
+  import path, stages the shared geographic-distance owner, and smoke-imports the complete
+  spatial fit path without writing bytecode into Kaniko's final source snapshot. Immutable
+  image `sha256:4eb42fcde4fae2b6fdc75992f3b48c9db6f77ec7be517f5284a5c59e5239f8f2` is live in
+  the webserver, daemon, and run launcher. Sorted report run
+  `33d94f6c-95b3-4d7f-8c37-962edb958cd2` completed all 128 Kubernetes Jobs with 100/100 sets
+  ready; unsorted review run `f1a2980a-798e-4463-9de3-ef3189b78b45` completed all 1,229 Jobs
+  and published fresh intake/review artifacts for 1,205 logical sets, including 10 UgCS route
+  best-fit rows.
+
 - Repaired the Mac Studio archive-watchdog outage caused when the full local-archive deployer
   refreshed `watchdog.py` without its newer shared alert-transition runtime. The full deployer
   now ships the canonical failure-alert asset closure, preventing later archive rollouts from

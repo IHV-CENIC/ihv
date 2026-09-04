@@ -247,9 +247,9 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
 2. Parse file paths and metadata; record the external extractor requirements and bounded output
    for ExifTool, ffmpeg/ffprobe, GDAL, Rasterio, and available GPS sidecars.
 3. Classify source, modality, date, and capture-set shape; segment each drone set's GPS
-   sequence at implausible jumps, trim short launch/landing endpoints, build a hull per
-   retained segment, and calculate smallest-contained block/route evidence directly from
-   canonical typed PostGIS boundaries.
+   sequence at implausible jumps, trim short launch/landing endpoints only when they add no
+   unique typed field or route evidence, build a hull per retained segment, and calculate
+   smallest-contained block/route evidence directly from canonical typed PostGIS boundaries.
 4. Produce a review queue for missing timestamps or GPS, partial or ambiguous footprint fits,
    time-adjacent combination candidates, nonadjacent-block splits, unknown media, conflicting
    evidence, and duplicate cases. I360, phone, and glasses media remains single-block and is
@@ -317,11 +317,12 @@ the category. `spatial_kml` retains the same explicit taxonomy only for KML/KMZ 
 and parser tests; direct files and KMZ member streams share one ElementTree parse and
 malformed-document boundary. `spatial_footprint_points` selects safe contiguous GPS segments
 using the repository unit-selected Haversine owner also consumed by sorter geometry;
-`spatial_footprint_geometry` constructs and serializes their convex rings;
-`spatial_boundary_geometry` measures explicitly typed boundary coverage and field adjacency;
-and `spatial_boundary_fit` composes category-separated schema-version-three results into the
-stable report and best-match policy. Spatial-record assembly imports footprint geometry
-directly rather than routing it through the fit-report owner.
+`spatial_footprint_geometry` constructs and serializes their convex rings while preserving
+typed field/route evidence for disconnected-segment retention; `spatial_boundary_geometry`
+measures explicitly typed boundary coverage and field adjacency; and `spatial_boundary_fit`
+composes category-separated schema-version-three results into the stable report and best-match
+policy. Spatial-record assembly imports footprint geometry directly rather than routing it
+through the fit-report owner.
 
 The review-table workflow is the normal human gate. `operator_review_table_job` writes
 Markdown, CSV, JSON, and an editable decisions CSV to the Dagster reports PVC. The decision
@@ -587,14 +588,17 @@ manifest is changed.
 ### Immutable builds and rollout
 
 The build helpers create minimal contexts, use in-cluster Kaniko to produce an image tarball,
-push through the namespace registry secret with a Skopeo sidecar, and resolve an immutable
-manifest digest. `deploy_map_stack.sh` rejects mutable image tags. Build and deploy the
-frontend, Better Auth, field-capture API/worker, and STT service together so dormant workers
-already reference current code when Dagster scales them from zero. After all rollouts retain
-their requested digests, the deployer asks the live Better Auth broker for its CILogon
-authorization URL and verifies that CILogon accepts the exact callback. This upstream check
-intentionally recognizes CILogon's HTTP-200 invalid-redirect page as a deployment failure; the
-existing JupyterHub callback must remain registered when the map callback is added.
+smoke-test packaged modules through the runtime-owned `/workspace` Python path without writing
+bytecode into the staged source tree, push through the namespace registry secret with a Skopeo
+sidecar, and resolve an immutable manifest digest. Keeping that smoke import side-effect-free
+also prevents Kaniko's new-run snapshotter from emitting a final `/workspace` whiteout layer.
+`deploy_map_stack.sh` rejects mutable image tags. Build and deploy the frontend, Better Auth,
+field-capture API/worker, and STT service together so dormant workers already reference current
+code when Dagster scales them from zero. After all rollouts retain their requested digests, the
+deployer asks the live Better Auth broker for its CILogon authorization URL and verifies that
+CILogon accepts the exact callback. This upstream check intentionally recognizes CILogon's
+HTTP-200 invalid-redirect page as a deployment failure; the existing JupyterHub callback must
+remain registered when the map callback is added.
 
 Use the checked-in helpers rather than a local Docker build or a direct Kaniko registry push:
 

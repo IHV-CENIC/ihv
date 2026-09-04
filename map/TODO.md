@@ -28,146 +28,12 @@
 
 ## Priority Task
 
-- [x] verify and normalize the four preserved M3M sets, explain the I360 object mapping, and
-      audit glasses GPS continuity
-  - Three canonical `.lrv` files each formed their own I360 capture row. The other five
-    physical objects were exact 1-GiB Nextcloud `.lrv-chunking-*` temporary parts whose final
-    suffix is not `.lrv`; all five therefore fell back to the common `I360` parent group and
-    formed one row. Their canonical LRV objects are absent, but complete INSV masters are
-    present. That is why four logical report rows represented eight quarantined physical
-    objects; the temporary parts are not classified as confirmed orphans without a stable
-    follow-up observation.
-  - Verified all four recovered July 27 M3M flights as complete. Their continuous capture
-    sequences contain 685, 735, 517, and 67 captures, every capture has one RGB JPEG plus all
-    four multispectral TIFF bands, and every set has the expected NAV, OBS, RAW, and MRK
-    sidecars. The MRK files contain one valid GPS row per capture, with no zero-byte objects or
-    normalized-name collisions.
-  - Removed `.nvme-before-external-20260728T004241Z` from all 10,036 object names on S3 and
-    both backup-Mac mirrors. Each location now contains the same 98,609,035,884 bytes with no
-    suffixed or bisync-conflict files; the versioned S3 source names remain recoverable behind
-    10,036 delete markers. Backup bisync completed with exit code zero, and the calendar
-    nightly passed pre-upload reconciliation before entering its normal upload stage.
-  - The 24 GPS-positive glasses sets are session-clustered, not one contiguous block: 23 occur
-    during the July 23 `09:23:48`-`10:07:39` session with one no-GPS set at `09:27:13`, while
-    `photo-4483_singular_display_fullPicture` is an isolated GPS-positive August 5 HEIC among
-    that date's no-GPS sets.
-
-- [x] isolate Nextcloud temporary chunks from media workflows and audit stable orphan
-      candidates independently
-  - Exact `-chunking-<transfer-id>-<count>-<index>` temporary parts are excluded from unsorted
-    intake reports, S3 uploads, and the backup Mac's local external-to-NVMe bisync. The sorter
-    no longer reports them as media or mixes orphan-candidate findings into sorting reports.
-  - Added a separate read-only watchdog audit that requires a temporary part to be at least 24
-    hours old and unchanged in path, size, and nanosecond mtime across two observations at
-    least six hours apart before reporting it as an orphan candidate. It defers while the
-    nightly uploader or local bisync is active and ignores stale nightly state whose PID is no
-    longer alive.
-  - Nightly upload and local bisync now serialize access to the Studio media tree through one
-    crash-safe kernel lock. S3 upload and sorted/unsorted report inventory use a shared
-    token-specific remote queue, so each operation waits for the current holder and releases
-    automatically on completion or failure.
-  - After the operator stopped Nextcloud sync, a clean scan held the local operation lock and
-    recorded eight aged temporary parts in six transfer groups at `2026-08-28T21:48:42Z`.
-    Complete MP4 counterparts exist for two groups and are absent for four. All eight remain
-    unconfirmed candidates pending the required unchanged follow-up observation; the scan did
-    not open, move, or delete media.
-  - Immutable Dagster image
-    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:b4d3fe349ca93e82a30222f4f151089cc12b14eac80ff820e960c2d8669c4691`
-    completed report run `f60f679c-f1d8-441c-a5be-926a8435ed4d`. The live report retained all
-    1,174 sets and their 45 ready / 1,129 review statuses while dropping only the eight
-    temporary objects, from 244,717 to 244,709. Neither the full report nor any JSON, CSV, or
-    Markdown review-table artifact contains a `-chunking-` path, and the shared S3 queue was
-    empty after publication. One image-pull-stuck extraction pod was replaced; the replacement
-    and overall run completed successfully without a terminal Job failure.
-
-- [x] resolve the seven sorted-media sets currently requiring review and regenerate the sorted
-      report with verified outcomes
-  - Retired the reviewed duplicate source prefixes Cd `DJI_202512161124_005`, H5
-    `DJI_202601081557_002`, and OFFICE `DJI_202510021649_002` after exact live inventory
-    verification against retained Ce, H4, and P sets. Correction run
-    `a6cc5bdc-e414-407b-a10c-f8a7647aa16f` version-deleted 9,225 current source objects, wrote
-    both reciprocal Ce continuation markers, and published a cumulative eight-prefix backup
-    reconciliation ledger without copying over any retained prefix.
-  - Immutable Dagster image
-    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:f4c43a4ed09eec62dc0be8af65b0dc126bc7c516946d45c90ab1221581c82229`
-    was built by Job `build-ihv-map-dagster-20260826-sorted-review-cleanup-v2-190944` and is
-    live in the webserver, daemon, and run launcher. Sorted refresh
-    `c3a05da8-a015-4c64-848a-cc500e7b9ec6` completed all 126 steps against PostGIS and
-    republished the live reports.
-  - The sorted report moved from 103 logical sets with 96 ready and 7 needing review to 100
-    logical sets with all 100 ready. The mismatch artifact moved from 8 flagged rows to 0; the
-    relation artifact now contains only the two reciprocal Ce rows, both classified
-    `tracked_combination` with `review_action: none`. The unsorted source tree and report were
-    not changed or regenerated by this sorted-only correction.
-
-- [x] deploy the checked-in sorted-lineage-marker exclusions to the backup Mac when
-      `ihv-mac-studio.localdomain` is reachable, then dry-run and trigger the nightly uploader
-      and verify that both Ce continuation markers survive the delete-enabled mirror
-  - Reached the Mac through UniFi Teleport, deployed the checked-in uploader to both its
-    checkout and installed script at SHA-256
-    `06e0085c5d358222ec3082886008979a0b5c4444899a4db881404c642fac04bc`, and passed the
-    delete-enabled dry run with both Dagster-owned lineage-marker exclusions present.
-  - Repaired the external APFS volume after its verification found deferred filesystem damage,
-    then completed pre-upload reconciliation with 9,225 moves and the full raw plus
-    delete-enabled sorted mirror at `2026-08-27T11:21:59Z`. The rejected Cd, H5, and OFFICE
-    source prefixes remain empty in S3.
-  - Both Ce continuation objects retained their pre-mirror 205-byte versions: VersionIds
-    `OXu98i19Ijz-.DYiUdxErZSbiF8ADv0` and `tLy09gFkZGKeyYdFvKviJcRj6cx2RKJ`, with unchanged
-    `2026-08-27T02:22:03Z` and `2026-08-27T02:22:04Z` modification times.
-
 - [ ] grant the backup Mac's calendar-launched nightly agent removable-volume access so
       pre-upload reconciliation no longer requires an authenticated SSH launch after reboot
 
-- [x] refactor sorting to respect the distinction between blocks and ugcs boundaries; make sure
-      that they are two distinct categories and no longer conflated; regenerate reports that
-      reflect this distinction
-  - Current report and sorter paths now load typed `vineyard_block` and `ugcs_route_boundary`
-    records directly from `postgis://gis/map_catalog_boundaries`. KML/KMZ parsing remains
-    available only through explicit archive migration, inspection, and interchange functions;
-    operational loaders reject archive paths.
-  - Deployed immutable Dagster image
-    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:977735399e972381a5f4629d4c30da95420958504f64c3ffbf410e1f5868ebb0`.
-    Sorted run `6ffc7691-642d-4805-b4b0-c530afe6b7c7` completed 129 steps; unsorted run
-    `234b2b9f-fd35-4d15-ac07-bdd9b7dda272` completed 988 steps and republished its intake and
-    review-table artifacts.
-  - Live PostGIS contains 39 vineyard blocks and 5 UgCS route boundaries. The regenerated
-    unsorted report contains 437 schema-v3 boundary fits with 2,728 field-block entries and 308
-    route-boundary entries, all 2,370 recorded boundary sources point to PostGIS, and no
-    field/route identifier or type crosses category columns. The review table retains separate
-    best-fit block, route-boundary, and boundary-type columns.
-
-- [x] add 'a7cr' as a source; it is a sony a7cr camera; handle sorting the same as the iphone
-      and glasses sources; make sure that the reports reflect this new source, and that
-      metadata is extracted correctly; currently there are only stills (a .ARW and .HIF pair
-      that should stay bundled when sorted)
-  - Normalized A7CR source labels, recognized `.ARW` and `.HIF` as still media, grouped each
-    same-stem pair into one set, and retained ExifTool camera make/model, capture datetime, and
-    source fields. All 426 live objects became 213 paired sets dated `2026-08-06` from embedded
-    Sony `ILCE-7CR` metadata; all 213 correctly remain in review because no GPS was present.
-  - Extended embedded-metadata extraction to HEIC/HEIF glasses stills. The regenerated report
-    found GPS in `photo-4483_singular_display_fullPicture.heic`, assigned its set ready to Cc,
-    and changed glasses from 23 GPS-positive / 654 GPS-missing sets to 24 / 653. The other 653
-    were inspected without yielding coordinates, so their missing-GPS result is real rather
-    than the prior HEIC eligibility gap.
-  - Quarantined the four logical I360 LRV-only rows as eight exact physical objects totaling
-    10,334,401,456 bytes on S3 and both backup-Mac mirrors. The live I360 report moved from 68
-    sets with 28 requiring review to 64 sets with 24 requiring review; all eight original keys
-    are absent and all eight quarantine keys retain their original sizes.
-  - The four M3M `.nvme-before-external-20260728T004241Z` trees are 10,036 objects totaling
-    98,609,035,884 bytes preserved when external-authoritative bisync initialization displaced
-    preexisting NVMe files. They are complete, distinct flights rather than duplicates: all
-    four have continuous five-image capture sequences and complete PPK sidecars. Their suffixes
-    were removed on S3 and both backup-Mac mirrors so normal intake now recognizes their image
-    and sidecar types.
-  - Immutable Dagster image
-    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:bfb2759ac33273f0836972eedff56148f60bfb2d152e61459c361ba2314be538`
-    is live in the webserver and daemon. Report run `57aa6a50-7447-49d4-975a-48bb0268194d`
-    completed successfully and published 1,174 source sets: 45 ready and 1,129 requiring
-    review.
-
-- [/] Rework set-to-block/route sorting around GPS-boundary containment and smallest-fit
-  matching.
-  - [ ] revisit this now that we have revised the boundary classification
+- [x] Rework set-to-block/route sorting around GPS-boundary containment and smallest-fit
+      matching.
+  - [x] revisit this now that we have revised the boundary classification
   - Build each set's GPS-coordinate boundary and compare that footprint with the vineyard's
     internal block boundaries and UGCS route boundaries.
   - Prefer the smallest candidate boundary contained within the set's GPS footprint. A single
@@ -256,6 +122,20 @@
     sorted run `815d987e-8ff2-41c1-b81e-ae6ff7c0d0ee` passed all 125 steps and published 99
     ready sets, zero review-needed sets, zero mismatch rows, and two `tracked_combination` Ce
     relation rows.
+  - Revisited endpoint filtering against the typed PostGIS boundary classification. A short
+    disconnected segment now survives when it uniquely intersects an applicable UgCS route
+    boundary, even when that route and a field share the same display label; field and route
+    identities remain distinct through smallest-contained matching. Focused regression coverage
+    proves that both footprint segments and both typed best-fit results are retained.
+  - Published immutable Dagster image
+    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:4eb42fcde4fae2b6fdc75992f3b48c9db6f77ec7be517f5284a5c59e5239f8f2`
+    from build Job `build-ihv-map-dagster-20260903-typed-route-footprint-v3-230943`. Sorted run
+    `33d94f6c-95b3-4d7f-8c37-962edb958cd2` completed all 128 Kubernetes Jobs and published 100
+    ready sets with no validation findings. Unsorted review run
+    `f1a2980a-798e-4463-9de3-ef3189b78b45` completed all 1,229 Jobs and published 1,205 sets:
+    45 ready, 1,160 needing review, 10 route-boundary best-fit rows, 28 combination candidates,
+    and 27 mixed combination-plus-split source sets. Current local and S3 intake/review
+    artifacts were materialized successfully.
 
 - [x] webapp: <https://map-ihv-cenic.nrp-nautilus.io/field-capture> - this page doesn't allow
       scrolling when elements extend beyond the visible window; there's no 'logout' option;

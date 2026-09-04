@@ -15,7 +15,12 @@ from typing import Any
 
 from GIS.kmz.kml_polygon_geometry import point_in_polygon
 from map.ingestion.spatial_assignment_outliers import TAKEOFF_LANDING_OUTLIER_BLOCKS
-from map.ingestion.spatial_kml import BlockPolygons, Coordinate
+from map.ingestion.spatial_kml import (
+    BlockPolygons,
+    Coordinate,
+    UGCS_ROUTE_BOUNDARY_TYPE,
+    VINEYARD_BLOCK_BOUNDARY_TYPE,
+)
 from map.ingestion.spatial_points import valid_lon_lat_points
 from scripts.geographic_distance import haversine_distance as _haversine_distance
 
@@ -31,16 +36,18 @@ _IndexedPoint = tuple[int, Coordinate]
 def select_capture_footprint_segments(
     points: Sequence[Coordinate],
     block_polygons: BlockPolygons | None = None,
+    *,
+    route_boundary_polygons: BlockPolygons | None = None,
 ) -> tuple[list[list[Coordinate]], dict[str, Any]]:
     """Return discontinuity-safe point segments and filtering diagnostics.
 
     Raw WGS-84-valid samples remain the source of point-in-block counts.  For
     footprint geometry, short detached endpoint segments are removed when they
-    introduce no unique non-home field evidence.  Longer disconnected segments
-    remain separate, preventing an artificial convex-hull bridge while
-    preserving real multi-flight or multi-block evidence.  Up to five
-    contiguous H2/H4/I endpoint samples are also removed when another field is
-    represented by the capture run.
+    introduce no unique typed field or route-boundary evidence.  Longer
+    disconnected segments remain separate, preventing an artificial
+    convex-hull bridge while preserving real multi-flight or multi-boundary
+    evidence.  Up to five contiguous H2/H4/I endpoint samples are also removed
+    when another field is represented by the capture run.
     """
 
     valid_points = valid_lon_lat_points(points)
@@ -57,6 +64,7 @@ def select_capture_footprint_segments(
     segments = _trim_short_endpoint_segments(
         segments,
         block_polygons,
+        route_boundary_polygons,
         excluded_reasons=excluded_reasons,
     )
 
@@ -84,7 +92,7 @@ def _trim_home_endpoints(
 ) -> list[_IndexedPoint]:
     if not block_polygons or len(indexed) <= FOOTPRINT_MIN_POLYGON_POINT_COUNT:
         return indexed
-    hits = {index: _field_hits(point, block_polygons) for index, point in indexed}
+    hits = {index: _polygon_hits(point, block_polygons) for index, point in indexed}
     if not any(
         block_ids.difference(TAKEOFF_LANDING_OUTLIER_BLOCKS) for block_ids in hits.values()
     ):
@@ -166,6 +174,7 @@ def _split_segments(
 def _trim_short_endpoint_segments(
     segments: list[list[_IndexedPoint]],
     block_polygons: BlockPolygons | None,
+    route_boundary_polygons: BlockPolygons | None,
     *,
     excluded_reasons: dict[int, str],
 ) -> list[list[_IndexedPoint]]:
@@ -176,7 +185,12 @@ def _trim_short_endpoint_segments(
         remaining = retained[1:]
         if removed_at_start + len(candidate) > FOOTPRINT_ENDPOINT_MAX_POINT_COUNT:
             break
-        if not _short_endpoint_is_incidental(candidate, remaining, block_polygons):
+        if not _short_endpoint_is_incidental(
+            candidate,
+            remaining,
+            block_polygons,
+            route_boundary_polygons,
+        ):
             break
         removed_at_start += len(candidate)
         _exclude_segment(candidate, excluded_reasons)
@@ -188,7 +202,12 @@ def _trim_short_endpoint_segments(
         remaining = retained[:-1]
         if removed_at_end + len(candidate) > FOOTPRINT_ENDPOINT_MAX_POINT_COUNT:
             break
-        if not _short_endpoint_is_incidental(candidate, remaining, block_polygons):
+        if not _short_endpoint_is_incidental(
+            candidate,
+            remaining,
+            block_polygons,
+            route_boundary_polygons,
+        ):
             break
         removed_at_end += len(candidate)
         _exclude_segment(candidate, excluded_reasons)
@@ -200,37 +219,68 @@ def _short_endpoint_is_incidental(
     candidate: Sequence[_IndexedPoint],
     remaining: Sequence[Sequence[_IndexedPoint]],
     block_polygons: BlockPolygons | None,
+    route_boundary_polygons: BlockPolygons | None,
 ) -> bool:
     if not candidate or len(candidate) > FOOTPRINT_ENDPOINT_MAX_POINT_COUNT:
         return False
     if sum(len(segment) for segment in remaining) < FOOTPRINT_MIN_POLYGON_POINT_COUNT:
         return False
-    if not block_polygons:
+    if not block_polygons and not route_boundary_polygons:
         return True
-    candidate_hits = _segment_field_hits(candidate, block_polygons)
+    candidate_hits = _segment_boundary_hits(
+        candidate,
+        block_polygons,
+        route_boundary_polygons,
+    )
     remaining_hits = {
-        block_id
+        boundary
         for segment in remaining
-        for block_id in _segment_field_hits(segment, block_polygons)
+        for boundary in _segment_boundary_hits(
+            segment,
+            block_polygons,
+            route_boundary_polygons,
+        )
     }
     unique_hits = candidate_hits.difference(remaining_hits)
-    return not unique_hits or unique_hits.issubset(TAKEOFF_LANDING_OUTLIER_BLOCKS)
+    return not unique_hits or all(
+        boundary_type == VINEYARD_BLOCK_BOUNDARY_TYPE
+        and boundary_id in TAKEOFF_LANDING_OUTLIER_BLOCKS
+        for boundary_type, boundary_id in unique_hits
+    )
 
 
-def _segment_field_hits(
+def _segment_boundary_hits(
     segment: Sequence[_IndexedPoint],
-    block_polygons: BlockPolygons,
+    block_polygons: BlockPolygons | None,
+    route_boundary_polygons: BlockPolygons | None,
+) -> set[tuple[str, str]]:
+    """Return typed boundary identities intersected by one GPS segment."""
+
+    hits: set[tuple[str, str]] = set()
+    for _, point in segment:
+        hits.update(
+            (VINEYARD_BLOCK_BOUNDARY_TYPE, block_id)
+            for block_id in _polygon_hits(point, block_polygons)
+        )
+        hits.update(
+            (UGCS_ROUTE_BOUNDARY_TYPE, route_boundary_id)
+            for route_boundary_id in _polygon_hits(point, route_boundary_polygons)
+        )
+    return hits
+
+
+def _polygon_hits(
+    point: Coordinate,
+    polygons_by_id: BlockPolygons | None,
 ) -> set[str]:
-    return {
-        block_id for _, point in segment for block_id in _field_hits(point, block_polygons)
-    }
+    """Return normalized polygon IDs containing one point."""
 
-
-def _field_hits(point: Coordinate, block_polygons: BlockPolygons) -> set[str]:
+    if not polygons_by_id:
+        return set()
     lon, lat = point
     return {
-        str(block_id).strip().upper()
-        for block_id, polygons in block_polygons.items()
+        str(boundary_id).strip().upper()
+        for boundary_id, polygons in polygons_by_id.items()
         if any(point_in_polygon(lon, lat, polygon) for polygon in polygons)
     }
 

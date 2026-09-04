@@ -199,15 +199,17 @@ are missing, or the source-specific filter leaves no applicable polygons, assign
 
 For drone sets, the matcher first segments the ordered GPS sequence at jumps greater than both
 100 metres and eight times the median step distance. It drops up to five points in a detached
-leading or trailing segment when that segment contributes no unique non-home field, and also
-trims up to five contiguous H2/H4/I endpoint points when another field is represented. Raw GPS
-points remain in the point-count evidence and capture path. Each retained substantive segment
-gets its own convex hull, so disconnected flights do not create an artificial hull bridge. The
-matcher then compares the resulting footprint polygon or multipolygon with each applicable
-field or UgCS route boundary and ranks fully contained boundaries by area. The smallest fully
-contained boundary is the best fit. `boundary_fit.point_filter` records the threshold,
-discontinuities, retained count, and excluded endpoint ranges used for the decision.
-`boundary_fit` schema version 3 serializes the categories independently as `field_blocks` and
+leading or trailing segment only when that segment contributes no unique applicable field or
+UgCS route-boundary evidence. Field and route identities remain typed during that decision, so
+equal display names cannot collapse distinct evidence. The matcher separately trims up to five
+contiguous H2/H4/I endpoint points when another field is represented. Raw GPS points remain in
+the point-count evidence and capture path. Each retained substantive segment gets its own
+convex hull, so disconnected flights do not create an artificial hull bridge. The matcher then
+compares the resulting footprint polygon or multipolygon with each applicable field or UgCS
+route boundary and ranks fully contained boundaries by area. The smallest fully contained
+boundary is the best fit. `boundary_fit.point_filter` records the threshold, discontinuities,
+retained count, and excluded endpoint ranges used for the decision. `boundary_fit` schema
+version 3 serializes the categories independently as `field_blocks` and
 `ugcs_route_boundaries`. Best-fit evidence uses `block_id` for a physical field or
 `route_boundary_id` for a mission envelope alongside a canonical `boundary_type`; consumers do
 not recover either category from its name.

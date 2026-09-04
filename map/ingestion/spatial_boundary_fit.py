@@ -42,6 +42,7 @@ def build_boundary_fit_analysis(
     footprint_segments, point_filter = _build_convex_footprint_segments(
         valid_points,
         boundaries.vineyard_blocks,
+        route_boundary_polygons=boundaries.ugcs_route_boundaries,
     )
     if not footprint_segments:
         return None

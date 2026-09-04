@@ -167,6 +167,8 @@ cp -R "${root}/mcp/src/ihv" "${tmpdir}/context/mcp/src/ihv"
 cp "${root}/scripts/__init__.py" "${tmpdir}/context/scripts/__init__.py"
 cp "${root}/scripts/environment.py" "${tmpdir}/context/scripts/environment.py"
 cp "${root}/scripts/file_hashes.py" "${tmpdir}/context/scripts/file_hashes.py"
+cp "${root}/scripts/geographic_distance.py" \
+    "${tmpdir}/context/scripts/geographic_distance.py"
 cp "${root}/scripts/install_aws_cli.sh" "${tmpdir}/context/scripts/install_aws_cli.sh"
 cp "${root}/scripts/install_exiftool.sh" "${tmpdir}/context/scripts/install_exiftool.sh"
 cp "${root}/scripts/json_helpers.py" "${tmpdir}/context/scripts/json_helpers.py"

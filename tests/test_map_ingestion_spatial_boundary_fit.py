@@ -180,6 +180,29 @@ def test_boundary_fit_keeps_substantive_disconnected_segments_without_bridging()
     assert fit["point_filter"]["excluded_point_count"] == 0
 
 
+def test_boundary_fit_keeps_short_disconnected_typed_route_evidence() -> None:
+    """A short second-route segment survives even when its label matches a field label."""
+
+    boundaries = SpatialBoundaryPolygons(
+        vineyard_blocks={"shared": [_square(-122.0, 38.5, 0.00003)]},
+        ugcs_route_boundaries={"shared": [_square(-121.996, 38.5, 0.00003)]},
+    )
+    points = [
+        *_capture_ring(-122.0, 38.5),
+        *_capture_corners(-121.996, 38.5),
+    ]
+
+    fit = build_boundary_fit_analysis(points, boundaries)
+
+    assert fit is not None
+    assert fit["footprint_segment_count"] == 2
+    assert fit["point_filter"]["excluded_point_count"] == 0
+    assert fit["contained_field_blocks"] == ["shared"]
+    assert fit["contained_route_boundaries"] == ["shared"]
+    assert fit["smallest_contained_field_block"]["boundary_type"] == "vineyard_block"
+    assert fit["smallest_contained_route_boundary"]["boundary_type"] == "ugcs_route_boundary"
+
+
 def test_boundary_fit_trims_known_home_block_points_at_sequence_start() -> None:
     """A few leading H2/H4/I samples do not expand a different field's footprint."""
 
@@ -236,4 +259,17 @@ def _capture_ring(lon: float, lat: float) -> list[tuple[float, float]]:
         (lon - radius, lat + radius),
         (lon - radius, lat),
         (lon + radius, lat),
+    ]
+
+
+def _capture_corners(lon: float, lat: float) -> list[tuple[float, float]]:
+    """Return four footprint corners plus one interior boundary-evidence point."""
+
+    radius = 0.00008
+    return [
+        (lon - radius, lat - radius),
+        (lon + radius, lat - radius),
+        (lon + radius, lat + radius),
+        (lon - radius, lat + radius),
+        (lon, lat),
     ]
