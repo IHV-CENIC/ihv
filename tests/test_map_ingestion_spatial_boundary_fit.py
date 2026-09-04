@@ -175,7 +175,11 @@ def test_boundary_fit_keeps_substantive_disconnected_segments_without_bridging()
     fit = build_boundary_fit_analysis(points, _boundaries(polygons))
 
     assert fit is not None
-    assert fit["footprint"]["type"] == "MultiPolygon"
+    assert fit["footprint"]["type"] == "GeometryCollection"
+    assert [item["type"] for item in fit["footprint"]["geometries"]] == [
+        "Polygon",
+        "Polygon",
+    ]
     assert fit["footprint_segment_count"] == 2
     assert fit["contained_field_blocks"] == ["A", "C"]
     assert [item["block_id"] for item in fit["field_blocks"]] == ["A", "C"]

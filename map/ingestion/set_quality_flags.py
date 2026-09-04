@@ -10,7 +10,7 @@ from map.ingestion.filename_metadata import filename_metadata_timestamp
 from scripts.json_helpers import mapping_or_empty as _mapping
 
 TINY_DRONE_STILL_MAX_CAPTURE_COUNT = 2
-TINY_DRONE_STILL_MAX_GPS_POINT_COUNT = 5
+TINY_DRONE_STILL_MAX_GPS_POINT_COUNT = 2
 TINY_DRONE_VIDEO_MAX_GPS_POINT_COUNT = 60
 TINY_VIDEO_MAX_DURATION_SECONDS = 60.0
 

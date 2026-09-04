@@ -56,8 +56,8 @@ def convex_footprint_polygon(
         points: Ordered longitude/latitude samples from one capture.
 
     Returns:
-        A GeoJSON Polygon or MultiPolygon, or ``None`` when fewer than three usable points
-        remain in every selected segment.
+        A GeoJSON Polygon or polygon GeometryCollection, or ``None`` when fewer than three
+        usable points remain in every selected segment.
     """
 
     footprints, _ = build_convex_footprint_segments(points)
@@ -71,15 +71,17 @@ def footprint_geojson(footprints: Sequence[Sequence[Coordinate]]) -> dict[str, A
         footprints: Non-empty sequence of open polygon rings.
 
     Returns:
-        A GeoJSON Polygon for one ring or MultiPolygon for multiple rings.
+        A GeoJSON Polygon for one ring or a GeometryCollection of Polygons for multiple
+        independently segmented rings. GeometryCollection keeps overlapping or nested
+        segment hulls valid; GeoJSON MultiPolygon members may not overlap.
     """
 
     rings = [[list(point) for point in [*footprint, footprint[0]]] for footprint in footprints]
     if len(rings) == 1:
         return {"type": "Polygon", "coordinates": [rings[0]]}
     return {
-        "type": "MultiPolygon",
-        "coordinates": [[ring] for ring in rings],
+        "type": "GeometryCollection",
+        "geometries": [{"type": "Polygon", "coordinates": [ring]} for ring in rings],
     }
 
 

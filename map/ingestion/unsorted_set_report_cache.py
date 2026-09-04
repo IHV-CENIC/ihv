@@ -19,7 +19,7 @@ from map.ingestion.dagster_artifact_io import (
 from map.ingestion.s3_media_objects import S3MediaObject
 
 # Bump when report semantics change, not only when the S3 object inventory changes.
-UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 18
+UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 19
 
 
 class UnsortedSetReportCacheOptions(Protocol):

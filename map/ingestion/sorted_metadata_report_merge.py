@@ -72,7 +72,7 @@ def merge_sorted_metadata_report_payloads(
         ),
         "relative_set_path",
     )
-    set_records = _annotate_spatial_set_relations(set_records)
+    set_records = _annotate_relations_with_capture_files(set_records, files)
     set_records = _annotate_set_quality_flags(set_records)
     set_records = _annotate_sorted_combination_lineage(set_records, files)
     set_records = _with_relation_findings(set_records)
@@ -88,6 +88,43 @@ def merge_sorted_metadata_report_payloads(
         files,
         set_validation,
     )
+
+
+def _annotate_relations_with_capture_files(
+    set_records: Sequence[Mapping[str, Any]],
+    files: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Use merged file timestamps for relation ordering without duplicating report files.
+
+    Args:
+        set_records: Sorted set rows, which normally omit their file collection.
+        files: Merged file rows keyed to sets by ``relative_parent``.
+
+    Returns:
+        Relation-annotated set rows with temporary file collections removed.
+    """
+
+    files_by_parent: dict[str, list[dict[str, Any]]] = {}
+    for file_record in files:
+        parent = str(file_record.get("relative_parent") or "")
+        if parent:
+            files_by_parent.setdefault(parent, []).append(dict(file_record))
+
+    relation_records: list[dict[str, Any]] = []
+    injected_paths: set[str] = set()
+    for item in set_records:
+        record = dict(item)
+        path = str(record.get("relative_set_path") or "")
+        if not record.get("files") and path in files_by_parent:
+            record["files"] = files_by_parent[path]
+            injected_paths.add(path)
+        relation_records.append(record)
+
+    annotated = _annotate_spatial_set_relations(relation_records)
+    for record in annotated:
+        if str(record.get("relative_set_path") or "") in injected_paths:
+            record.pop("files", None)
+    return annotated
 
 
 def _with_relation_findings(

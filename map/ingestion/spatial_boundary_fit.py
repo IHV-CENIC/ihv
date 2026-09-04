@@ -37,7 +37,7 @@ def build_boundary_fit_analysis(
         boundaries: Explicit physical-block and UgCS-route polygon categories.
 
     Returns:
-        Version-three containment evidence, or ``None`` when no usable footprint can be built.
+        Version-four containment evidence, or ``None`` when no usable footprint can be built.
     """
 
     valid_points = valid_lon_lat_points(points)
@@ -87,7 +87,7 @@ def build_boundary_fit_analysis(
         tolerance_m=FIELD_ADJACENCY_TOLERANCE_M,
     )
     return {
-        "schema_version": 3,
+        "schema_version": 4,
         "method": "gps_segmented_convex_hull_boundary_containment",
         "footprint": _footprint_geojson(footprint_segments),
         "footprint_input_point_count": len(valid_points),

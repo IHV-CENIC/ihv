@@ -255,3 +255,105 @@ def test_sorted_metadata_report_payload_merge_sorts_and_summarizes_partials() ->
     assert merged["summary"]["set_validation"]["by_finding_category"] == {
         "spatial_discrepancy": 1
     }
+
+
+def test_sorted_merge_uses_file_capture_windows_for_route_continuations() -> None:
+    """Use capture end-to-start gaps instead of timestamped set-folder start gaps."""
+
+    first = _route_continuation_partial(
+        "H3/2026-05-27/m3m/DJI_202605271300_001",
+        file_times=["130000", "133000"],
+        average_altitude_m=98.5,
+    )
+    second = _route_continuation_partial(
+        "P2/2026-05-27/m3m/DJI_202605271345_002",
+        file_times=["134500", "140000"],
+        average_altitude_m=105.0,
+    )
+
+    merged = merge_sorted_metadata_report_payloads(
+        [first, second],
+        bucket="ihv-cenic",
+        sorted_prefix="prefix",
+        uri="s3://ihv-cenic/prefix/",
+    )
+
+    sets = merged["set_validation"]["sets"]
+    candidate = sets[0]["extracted_metadata"]["route_continuation_candidates"][0]
+    assert candidate["max_gap_seconds"] == 900.0
+    assert candidate["confidence"] == "high"
+    assert all("files" not in record for record in sets)
+
+
+def _route_continuation_partial(
+    relative_set_path: str,
+    *,
+    file_times: list[str],
+    average_altitude_m: float,
+) -> dict[str, object]:
+    """Return one sorted partial with dominant-route and file-timestamp evidence."""
+
+    route_id = "Big 2/Still boundary"
+    files = [
+        {
+            "key": f"prefix/{relative_set_path}/capture-{time_token}.tif",
+            "relative_parent": relative_set_path,
+            "relative_path": f"{relative_set_path}/capture-{time_token}.tif",
+            "file_name": f"capture-{time_token}.tif",
+            "extension": ".tif",
+            "media_kind": "raster",
+            "role": "media",
+            "size": 10,
+            "filename_metadata": {
+                "date_token": "20260527",
+                "time_token": time_token,
+            },
+        }
+        for time_token in file_times
+    ]
+    return {
+        "files": files,
+        "set_validation": {
+            "sets": [
+                {
+                    "relative_set_path": relative_set_path,
+                    "classification": {"asset_class": "drone_multispectral"},
+                    "path_metadata": {
+                        "capture_date": "2026-05-27",
+                        "source": "m3m",
+                    },
+                    "extracted_metadata": {
+                        "altitude_summary": {
+                            "altitude_reference": "ellipsoid",
+                            "average_altitude_m": average_altitude_m,
+                        },
+                        "spatial_assignment": {
+                            "point_count": 100,
+                            "route_boundary_counts": {route_id: 100},
+                            "boundary_fit": {
+                                "contained_field_blocks": [],
+                                "field_blocks": [],
+                                "ugcs_route_boundaries": [
+                                    {
+                                        "route_boundary_id": route_id,
+                                        "sample_count": 4,
+                                        "covered_sample_count": 2,
+                                        "covered_sample_indexes": [0, 1],
+                                        "coverage_percent": 50.0,
+                                    }
+                                ],
+                            },
+                        },
+                    },
+                    "sorting_candidate": {
+                        "capture_date": "2026-05-27",
+                        "source": "m3m",
+                        "status": "ready",
+                        "reasons": [],
+                    },
+                    "findings": [],
+                    "status": "ready",
+                }
+            ]
+        },
+    }

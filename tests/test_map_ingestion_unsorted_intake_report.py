@@ -80,12 +80,14 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
             "by_category": {
                 "block_assignment_pending": 2,
                 "missing_gps": 1,
+                "tiny_capture": 1,
             },
             "by_priority": {"normal": 2},
             "review_item_count": 2,
         },
         "set_count": 2,
         "total_size": 100,
+        "by_set_flag": {"no_gps": 1, "tiny": 1},
     }
     assert report["review_queue"][0] == {
         "asset_class": "i360_row_video",
@@ -96,6 +98,7 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
             "extensions": [".insv"],
             "required_tools": ["exiftool", "ffprobe"],
             "sample_keys": [I360_KEY],
+            "set_flags": ["no_gps"],
             "sidecar_gps_summary": {
                 "first_point": None,
                 "last_point": None,
@@ -286,7 +289,7 @@ def test_unsorted_intake_assigns_block_from_sidecar_gps() -> None:
         "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
     )
     assignment = media_set["extracted_metadata"]["spatial_assignment"]
-    assert assignment["assignment_confidence"] == "high"
+    assert assignment["assignment_confidence"] == "medium"
     assert assignment["assignment_method"] == "gps_footprint_contains_field_block"
     assert assignment["block_id"] == "H4"
     assert assignment["point_count"] == 4

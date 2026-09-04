@@ -72,7 +72,6 @@ def _review_record(item: Mapping[str, Any]) -> dict[str, Any] | None:
         "required_tools": extracted.get("required_tools", []),
         "sample_keys": list(item.get("sample_keys") or []),
         "set_flags": flags,
-        "set_quality": item.get("set_quality"),
     }
     if extracted.get("spatial_assignment") is not None:
         evidence["spatial_assignment"] = extracted.get("spatial_assignment")
