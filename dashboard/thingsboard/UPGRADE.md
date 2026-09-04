@@ -199,6 +199,13 @@ election-backoff, and request timeouts at 10 seconds and the follower fetch time
 seconds; the live one- and two-second paths caused continuous controller elections, unavailable
 coordinators, and rejected writes during ordinary inter-site stalls.
 
+Kafka uses an `OnDelete` StatefulSet update strategy so a template change cannot automatically
+remove a healthy voter while another broker is already unavailable. The staging deployer
+restarts stale-revision brokers one at a time, highest ordinal first, and requires all three to
+be Ready before beginning. Its two-hour startup allowance preserves progress while hundreds of
+Ceph-backed partitions are read during a storage slowdown; readiness still keeps a loading
+broker out of client service.
+
 ### Kafka Topic Durability
 
 ThingsBoard 4.3.1.3 owns topic creation through 17 `TB_QUEUE_KAFKA_*_TOPIC_PROPERTIES`
@@ -215,14 +222,15 @@ make thingsboard-kafka-topic-durability \
   KAFKA_TOPIC_DURABILITY_ARGS='--report /tmp/kafka-topic-durability.json'
 ```
 
-The planner refuses an unexpected kubectl context, anything other than three current and Ready
-Kafka replicas, broker durability drift, a missing KRaft voter or leader, excessive metadata
-follower lag, replication factor other than 3, and any offline or under-replicated partition.
-`kafka_topic_durability_plan.py` owns those pure parsing, validation, and deterministic hashing
-contracts; `kafka_topic_durability_kubernetes.py` owns checked live capture and bounded topic
-mutations; `kafka_topic_durability.py` retains durable reports and CLI sequencing. The plan
-SHA-256 covers the complete topic inventory, not only the proposed changes. Apply only the
-current reviewed hash to a durable repository reconciliation report:
+The planner accepts only the `nrp-ordingj` operator context or the namespace-scoped `ihv-cenic`
+operator context and refuses anything else. It also refuses anything other than three desired,
+Ready, and updated Kafka replicas, broker durability drift, a missing KRaft voter or leader,
+excessive metadata follower lag, replication factor other than 3, and any offline or under-
+replicated partition. `kafka_topic_durability_plan.py` owns those pure parsing, validation, and
+deterministic hashing contracts; `kafka_topic_durability_kubernetes.py` owns checked live
+capture and bounded topic mutations; `kafka_topic_durability.py` retains durable reports and
+CLI sequencing. The plan SHA-256 covers the complete topic inventory, not only the proposed
+changes. Apply only the current reviewed hash to a durable repository reconciliation report:
 
 ```bash
 make thingsboard-kafka-topic-durability \

@@ -58,6 +58,9 @@
 
 ## Pending Tasks
 
+- [x] more alerts this morning, investigate and fix; there is s3 slowdown that might be
+      contributing to any issues
+
 - [x] a number of prometheus alerts have come in since this afternoon; investigate and fix them
 
 - [ ] Establish a clean repository Mypy baseline: add or route optional pandas, InfluxDB

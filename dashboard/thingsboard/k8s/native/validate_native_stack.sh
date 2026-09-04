@@ -27,7 +27,10 @@ if [[ "$sync_replicas" -lt 1 ]]; then
   exit 1
 fi
 
-for statefulset in thingsboard-native-kafka thingsboard-native-zookeeper thingsboard-native-valkey-v2; do
+kafka_json=$(kubectl -n "$namespace" get statefulset thingsboard-native-kafka -o json)
+jq -e '(.status.readyReplicas // 0) == .spec.replicas' <<<"$kafka_json" >/dev/null
+
+for statefulset in thingsboard-native-zookeeper thingsboard-native-valkey-v2; do
   kubectl -n "$namespace" rollout status "statefulset/$statefulset" --timeout=2m
 done
 for deployment in core rule-engine js http mqtt coap web-ui gateway; do

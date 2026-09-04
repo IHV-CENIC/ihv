@@ -28,6 +28,12 @@ spec:
   replicas: 3
   serviceName: thingsboard-native-kafka
   podManagementPolicy: Parallel
+  # Kafka brokers are restarted explicitly one at a time after a template change. Automatic
+  # rolling updates can remove a healthy voter while a Ceph-stalled broker is already unready.
+  updateStrategy:
+    type: OnDelete
+    # Explicit null is required when transitioning an existing default RollingUpdate object.
+    rollingUpdate: null
   selector:
     matchLabels:
       app: thingsboard-native-kafka
@@ -123,8 +129,10 @@ spec:
             tcpSocket:
               port: client
             periodSeconds: 10
-            # Ceph-backed recovery of hundreds of local partitions can exceed 15 minutes.
-            failureThreshold: 360
+            # Ceph-backed recovery of hundreds of local partitions exceeded one hour during
+            # the 2026-09-04 storage slowdown. Preserve progress for two hours instead of
+            # repeatedly restarting from partition zero.
+            failureThreshold: 720
           readinessProbe:
             exec:
               command:

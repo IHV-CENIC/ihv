@@ -113,6 +113,52 @@ def test_plan_changes_only_the_explicit_thingsboard_override() -> None:
     assert len(plan["plan_sha256"]) == 64
 
 
+def test_plan_accepts_namespace_scoped_operator_context() -> None:
+    plan = build_plan(
+        context="ihv-cenic",
+        statefulset=_statefulset(),
+        broker_properties=parse_broker_properties(BROKER_PROPERTIES),
+        quorum_status=QUORUM,
+        topics=parse_topic_descriptions(
+            TOPICS,
+            min_isr_overrides=parse_topic_config_overrides(TOPIC_CONFIGS),
+        ),
+    )
+
+    assert plan["topic_count"] == 2
+
+
+def test_plan_accepts_fully_updated_on_delete_statefulset() -> None:
+    statefulset = deepcopy(_statefulset())
+    statefulset["spec"]["updateStrategy"] = {"type": "OnDelete"}  # type: ignore[index]
+    statefulset["status"]["currentReplicas"] = 0  # type: ignore[index]
+    statefulset["status"]["currentRevision"] = "prior-revision"  # type: ignore[index]
+
+    plan = build_plan(
+        context="ihv-cenic",
+        statefulset=statefulset,
+        broker_properties=parse_broker_properties(BROKER_PROPERTIES),
+        quorum_status=QUORUM,
+        topics=parse_topic_descriptions(
+            TOPICS,
+            min_isr_overrides=parse_topic_config_overrides(TOPIC_CONFIGS),
+        ),
+    )
+
+    assert plan["topic_count"] == 2
+
+
+def test_plan_rejects_unrelated_kubectl_context() -> None:
+    with pytest.raises(ValueError, match="unexpected kubectl context"):
+        build_plan(
+            context="unrelated-project",
+            statefulset=_statefulset(),
+            broker_properties=parse_broker_properties(BROKER_PROPERTIES),
+            quorum_status=QUORUM,
+            topics=parse_topic_descriptions(TOPICS),
+        )
+
+
 def test_config_parser_distinguishes_dynamic_overrides_from_broker_inheritance() -> None:
     assert parse_topic_config_overrides(TOPIC_CONFIGS) == {
         "__consumer_offsets": None,
@@ -199,7 +245,7 @@ def test_plan_fails_closed_on_unhealthy_topic_state(topic_output: str, message: 
 def test_plan_fails_closed_on_statefulset_or_broker_drift() -> None:
     statefulset = deepcopy(_statefulset())
     statefulset["status"]["readyReplicas"] = 2  # type: ignore[index]
-    with pytest.raises(ValueError, match="three desired, ready, current, and updated"):
+    with pytest.raises(ValueError, match="three desired, ready, and updated"):
         build_plan(
             context="nrp-ordingj",
             statefulset=statefulset,

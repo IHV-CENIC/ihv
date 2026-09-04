@@ -61,6 +61,53 @@ wait_for_restore_pod_ready() {
   return 1
 }
 
+wait_for_kafka_broker_ready() {
+  local broker_pod=$1
+  local attempt
+  local pod_json
+  for ((attempt = 1; attempt <= 1440; attempt++)); do
+    if pod_json=$(kubectl -n "$namespace" get pod "$broker_pod" -o json 2>/dev/null) &&
+      [[ "$(jq -r '.status.containerStatuses[0].ready // false' <<<"$pod_json")" == true ]]; then
+      return 0
+    fi
+    sleep 5
+  done
+  echo "$broker_pod did not become Ready within two hours" >&2
+  return 1
+}
+
+restart_stale_kafka_brokers() {
+  local stateful_json
+  local replicas
+  local ready_replicas
+  local current_revision
+  local update_revision
+  local ordinal
+  local broker_pod
+  local pod_revision
+  stateful_json=$(kubectl -n "$namespace" get statefulset thingsboard-native-kafka -o json)
+  replicas=$(jq -r '.spec.replicas' <<<"$stateful_json")
+  ready_replicas=$(jq -r '.status.readyReplicas // 0' <<<"$stateful_json")
+  current_revision=$(jq -r '.status.currentRevision // ""' <<<"$stateful_json")
+  update_revision=$(jq -r '.status.updateRevision // ""' <<<"$stateful_json")
+
+  if [[ -n "$current_revision" && "$current_revision" != "$update_revision" && "$ready_replicas" != "$replicas" ]]; then
+    echo "refusing Kafka refresh without three Ready brokers" >&2
+    return 1
+  fi
+
+  for ((ordinal = replicas - 1; ordinal >= 0; ordinal--)); do
+    broker_pod="thingsboard-native-kafka-$ordinal"
+    wait_for_kafka_broker_ready "$broker_pod"
+    pod_revision=$(kubectl -n "$namespace" get pod "$broker_pod" -o jsonpath='{.metadata.labels.controller-revision-hash}')
+    if [[ "$pod_revision" == "$update_revision" ]]; then
+      continue
+    fi
+    kubectl -n "$namespace" delete pod "$broker_pod" --wait=true --timeout=60s
+    wait_for_kafka_broker_ready "$broker_pod"
+  done
+}
+
 if [[ "$verify_only" != true ]]; then
   kubectl apply -f "$manifest_dir/00-postgres.yaml"
   kubectl apply -f "$manifest_dir/01-coordination.yaml"
@@ -68,7 +115,7 @@ if [[ "$verify_only" != true ]]; then
   kubectl apply -f "$manifest_dir/03-config.yaml"
   kubectl apply -f "$manifest_dir/07-backup.yaml"
   kubectl -n "$namespace" wait --for=condition=Ready cluster.postgresql.cnpg.io/thingsboard-native-postgres --timeout=20m
-  kubectl -n "$namespace" rollout status statefulset/thingsboard-native-kafka --timeout=10m
+  restart_stale_kafka_brokers
   kubectl -n "$namespace" rollout status statefulset/thingsboard-native-zookeeper --timeout=10m
   kubectl -n "$namespace" rollout status statefulset/thingsboard-native-valkey-v2 --timeout=5m
 

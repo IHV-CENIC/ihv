@@ -149,6 +149,7 @@ def test_stateful_reliability_contracts():
 
     kafka = documents[("StatefulSet", "thingsboard-native-kafka")]["spec"]
     assert kafka["replicas"] == 3
+    assert kafka["updateStrategy"] == {"type": "OnDelete", "rollingUpdate": None}
     kafka_env = {
         entry["name"]: entry.get("value")
         for entry in kafka["template"]["spec"]["containers"][0]["env"]
@@ -163,7 +164,7 @@ def test_stateful_reliability_contracts():
     assert kafka_container["resources"]["requests"]["memory"] == "3Gi"
     assert kafka_container["resources"]["limits"]["memory"] == "3Gi"
     assert kafka_container["startupProbe"]["tcpSocket"]["port"] == "client"
-    assert kafka_container["startupProbe"]["failureThreshold"] == 360
+    assert kafka_container["startupProbe"]["failureThreshold"] == 720
 
     valkey = documents[("StatefulSet", "thingsboard-native-valkey-v2")]["spec"]
     assert valkey["selector"]["matchLabels"]["valkey-generation"] == "2"
@@ -319,6 +320,14 @@ def test_stage_restore_is_in_cluster_checksum_guarded_and_legacy_pod_independent
     assert "host.docker.internal" not in script
     assert "docker run" not in script
     assert "statefulset/thingsboard-native-valkey-v2" in script
+    assert "restart_stale_kafka_brokers" in script
+    assert "refusing Kafka refresh without three Ready brokers" in script
+
+    validator = (MANIFEST_DIR / "validate_native_stack.sh").read_text(encoding="utf-8")
+    assert "get statefulset thingsboard-native-kafka -o json" in validator
+    assert "(.status.readyReplicas // 0) == .spec.replicas" in validator
+    assert 'rollout status "statefulset/$statefulset"' in validator
+    assert "thingsboard-native-kafka thingsboard-native-zookeeper" not in validator
 
 
 def test_native_validator_requires_live_topic_durability_readback() -> None:

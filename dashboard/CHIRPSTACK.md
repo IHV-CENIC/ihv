@@ -205,7 +205,9 @@ initialization. `receipt_repository` owns exact application and gateway MQTT com
 credential-free status reads; and `integration_repository` owns credential snapshots plus
 guarded direct-integration backup, deletion, and rollback. MQTT, replay, cutover, and status
 compose only their direct owners without aggregate-repository or command-module compatibility
-surfaces.
+surfaces. Failed sink deliveries use exponential backoff capped at 300 seconds, matching the
+watchdog's maximum backlog-age contract so a recovered endpoint cannot leave otherwise healthy
+rows delayed for another hour.
 
 ### Mac Studio Archive Watchdog
 

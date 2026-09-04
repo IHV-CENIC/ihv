@@ -14,6 +14,9 @@ from dashboard.chirpstack.local_archive.delivery_contracts import (
 from dashboard.chirpstack.local_archive.schema import SCHEMA, SINKS
 
 
+MAX_RETRY_DELAY_SECONDS = 300
+
+
 class ArchiveDeliveryRepository:
     """Own replay leases, delivery outcomes, verified boundaries, and status reads."""
 
@@ -231,7 +234,7 @@ class ArchiveDeliveryRepository:
         """Return one delivery to bounded retry, or block a missing configuration."""
 
         safe_error = error.replace("\r", " ").replace("\n", " ")[:1_000]
-        retry_delay = min(3_600, 2 ** min(item.attempt_count, 12))
+        retry_delay = min(MAX_RETRY_DELAY_SECONDS, 2 ** min(item.attempt_count, 9))
         with (
             postgres_connection.open_postgres_connection(self.archive_dsn) as connection,
             connection.cursor() as cursor,

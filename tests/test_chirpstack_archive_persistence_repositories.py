@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import pytest
 
-from dashboard.chirpstack.local_archive import postgres_connection
+from dashboard.chirpstack.local_archive import delivery_repository, postgres_connection
 from dashboard.chirpstack.local_archive.contracts import ApplicationEvent, GatewayEvent
 from dashboard.chirpstack.local_archive.delivery_repository import (
     ArchiveDeliveryRepository,
@@ -179,6 +179,26 @@ def test_delivery_repository_sanitizes_retry_failures_in_one_transaction(
     assert isinstance(delivery_parameters, tuple)
     assert delivery_parameters[:5] == ("pending", False, 4, 503, "transport  failed")
     assert attempt_parameters == (503, "transport  failed", 17)
+
+
+def test_delivery_repository_caps_retry_delay_at_backlog_age_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cursor = _Cursor()
+    _use_cursor(monkeypatch, cursor)
+    repository = ArchiveDeliveryRepository("archive-dsn")
+    item = SimpleNamespace(
+        attempt_count=12,
+        deduplication_id=uuid4(),
+        sink="postgres_http",
+        attempt_id=18,
+    )
+
+    repository.mark_failed(cast(Any, item), "upstream unavailable", http_status=503)
+
+    delivery_parameters = cursor.executions[0][1]
+    assert isinstance(delivery_parameters, tuple)
+    assert delivery_parameters[2] == delivery_repository.MAX_RETRY_DELAY_SECONDS == 300
 
 
 def test_delivery_repository_rejects_invalid_leases_before_connecting(

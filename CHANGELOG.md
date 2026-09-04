@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-09-04
+
+- Recovered the ChirpStack archive delivery backlog after concurrent Ceph storage latency made
+  its PostGIS-backed HTTP sink unavailable and stretched the nightly S3 upload to eight and a
+  half hours. Replay retry delay is now capped at five minutes so recovered sinks cannot leave
+  old rows deferred for another hour. Kafka preserves up to two hours of Ceph-backed partition-
+  loading progress and uses operator-controlled, one-broker-at-a-time StatefulSet refreshes
+  instead of automatically removing a healthy quorum voter while another broker is unavailable.
+
 ## 2026-09-03
 
 - Preserved short disconnected drone GPS segments when they uniquely cover an applicable UgCS

@@ -16,7 +16,7 @@ import re
 from typing import Any
 
 
-DEFAULT_CONTEXT = "nrp-ordingj"
+ALLOWED_CONTEXTS = frozenset({"ihv-cenic", "nrp-ordingj"})
 DEFAULT_DESIRED_MIN_ISR = 2
 TOPIC_CONFIG_KEY = "min.insync.replicas"
 MAX_KRAFT_FOLLOWER_LAG = 10
@@ -272,19 +272,25 @@ def _assert_cluster_contract(
 ) -> None:
     """Reject cluster state that cannot safely support the requested topic policy."""
 
-    if context != DEFAULT_CONTEXT:
+    if context not in ALLOWED_CONTEXTS:
         raise ValueError(f"refusing Kafka mutation from unexpected kubectl context: {context}")
     replicas = int(statefulset["spec"]["replicas"])
+    update_strategy = (
+        statefulset["spec"].get("updateStrategy", {}).get("type", "RollingUpdate")
+    )
     status = statefulset.get("status", {})
     ready = int(status.get("readyReplicas", 0))
     current = int(status.get("currentReplicas", 0))
     updated = int(status.get("updatedReplicas", 0))
-    if (replicas, ready, current, updated) != (3, 3, 3, 3):
+    expected_counts = (3, 3, 3)
+    if (replicas, ready, updated) != expected_counts:
         raise ValueError(
-            "Kafka StatefulSet must have three desired, ready, current, and updated replicas; "
+            "Kafka StatefulSet must have three desired, ready, and updated replicas; "
             f"observed desired={replicas} ready={ready} current={current} updated={updated}"
         )
-    if status.get("currentRevision") != status.get("updateRevision"):
+    if update_strategy != "OnDelete" and (
+        current != replicas or status.get("currentRevision") != status.get("updateRevision")
+    ):
         raise ValueError("Kafka StatefulSet revisions do not match")
 
     expected_broker_properties = {
