@@ -174,6 +174,10 @@ def test_assign_points_to_block_best_fit_prefers_field_block_over_route_boundary
             (-122.388, 38.488),
             (-122.388, 38.512),
             (-122.412, 38.512),
+            (-122.405, 38.495),
+            (-122.395, 38.495),
+            (-122.395, 38.505),
+            (-122.405, 38.505),
         ],
         _boundaries(polygons, route_ids={"Big 1/Still boundary"}),
         capture_context=M3M_MULTISPECTRAL_CONTEXT,
@@ -183,7 +187,10 @@ def test_assign_points_to_block_best_fit_prefers_field_block_over_route_boundary
     assert assignment["block_id"] == "H5"
     assert assignment["best_fit"]["block_id"] == "H5"
     assert assignment["best_fit"]["boundary_type"] == "vineyard_block"
-    assert assignment["best_fit"]["confidence"] == "high"
+    assert assignment["assignment_confidence"] == "medium"
+    assert assignment["best_fit"]["confidence"] == "low"
+    assert assignment["best_fit"]["identity_confidence"] == "low"
+    assert assignment["best_fit"]["coverage_completeness"] == "complete"
 
 
 def test_assign_points_to_block_best_fit_selects_route_when_no_field_dominates() -> None:
@@ -311,8 +318,8 @@ def test_dominant_route_boundary_is_not_sorting_candidate_block() -> None:
     assert candidate_block_id_for_assignment(assignment) is None
 
 
-def test_weak_single_route_boundary_stays_in_review() -> None:
-    """Sparse route-boundary hits should not become ready sorting candidates."""
+def test_partial_route_coverage_can_have_high_identity_confidence() -> None:
+    """Route identity and boundary-coverage completeness are reported separately."""
 
     polygons = {
         "Big 2/Still boundary": [
@@ -323,6 +330,7 @@ def test_weak_single_route_boundary_stays_in_review() -> None:
         (-122.441, 38.499),
         (-122.439, 38.499),
         (-122.440, 38.501),
+        (-122.442, 38.501),
     ]
 
     assignment = assign_points_to_block(
@@ -337,8 +345,54 @@ def test_weak_single_route_boundary_stays_in_review() -> None:
     assert assignment["suggested_block_id"] is None
     assert assignment["suggested_route_boundary_id"] == "Big 2/Still boundary"
     assert assignment["best_fit"]["route_boundary_id"] == "Big 2/Still boundary"
-    assert assignment["best_fit"]["confidence"] == "low"
+    assert assignment["best_fit"]["confidence"] == "high"
+    assert assignment["best_fit"]["identity_confidence"] == "high"
+    assert assignment["best_fit"]["coverage_completeness"] == "partial"
     assert candidate_block_id_for_assignment(assignment) is None
+
+
+def test_contained_field_with_route_dominant_points_stays_in_review() -> None:
+    """Containing a small field cannot override a route-dominant capture identity."""
+
+    polygons = {
+        "Big 2/Still boundary": [[(-1, -1), (5, -1), (5, 2), (-1, 2)]],
+        "H3": [[(1.8, 0.1), (2.2, 0.1), (2.2, 0.3), (1.8, 0.3)]],
+    }
+    points = [(0, 0), (1.5, 0), (2, 0), (2.5, 0), (4, 0), (4, 1), (0, 1)]
+
+    assignment = assign_points_to_block(
+        points,
+        _boundaries(polygons, route_ids={"Big 2/Still boundary"}),
+        capture_context=M3M_MULTISPECTRAL_CONTEXT,
+    )
+
+    assert assignment["assignment_method"] == "contained_field_low_identity"
+    assert assignment["assignment_confidence"] == "needs_review"
+    assert assignment["block_id"] is None
+    assert assignment["suggested_block_id"] == "H3"
+    assert assignment["best_fit"]["identity_confidence"] == "low"
+    assert assignment["best_fit"]["coverage_completeness"] == "complete"
+
+
+def test_partial_best_fit_prefers_top_field_identity_over_boundary_coverage() -> None:
+    """Partial best-fit follows the leading field point evidence when no route dominates."""
+
+    polygons = {
+        "H3": [[(0.5, -0.5), (1.5, -0.5), (1.5, 1.5), (0.5, 1.5)]],
+        "H5": [[(-0.5, -0.5), (4.5, -0.5), (4.5, 1.5), (-0.5, 1.5)]],
+    }
+    points = [(0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (4, 1), (0, 1)]
+
+    assignment = assign_points_to_block(
+        points,
+        _boundaries(polygons),
+        capture_context=M3M_MULTISPECTRAL_CONTEXT,
+    )
+
+    assert assignment["assignment_method"] == "partial_boundary_coverage"
+    assert assignment["block_counts"] == {"H3": 1, "H5": 7}
+    assert assignment["best_fit"]["block_id"] == "H5"
+    assert assignment["best_fit"]["coverage_completeness"] == "partial"
 
 
 def test_drone_assignment_ignores_detached_endpoint_hull_bridge() -> None:
@@ -383,7 +437,7 @@ def test_drone_assignment_ignores_detached_endpoint_hull_bridge() -> None:
         capture_context=M3M_MULTISPECTRAL_CONTEXT,
     )
 
-    assert assignment["assignment_confidence"] == "high"
+    assert assignment["assignment_confidence"] == "medium"
     assert assignment["assignment_method"] == "gps_footprint_contains_field_block"
     assert assignment["block_id"] == "F"
     assert assignment["suggested_block_id"] == "F"

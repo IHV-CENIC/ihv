@@ -98,6 +98,9 @@ def build_base_review_row(
         "best_fit_route_boundary_id": str(best_fit.get("route_boundary_id") or ""),
         "best_fit_boundary_type": str(best_fit.get("boundary_type") or ""),
         "best_fit_confidence": str(best_fit.get("confidence") or ""),
+        "best_fit_identity_confidence": str(best_fit.get("identity_confidence") or ""),
+        "best_fit_identity": _percent_cell(best_fit.get("identity_percent")),
+        "best_fit_coverage_completeness": str(best_fit.get("coverage_completeness") or ""),
         "best_fit_coverage": _best_fit_coverage_cell(best_fit),
         "assignment_confidence": str(spatial.get("assignment_confidence") or ""),
         "block_counts": _compact_json_cell(spatial.get("block_counts") or {}),
@@ -184,7 +187,12 @@ def _source_cell(item: _Mapping[str, _Any], metadata: _Mapping[str, _Any]) -> st
 def _best_fit_coverage_cell(best_fit: _Mapping[str, _Any]) -> str:
     """Return a percentage-formatted best-fit coverage value when it is present."""
 
-    value = best_fit.get("coverage_percent")
+    return _percent_cell(best_fit.get("coverage_percent"))
+
+
+def _percent_cell(value: object) -> str:
+    """Return a percentage-formatted scalar when one is present."""
+
     if value is None or value == "":
         return ""
     try:

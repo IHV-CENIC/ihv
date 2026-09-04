@@ -59,6 +59,32 @@ def build_footprint_assignment(
     contained_routes = _boundary_ids(boundary_fit, "contained_route_boundaries")
     if len(contained_fields) == 1:
         block_id = contained_fields[0]
+        best_fit = boundary_fit_best_match(
+            boundary_fit,
+            preferred_block_id=block_id,
+        )
+        if _weak_contained_field_identity(
+            block_id,
+            route_boundary_counts,
+            point_count=point_count,
+            best_fit=best_fit,
+        ):
+            return build_review_assignment(
+                assignment_method="contained_field_low_identity",
+                point_count=point_count,
+                unmatched_point_count=unmatched_point_count,
+                boundary_source=boundary_source,
+                reason=(
+                    f"GPS footprint contains field {block_id}, but fewer than half of capture "
+                    "points support that field while a route boundary dominates"
+                ),
+                block_counts=block_counts,
+                route_boundary_counts=route_boundary_counts,
+                ignored_block_counts=ignored_block_counts,
+                suggested_block_id=block_id,
+                best_fit=best_fit,
+                boundary_fit=boundary_fit,
+            )
         return build_block_assignment(
             block_id=block_id,
             point_count=point_count,
@@ -66,14 +92,13 @@ def build_footprint_assignment(
             route_boundary_counts=route_boundary_counts,
             unmatched_point_count=unmatched_point_count,
             boundary_source=boundary_source,
-            best_fit=boundary_fit_best_match(
-                boundary_fit,
-                preferred_block_id=block_id,
-            ),
+            best_fit=best_fit,
             ignored_block_counts=ignored_block_counts,
             boundary_fit=boundary_fit,
             assignment_method="gps_footprint_contains_field_block",
-            assignment_confidence="high",
+            assignment_confidence=(
+                "high" if (best_fit or {}).get("identity_confidence") == "high" else "medium"
+            ),
         )
     if contained_fields:
         return _multi_field_review_assignment(
@@ -208,10 +233,14 @@ def _partial_coverage_review_assignment(
         route_boundary_counts,
         point_count,
     )
+    ranked_blocks = ranked_block_counts(block_counts)
+    preferred_block = majority_block or (
+        ranked_blocks[0][0] if ranked_blocks and majority_route is None else None
+    )
     best_fit = boundary_fit_best_match(
         boundary_fit,
         prefer_route=majority_route is not None,
-        preferred_block_id=majority_block,
+        preferred_block_id=preferred_block,
     )
     majority_boundary = majority_block or majority_route
     reason = (
@@ -237,6 +266,24 @@ def _partial_coverage_review_assignment(
         best_fit=best_fit,
         boundary_fit=boundary_fit,
     )
+
+
+def _weak_contained_field_identity(
+    block_id: str,
+    route_boundary_counts: Mapping[str, int],
+    *,
+    point_count: int,
+    best_fit: Mapping[str, object] | None,
+) -> bool:
+    """Return whether route-dominant points make containment unsafe to auto-route."""
+
+    if point_count <= 0 or not isinstance(best_fit, Mapping):
+        return False
+    identity_ratio = float(best_fit.get("identity_ratio") or 0.0)
+    if str(best_fit.get("block_id") or "") != block_id or identity_ratio >= 0.5:
+        return False
+    ranked_routes = ranked_block_counts(route_boundary_counts)
+    return bool(ranked_routes and ranked_routes[0][1] / point_count >= 0.75)
 
 
 def _strict_boundary_point_majority(

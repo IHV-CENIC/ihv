@@ -22,6 +22,8 @@ from map.ingestion.spatial_kml import (
 from map.ingestion.spatial_points import valid_lon_lat_points
 
 FIELD_ADJACENCY_TOLERANCE_M = 25.0
+HIGH_IDENTITY_RATIO = 0.95
+MEDIUM_IDENTITY_RATIO = 0.75
 
 
 def build_boundary_fit_analysis(
@@ -155,10 +157,15 @@ def boundary_fit_best_match(
         return None
     contained_match = bool(selected.get("contained"))
     identity = _match_identity(selected)
+    identity_ratio = _identity_ratio(selected, analysis)
     return {
         **identity,
         "boundary_type": str(selected.get("boundary_type") or ""),
-        "confidence": "high" if contained_match else "low",
+        "confidence": _identity_confidence(identity_ratio),
+        "identity_confidence": _identity_confidence(identity_ratio),
+        "identity_percent": round(identity_ratio * 100, 2),
+        "identity_ratio": round(identity_ratio, 4),
+        "coverage_completeness": "complete" if contained_match else "partial",
         "coverage_percent": round(float(selected.get("coverage_ratio") or 0.0) * 100, 2),
         "coverage_ratio": float(selected.get("coverage_ratio") or 0.0),
         "method": (
@@ -173,6 +180,31 @@ def boundary_fit_best_match(
             )
         ],
     }
+
+
+def _identity_ratio(
+    selected: Mapping[str, Any],
+    analysis: Mapping[str, Any],
+) -> float:
+    """Return the share of capture points inside the selected boundary."""
+
+    point_count = int(analysis.get("footprint_input_point_count") or 0)
+    if point_count <= 0:
+        return 0.0
+    return min(
+        1.0,
+        int(selected.get("capture_point_count_inside_boundary") or 0) / point_count,
+    )
+
+
+def _identity_confidence(identity_ratio: float) -> str:
+    """Classify boundary identity independently from coverage completeness."""
+
+    if identity_ratio >= HIGH_IDENTITY_RATIO:
+        return "high"
+    if identity_ratio >= MEDIUM_IDENTITY_RATIO:
+        return "medium"
+    return "low"
 
 
 def field_block_match_by_id(
@@ -281,6 +313,8 @@ def _copy_match(match: Mapping[str, Any] | None) -> dict[str, Any] | None:
 
 __all__ = [
     "FIELD_ADJACENCY_TOLERANCE_M",
+    "HIGH_IDENTITY_RATIO",
+    "MEDIUM_IDENTITY_RATIO",
     "boundary_fit_best_match",
     "build_boundary_fit_analysis",
     "field_block_match_by_id",

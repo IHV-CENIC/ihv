@@ -27,6 +27,8 @@ def test_spatial_geometry_owners_are_direct() -> None:
     assert spatial_boundary_geometry.__all__ == ["boundary_match", "field_components"]
     assert spatial_boundary_fit.__all__ == [
         "FIELD_ADJACENCY_TOLERANCE_M",
+        "HIGH_IDENTITY_RATIO",
+        "MEDIUM_IDENTITY_RATIO",
         "boundary_fit_best_match",
         "build_boundary_fit_analysis",
         "field_block_match_by_id",
