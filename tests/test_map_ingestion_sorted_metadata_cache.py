@@ -24,7 +24,7 @@ from tests.map_ingestion_unsorted_report_support import (
 def test_sorted_set_report_cache_path_supports_s3_roots() -> None:
     """Sorted set report cache paths should support object-storage roots."""
 
-    assert SORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 15
+    assert SORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 16
 
     object_record = S3MediaObject(
         bucket="ihv-cenic",
