@@ -19,6 +19,7 @@ def test_boundary_label_and_capture_policy_owners_have_direct_surfaces() -> None
     assert spatial_capture_boundary_policy.__all__ == [
         "BIG_ROUTE_BOUNDARY_MIN_AVERAGE_AGL_M",
         "SINGLE_BLOCK_SOURCE_TOKENS",
+        "UAV_SOURCE_TOKENS",
         "big_route_boundaries_apply_to",
         "field_blocks_only_for_capture",
         "filter_route_boundaries_for_capture",

@@ -7,6 +7,7 @@ from copy import deepcopy
 from typing import Any
 
 from map.ingestion.filename_metadata import filename_metadata_timestamp
+from map.ingestion.spatial_capture_boundary_policy import UAV_SOURCE_TOKENS
 from scripts.json_helpers import mapping_or_empty as _mapping
 
 TINY_DRONE_STILL_MAX_CAPTURE_COUNT = 2
@@ -69,6 +70,7 @@ def quality_fields_for_set(
         flags.append("route_continuation")
     tiny_reason = _tiny_reason(
         record,
+        source=_source(record),
         gps_point_count=gps_point_count,
         primary_capture_count=primary_capture_count,
         continuation=continuation,
@@ -106,6 +108,7 @@ def _annotate_set(record: Mapping[str, Any]) -> dict[str, Any]:
 def _tiny_reason(
     record: Mapping[str, Any],
     *,
+    source: str,
     gps_point_count: int,
     primary_capture_count: int | None,
     continuation: bool,
@@ -126,7 +129,12 @@ def _tiny_reason(
         and video_duration_seconds < TINY_VIDEO_MAX_DURATION_SECONDS
     ):
         return f"video duration is only {video_duration_seconds:.3f} seconds"
-    if asset_class in {"drone_multispectral", "drone_rgb_image"} and gps_point_count > 0:
+    is_uav = source in UAV_SOURCE_TOKENS
+    if (
+        is_uav
+        and asset_class in {"drone_multispectral", "drone_rgb_image"}
+        and gps_point_count > 0
+    ):
         if (
             primary_capture_count <= TINY_DRONE_STILL_MAX_CAPTURE_COUNT
             and gps_point_count <= TINY_DRONE_STILL_MAX_GPS_POINT_COUNT
@@ -136,7 +144,7 @@ def _tiny_reason(
                 f"{gps_point_count} GPS point(s)"
             )
         return None
-    if asset_class == "drone_rgb_video" and video_duration_seconds is None:
+    if is_uav and asset_class == "drone_rgb_video" and video_duration_seconds is None:
         if (
             primary_capture_count == 1
             and gps_point_count <= TINY_DRONE_VIDEO_MAX_GPS_POINT_COUNT
@@ -146,6 +154,19 @@ def _tiny_reason(
                 "the conservative cutoff represents about two seconds"
             )
     return None
+
+
+def _source(record: Mapping[str, Any]) -> str:
+    """Return the normalized capture source across report projections."""
+
+    extracted = _mapping(record.get("extracted_metadata"))
+    path = _mapping(record.get("path_metadata"))
+    sorting = _mapping(record.get("sorting_candidate"))
+    return (
+        str(extracted.get("source") or path.get("source") or sorting.get("source") or "")
+        .strip()
+        .lower()
+    )
 
 
 def _video_duration_seconds(files: Sequence[Mapping[str, Any]]) -> float | None:

@@ -8,6 +8,7 @@ import re
 from typing import Any
 
 from map.ingestion.filename_metadata import filename_metadata_timestamp
+from map.ingestion.spatial_capture_boundary_policy import UAV_SOURCE_TOKENS
 from scripts.json_helpers import mapping_or_empty as _mapping
 
 ROUTE_CONTINUATION_MAX_GAP_SECONDS = 30 * 60
@@ -63,12 +64,13 @@ class _RouteEvidence:
 def _route_evidence(record: Mapping[str, Any]) -> _RouteEvidence | None:
     """Return dominant route evidence for one set, if present."""
 
+    source = _source(record)
     asset_class = str(
         _mapping(record.get("classification")).get("asset_class")
         or record.get("asset_class")
         or ""
     )
-    if not asset_class.startswith("drone_"):
+    if source not in UAV_SOURCE_TOKENS or not asset_class.startswith("drone_"):
         return None
     spatial = _mapping(_mapping(record.get("extracted_metadata")).get("spatial_assignment"))
     point_count = int(spatial.get("point_count") or 0)
@@ -91,6 +93,19 @@ def _route_evidence(record: Mapping[str, Any]) -> _RouteEvidence | None:
         point_count,
         route_count,
         _route_boundary_match(spatial, route_id),
+    )
+
+
+def _source(record: Mapping[str, Any]) -> str:
+    """Return the normalized capture source across report projections."""
+
+    extracted = _mapping(record.get("extracted_metadata"))
+    path = _mapping(record.get("path_metadata"))
+    sorting = _mapping(record.get("sorting_candidate"))
+    return (
+        str(extracted.get("source") or path.get("source") or sorting.get("source") or "")
+        .strip()
+        .lower()
     )
 
 

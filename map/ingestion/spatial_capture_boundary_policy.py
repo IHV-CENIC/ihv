@@ -22,6 +22,7 @@ from map.ingestion.spatial_boundary_labels import (
 
 BIG_ROUTE_BOUNDARY_MIN_AVERAGE_AGL_M = 50.0
 SINGLE_BLOCK_SOURCE_TOKENS = frozenset({"a7cr", "glasses", "i360", "iphone", "phone"})
+UAV_SOURCE_TOKENS = frozenset({"m3m", "mini"})
 
 
 def big_route_boundaries_apply_to(
@@ -135,6 +136,7 @@ def filter_route_boundaries_for_capture(
 __all__ = [
     "BIG_ROUTE_BOUNDARY_MIN_AVERAGE_AGL_M",
     "SINGLE_BLOCK_SOURCE_TOKENS",
+    "UAV_SOURCE_TOKENS",
     "big_route_boundaries_apply_to",
     "field_blocks_only_for_capture",
     "filter_route_boundaries_for_capture",

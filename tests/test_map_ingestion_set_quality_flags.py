@@ -85,7 +85,12 @@ def test_short_drone_video_cutoff_is_bounded_to_about_two_seconds() -> None:
 def test_ground_video_uses_parsed_duration_without_gps() -> None:
     """A sub-minute ground video is tiny even when it has no GPS samples."""
 
-    record = _record("i360_row_video", gps_points=0, capture_times=["120000"])
+    record = _record(
+        "i360_row_video",
+        source="i360",
+        gps_points=0,
+        capture_times=["120000"],
+    )
     record["files"][0]["embedded_gps_metadata"] = {"duration_seconds": 42.5}
 
     flagged = annotate_set_quality_flags([record])[0]
@@ -94,9 +99,26 @@ def test_ground_video_uses_parsed_duration_without_gps() -> None:
     assert flagged["set_quality"]["video_duration_seconds"] == 42.5
 
 
+def test_ground_video_does_not_use_drone_gps_sample_fallback() -> None:
+    """Legacy drone-like class labels do not make ground media UAV captures."""
+
+    record = _record(
+        "drone_rgb_video",
+        source="glasses",
+        gps_points=1,
+        capture_times=["120000"],
+    )
+
+    flagged = annotate_set_quality_flags([record])[0]
+
+    assert flagged["set_flags"] == []
+    assert flagged["set_quality"]["tiny_reason"] is None
+
+
 def _record(
     asset_class: str,
     *,
+    source: str = "m3m",
     gps_points: int,
     capture_times: list[str],
 ) -> dict[str, object]:
@@ -117,6 +139,7 @@ def _record(
             for time_token in capture_times
         ],
         "extracted_metadata": {
+            "source": source,
             "sidecar_gps_summary": {"point_count": gps_points},
             "embedded_gps_summary": {"point_count": 0},
         },
