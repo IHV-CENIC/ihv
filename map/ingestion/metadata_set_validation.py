@@ -17,6 +17,7 @@ from map.ingestion.metadata_set_validation_findings import (
     SortedSetFindingContext as _SortedSetFindingContext,
     build_sorted_set_findings as _build_sorted_set_findings,
 )
+from map.ingestion.set_quality_flags import quality_fields_for_set as _quality_fields_for_set
 from map.ingestion.sorted_media_scan_contracts import SortedMediaSet as _SortedMediaSet
 from scripts.summary_values import sorted_string_counts as _sorted_string_counts
 from scripts.text_values import optional_stripped_text as _optional_stripped_text
@@ -71,6 +72,9 @@ def build_sorted_set_validation(
         "review_needed_set_count": len(review_sets),
         "by_finding_category": _sorted_string_counts(categories),
         "by_priority": _sorted_string_counts(priorities),
+        "by_set_flag": _sorted_string_counts(
+            str(flag) for item in sets for flag in item.get("set_flags") or []
+        ),
         "sets": sets,
     }
 
@@ -128,6 +132,7 @@ def _validate_sorted_set(
     }
     if extracted_metadata:
         record["extracted_metadata"] = dict(extracted_metadata)
+    record.update(_quality_fields_for_set(record, files=members))
     return record
 
 

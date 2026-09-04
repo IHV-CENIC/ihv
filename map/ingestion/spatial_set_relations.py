@@ -10,6 +10,7 @@ from typing import Any
 from map.ingestion.filename_metadata import filename_metadata_timestamp
 from map.ingestion.set_lineage import combination_lineage_markers
 from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
+from map.ingestion.spatial_route_continuations import annotate_route_continuations
 from scripts.json_helpers import mapping_or_empty as _mapping
 
 _PATH_TIMESTAMP_RE = re.compile(r"(?P<date>20\d{6})[_-]?(?P<time>\d{6})")
@@ -42,6 +43,7 @@ def annotate_spatial_set_relations(
         ordered = sorted(members, key=_capture_order_key)
         for first, second in zip(ordered, ordered[1:]):
             _annotate_pair(first, second)
+        annotate_route_continuations(ordered)
     return sorted(records, key=lambda item: str(item.get("relative_set_path") or ""))
 
 

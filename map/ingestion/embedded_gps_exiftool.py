@@ -117,6 +117,20 @@ def _update_capture_metadata(
         value = row.get(source_key)
         if target_key not in result_payload and isinstance(value, str) and value.strip():
             result_payload[target_key] = value.strip()
+    if "duration_seconds" not in result_payload:
+        duration = _duration_seconds(row.get("Duration"))
+        if duration is not None:
+            result_payload["duration_seconds"] = duration
+
+
+def _duration_seconds(value: Any) -> float | None:
+    """Return a non-negative numeric ExifTool duration."""
+
+    try:
+        duration = float(value)
+    except (TypeError, ValueError):
+        return None
+    return round(duration, 3) if duration >= 0 else None
 
 
 _EXIF_DATETIME_RE = re.compile(

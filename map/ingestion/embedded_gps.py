@@ -66,6 +66,12 @@ def normalize_embedded_gps_result(result: EmbeddedGpsResult | None) -> dict[str,
         value = result.get(field)
         if isinstance(value, str) and value.strip():
             normalized[field] = value.strip()
+    try:
+        duration = float(result.get("duration_seconds"))
+    except (TypeError, ValueError):
+        duration = -1.0
+    if duration >= 0:
+        normalized["duration_seconds"] = round(duration, 3)
     return normalized
 
 

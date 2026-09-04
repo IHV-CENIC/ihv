@@ -57,8 +57,9 @@ def _review_record(item: Mapping[str, Any]) -> dict[str, Any] | None:
     candidate = sorting_candidate(item)
     classification = dict(item.get("classification") or {})
     extracted = dict(item.get("extracted_metadata") or {})
+    flags = [str(value) for value in item.get("set_flags") or []]
     reasons = _review_reasons(candidate, classification, extracted)
-    categories = _review_categories(reasons, candidate, classification, extracted)
+    categories = _review_categories(reasons, candidate, classification, extracted, flags)
     if not reasons and not categories:
         return None
 
@@ -70,9 +71,15 @@ def _review_record(item: Mapping[str, Any]) -> dict[str, Any] | None:
         "extensions": extracted.get("extensions", []),
         "required_tools": extracted.get("required_tools", []),
         "sample_keys": list(item.get("sample_keys") or []),
+        "set_flags": flags,
+        "set_quality": item.get("set_quality"),
     }
     if extracted.get("spatial_assignment") is not None:
         evidence["spatial_assignment"] = extracted.get("spatial_assignment")
+    if extracted.get("route_continuation_candidates"):
+        evidence["route_continuation_candidates"] = extracted.get(
+            "route_continuation_candidates"
+        )
     embedded_summary = extracted.get("embedded_gps_summary")
     if (
         isinstance(embedded_summary, Mapping)
@@ -118,6 +125,7 @@ def _review_categories(
     sorting_candidate: Mapping[str, Any],
     classification: Mapping[str, Any],
     extracted: Mapping[str, Any],
+    flags: Sequence[str],
 ) -> list[str]:
     """Classify review reasons into workflow categories."""
 
@@ -131,6 +139,10 @@ def _review_categories(
         categories.append("block_assignment_pending")
     if extracted.get("combination_candidates"):
         categories.append("combination_candidate")
+    if extracted.get("route_continuation_candidates"):
+        categories.append("route_continuation_candidate")
+    if "tiny" in flags:
+        categories.append("tiny_capture")
     split_candidate = extracted.get("split_candidate")
     if (
         isinstance(split_candidate, Mapping) and split_candidate.get("candidate")
@@ -168,10 +180,14 @@ def _suggested_actions(categories: Iterable[str]) -> list[str]:
         "missing_timestamp": (
             "confirm capture date from metadata, folder context, or operator notes"
         ),
+        "route_continuation_candidate": (
+            "review the time, route, and altitude evidence and combine mission fragments"
+        ),
         "split_candidate": (
             "review the nonadjacent contained blocks and split them while preserving any "
             "linked combination candidate"
         ),
+        "tiny_capture": "keep the short capture separate from complete mission sets",
         "unknown_source_type": (
             "identify source platform and asset class before catalog registration"
         ),

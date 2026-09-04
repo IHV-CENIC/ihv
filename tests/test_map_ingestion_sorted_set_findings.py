@@ -97,3 +97,29 @@ def test_sorted_relation_findings_accept_tracked_combinations() -> None:
     )
 
     assert findings == []
+
+
+def test_sorted_relation_findings_include_route_continuations() -> None:
+    """Keep detected route continuations in sorted-set review."""
+
+    findings = build_sorted_relation_findings(
+        {
+            "route_continuation_candidates": [
+                {
+                    "candidate": True,
+                    "route_boundary_id": "Big 4/Still boundary",
+                }
+            ]
+        }
+    )
+
+    assert findings == [
+        {
+            "category": "route_continuation_candidate",
+            "priority": "medium",
+            "message": (
+                "time-adjacent sets have compatible route and altitude evidence: "
+                "Big 4/Still boundary"
+            ),
+        }
+    ]

@@ -123,6 +123,30 @@ def build_sorted_relation_findings(
                 ),
             }
         )
+    route_continuations = extracted_metadata.get("route_continuation_candidates")
+    pending_route_continuations = [
+        item
+        for item in route_continuations or []
+        if isinstance(item, _Mapping) and item.get("candidate")
+    ]
+    if pending_route_continuations:
+        route_ids = sorted(
+            {
+                str(item.get("route_boundary_id") or "")
+                for item in pending_route_continuations
+                if str(item.get("route_boundary_id") or "")
+            }
+        )
+        findings.append(
+            {
+                "category": "route_continuation_candidate",
+                "priority": "medium",
+                "message": (
+                    "time-adjacent sets have compatible route and altitude evidence: "
+                    + ", ".join(route_ids)
+                ),
+            }
+        )
     mixed = extracted_metadata.get("mixed_combination_split_candidates")
     if isinstance(mixed, list) and mixed:
         findings.append(

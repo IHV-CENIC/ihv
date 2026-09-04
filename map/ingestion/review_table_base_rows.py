@@ -63,6 +63,11 @@ def build_base_review_row(
         for item in metadata.get("mixed_combination_split_candidates") or []
         if isinstance(item, _Mapping)
     ]
+    route_continuations = [
+        item
+        for item in metadata.get("route_continuation_candidates") or []
+        if isinstance(item, _Mapping)
+    ]
     sidecar = dict(metadata.get("sidecar_gps_summary") or {})
     embedded = dict(metadata.get("embedded_gps_summary") or {})
     altitude = dict(metadata.get("altitude_summary") or {})
@@ -89,6 +94,7 @@ def build_base_review_row(
         "asset_class": str(classification.get("asset_class") or "unknown"),
         "sorting_status": _sorting_candidate_status(item) or "unknown",
         "review_categories": ", ".join(str(value) for value in categories),
+        "set_flags": ", ".join(str(value) for value in item.get("set_flags") or []),
         "reasons": "; ".join(str(value) for value in reasons),
         "block_id": str(candidate.get("block_id") or spatial.get("block_id") or ""),
         "suggested_block_id": str(spatial.get("suggested_block_id") or ""),
@@ -137,6 +143,21 @@ def build_base_review_row(
                     if str(block).strip()
                 }
             )
+        ),
+        "route_continuation_boundary": _compact_json_cell(
+            sorted(
+                {
+                    str(candidate.get("route_boundary_id") or "")
+                    for candidate in route_continuations
+                    if str(candidate.get("route_boundary_id") or "")
+                }
+            )
+        ),
+        "route_continuation_sets": _compact_json_cell(
+            [
+                candidate.get("member_relative_set_paths") or []
+                for candidate in route_continuations
+            ]
         ),
         **_build_review_gps_cells(sidecar, embedded),
         "average_altitude_m": _average_altitude_cell(altitude),

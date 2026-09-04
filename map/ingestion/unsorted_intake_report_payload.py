@@ -13,6 +13,9 @@ from typing import Any
 
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.s3_media_objects import S3MediaObject
+from map.ingestion.set_quality_flags import (
+    annotate_set_quality_flags as _annotate_set_quality_flags,
+)
 from scripts.summary_values import sorted_string_counts
 from map.ingestion.single_block_source_grouping import (
     group_single_block_source_sets as _group_single_block_source_sets,
@@ -102,7 +105,8 @@ def _finalize_sets(sets: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """Apply cross-partial source grouping and spatial relation analysis."""
 
     grouped = _group_single_block_source_sets(sets)
-    return _annotate_spatial_set_relations(grouped)
+    related = _annotate_spatial_set_relations(grouped)
+    return _annotate_set_quality_flags(related)
 
 
 def _sets_by_relative_path(
@@ -138,6 +142,7 @@ def summarize_intake_sets(
             str((item.get("classification") or {}).get("asset_class") or "unknown")
             for item in sets
         ),
+        "by_set_flag": _set_flag_counts(sets),
     }
 
 
@@ -156,7 +161,16 @@ def _summarize_merged_intake_sets(sets: Sequence[Mapping[str, Any]]) -> dict[str
             str((item.get("classification") or {}).get("asset_class") or "unknown")
             for item in sets
         ),
+        "by_set_flag": _set_flag_counts(sets),
     }
+
+
+def _set_flag_counts(sets: Sequence[Mapping[str, Any]]) -> dict[str, int]:
+    """Return stable counts for all explicit set-quality flags."""
+
+    return sorted_string_counts(
+        str(flag) for item in sets for flag in item.get("set_flags") or []
+    )
 
 
 __all__ = [

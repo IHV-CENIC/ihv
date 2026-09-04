@@ -71,6 +71,7 @@ def sorted_metadata_summary(
             "review_needed_set_count": int(set_validation.get("review_needed_set_count", 0)),
             "by_finding_category": dict(set_validation.get("by_finding_category") or {}),
             "by_priority": dict(set_validation.get("by_priority") or {}),
+            "by_set_flag": dict(set_validation.get("by_set_flag") or {}),
         },
     }
 

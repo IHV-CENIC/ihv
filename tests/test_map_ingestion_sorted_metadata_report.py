@@ -74,6 +74,7 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
     assert report["summary"]["set_validation"] == {
         "by_finding_category": {},
         "by_priority": {},
+        "by_set_flag": {"tiny": 1},
         "ready_set_count": 1,
         "review_needed_set_count": 0,
         "set_count": 1,

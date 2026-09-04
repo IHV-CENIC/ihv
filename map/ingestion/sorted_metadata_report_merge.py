@@ -13,6 +13,9 @@ from typing import Any
 from map.ingestion.metadata_set_validation_findings import (
     build_sorted_relation_findings as _build_sorted_relation_findings,
 )
+from map.ingestion.set_quality_flags import (
+    annotate_set_quality_flags as _annotate_set_quality_flags,
+)
 from map.ingestion.sorted_combination_lineage import (
     annotate_sorted_combination_lineage as _annotate_sorted_combination_lineage,
 )
@@ -70,6 +73,7 @@ def merge_sorted_metadata_report_payloads(
         "relative_set_path",
     )
     set_records = _annotate_spatial_set_relations(set_records)
+    set_records = _annotate_set_quality_flags(set_records)
     set_records = _annotate_sorted_combination_lineage(set_records, files)
     set_records = _with_relation_findings(set_records)
     set_records, grouped_paths = _group_sorted_single_block_source_sets(set_records)
@@ -182,6 +186,9 @@ def _merged_set_validation(
         "review_needed_set_count": len(review_sets),
         "by_finding_category": sorted_string_counts(categories),
         "by_priority": sorted_string_counts(priorities),
+        "by_set_flag": sorted_string_counts(
+            str(flag) for item in set_records for flag in item.get("set_flags") or []
+        ),
         "sets": [dict(item) for item in set_records],
     }
 

@@ -36,6 +36,7 @@ def test_summarize_intake_sets_counts_status_and_asset_class() -> None:
         "set_count": 2,
         "by_sorting_status": {"needs_review": 1, "ready": 1},
         "by_asset_class": {"drone_multispectral": 1, "ground_camera": 1},
+        "by_set_flag": {},
     }
 
 

@@ -97,6 +97,7 @@ def extract_local_embedded_gps_metadata_batch(
         "-RelativeAltitude",
         "-DateTimeOriginal",
         "-CreateDate",
+        "-Duration",
         "-Make",
         "-Model",
     ]

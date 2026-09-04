@@ -62,6 +62,7 @@ def extracted_embedded_gps_metadata(
         "camera_model",
         "capture_datetime",
         "capture_datetime_source",
+        "duration_seconds",
     ):
         if payload.get(field):
             metadata[field] = payload[field]

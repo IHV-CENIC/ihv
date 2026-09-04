@@ -74,6 +74,7 @@ def test_extract_local_embedded_gps_metadata_ignores_retired_env_override(
             "-RelativeAltitude",
             "-DateTimeOriginal",
             "-CreateDate",
+            "-Duration",
             "-Make",
             "-Model",
             str(media_path),
@@ -140,6 +141,18 @@ def test_extract_local_embedded_gps_metadata_records_camera_capture_fields(
         "capture_datetime_source": "DateTimeOriginal",
         "points": [],
     }
+
+
+def test_extract_local_embedded_gps_metadata_records_video_duration(tmp_path: Path) -> None:
+    """Existing ExifTool inspection retains numeric duration for tiny-video flags."""
+
+    media_path = tmp_path / "VID_20260107_120100_00_022.insv"
+    media_path.write_text("placeholder", encoding="utf-8")
+    runner = RecordingTextCommandRunner(stdout=f"SourceFile,Duration\n{media_path},42.5\n")
+
+    metadata = extract_local_embedded_gps_metadata(media_path, runner=runner)
+
+    assert metadata["duration_seconds"] == 42.5
 
 
 @pytest.mark.parametrize("extension", [".arw", ".heic", ".heif", ".hif"])
