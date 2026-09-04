@@ -82,6 +82,8 @@ def test_sorted_review_groups_daily_i360_videos_with_majority_block_hits() -> No
         max_points: int,
     ) -> dict[str, object]:
         assert key in {first_key, second_key}
+        if key == first_key:
+            return {"points": []}
         return {
             "points": [
                 (-122.4050, 38.5000),
@@ -110,6 +112,9 @@ def test_sorted_review_groups_daily_i360_videos_with_majority_block_hits() -> No
     spatial = sorted_set["extracted_metadata"]["spatial_assignment"]
     assert spatial["block_id"] == "H4"
     assert spatial["assignment_method"] == "single_block_source_day_group"
+    assert spatial["point_count"] == 3
+    assert sorted_set["set_flags"] == []
+    assert sorted_set["set_quality"]["gps_point_count"] == 3
     action_group = sorted_set["extracted_metadata"]["i360_action_group"]
     assert action_group["grouped_for"] == "sorted_validation_and_actions"
     assert action_group["member_relative_set_paths"] == [

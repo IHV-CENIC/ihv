@@ -15,6 +15,7 @@ from map.ingestion.metadata_set_validation_findings import (
 )
 from map.ingestion.set_quality_flags import (
     annotate_set_quality_flags as _annotate_set_quality_flags,
+    quality_fields_for_set as _quality_fields_for_set,
 )
 from map.ingestion.sorted_combination_lineage import (
     annotate_sorted_combination_lineage as _annotate_sorted_combination_lineage,
@@ -78,6 +79,7 @@ def merge_sorted_metadata_report_payloads(
     set_records = _with_relation_findings(set_records)
     set_records, grouped_paths = _group_sorted_single_block_source_sets(set_records)
     files = _replace_grouped_file_parents(files, grouped_paths)
+    set_records = _refresh_quality_flags_with_files(set_records, files)
     set_records = _suppress_split_findings_for_sorted_siblings(set_records)
     set_records = _annotate_sorted_set_duplicates(set_records, files)
     set_validation = _merged_set_validation(set_records)
@@ -88,6 +90,27 @@ def merge_sorted_metadata_report_payloads(
         files,
         set_validation,
     )
+
+
+def _refresh_quality_flags_with_files(
+    set_records: Sequence[Mapping[str, Any]],
+    files: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Recompute quality after source/day/block grouping changes set membership."""
+
+    files_by_parent: dict[str, list[Mapping[str, Any]]] = {}
+    for file_record in files:
+        parent = str(file_record.get("relative_parent") or "")
+        if parent:
+            files_by_parent.setdefault(parent, []).append(file_record)
+
+    refreshed: list[dict[str, Any]] = []
+    for item in set_records:
+        record = dict(item)
+        parent = str(record.get("relative_set_path") or "")
+        record.update(_quality_fields_for_set(record, files=files_by_parent.get(parent, [])))
+        refreshed.append(record)
+    return refreshed
 
 
 def _annotate_relations_with_capture_files(

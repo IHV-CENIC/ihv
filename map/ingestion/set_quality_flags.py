@@ -213,16 +213,20 @@ def _float_or_none(value: object) -> float | None:
 
 
 def _raw_gps_point_count(extracted: Mapping[str, Any]) -> int:
-    """Return the largest raw parsed GPS count without double-counting projections."""
+    """Return the largest raw or grouped GPS count without double-counting projections."""
 
     counts = [
         int(summary.get("point_count") or 0)
         for key in ("sidecar_gps_summary", "embedded_gps_summary")
         for summary in [_mapping(extracted.get(key))]
     ]
-    if any(counts):
-        return max(counts)
-    return int(_mapping(extracted.get("capture_geometry")).get("point_count") or 0)
+    counts.extend(
+        [
+            int(_mapping(extracted.get("capture_geometry")).get("point_count") or 0),
+            int(_mapping(extracted.get("spatial_assignment")).get("point_count") or 0),
+        ]
+    )
+    return max(counts)
 
 
 def _primary_capture_count(files: Sequence[Mapping[str, Any]]) -> int | None:
