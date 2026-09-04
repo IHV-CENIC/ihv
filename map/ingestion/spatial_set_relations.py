@@ -10,7 +10,10 @@ from typing import Any
 from map.ingestion.filename_metadata import filename_metadata_timestamp
 from map.ingestion.set_lineage import combination_lineage_markers
 from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
-from map.ingestion.spatial_route_continuations import annotate_route_continuations
+from map.ingestion.spatial_route_continuations import (
+    annotate_route_continuations,
+    pacific_capture_day,
+)
 from scripts.json_helpers import mapping_or_empty as _mapping
 
 _PATH_TIMESTAMP_RE = re.compile(r"(?P<date>20\d{6})[_-]?(?P<time>\d{6})")
@@ -267,12 +270,7 @@ def _source_and_date(record: Mapping[str, Any]) -> tuple[str, str]:
     source = str(
         extracted.get("source") or path.get("source") or candidate.get("source") or ""
     )
-    capture_date = str(
-        extracted.get("capture_date")
-        or path.get("capture_date")
-        or candidate.get("capture_date")
-        or ""
-    )
+    capture_date = pacific_capture_day(record) or ""
     return source.lower(), capture_date
 
 

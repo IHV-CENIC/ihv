@@ -15,6 +15,7 @@ def test_route_continuation_owner_exports_thresholds_and_annotation() -> None:
         "ROUTE_CONTINUATION_MAX_MEAN_ALTITUDE_DIFFERENCE_M",
         "ROUTE_CONTINUATION_MIN_POINT_RATIO",
         "annotate_route_continuations",
+        "pacific_capture_day",
     ]
 
 
@@ -122,6 +123,40 @@ def test_missing_altitude_lowers_route_continuation_confidence() -> None:
 
     assert candidate["confidence"] == "medium"
     assert candidate["altitude_compatibility"] == "unknown"
+
+
+def test_route_continuation_never_crosses_pacific_calendar_day() -> None:
+    """An apparently short midnight gap cannot join two Pacific-local capture days."""
+
+    first = _route_record(
+        "first",
+        "M3M/DJI_202605272350_001",
+        start="235000",
+        end="235900",
+        route_count=100,
+        point_count=100,
+        average_altitude_m=80.0,
+    )
+    second = _route_record(
+        "second",
+        "M3M/DJI_202605280005_002",
+        start="000500",
+        end="001000",
+        route_count=100,
+        point_count=100,
+        average_altitude_m=82.0,
+    )
+    for file_record in second["files"]:
+        file_record["filename_metadata"]["date_token"] = "20260528"
+    # Deliberately stale report dates prove that actual capture timestamps own the day gate.
+    second["extracted_metadata"]["capture_date"] = "2026-05-27"
+    second["sorting_candidate"]["capture_date"] = "2026-05-27"
+
+    annotated = annotate_spatial_set_relations([first, second])
+
+    assert all(
+        "route_continuation_candidates" not in item["extracted_metadata"] for item in annotated
+    )
 
 
 def _route_record(

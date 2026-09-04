@@ -6,6 +6,7 @@ import pytest
 
 from map.ingestion.unsorted_intake_inventory import set_listing_prefix
 from map.ingestion.unsorted_intake_paths import capture_date_for_set, source_from_path
+from map.ingestion.s3_media_objects import S3MediaObject
 
 
 @pytest.mark.parametrize(
@@ -47,6 +48,46 @@ def test_capture_date_uses_embedded_camera_metadata_before_s3_upload_time() -> N
     )
 
     assert capture == {"capture_date": "2026-08-06", "source": "embedded_metadata"}
+
+
+def test_capture_date_converts_aware_embedded_timestamp_to_pacific() -> None:
+    """Aware camera metadata uses the Pacific calendar day rather than its UTC date."""
+
+    capture = capture_date_for_set(
+        [
+            {
+                "filename_metadata": {},
+                "embedded_gps_metadata": {
+                    "capture_datetime": "2026-05-28T06:30:00+00:00",
+                },
+            }
+        ],
+        "a7cr/DSC00148",
+        [],
+    )
+
+    assert capture == {"capture_date": "2026-05-27", "source": "embedded_metadata"}
+
+
+def test_capture_date_converts_s3_fallback_timestamp_to_pacific() -> None:
+    """UTC object timestamps cannot move an undated capture into the next local day."""
+
+    capture = capture_date_for_set(
+        [],
+        "unknown/capture",
+        [
+            S3MediaObject(
+                bucket="ihv-cenic",
+                key="IHV_UPLOAD/_unsorted/unknown/capture.jpg",
+                relative_path="unknown/capture.jpg",
+                size=1,
+                last_modified="2026-05-28T06:30:00+00:00",
+                etag="etag",
+            )
+        ],
+    )
+
+    assert capture == {"capture_date": "2026-05-27", "source": "s3_last_modified"}
 
 
 def test_source_from_path_rejects_retired_insta360_source_alias() -> None:

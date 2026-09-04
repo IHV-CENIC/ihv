@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime
 import re
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from map.ingestion.filename_metadata import filename_metadata_timestamp
 from map.ingestion.spatial_capture_boundary_policy import UAV_SOURCE_TOKENS
@@ -16,6 +17,7 @@ ROUTE_CONTINUATION_MIN_POINT_RATIO = 0.75
 ROUTE_CONTINUATION_HIGH_POINT_RATIO = 0.95
 ROUTE_CONTINUATION_MAX_MEAN_ALTITUDE_DIFFERENCE_M = 15.0
 _PATH_TIMESTAMP_RE = re.compile(r"(?P<date>20\d{6})[_-]?(?P<time>\d{6})")
+_PACIFIC_TIME_ZONE = ZoneInfo("America/Los_Angeles")
 
 
 def annotate_route_continuations(records: Sequence[dict[str, Any]]) -> None:
@@ -118,6 +120,10 @@ def _continues(
 
     previous_record, previous_evidence = chain[-1]
     if evidence.route_boundary_id != previous_evidence.route_boundary_id:
+        return False
+    previous_day = pacific_capture_day(previous_record)
+    current_day = pacific_capture_day(record)
+    if previous_day is None or current_day is None or previous_day != current_day:
         return False
     gap_seconds = _capture_gap_seconds(previous_record, record)
     if gap_seconds is None or not 0 <= gap_seconds <= ROUTE_CONTINUATION_MAX_GAP_SECONDS:
@@ -239,6 +245,29 @@ def _capture_window(record: Mapping[str, Any]) -> tuple[datetime, datetime] | No
     return timestamps[0], timestamps[-1]
 
 
+def pacific_capture_day(record: Mapping[str, Any]) -> str | None:
+    """Return one unambiguous Pacific-local capture day for a set."""
+
+    window = _capture_window(record)
+    if window is not None:
+        start_day = window[0].date()
+        end_day = window[1].date()
+        return start_day.isoformat() if start_day == end_day else None
+    extracted = _mapping(record.get("extracted_metadata"))
+    path = _mapping(record.get("path_metadata"))
+    sorting = _mapping(record.get("sorting_candidate"))
+    capture_date = str(
+        extracted.get("capture_date")
+        or path.get("capture_date")
+        or sorting.get("capture_date")
+        or ""
+    )
+    try:
+        return datetime.strptime(capture_date, "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        return None
+
+
 def _path_timestamp(path: str) -> datetime | None:
     """Return the first compact path timestamp for records without file rows."""
 
@@ -252,12 +281,15 @@ def _path_timestamp(path: str) -> datetime | None:
 
 
 def _parse_timestamp(value: str) -> datetime | None:
-    """Parse one ISO-like filename timestamp."""
+    """Parse a timestamp and normalize it to Pacific local time."""
 
     try:
-        return datetime.fromisoformat(value)
+        timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return None
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.replace(tzinfo=_PACIFIC_TIME_ZONE)
+    return timestamp.astimezone(_PACIFIC_TIME_ZONE)
 
 
 def _is_primary_media_file(file_record: Mapping[str, Any]) -> bool:
@@ -411,4 +443,5 @@ __all__ = [
     "ROUTE_CONTINUATION_MAX_MEAN_ALTITUDE_DIFFERENCE_M",
     "ROUTE_CONTINUATION_MIN_POINT_RATIO",
     "annotate_route_continuations",
+    "pacific_capture_day",
 ]

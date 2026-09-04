@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import re
 from pathlib import Path
 from typing import Any, Mapping, Sequence
+from zoneinfo import ZoneInfo
 
 from map.ingestion.source_normalization import normalize_source
 from map.ingestion.filename_metadata import filename_metadata_date
@@ -16,6 +18,7 @@ REVIEW_BLOCK = "_review"
 UNKNOWN_DATE = "_unknown_date"
 DATE_FOLDER_RE = re.compile(r"^20\d{2}[-_]\d{1,2}[-_]\d{1,2}$")
 KNOWN_SOURCE_TOKENS = frozenset({"a7cr", "glasses", "i360", "iphone", "m3m", "mini", "phone"})
+_PACIFIC_TIME_ZONE = ZoneInfo("America/Los_Angeles")
 
 
 def capture_date_for_set(
@@ -48,19 +51,23 @@ def capture_date_for_set(
         return {"capture_date": sorted(filename_dates)[0], "source": "filename"}
     embedded_dates = sorted(
         {
-            str(metadata["capture_datetime"])[:10]
+            capture_date
             for item in files
             for metadata in [item.get("embedded_gps_metadata")]
             if isinstance(metadata, Mapping)
-            and isinstance(metadata.get("capture_datetime"), str)
-            and re.fullmatch(r"20\d{2}-\d{2}-\d{2}", str(metadata["capture_datetime"])[:10])
+            for capture_date in [
+                _pacific_capture_date(metadata.get("capture_datetime"), naive_is_utc=False)
+            ]
+            if capture_date is not None
         }
     )
     if embedded_dates:
         return {"capture_date": embedded_dates[0], "source": "embedded_metadata"}
     latest = latest_timestamp(members, lambda item: item.last_modified)
     if latest:
-        return {"capture_date": latest[:10], "source": "s3_last_modified"}
+        fallback_date = _pacific_capture_date(latest, naive_is_utc=True)
+        if fallback_date is not None:
+            return {"capture_date": fallback_date, "source": "s3_last_modified"}
     return {"capture_date": None, "source": None}
 
 
@@ -131,6 +138,23 @@ def _date_from_path(relative_set_path: str) -> str | None:
             fields = re.split(r"[-_]", part)
             return f"{int(fields[0]):04d}-{int(fields[1]):02d}-{int(fields[2]):02d}"
     return None
+
+
+def _pacific_capture_date(value: object, *, naive_is_utc: bool) -> str | None:
+    """Return an ISO Pacific-local date from one timestamp-like value."""
+
+    if not isinstance(value, str) or not value.strip():
+        return None
+    normalized = value.strip().replace("Z", "+00:00")
+    try:
+        timestamp = datetime.fromisoformat(normalized)
+    except ValueError:
+        return None
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.replace(
+            tzinfo=timezone.utc if naive_is_utc else _PACIFIC_TIME_ZONE
+        )
+    return timestamp.astimezone(_PACIFIC_TIME_ZONE).date().isoformat()
 
 
 def _segment(value: str) -> str:
