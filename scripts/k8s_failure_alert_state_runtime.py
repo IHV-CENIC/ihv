@@ -16,7 +16,7 @@ from scripts.k8s_failure_alert_state_kubernetes import (
 )
 
 
-_StateOwner = Union[Path, KubernetesAnnotationStateStore]
+StateOwner = Union[Path, KubernetesAnnotationStateStore]
 
 
 def load_transition_state(
@@ -29,7 +29,7 @@ def load_transition_state(
     state_owner_namespace: str = "",
     state_owner_resource_type: str = "",
     state_owner_resource_name: str = "",
-) -> tuple[dict[str, Any], _StateOwner]:
+) -> tuple[dict[str, Any], StateOwner]:
     """Load transition state through the selected persistence backend.
 
     Args:
@@ -65,7 +65,7 @@ def load_transition_state(
     return load_state(path), path
 
 
-def persist_transition_state(owner: _StateOwner, state: dict[str, Any]) -> None:
+def persist_transition_state(owner: StateOwner, state: dict[str, Any]) -> None:
     """Persist transition state through its selected direct owner.
 
     Args:
@@ -79,4 +79,4 @@ def persist_transition_state(owner: _StateOwner, state: dict[str, Any]) -> None:
         owner.write(state)
 
 
-__all__ = ["load_transition_state", "persist_transition_state"]
+__all__ = ["StateOwner", "load_transition_state", "persist_transition_state"]

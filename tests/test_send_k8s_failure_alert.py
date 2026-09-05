@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 import os
 import subprocess
@@ -13,6 +14,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from scripts import k8s_failure_alert_delivery
 from scripts import k8s_failure_alert_notification
 from scripts import k8s_failure_alert_smtp
 from scripts import k8s_failure_alert_state
@@ -402,11 +404,50 @@ def test_notification_policy_is_direct_without_command_exports() -> None:
         encoding="utf-8"
     )
     assert "k8s_failure_alert_notification import (" in command_source
-    assert "build_message as _build_message" in command_source
-    assert "def _build_message(" not in command_source
+    assert "build_message" not in command_source
     assert "EmailMessage" not in command_source
+    delivery_source = Path(k8s_failure_alert_delivery.__file__).read_text(encoding="utf-8")
+    assert "from scripts.k8s_failure_alert_notification import" in delivery_source
+    assert "_build_message(context, notification_kind, smtp_settings)" in delivery_source
+    assert "def build_message(" not in delivery_source
     for cli_dependency in ("argparse", "os.environ", "print("):
         assert cli_dependency not in notification_source
+        assert cli_dependency not in delivery_source
+
+
+def test_delivery_skip_reason_owns_every_non_delivering_transition(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Explain each suppressed transition once, and stay silent when delivery should run."""
+
+    _set_required_smtp_env(monkeypatch)
+    failing = send_k8s_failure_alert.AlertTransition(
+        resource_type="job",
+        resource_name="demo-job",
+        namespace="demo-ns",
+    )
+    recovered = replace(failing, status=k8s_failure_alert_state.STATUS_OK)
+    skip_reason = send_k8s_failure_alert._delivery_skip_reason
+
+    assert skip_reason(failing, previous="ok", notification_kind="failure") is None
+    assert skip_reason(recovered, previous="ok", notification_kind="") is None
+
+    monkeypatch.setenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", "0")
+    assert skip_reason(failing, previous="ok", notification_kind="failure") == (
+        "SMTP alerting suppressed; FAILURE_ALERT_NOTIFICATIONS_ENABLED is disabled."
+    )
+    monkeypatch.delenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED")
+    monkeypatch.delenv("SMTP_HOST")
+    assert skip_reason(failing, previous="ok", notification_kind="recovery") == (
+        "SMTP alerting skipped; missing env: SMTP_HOST"
+    )
+
+    assert skip_reason(failing, previous="failing", notification_kind="") == (
+        "Failure alert suppressed; job/demo-job is already failing."
+    )
+    assert skip_reason(recovered, previous="failing", notification_kind="") == (
+        "Recovery alert skipped; SEND_RECOVERY_ALERTS is not enabled."
+    )
 
 
 def test_notification_kind_is_selected_from_explicit_transition_policy() -> None:
@@ -424,6 +465,7 @@ def test_state_runtime_is_direct_without_command_exports() -> None:
     """Keep backend selection and persistence dispatch out of CLI orchestration."""
 
     assert k8s_failure_alert_state_runtime.__all__ == [
+        "StateOwner",
         "load_transition_state",
         "persist_transition_state",
     ]

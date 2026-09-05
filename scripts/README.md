@@ -100,13 +100,14 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   verification for unrelated HTTPS clients.
 - `scripts.k8s_failure_alert_state`, `scripts.k8s_failure_alert_state_runtime`,
   `scripts.k8s_failure_alert_notification`, `scripts.k8s_failure_alert_smtp`,
-  `scripts.k8s_failure_alert_audit`, and `scripts.send_k8s_failure_alert`: persist
-  transition-aware workload state, select its local or Kubernetes backend, compose
-  notifications, run SMTP delivery, retain the prepared/SMTP-accepted delivery audit, and
-  orchestrate optional wrapper alerts through separate direct owners. Python monitors submit
-  one typed `AlertTransition` request directly, while shell callers retain the stable
-  command-line adapter. Local monitors also share file-backed state/recovery environment setup.
-  The local archive watchdog, external cluster monitor, cluster archive dead-man, and
+  `scripts.k8s_failure_alert_audit`, `scripts.k8s_failure_alert_delivery`, and
+  `scripts.send_k8s_failure_alert`: persist transition-aware workload state, select its local
+  or Kubernetes backend, compose notifications, run SMTP delivery, retain the
+  prepared/SMTP-accepted delivery audit, own the audited send ordering that survives a crash
+  mid-delivery, and orchestrate optional wrapper alerts through separate direct owners. Python
+  monitors submit one typed `AlertTransition` request directly, while shell callers retain the
+  stable command-line adapter. Local monitors also share file-backed state/recovery environment
+  setup. The local archive watchdog, external cluster monitor, cluster archive dead-man, and
   Prometheus bridge firing-series alerts reuse the sender-owned temporary formatted-JSON
   diagnostic lifecycle. The local archive watchdog, external cluster monitor, and Prometheus
   bridge also share delivery-validation parsing and the isolated intentional failure/recovery

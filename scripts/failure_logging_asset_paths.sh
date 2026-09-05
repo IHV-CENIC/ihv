@@ -18,6 +18,7 @@ scripts/k8s_failure_alert_state_kubernetes.py
 scripts/k8s_failure_alert_state_runtime.py
 scripts/k8s_failure_alert_smtp.py
 scripts/k8s_failure_alert_notification.py
+scripts/k8s_failure_alert_delivery.py
 scripts/send_k8s_failure_alert.py
 scripts/prometheus_alert_contract.py
 scripts/prometheus_alert_query.py

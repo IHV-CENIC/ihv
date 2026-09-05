@@ -2,6 +2,14 @@
 
 ## 2026-09-05
 
+- Gave the audited failure-alert SMTP send its own owner. `scripts.k8s_failure_alert_delivery`
+  now holds the ordering that makes an accepted delivery recoverable -- prepared audit record,
+  send, persisted transition status, SMTP-accepted record, acknowledgement -- and
+  `send_transition` drops from 149 lines at four levels of nesting to 71 at two, with the four
+  non-delivering branches behind one `_delivery_skip_reason` owner that now has direct
+  coverage. The new module is declared in the failure-logging asset list and embedded in the
+  regenerated `k8s-failure-logging-scripts` ConfigMap.
+
 - Split the 1,091-line `tests/test_sensor_ingestion.py` into five per-owner suites covering
   contracts, the HTTP app, the repository, InfluxDB history, and deployment. The canonical
   uplink payload and bound settings moved to `tests/sensor_ingestion_support.py`; all 33

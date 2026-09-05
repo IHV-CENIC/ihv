@@ -4,9 +4,11 @@
 The failure-logging wrappers call this helper after a child command exits nonzero. SMTP
 configuration comes from environment variables, usually populated by the
 ``jhub-hub-restart-email`` Secret. Missing alert configuration is treated as a skip so jobs
-without the Secret keep their original failure behavior. Notification selection and message
-composition belong to :mod:`scripts.k8s_failure_alert_notification`; persistence-backend
-selection belongs to :mod:`scripts.k8s_failure_alert_state_runtime`.
+without the Secret keep their original failure behavior. This module owns transition policy
+only: which transitions notify, and why one is skipped. Notification selection and message
+composition belong to :mod:`scripts.k8s_failure_alert_notification`; the audited SMTP send and
+its durable record ordering belong to :mod:`scripts.k8s_failure_alert_delivery`;
+persistence-backend selection belongs to :mod:`scripts.k8s_failure_alert_state_runtime`.
 """
 
 from __future__ import annotations
@@ -22,9 +24,9 @@ from typing import Any
 
 from scripts import k8s_failure_alert_audit as _audit
 from scripts import k8s_failure_alert_smtp as _smtp
+from scripts.k8s_failure_alert_delivery import deliver_alert as _deliver_alert
 from scripts.k8s_failure_alert_notification import (
     AlertMessageContext as _AlertMessageContext,
-    build_message as _build_message,
     select_notification_kind as _select_notification_kind,
     status_reason as _status_reason,
 )
@@ -266,107 +268,29 @@ def send_transition(transition: AlertTransition) -> int:
         send_recovery_alerts=_env_flag("SEND_RECOVERY_ALERTS", default=False),
     )
 
-    notifications_enabled = _env_flag(
-        "FAILURE_ALERT_NOTIFICATIONS_ENABLED",
-        default=True,
+    skipped = _delivery_skip_reason(
+        transition,
+        previous=previous,
+        notification_kind=notification_kind,
     )
-    if notification_kind and not notifications_enabled:
-        print(
-            "SMTP alerting suppressed; FAILURE_ALERT_NOTIFICATIONS_ENABLED is disabled.",
-            file=sys.stderr,
-        )
+    if skipped is not None:
+        print(skipped, file=sys.stderr)
     elif notification_kind:
-        missing = _smtp.missing_required_environment()
-        if missing:
-            print(
-                "SMTP alerting skipped; missing env: " + ", ".join(missing),
-                file=sys.stderr,
+        if audit_settings is None:
+            raise ValueError(
+                "FAILURE_ALERT_AUDIT_URL and FAILURE_ALERT_AUDIT_TOKEN are required "
+                "before SMTP delivery"
             )
-        else:
-            if audit_settings is None:
-                raise ValueError(
-                    "FAILURE_ALERT_AUDIT_URL and FAILURE_ALERT_AUDIT_TOKEN are required "
-                    "before SMTP delivery"
-                )
-            smtp_settings = _smtp.SmtpSettings.from_env()
-            observed_at = _observed_at()
-            pod_name = os.environ.get("POD_NAME", "unknown")
-            message = _build_message(
-                _AlertMessageContext(
-                    namespace=transition.namespace,
-                    resource_type=transition.resource_type,
-                    resource_name=transition.resource_name,
-                    status=transition.status,
-                    reason=reason,
-                    exit_code=transition.exit_code,
-                    details_file=transition.details_file,
-                    observed_at=observed_at,
-                    pod_name=pod_name,
-                    subject_prefix=os.environ.get(
-                        "ALERT_EMAIL_SUBJECT_PREFIX",
-                        f"[{transition.namespace}]",
-                    ),
-                ),
-                notification_kind,
-                smtp_settings,
-            )
-            audit_record = _audit.new_delivery_record(
-                namespace=transition.namespace,
-                resource_type=transition.resource_type,
-                resource_name=transition.resource_name,
-                status=transition.status,
-                notification_kind=notification_kind,
-                reason=reason,
-                observed_at=observed_at,
-                sender=smtp_settings.from_address,
-                recipient=smtp_settings.to_address,
-                subject=str(message["Subject"]),
-                pod_name=pod_name,
-            )
-            message["Message-ID"] = str(audit_record["messageId"])
-            _audit.record_delivery(audit_settings, audit_record)
-            _smtp.send_message(message, smtp_settings)
-            record_status(
-                state,
-                namespace=transition.namespace,
-                resource_type=transition.resource_type,
-                resource_name=transition.resource_name,
-                status=transition.status,
-                exit_code=transition.exit_code,
-                reason=reason,
-            )
-            audit_record = _audit.smtp_accepted_record(audit_record)
-            _audit.enqueue_delivery(state, audit_record)
-            _persist_transition_state(state_owner, state)
-            _audit.record_delivery(audit_settings, audit_record)
-            _audit.acknowledge_delivery(state, str(audit_record["deliveryId"]))
-            _persist_transition_state(state_owner, state)
-            if notification_kind == "recovery":
-                print(
-                    f"Recovery alert sent to {smtp_settings.to_address}.",
-                    file=sys.stderr,
-                )
-            else:
-                print(
-                    f"Failure alert sent to {smtp_settings.to_address}.",
-                    file=sys.stderr,
-                )
-            return 0
-    elif transition.status == STATUS_FAILING:
-        label = resource_label(
-            transition.namespace,
-            transition.resource_type,
-            transition.resource_name,
+        recipient = _deliver_alert(
+            _message_context(transition, reason=reason),
+            notification_kind=notification_kind,
+            audit_settings=audit_settings,
+            state=state,
+            state_owner=state_owner,
         )
-        print(
-            f"Failure alert suppressed; {label} is already failing.",
-            file=sys.stderr,
-        )
-    elif previous == STATUS_FAILING:
-        print(
-            "Recovery alert skipped; SEND_RECOVERY_ALERTS is not enabled.",
-            file=sys.stderr,
-        )
+        label = "Recovery" if notification_kind == "recovery" else "Failure"
+        print(f"{label} alert sent to {recipient}.", file=sys.stderr)
+        return 0
 
     record_status(
         state,
@@ -379,6 +303,68 @@ def send_transition(transition: AlertTransition) -> int:
     )
     _persist_transition_state(state_owner, state)
     return 0
+
+
+def _delivery_skip_reason(
+    transition: AlertTransition,
+    *,
+    previous: str,
+    notification_kind: str,
+) -> str | None:
+    """Return why this transition is not delivered, or ``None`` when it should be.
+
+    Args:
+        transition: Logical alert identity and current state.
+        previous: Last recorded status for the same identity.
+        notification_kind: Selected notification, or an empty string when none applies.
+
+    Returns:
+        An operator-facing explanation, or ``None`` when delivery should proceed.
+    """
+
+    if notification_kind:
+        if not _env_flag("FAILURE_ALERT_NOTIFICATIONS_ENABLED", default=True):
+            return "SMTP alerting suppressed; FAILURE_ALERT_NOTIFICATIONS_ENABLED is disabled."
+        missing = _smtp.missing_required_environment()
+        return "SMTP alerting skipped; missing env: " + ", ".join(missing) if missing else None
+    if transition.status == STATUS_FAILING:
+        label = resource_label(
+            transition.namespace,
+            transition.resource_type,
+            transition.resource_name,
+        )
+        return f"Failure alert suppressed; {label} is already failing."
+    if previous == STATUS_FAILING:
+        return "Recovery alert skipped; SEND_RECOVERY_ALERTS is not enabled."
+    return None
+
+
+def _message_context(transition: AlertTransition, *, reason: str) -> _AlertMessageContext:
+    """Project one transition into the shared message and audit-record context.
+
+    Args:
+        transition: Logical alert identity, state, and diagnostics.
+        reason: Status-appropriate reason resolved for this transition.
+
+    Returns:
+        The rendered identity, timing, process, and subject values used by delivery.
+    """
+
+    return _AlertMessageContext(
+        namespace=transition.namespace,
+        resource_type=transition.resource_type,
+        resource_name=transition.resource_name,
+        status=transition.status,
+        reason=reason,
+        exit_code=transition.exit_code,
+        details_file=transition.details_file,
+        observed_at=_observed_at(),
+        pod_name=os.environ.get("POD_NAME", "unknown"),
+        subject_prefix=os.environ.get(
+            "ALERT_EMAIL_SUBJECT_PREFIX",
+            f"[{transition.namespace}]",
+        ),
+    )
 
 
 def send_transition_with_json_details(

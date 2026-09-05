@@ -58,6 +58,14 @@
 
 ## Pending Tasks
 
+- [x] Flatten `send_transition` in `scripts/send_k8s_failure_alert.py`. It is now 71 lines at
+      two levels of nesting: `_delivery_skip_reason` owns the four non-delivering branches,
+      `_message_context` projects one transition into the shared message context, and the new
+      `scripts.k8s_failure_alert_delivery` owns the audited send ordering. Audit and SMTP calls
+      stay module-qualified so the existing operational test seams keep working, and the new
+      module is declared in `failure_logging_asset_paths.sh` and embedded in the generated
+      ConfigMap.
+
 - [x] Split `tests/test_sensor_ingestion.py` into per-owner test files. All 30 definitions
       moved into `test_sensor_ingestion_contracts.py` (93 lines), `_api.py` (222),
       `_repository.py` (330), `_influx.py` (305), and `_deployment.py` (133), with the shared

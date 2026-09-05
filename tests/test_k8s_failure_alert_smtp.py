@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from scripts import k8s_failure_alert_delivery as alert_delivery
 from scripts import k8s_failure_alert_notification as notification_policy
 from scripts import k8s_failure_alert_smtp as smtp_transport
 from scripts import send_k8s_failure_alert
@@ -47,10 +48,14 @@ def test_failure_alert_smtp_has_one_direct_owner() -> None:
 
     command_source = Path(send_k8s_failure_alert.__file__).read_text(encoding="utf-8")
     policy_source = Path(notification_policy.__file__).read_text(encoding="utf-8")
-    assert "import smtplib" not in command_source + policy_source
-    assert "import ssl" not in command_source + policy_source
-    assert "_smtp.SmtpSettings.from_env()" in command_source
-    assert "_smtp.send_message(" in command_source
+    delivery_source = Path(alert_delivery.__file__).read_text(encoding="utf-8")
+    assert "import smtplib" not in command_source + policy_source + delivery_source
+    assert "import ssl" not in command_source + policy_source + delivery_source
+    assert "_smtp.SmtpSettings.from_env()" in delivery_source
+    assert "_smtp.send_message(" in delivery_source
+    for transport_call in ("SmtpSettings", "send_message("):
+        assert transport_call not in command_source
+    assert "_smtp.missing_required_environment()" in command_source
 
 
 def test_smtp_settings_validate_configuration_before_connecting() -> None:
