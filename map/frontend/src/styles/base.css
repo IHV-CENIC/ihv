@@ -1,0 +1,72 @@
+/* Runtime theme tokens and the document/root box model. */
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: dark;
+  font-family:
+    "Geist Variable",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  background: #10231f;
+  color: #eef6ef;
+  font-synthesis: none;
+  --background: #10231f;
+  --foreground: #eef6ef;
+  --card: #17302a;
+  --card-foreground: #eef6ef;
+  --popover: #17302a;
+  --popover-foreground: #eef6ef;
+  --primary: #a8d9b2;
+  --primary-foreground: #10231f;
+  --secondary: #1d4137;
+  --secondary-foreground: #e7f1e9;
+  --muted: #1a342e;
+  --muted-foreground: #a9bdb1;
+  --accent: #294c42;
+  --accent-foreground: #eef6ef;
+  --destructive: #ffb4a9;
+  --border: rgb(255 255 255 / 14%);
+  --input: rgb(255 255 255 / 12%);
+  --ring: #a8d9b2;
+  --chart-1: #a8d9b2;
+  --chart-2: #f6c453;
+  --chart-3: #79b9d6;
+  --chart-4: #d99ac7;
+  --chart-5: #a9bdb1;
+  --radius: 0.75rem;
+  --surface-subtle: rgb(255 255 255 / 6%);
+  --surface-raised: rgb(16 35 31 / 94%);
+  --control-border: rgb(204 235 209 / 20%);
+  --control-shadow: 0 0.75rem 2rem rgb(0 0 0 / 28%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root,
+.app-shell {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+}
+
+body.field-capture-page {
+  overflow-y: auto;
+}
+
+body.field-capture-page,
+body.field-capture-page #root {
+  height: auto;
+  min-height: 100%;
+}

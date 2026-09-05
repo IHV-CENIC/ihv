@@ -1,0 +1,75 @@
+/* Narrow-viewport overrides spanning shell, map, and timeline. */
+
+@media (width <= 760px) {
+  .app-shell {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .topbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .brand {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .topbar-menu {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    padding-bottom: 0.2rem;
+    overflow-x: auto;
+    scrollbar-color: rgb(168 217 178 / 42%) transparent;
+    scrollbar-width: thin;
+    justify-self: stretch;
+  }
+
+  .topbar-menu::-webkit-scrollbar {
+    height: 0.3rem;
+  }
+
+  .topbar-menu::-webkit-scrollbar-thumb {
+    background: rgb(168 217 178 / 42%);
+    border-radius: 999px;
+  }
+
+  .topbar-menu
+    > [data-slot="accordion"]
+    > [data-slot="accordion-item"]
+    > [data-slot="accordion-content"] {
+    position: fixed;
+    top: 7.65rem;
+    right: 0.55rem;
+    left: 0.55rem;
+    width: auto;
+    max-height: calc(100dvh - 8.25rem);
+  }
+
+  .basemap-control {
+    top: calc(0.5rem + 5.75rem);
+    right: 0.5rem;
+  }
+
+  .active-layers {
+    top: 0.65rem;
+    right: auto;
+    left: 0.5rem;
+    width: min(20rem, calc(100% - 1rem));
+  }
+
+  .timeline-control {
+    right: 0.5rem;
+    bottom: 0.5rem;
+    left: 0.5rem;
+    width: auto;
+  }
+}
+
+@media (width <= 460px) {
+  .topbar-menu .count {
+    display: none;
+  }
+}

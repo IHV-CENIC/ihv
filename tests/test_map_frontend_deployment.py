@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from tests.map_frontend_support import read_stylesheet
+
 import yaml
 
 
@@ -156,10 +158,7 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert "Show all dates" not in app
     assert "datasets.filter((dataset) => dataset.enabled)" in app_state
     assert "dates.includes(savedDate)" in app_state
-    assert (
-        ".timeline-slider-input::-webkit-slider-thumb"
-        in (ROOT / "map/frontend/src/styles.css").read_text()
-    )
+    assert ".timeline-slider-input::-webkit-slider-thumb" in read_stylesheet()
     assert 'from "@/components/ui/switch"' in controls
     assert "TooltipProvider" in entrypoint
     assert "<details" not in app

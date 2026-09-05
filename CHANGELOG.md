@@ -2,6 +2,12 @@
 
 ## 2026-09-05
 
+- Split the 1,720-line map frontend stylesheet into ten ownership-scoped partials under
+  `map/frontend/src/styles/`, leaving `styles.css` as an import manifest that preserves the
+  original cascade order. The built stylesheet is byte-identical to the pre-split output.
+  Frontend style assertions now read the partials as one sheet through
+  `tests/map_frontend_support.py`.
+
 - Consolidated the map-ingestion cross-set annotation helpers onto single owners.
   `metadata_file_contracts` now holds the primary-media-kind set and its sidecar-excluding
   predicate, `report_sets` resolves the normalized capture source and the set reference used to

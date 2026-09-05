@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+
+from tests.map_frontend_support import read_stylesheet
 import subprocess
 
 import pytest
@@ -187,7 +189,7 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     presentation = (ROOT / "map/frontend/src/mapBoundaryPresentation.ts").read_text()
     ugcs_labels = (ROOT / "map/frontend/src/mapUgcsLabels.ts").read_text()
     controls = (ROOT / "map/frontend/src/components/BoundaryControls.tsx").read_text()
-    styles = (ROOT / "map/frontend/src/styles.css").read_text()
+    styles = read_stylesheet()
     reference_layers = (ROOT / "map/frontend/src/mapReferenceLayers.ts").read_text()
 
     assert "displayBoundaryFeatures" in catalog_records

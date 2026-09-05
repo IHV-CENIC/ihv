@@ -4,8 +4,27 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.map_frontend_support import (
+    FRONTEND_SOURCE_ROOT,
+    STYLESHEET_ENTRY,
+    read_stylesheet,
+    stylesheet_partials,
+)
+
 
 ROOT = Path(__file__).parents[1]
+
+
+def test_every_stylesheet_partial_is_imported_by_the_entry_manifest() -> None:
+    """A partial that no longer reaches the entry stylesheet ships no rules at all."""
+    imported = stylesheet_partials()
+    present = sorted((FRONTEND_SOURCE_ROOT / "styles").glob("*.css"))
+
+    assert sorted(imported) == present
+    assert len(imported) == len(set(imported))
+    entry = STYLESHEET_ENTRY.read_text(encoding="utf-8")
+    assert entry.startswith('@import "tailwindcss";')
+    assert "{" not in entry, "the entry stylesheet is an import manifest, not a rule sheet"
 
 
 def test_shadcn_accordion_content_can_grow_after_catalog_data_loads() -> None:
@@ -20,7 +39,7 @@ def test_react_frontend_uses_a_horizontal_control_bar_instead_of_a_sidebar() -> 
     """Protect the compact top-bar layout and disclosure ownership."""
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
     panel = (ROOT / "map/frontend/src/components/MapControlPanel.tsx").read_text()
-    styles = (ROOT / "map/frontend/src/styles.css").read_text()
+    styles = read_stylesheet()
 
     assert '<header className="topbar">' in app
     assert 'aria-label="Map layer controls" className="topbar-menu"' in app
@@ -48,7 +67,7 @@ def test_topbar_labels_and_accordion_triggers_match_the_workspace_control() -> N
     """Keep the public-map entry point and category controls visually and verbally aligned."""
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
     imagery = (ROOT / "map/frontend/src/components/ImageryControls.tsx").read_text()
-    styles = (ROOT / "map/frontend/src/styles.css").read_text()
+    styles = read_stylesheet()
 
     assert 'aria-label="Open Scout workspace"' in app
     assert "Workspace" in app
@@ -98,7 +117,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     raster_rendering = (ROOT / "map/frontend/src/mapRasterRendering.ts").read_text()
     dataset_ordering = (ROOT / "map/frontend/src/mapDatasetOrdering.ts").read_text()
     presentation = (ROOT / "map/frontend/src/mapBoundaryPresentation.ts").read_text()
-    styles = (ROOT / "map/frontend/src/styles.css").read_text()
+    styles = read_stylesheet()
 
     assert not (ROOT / "map/frontend/src/uiState.ts").exists()
     assert 'from "./hooks/useMapAppState"' in app
@@ -209,7 +228,7 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
     browsing = (ROOT / "map/frontend/src/mapDatasetBrowsing.ts").read_text()
     dataset_metadata = (ROOT / "map/frontend/src/mapDatasetMetadata.ts").read_text()
     state_schema = (ROOT / "map/frontend/src/uiStateSchema.ts").read_text()
-    styles = (ROOT / "map/frontend/src/styles.css").read_text()
+    styles = read_stylesheet()
 
     assert "imageryGrouping" in app
     assert "imagerySort" in app
@@ -260,7 +279,7 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     active_layers = (ROOT / "map/frontend/src/components/ActiveLayerStack.tsx").read_text()
     state_schema = (ROOT / "map/frontend/src/uiStateSchema.ts").read_text()
     state_snapshot = (ROOT / "map/frontend/src/uiStateSnapshot.ts").read_text()
-    styles = (ROOT / "map/frontend/src/styles.css").read_text()
+    styles = read_stylesheet()
 
     assert 'msavi: "MSAVI"' in raster_rendering
     assert 'evi: "EVI"' in raster_rendering

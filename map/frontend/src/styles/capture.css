@@ -1,0 +1,142 @@
+/* Capture composer, GPS coordinate picker, upload status, and their narrow layout. */
+
+.capture-composer,
+.capture-composer-heading,
+.capture-form-grid,
+.capture-location,
+.capture-upload-status {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.capture-composer-heading h3,
+.capture-composer-heading p {
+  margin: 0;
+}
+
+.capture-composer-heading h3 {
+  color: #d8ecdd;
+  font-size: 0.9rem;
+}
+
+.capture-composer-heading p {
+  color: #a9bdb1;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.capture-form-grid,
+.capture-location {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.capture-location > [data-slot="button"] {
+  align-self: end;
+}
+
+.capture-composer textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+.gps-coordinate-picker {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.8rem;
+  background: rgb(0 0 0 / 13%);
+  border: 1px solid rgb(168 217 178 / 24%);
+  border-radius: 0.7rem;
+}
+
+.gps-coordinate-picker-heading h4,
+.gps-coordinate-picker-heading p,
+.gps-coordinate-picker-help {
+  margin: 0;
+}
+
+.gps-coordinate-picker-heading h4 {
+  color: #d8ecdd;
+  font-size: 0.88rem;
+}
+
+.gps-coordinate-picker-heading p,
+.gps-coordinate-picker-help {
+  color: #a9bdb1;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.gps-coordinate-picker-map {
+  min-height: 16rem;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 0.55rem;
+}
+
+.gps-coordinate-picker-map[data-disabled] {
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.capture-upload-status {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.capture-upload-status li {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.78rem;
+  background: rgb(0 0 0 / 13%);
+  border-radius: 0.45rem;
+}
+
+.capture-upload-status li[data-status="failed"] {
+  color: #ffb4a9;
+}
+
+.capture-upload-status li[data-status="queued"] {
+  color: #ccebd1;
+}
+
+.workspace-links {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media (width <= 640px) {
+  .auth-page {
+    padding: 0.75rem;
+  }
+
+  .scout-mode-heading,
+  .scout-records-heading,
+  .scout-record-filters,
+  .scout-record-layout,
+  .scout-filter-actions,
+  .capture-location,
+  .capture-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .scout-mode-heading {
+    display: grid;
+  }
+
+  .scout-records-heading {
+    display: grid;
+  }
+
+  .scout-filter-summary {
+    display: none;
+  }
+
+  .workspace-heading {
+    display: grid;
+  }
+}

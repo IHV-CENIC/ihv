@@ -231,6 +231,16 @@
 
 ## Frontend maintenance
 
+- [x] Split `map/frontend/src/styles.css` into ownership-scoped partials.
+  - `styles.css` is now a 15-line import manifest over `src/styles/`: `base`, `app-shell`,
+    `auth`, `scout`, `capture`, `control-panel`, `map-surface`, `timeline`, `responsive`, and
+    `theme`, imported in the original cascade order. The largest partial is 450 lines.
+  - Verified by rebuilding: the emitted stylesheet is byte-identical to the pre-split build,
+    down to its content hash (`index-CmVXwFJr.css`, 64,633 bytes).
+  - `tests/map_frontend_support.py` reads the entry's imports and concatenates the partials, so
+    existing style assertions still see one cascade and negative assertions stay sound. A new
+    test pins that every partial is imported and that the entry holds no rules of its own.
+
 ## Phase 0: Define Data Contracts
 
 ## Phase 1: MVP Foundation
