@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import inspect
 import json
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
 from map.sensor_ingestion import (
     backfill_influx as sensor_backfill,
     backfill_reports,
+    backfill_windows,
     influx_history,
     influx_history_queries,
     merge_backfill_reports,
@@ -214,9 +217,175 @@ def test_influx_count_uses_one_grouped_source_value(
 def test_existing_backfill_windows_can_be_forced_through_metadata_refresh() -> None:
     """Count parity must not hide newly reconciled payload fields or FPort tags."""
 
-    assert sensor_backfill._reuse_existing_window(42, 42, refresh_existing=False) is True
-    assert sensor_backfill._reuse_existing_window(42, 42, refresh_existing=True) is False
-    assert sensor_backfill._reuse_existing_window(41, 42, refresh_existing=False) is False
+    reuse = backfill_windows.reuse_existing_window
+    assert reuse(42, 42, refresh_existing=False) is True
+    assert reuse(42, 42, refresh_existing=True) is False
+    assert reuse(41, 42, refresh_existing=False) is False
+    assert not hasattr(sensor_backfill, "reuse_existing_window")
+
+
+_WINDOW_START = datetime(2026, 1, 1, tzinfo=timezone.utc)
+_WINDOW_STOP = datetime(2026, 1, 2, tzinfo=timezone.utc)
+
+
+def _uplink(decoded: bool) -> Any:
+    """Return one window uplink whose only relevant field is its decoded payload."""
+
+    return SimpleNamespace(object={"BatV": 3.4} if decoded else None)
+
+
+class _WindowRepository:
+    """Record window writes and answer the counts a backfill window verifies against."""
+
+    def __init__(self, stats: list[tuple[int, int]]) -> None:
+        self.stats = list(stats)
+        self.written: list[list[Any]] = []
+
+    def historical_window_stats(self, _start, _stop, *, device_name=None) -> tuple[int, int]:
+        """Return the next queued row and decoded-payload counts."""
+
+        return self.stats.pop(0)
+
+    def write_uplinks(self, uplinks) -> None:
+        """Record one atomic window write."""
+
+        self.written.append(list(uplinks))
+
+
+def _window_source(**overrides: Any) -> backfill_windows.InfluxWindowSource:
+    """Return a deterministic Influx read scope for window tests."""
+
+    values: dict[str, Any] = {
+        "base_url": "https://influx.example.test",
+        "token": "read-token",
+        "org": "ihv",
+        "bucket": "sensors",
+        "device_name": None,
+        "refresh_existing": False,
+    }
+    values.update(overrides)
+    return backfill_windows.InfluxWindowSource(**values)
+
+
+def _stub_window_reads(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    count: int | None = None,
+    uplinks: list[Any] | None = None,
+) -> list[str]:
+    """Replace both Influx reads and return the call log they append to."""
+
+    calls: list[str] = []
+
+    def fake_count(**_kwargs: Any) -> int:
+        calls.append("count")
+        assert count is not None
+        return count
+
+    def fake_read(**_kwargs: Any) -> list[Any]:
+        calls.append("read")
+        assert uplinks is not None
+        return uplinks
+
+    monkeypatch.setattr(backfill_windows, "count_influx_uplinks", fake_count)
+    monkeypatch.setattr(backfill_windows, "read_influx_window", fake_read)
+    return calls
+
+
+def test_count_matched_window_is_reused_without_rereading_or_rewriting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A window Postgres already holds in full costs one count query and no write."""
+
+    repository = _WindowRepository([(42, 40)])
+    calls = _stub_window_reads(monkeypatch, count=42)
+
+    outcome = backfill_windows.backfill_window(
+        _window_source(),
+        start=_WINDOW_START,
+        stop=_WINDOW_STOP,
+        repository=cast(Any, repository),
+    )
+
+    assert calls == ["count"]
+    assert repository.written == []
+    assert (outcome.uplink_count, outcome.payload_count) == (42, 40)
+    assert outcome.report["reused_existing_rows"] is True
+    assert outcome.report["refreshed_existing_rows"] is False
+
+
+def test_metadata_refresh_rereads_and_rewrites_a_count_matched_window(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """--refresh-existing must reach Postgres even when the row count already agrees."""
+
+    repository = _WindowRepository([(2, 1), (2, 2)])
+    calls = _stub_window_reads(monkeypatch, count=2, uplinks=[_uplink(True), _uplink(True)])
+
+    outcome = backfill_windows.backfill_window(
+        _window_source(refresh_existing=True),
+        start=_WINDOW_START,
+        stop=_WINDOW_STOP,
+        repository=cast(Any, repository),
+    )
+
+    assert calls == ["count", "read"]
+    assert len(repository.written) == 1
+    assert (outcome.uplink_count, outcome.payload_count) == (2, 2)
+    assert outcome.report["reused_existing_rows"] is False
+    assert outcome.report["refreshed_existing_rows"] is True
+
+
+def test_dry_run_windows_count_decoded_payloads_without_touching_postgres(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without a repository the window still reports how many uplinks decoded."""
+
+    calls = _stub_window_reads(monkeypatch, uplinks=[_uplink(True), _uplink(False)])
+
+    outcome = backfill_windows.backfill_window(
+        _window_source(),
+        start=_WINDOW_START,
+        stop=_WINDOW_STOP,
+        repository=None,
+    )
+
+    assert calls == ["read"]
+    assert (outcome.uplink_count, outcome.payload_count) == (2, 1)
+
+
+def test_source_disagreement_fails_the_window_instead_of_reporting_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A count query that disagrees with the read must not become a verified window."""
+
+    repository = _WindowRepository([(5, 5)])
+    _stub_window_reads(monkeypatch, count=5, uplinks=[_uplink(True)])
+
+    with pytest.raises(ValueError, match="source count mismatch"):
+        backfill_windows.backfill_window(
+            _window_source(refresh_existing=True),
+            start=_WINDOW_START,
+            stop=_WINDOW_STOP,
+            repository=cast(Any, repository),
+        )
+
+
+def test_partial_window_write_fails_instead_of_reporting_completion(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Re-counting after the write is what makes a window atomic in the report."""
+
+    repository = _WindowRepository([(0, 0), (1, 1)])
+    _stub_window_reads(monkeypatch, uplinks=[_uplink(True), _uplink(True)])
+
+    with pytest.raises(ValueError, match="post-write count mismatch"):
+        backfill_windows.backfill_window(
+            _window_source(),
+            start=_WINDOW_START,
+            stop=_WINDOW_STOP,
+            repository=cast(Any, repository),
+        )
 
 
 def test_backfill_reports_have_one_shared_direct_owner() -> None:
@@ -267,9 +436,9 @@ def test_influx_retry_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
             raise OSError("transient")
         return 42
 
-    monkeypatch.setattr(sensor_backfill.time, "sleep", delays.append)
+    monkeypatch.setattr(backfill_windows.time, "sleep", delays.append)
 
-    assert sensor_backfill._with_retry(operation, "test") == 42
+    assert backfill_windows.with_influx_retry(operation, "test") == 42
     assert attempts == 3
     assert delays == [1, 2]
 

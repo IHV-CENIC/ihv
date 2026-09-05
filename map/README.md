@@ -165,8 +165,10 @@ independent source-count Flux contracts, while `influx_history` retains HTTP str
 row merging, source-specific numeric conversion and diagnostics, and canonical uplink
 materialization while reusing `scripts.numeric_values` for finite-float and exact-integer
 validation. `backfill_reports` owns schema-v1 window and report construction, persisted-range
-projection, and contiguous-part validation; the producer and merger CLIs retain database,
-filesystem, retry, and command orchestration. `repository_writes` owns raw-event and
+projection, and contiguous-part validation; `backfill_windows` owns the per-window contract
+that makes a window atomic -- reuse only on an independent count match, and a re-count after
+every write -- along with the bounded Influx retry; the producer and merger CLIs retain
+database, filesystem, and command orchestration. `repository_writes` owns raw-event and
 bulk-uplink SQL persistence, source-aware conflict merging, and stored-identity reuse;
 `repository` retains connection recovery, transactions, and read queries while composing that
 direct write owner. Its historical aggregate readers share one half-open Influx-source window

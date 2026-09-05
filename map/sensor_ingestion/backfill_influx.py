@@ -1,16 +1,18 @@
-"""Backfill the reconciled InfluxDB and ThingsBoard history into Postgres."""
+"""Backfill the reconciled InfluxDB and ThingsBoard history into Postgres.
+
+This module owns the command surface only: argument parsing, credential admission, repository
+lifetime, window iteration, and the final run report. Reading, verifying, and persisting one
+window belongs to :mod:`map.sensor_ingestion.backfill_windows`.
+"""
 
 from __future__ import annotations
 
 import argparse
-from datetime import timedelta
+from datetime import datetime, timedelta
 import json
 import os
 from pathlib import Path
 import sys
-import time
-from typing import Callable, TypeVar
-from urllib.error import HTTPError, URLError
 
 import psycopg2
 
@@ -20,12 +22,15 @@ from dashboard.influxdb.sensor_notebook import (
     DEFAULT_URL,
     PUBLIC_READ_TOKEN,
 )
-from map.sensor_ingestion import backfill_reports
-from map.sensor_ingestion.influx_history import count_influx_uplinks, read_influx_window
 from map.postgres_runtime import PostgresSettings
+from map.sensor_ingestion import backfill_reports
+from map.sensor_ingestion.backfill_windows import (
+    InfluxWindowSource,
+    backfill_window,
+)
 from map.sensor_ingestion.repository import SensorRepository
-from scripts.json_helpers import emit_json_report
 from scripts.incluster_runtime import require_incluster_runtime
+from scripts.json_helpers import emit_json_report
 from scripts.time_helpers import (
     format_aware_rfc3339,
     parse_aware_rfc3339_utc,
@@ -34,7 +39,6 @@ from scripts.time_helpers import (
 
 
 _DEFAULT_START = "2026-01-22T00:00:00Z"
-_ResultT = TypeVar("_ResultT")
 
 
 def main() -> int:
@@ -46,6 +50,76 @@ def main() -> int:
     """
 
     require_incluster_runtime("sensor history backfill")
+
+    args = _parse_args()
+    repository: SensorRepository | None = None
+    try:
+        start, end = _validated_range(args)
+        source = InfluxWindowSource(
+            base_url=args.influx_url,
+            token=os.getenv(args.influx_token_env, "") or PUBLIC_READ_TOKEN,
+            org=args.org,
+            bucket=args.bucket,
+            device_name=args.device,
+            refresh_existing=args.refresh_existing,
+        )
+        if args.apply:
+            repository = _open_repository(args)
+
+        total = 0
+        payload_uplinks = 0
+        window_reports: list[dict[str, object]] = []
+        cursor = start
+        while cursor < end:
+            stop = min(cursor + timedelta(hours=args.window_hours), end)
+            outcome = backfill_window(source, start=cursor, stop=stop, repository=repository)
+            total += outcome.uplink_count
+            payload_uplinks += outcome.payload_count
+            window_reports.append(outcome.report)
+            print(json.dumps(outcome.report, sort_keys=True), flush=True)
+            cursor = stop
+
+        persisted = None
+        distinct_devices = None
+        earliest = None
+        latest = None
+        if repository is not None:
+            persisted, _payload_count = repository.historical_window_stats(
+                start, end, device_name=args.device
+            )
+            distinct_devices, earliest, latest = repository.historical_range_metadata(
+                start, end, device_name=args.device
+            )
+            if persisted != total:
+                raise ValueError(
+                    f"post-write count mismatch: planned {total}, persisted {persisted}"
+                )
+        report = backfill_reports.build_backfill_report(
+            apply=args.apply,
+            refresh_existing=args.refresh_existing,
+            window_start=format_aware_rfc3339(start),
+            window_end=format_aware_rfc3339(end),
+            device_name=args.device,
+            uplink_count=total,
+            payload_count=payload_uplinks,
+            persisted_uplink_count=persisted,
+            distinct_device_count=distinct_devices,
+            persisted_earliest=earliest,
+            persisted_latest=latest,
+            windows=window_reports,
+        )
+        emit_json_report(report, output_path=args.report)
+        return 0
+    except (OSError, ValueError, psycopg2.Error) as exc:
+        print(f"Postgres sensor backfill failed: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        if repository is not None:
+            repository.close()
+
+
+def _parse_args() -> argparse.Namespace:
+    """Parse the Influx source, Postgres destination, window, and report options."""
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--influx-url", default=DEFAULT_URL)
@@ -81,184 +155,58 @@ def main() -> int:
         type=Path,
         default=Path("dashboard/chirpstack/reconciliation/postgres-sensor-backfill.json"),
     )
-    args = parser.parse_args()
-    repository: SensorRepository | None = None
-    try:
-        start = parse_aware_rfc3339_utc(args.start)
-        end = parse_aware_rfc3339_utc(args.end)
-        if end <= start:
-            raise ValueError("end must be after start")
-        if args.window_hours < 1 or args.window_hours > 24 * 31:
-            raise ValueError("window-hours must be between 1 and 744")
-        token = os.getenv(args.influx_token_env, "") or PUBLIC_READ_TOKEN
-        password = os.getenv(args.postgres_password_env, "")
-        if args.apply and not password:
-            raise ValueError(f"{args.postgres_password_env} is required with --apply")
-        if args.apply:
-            repository = SensorRepository.from_settings(
-                PostgresSettings(
-                    host=args.postgres_host,
-                    port=args.postgres_port,
-                    database=args.postgres_db,
-                    user=args.postgres_user,
-                    password=password,
-                )
-            )
-            repository.initialize()
+    return parser.parse_args()
 
-        total = 0
-        payload_uplinks = 0
-        window_reports: list[dict[str, object]] = []
-        cursor = start
-        while cursor < end:
-            stop = min(cursor + timedelta(hours=args.window_hours), end)
-            window_start = format_aware_rfc3339(cursor)
-            window_stop = format_aware_rfc3339(stop)
-            source_count: int | None = None
-            persisted_before = None
-            payload_count = 0
-            reused_existing_rows = False
-            if repository is not None:
-                persisted_before, payload_count = repository.historical_window_stats(
-                    cursor, stop, device_name=args.device
-                )
-                # Window writes are atomic. Only a non-empty prior window needs the
-                # independent source count before it can be reused safely.
-                if persisted_before:
-                    source_count = _with_retry(
-                        lambda: count_influx_uplinks(
-                            base_url=args.influx_url,
-                            token=token,
-                            org=args.org,
-                            bucket=args.bucket,
-                            start=window_start,
-                            stop=window_stop,
-                            device_name=args.device,
-                        ),
-                        f"count {window_start} through {window_stop}",
-                    )
-                    reused_existing_rows = _reuse_existing_window(
-                        persisted_before,
-                        source_count,
-                        refresh_existing=args.refresh_existing,
-                    )
-            if not reused_existing_rows:
-                uplinks = _with_retry(
-                    lambda: read_influx_window(
-                        base_url=args.influx_url,
-                        token=token,
-                        org=args.org,
-                        bucket=args.bucket,
-                        start=window_start,
-                        stop=window_stop,
-                        device_name=args.device,
-                    ),
-                    f"read {window_start} through {window_stop}",
-                )
-                if source_count is not None and len(uplinks) != source_count:
-                    raise ValueError(
-                        f"source count mismatch for {window_start}: "
-                        f"count query returned {source_count}, read returned {len(uplinks)}"
-                    )
-                source_count = len(uplinks)
-                if repository is not None:
-                    repository.write_uplinks(uplinks)
-                    persisted_window, payload_count = repository.historical_window_stats(
-                        cursor, stop, device_name=args.device
-                    )
-                    if persisted_window != source_count:
-                        raise ValueError(
-                            f"post-write count mismatch for {window_start}: "
-                            f"source {source_count}, persisted {persisted_window}"
-                        )
-                else:
-                    payload_count = sum(bool(item.object) for item in uplinks)
-            if source_count is None:
-                raise AssertionError("window source count was not resolved")
-            total += source_count
-            payload_uplinks += payload_count
-            window_report = backfill_reports.build_window_report(
-                start=window_start,
-                stop=window_stop,
-                uplink_count=source_count,
-                payload_count=payload_count,
-                reused_existing_rows=reused_existing_rows,
-                refreshed_existing_rows=bool(args.refresh_existing and persisted_before),
-            )
-            window_reports.append(window_report)
-            print(json.dumps(window_report, sort_keys=True), flush=True)
-            cursor = stop
 
-        persisted = None
-        distinct_devices = None
-        earliest = None
-        latest = None
-        if repository is not None:
-            persisted, _payload_count = repository.historical_window_stats(
-                start, end, device_name=args.device
-            )
-            distinct_devices, earliest, latest = repository.historical_range_metadata(
-                start, end, device_name=args.device
-            )
-            if persisted != total:
-                raise ValueError(
-                    f"post-write count mismatch: planned {total}, persisted {persisted}"
-                )
-        report = backfill_reports.build_backfill_report(
-            apply=args.apply,
-            refresh_existing=args.refresh_existing,
-            window_start=format_aware_rfc3339(start),
-            window_end=format_aware_rfc3339(end),
-            device_name=args.device,
-            uplink_count=total,
-            payload_count=payload_uplinks,
-            persisted_uplink_count=persisted,
-            distinct_device_count=distinct_devices,
-            persisted_earliest=earliest,
-            persisted_latest=latest,
-            windows=window_reports,
+def _validated_range(args: argparse.Namespace) -> tuple[datetime, datetime]:
+    """Return the ordered backfill bounds after rejecting an unusable window size.
+
+    Args:
+        args: Parsed command options.
+
+    Returns:
+        Timezone-aware inclusive start and exclusive end.
+
+    Raises:
+        ValueError: If the range is empty or the window size is outside one hour to 31 days.
+    """
+
+    start = parse_aware_rfc3339_utc(args.start)
+    end = parse_aware_rfc3339_utc(args.end)
+    if end <= start:
+        raise ValueError("end must be after start")
+    if args.window_hours < 1 or args.window_hours > 24 * 31:
+        raise ValueError("window-hours must be between 1 and 744")
+    return start, end
+
+
+def _open_repository(args: argparse.Namespace) -> SensorRepository:
+    """Open and initialize the destination repository for an applied run.
+
+    Args:
+        args: Parsed command options carrying the Postgres destination.
+
+    Returns:
+        An initialized repository the caller must close.
+
+    Raises:
+        ValueError: If the configured password environment variable is empty.
+    """
+
+    password = os.getenv(args.postgres_password_env, "")
+    if not password:
+        raise ValueError(f"{args.postgres_password_env} is required with --apply")
+    repository = SensorRepository.from_settings(
+        PostgresSettings(
+            host=args.postgres_host,
+            port=args.postgres_port,
+            database=args.postgres_db,
+            user=args.postgres_user,
+            password=password,
         )
-        emit_json_report(report, output_path=args.report)
-        return 0
-    except (HTTPError, URLError, OSError, ValueError, psycopg2.Error) as exc:
-        print(f"Postgres sensor backfill failed: {exc}", file=sys.stderr)
-        return 1
-    finally:
-        if repository is not None:
-            repository.close()
-
-
-def _reuse_existing_window(
-    persisted_count: int,
-    source_count: int,
-    *,
-    refresh_existing: bool,
-) -> bool:
-    """Reuse a count-matched window unless an explicit metadata refresh was requested."""
-
-    return not refresh_existing and persisted_count == source_count
-
-
-def _with_retry(
-    operation: Callable[[], _ResultT],
-    description: str,
-    *,
-    attempts: int = 3,
-) -> _ResultT:
-    for attempt in range(1, attempts + 1):
-        try:
-            return operation()
-        except (HTTPError, URLError, OSError) as exc:
-            if attempt == attempts:
-                raise
-            delay = 2 ** (attempt - 1)
-            print(
-                f"Influx {description} failed ({exc}); retrying in {delay}s",
-                file=sys.stderr,
-                flush=True,
-            )
-            time.sleep(delay)
-    raise AssertionError("retry loop exhausted")
+    )
+    repository.initialize()
+    return repository
 
 
 if __name__ == "__main__":

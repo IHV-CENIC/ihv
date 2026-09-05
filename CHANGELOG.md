@@ -2,6 +2,14 @@
 
 ## 2026-09-05
 
+- Gave the sensor-history backfill window its own owner.
+  `map.sensor_ingestion.backfill_windows` now holds what makes a window atomic -- reuse only
+  when an independent Influx count matches Postgres, and a re-count after every write -- plus
+  the bounded Influx retry. `backfill_influx.main` drops from 189 lines at five levels of
+  nesting to 75 at three. Window reuse, metadata refresh, dry-run payload counting, source
+  disagreement, and partial-write detection now have direct tests instead of only being
+  reachable through the command.
+
 - Gave the audited failure-alert SMTP send its own owner. `scripts.k8s_failure_alert_delivery`
   now holds the ordering that makes an accepted delivery recoverable -- prepared audit record,
   send, persisted transition status, SMTP-accepted record, acknowledgement -- and

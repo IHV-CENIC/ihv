@@ -58,6 +58,14 @@
 
 ## Pending Tasks
 
+- [x] Give the sensor-history backfill window loop its own owner. `map.sensor_ingestion`
+      `backfill_windows` now owns the per-window reuse/read/verify/persist contract and the
+      bounded Influx retry, and `backfill_influx.main` is 75 lines at three levels of nesting
+      with `_parse_args`, `_validated_range`, and `_open_repository` split out. Added five
+      direct tests for window reuse, metadata refresh, dry-run payload counting, source
+      disagreement, and partial-write detection, none of which had coverage outside the old
+      `main`.
+
 - [x] Flatten `send_transition` in `scripts/send_k8s_failure_alert.py`. It is now 71 lines at
       two levels of nesting: `_delivery_skip_reason` owns the four non-delivering branches,
       `_message_context` projects one transition into the shared message context, and the new
