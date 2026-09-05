@@ -28,9 +28,6 @@
 
 ## Priority Task
 
-- [ ] grant the backup Mac's calendar-launched nightly agent removable-volume access so
-      pre-upload reconciliation no longer requires an authenticated SSH launch after reboot
-
 - [x] Rework set-to-block/route sorting around GPS-boundary containment and smallest-fit
       matching.
   - [x] revisit this now that we have revised the boundary classification
@@ -150,37 +147,13 @@
     grouped-quality, same-Pacific-day, no-split, and no-GPS invariants all pass in both live
     reports.
 
-- [x] webapp: <https://map-ihv-cenic.nrp-nautilus.io/field-capture> - this page doesn't allow
-      scrolling when elements extend beyond the visible window; there's no 'logout' option;
-      implement a gps coord picker so you can drag a point on the map, default to no imagery
-      active and blocks/sensors visible
-  - Completed with a route-scoped scroll layout and a prominent signed-in-header sign-out
-    action. Standalone notes now have a draggable/clickable MapLibre GPS picker that
-    synchronizes the coordinate inputs, uses no catalog imagery, and displays static
-    vineyard-boundary and sensor reference layers. Active Scout records remain locked to their
-    latest tracked position.
-
-- [x] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s; make sure
-      this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to
-      the stitched videos; for sets with multiple videos, merge the stitched mp4s into a single
-      video; split resource-heavy operations from file moves/etc. so we're not tying up
-      resources idling during those phases
-  - Implemented the derivative contract, adapter CLI, SDK image build helper, and split
-    Kubernetes source-download / GPU MediaSDK-stitch / publish Jobs. SDK packages are staged in
-    S3. The in-cluster build Job completed and published. Keep this open until at least one
-    real INSV stitch job publishes a validated `stabilized.mp4`.
-  - On 2026-07-28, Central `map-dagster-data-v6` recovered and the replacement raw source
-    `IHV_UPLOAD/_unsorted/I360/VID_20260609_095116_00_001.insv` was confirmed to contain 42 GPS
-    fixes plus 4,384 accelerometer and 4,384 angular-velocity samples. The immutable MediaSDK
-    3.1.1 image completed the split download / GPU stitch / publish batch
-    `20260728-i360-gpsproof1`. Its independently decoded 7,680x3,840 HEVC/AAC output was
-    published as the nonempty 35,468,515-byte
-    `IHV_UPLOAD/_misc/i360-stitch-proofs/20260728-gps-metadata-proof/stabilized.mp4`. The MP4's
-    exact XMP readback contains the complete ExifTool-expanded source trailer, including GPS,
-    accelerometer, gyroscope, exposure, and timecode fields; its SHA-256 matches the validated
-    publication manifest. The public SDK stabilization-output method was invoked but emitted no
-    separate native payload for this clip, so the verified raw motion telemetry remains the
-    authoritative attached stabilization metadata.
+- [/] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s; make sure
+  this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to the
+  stitched videos; for sets with multiple videos, merge the stitched mp4s into a single video;
+  split resource-heavy operations from file moves/etc. so we're not tying up resources idling
+  during those phases
+  - [ ] public SDK stabilization-output method was invoked but emitted no separate native
+        payload; investigate and fix.
 
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.
