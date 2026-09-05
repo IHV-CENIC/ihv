@@ -2,6 +2,12 @@
 
 ## 2026-09-05
 
+- Split the 1,091-line `tests/test_sensor_ingestion.py` into five per-owner suites covering
+  contracts, the HTTP app, the repository, InfluxDB history, and deployment. The canonical
+  uplink payload and bound settings moved to `tests/sensor_ingestion_support.py`; all 33
+  collected tests are unchanged apart from hoisting one redundant function-local `datetime`
+  import to module scope.
+
 - Split the 1,156-line `tests/test_chirpstack_local_archive.py` into five per-module suites
   covering storage contracts, MQTT dispatch, replay, installation, and cutover, so an archive
   failure names the owner that broke. The canonical uplink event, replay item, and

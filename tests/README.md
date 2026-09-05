@@ -131,7 +131,11 @@ elsewhere in the repo do not run during normal validation.
 | `test_field_capture_record_owners.py`                     | capture, Scout/media-job projection, record owners         |
 | `test_map_postgres_json.py`                               | map-wide psycopg JSON adapter ownership                    |
 | `test_map_postgres_runtime.py`                            | shared connection, reconnection, and migration lifecycle   |
-| `test_sensor_ingestion.py`                                | typed history, JSON-safe reports, and repository owners    |
+| `test_sensor_ingestion_contracts.py`                      | settings, uplink normalization, event projections          |
+| `test_sensor_ingestion_api.py`                            | fail-closed writes, liveness, watchdog heartbeats          |
+| `test_sensor_ingestion_repository.py`                     | schema, connection policy, retries, and writers            |
+| `test_sensor_ingestion_influx.py`                         | Influx history reads, backfill windows and merging         |
+| `test_sensor_ingestion_deployment.py`                     | Kubernetes deployment and integration sync                 |
 | `test_chirpstack_local_archive_contracts.py`              | archive, delivery, and schema storage contracts            |
 | `test_chirpstack_local_archive_mqtt.py`                   | MQTT dispatch and durable subscriber identity              |
 | `test_chirpstack_local_archive_replay.py`                 | replay rendering, delivery, and disabled state             |
@@ -315,6 +319,11 @@ that same support owner for queued typed-session responses and exact session/req
 while object/list validation and endpoint-specific expectations remain at each callsite. The
 dashboard reconciliation suite also shares its recording payload preparer there while retaining
 create/update inputs, save ordering, returned IDs, and orchestration assertions in each test.
+
+The sensor-ingestion suites are likewise split by owner: contracts, the HTTP app, the
+repository, InfluxDB history, and deployment. They share one canonical ChirpStack uplink and
+one bound settings object through `sensor_ingestion_support.py`, so identity and connection
+expectations stay in step while each file keeps its own owner-specific assertions.
 
 The ChirpStack local-archive suites are split by the owner under test: storage contracts, MQTT
 dispatch, replay, installation, and cutover each have their own file. They share one canonical

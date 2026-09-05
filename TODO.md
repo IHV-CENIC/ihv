@@ -58,6 +58,13 @@
 
 ## Pending Tasks
 
+- [x] Split `tests/test_sensor_ingestion.py` into per-owner test files. All 30 definitions
+      moved into `test_sensor_ingestion_contracts.py` (93 lines), `_api.py` (222),
+      `_repository.py` (330), `_influx.py` (305), and `_deployment.py` (133), with the shared
+      uplink payload and bound settings owned by `tests/sensor_ingestion_support.py`. One
+      deliberate edit: the redundant function-local `datetime` import in the watchdog heartbeat
+      test moved to module scope.
+
 - [x] Split `tests/test_chirpstack_local_archive.py` into per-module test files. All 25 tests
       moved unchanged into `test_chirpstack_local_archive_contracts.py` (192 lines), `_mqtt.py`
       (78), `_replay.py` (244), `_installation.py` (187), and `_cutover.py` (410), with the

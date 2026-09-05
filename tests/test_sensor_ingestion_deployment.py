@@ -1,0 +1,133 @@
+"""Validate the sensor-ingestion Kubernetes deployment and ChirpStack integration sync."""
+
+from __future__ import annotations
+
+from typing import Any, cast
+
+import pytest
+import yaml
+
+from dashboard.chirpstack import sync_postgres_http_integration as integration_sync
+from dashboard.chirpstack.application_integrations import ChirpStackIntegrationClient
+from tests.sensor_ingestion_support import REPO_ROOT
+
+
+def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
+    manifest = (REPO_ROOT / "map/k8s/sensor-ingestion.yaml").read_text()
+    dockerfile = (REPO_ROOT / "map/k8s/Dockerfile.sensor-ingestion").read_text()
+    build_script = (REPO_ROOT / "map/scripts/build_field_capture_image_in_k8s.sh").read_text()
+    deploy_script = (REPO_ROOT / "map/scripts/deploy_map_stack.sh").read_text()
+
+    assert manifest.count("image: __MAP_SENSOR_INGESTION_IMAGE__") == 2
+    assert "name: map-sensor-ingestion-runtime" in manifest
+    assert "name: map-postgis-credentials" in manifest
+    assert "path: /chirpstack-integration" in manifest
+    deployment = next(
+        document
+        for document in yaml.safe_load_all(manifest)
+        if document and document["kind"] == "Deployment"
+    )
+    assert deployment["spec"]["replicas"] == 2
+    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    assert container["readinessProbe"]["httpGet"]["path"] == "/readyz"
+    assert container["readinessProbe"]["timeoutSeconds"] == 15
+    assert container["livenessProbe"]["httpGet"]["path"] == "/livez"
+    node_terms = deployment["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"]
+    assert {
+        "key": "kubernetes.io/hostname",
+        "operator": "NotIn",
+        "values": ["bak-hpc2.csub.edu"],
+    } in node_terms[0]["matchExpressions"]
+    assert deployment["spec"]["template"]["spec"]["affinity"]["podAntiAffinity"] == {
+        "requiredDuringSchedulingIgnoredDuringExecution": [
+            {
+                "labelSelector": {"matchLabels": {"app": "map-sensor-ingestion"}},
+                "topologyKey": "kubernetes.io/hostname",
+            }
+        ]
+    }
+    disruption_budget = next(
+        document
+        for document in yaml.safe_load_all(manifest)
+        if document and document["kind"] == "PodDisruptionBudget"
+    )
+    assert disruption_budget["spec"] == {
+        "minAvailable": 1,
+        "selector": {"matchLabels": {"app": "map-sensor-ingestion"}},
+    }
+    assert "${FIELD_CAPTURE_COMPONENT:=api}" in build_script
+    assert "sensor)" in build_script
+    for dependency in (
+        "dashboard/http_transport.py",
+        "dashboard/influxdb/query_transport.py",
+        "dashboard/influxdb/sensor_notebook.py",
+        "dashboard/influxdb/sensor_notebook_sources.py",
+        "map/postgres_runtime.py",
+        "scripts/environment.py",
+        "scripts/json_helpers.py",
+        "scripts/numeric_values.py",
+        "scripts/time_helpers.py",
+    ):
+        assert dependency in dockerfile
+        assert dependency in build_script
+    assert "MAP_SENSOR_INGESTION_IMAGE" in deploy_script
+    assert "sensor-ingestion.yaml" in deploy_script
+
+
+class _FakeSynchronizer:
+    def __init__(self) -> None:
+        self.created: list[Any] = []
+        self.updated: list[Any] = []
+
+    def http_integrations(self) -> list[tuple[str, str, Any, tuple[str, ...]]]:
+        if self.created:
+            return [
+                (
+                    "application",
+                    "7d1f11d6-b8ec-4d5b-b3f4-29661390405f",
+                    self.created[0],
+                    ("HTTP", "INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"),
+                )
+            ]
+        return [
+            (
+                "application",
+                "7d1f11d6-b8ec-4d5b-b3f4-29661390405f",
+                None,
+                ("INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"),
+            )
+        ]
+
+    def create_http_integration(self, integration: object) -> None:
+        self.created.append(integration)
+
+    def update_http_integration(self, integration: object) -> None:
+        self.updated.append(integration)
+
+    def delete_http_integration(self, application_id: str) -> None:
+        raise AssertionError(application_id)
+
+
+def test_http_integration_sync_creates_and_rereads(monkeypatch: pytest.MonkeyPatch) -> None:
+    synchronizer = _FakeSynchronizer()
+    monkeypatch.setattr(integration_sync, "_preflight", lambda endpoint, token: 204)
+
+    report = integration_sync.synchronize(
+        synchronizer=cast(ChirpStackIntegrationClient, synchronizer),
+        endpoint="https://map.example/chirpstack-integration",
+        token="secret",
+        apply=True,
+    )
+
+    assert report["created"] == 1
+    assert report["verified"] == 1
+    assert report["integration_kinds_after"]["application"] == [
+        "HTTP",
+        "INFLUX_DB",
+        "MQTT_GLOBAL",
+        "THINGS_BOARD",
+    ]
+    assert report["token_in_report"] is False
+    assert "secret" not in str(report)
