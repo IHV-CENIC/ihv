@@ -227,8 +227,10 @@ The assignment branches are:
 
 - exactly one fully contained field, even when ordinary flight margins intersect adjacent
   fields: `gps_footprint_contains_field_block`, with high or medium identity confidence. If
-  fewer than half of the points support that field while a route contains at least 75%, the
-  result is instead `contained_field_low_identity` and remains in review;
+  fewer than half of the points support that field while either a route contains at least 75%
+  or the footprint has multiple disconnected GPS segments, the result is instead
+  `contained_field_low_identity` and remains in review. It does not suggest the weak field; a
+  separately typed route is suggested only when it has a strict GPS-point majority;
 - multiple fully contained fields: `multi_block_boundary_containment`, review, with the
   smallest applicable field or a containing UgCS route retained as best-fit evidence;
 - one or more fully contained route boundaries but no contained field:

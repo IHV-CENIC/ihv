@@ -12,8 +12,10 @@
 - Corrected set-to-boundary reporting so point-based identity confidence is independent from
   boundary coverage completeness. Partial fits without a route majority now retain the top
   field point identity, fixing the H5 report-only `best_fit=H3` mismatch; a contained field
-  with under 50% point identity and at least 75% route identity now remains in review instead
-  of becoming an unsafe ready match.
+  with under 50% point identity now remains in review when either a route has at least 75%
+  identity or the capture footprint has multiple disconnected segments, instead of becoming an
+  unsafe ready match. These cases no longer suggest the weakly supported field; an independent
+  strict-majority route remains available as typed review evidence.
 - Added UAV battery-change continuation detection using same-route point identity, an
   end-to-start gap of at most 30 minutes, the same Pacific-local calendar day, and compatible
   altitude reference/mean evidence. Aware capture timestamps are converted to
@@ -29,15 +31,20 @@
   stale matching semantics. Quality flags are now recomputed after source/day/block grouping,
   so a first source member without GPS cannot leave the final GPS-backed group marked `no_gps`.
   Published the runtime as immutable image
-  `sha256:b39a6359b4515e29f99dc6fe25eb39f73b6d4a01c1761244e23948492b0df70b` through build Job
-  `build-ihv-map-dagster-20260904-route-continuat-396437474-152054` and rolled it out to the
+  `sha256:973b3a016faea4bead010c19c747a405dc8e7fedb3bde7b45022b0bb544efa1c` through build Job
+  `build-ihv-map-dagster-20260905-disconnected-containment-235451` and rolled it out to the
   Dagster webserver, daemon, and run launcher. The run launcher now also avoids
   `nautilus-ext-gpu01.fullerton.edu`, whose missing CephFS CSI driver prevents the report PVC
-  from mounting. Live sorted run `ddf2dc5a-eb09-4404-adc5-a44edebb90ae` published 100 sets with
-  95 ready and only five intentional route-continuation reviews. Merge-only retry
-  `f504af60-213a-41cb-8c82-8b635acdc3c6` reused all 1,504 successful partial reports from its
-  canceled parent and published the grouped 1,484-set unsorted report plus every review-table
-  artifact locally and to S3.
+  from mounting. Live sorted run `90803df5-949b-4897-8456-bfd49fba047a` published 100 sets with
+  95 ready and only five intentional route-continuation reviews. Unsorted extraction parent
+  `ac173aec-96cf-4457-85af-c48d0a552ef2` discovered 1,504 raw paths; the increase from the
+  preceding 1,225-path discovery was exactly 278 glasses paths plus one iPhone path. The
+  earlier 299-path comparison incorrectly mixed that raw count with the preceding 1,205
+  grouped-set count. Merge-only recovery `cd6eddb1-c495-401e-baee-6b0c68dc9048` reached Dagster
+  `SUCCESS` and published the grouped 1,484-set unsorted report plus every review-table
+  artifact locally and to S3. The sorted and unsorted live audits found no invalid footprints,
+  no `no_gps` contradictions, no cross-capture-date relations, and no cross-Pacific-day
+  continuations.
 
 ## 2026-09-03
 

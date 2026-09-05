@@ -1529,6 +1529,12 @@ cannot leave a GPS-backed final group marked `no_gps`. The
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/sorted-media-metadata-set-parts/<run-id>/`
 before merging the final report.
 
+A field that is geometrically contained but supported by fewer than half of the capture points
+stays in review when a route has at least 75% identity or the footprint has multiple
+disconnected GPS segments. The report retains the contained field as low-identity best-fit
+evidence but does not suggest or assign it; a separately typed route suggestion is retained
+only when that route has a strict GPS-point majority.
+
 When sorted-set GPS points intersect multiple blocks, the report also evaluates whether the
 ordered GPS samples look like contiguous block sections instead of a truly mixed set. Clean
 sections with repeated/revisited block evidence at or below the 25% overlap threshold get a
@@ -1640,20 +1646,29 @@ shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
 The live deployments currently use immutable image
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:b39a6359b4515e29f99dc6fe25eb39f73b6d4a01c1761244e23948492b0df70b`
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:973b3a016faea4bead010c19c747a405dc8e7fedb3bde7b45022b0bb544efa1c`
 for the webserver, daemon, and Kubernetes-launched run pods.
 
 That digest was published by build Job
-`build-ihv-map-dagster-20260904-route-continuat-396437474-152054`. Live sorted verification run
-`ddf2dc5a-eb09-4404-adc5-a44edebb90ae` reached Dagster `SUCCESS`: all 128 Kubernetes Jobs
+`build-ihv-map-dagster-20260905-disconnected-containment-235451`. Live sorted verification run
+`90803df5-949b-4897-8456-bfd49fba047a` reached Dagster `SUCCESS`: all 128 Kubernetes Jobs
 succeeded, 95 of 100 logical sets are ready, and the only five review findings are intentional
 route-continuation candidates. Live unsorted extraction parent
-`cd748a0e-6a0d-4454-9fed-4f0bd3c12627` completed all 1,504 per-set reports before cancellation;
-merge-only retry `f504af60-213a-41cb-8c82-8b635acdc3c6` reused those outputs and reached
-`SUCCESS`. The published 1,484-set report contains 44 ready sets, 1,440 review-needed sets, 10
-route-boundary best-fit rows, 28 combination candidates, 27 source sets with mixed
-combination-plus-split evidence, and 13 route-continuation members across five chains. Both
-verification paths use only the pinned image digest and publish their current reports under
+`ac173aec-96cf-4457-85af-c48d0a552ef2` discovered 1,504 raw paths. That is 279 more than the
+preceding 1,225-path discovery—278 glasses paths and one iPhone path. The earlier 299-path
+comparison mixed the new raw count with the preceding 1,205 grouped-set count. Merge-only
+recovery `cd6eddb1-c495-401e-baee-6b0c68dc9048` reached Dagster `SUCCESS` and published the
+1,484-set report: 44 ready, 1,440 needing review, 1,197 `no_gps`, eight `tiny`, 28 combination
+candidates, 42 split candidates, and 13 continuation members across five chains. Both live
+reports have zero invalid footprints, zero `no_gps` contradictions, zero cross-capture-date
+relations, and zero cross-Pacific-day continuations.
+
+The May 27 Big 4 continuation contains only `M3M/DJI_202605271502_006` and
+`M3M/DJI_202605271529_007`: together they cover 55.56% of the route samples with 5.55% overlap.
+No other May 27 set covers the remainder. Sets from other Pacific-local capture days are
+deliberately excluded; even their non-match audit union covers only 61.11%, leaving 14 of 36
+route samples unseen. Both verification paths use only the pinned image digest and publish
+their current reports under
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/`.
 
 Build the packaged Dagster runtime image whenever `map.ingestion` product code, a Python
