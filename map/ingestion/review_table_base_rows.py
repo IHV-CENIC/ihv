@@ -12,6 +12,9 @@ from typing import Any as _Any, Mapping as _Mapping, cast as _cast
 from map.ingestion.filename_metadata import (
     filename_metadata_timestamp as _filename_metadata_timestamp,
 )
+from map.ingestion.metadata_file_contracts import (
+    is_primary_media_file as _is_primary_media_file,
+)
 from map.ingestion.report_set_duplicates import (
     duplicate_review_row_id as _duplicate_review_row_id,
 )
@@ -271,14 +274,6 @@ def _set_timestamp_cells(
         return timestamps[0], timestamps[-1]
     capture_date = str(metadata.get("capture_date") or "")
     return capture_date, capture_date
-
-
-def _is_primary_media_file(file_record: _Mapping[str, _Any]) -> bool:
-    """Return whether a file should contribute capture timestamps."""
-
-    if str(file_record.get("role") or "") == "sidecar":
-        return False
-    return str(file_record.get("media_kind") or "") in {"image", "raster", "video"}
 
 
 def _average_altitude_cell(altitude: _Mapping[str, _Any]) -> str:

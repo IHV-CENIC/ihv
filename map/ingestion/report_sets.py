@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from scripts.json_helpers import mapping_or_empty as _mapping
 from scripts.text_values import report_text, stripped_text as _stripped_text
 
 
@@ -25,6 +26,27 @@ def report_relative_set_path(item: Mapping[str, Any]) -> str:
     """Return the normalized relative path from one serialized report set."""
 
     return _stripped_text(item.get("relative_set_path"))
+
+
+def report_capture_source(item: Mapping[str, Any]) -> str:
+    """Return one set's normalized capture source across report projections.
+
+    Extracted metadata, path metadata, and the sorting candidate each carry a ``source`` field,
+    and a given report stage may only have populated one of them.
+
+    Args:
+        item: Set record from any stage of the ingestion report chain.
+
+    Returns:
+        The first populated source in extracted, path, then sorting-candidate order, lowercased
+        and stripped, or an empty string when none is present.
+    """
+
+    return _stripped_text(
+        _mapping(item.get("extracted_metadata")).get("source")
+        or _mapping(item.get("path_metadata")).get("source")
+        or _mapping(item.get("sorting_candidate")).get("source")
+    ).lower()
 
 
 def report_source(report: Mapping[str, Any]) -> dict[str, Any]:
@@ -93,10 +115,24 @@ def report_sorted_copy_suffix(relative_set_path: str, item: Mapping[str, Any]) -
     return Path(relative_path).name
 
 
+def report_set_reference(item: Mapping[str, Any]) -> str:
+    """Return the stable set reference used to name one report set.
+
+    Args:
+        item: Serialized report set with an optional stable identifier.
+
+    Returns:
+        The set ID, its relative path when no ID is stored, or an empty string when neither
+        field is available.
+    """
+
+    return report_set_id(item) or report_relative_set_path(item)
+
+
 def report_review_id(item: Mapping[str, Any]) -> str:
     """Return the stable operator-review ID for one report set."""
 
-    return report_set_id(item) or report_relative_set_path(item) or "unknown"
+    return report_set_reference(item) or "unknown"
 
 
 def report_set_identity(item: Mapping[str, Any]) -> dict[str, str]:
@@ -118,6 +154,7 @@ def skipped_report_set(item: Mapping[str, Any], reason: str) -> dict[str, str]:
 
 
 __all__ = [
+    "report_capture_source",
     "report_file_name",
     "report_file_relative_path",
     "report_relative_set_path",
@@ -125,6 +162,7 @@ __all__ = [
     "report_set_id",
     "report_set_identity",
     "report_set_name",
+    "report_set_reference",
     "report_sorted_copy_suffix",
     "report_source",
     "report_source_bucket",

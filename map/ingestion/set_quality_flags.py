@@ -7,8 +7,12 @@ from copy import deepcopy
 from typing import Any
 
 from map.ingestion.filename_metadata import filename_metadata_timestamp
+from map.ingestion.metadata_file_contracts import is_primary_media_file
+from map.ingestion.report_sets import report_capture_source
+from map.ingestion.sorting_candidates import require_sorting_review
 from map.ingestion.spatial_capture_boundary_policy import UAV_SOURCE_TOKENS
 from scripts.json_helpers import mapping_or_empty as _mapping
+from scripts.numeric_values import finite_float
 
 TINY_DRONE_STILL_MAX_CAPTURE_COUNT = 2
 TINY_DRONE_STILL_MAX_GPS_POINT_COUNT = 2
@@ -56,7 +60,7 @@ def quality_fields_for_set(
         primary_capture_count = int(previous_count) if previous_count is not None else None
     video_duration_seconds = _video_duration_seconds(member_files)
     if video_duration_seconds is None:
-        video_duration_seconds = _float_or_none(
+        video_duration_seconds = finite_float(
             _mapping(record.get("set_quality")).get("video_duration_seconds")
         )
     has_video = any(
@@ -70,7 +74,7 @@ def quality_fields_for_set(
         flags.append("route_continuation")
     tiny_reason = _tiny_reason(
         record,
-        source=_source(record),
+        source=report_capture_source(record),
         gps_point_count=gps_point_count,
         primary_capture_count=primary_capture_count,
         continuation=continuation,
@@ -101,7 +105,10 @@ def _annotate_set(record: Mapping[str, Any]) -> dict[str, Any]:
     item = deepcopy(dict(record))
     item.update(quality_fields_for_set(item))
     if "tiny" in item["set_flags"]:
-        _require_tiny_review(item)
+        require_sorting_review(
+            item,
+            str(_mapping(item.get("set_quality")).get("tiny_reason") or "tiny capture"),
+        )
     return item
 
 
@@ -156,19 +163,6 @@ def _tiny_reason(
     return None
 
 
-def _source(record: Mapping[str, Any]) -> str:
-    """Return the normalized capture source across report projections."""
-
-    extracted = _mapping(record.get("extracted_metadata"))
-    path = _mapping(record.get("path_metadata"))
-    sorting = _mapping(record.get("sorting_candidate"))
-    return (
-        str(extracted.get("source") or path.get("source") or sorting.get("source") or "")
-        .strip()
-        .lower()
-    )
-
-
 def _video_duration_seconds(files: Sequence[Mapping[str, Any]]) -> float | None:
     """Return summed video duration after collapsing same-capture proxy files."""
 
@@ -187,29 +181,22 @@ def _video_duration_seconds(files: Sequence[Mapping[str, Any]]) -> float | None:
 def _file_video_duration_seconds(file_record: Mapping[str, Any]) -> float | None:
     """Return embedded or ffprobe duration for one video file."""
 
-    embedded_duration = _float_or_none(
-        _mapping(file_record.get("embedded_gps_metadata")).get("duration_seconds")
+    embedded_duration = finite_float(
+        _mapping(file_record.get("embedded_gps_metadata")).get("duration_seconds"),
+        minimum=0,
     )
-    if embedded_duration is not None and embedded_duration >= 0:
+    if embedded_duration is not None:
         return embedded_duration
     for output in file_record.get("extractor_outputs") or []:
         if not isinstance(output, Mapping) or str(output.get("tool") or "") != "ffprobe":
             continue
-        duration = _float_or_none(
-            _mapping(_mapping(output.get("stdout")).get("format")).get("duration")
+        duration = finite_float(
+            _mapping(_mapping(output.get("stdout")).get("format")).get("duration"),
+            minimum=0,
         )
-        if duration is not None and duration >= 0:
+        if duration is not None:
             return duration
     return None
-
-
-def _float_or_none(value: object) -> float | None:
-    """Return a numeric report value or ``None``."""
-
-    try:
-        return float(value) if value is not None else None
-    except (TypeError, ValueError):
-        return None
 
 
 def _raw_gps_point_count(extracted: Mapping[str, Any]) -> int:
@@ -232,7 +219,7 @@ def _raw_gps_point_count(extracted: Mapping[str, Any]) -> int:
 def _primary_capture_count(files: Sequence[Mapping[str, Any]]) -> int | None:
     """Count capture groups while collapsing same-time multispectral bands."""
 
-    primary = [item for item in files if _is_primary_media_file(item)]
+    primary = [item for item in files if is_primary_media_file(item)]
     if not primary:
         return None
     identities = {_capture_identity(item, index) for index, item in enumerate(primary)}
@@ -249,30 +236,6 @@ def _capture_identity(file_record: Mapping[str, Any], fallback_index: int) -> tu
         return (timestamp, point_index)
     file_name = str(file_record.get("file_name") or file_record.get("key") or "")
     return (file_name, fallback_index)
-
-
-def _is_primary_media_file(file_record: Mapping[str, Any]) -> bool:
-    """Return whether a file is captured media rather than a sidecar."""
-
-    return str(file_record.get("role") or "") != "sidecar" and str(
-        file_record.get("media_kind") or ""
-    ) in {"image", "raster", "video"}
-
-
-def _require_tiny_review(record: dict[str, Any]) -> None:
-    """Keep a tiny set separate by preventing automatic sorting."""
-
-    candidate = record.get("sorting_candidate")
-    if not isinstance(candidate, Mapping):
-        return
-    sorting = dict(candidate)
-    sorting["status"] = "needs_review"
-    reason = str(_mapping(record.get("set_quality")).get("tiny_reason") or "tiny capture")
-    reasons = [str(value) for value in sorting.get("reasons") or []]
-    if reason not in reasons:
-        reasons.append(reason)
-    sorting["reasons"] = reasons
-    record["sorting_candidate"] = sorting
 
 
 __all__ = [

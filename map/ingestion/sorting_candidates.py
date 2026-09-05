@@ -21,6 +21,7 @@ SORTING_CANDIDATE_REVIEW_FIELDS = (
     "block_id",
     "capture_date",
 )
+SORTING_STATUS_NEEDS_REVIEW = "needs_review"
 SORTING_STATUS_READY = "ready"
 
 
@@ -54,6 +55,33 @@ def mutable_sorting_candidate(item: dict[str, Any]) -> dict[str, Any]:
     candidate = dict(_mapping(value))
     item["sorting_candidate"] = candidate
     return candidate
+
+
+def require_sorting_review(item: dict[str, Any], reason: str) -> None:
+    """Block automatic sorting of one report set and record why.
+
+    Sets without a sorting candidate are left untouched: those stages have no automatic
+    destination to withhold.
+
+    Args:
+        item: Mutable report set that may own a ``sorting_candidate`` payload.
+        reason: Operator-facing explanation appended to the candidate's reasons.
+
+    Side Effects:
+        Replaces the item's sorting candidate with a copy whose status needs review and whose
+        reasons contain ``reason`` exactly once.
+    """
+
+    value = item.get("sorting_candidate")
+    if not isinstance(value, Mapping):
+        return
+    candidate = dict(value)
+    candidate["status"] = SORTING_STATUS_NEEDS_REVIEW
+    reasons = [str(existing) for existing in candidate.get("reasons") or []]
+    if reason not in reasons:
+        reasons.append(reason)
+    candidate["reasons"] = reasons
+    item["sorting_candidate"] = candidate
 
 
 def sorting_candidate_status(item: Mapping[str, Any]) -> str:
@@ -106,10 +134,12 @@ def ready_sorting_candidate(item: Mapping[str, Any]) -> dict[str, Any] | None:
 __all__ = [
     "SORTING_CANDIDATE_NOT_READY_REASON",
     "SORTING_CANDIDATE_REVIEW_FIELDS",
+    "SORTING_STATUS_NEEDS_REVIEW",
     "SORTING_STATUS_READY",
     "is_ready_sorting_candidate",
     "mutable_sorting_candidate",
     "ready_sorting_candidate",
+    "require_sorting_review",
     "sorting_candidate",
     "sorting_candidate_reasons",
     "sorting_candidate_review_payload",

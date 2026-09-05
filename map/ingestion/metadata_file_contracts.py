@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable as _Callable, Collection as _Collection
+from collections.abc import (
+    Callable as _Callable,
+    Collection as _Collection,
+    Mapping as _Mapping,
+)
 from pathlib import Path as _Path
+from typing import Any as _Any
 
 
 MEDIA_EXTENSIONS = {
@@ -38,6 +43,7 @@ SIDECAR_EXTENSIONS = {
     ".xmp",
 }
 TEXT_SIDECAR_EXTENSIONS = {".csv", ".gpx", ".json", ".srt", ".txt", ".xml", ".xmp"}
+PRIMARY_MEDIA_KINDS = frozenset({"image", "raster", "video"})
 
 SidecarLoader = _Callable[[str, str, str | None, int], str | None]
 
@@ -108,12 +114,30 @@ def media_kind(
     return "metadata"
 
 
+def is_primary_media_file(file_record: _Mapping[str, _Any]) -> bool:
+    """Return whether a report file record is captured media rather than a sidecar.
+
+    Args:
+        file_record: Report file entry carrying ``role`` and ``media_kind`` fields.
+
+    Returns:
+        ``True`` when the entry is not a sidecar and its media kind is one of
+        :data:`PRIMARY_MEDIA_KINDS`.
+    """
+
+    if str(file_record.get("role") or "") == "sidecar":
+        return False
+    return str(file_record.get("media_kind") or "") in PRIMARY_MEDIA_KINDS
+
+
 __all__ = [
     "MEDIA_EXTENSIONS",
+    "PRIMARY_MEDIA_KINDS",
     "SIDECAR_EXTENSIONS",
     "TEXT_SIDECAR_EXTENSIONS",
     "SidecarLoader",
     "extension",
     "file_role",
+    "is_primary_media_file",
     "media_kind",
 ]

@@ -877,9 +877,12 @@ compatibility surfaces.
 unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,
 and stable report-file ordering for scanners, review tables, and split-candidate planning.
 `report_sets.py` owns normalized report source, set, path, and explicit-or-derived filename
-accessors; combination and duplicate-lineage reconciliation share that filename projection.
-`metadata_report_files.py` owns common scanned-file records and one parent/stem/extension
-lookup primitive shared by the explicit media-to-sidecar and sidecar-to-media relationships.
+accessors; combination and duplicate-lineage reconciliation share that filename projection. It
+also owns the capture source resolved across extracted, path, and sorting-candidate projections
+and the set reference that names cross-set candidate members, so route continuation, set
+relation, and quality-flag detection read one identity rule. `metadata_report_files.py` owns
+common scanned-file records and one parent/stem/extension lookup primitive shared by the
+explicit media-to-sidecar and sidecar-to-media relationships.
 `sorted_split_media_assignment.py` owns typed media/sidecar inventory, capture-point grouping,
 section-path resolution, and assignment-gap evidence; `sorted_split_candidate_plan.py` owns
 route and combination safety gates, status selection, lineage markers, and the stable review

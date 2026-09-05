@@ -8,7 +8,10 @@ import re
 from typing import Any
 
 from map.ingestion.filename_metadata import filename_metadata_timestamp
+from map.ingestion.report_sets import report_capture_source, report_set_reference
 from map.ingestion.set_lineage import combination_lineage_markers
+from map.ingestion.set_relation_candidates import append_unique_set_candidate
+from map.ingestion.sorting_candidates import require_sorting_review
 from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from map.ingestion.spatial_route_continuations import (
     annotate_route_continuations,
@@ -17,6 +20,7 @@ from map.ingestion.spatial_route_continuations import (
 from scripts.json_helpers import mapping_or_empty as _mapping
 
 _PATH_TIMESTAMP_RE = re.compile(r"(?P<date>20\d{6})[_-]?(?P<time>\d{6})")
+_RELATION_IDENTITY_FIELDS = ("block_id", "combination_block_id")
 
 
 def annotate_spatial_set_relations(
@@ -38,7 +42,8 @@ def annotate_spatial_set_relations(
     records = [deepcopy(dict(item)) for item in sets]
     groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for record in records:
-        source, capture_date = _source_and_date(record)
+        source = report_capture_source(record)
+        capture_date = pacific_capture_day(record) or ""
         if not source or not capture_date or source in SINGLE_BLOCK_SOURCE_TOKENS:
             continue
         groups.setdefault((source, capture_date), []).append(record)
@@ -79,7 +84,7 @@ def _annotate_pair(first: dict[str, Any], second: dict[str, Any]) -> None:
             "candidate": True,
             "block_id": block_id,
             "combined_coverage_percent": 100.0,
-            "member_set_ids": [_set_identity(first), _set_identity(second)],
+            "member_set_ids": [report_set_reference(first), report_set_reference(second)],
             "member_relative_set_paths": [
                 str(first.get("relative_set_path") or ""),
                 str(second.get("relative_set_path") or ""),
@@ -93,8 +98,13 @@ def _annotate_pair(first: dict[str, Any], second: dict[str, Any]) -> None:
             candidate["member_relative_set_paths"],
             block_id=block_id,
         )
-        _append_candidate(first, "combination_candidates", candidate)
-        _append_candidate(second, "combination_candidates", candidate)
+        for member in (first, second):
+            append_unique_set_candidate(
+                member,
+                "combination_candidates",
+                candidate,
+                identity_fields=_RELATION_IDENTITY_FIELDS,
+            )
         _annotate_mixed_outcome(first, combination_block=block_id)
         _annotate_mixed_outcome(second, combination_block=block_id)
 
@@ -116,17 +126,22 @@ def _annotate_mixed_outcome(record: dict[str, Any], *, combination_block: str) -
     split_blocks = sorted(contained_blocks.union(route_blocks).difference({combination_block}))
     if not split_blocks:
         return
-    candidate = {
-        "action": "combine_and_split",
-        "candidate": True,
-        "combination_block_id": combination_block,
-        "split_block_ids": split_blocks,
-        "message": (
-            f"part of this set combines with the adjacent {combination_block} set; "
-            f"remaining coverage is a split candidate for {', '.join(split_blocks)}"
-        ),
-    }
-    _append_candidate(record, "mixed_combination_split_candidates", candidate)
+    message = (
+        f"part of this set combines with the adjacent {combination_block} set; "
+        f"remaining coverage is a split candidate for {', '.join(split_blocks)}"
+    )
+    append_unique_set_candidate(
+        record,
+        "mixed_combination_split_candidates",
+        {
+            "action": "combine_and_split",
+            "candidate": True,
+            "combination_block_id": combination_block,
+            "split_block_ids": split_blocks,
+            "message": message,
+        },
+        identity_fields=_RELATION_IDENTITY_FIELDS,
+    )
     extracted = dict(_mapping(record.get("extracted_metadata")))
     split = dict(_mapping(extracted.get("split_candidate")))
     split.update(
@@ -139,50 +154,14 @@ def _annotate_mixed_outcome(record: dict[str, Any], *, combination_block: str) -
             ),
             "combination_block_id": combination_block,
             "mixed_combination_split": True,
-            "message": candidate["message"],
+            "message": message,
         }
     )
     split.setdefault("sections", [])
     split.setdefault("section_count", len(split.get("sections") or []))
     extracted["split_candidate"] = split
     record["extracted_metadata"] = extracted
-    sorting_candidate = record.get("sorting_candidate")
-    if isinstance(sorting_candidate, Mapping):
-        sorting = dict(sorting_candidate)
-        sorting["status"] = "needs_review"
-        reasons = [str(value) for value in sorting.get("reasons") or []]
-        if candidate["message"] not in reasons:
-            reasons.append(candidate["message"])
-        sorting["reasons"] = reasons
-        record["sorting_candidate"] = sorting
-
-
-def _append_candidate(record: dict[str, Any], key: str, candidate: Mapping[str, Any]) -> None:
-    """Append one unique relation candidate to a record's extracted metadata.
-
-    Args:
-        record: Mutable set record receiving the candidate.
-        key: Extracted-metadata collection that owns the candidate.
-        candidate: Combination or mixed split candidate to copy into the collection.
-    """
-
-    extracted = dict(_mapping(record.get("extracted_metadata")))
-    candidates = [dict(item) for item in extracted.get(key) or [] if isinstance(item, Mapping)]
-    identity = (
-        str(candidate.get("block_id") or candidate.get("combination_block_id") or ""),
-        tuple(str(value) for value in candidate.get("member_set_ids") or []),
-    )
-    if all(
-        (
-            str(item.get("block_id") or item.get("combination_block_id") or ""),
-            tuple(str(value) for value in item.get("member_set_ids") or []),
-        )
-        != identity
-        for item in candidates
-    ):
-        candidates.append(dict(candidate))
-    extracted[key] = candidates
-    record["extracted_metadata"] = extracted
+    require_sorting_review(record, message)
 
 
 def _boundary_matches(record: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
@@ -234,7 +213,7 @@ def _contribution(
     """
 
     return {
-        "set_id": _set_identity(record),
+        "set_id": report_set_reference(record),
         "relative_set_path": str(record.get("relative_set_path") or ""),
         "coverage_percent": float(boundary_match.get("coverage_percent") or 0.0),
         "covered_sample_count": int(boundary_match.get("covered_sample_count") or 0),
@@ -252,26 +231,6 @@ def _covered_indexes(match: Mapping[str, Any]) -> set[int]:
     """
 
     return {int(value) for value in match.get("covered_sample_indexes") or []}
-
-
-def _source_and_date(record: Mapping[str, Any]) -> tuple[str, str]:
-    """Resolve one set's normalized source and capture date across report projections.
-
-    Args:
-        record: Set record containing extracted, path, or sorting-candidate metadata.
-
-    Returns:
-        Lowercase source and capture-date text, with blanks for missing values.
-    """
-
-    extracted = _mapping(record.get("extracted_metadata"))
-    path = _mapping(record.get("path_metadata"))
-    candidate = _mapping(record.get("sorting_candidate"))
-    source = str(
-        extracted.get("source") or path.get("source") or candidate.get("source") or ""
-    )
-    capture_date = pacific_capture_day(record) or ""
-    return source.lower(), capture_date
 
 
 def _capture_order_key(record: Mapping[str, Any]) -> tuple[str, str]:
@@ -304,19 +263,6 @@ def _capture_order_key(record: Mapping[str, Any]) -> tuple[str, str]:
             path,
         )
     return str(record.get("latest_modified") or ""), path
-
-
-def _set_identity(record: Mapping[str, Any]) -> str:
-    """Return the stable set ID, falling back to its relative path.
-
-    Args:
-        record: Set record containing an optional stable identifier.
-
-    Returns:
-        Set identity text or an empty string when neither field is available.
-    """
-
-    return str(record.get("set_id") or record.get("relative_set_path") or "")
 
 
 __all__ = ["annotate_spatial_set_relations"]

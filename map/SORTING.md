@@ -454,11 +454,14 @@ The behavior in this document is distributed across these focused owners:
 - `s3_scanner.py` — S3 listing, object filtering, parent-prefix grouping, and scan
   construction.
 - `metadata_file_contracts.py` — extension sets, sidecar-loader typing, and shared file
-  role/kind policy without extractor dependencies.
+  role/kind policy without extractor dependencies, including the primary-media-kind set and the
+  sidecar-excluding predicate used by capture counts, capture windows, and split evidence.
 - `metadata_report_files.py` — extractor-backed common file records plus sidecar pairing and
   bounded text-summary payloads.
 - `report_sets.py` — stable report source, set, path, and filename accessors shared by
-  downstream report stages and lineage reconciliation.
+  downstream report stages and lineage reconciliation, including the normalized capture source
+  resolved across extracted, path, and candidate projections and the set reference used to name
+  cross-set candidate members.
 - `extractor_execution_contracts.py` — injectable runner, Rasterio-reader, and execution-config
   typing without runtime execution policy.
 - `extractor_execution.py` — local command execution, Rasterio reads, bounded output decoding,
@@ -517,6 +520,8 @@ The behavior in this document is distributed across these focused owners:
   builders.
 - `spatial_set_relations.py` — time-adjacent combination candidates and composable mixed
   combination/split annotations.
+- `set_relation_candidates.py` — the idempotent append shared by every cross-set relation
+  collection, so rebuilt reports never stack an equivalent candidate twice.
 - `spatial_route_continuations.py` — time, route-identity, and UAV-altitude-compatible
   battery-change continuation chains.
 - `set_quality_flags.py` — explicit no-GPS, tiny-capture, and continuation flags kept separate
@@ -525,7 +530,8 @@ The behavior in this document is distributed across these focused owners:
   indexing, per-record combination state, and duplicate classification over the shared report
   filename contract.
 - `unsorted_sorting_candidate.py` and `sorting_candidates.py` — ready/review status and
-  payload.
+  payload, including the single owner of the needs-review transition that continuation, mixed
+  split, and tiny-capture detection all use to withhold automatic sorting.
 - `split_candidate_evidence.py` and `split_candidate_analysis.py` — ordered GPS/capture
   evidence plus preferred-boundary matching, route/context filtering, and policy selection.
 - `split_candidate_sections.py`, `split_candidate_routes.py`, `split_candidates.py`, and

@@ -6,6 +6,7 @@ import pytest
 
 from map.ingestion import metadata_file_contracts, metadata_report_files
 from map.ingestion.extractor_requirements import extraction_requirements
+from map.ingestion.metadata_file_contracts import is_primary_media_file
 from map.ingestion.unsorted_intake_metadata import classification, file_role, media_kind
 
 
@@ -21,7 +22,10 @@ def test_metadata_file_contracts_are_separate_from_report_payload_construction()
         "file_role",
         "media_kind",
     }
-    assert set(metadata_file_contracts.__all__) == moved_names
+    assert set(metadata_file_contracts.__all__) == moved_names | {
+        "PRIMARY_MEDIA_KINDS",
+        "is_primary_media_file",
+    }
     assert moved_names.isdisjoint(metadata_report_files.__dict__)
     assert set(metadata_report_files.__all__) == {
         "media_for_sidecar",
@@ -33,6 +37,18 @@ def test_metadata_file_contracts_are_separate_from_report_payload_construction()
         assert name not in metadata_report_files.__dict__
     for name in ("Callable", "Collection", "Path"):
         assert name not in metadata_file_contracts.__dict__
+
+
+def test_primary_media_files_exclude_sidecars_and_nonvisual_kinds() -> None:
+    """Capture-count and capture-window logic must ignore sidecars and metadata files."""
+
+    assert is_primary_media_file({"role": "media", "media_kind": "image"})
+    assert is_primary_media_file({"role": "media", "media_kind": "raster"})
+    assert is_primary_media_file({"media_kind": "video"})
+    assert not is_primary_media_file({"role": "sidecar", "media_kind": "video"})
+    assert not is_primary_media_file({"role": "media", "media_kind": "point_cloud"})
+    assert not is_primary_media_file({"role": "media", "media_kind": "metadata"})
+    assert not is_primary_media_file({})
 
 
 def test_unsorted_metadata_classification_keeps_unsorted_only_extensions() -> None:

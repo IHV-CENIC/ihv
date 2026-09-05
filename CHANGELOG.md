@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-09-05
+
+- Consolidated the map-ingestion cross-set annotation helpers onto single owners.
+  `metadata_file_contracts` now holds the primary-media-kind set and its sidecar-excluding
+  predicate, `report_sets` resolves the normalized capture source and the set reference used to
+  name candidate members, `sorting_candidates` owns the needs-review transition shared by
+  continuation, mixed-split, and tiny-capture detection, and the new `set_relation_candidates`
+  owns the idempotent candidate append. `set_quality_flags`, `spatial_route_continuations`,
+  `spatial_set_relations`, `review_table_base_rows`, and `split_candidate_evidence` dropped
+  their private copies, and float coercion moved to the repository `finite_float` helper.
+
 ## 2026-09-04
 
 - Recovered the ChirpStack archive delivery backlog after concurrent Ceph storage latency made

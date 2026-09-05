@@ -12,11 +12,11 @@ from map.ingestion.filename_metadata import (
     file_order_key as _filename_file_order_key,
     filename_metadata_timestamp as _filename_metadata_timestamp,
 )
+from map.ingestion.metadata_file_contracts import PRIMARY_MEDIA_KINDS
 from map.ingestion.spatial_kml import Coordinate
 from map.ingestion.spatial_points import valid_lon_lat_point
 from scripts.json_helpers import mapping_or_empty as _mapping
 
-MEDIA_KINDS_WITH_SPLIT_FILES = frozenset({"image", "raster", "video"})
 SEQUENCE_RE = re.compile(r"_(?P<sequence>\d{4})(?:_|$)")
 
 
@@ -128,7 +128,7 @@ def _ordered_capture_groups(files: Sequence[Mapping[str, Any]]) -> list[CaptureG
     for item in files:
         if str(item.get("role") or "") != "media":
             continue
-        if str(item.get("media_kind") or "") not in MEDIA_KINDS_WITH_SPLIT_FILES:
+        if str(item.get("media_kind") or "") not in PRIMARY_MEDIA_KINDS:
             continue
         key = _capture_group_key(item)
         grouped.setdefault(key, []).append(item)

@@ -9,8 +9,13 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from map.ingestion.filename_metadata import filename_metadata_timestamp
+from map.ingestion.metadata_file_contracts import is_primary_media_file
+from map.ingestion.report_sets import report_capture_source, report_set_reference
+from map.ingestion.set_relation_candidates import append_unique_set_candidate
+from map.ingestion.sorting_candidates import require_sorting_review
 from map.ingestion.spatial_capture_boundary_policy import UAV_SOURCE_TOKENS
 from scripts.json_helpers import mapping_or_empty as _mapping
+from scripts.numeric_values import finite_float
 
 ROUTE_CONTINUATION_MAX_GAP_SECONDS = 30 * 60
 ROUTE_CONTINUATION_MIN_POINT_RATIO = 0.75
@@ -66,7 +71,7 @@ class _RouteEvidence:
 def _route_evidence(record: Mapping[str, Any]) -> _RouteEvidence | None:
     """Return dominant route evidence for one set, if present."""
 
-    source = _source(record)
+    source = report_capture_source(record)
     asset_class = str(
         _mapping(record.get("classification")).get("asset_class")
         or record.get("asset_class")
@@ -95,19 +100,6 @@ def _route_evidence(record: Mapping[str, Any]) -> _RouteEvidence | None:
         point_count,
         route_count,
         _route_boundary_match(spatial, route_id),
-    )
-
-
-def _source(record: Mapping[str, Any]) -> str:
-    """Return the normalized capture source across report projections."""
-
-    extracted = _mapping(record.get("extracted_metadata"))
-    path = _mapping(record.get("path_metadata"))
-    sorting = _mapping(record.get("sorting_candidate"))
-    return (
-        str(extracted.get("source") or path.get("source") or sorting.get("source") or "")
-        .strip()
-        .lower()
     )
 
 
@@ -161,7 +153,7 @@ def _flush_chain(chain: Sequence[tuple[dict[str, Any], _RouteEvidence]]) -> None
         ),
         "boundary_type": "ugcs_route_boundary",
         "route_boundary_id": evidence[0].route_boundary_id,
-        "member_set_ids": [_set_identity(record) for record in records],
+        "member_set_ids": [report_set_reference(record) for record in records],
         "member_relative_set_paths": [
             str(record.get("relative_set_path") or "") for record in records
         ],
@@ -183,9 +175,18 @@ def _flush_chain(chain: Sequence[tuple[dict[str, Any], _RouteEvidence]]) -> None
         ],
         **_combined_boundary_coverage(evidence),
     }
+    reason = (
+        f"time-adjacent sets form a {candidate['confidence']} confidence continuation "
+        f"of UgCS route {candidate['route_boundary_id']}"
+    )
     for record in records:
-        _append_candidate(record, candidate)
-        _require_review(record, candidate)
+        append_unique_set_candidate(
+            record,
+            "route_continuation_candidates",
+            candidate,
+            identity_fields=("route_boundary_id",),
+        )
+        require_sorting_review(record, reason)
 
 
 def _altitude_compatibility(
@@ -200,8 +201,8 @@ def _altitude_compatibility(
     )
     first_reference = str(first_summary.get("altitude_reference") or "")
     second_reference = str(second_summary.get("altitude_reference") or "")
-    first_mean = _float_or_none(first_summary.get("average_altitude_m"))
-    second_mean = _float_or_none(second_summary.get("average_altitude_m"))
+    first_mean = finite_float(first_summary.get("average_altitude_m"))
+    second_mean = finite_float(second_summary.get("average_altitude_m"))
     if (
         not first_reference
         or not second_reference
@@ -233,7 +234,7 @@ def _capture_window(record: Mapping[str, Any]) -> tuple[datetime, datetime] | No
     timestamps = sorted(
         parsed
         for file_record in record.get("files") or []
-        if isinstance(file_record, Mapping) and _is_primary_media_file(file_record)
+        if isinstance(file_record, Mapping) and is_primary_media_file(file_record)
         for timestamp in [filename_metadata_timestamp(file_record.get("filename_metadata"))]
         if "T" in timestamp
         for parsed in [_parse_timestamp(timestamp)]
@@ -292,14 +293,6 @@ def _parse_timestamp(value: str) -> datetime | None:
     return timestamp.astimezone(_PACIFIC_TIME_ZONE)
 
 
-def _is_primary_media_file(file_record: Mapping[str, Any]) -> bool:
-    """Return whether a file belongs in capture-time bounds."""
-
-    return str(file_record.get("role") or "") != "sidecar" and str(
-        file_record.get("media_kind") or ""
-    ) in {"image", "raster", "video"}
-
-
 def _route_boundary_match(
     spatial: Mapping[str, Any],
     route_boundary_id: str,
@@ -355,61 +348,16 @@ def _contribution(record: Mapping[str, Any], evidence: _RouteEvidence) -> dict[s
     altitude = _mapping(_mapping(record.get("extracted_metadata")).get("altitude_summary"))
     match = evidence.boundary_match or {}
     return {
-        "set_id": _set_identity(record),
+        "set_id": report_set_reference(record),
         "relative_set_path": str(record.get("relative_set_path") or ""),
         "route_point_count": evidence.route_point_count,
         "route_identity_percent": round(evidence.point_ratio * 100, 2),
         "coverage_percent": float(match.get("coverage_percent") or 0.0),
-        "average_altitude_m": _float_or_none(altitude.get("average_altitude_m")),
+        "average_altitude_m": finite_float(altitude.get("average_altitude_m")),
         "altitude_reference": str(altitude.get("altitude_reference") or "") or None,
         "first_timestamp": window[0].isoformat() if window else None,
         "last_timestamp": window[1].isoformat() if window else None,
     }
-
-
-def _append_candidate(record: dict[str, Any], candidate: Mapping[str, Any]) -> None:
-    """Append one unique route continuation candidate to extracted metadata."""
-
-    extracted = dict(_mapping(record.get("extracted_metadata")))
-    candidates = [
-        dict(item)
-        for item in extracted.get("route_continuation_candidates") or []
-        if isinstance(item, Mapping)
-    ]
-    identity = (
-        str(candidate.get("route_boundary_id") or ""),
-        tuple(str(value) for value in candidate.get("member_set_ids") or []),
-    )
-    if all(
-        (
-            str(item.get("route_boundary_id") or ""),
-            tuple(str(value) for value in item.get("member_set_ids") or []),
-        )
-        != identity
-        for item in candidates
-    ):
-        candidates.append(dict(candidate))
-    extracted["route_continuation_candidates"] = candidates
-    record["extracted_metadata"] = extracted
-
-
-def _require_review(record: dict[str, Any], candidate: Mapping[str, Any]) -> None:
-    """Prevent a continuation fragment from being auto-sorted in isolation."""
-
-    sorting_candidate = record.get("sorting_candidate")
-    if not isinstance(sorting_candidate, Mapping):
-        return
-    sorting = dict(sorting_candidate)
-    sorting["status"] = "needs_review"
-    reason = (
-        f"time-adjacent sets form a {candidate.get('confidence')} confidence continuation "
-        f"of UgCS route {candidate.get('route_boundary_id')}"
-    )
-    reasons = [str(value) for value in sorting.get("reasons") or []]
-    if reason not in reasons:
-        reasons.append(reason)
-    sorting["reasons"] = reasons
-    record["sorting_candidate"] = sorting
 
 
 def _chain_altitude_status(
@@ -420,21 +368,6 @@ def _chain_altitude_status(
     return (
         "unknown" if any(status == "unknown" for _, status, _, _ in checks) else "compatible"
     )
-
-
-def _set_identity(record: Mapping[str, Any]) -> str:
-    """Return a stable set identity for candidate members."""
-
-    return str(record.get("set_id") or record.get("relative_set_path") or "")
-
-
-def _float_or_none(value: object) -> float | None:
-    """Return a finite-enough report float or ``None``."""
-
-    try:
-        return float(value) if value is not None else None
-    except (TypeError, ValueError):
-        return None
 
 
 __all__ = [
