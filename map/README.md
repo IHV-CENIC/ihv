@@ -1516,8 +1516,16 @@ bounds and tagged-altitude parsing/provenance remain with their ingestion owners
 sets intentionally omit altitude summaries because they are treated as ground-level captures.
 The coordinate summaries preserve `ignored_block_counts` when combined tiny `I`, `H2`, or `H4`
 takeoff/landing GPS tails are excluded from block assignment because they are under 1% of the
-set's valid coordinates. The `standalone_sorted_media_metadata_report_job` writes per-set
-partial reports under
+set's valid coordinates. Best-fit evidence reports point-based `identity_confidence` and
+`identity_percent` separately from boundary `coverage_completeness`, so a confidently
+identified partial route does not look like an uncertain identity. Set-level `set_flags`
+identify `no_gps`, `tiny`, and `route_continuation` cases. Tiny detection covers UAV still sets
+with no more than two capture groups and two GPS points as well as any parsed video shorter
+than 60 seconds, including ground video; detected continuation members are exempt. After I360,
+phone, or glasses source/day/block grouping changes set membership, quality is recomputed from
+the final grouped files and grouped spatial point count. A source member without GPS therefore
+cannot leave a GPS-backed final group marked `no_gps`. The
+`standalone_sorted_media_metadata_report_job` writes per-set partial reports under
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/sorted-media-metadata-set-parts/<run-id>/`
 before merging the final report.
 
@@ -1554,19 +1562,34 @@ marker plans and exact relative-path/size duplicate classifications, rather than
 windows and the disconnected-contained-boundary fallback; `split_candidates.py` retains report
 eligibility and payload composition.
 
+Time-adjacent UAV fragments with at least 75% point identity to the same UgCS route are
+reported as route-continuation candidates when the end-to-start capture gap is at most 30
+minutes and every member belongs to the same Pacific-local calendar day. Aware timestamps are
+converted to `America/Los_Angeles`; naive camera metadata and capture-path timestamps are
+interpreted as Pacific time, while naive S3 last-modified fallbacks are interpreted as UTC
+before conversion. A set whose real capture window crosses Pacific midnight is not eligible.
+Known altitude references must agree and mean altitude must stay within 15 metres; missing
+altitude caps confidence at medium, and incompatible altitude prevents the match. Ground
+imagery uses timestamp and GPS adjacency only. Continuation reports retain per-member identity
+plus combined, summed, and overlapping route coverage, allowing intentional repeated waypoints
+to make summed coverage exceed 100% without corrupting completeness.
+
 Repeated sorted metadata runs avoid redundant extraction work where the sorted inventory is
 unchanged. Embedded GPS results are cached by S3 bucket/key/ETag/size under
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/cache/embedded-gps`, and per-set
 partial reports are cached by set inventory signature under
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/cache/sorted-set-reports`. The
-shared embedded-GPS cache owner delegates S3 objects to a direct transport owner with one
-reusable boto3 client, so a set no longer starts an AWS CLI process for every cache GET and
-PUT. The cache owner retains identity, metadata envelopes, local JSON persistence, and local/S3
-dispatch; the transport owner retains URI validation, streaming reads, writes, client settings,
-and S3 error translation. It supplies its cache-specific settings to the same `map.s3_client`
-builder used by Field Capture and review actions. Requests default to 5-second connect and
-30-second read timeouts, five adaptive retry attempts, and a 16-connection pool. Override those
-bounds with `MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT`,
+sorted and unsorted per-set report cache schemas must be bumped whenever matching or report
+semantics change, even if object inventories do not. Reusing older semantic output in a fresh
+aggregate report is not intentional; schema-version invalidation forces those set parts to be
+rebuilt. The shared embedded-GPS cache owner delegates S3 objects to a direct transport owner
+with one reusable boto3 client, so a set no longer starts an AWS CLI process for every cache
+GET and PUT. The cache owner retains identity, metadata envelopes, local JSON persistence, and
+local/S3 dispatch; the transport owner retains URI validation, streaming reads, writes, client
+settings, and S3 error translation. It supplies its cache-specific settings to the same
+`map.s3_client` builder used by Field Capture and review actions. Requests default to 5-second
+connect and 30-second read timeouts, five adaptive retry attempts, and a 16-connection pool.
+Override those bounds with `MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT`,
 `MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT`, `MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS`,
 `MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS`, and `MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE` when
 an alternate S3 endpoint requires different settings. Live verification on
@@ -1617,18 +1640,21 @@ shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
 The live deployments currently use immutable image
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:4eb42fcde4fae2b6fdc75992f3b48c9db6f77ec7be517f5284a5c59e5239f8f2`
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:b39a6359b4515e29f99dc6fe25eb39f73b6d4a01c1761244e23948492b0df70b`
 for the webserver, daemon, and Kubernetes-launched run pods.
 
 That digest was published by build Job
-`build-ihv-map-dagster-20260903-typed-route-footprint-v3-230943`. Live sorted verification run
-`33d94f6c-95b3-4d7f-8c37-962edb958cd2` reached Dagster `SUCCESS`: all 128 Kubernetes Jobs
-succeeded, all 100 logical sets are ready, and no set-validation findings remain. Live unsorted
-review run `f1a2980a-798e-4463-9de3-ef3189b78b45` also reached `SUCCESS`: all 1,229 Kubernetes
-Jobs succeeded, and the published 1,205-set report contains 45 ready sets, 1,160 review-needed
-sets, 10 route-boundary best-fit rows, 28 combination candidates, and 27 source sets with mixed
-combination-plus-split evidence. Both runs use only the pinned image digest and publish their
-current reports under `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/`.
+`build-ihv-map-dagster-20260904-route-continuat-396437474-152054`. Live sorted verification run
+`ddf2dc5a-eb09-4404-adc5-a44edebb90ae` reached Dagster `SUCCESS`: all 128 Kubernetes Jobs
+succeeded, 95 of 100 logical sets are ready, and the only five review findings are intentional
+route-continuation candidates. Live unsorted extraction parent
+`cd748a0e-6a0d-4454-9fed-4f0bd3c12627` completed all 1,504 per-set reports before cancellation;
+merge-only retry `f504af60-213a-41cb-8c82-8b635acdc3c6` reused those outputs and reached
+`SUCCESS`. The published 1,484-set report contains 44 ready sets, 1,440 review-needed sets, 10
+route-boundary best-fit rows, 28 combination candidates, 27 source sets with mixed
+combination-plus-split evidence, and 13 route-continuation members across five chains. Both
+verification paths use only the pinned image digest and publish their current reports under
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/`.
 
 Build the packaged Dagster runtime image whenever `map.ingestion` product code, a Python
 package, a system package, or an extractor binary changes. The canonical path is an in-cluster

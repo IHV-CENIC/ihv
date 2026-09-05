@@ -9,6 +9,36 @@
   loading progress and uses operator-controlled, one-broker-at-a-time StatefulSet refreshes
   instead of automatically removing a healthy quorum voter while another broker is unavailable.
 
+- Corrected set-to-boundary reporting so point-based identity confidence is independent from
+  boundary coverage completeness. Partial fits without a route majority now retain the top
+  field point identity, fixing the H5 report-only `best_fit=H3` mismatch; a contained field
+  with under 50% point identity and at least 75% route identity now remains in review instead
+  of becoming an unsafe ready match.
+- Added UAV battery-change continuation detection using same-route point identity, an
+  end-to-start gap of at most 30 minutes, the same Pacific-local calendar day, and compatible
+  altitude reference/mean evidence. Aware capture timestamps are converted to
+  `America/Los_Angeles`; naive camera and path timestamps are treated as Pacific, while naive
+  S3 fallback timestamps are treated as UTC before conversion. Continuation reports preserve
+  member identity plus combined, summed, and overlapping boundary coverage, while ground
+  sources remain independent of altitude. Added explicit `tiny`, `no_gps`, and
+  `route_continuation` set flags; sub-minute ground and UAV videos are eligible for `tiny`, but
+  legitimate continuation members are exempt.
+- Replaced invalid overlapping or nested segmented `MultiPolygon` footprints with valid GeoJSON
+  Polygon geometry collections, preserving all time-segmented hulls rather than discarding GPS
+  points. Bumped both per-set report cache schemas so fresh aggregate reports cannot reuse
+  stale matching semantics. Quality flags are now recomputed after source/day/block grouping,
+  so a first source member without GPS cannot leave the final GPS-backed group marked `no_gps`.
+  Published the runtime as immutable image
+  `sha256:b39a6359b4515e29f99dc6fe25eb39f73b6d4a01c1761244e23948492b0df70b` through build Job
+  `build-ihv-map-dagster-20260904-route-continuat-396437474-152054` and rolled it out to the
+  Dagster webserver, daemon, and run launcher. The run launcher now also avoids
+  `nautilus-ext-gpu01.fullerton.edu`, whose missing CephFS CSI driver prevents the report PVC
+  from mounting. Live sorted run `ddf2dc5a-eb09-4404-adc5-a44edebb90ae` published 100 sets with
+  95 ready and only five intentional route-continuation reviews. Merge-only retry
+  `f504af60-213a-41cb-8c82-8b635acdc3c6` reused all 1,504 successful partial reports from its
+  canceled parent and published the grouped 1,484-set unsorted report plus every review-table
+  artifact locally and to S3.
+
 ## 2026-09-03
 
 - Preserved short disconnected drone GPS segments when they uniquely cover an applicable UgCS

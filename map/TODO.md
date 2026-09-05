@@ -136,6 +136,19 @@
     45 ready, 1,160 needing review, 10 route-boundary best-fit rows, 28 combination candidates,
     and 27 mixed combination-plus-split source sets. Current local and S3 intake/review
     artifacts were materialized successfully.
+  - Final source-scoped continuation hardening separates point identity from coverage,
+    recognizes same-route UAV fragments only within one Pacific-local day, keeps tiny/no-GPS
+    quality independent from spatial identity, and recomputes quality after I360/phone/glasses
+    grouping. Immutable v9 digest
+    `sha256:b39a6359b4515e29f99dc6fe25eb39f73b6d4a01c1761244e23948492b0df70b` is live. Sorted
+    run `ddf2dc5a-eb09-4404-adc5-a44edebb90ae` published 100 sets with 95 ready and five
+    intentional continuation reviews. Unsorted merge retry
+    `f504af60-213a-41cb-8c82-8b635acdc3c6` reused 1,504 successful per-set reports and
+    published 1,484 grouped sets: 44 ready, 1,440 needing review, 28 combination candidates, 27
+    mixed combination/split source sets, and 13 continuation members across five chains.
+    Assigned single-block sources have 44 unique source/day/block tuples, while
+    grouped-quality, same-Pacific-day, no-split, and no-GPS invariants all pass in both live
+    reports.
 
 - [x] webapp: <https://map-ihv-cenic.nrp-nautilus.io/field-capture> - this page doesn't allow
       scrolling when elements extend beyond the visible window; there's no 'logout' option;

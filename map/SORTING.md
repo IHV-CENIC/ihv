@@ -204,28 +204,40 @@ UgCS route-boundary evidence. Field and route identities remain typed during tha
 equal display names cannot collapse distinct evidence. The matcher separately trims up to five
 contiguous H2/H4/I endpoint points when another field is represented. Raw GPS points remain in
 the point-count evidence and capture path. Each retained substantive segment gets its own
-convex hull, so disconnected flights do not create an artificial hull bridge. The matcher then
-compares the resulting footprint polygon or multipolygon with each applicable field or UgCS
-route boundary and ranks fully contained boundaries by area. The smallest fully contained
-boundary is the best fit. `boundary_fit.point_filter` records the threshold, discontinuities,
-retained count, and excluded endpoint ranges used for the decision. `boundary_fit` schema
-version 3 serializes the categories independently as `field_blocks` and
-`ugcs_route_boundaries`. Best-fit evidence uses `block_id` for a physical field or
-`route_boundary_id` for a mission envelope alongside a canonical `boundary_type`; consumers do
-not recover either category from its name.
+convex hull, so disconnected flights do not create an artificial hull bridge. A single hull is
+serialized as a GeoJSON `Polygon`; multiple independent hulls use a `GeometryCollection` of
+Polygons. This is intentional: legitimate time-segmented hulls can overlap or nest, which is
+invalid as one GeoJSON `MultiPolygon` even though each hull is valid. Dropping additional GPS
+points until the hulls stop overlapping would discard real capture evidence and is not the
+geometry repair.
+
+The matcher compares every retained hull with each applicable field or UgCS route boundary and
+ranks fully contained boundaries by area. The smallest fully contained boundary is the best
+fit. `boundary_fit.point_filter` records the threshold, discontinuities, retained count, and
+excluded endpoint ranges used for the decision. `boundary_fit` schema version 4 serializes the
+categories independently as `field_blocks` and `ugcs_route_boundaries`. Best-fit evidence uses
+`block_id` for a physical field or `route_boundary_id` for a mission envelope alongside a
+canonical `boundary_type`; consumers do not recover either category from its name.
+`identity_confidence` and `identity_percent` measure the share of capture points supporting
+that identity. `coverage_completeness` independently records whether the capture footprint
+covers the complete boundary, so a high-confidence route fragment can correctly remain
+`partial`.
 
 The assignment branches are:
 
 - exactly one fully contained field, even when ordinary flight margins intersect adjacent
-  fields: `gps_footprint_contains_field_block`, a high-confidence direct match;
+  fields: `gps_footprint_contains_field_block`, with high or medium identity confidence. If
+  fewer than half of the points support that field while a route contains at least 75%, the
+  result is instead `contained_field_low_identity` and remains in review;
 - multiple fully contained fields: `multi_block_boundary_containment`, review, with the
   smallest applicable field or a containing UgCS route retained as best-fit evidence;
 - one or more fully contained route boundaries but no contained field:
   `gps_footprint_contains_route_boundary`; the result remains `needs_review`, uses
   `route_boundary_id`/`suggested_route_boundary_id`, and never populates `block_id`;
 - some boundary coverage but no fully contained boundary: `partial_boundary_coverage`, review.
-  A strict majority of all GPS points supplies the incomplete-flight suggestion; partial
-  boundary percentages with different sample denominators never choose the suggestion;
+  A strict majority of all GPS points supplies the incomplete-flight suggestion. If no route
+  has a strict majority, the top physical-field point identity supplies best-fit reporting;
+  partial boundary percentages with different sample denominators never choose the identity;
 - fewer than three non-collinear coordinates: `insufficient_gps_footprint`, review;
 - no intersection or footprint relationship: `nearest_block_review`, review, with a nearest
   field suggestion when available.
@@ -244,6 +256,35 @@ entry. If one contributing set also contains a different field, that same record
 `mixed_combination_split_candidates` entry: its shared portion remains linked to the
 combination block and its other field remains a split candidate. Combination and split labels
 are therefore block-level, composable decisions rather than mutually exclusive set outcomes.
+
+The same adjacency pass detects UAV battery-change continuations when consecutive sets have at
+least 75% of their points in the same UgCS route, belong to the same Pacific-local calendar
+day, and have at most 30 minutes between the earlier set's last media timestamp and the later
+set's first. Aware timestamps are converted to `America/Los_Angeles`; naive camera/path values
+are Pacific, while naive S3 last-modified fallbacks are UTC before conversion. A set spanning
+Pacific midnight is not eligible. UAV altitude is a compatibility gate: known references must
+agree and average altitude may differ by at most 15 metres. Missing altitude produces at most
+medium confidence, while incompatible altitude prevents a match. Ground imagery never uses
+altitude. A chain is high confidence only when every member has at least 95% route identity and
+all altitude comparisons are known-compatible. Its evidence separately reports member identity,
+combined boundary coverage, summed coverage, and overlap; summed coverage may exceed 100% when
+the resumed flight intentionally repeats waypoints.
+
+Set-level `set_flags` keep capture quality separate from spatial identity:
+
+- `route_continuation` identifies members of one detected route chain and keeps them in review
+  for combined handling;
+- `no_gps` explicitly identifies sets with no valid GPS metadata;
+- `tiny` identifies a UAV still set with no more than two primary capture groups and two GPS
+  points, or any video with a parsed duration under 60 seconds. When video duration is missing,
+  one UAV video with at most 60 GPS samples is a conservative fallback. Route-continuation
+  members are exempt from `tiny`, preventing legitimate small resumptions from being confused
+  with aborted or accidentally started captures.
+
+I360, phone, and glasses source/day/block grouping can change both set membership and the
+available GPS evidence. After grouping, the final file membership and grouped spatial point
+count are passed through the quality policy again. This prevents a first source member without
+GPS from leaving a GPS-backed final group marked `no_gps`.
 
 ### 8. Decide whether a sorting candidate is ready
 
@@ -325,7 +366,9 @@ per ordered section. Review categories include:
 - `block_assignment_pending`
 - `ambiguous_block_assignment`
 - `combination_candidate`
+- `route_continuation_candidate`
 - `split_candidate`
+- `tiny_capture`
 - `unknown_source_type`
 
 An operator can approve one block, reject a set, set a reviewed block, or choose `split` with a
@@ -472,6 +515,10 @@ The behavior in this document is distributed across these focused owners:
   builders.
 - `spatial_set_relations.py` — time-adjacent combination candidates and composable mixed
   combination/split annotations.
+- `spatial_route_continuations.py` — time, route-identity, and UAV-altitude-compatible
+  battery-change continuation chains.
+- `set_quality_flags.py` — explicit no-GPS, tiny-capture, and continuation flags kept separate
+  from spatial match identity.
 - `sorted_combination_lineage.py` and `sorted_set_duplicate_lineage.py` — reciprocal marker
   indexing, per-record combination state, and duplicate classification over the shared report
   filename contract.
