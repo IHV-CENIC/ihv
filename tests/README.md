@@ -132,7 +132,11 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_postgres_json.py`                               | map-wide psycopg JSON adapter ownership                    |
 | `test_map_postgres_runtime.py`                            | shared connection, reconnection, and migration lifecycle   |
 | `test_sensor_ingestion.py`                                | typed history, JSON-safe reports, and repository owners    |
-| `test_chirpstack_local_archive.py`                        | archive, parity, cutover, replay, deploy guards            |
+| `test_chirpstack_local_archive_contracts.py`              | archive, delivery, and schema storage contracts            |
+| `test_chirpstack_local_archive_mqtt.py`                   | MQTT dispatch and durable subscriber identity              |
+| `test_chirpstack_local_archive_replay.py`                 | replay rendering, delivery, and disabled state             |
+| `test_chirpstack_local_archive_installation.py`           | config edits and installation runtime                      |
+| `test_chirpstack_local_archive_cutover.py`                | database cutover, deploy, and rollout proofs               |
 | `test_chirpstack_reconciliation_test_support.py`          | credential-free nested reconciliation-key assertions       |
 | `test_map_frontend_interactions.py`                       | app-state, UI-state policy/storage, catalog owners         |
 | `test_map_frontend_catalog.py`                            | raster, GeoJSON extent/write owners, reference layers      |
@@ -311,6 +315,12 @@ that same support owner for queued typed-session responses and exact session/req
 while object/list validation and endpoint-specific expectations remain at each callsite. The
 dashboard reconciliation suite also shares its recording payload preparer there while retaining
 create/update inputs, save ordering, returned IDs, and orchestration assertions in each test.
+
+The ChirpStack local-archive suites are split by the owner under test: storage contracts, MQTT
+dispatch, replay, installation, and cutover each have their own file. They share one canonical
+uplink event, replay item, and delivery-ledger row through
+`chirpstack_local_archive_support.py`, so exact-payload and nanosecond-identity expectations
+stay in step while each file keeps its own owner-specific assertions.
 
 The split sorter reporting modules share local builders in `sorter_reporting_support.py` so the
 focused files can reuse the same `MediaSet` and `FileAssignment` fixture shapes without

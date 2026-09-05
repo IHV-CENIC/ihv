@@ -2,6 +2,12 @@
 
 ## 2026-09-05
 
+- Split the 1,156-line `tests/test_chirpstack_local_archive.py` into five per-module suites
+  covering storage contracts, MQTT dispatch, replay, installation, and cutover, so an archive
+  failure names the owner that broke. The canonical uplink event, replay item, and
+  delivery-ledger row moved to `tests/chirpstack_local_archive_support.py`; all 25 tests moved
+  unchanged.
+
 - Split the 1,720-line map frontend stylesheet into ten ownership-scoped partials under
   `map/frontend/src/styles/`, leaving `styles.css` as an import manifest that preserves the
   original cascade order. The built stylesheet is byte-identical to the pre-split output.

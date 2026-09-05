@@ -58,6 +58,12 @@
 
 ## Pending Tasks
 
+- [x] Split `tests/test_chirpstack_local_archive.py` into per-module test files. All 25 tests
+      moved unchanged into `test_chirpstack_local_archive_contracts.py` (192 lines), `_mqtt.py`
+      (78), `_replay.py` (244), `_installation.py` (187), and `_cutover.py` (410), with the
+      shared uplink event, replay item, and delivery row now owned by
+      `tests/chirpstack_local_archive_support.py`.
+
 - [x] more alerts this morning, investigate and fix; there is s3 slowdown that might be
       contributing to any issues
 
