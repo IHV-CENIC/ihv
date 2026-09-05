@@ -2,6 +2,14 @@
 
 ## 2026-09-05
 
+- Decomposed `reconcile_thingsboard_only_frames` from 152 lines at four levels of nesting to
+  107 at two. Its two drift guards are now named functions with direct tests --
+  `reported_frame_identities` rejects malformed or duplicate parity entries, and
+  `recovered_packets` refuses to plan when the source moved since the frozen report -- and the
+  day-bucketed telemetry read and the Influx/Postgres writes each have their own owner. Five
+  loose parameters became one `InfluxWriteTarget`, and the duplicated telemetry-key-dictionary
+  query now calls `fleet_backfill_sources.telemetry_key_ids`.
+
 - Gave the sensor-history backfill window its own owner.
   `map.sensor_ingestion.backfill_windows` now holds what makes a window atomic -- reuse only
   when an independent Influx count matches Postgres, and a re-count after every write -- plus
@@ -13,7 +21,7 @@
 - Gave the audited failure-alert SMTP send its own owner. `scripts.k8s_failure_alert_delivery`
   now holds the ordering that makes an accepted delivery recoverable -- prepared audit record,
   send, persisted transition status, SMTP-accepted record, acknowledgement -- and
-  `send_transition` drops from 149 lines at four levels of nesting to 71 at two, with the four
+  `send_transition` drops from 149 lines at three levels of nesting to 71 at two, with the four
   non-delivering branches behind one `_delivery_skip_reason` owner that now has direct
   coverage. The new module is declared in the failure-logging asset list and embedded in the
   regenerated `k8s-failure-logging-scripts` ConfigMap.

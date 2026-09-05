@@ -21,6 +21,7 @@ from dashboard.chirpstack.reconcile_sensor_store_parity import (
     reconcile_sensor_store_parity,
 )
 from dashboard.chirpstack.reconcile_thingsboard_only_frames import (
+    InfluxWriteTarget,
     reconcile_thingsboard_only_frames,
 )
 from dashboard.chirpstack.reconcile_thingsboard_payload_fields import (
@@ -228,14 +229,17 @@ def run_reconciliation_job() -> tuple[dict[str, Any], int]:
             parity_report=parity_report,
             thingsboard_connection=thingsboard_connection,
             repository=repository,
-            influx_url=os.getenv(
-                "INFLUXDB_URL",
-                "http://nrp-thingsboard-influxdb-influxdb2.nrp-thingsboard.svc.cluster.local",
+            influx=InfluxWriteTarget(
+                url=os.getenv(
+                    "INFLUXDB_URL",
+                    "http://nrp-thingsboard-influxdb-influxdb2.nrp-thingsboard"
+                    ".svc.cluster.local",
+                ),
+                token=(_secret_value("INFLUXDB_TOKEN") if apply else "dry-run"),
+                org=os.getenv("INFLUXDB_ORG", DEFAULT_ORG),
+                bucket=os.getenv("INFLUXDB_BUCKET", DEFAULT_BUCKET),
+                batch_lines=int(os.getenv("INFLUXDB_BATCH_LINES", "2500")),
             ),
-            influx_token=(_secret_value("INFLUXDB_TOKEN") if apply else "dry-run"),
-            org=os.getenv("INFLUXDB_ORG", DEFAULT_ORG),
-            bucket=os.getenv("INFLUXDB_BUCKET", DEFAULT_BUCKET),
-            batch_lines=int(os.getenv("INFLUXDB_BATCH_LINES", "2500")),
             apply=apply,
             device_names=_selected_devices(),
         )

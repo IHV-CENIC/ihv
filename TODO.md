@@ -58,6 +58,13 @@
 
 ## Pending Tasks
 
+- [x] Decompose `reconcile_thingsboard_only_frames`. Now 107 lines at two levels of nesting
+      with six keyword parameters: `reported_frame_identities` and `recovered_packets` name the
+      two drift guards and have direct tests, `_device_frame_rows` owns the day-bucketed
+      telemetry read, `_write_device` owns the Influx/Postgres writes, and `InfluxWriteTarget`
+      replaces five loose parameters. The duplicated telemetry-key query now calls
+      `fleet_backfill_sources.telemetry_key_ids`.
+
 - [x] Give the sensor-history backfill window loop its own owner. `map.sensor_ingestion`
       `backfill_windows` now owns the per-window reuse/read/verify/persist contract and the
       bounded Influx retry, and `backfill_influx.main` is 75 lines at three levels of nesting
