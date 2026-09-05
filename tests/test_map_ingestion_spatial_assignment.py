@@ -369,9 +369,52 @@ def test_contained_field_with_route_dominant_points_stays_in_review() -> None:
     assert assignment["assignment_method"] == "contained_field_low_identity"
     assert assignment["assignment_confidence"] == "needs_review"
     assert assignment["block_id"] is None
-    assert assignment["suggested_block_id"] == "H3"
+    assert assignment["suggested_block_id"] is None
+    assert assignment["suggested_route_boundary_id"] == "Big 2/Still boundary"
     assert assignment["best_fit"]["identity_confidence"] == "low"
     assert assignment["best_fit"]["coverage_completeness"] == "complete"
+
+
+def test_contained_field_without_route_majority_needs_point_identity() -> None:
+    """A tiny enclosed field cannot auto-route a multi-block capture by geometry alone."""
+
+    polygons = {
+        "Q": [
+            [
+                (-122.8991, 38.4549),
+                (-122.8989, 38.4549),
+                (-122.8989, 38.4551),
+                (-122.8991, 38.4551),
+            ]
+        ]
+    }
+    points = [
+        (-122.8995, 38.4545),
+        (-122.8990, 38.4545),
+        (-122.8985, 38.4545),
+        (-122.8985, 38.4555),
+        (-122.8990, 38.4555),
+        (-122.8995, 38.4555),
+        (-122.8905, 38.4595),
+        (-122.8900, 38.4595),
+        (-122.8895, 38.4595),
+        (-122.8895, 38.4605),
+        (-122.8900, 38.4605),
+        (-122.8905, 38.4605),
+    ]
+
+    assignment = assign_points_to_block(
+        points,
+        _boundaries(polygons),
+        capture_context=M3M_MULTISPECTRAL_CONTEXT,
+    )
+
+    assert assignment["assignment_method"] == "contained_field_low_identity"
+    assert assignment["assignment_confidence"] == "needs_review"
+    assert assignment["block_id"] is None
+    assert assignment["suggested_block_id"] is None
+    assert assignment["best_fit"]["block_id"] == "Q"
+    assert assignment["best_fit"]["identity_percent"] < 50
 
 
 def test_partial_best_fit_prefers_top_field_identity_over_boundary_coverage() -> None:

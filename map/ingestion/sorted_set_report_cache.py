@@ -20,7 +20,7 @@ from map.ingestion.s3_media_objects import S3MediaObject
 
 
 # Bump when report semantics change, not only when the S3 object inventory changes.
-SORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 18
+SORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 19
 
 
 class SortedSetReportCacheOptions(Protocol):

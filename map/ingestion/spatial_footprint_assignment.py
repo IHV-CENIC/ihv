@@ -63,12 +63,19 @@ def build_footprint_assignment(
             boundary_fit,
             preferred_block_id=block_id,
         )
-        if _weak_contained_field_identity(
+        weak_identity_reason = _weak_contained_field_identity_reason(
             block_id,
             route_boundary_counts,
             point_count=point_count,
             best_fit=best_fit,
-        ):
+            boundary_fit=boundary_fit,
+        )
+        if weak_identity_reason:
+            majority_block, majority_route = _strict_boundary_point_majority(
+                block_counts,
+                route_boundary_counts,
+                point_count,
+            )
             return build_review_assignment(
                 assignment_method="contained_field_low_identity",
                 point_count=point_count,
@@ -76,12 +83,13 @@ def build_footprint_assignment(
                 boundary_source=boundary_source,
                 reason=(
                     f"GPS footprint contains field {block_id}, but fewer than half of capture "
-                    "points support that field while a route boundary dominates"
+                    f"points support that field {weak_identity_reason}"
                 ),
                 block_counts=block_counts,
                 route_boundary_counts=route_boundary_counts,
                 ignored_block_counts=ignored_block_counts,
-                suggested_block_id=block_id,
+                suggested_block_id=majority_block,
+                suggested_route_boundary_id=majority_route,
                 best_fit=best_fit,
                 boundary_fit=boundary_fit,
             )
@@ -268,22 +276,27 @@ def _partial_coverage_review_assignment(
     )
 
 
-def _weak_contained_field_identity(
+def _weak_contained_field_identity_reason(
     block_id: str,
     route_boundary_counts: Mapping[str, int],
     *,
     point_count: int,
     best_fit: Mapping[str, object] | None,
-) -> bool:
-    """Return whether route-dominant points make containment unsafe to auto-route."""
+    boundary_fit: Mapping[str, object],
+) -> str | None:
+    """Explain when low-identity containment is unsafe to auto-route."""
 
     if point_count <= 0 or not isinstance(best_fit, Mapping):
-        return False
+        return None
     identity_ratio = float(best_fit.get("identity_ratio") or 0.0)
     if str(best_fit.get("block_id") or "") != block_id or identity_ratio >= 0.5:
-        return False
+        return None
     ranked_routes = ranked_block_counts(route_boundary_counts)
-    return bool(ranked_routes and ranked_routes[0][1] / point_count >= 0.75)
+    if ranked_routes and ranked_routes[0][1] / point_count >= 0.75:
+        return "while a route boundary dominates"
+    if int(boundary_fit.get("footprint_segment_count") or 1) > 1:
+        return "and the capture has multiple disconnected GPS segments"
+    return None
 
 
 def _strict_boundary_point_majority(
