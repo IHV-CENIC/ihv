@@ -23,11 +23,15 @@ def _documents(path: str) -> list[dict[str, object]]:
 
 
 def test_incluster_guard_rejects_workstation_execution() -> None:
+    """Refuse a heavy reconciliation that runs outside a Kubernetes Pod."""
+
     with pytest.raises(RuntimeError, match="submit its Kubernetes Job"):
         require_incluster_runtime("test operation", {})
 
 
 def test_incluster_guard_accepts_pod_environment() -> None:
+    """Accept the guard when the Kubernetes service environment is present."""
+
     require_incluster_runtime(
         "test operation",
         {"KUBERNETES_SERVICE_HOST": "10.0.0.1", "KUBERNETES_SERVICE_PORT": "443"},
@@ -35,6 +39,8 @@ def test_incluster_guard_accepts_pod_environment() -> None:
 
 
 def test_heavy_reconciliation_modules_have_no_standalone_cli() -> None:
+    """Keep every heavy reconciliation module free of a CLI entry point and localhost."""
+
     for relative_path in (
         "dashboard/chirpstack/sensor_store_parity.py",
         "dashboard/chirpstack/reconcile_sensor_store_parity.py",
@@ -48,6 +54,8 @@ def test_heavy_reconciliation_modules_have_no_standalone_cli() -> None:
 
 
 def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
+    """Run the reconciliation Job in cluster with approval hashes and apply turned off."""
+
     source = (ROOT / "dashboard/chirpstack/sensor_store_reconciliation_job.py").read_text(
         encoding="utf-8"
     )
@@ -74,6 +82,8 @@ def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
 
 
 def test_cross_namespace_secret_sync_is_exactly_scoped() -> None:
+    """Scope each secret-sync Role to one named secret, with read-only access at the source."""
+
     documents = _documents("dashboard/chirpstack/k8s/reconciliation-rbac.yaml")
     roles = [item for item in documents if item["kind"] == "Role"]
     assert len(roles) == 2
@@ -88,6 +98,8 @@ def test_cross_namespace_secret_sync_is_exactly_scoped() -> None:
 
 
 def test_retired_persistent_workstation_owners_stay_absent() -> None:
+    """Keep the retired persistent workstation launch agents and scripts deleted."""
+
     for relative_path in (
         "map/macos/com.ihv.map-port-forwards.plist.tpl",
         "map/macos/install.sh",
@@ -101,6 +113,8 @@ def test_retired_persistent_workstation_owners_stay_absent() -> None:
 
 
 def test_local_runtime_audit_has_only_narrow_exceptions() -> None:
+    """Retain credential-free proof that only the reviewed local runtime owners remain."""
+
     audit = json.loads(
         (ROOT / "security/reconciliation/local-runtime-audit.json").read_text(encoding="utf-8")
     )

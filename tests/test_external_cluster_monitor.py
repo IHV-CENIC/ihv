@@ -35,6 +35,8 @@ def test_collect_checks_covers_external_endpoints_rules_and_bridge(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
+    """Check the external Prometheus and Alertmanager endpoints, rules, and email bridge."""
+
     config = _config(tmp_path)
     monkeypatch.setattr(monitor, "_request_text", lambda *_args, **_kwargs: "OK")
 
@@ -62,6 +64,8 @@ def test_collect_checks_covers_external_endpoints_rules_and_bridge(
 
 
 def test_email_bridge_freshness_tolerates_short_metric_scrape_gaps() -> None:
+    """Read the bridge's last success over five minutes, so one missed scrape still passes."""
+
     assert monitor.DEFAULT_EMAIL_BRIDGE_AGE_QUERY == (
         "time() - max(max_over_time(kube_cronjob_status_last_successful_time"
         '{namespace="nrp-thingsboard",cronjob="ihv-prometheus-alert-email"}[5m]))'
@@ -72,6 +76,8 @@ def test_collect_checks_fails_closed_per_independent_observation(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
+    """Fail each observation on its own, so one timeout does not hide the others."""
+
     config = _config(tmp_path)
 
     def request(url: str, **_kwargs: float) -> str:
@@ -104,6 +110,8 @@ def test_main_withholds_unconfirmed_failure_and_returns_unhealthy(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
+    """Return unhealthy for a first failure, and hold the alert until it is confirmed."""
+
     config = _config(tmp_path)
     checks = [
         monitor.CheckResult("prometheus-health", True, "ok", {}),
@@ -139,6 +147,8 @@ def _seed_status(config: monitor.ClusterMonitorConfig, name: str, status: str) -
 
 
 def test_transition_confirmation_debounces_failure_and_recovery(tmp_path: Path) -> None:
+    """Confirm a failure twice and a recovery three times before it sends either."""
+
     config = _config(tmp_path)
     name = "prometheus-email-bridge-freshness"
     healthy = monitor.CheckResult(name, True, "healthy", {})
@@ -155,6 +165,8 @@ def test_transition_confirmation_debounces_failure_and_recovery(tmp_path: Path) 
 
 
 def test_transition_confirmation_resets_when_observation_reappears(tmp_path: Path) -> None:
+    """Reset the pending count when the observation flips back before confirmation."""
+
     config = _config(tmp_path)
     name = "prometheus-email-bridge-freshness"
     healthy = monitor.CheckResult(name, True, "healthy", {})
@@ -167,6 +179,8 @@ def test_transition_confirmation_resets_when_observation_reappears(tmp_path: Pat
 
 
 def test_launchagent_and_deployer_use_minute_level_external_owner() -> None:
+    """Run the monitor every minute from the external host with its own audit token."""
+
     plist = (ROOT / "dashboard/monitoring/com.ihv.external-cluster-monitor.plist").read_text(
         encoding="utf-8"
     )

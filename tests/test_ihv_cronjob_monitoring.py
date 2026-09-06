@@ -57,6 +57,8 @@ def _alert_rules() -> list[dict[str, object]]:
 
 
 def test_cronjob_rule_is_selected_and_reconciled() -> None:
+    """Label the PrometheusRule so the operator selects it, and reconcile it by name."""
+
     payload = _rule()
     assert payload["metadata"] == {
         "name": "ihv-cronjob-reliability",
@@ -73,6 +75,8 @@ def test_cronjob_rule_is_selected_and_reconciled() -> None:
 
 
 def test_every_alert_has_owned_routing_and_runbook_labels() -> None:
+    """Give every alert the IHV team, a severity, a runbook, and a namespace."""
+
     for rule in _alert_rules():
         labels = rule["labels"]
         assert labels["team"] == "ihv"
@@ -84,6 +88,8 @@ def test_every_alert_has_owned_routing_and_runbook_labels() -> None:
 
 
 def test_rule_inventory_covers_every_live_ihv_cronjob() -> None:
+    """Cover every live IHV CronJob in both the rule manifest and the coverage document."""
+
     source = MANIFEST.read_text(encoding="utf-8")
     coverage = COVERAGE.read_text(encoding="utf-8")
     for cronjob in EXPECTED_CRONJOBS:
@@ -92,6 +98,8 @@ def test_rule_inventory_covers_every_live_ihv_cronjob() -> None:
 
 
 def test_bridge_and_deadman_freshness_are_independent_critical_rules() -> None:
+    """Alert on a missing bridge or deadman metric as two independent critical rules."""
+
     alerts = {rule["alert"]: rule for rule in _alert_rules()}
     for name in ("IHVChirpStackArchiveDeadmanStale", "IHVPrometheusAlertEmailStale"):
         assert alerts[name]["labels"]["severity"] == "critical"
@@ -101,6 +109,8 @@ def test_bridge_and_deadman_freshness_are_independent_critical_rules() -> None:
 
 
 def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> None:
+    """Record last success, success age, and last failure, so a stalled run is visible."""
+
     alerts = {rule["alert"]: rule for rule in _alert_rules()}
     recording_rules = {
         rule["record"]: rule
@@ -166,6 +176,8 @@ def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> N
 
 
 def test_existing_thingsboard_rules_use_the_same_runbook_contract() -> None:
+    """Keep the ThingsBoard and InfluxDB alerts on the same runbook label."""
+
     manifest = ROOT / "dashboard/monitoring/thingsboard-influxdb-alerts.yaml"
     documents = [item for item in yaml.safe_load_all(manifest.read_text()) if item]
     prometheus_rule = next(item for item in documents if item["kind"] == "PrometheusRule")
@@ -180,6 +192,8 @@ def test_existing_thingsboard_rules_use_the_same_runbook_contract() -> None:
 
 
 def test_failure_logging_fixture_inherits_legacy_notification_suppression() -> None:
+    """Let the failure-log fixture pick up the shared restart-email secret when present."""
+
     fixture = yaml.safe_load(
         (ROOT / "notebooks/k8s/failure-log-validation-restart.job.yaml").read_text(
             encoding="utf-8"

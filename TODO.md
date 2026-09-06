@@ -112,15 +112,14 @@
 
 - [ ] Document the undocumented first-party test functions. Production code is fully
       documented, but test functions are not, so a failure does not always say which contract
-      broke. Work one subsystem at a time. Done: the ChirpStack local-archive family, 44
-      docstrings across nine files, which brought all 64 tests in its 13 files to full
-      coverage. Also done: ThingsBoard and Kafka operations, 28 docstrings across
-      `test_thingsboard_native_kubernetes.py`, `test_kafka_topic_durability.py`, and
-      `test_reconcile_thingsboard_payload_fields.py`. Remaining: 122 undocumented tests across
-      28 files. The next group is the cluster monitors: `test_external_cluster_monitor.py` (7),
-      `test_ihv_cronjob_monitoring.py` (7), and `test_incluster_production_operations.py` (7).
-      Then `test_sage_chirpstack_forwarder.py` (7) and `test_sensor_ingestion_repository.py`
-      (7).
+      broke. Work one subsystem at a time, and use `tmp/document_tests.py` with a JSON mapping.
+      Done so far: the ChirpStack local-archive family (44), ThingsBoard and Kafka operations
+      (28), and the cluster monitors (21). Remaining: 101 undocumented tests across 25 files.
+      The next group is the sensor pipeline: `test_sage_chirpstack_forwarder.py` (7),
+      `test_sensor_ingestion_repository.py` (7), and
+      `test_classify_sensor_store_payload_mismatches.py` (6). Then
+      `test_k8s_failure_alert_audit.py` (6), `test_map_upload_watcher.py` (6), and
+      `test_reconcile_postgres_payload_fields.py` (6).
 
 - [ ] 5 test suites remain over 500 lines. Every one has been checked for an ownership seam and
       rejected, so treat this as closed unless the code changes.

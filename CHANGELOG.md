@@ -2,6 +2,14 @@
 
 ## 2026-09-06
 
+- Documented the cluster monitor tests. Twenty-one test functions across the external cluster
+  monitor, the IHV CronJob alerting rules, and the in-cluster production operations guard now
+  state which contract they protect, scored 1.15 violations per 100 words against the
+  repository's 2.5 threshold. The docstring pass now runs from one reusable
+  `tmp/document_tests.py` and a JSON mapping, which fails if an entry matches no undocumented
+  test or if a rendered line exceeds the line limit. No logic changed, and the same 21 tests
+  pass. 101 undocumented test functions remain across 25 files.
+
 - Documented the ThingsBoard and Kafka operations tests. Twenty-eight test functions across the
   native Kubernetes manifest suite, the Kafka topic durability suite, and the payload field
   reconciliation suite now state which contract they protect, scored 0.91 violations per 100
