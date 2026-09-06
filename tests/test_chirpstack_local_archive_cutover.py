@@ -86,6 +86,8 @@ class _CutoverIntegrationRepository:
 def test_database_cutover_uses_separate_ledger_and_integration_owners(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Run the cutover steps in order across the delivery ledger and the integration owner."""
+
     calls: list[str] = []
     repository = _CutoverDeliveryRepository(calls)
     integrations = _CutoverIntegrationRepository(calls)
@@ -130,6 +132,8 @@ def test_database_cutover_uses_separate_ledger_and_integration_owners(
 def test_cutover_requires_complete_integrations_and_owner_only_replay_switch(
     tmp_path: Path,
 ) -> None:
+    """Refuse a changed integration inventory, and keep the replay switch file private."""
+
     rows = [
         (f"application-{index}", kind, object(), object(), {})
         for kind in ("Http", "InfluxDb", "ThingsBoard")
@@ -151,6 +155,8 @@ def test_cutover_requires_complete_integrations_and_owner_only_replay_switch(
 
 
 def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path() -> None:
+    """Deploy over the known SSH alias with an explicit remote path and staged assets."""
+
     deployer = (REPO_ROOT / "dashboard/chirpstack/deploy_local_archive.sh").read_text()
 
     assert "IHV_CHIRPSTACK_SSH_HOST:-ihv-mac-studio}" in deployer
@@ -173,6 +179,8 @@ def test_installer_orders_runtime_cutover_around_a_receipt_baseline(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Take a receipt baseline before the cutover and wait for new receipts after it."""
+
     paths = InstallationPaths(
         compose_dir=tmp_path / "compose",
         repo_root=tmp_path / "repo",
@@ -359,6 +367,8 @@ def test_installer_orders_runtime_cutover_around_a_receipt_baseline(
 
 
 def test_live_rollout_report_retains_durability_and_verified_cutover_proof() -> None:
+    """Retain credential-free proof that the rollout kept QoS 1 across both restarts."""
+
     report = json.loads(
         (
             REPO_ROOT / "dashboard/chirpstack/reconciliation/local-archive-rollout.json"
@@ -384,6 +394,8 @@ def test_live_rollout_report_retains_durability_and_verified_cutover_proof() -> 
 
 
 def test_live_sink_parity_report_proves_frozen_and_post_cutover_delivery() -> None:
+    """Retain credential-free proof that every sink matched before and after the cutover."""
+
     report = json.loads(
         (
             REPO_ROOT / "dashboard/chirpstack/reconciliation/local-archive-sink-parity.json"

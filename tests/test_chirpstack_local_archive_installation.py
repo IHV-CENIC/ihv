@@ -28,6 +28,8 @@ from tests.chirpstack_local_archive_support import REPO_ROOT
 
 
 def test_config_edits_are_idempotent_and_keep_replay_disabled_by_default() -> None:
+    """Add the PostgreSQL integration and durable MQTT settings once, and leave replay off."""
+
     source = """
 [integration]
   enabled=[
@@ -61,6 +63,8 @@ def test_config_edits_are_idempotent_and_keep_replay_disabled_by_default() -> No
 
 
 def test_mosquitto_config_enables_one_persistent_queue_contract() -> None:
+    """Turn on broker persistence and the archive bridge once, with QoS 0 messages queued."""
+
     source = "listener 1883\nallow_anonymous true\npersistence false\n"
 
     patched = patch_mosquitto_config(source)
@@ -79,6 +83,8 @@ def test_mosquitto_config_enables_one_persistent_queue_contract() -> None:
 
 
 def test_gateway_bridge_config_explicitly_owns_qos_and_persistent_identity() -> None:
+    """Set the gateway bridge to QoS 1 and a persistent session, and bound the client ID."""
+
     source = """
 [integration.mqtt.auth.generic]
 servers=["tcp://mosquitto:1883"]
@@ -96,6 +102,8 @@ servers=["tcp://mosquitto:1883"]
 
 
 def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
+    """Pin the runtime dependencies and keep both publishers read-only."""
+
     root = REPO_ROOT / "dashboard/chirpstack/local_archive"
     requirements = (root / "requirements.txt").read_text()
     compose = (root / "docker-compose.local-archive.yml").read_text()
@@ -134,6 +142,8 @@ def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
 
 
 def test_installer_uses_a_separate_database_and_leaves_replay_off() -> None:
+    """Install into a separate database with least-privilege grants, and leave replay off."""
+
     rendered = environment_text("abc123")
     role_sql = postgres_role_sql("abc123")
 

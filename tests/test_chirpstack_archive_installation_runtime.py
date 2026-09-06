@@ -23,6 +23,8 @@ def test_compose_command_and_postgres_sql_select_the_intended_layers(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Build the Compose command from both file layers, and keep that builder separate."""
+
     paths = _paths(tmp_path)
     assert compose_commands.compose_command((paths.base_compose, paths.overlay), "config") == (
         "docker",
@@ -83,6 +85,8 @@ def test_effective_gateway_qos_and_status_are_strictly_validated(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Accept the effective gateway bridge settings only at QoS 1 with a persistent session."""
+
     paths = _paths(tmp_path)
     output = {
         "value": """
@@ -131,6 +135,8 @@ def test_live_receipt_wait_rejects_new_qos_zero_evidence(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Fail the receipt wait when new QoS-0 evidence appears, instead of reporting health."""
+
     paths = _paths(tmp_path)
     baseline = {
         "application_receipts": 4,

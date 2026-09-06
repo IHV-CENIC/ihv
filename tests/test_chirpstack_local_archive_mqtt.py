@@ -27,6 +27,8 @@ class _ArchiveRecorder:
 
 
 def test_mqtt_archive_dispatches_both_receipt_levels() -> None:
+    """Route application and gateway topics to their own recorder, and keep the message ID."""
+
     recorder = _ArchiveRecorder()
     raw = json.dumps(event_payload()).encode()
     topic = f"application/{APPLICATION_ID}/device/a8404111f05c5ef9/event/up"
@@ -61,6 +63,8 @@ def test_mqtt_archive_dispatches_both_receipt_levels() -> None:
 
 
 def test_mqtt_settings_require_durable_fixed_client_identity() -> None:
+    """Use one fixed client ID for a durable session, and bound its length to 23."""
+
     settings = MqttArchiveSettings.from_env({"ARCHIVE_POSTGRES_DSN": "postgresql://archive"})
 
     assert settings.client_id == "ihv-local-archive"

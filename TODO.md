@@ -110,6 +110,17 @@
       Verified by comparing unparsed ASTs against the pre-split revision: 14 collected tests
       before and after, no edits.
 
+- [ ] Document the undocumented first-party test functions. Production code is fully
+      documented, but test functions are not, so a failure does not always say which contract
+      broke. Work one subsystem at a time. Done: the ChirpStack local-archive family, where 44
+      docstrings across nine files brought all 64 tests in its 13 files to full coverage,
+      scored 0.88 per 100 words. Remaining: 150 undocumented tests across 31 files. The next
+      subsystem by size is ThingsBoard and Kafka operations:
+      `test_thingsboard_native_kubernetes.py` (11), `test_kafka_topic_durability.py` (9), and
+      `test_reconcile_thingsboard_payload_fields.py` (8). Then the cluster monitors:
+      `test_external_cluster_monitor.py` (7), `test_ihv_cronjob_monitoring.py` (7), and
+      `test_incluster_production_operations.py` (7).
+
 - [ ] 5 test suites remain over 500 lines. Every one has been checked for an ownership seam and
       rejected, so treat this as closed unless the code changes.
       `test_map_ingestion_spatial_assignment.py` (640) and

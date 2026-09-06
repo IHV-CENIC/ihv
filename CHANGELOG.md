@@ -2,6 +2,14 @@
 
 ## 2026-09-06
 
+- Documented the ChirpStack local-archive test family. Production code already carried a
+  docstring on every definition, but 44 test functions across nine archive suites did not, so a
+  failure did not say which contract broke. Every test in the family's 13 files now states what
+  it protects, scored 0.88 violations per 100 words against the repository's 2.5 threshold. No
+  logic changed: unparsing each file with docstrings stripped gives the same result as before
+  the pass, and the same 75 tests pass. 150 undocumented test functions remain across 31 files
+  in other subsystems.
+
 - Split the 503-line `tests/test_em500_co2_live_audit.py` by the audit each test protects: the
   status readback probe with its resume path, the RF-loss window with the DR2 extension audit,
   and local history integrity with its matching and resume rules. The largest of the three is

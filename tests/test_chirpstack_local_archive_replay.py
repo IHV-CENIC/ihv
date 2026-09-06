@@ -21,6 +21,8 @@ from tests.chirpstack_local_archive_support import event_payload, replay_item
 
 
 def test_replay_payloads_use_original_timestamp_and_native_field_names() -> None:
+    """Replay each sink payload with the original timestamp and the native field names."""
+
     item = replay_item()
 
     assert thingsboard_attributes(item)["block"] == "Block 1"
@@ -54,6 +56,8 @@ def test_replay_payloads_use_original_timestamp_and_native_field_names() -> None
 
 
 def test_replay_omits_unavailable_radio_metadata_without_dropping_payload() -> None:
+    """Leave missing radio metadata out of both sinks and keep the decoded payload."""
+
     item = replace(replay_item(), rx_info=({},), tx_info={})
 
     telemetry = thingsboard_telemetry(item)[0]["values"]
@@ -98,6 +102,8 @@ def test_replay_finite_numbers_preserve_zero_coordinates_and_radio_values() -> N
 def test_replay_uses_existing_sink_configuration_and_exact_event(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Deliver to each sink with its stored configuration and the exact archived event."""
+
     requests: list[tuple[str, bytes, dict[str, str], int]] = []
 
     def post_bytes(
@@ -212,6 +218,8 @@ class _DisabledIntegrationRepository:
 def test_disabled_replay_snapshots_configuration_without_claiming_or_delivery(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Refresh the sink configuration snapshots while replay is off, and claim nothing."""
+
     settings = ReplaySettings.from_env(
         {
             "ARCHIVE_POSTGRES_DSN": "postgresql://archive",

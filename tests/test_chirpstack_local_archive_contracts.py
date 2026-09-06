@@ -36,6 +36,8 @@ from tests.chirpstack_local_archive_support import (
 
 
 def test_delivery_contract_factories_preserve_exact_and_fallback_payloads() -> None:
+    """Keep the exact stored payload, and fall back to millisecond identity without one."""
+
     exact = replay_item_from_row(
         delivery_row(
             exact_payload=event_payload(),
@@ -59,6 +61,8 @@ def test_delivery_contract_factories_preserve_exact_and_fallback_payloads() -> N
 
 
 def test_delivery_contract_factories_group_and_unwrap_sink_configuration() -> None:
+    """Group each device's sink configuration and keep the neighboring surfaces separate."""
+
     snapshots = integration_snapshots_from_rows(
         (
             (
@@ -128,6 +132,8 @@ def test_delivery_contract_factories_group_and_unwrap_sink_configuration() -> No
 
 
 def test_application_archive_preserves_exact_event_and_nanosecond_identity() -> None:
+    """Keep the raw application payload and its nanosecond event time exactly as received."""
+
     raw = json.dumps(event_payload(), separators=(",", ":")).encode()
     topic = f"application/{APPLICATION_ID}/device/a8404111f05c5ef9/event/up"
 
@@ -143,6 +149,8 @@ def test_application_archive_preserves_exact_event_and_nanosecond_identity() -> 
 
 
 def test_application_archive_rejects_topic_payload_identity_disagreement() -> None:
+    """Reject an application event whose topic DevEUI differs from its payload."""
+
     raw = json.dumps(event_payload()).encode()
     topic = f"application/{APPLICATION_ID}/device/0000000000000000/event/up"
 
@@ -151,6 +159,8 @@ def test_application_archive_rejects_topic_payload_identity_disagreement() -> No
 
 
 def test_gateway_archive_keeps_protobuf_opaque() -> None:
+    """Store the gateway frame as raw bytes without decoding its protobuf."""
+
     raw = b"\x0a\x03\x01\x02\x03"
 
     event = gateway_event("us915_0/gateway/aabbccddeeff0011/event/up", raw)
@@ -169,6 +179,8 @@ class _SchemaCursor:
 
 
 def test_schema_owns_exact_mqtt_payloads_gateway_frames_and_delivery_attempts() -> None:
+    """Create every archive table for raw payloads, gateway frames, and delivery attempts."""
+
     cursor = _SchemaCursor()
 
     initialize_archive_schema(cursor)

@@ -17,6 +17,8 @@ RECONCILER = ROOT / "dashboard/monitoring/reconcile_thingsboard_influxdb_alerts.
 
 
 def test_heartbeat_evaluation_uses_cluster_received_age() -> None:
+    """Accept a heartbeat under the age limit and reject one over it."""
+
     healthy, summary = deadman.evaluate_heartbeat(
         {
             "watchdogId": "chirpstack-archive",
@@ -73,11 +75,15 @@ def test_heartbeat_evaluation_uses_cluster_received_age() -> None:
     ],
 )
 def test_heartbeat_evaluation_fails_closed(payload: dict[str, object]) -> None:
+    """Raise on a heartbeat payload that carries no usable age and watchdog identity."""
+
     with pytest.raises(ValueError):
         deadman.evaluate_heartbeat(payload, 180)
 
 
 def test_heartbeat_evaluation_propagates_local_watchdog_failure() -> None:
+    """Report the local watchdog's failed check names even when the heartbeat arrives fresh."""
+
     healthy, summary = deadman.evaluate_heartbeat(
         {
             "watchdogId": "chirpstack-archive",
@@ -95,6 +101,8 @@ def test_heartbeat_evaluation_propagates_local_watchdog_failure() -> None:
 def test_heartbeat_fetch_retries_one_transient_transport_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Retry a transport failure once and return the heartbeat the second attempt gives."""
+
     attempts: list[int] = []
     delays: list[float] = []
 
@@ -115,6 +123,8 @@ def test_heartbeat_fetch_retries_one_transient_transport_failure(
 def test_heartbeat_fetch_fails_after_bounded_transport_retries(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Stop after three transport attempts and raise the last error."""
+
     attempts: list[int] = []
     delays: list[float] = []
 
@@ -138,6 +148,8 @@ def test_heartbeat_fetch_fails_after_bounded_transport_retries(
 def test_heartbeat_fetch_does_not_retry_a_missing_heartbeat(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Raise a 404 at once, because a missing heartbeat is an answer, not a transport fault."""
+
     attempts: list[int] = []
     delays: list[float] = []
 
@@ -160,6 +172,8 @@ def test_heartbeat_fetch_does_not_retry_a_missing_heartbeat(
 def test_deadman_sends_failure_and_recovery_through_shared_sender(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Send one failure for a stale heartbeat and one recovery when it comes back."""
+
     transitions: list[dict[str, object]] = []
     monkeypatch.setenv("DEADMAN_MAX_AGE_SECONDS", "180")
     monkeypatch.setattr(
@@ -234,6 +248,8 @@ def test_deadman_transition_uses_shared_json_detail_dispatch(
 
 
 def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> None:
+    """Run the deadman every minute from outside the archive host, with one narrow Role."""
+
     documents = [document for document in yaml.safe_load_all(MANIFEST.read_text()) if document]
     role = next(document for document in documents if document["kind"] == "Role")
     cronjob = next(document for document in documents if document["kind"] == "CronJob")
@@ -292,6 +308,8 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
 
 
 def test_reconciler_copies_only_heartbeat_token_and_stages_deadman() -> None:
+    """Stage the deadman module and copy only the heartbeat token into the target namespace."""
+
     source = RECONCILER.read_text(encoding="utf-8")
     asset_owner = (ROOT / "scripts/failure_logging_asset_paths.sh").read_text(encoding="utf-8")
 

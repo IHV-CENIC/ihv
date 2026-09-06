@@ -69,6 +69,8 @@ def _use_cursor(monkeypatch: pytest.MonkeyPatch, cursor: _Cursor) -> list[str]:
 def test_archive_database_initialization_owns_connection_and_schema_transaction(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Open one connection, take an advisory lock, and create the schema in one transaction."""
+
     cursor = _Cursor()
     dsns = _use_cursor(monkeypatch, cursor)
 
@@ -85,6 +87,8 @@ def test_archive_database_initialization_owns_connection_and_schema_transaction(
 def test_receipt_repository_commits_application_and_delivery_rows_together(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Write the application receipt and its delivery rows in one transaction."""
+
     cursor = _Cursor()
     dsns = _use_cursor(monkeypatch, cursor)
     event_id = uuid4()
@@ -125,6 +129,8 @@ def test_receipt_repository_commits_application_and_delivery_rows_together(
 def test_receipt_repository_keeps_gateway_retransmissions_as_separate_rows(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Insert each gateway frame as its own row, so a retransmission is not merged away."""
+
     cursor = _Cursor()
     _use_cursor(monkeypatch, cursor)
     repository = ArchiveReceiptRepository("archive-dsn")
@@ -156,6 +162,8 @@ def test_receipt_repository_keeps_gateway_retransmissions_as_separate_rows(
 def test_delivery_repository_sanitizes_retry_failures_in_one_transaction(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Strip newlines from the failure text and update the delivery and attempt together."""
+
     cursor = _Cursor()
     dsns = _use_cursor(monkeypatch, cursor)
     repository = ArchiveDeliveryRepository("archive-dsn")
@@ -184,6 +192,8 @@ def test_delivery_repository_sanitizes_retry_failures_in_one_transaction(
 def test_delivery_repository_caps_retry_delay_at_backlog_age_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Cap the retry delay at the backlog age limit, however many attempts have failed."""
+
     cursor = _Cursor()
     _use_cursor(monkeypatch, cursor)
     repository = ArchiveDeliveryRepository("archive-dsn")
@@ -204,6 +214,8 @@ def test_delivery_repository_caps_retry_delay_at_backlog_age_limit(
 def test_delivery_repository_rejects_invalid_leases_before_connecting(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Reject an invalid limit, lease, or sink before it opens a database connection."""
+
     def unexpected_connection(_dsn: str) -> None:
         raise AssertionError("invalid lease reached PostgreSQL")
 

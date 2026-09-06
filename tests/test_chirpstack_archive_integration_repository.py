@@ -75,6 +75,8 @@ def _connection_queue(
 def test_snapshot_integrations_reads_core_and_merges_one_archive_device(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Read each device's integrations from core and write one merged archive row."""
+
     application_id = uuid4()
     core_cursor = _Cursor(
         [
@@ -123,6 +125,8 @@ def test_snapshot_integrations_reads_core_and_merges_one_archive_device(
 def test_delete_direct_integrations_fails_closed_on_inventory_drift(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Count the rows first and refuse the delete when the inventory no longer matches."""
+
     cursor = _Cursor(fetched=(3,))
     _connection_queue(monkeypatch, [_Connection(cursor)])
     repository = ArchiveIntegrationRepository("archive-dsn", "core-dsn")
@@ -137,6 +141,8 @@ def test_delete_direct_integrations_fails_closed_on_inventory_drift(
 def test_restore_direct_integrations_reads_backup_before_core_upsert(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Read the archive backup before it upserts each integration back into core."""
+
     cutover_id = uuid4()
     application_id = uuid4()
     archive_cursor = _Cursor(
