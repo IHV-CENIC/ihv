@@ -218,28 +218,7 @@ def read_postgres_payload_digests(
         }
 
 
-def read_thingsboard_payload_values(
-    connection: Any,
-    *,
-    device_id: str,
-    frame_counter_key: int,
-    canonical_keys: set[str],
-    start_ms: int,
-    end_ms: int,
-) -> PayloadValuesByKey:
-    """Read frame-keyed canonical ThingsBoard values for selected payload keys."""
-
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT key_id, key FROM key_dictionary WHERE key LIKE 'data_%%'")
-        key_rows = [
-            (int(key_id), str(key))
-            for key_id, key in cursor
-            if canonical_thingsboard_payload_key(str(key)) in canonical_keys
-        ]
-        if not key_rows:
-            return {}
-        cursor.execute(
-            """
+_CANONICAL_VALUE_STATEMENT = """
             SELECT t.ts, COALESCE(counter.long_v, counter.dbl_v::bigint), kd.key,
                    CASE
                      WHEN kd.key LIKE 'data_messages_0_%%Version'
@@ -280,23 +259,88 @@ def read_thingsboard_payload_values(
             WHERE t.entity_id = %s AND t.ts >= %s AND t.ts < %s
               AND t.key = ANY(%s)
             ORDER BY t.ts, kd.key
-            """,
-            (
-                frame_counter_key,
-                device_id,
-                start_ms,
-                end_ms,
-                [item[0] for item in key_rows],
-            ),
+    """
+
+
+def read_thingsboard_payload_values(
+    connection: Any,
+    *,
+    device_id: str,
+    frame_counter_key: int,
+    canonical_keys: set[str],
+    start_ms: int,
+    end_ms: int,
+) -> PayloadValuesByKey:
+    """Read frame-keyed canonical ThingsBoard values for selected payload keys.
+
+    Args:
+        connection: ThingsBoard database connection.
+        device_id: ThingsBoard entity identifier.
+        frame_counter_key: Telemetry key ID storing the LoRaWAN frame counter.
+        canonical_keys: Canonical report keys to read.
+        start_ms: Inclusive window start in Unix milliseconds.
+        end_ms: Exclusive window end in Unix milliseconds.
+
+    Returns:
+        Canonical values keyed by report key and then by frame identity. A key with no
+        matching telemetry key is absent.
+    """
+
+    with connection.cursor() as cursor:
+        key_ids = _selected_payload_key_ids(cursor, canonical_keys)
+        if not key_ids:
+            return {}
+        cursor.execute(
+            _CANONICAL_VALUE_STATEMENT,
+            (frame_counter_key, device_id, start_ms, end_ms, key_ids),
         )
-        values: PayloadValuesByKey = defaultdict(lambda: defaultdict(list))
-        for timestamp_ms, frame_counter, raw_key, canonical_value in cursor:
-            if canonical_value is not None:
-                frame_key = (int(timestamp_ms), int(frame_counter))
-                values[canonical_thingsboard_payload_key(str(raw_key))][frame_key].append(
-                    str(canonical_value)
-                )
-        return {key: dict(by_timestamp) for key, by_timestamp in values.items()}
+        return _collected_payload_values(cursor)
+
+
+def _selected_payload_key_ids(cursor: Any, canonical_keys: set[str]) -> list[int]:
+    """Resolve the telemetry key IDs behind the requested canonical report keys.
+
+    ThingsBoard stores several raw key names under one canonical report key, so the
+    dictionary is read first and every raw name that maps onto a requested key is kept.
+
+    Args:
+        cursor: Open cursor.
+        canonical_keys: Canonical report keys to read.
+
+    Returns:
+        The telemetry key IDs to select, which is empty when none match.
+    """
+
+    cursor.execute("SELECT key_id, key FROM key_dictionary WHERE key LIKE 'data_%%'")
+    return [
+        int(key_id)
+        for key_id, key in cursor
+        if canonical_thingsboard_payload_key(str(key)) in canonical_keys
+    ]
+
+
+def _collected_payload_values(cursor: Any) -> PayloadValuesByKey:
+    """Collect the encoded rows into canonical values keyed by report key and frame.
+
+    A row whose value encoded to nothing is skipped, because the statement returns null
+    for a telemetry row carrying no value column at all.
+
+    Args:
+        cursor: Cursor holding the executed canonical-value query.
+
+    Returns:
+        Canonical values keyed by report key and then by frame identity.
+    """
+
+    values: PayloadValuesByKey = defaultdict(lambda: defaultdict(list))
+    for timestamp_ms, frame_counter, raw_key, canonical_value in cursor:
+        if canonical_value is None:
+            continue
+        frame_key = (int(timestamp_ms), int(frame_counter))
+        values[canonical_thingsboard_payload_key(str(raw_key))][frame_key].append(
+            str(canonical_value)
+        )
+    return {key: dict(by_timestamp) for key, by_timestamp in values.items()}
 
 
 def read_postgres_payload_values(

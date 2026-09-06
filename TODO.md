@@ -58,6 +58,12 @@
 
 ## Pending Tasks
 
+- [x] Decompose `read_thingsboard_payload_values` in
+      `dashboard/chirpstack/sensor_store_payload_reads.py`. It drops from 76 code lines to 17.
+      The statement is now `_CANONICAL_VALUE_STATEMENT`, and the new
+      `_selected_payload_key_ids` and `_collected_payload_values` own the surrounding reads.
+      The query text is unchanged apart from indentation, at 185 tokens on both sides.
+
 - [x] Decompose `main` in `mcp/src/ihv/chunk_pages.py`. It drops from 77 code lines to 19. The
       new `_parse_args`, `_pages_by_source`, and `_document_chunks` own the three jobs, and
       they record why a document is grouped and sorted before chunking. Output records and the

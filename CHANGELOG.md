@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Decomposed `read_thingsboard_payload_values`, the longest first-party function body left. It
+  drops from 76 code lines to 17. A forty-line canonical-encoding statement sat inside a cursor
+  block, between the key lookup and the row collection. Neither the encoding rules nor the
+  surrounding reads read well alone. The statement is now the `_CANONICAL_VALUE_STATEMENT`
+  constant. The new `_selected_payload_key_ids` records why the dictionary comes first.
+  ThingsBoard stores several raw key names under one canonical report key. The new
+  `_collected_payload_values` records why it skips a null value. The statement returns null for
+  a telemetry row that carries no value column at all. The query text matches apart from
+  indentation, at 185 tokens on both sides, and the parameters stay equivalent.
+
 - Decomposed `main` in the MCP chunk command, the longest first-party function body left. It
   drops from 77 code lines to 19. The new `_pages_by_source` records why a document is grouped
   before chunking, which is that chunks overlap across page boundaries. The new
