@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Decomposed `main` in the block GDD backfill, the longest first-party function left. It drops
+  from 108 lines at three levels of nesting to 62 at one. The triad that records a failure
+  reason, persists the report, and raises appeared four times and is now the single `_fail`,
+  which records why the order matters. The report is written before the error propagates, so an
+  operator reading the report file learns the reason without recovering the command output. The
+  new `_parse_args`, `_write_plan_records`, and `_verify_written_plan` own the remaining three
+  jobs. No test reached the command before, so `tests/test_block_gdd_command.py` adds six for
+  failure persistence, a plan-only failure with no report path, per-device write progress, a
+  stopped write, an exact readback, and a bounded mismatch report.
+
 - Decomposed `execute_fleet_backfill`, the longest first-party function left. It drops from 112
   lines at three levels of nesting to 62 at one, and now reads as plan, apply, report. The new
   `_plan_backfill` holds every read that needs the open ThingsBoard connection, and records why

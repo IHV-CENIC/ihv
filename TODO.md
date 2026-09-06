@@ -58,6 +58,12 @@
 
 ## Pending Tasks
 
+- [x] Decompose `main` in `dashboard/thingsboard/backfill_block_gdd.py`. It drops from 108
+      lines at three levels of nesting to 62 at one. The failure triad appeared four times and
+      is now the single `_fail`. The new `_parse_args`, `_write_plan_records`, and
+      `_verify_written_plan` own the other three jobs. Added `tests/test_block_gdd_command.py`
+      with six tests, where none reached the command before.
+
 - [x] Decompose `execute_fleet_backfill` in `dashboard/influxdb/fleet_backfill_execution.py`.
       It drops from 112 lines at three levels of nesting to 62 at one. The new `_plan_backfill`
       holds every read needing the open connection. The new `_selected_targets` and
