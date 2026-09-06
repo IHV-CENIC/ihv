@@ -58,6 +58,12 @@
 
 ## Pending Tasks
 
+- [x] Decompose `execute_fleet_backfill` in `dashboard/influxdb/fleet_backfill_execution.py`.
+      It drops from 112 lines at three levels of nesting to 62 at one. The new `_plan_backfill`
+      holds every read needing the open connection. The new `_selected_targets` and
+      `_apply_planned_points` own device selection and the verified write. The existing
+      boundary test still keeps this module off `fleet_backfill_packets`.
+
 - [x] Decompose `audit_nextcloud_temp_files` in
       `dashboard/chirpstack/local_archive/nextcloud_temp_audit.py`. It drops from 119 lines at
       three levels of nesting to 48 at one. Seven loose accumulators became one

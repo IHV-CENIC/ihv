@@ -2,6 +2,17 @@
 
 ## 2026-09-06
 
+- Decomposed `execute_fleet_backfill`, the longest first-party function left. It drops from 112
+  lines at three levels of nesting to 62 at one, and now reads as plan, apply, report. The new
+  `_plan_backfill` holds every read that needs the open ThingsBoard connection, and records why
+  they are grouped, which is so the caller can close that connection before a long Influx
+  write. The new `_selected_targets` records that an unknown device name fails rather than
+  silently backfilling a smaller fleet. The new `_apply_planned_points` records why the
+  post-write audit exists, which is so a partially accepted write can never be reported as a
+  complete backfill. `ChirpStackTarget` is imported through `fleet_backfill_sources`, because
+  the existing boundary test keeps this module off `fleet_backfill_packets`. The telemetry-key
+  read keeps its original position before the two Influx reads.
+
 - Decomposed `audit_nextcloud_temp_files`, the longest first-party function left. It drops from
   119 lines at three levels of nesting to 48 at one. Seven loose accumulators became one
   `_TempFileScan`. The new `_scan_temporary_files` records the two-stage orphan rule. A chunk

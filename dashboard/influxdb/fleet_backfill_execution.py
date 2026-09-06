@@ -7,6 +7,7 @@ optional writes, and identity verification.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 import psycopg2
@@ -27,6 +28,7 @@ from dashboard.influxdb.fleet_backfill_sources import (
 
 if TYPE_CHECKING:
     from dashboard.influxdb.fleet_backfill_contracts import FleetBackfillSettings
+    from dashboard.influxdb.fleet_backfill_sources import ChirpStackTarget
 
 
 def execute_fleet_backfill(
@@ -61,86 +63,210 @@ def execute_fleet_backfill(
         connect_timeout=20,
     )
     try:
-        targets = discover_chirpstack_targets(load_settings(settings.chirpstack_env))
-        if settings.device_names:
-            requested = set(settings.device_names)
-            targets = [target for target in targets if target.device_name in requested]
-            selected = {target.device_name for target in targets}
-            if selected != requested:
-                raise ValueError(
-                    "ChirpStack inventory has no selected devices: "
-                    f"{sorted(requested - selected)}"
-                )
-        source_matches, missing_sources = match_sources(
-            targets,
-            read_thingsboard_devices(connection),
-        )
-        current_telemetry_key_ids = telemetry_key_ids(connection)
-        frames = _fleet_reconciliation.read_fleet_frame_times(
+        plan = _plan_backfill(
             settings,
             token,
-            start_ms=start_ms,
-            end_ms=end_ms,
-        )
-        presence = _fleet_reconciliation.read_fleet_payload_presence(
-            settings,
-            token,
-            start_ms=start_ms,
-            end_ms=end_ms,
-        )
-        points, device_reports = _source_planning.plan_source_points(
             connection,
-            targets=targets,
-            source_matches=source_matches,
-            telemetry_keys=current_telemetry_key_ids,
             start_ms=start_ms,
             end_ms=end_ms,
-            frames=frames,
-            presence=set() if settings.replay_existing else presence,
         )
     finally:
         connection.close()
 
-    statuses: list[int] = []
-    remaining_after_write: list[PlannedPoint] | None = [] if settings.apply else None
-    if settings.apply and points:
-        statuses = write_points(
-            settings.influx_url,
-            token,
-            settings.org,
-            settings.bucket,
-            points,
-            settings.batch_lines,
-            group_by_day=settings.group_writes_by_day,
-        )
-        post_write_presence = _fleet_reconciliation.read_fleet_payload_presence(
-            settings,
-            token,
-            start_ms=start_ms,
-            end_ms=end_ms,
-        )
-        remaining_after_write = _fleet_reconciliation.missing_planned_points(
-            points,
-            post_write_presence,
-        )
-        if remaining_after_write:
-            raise ValueError(
-                "post-write Influx identity audit still finds "
-                f"{len(remaining_after_write)} missing payload points"
-            )
+    statuses, remaining_after_write = _apply_planned_points(
+        settings,
+        token,
+        plan.points,
+        start_ms=start_ms,
+        end_ms=end_ms,
+    )
     return build_fleet_backfill_report(
         settings,
         start_ms=start_ms,
         end_ms=end_ms,
+        targets=plan.targets,
+        source_matches=plan.source_matches,
+        missing_sources=plan.missing_sources,
+        points=plan.points,
+        device_reports=plan.device_reports,
+        statuses=statuses,
+        remaining_after_write=remaining_after_write,
+        full_history_devices=_fleet_reconciliation.FULL_HISTORY_DEVICES,
+    )
+
+
+@dataclass(frozen=True)
+class _BackfillPlan:
+    """Everything one open ThingsBoard connection produced.
+
+    Attributes:
+        targets: Selected ChirpStack devices, in inventory order.
+        source_matches: Targets matched to their ThingsBoard source identities.
+        missing_sources: Targets with no matching ThingsBoard source.
+        points: Points the plan would write.
+        device_reports: Per-device planning evidence for the report.
+    """
+
+    targets: list[ChirpStackTarget]
+    source_matches: Any
+    missing_sources: Any
+    points: list[PlannedPoint]
+    device_reports: list[dict[str, Any]]
+
+
+def _plan_backfill(
+    settings: FleetBackfillSettings,
+    token: str,
+    connection: Any,
+    *,
+    start_ms: int,
+    end_ms: int,
+) -> _BackfillPlan:
+    """Read every source the plan needs while the database connection is open.
+
+    All five reads run here so the caller can close the connection before the write
+    phase, which keeps a long Influx write from holding a ThingsBoard connection.
+
+    Args:
+        settings: Live service, time-window, batching, and mutation settings.
+        token: InfluxDB token authorized for the reads.
+        connection: Open ThingsBoard database connection.
+        start_ms: Inclusive window start in Unix milliseconds.
+        end_ms: Exclusive window end in Unix milliseconds.
+
+    Returns:
+        The selected targets, their source matches, and the planned points.
+
+    Raises:
+        ValueError: If a selected device is absent from ChirpStack, or source data
+            violates its typed contract.
+    """
+
+    targets = _selected_targets(settings)
+    source_matches, missing_sources = match_sources(
+        targets,
+        read_thingsboard_devices(connection),
+    )
+    telemetry_keys = telemetry_key_ids(connection)
+    frames = _fleet_reconciliation.read_fleet_frame_times(
+        settings,
+        token,
+        start_ms=start_ms,
+        end_ms=end_ms,
+    )
+    presence = _fleet_reconciliation.read_fleet_payload_presence(
+        settings,
+        token,
+        start_ms=start_ms,
+        end_ms=end_ms,
+    )
+    points, device_reports = _source_planning.plan_source_points(
+        connection,
+        targets=targets,
+        source_matches=source_matches,
+        telemetry_keys=telemetry_keys,
+        start_ms=start_ms,
+        end_ms=end_ms,
+        frames=frames,
+        presence=set() if settings.replay_existing else presence,
+    )
+    return _BackfillPlan(
         targets=targets,
         source_matches=source_matches,
         missing_sources=missing_sources,
         points=points,
         device_reports=device_reports,
-        statuses=statuses,
-        remaining_after_write=remaining_after_write,
-        full_history_devices=_fleet_reconciliation.FULL_HISTORY_DEVICES,
     )
+
+
+def _selected_targets(settings: FleetBackfillSettings) -> list[ChirpStackTarget]:
+    """Discover the ChirpStack fleet and narrow it to the requested devices.
+
+    An unknown device name fails here rather than silently backfilling a smaller
+    fleet than the operator asked for.
+
+    Args:
+        settings: Live service settings naming the ChirpStack environment and any
+            requested device names.
+
+    Returns:
+        The selected targets, in ChirpStack inventory order.
+
+    Raises:
+        ValueError: If a requested device name is absent from the inventory.
+        OSError: If the ChirpStack settings cannot be read.
+    """
+
+    targets = discover_chirpstack_targets(load_settings(settings.chirpstack_env))
+    if not settings.device_names:
+        return targets
+    requested = set(settings.device_names)
+    targets = [target for target in targets if target.device_name in requested]
+    selected = {target.device_name for target in targets}
+    if selected != requested:
+        raise ValueError(
+            f"ChirpStack inventory has no selected devices: {sorted(requested - selected)}"
+        )
+    return targets
+
+
+def _apply_planned_points(
+    settings: FleetBackfillSettings,
+    token: str,
+    points: list[PlannedPoint],
+    *,
+    start_ms: int,
+    end_ms: int,
+) -> tuple[list[int], list[PlannedPoint] | None]:
+    """Write the planned points and prove every one of them landed.
+
+    A dry run writes nothing and reports no audit. An apply re-reads payload presence
+    after the write and fails if any planned point is still missing, so a partially
+    accepted write can never be reported as a complete backfill.
+
+    Args:
+        settings: Live service, batching, and mutation settings.
+        token: InfluxDB token authorized for the writes and the audit read.
+        points: Points the plan produced.
+        start_ms: Inclusive window start in Unix milliseconds.
+        end_ms: Exclusive window end in Unix milliseconds.
+
+    Returns:
+        The accepted write statuses, and the still-missing points. The missing list
+        is None for a dry run and empty for a verified apply.
+
+    Raises:
+        ValueError: If InfluxDB rejects a write, or the audit still finds a gap.
+    """
+
+    if not settings.apply:
+        return [], None
+    if not points:
+        return [], []
+    statuses = write_points(
+        settings.influx_url,
+        token,
+        settings.org,
+        settings.bucket,
+        points,
+        settings.batch_lines,
+        group_by_day=settings.group_writes_by_day,
+    )
+    remaining_after_write = _fleet_reconciliation.missing_planned_points(
+        points,
+        _fleet_reconciliation.read_fleet_payload_presence(
+            settings,
+            token,
+            start_ms=start_ms,
+            end_ms=end_ms,
+        ),
+    )
+    if remaining_after_write:
+        raise ValueError(
+            "post-write Influx identity audit still finds "
+            f"{len(remaining_after_write)} missing payload points"
+        )
+    return statuses, remaining_after_write
 
 
 __all__ = ["execute_fleet_backfill"]
