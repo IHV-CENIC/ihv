@@ -58,6 +58,12 @@
 
 ## Pending Tasks
 
+- [x] Decompose `synchronize` in `dashboard/chirpstack/sync_postgres_http_integration.py`. It
+      drops from 92 lines at three levels of nesting to 40 at one. The new
+      `_apply_integrations` owns the mutation, verification, and rollback. The two duplicated
+      kind projections became `_integration_kinds` and `_non_http_kinds`. Results and mutation
+      calls are unchanged across 65 combinations.
+
 - [x] Decompose `prepare_profiles` in `dashboard/chirpstack/sync_dragino_codec_safety.py`. It
       drops from 101 lines at three levels of nesting to 33 at one. The new `_plan_profile`,
       `_write_original_snapshot`, and `_apply_hardened_profiles` own the three phases. The

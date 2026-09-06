@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 from functools import partial
 from typing import Any
 from urllib.request import Request, urlopen
@@ -54,6 +55,7 @@ def synchronize(
     current = synchronizer.http_integrations()
     if not current:
         raise ValueError("no ChirpStack applications were found")
+
     result: dict[str, Any] = {
         "apply": apply,
         "application_count": len(current),
@@ -62,13 +64,48 @@ def synchronize(
         "created": 0,
         "updated": 0,
         "verified": 0,
-        "integration_kinds_before": {
-            name: list(kinds) for name, _application_id, _integration, kinds in current
-        },
+        "integration_kinds_before": _integration_kinds(current),
         "token_in_report": False,
     }
     if not apply:
         return result
+
+    _apply_integrations(
+        synchronizer,
+        current,
+        result,
+        endpoint=endpoint,
+        token=token,
+    )
+    return result
+
+
+def _apply_integrations(
+    synchronizer: ChirpStackIntegrationClient,
+    current: Sequence[tuple[str, str, Any, Sequence[str]]],
+    result: dict[str, Any],
+    *,
+    endpoint: str,
+    token: str,
+) -> None:
+    """Create or replace every HTTP integration, verify it, and roll back on failure.
+
+    Every mutation is remembered before the verification runs, so any failure can put
+    each application back exactly as it was. A created integration is deleted and a
+    replaced one is restored from the copy taken before the update, both in reverse
+    order.
+
+    Args:
+        synchronizer: Authenticated shared ChirpStack application transport.
+        current: Applications with their existing HTTP integration and kinds.
+        result: Report updated in place with the mutation and verification counts.
+        endpoint: HTTPS sensor-ingestion endpoint to configure.
+        token: Dedicated Bearer token stored only in ChirpStack.
+
+    Raises:
+        ValueError: If verification fails, or a non-HTTP integration changed.
+        grpc.RpcError: If a mutation, read, or rollback request fails.
+    """
 
     created: list[str] = []
     updated: list[application_pb2.HttpIntegration] = []
@@ -87,6 +124,7 @@ def synchronize(
             updated.append(preserved)
         result["created"] = len(created)
         result["updated"] = len(updated)
+
         refreshed = synchronizer.http_integrations()
         result["verified"] = sum(
             integration is not None
@@ -95,26 +133,44 @@ def synchronize(
         )
         if result["verified"] != len(current):
             raise ValueError("post-apply integration verification failed")
-        result["integration_kinds_after"] = {
-            name: list(kinds) for name, _application_id, _integration_value, kinds in refreshed
-        }
-        before_non_http = {
-            name: tuple(kind for kind in kinds if kind != "HTTP")
-            for name, _application_id, _integration_value, kinds in current
-        }
-        after_non_http = {
-            name: tuple(kind for kind in kinds if kind != "HTTP")
-            for name, _application_id, _integration_value, kinds in refreshed
-        }
-        if after_non_http != before_non_http:
+        result["integration_kinds_after"] = _integration_kinds(refreshed)
+        if _non_http_kinds(refreshed) != _non_http_kinds(current):
             raise ValueError("a non-HTTP application integration changed during apply")
     except (grpc.RpcError, ValueError):
         for application_id in reversed(created):
             synchronizer.delete_http_integration(application_id)
-        for original in reversed(updated):
-            synchronizer.update_http_integration(original)
+        for original_integration in reversed(updated):
+            synchronizer.update_http_integration(original_integration)
         raise
-    return result
+
+
+def _integration_kinds(
+    rows: Sequence[tuple[str, str, Any, Sequence[str]]],
+) -> dict[str, list[str]]:
+    """Project every application's configured integration kinds, keyed by name."""
+
+    return {name: list(kinds) for name, _application_id, _integration, kinds in rows}
+
+
+def _non_http_kinds(
+    rows: Sequence[tuple[str, str, Any, Sequence[str]]],
+) -> dict[str, tuple[str, ...]]:
+    """Project the integration kinds this command must never change.
+
+    This command owns only the HTTP integration, so every other kind an application
+    carries must survive the apply untouched.
+
+    Args:
+        rows: Applications with their existing integration kinds.
+
+    Returns:
+        The non-HTTP kinds each application carries, keyed by application name.
+    """
+
+    return {
+        name: tuple(kind for kind in kinds if kind != "HTTP")
+        for name, _application_id, _integration, kinds in rows
+    }
 
 
 def _integration(

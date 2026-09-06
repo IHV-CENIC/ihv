@@ -2,6 +2,17 @@
 
 ## 2026-09-06
 
+- Decomposed `synchronize` in the HTTP integration sync, the longest first-party function left.
+  It drops from 92 lines at three levels of nesting to 40 at one. The new `_apply_integrations`
+  owns the create-or-replace mutation, the verification, and the rollback. It records why every
+  mutation is remembered before verification runs, which is so any failure can put each
+  application back exactly as it was. The integration-kind projection was written twice and the
+  non-HTTP projection twice more. Both are now single owners, and `_non_http_kinds` records why
+  it exists. This command owns only the HTTP integration, so every other kind an application
+  carries must survive the apply untouched. Results and mutation calls are unchanged across 65
+  combinations of application set, apply mode, kind drift, verification failure, and preflight
+  status.
+
 - Decomposed `prepare_profiles`, the longest first-party function left. It drops from 101 lines
   at three levels of nesting to 33 at one. The new `_plan_profile` owns the per-profile
   preflight. It records why both guards exist. An unexpected device means the change would
