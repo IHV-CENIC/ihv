@@ -1,6 +1,9 @@
 """Packet-paired payload mismatch classification regressions."""
 
+import pytest
+
 from dashboard.chirpstack import classify_sensor_store_payload_mismatches as classifier
+from dashboard.chirpstack import sensor_store_sources
 
 from dashboard.chirpstack.classify_sensor_store_payload_mismatches import (
     classify_sensor_store_payload_mismatches,
@@ -195,3 +198,171 @@ def test_classifier_ignores_matched_frames_that_neither_store_holds() -> None:
     assert report["matched_frame_count"] == 1
     assert report["equal_value_frame_count"] == 0
     assert report["samples"] == []
+
+
+class _KeyCursor:
+    """Answer the frame-counter key query with a configured row."""
+
+    def __init__(self, row: tuple[object, ...] | None) -> None:
+        self.row = row
+
+    def __enter__(self) -> "_KeyCursor":
+        return self
+
+    def __exit__(self, *_args: object) -> None:
+        return None
+
+    def execute(self, query: str, params: tuple[object, ...] | None = None) -> None:
+        """Accept the frame-counter key query."""
+
+    def fetchone(self) -> tuple[object, ...] | None:
+        """Return the configured row."""
+        return self.row
+
+
+class _KeyConnection:
+    """Provide the cursor seam the classifier uses for both databases."""
+
+    def __init__(self, row: tuple[object, ...] | None = (7,)) -> None:
+        self.row = row
+
+    def cursor(self) -> _KeyCursor:
+        """Return a fresh cursor."""
+        return _KeyCursor(self.row)
+
+
+def _mismatch(key: str) -> dict[str, object]:
+    """Build one reported decoded-payload mismatch record."""
+    return {
+        "key": key,
+        "thingsboard": {"value_count": 1},
+        "influx_postgres": {"value_count": 2},
+    }
+
+
+def _classification_report(**overrides: object) -> dict[str, object]:
+    """Build one complete parity report naming a single mismatching device."""
+    report: dict[str, object] = {
+        "all_counter_bearing_frames_match": True,
+        "window_start": "2026-08-01T00:00:00Z",
+        "window_end": "2026-08-02T00:00:00Z",
+        "recorded_at": "2026-08-02T01:00:00Z",
+        "devices": [
+            {
+                "device_name": "dev-0",
+                "dev_eui": "AA01",
+                "decoded_payload_mismatches": [_mismatch("data_temperature")],
+            }
+        ],
+    }
+    report.update(overrides)
+    return report
+
+
+@pytest.fixture
+def classify_seams(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
+    """Replace the classifier's database reads with deterministic fakes."""
+    state: dict[str, object] = {
+        "devices": [{"id": "tb-1", "name": "dev-0", "dev_eui": "aa01"}],
+        "tb_frames": [FrameIdentity(1_000, 0)],
+        "pg_frames": [FrameIdentity(1_000, 0)],
+        "tb_values": {},
+        "pg_values": {"data_temperature": {(1_000, 0): ["n:21.5"]}},
+    }
+    monkeypatch.setattr(
+        sensor_store_sources, "read_thingsboard_devices", lambda _c: state["devices"]
+    )
+    monkeypatch.setattr(
+        classifier, "read_thingsboard_frames", lambda _c, **_k: state["tb_frames"]
+    )
+    monkeypatch.setattr(
+        classifier, "read_postgres_frames", lambda _c, **_k: state["pg_frames"]
+    )
+    monkeypatch.setattr(
+        classifier.payload_reads,
+        "read_thingsboard_payload_values",
+        lambda _c, **_k: state["tb_values"],
+    )
+    monkeypatch.setattr(
+        classifier.payload_reads,
+        "read_postgres_payload_values",
+        lambda _c, **_k: state["pg_values"],
+    )
+    return state
+
+
+def _classify(*, parity_report=None, device_names=None, row=(7,)):
+    """Run one classification against the fake connections."""
+    return classify_sensor_store_payload_mismatches(
+        parity_report=parity_report if parity_report is not None else _classification_report(),
+        thingsboard_connection=_KeyConnection(row),
+        postgres_connection=_KeyConnection(row),
+        device_names=device_names,
+    )
+
+
+def test_classification_refuses_an_incomplete_parity_report(classify_seams) -> None:
+    """Never classify payload values while packet parity is still unproven."""
+    with pytest.raises(ValueError, match="packet parity must be complete"):
+        _classify(parity_report=_classification_report(all_counter_bearing_frames_match=False))
+
+
+def test_classification_refuses_a_device_whose_parity_drifted(classify_seams) -> None:
+    """Stop when either store now holds a frame the other does not."""
+    classify_seams["pg_frames"] = [FrameIdentity(1_000, 0), FrameIdentity(1_010, 1)]
+
+    with pytest.raises(ValueError, match="current packet parity drifted for dev-0"):
+        _classify()
+
+
+def test_classification_requires_every_selected_device_to_report_a_mismatch(
+    classify_seams,
+) -> None:
+    """Name the selected devices the report never mentions."""
+    with pytest.raises(ValueError, match=r"no mismatches for selected devices: \['dev-9'\]"):
+        _classify(device_names={"dev-0", "dev-9"})
+
+
+def test_classification_totals_every_mismatch_it_classified(classify_seams) -> None:
+    """Carry the source counts and the repair-candidate totals into the report."""
+    report = _classify()
+
+    assert report["device_count"] == 1
+    assert report["mismatch_count"] == 1
+    assert report["all_mismatches_classified"] is True
+    assert report["thingsboard_repair_candidate_frame_count"] == 1
+    assert report["postgres_repair_candidate_frame_count"] == 0
+    assert report["classification_counts"] == {
+        "missing_thingsboard_scalar_on_matched_frame": 1
+    }
+    assert report["window_start"] == "2026-08-01T00:00:00Z"
+    assert report["source_report_recorded_at"] == "2026-08-02T01:00:00Z"
+    assert report["credentials_in_report"] is False
+    mismatch = report["devices"][0]["mismatches"][0]
+    assert mismatch["key"] == "data_temperature"
+    assert mismatch["source_report"] == {
+        "thingsboard": {"value_count": 1},
+        "influx_postgres": {"value_count": 2},
+    }
+
+
+def test_classification_skips_devices_without_a_reported_mismatch(classify_seams) -> None:
+    """Leave a device out of the report when parity found nothing to explain."""
+    report = _classification_report()
+    report["devices"] = [
+        {"device_name": "quiet", "dev_eui": "bb02", "decoded_payload_mismatches": []},
+        *report["devices"],
+    ]
+
+    result = _classify(parity_report=report)
+
+    assert [device["device_name"] for device in result["devices"]] == ["dev-0"]
+
+
+def test_classification_rejects_a_malformed_mismatch_list(classify_seams) -> None:
+    """Reject a device whose mismatch records are not a list."""
+    report = _classification_report()
+    report["devices"][0]["decoded_payload_mismatches"] = "not-a-list"
+
+    with pytest.raises(ValueError, match="decoded payload mismatches must be a list"):
+        _classify(parity_report=report)

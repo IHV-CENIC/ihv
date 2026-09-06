@@ -58,6 +58,13 @@
 
 ## Pending Tasks
 
+- [x] Decompose `classify_sensor_store_payload_mismatches` in
+      `dashboard/chirpstack/classify_sensor_store_payload_mismatches.py`. It drops from 132
+      lines at three levels of nesting to 40 at two. The new `_reported_mismatches`,
+      `_classify_device`, `_matched_frames`, and `_classification_report` own the four jobs.
+      The helper `_mismatch_keys` gained a docstring. Added six orchestrator tests, where none
+      reached it before. Output is unchanged on 1,500 generated runs.
+
 - [x] Share the ThingsBoard source lookup across the sensor-store reconcilers. The new
       `dashboard.chirpstack.sensor_store_sources` owns `ThingsBoardSourceIndex` and
       `frame_counter_key_id`. Five reconcilers adopted it and lost 86 lines between them. The

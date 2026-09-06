@@ -2,6 +2,18 @@
 
 ## 2026-09-06
 
+- Decomposed `classify_sensor_store_payload_mismatches`, the longest first-party function left.
+  It drops from 132 lines at three levels of nesting to 40 at two. It now reads as preflight,
+  per-device classification, report. The new `_reported_mismatches` yields only the devices
+  parity actually flagged. The new `_matched_frames` holds the drift guard and records why it
+  exists. A classification explains a reported mismatch against the current rows, so a drifted
+  frame means the report no longer describes the sources. The new `_classify_device` and
+  `_classification_report` own the remaining two jobs. The helper `_mismatch_keys` gained the
+  docstring it lacked. No test reached the orchestrator before, so six now cover the parity
+  guard, a drifted device, an unmatched device selection, the report totals, a device with
+  nothing to explain, and a malformed mismatch list. Output is unchanged on 1,500 generated
+  runs compared against the pre-refactor implementation.
+
 - Gave the ThingsBoard source lookup one owner. Five sensor-store reconcilers each built the
   same DevEUI and name indexes from `read_thingsboard_devices`, and each repeated the same
   `ThingsBoard source is missing for` failure. Four also repeated the `f_cnt` key-dictionary
