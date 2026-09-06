@@ -41,6 +41,8 @@ class _Connection:
 
 
 def test_missing_thingsboard_values_uses_matched_sink_timestamp() -> None:
+    """Write a missing value at the matched ThingsBoard timestamp, not the Postgres one."""
+
     records, conflicts = missing_thingsboard_values(
         [
             (
@@ -58,6 +60,8 @@ def test_missing_thingsboard_values_uses_matched_sink_timestamp() -> None:
 
 
 def test_missing_thingsboard_values_rejects_existing_conflict() -> None:
+    """Report a conflict and write nothing when ThingsBoard already holds a value."""
+
     records, conflicts = missing_thingsboard_values(
         [(FrameIdentity(1_000, 42), FrameIdentity(980, 42))],
         postgres_objects={980: {"temperature": 21.5}},
@@ -78,6 +82,8 @@ def test_missing_thingsboard_values_rejects_existing_conflict() -> None:
 
 
 def test_postgres_authoritative_keys_require_a_strict_value_count_advantage() -> None:
+    """Treat Postgres as authoritative only for a key where it holds strictly more values."""
+
     report = {
         "decoded_payload_mismatches": [
             {
@@ -110,6 +116,8 @@ def test_postgres_authoritative_keys_require_a_strict_value_count_advantage() ->
 
 
 def test_postgres_authoritative_keys_reject_malformed_report_entries() -> None:
+    """Raise on a mismatch report whose entries are not a list of objects."""
+
     with pytest.raises(ValueError, match="must be a list"):
         postgres_payload_repair_plan.postgres_authoritative_keys(
             {"decoded_payload_mismatches": {}},
@@ -121,6 +129,8 @@ def test_postgres_authoritative_keys_reject_malformed_report_entries() -> None:
 
 
 def test_missing_frame_query_prunes_inner_timeseries_partitions() -> None:
+    """Bound the inner timeseries scan by time, so Postgres prunes its partitions."""
+
     connection = _Connection([])
 
     frames = read_thingsboard_frames(
@@ -146,6 +156,8 @@ def test_missing_frame_query_prunes_inner_timeseries_partitions() -> None:
 
 
 def test_postgres_scalar_query_does_not_transfer_full_payload_objects() -> None:
+    """Select one key from each payload object, instead of transferring the whole object."""
+
     connection = _Connection([(1_000, 42, 21.5)])
 
     rows = _read_scalar_postgres_rows(

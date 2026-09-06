@@ -53,6 +53,8 @@ class _ScaleClient:
 
 
 def test_settings_require_a_bounded_ready_marker_source_and_controls() -> None:
+    """Read the watched bucket, prefix, and every bound from the environment."""
+
     settings = UploadWatcherSettings.from_env(
         {
             "MAP_UPLOAD_WATCHER_URI": "s3://bucket/watch/",
@@ -79,6 +81,8 @@ def test_settings_require_a_bounded_ready_marker_source_and_controls() -> None:
 
 
 def test_upload_snapshot_waits_for_settle_window_and_paginates() -> None:
+    """Skip objects newer than the settle window, and page through the full listing."""
+
     now_epoch = 1_000
     client = _S3Client(
         [
@@ -144,6 +148,8 @@ def test_upload_snapshot_waits_for_settle_window_and_paginates() -> None:
 
 
 def test_upload_snapshot_rejects_a_partial_listing() -> None:
+    """Refuse a truncated listing instead of scaling on an incomplete view."""
+
     client = _S3Client(
         [
             {
@@ -180,6 +186,8 @@ def test_upload_snapshot_rejects_a_partial_listing() -> None:
 
 
 def test_state_arms_then_combines_upload_change_with_queue_cooldown() -> None:
+    """Arm on the first snapshot, then scale on an upload change or a queue cooldown."""
+
     initial_snapshot = UploadSnapshot("initial", 2)
     state, decision, uploads_changed = next_watcher_state(
         UploadWatcherState(),
@@ -233,6 +241,8 @@ def test_state_arms_then_combines_upload_change_with_queue_cooldown() -> None:
 
 
 def test_scale_decision_touches_only_the_two_allowed_deployments() -> None:
+    """Scale only the media worker and speech deployments, and only when asked."""
+
     client = _ScaleClient()
 
     apply_scale_decision(
@@ -294,6 +304,8 @@ def test_watcher_owners_keep_settings_snapshot_and_state_separate() -> None:
 
 
 def test_dagster_daemon_has_only_the_watcher_scale_permission() -> None:
+    """Give the Dagster daemon one Role that scales the watcher deployments alone."""
+
     documents = [
         document
         for document in yaml.safe_load_all(Path("map/k8s/dagster.yaml").read_text())

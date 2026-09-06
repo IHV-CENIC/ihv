@@ -38,6 +38,8 @@ def _smtp_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_audit_settings_are_optional_as_a_pair_and_reject_partial_configuration() -> None:
+    """Take the audit URL and token together, or neither, and reject one without the other."""
+
     assert audit.AlertDeliveryAuditSettings.from_environment({}) is None
     with pytest.raises(ValueError, match="FAILURE_ALERT_AUDIT_TOKEN"):
         audit.AlertDeliveryAuditSettings.from_environment(
@@ -55,6 +57,8 @@ def test_audit_settings_are_optional_as_a_pair_and_reject_partial_configuration(
 def test_audit_transport_retries_one_idempotent_json_record(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Retry the same audit record, which the delivery ID makes safe to repeat."""
+
     settings = audit.AlertDeliveryAuditSettings.from_environment(_audit_environment())
     assert settings is not None
     requests: list[Any] = []
@@ -94,6 +98,8 @@ def test_alert_sender_archives_prepared_and_smtp_accepted_records(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Record the prepared alert before the send, and the accepted result after it."""
+
     _smtp_environment(monkeypatch)
     for name, value in _audit_environment().items():
         monkeypatch.setenv(name, value)
@@ -140,6 +146,8 @@ def test_required_audit_configuration_blocks_smtp_before_delivery(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Refuse to send mail when the audit is required but not configured."""
+
     _smtp_environment(monkeypatch)
     monkeypatch.setenv("FAILURE_ALERT_AUDIT_REQUIRED", "1")
     monkeypatch.delenv("FAILURE_ALERT_AUDIT_URL", raising=False)
@@ -164,6 +172,8 @@ def test_every_smtp_delivery_requires_audit_even_without_required_flag(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Require an audit before every send, whatever the required flag says."""
+
     _smtp_environment(monkeypatch)
     monkeypatch.delenv("FAILURE_ALERT_AUDIT_REQUIRED", raising=False)
     monkeypatch.delenv("FAILURE_ALERT_AUDIT_URL", raising=False)
@@ -188,6 +198,8 @@ def test_smtp_accepted_outbox_is_retried_without_resending_mail(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Retry an accepted but unrecorded delivery without sending the mail again."""
+
     _smtp_environment(monkeypatch)
     for name, value in _audit_environment().items():
         monkeypatch.setenv(name, value)

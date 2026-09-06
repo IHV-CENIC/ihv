@@ -2,6 +2,14 @@
 
 ## 2026-09-06
 
+- Documented the alert audit, upload watcher, and sensor contract tests. Thirty test functions
+  across five suites now state which contract they protect: when an audit record is required
+  before SMTP delivery, when the upload watcher refuses a truncated listing, which sentinel
+  values the telemetry sanitizer drops, and which identity survives a replay. Scored 0.81
+  violations per 100 words against the repository's 2.5 threshold. No logic changed, and the
+  same 34 tests pass. 51 undocumented test functions remain across 17 files, none above five in
+  one file.
+
 - Documented the sensor pipeline tests. Twenty test functions across the Sage ChirpStack
   forwarder, the sensor ingestion repository, and the payload mismatch classifier now state
   which contract they protect, scored 1.24 violations per 100 words against the repository's

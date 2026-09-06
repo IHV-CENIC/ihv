@@ -18,6 +18,8 @@ from tests.sensor_ingestion_support import ingestion_settings, uplink_payload
 
 
 def test_runtime_settings_bound_postgres_connection_and_operations() -> None:
+    """Bound the Postgres connect, statement, and lock timeouts in the runtime settings."""
+
     settings = ingestion_settings()
 
     assert isinstance(settings.postgres, PostgresSettings)
@@ -27,6 +29,8 @@ def test_runtime_settings_bound_postgres_connection_and_operations() -> None:
 
 
 def test_rfc3339_parser_preserves_nanosecond_identity() -> None:
+    """Keep full nanosecond identity through the shared RFC 3339 parser."""
+
     observed_at, observed_at_ns = parse_rfc3339_ns("2026-08-20T06:01:02.123456789Z")
 
     assert observed_at.tzinfo == timezone.utc
@@ -38,6 +42,8 @@ def test_rfc3339_parser_preserves_nanosecond_identity() -> None:
 
 
 def test_http_uplink_normalization_validates_identity_and_types() -> None:
+    """Normalize an HTTP uplink into typed identity, payload bytes, and decoded object."""
+
     uplink = uplink_from_http_event(uplink_payload())
 
     assert uplink.deduplication_id == UUID("30270303-19fc-49fc-99a0-0d0d09374a1c")
@@ -48,6 +54,8 @@ def test_http_uplink_normalization_validates_identity_and_types() -> None:
 
 
 def test_historical_identity_is_replay_stable() -> None:
+    """Give one device and nanosecond the same historical identity on every replay."""
+
     first = historical_deduplication_id("a8404111f05c5ef9", 123456789)
     second = historical_deduplication_id("a8404111f05c5ef9", 123456789)
 
@@ -56,6 +64,8 @@ def test_historical_identity_is_replay_stable() -> None:
 
 
 def test_raw_event_projection_is_stable_and_searchable() -> None:
+    """Project the same event to the same record, and a changed queue item to another."""
+
     payload = {
         "time": "2026-08-20T06:01:02.123456789Z",
         "queueItemId": "queue-item-42",
@@ -77,6 +87,8 @@ def test_raw_event_projection_is_stable_and_searchable() -> None:
 
 
 def test_historical_event_projection_preserves_replay_fields() -> None:
+    """Rebuild a replayable event payload and mark it historical."""
+
     uplink = replace(uplink_from_http_event(uplink_payload()), raw_event=None)
 
     assert historical_event_payload(uplink) == {

@@ -57,6 +57,8 @@ def run_sanitizer(*, message: dict[str, object], device_name: str) -> dict[str, 
 
 
 def test_dragino_ds18b20_unavailable_sentinel_is_not_saved_as_temperature() -> None:
+    """Drop the DS18B20 unavailable sentinel and report the sensor as unavailable."""
+
     result = run_sanitizer(
         message={"data_temp_DS18B20": 327.6, "data_temp_SOIL": 24.7},
         device_name="SE01-LS-1",
@@ -69,6 +71,8 @@ def test_dragino_ds18b20_unavailable_sentinel_is_not_saved_as_temperature() -> N
 
 
 def test_dragino_keeps_valid_temperature_and_filters_missing_soil_probe() -> None:
+    """Keep a real temperature and drop the soil readings when the probe is absent."""
+
     result = run_sanitizer(
         message={
             "data_temp_DS18B20": 20.2,
@@ -88,6 +92,8 @@ def test_dragino_keeps_valid_temperature_and_filters_missing_soil_probe() -> Non
 
 
 def test_dragino_uses_decoder_availability_without_saving_a_duplicate_key() -> None:
+    """Use the decoder's own availability flag without saving a second copy of it."""
+
     result = run_sanitizer(
         message={"data_externalTemperatureSensorAvailable": False},
         device_name="SE01-LS-1",
@@ -97,6 +103,8 @@ def test_dragino_uses_decoder_availability_without_saving_a_duplicate_key() -> N
 
 
 def test_documented_teros_and_milesight_sentinels_are_not_saved() -> None:
+    """Drop the documented TEROS and Milesight sentinels and report each as unavailable."""
+
     teros = run_sanitizer(
         message={"matric_potential": -9999, "temp": -9992},
         device_name="SDI-12-LS-US915-2",
@@ -122,6 +130,8 @@ def test_documented_teros_and_milesight_sentinels_are_not_saved() -> None:
 
 
 def test_unrelated_telemetry_is_untouched() -> None:
+    """Leave a device outside the sanitizer's device list unchanged."""
+
     result = run_sanitizer(
         message={"data_temp_DS18B20": 327.6},
         device_name="Apogee SU-221 UV",
@@ -130,6 +140,8 @@ def test_unrelated_telemetry_is_untouched() -> None:
 
 
 def test_rule_chain_update_replaces_only_the_direct_telemetry_save_path() -> None:
+    """Insert the sanitizer on the direct save path and leave the other branches alone."""
+
     metadata = {
         "ruleChainId": {"entityType": "RULE_CHAIN", "id": "root"},
         "nodes": [
