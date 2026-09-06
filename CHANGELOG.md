@@ -2,6 +2,15 @@
 
 ## 2026-09-06
 
+- Decomposed `assign_folder_media_set`. Its sampling loop did two different things depending on
+  whether a sidecar was found, so neither path read on its own. It drops from 58 code lines to
+  27, and the two paths now end the function separately. The new
+  `_sampled_metadata_assignments` records why only a sample is read. Reading every file in a
+  large folder set costs far more than the sample. The new `_improves_sidecar` names the
+  replacement rule. A read that resolved a block, or that found any GPS points, beats the
+  sidecar's interpolated value, and a read that found neither does not. Assignments, file
+  reads, and the progress sequence stay identical on 96 combinations.
+
 - Decomposed `apply_numeric_history`, the longest first-party function body left. It drops from
   59 code lines to 34. The new `_delete_measurements` records why both replicas are cleared
   before anything is written. A reload that stops part way must never leave a primary and a

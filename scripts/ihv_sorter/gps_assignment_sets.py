@@ -103,9 +103,8 @@ def assign_folder_media_set(
 
     sidecar_points = load_folder_sidecar_points(media_set, s3ctx=settings.s3ctx)
     use_sidecar = len(sidecar_points) > 0
-    assignments: list[FileAssignment] = []
-    sampled: dict[int, FileAssignment] = {}
 
+    assignments: list[FileAssignment] = []
     if use_sidecar:
         assignments = assign_folder_files_from_sidecar(
             media_files,
@@ -113,22 +112,60 @@ def assign_folder_media_set(
             settings.block_polygons,
             block_bounds=settings.block_bounds,
         )
+
     metadata_sample_indices: list[int] = []
     if (not use_sidecar) or settings.force_sidecar_and_metadata:
         metadata_sample_indices = evenly_spaced_indices(
             len(media_files),
             max(1, settings.folder_density),
         )
+    sampled = _sampled_metadata_assignments(
+        media_files,
+        metadata_sample_indices,
+        settings=settings,
+        progress=progress,
+    )
 
-    for idx in metadata_sample_indices:
-        media_file = media_files[idx]
+    if not use_sidecar:
+        return expand_sampled_assignments(media_files, sampled)
+    for index, metadata_assignment in sampled.items():
+        if _improves_sidecar(metadata_assignment):
+            assignments[index] = metadata_assignment
+    return assignments
+
+
+def _sampled_metadata_assignments(
+    media_files: list[Path],
+    sample_indices: list[int],
+    *,
+    settings: GpsAssignmentSettings,
+    progress: ProgressTracker,
+) -> dict[int, FileAssignment]:
+    """Read embedded GPS for the sampled files only.
+
+    Reading every file in a large folder set is far more expensive than the sample, so
+    the caller decides how many files to sample and this reads exactly those.
+
+    Args:
+        media_files: Ordered media files in the folder set.
+        sample_indices: Positions to read, which may be empty.
+        settings: Shared GPS assignment configuration for the run.
+        progress: Progress reporter for orchestration updates.
+
+    Returns:
+        The assignment read for each sampled position, keyed by that position.
+    """
+
+    sampled: dict[int, FileAssignment] = {}
+    for index in sample_indices:
+        media_file = media_files[index]
         progress.current_file = media_file.name
         progress.write(
             status="running",
             phase="analyzing_file",
             message="extracting sampled GPS metadata",
         )
-        metadata_assignment = assign_media_file_to_block(
+        sampled[index] = assign_media_file_to_block(
             media_file,
             s3ctx=settings.s3ctx,
             block_polygons=settings.block_polygons,
@@ -138,19 +175,24 @@ def assign_folder_media_set(
             max_points=settings.max_points,
             block_bounds=settings.block_bounds,
         )
+    return sampled
 
-        if use_sidecar:
-            if (
-                metadata_assignment.dominant_block != UNKNOWN_BLOCK
-                or metadata_assignment.point_count > 0
-            ):
-                assignments[idx] = metadata_assignment
-        else:
-            sampled[idx] = metadata_assignment
 
-    if not use_sidecar:
-        return expand_sampled_assignments(media_files, sampled)
-    return assignments
+def _improves_sidecar(assignment: FileAssignment) -> bool:
+    """Report whether a sampled metadata read beats the sidecar value for that file.
+
+    A read that resolved a block, or that found any GPS points at all, is more specific
+    than the sidecar's interpolated value. A read that found neither is not, so the
+    sidecar value stays.
+
+    Args:
+        assignment: Assignment read from the file's embedded metadata.
+
+    Returns:
+        True when the metadata assignment should replace the sidecar one.
+    """
+
+    return assignment.dominant_block != UNKNOWN_BLOCK or assignment.point_count > 0
 
 
 def assign_non_folder_media_set(

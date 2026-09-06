@@ -58,6 +58,12 @@
 
 ## Pending Tasks
 
+- [x] Decompose `assign_folder_media_set` in `scripts/ihv_sorter/gps_assignment_sets.py`. It
+      drops from 58 code lines to 27, and the sidecar and metadata-only paths now end the
+      function separately. The new `_sampled_metadata_assignments` and `_improves_sidecar` own
+      the sampled read and the replacement rule. Assignments, file reads, and the progress
+      sequence stay identical on 96 combinations.
+
 - [x] Decompose `apply_numeric_history` in `dashboard/influxdb/dragino_numeric_mutation.py`. It
       drops from 59 code lines to 34. The new `_delete_measurements` and `_delete_from_replica`
       own the destructive loop and its acceptance guard. Results and request order stay
