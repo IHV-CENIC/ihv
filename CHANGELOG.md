@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Removed retired-module history from the remaining reference documents, applying the same rule
+  as the `map/ARCHITECTURE.md` entry. Twenty statements across `map/README.md`,
+  `mcp/README.md`, `splat/README.md`, `map/EXTRACTION.md`, `map/SORTING.md`, `GIS/README.md`,
+  `storage/README.md`, and `dashboard/README.md` said that a module had been retired or was not
+  a compatibility surface. Those that also carried a live rule keep it in the present tense,
+  such as no GitHub image workflow may be added. No reference document now names a module a
+  reader cannot find. `tests/README.md` keeps its mentions, because there the tests assert that
+  each named module stays absent, so the sentence describes live coverage. Plans, runbooks,
+  trackers, and `SECURITY.md` keep theirs too, because in those the retirement is the subject.
+
 - Removed retired-module history from `map/ARCHITECTURE.md`. The document describes the current
   design, but 21 sentences recorded that a module had been retired or was not a compatibility
   surface. That belongs in this changelog, and the tests already enforce those absences

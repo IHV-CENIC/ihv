@@ -146,16 +146,14 @@ validation and signing after either query, while the separate HTTP route owners 
 boundaries remain independent. `media_jobs` owns queue transitions, while
 `media_job_projection` supplies the immutable claimed-job record and database-row conversion
 directly to the queue repository and worker. Business persistence methods and record APIs
-therefore do not return to the aggregate facade. The former mixed `scout_events` and
-`scout_records` modules are retired rather than retained as aliases. `persistence` owns the
-shared not-found contract and one typed record-kind ownership predicate used by those direct
-owners; session and event authorization retain their exact tables and identifier columns
-without separate helper surfaces. Focused tests separate photo-job completion, S3 key signing,
-and upload authorization from Scout browsing, visibility, route, playback, and source-boundary
-workflows. `map.postgres_json` is the single psycopg JSON-adapter owner shared directly by
-Field Capture and live-catalog writers. `map.s3_client` likewise owns typed botocore
-configuration and boto3 client construction; Field Capture retains explicit credential and
-presigning policy.
+therefore do not return to the aggregate facade. `persistence` owns the shared not-found
+contract and one typed record-kind ownership predicate used by those direct owners; session and
+event authorization retain their exact tables and identifier columns without separate helper
+surfaces. Focused tests separate photo-job completion, S3 key signing, and upload authorization
+from Scout browsing, visibility, route, playback, and source-boundary workflows.
+`map.postgres_json` is the single psycopg JSON-adapter owner shared directly by Field Capture
+and live-catalog writers. `map.s3_client` likewise owns typed botocore configuration and boto3
+client construction; Field Capture retains explicit credential and presigning policy.
 
 `map.sensor_ingestion` owns the separate ChirpStack HTTP boundary, additive schema, idempotent
 event/uplink writes, and bounded Influx history reconstruction. `event_records` owns searchable
@@ -358,41 +356,38 @@ boundaries, and sensors. It privately owns compatible selection, draw-order, veg
 and RGB-rendering restoration for those current records. `uiStateSchema.ts` validates the
 versioned browser contract, `uiStateSnapshot.ts` builds the current snapshot from loaded map
 slices, and `uiStateStorage.ts` alone reads and writes local storage. `useMapAppState.ts`
-consumes only the storage boundary; the retired mixed `uiState.ts` module is not a
-compatibility surface. `hooks/useMapCatalogData.ts` owns only the cancellable React lifecycle
-state around the two catalog owners and is composed by the direct application-state hook.
-`hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its basemap style.
-`hooks/useMapCatalogLayerSync.ts` owns catalog raster creation, tile refresh, date visibility,
-and draw order; `hooks/useMapReferenceLayerSync.ts` owns boundary, UGCS-label, and scale-aware
-sensor overlays; and `hooks/useInitialMapFit.ts` owns the one-time loaded-data camera fit.
-`MapApp.tsx` composes those direct hooks; the retired aggregate `hooks/useMapLayerSync.ts` is
-not a compatibility surface. `hooks/useFieldCaptureSubmission.ts` owns record scope, form
-state, validation, and event creation; it composes `hooks/useFieldCaptureLocation.ts` for
-Scout-track, browser, picker, and manual coordinates and `hooks/useFieldCaptureUploads.ts` for
-attachment selection, signed upload, and per-file status. `hooks/useScoutMode.ts` owns
-continuous GPS capture and track-point persistence, while `hooks/useScoutMediaRecording.ts`
-owns browser media acquisition, recorder cleanup, capture-event creation, and signed upload.
-The stable Scout-mode hook composes that direct media owner.
-`components/ScoutRecordBrowser.tsx` owns filter fields, record summaries, and attachment
-playback shared by the authenticated and public Scout browsers; `scoutRecordPresentation.ts`
-owns their source inventory and playback view model. `ScoutRecordsPanel.tsx` owns owner-only
-controls and record-detail presentation, while `hooks/useScoutPrivateRecords.ts` owns
-authenticated filtering, cancellable loading, selection, playback and route requests, and
-visibility mutations. `ScoutPublicMapControls.tsx` owns only public controls and record-detail
-presentation, while `hooks/useScoutPublicRecords.ts` owns credential-free loading, filtering,
-selection freshness, route and playback requests, and composition of
-`hooks/useScoutPublicMapLayer.ts` for the public MapLibre projection. Browser API contracts
-live in `fieldCaptureContracts.ts`; authenticated and credential-free JSON mechanics live in
-`fieldCaptureTransport.ts`; session, event, track, and signed-upload mutations live in
-`fieldCaptureCaptureApi.ts`; and private/public Scout listing, visibility, playback, and route
-requests live in `fieldCaptureScoutApi.ts`. Consumers import their direct owner, and the former
-mixed `fieldCaptureApi.ts` aggregate is absent. `mapPublicSources.ts` owns only same-origin
-endpoint paths; `mapDatasetMetadata.ts` turns STAC metadata into eligible raster assets,
-dataset groups, capture dates, stable labels, and rendering capabilities.
-`mapRasterRendering.ts` separately owns user-facing render labels and guidance, persisted
-render-mode validation, TiTiler expressions, and vegetation-scale policy. `mapFeatureState.ts`
-owns stable feature IDs, safe MapLibre layer IDs, and fit bounds, while
-`mapSensorPresentation.ts` owns sensor display/grouping rules and label-scale visibility.
+consumes only the storage boundary. `hooks/useMapCatalogData.ts` owns only the cancellable
+React lifecycle state around the two catalog owners and is composed by the direct
+application-state hook. `hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces
+its basemap style. `hooks/useMapCatalogLayerSync.ts` owns catalog raster creation, tile
+refresh, date visibility, and draw order; `hooks/useMapReferenceLayerSync.ts` owns boundary,
+UGCS-label, and scale-aware sensor overlays; and `hooks/useInitialMapFit.ts` owns the one-time
+loaded-data camera fit. `MapApp.tsx` composes those direct hooks.
+`hooks/useFieldCaptureSubmission.ts` owns record scope, form state, validation, and event
+creation; it composes `hooks/useFieldCaptureLocation.ts` for Scout-track, browser, picker, and
+manual coordinates and `hooks/useFieldCaptureUploads.ts` for attachment selection, signed
+upload, and per-file status. `hooks/useScoutMode.ts` owns continuous GPS capture and
+track-point persistence, while `hooks/useScoutMediaRecording.ts` owns browser media
+acquisition, recorder cleanup, capture-event creation, and signed upload. The stable Scout-mode
+hook composes that direct media owner. `components/ScoutRecordBrowser.tsx` owns filter fields,
+record summaries, and attachment playback shared by the authenticated and public Scout
+browsers; `scoutRecordPresentation.ts` owns their source inventory and playback view model.
+`ScoutRecordsPanel.tsx` owns owner-only controls and record-detail presentation, while
+`hooks/useScoutPrivateRecords.ts` owns authenticated filtering, cancellable loading, selection,
+playback and route requests, and visibility mutations. `ScoutPublicMapControls.tsx` owns only
+public controls and record-detail presentation, while `hooks/useScoutPublicRecords.ts` owns
+credential-free loading, filtering, selection freshness, route and playback requests, and
+composition of `hooks/useScoutPublicMapLayer.ts` for the public MapLibre projection. Browser
+API contracts live in `fieldCaptureContracts.ts`; authenticated and credential-free JSON
+mechanics live in `fieldCaptureTransport.ts`; session, event, track, and signed-upload
+mutations live in `fieldCaptureCaptureApi.ts`; and private/public Scout listing, visibility,
+playback, and route requests live in `fieldCaptureScoutApi.ts`. Consumers import their direct
+owner. `mapPublicSources.ts` owns only same-origin endpoint paths; `mapDatasetMetadata.ts`
+turns STAC metadata into eligible raster assets, dataset groups, capture dates, stable labels,
+and rendering capabilities. `mapRasterRendering.ts` separately owns user-facing render labels
+and guidance, persisted render-mode validation, TiTiler expressions, and vegetation-scale
+policy. `mapFeatureState.ts` owns stable feature IDs, safe MapLibre layer IDs, and fit bounds,
+while `mapSensorPresentation.ts` owns sensor display/grouping rules and label-scale visibility.
 `mapDatasetOrdering.ts` owns the persisted Active Layers reorder operation, while
 `mapDatasetBrowsing.ts` owns the imagery menu's grouping and catalog sort rules. This keeps
 catalog, MapLibre, persistence, sensor, drag-control, and imagery-browser consumers from

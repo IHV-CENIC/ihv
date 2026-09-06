@@ -845,14 +845,13 @@ split-planning, and mismatch artifacts. Map and sorter callers retain placeholde
 field-selection, format-parsing, source-classification, fallback, stable-ID length, and report
 policy. `scripts.summary_values` owns string coercion, counting, and lexical key order shared
 by map report summaries and dashboard evidence; the Dagster image stages that direct
-dependency, and the former map-specific summary module has no compatibility path.
-`scripts.numeric_values` owns finite-float, exact-integer, invalid-as-default, loose
-non-negative, zero-clamping positive, and guarded one-decimal percentage normalization shared
-by bounded sensor-history reconstruction, dashboard source adapters, altitude and I360 count
-projections, sorter persisted assignment versions, direct-ODM inventory facts, split planning,
-mismatch artifacts, and spatial analysis. Those consumers retain raw conversion diagnostics,
-resource tiers, report decisions, refresh policy, and unavailable-total rendering; the Dagster,
-sensor-ingestion, and sorter images stage the direct owner.
+dependency. `scripts.numeric_values` owns finite-float, exact-integer, invalid-as-default,
+loose non-negative, zero-clamping positive, and guarded one-decimal percentage normalization
+shared by bounded sensor-history reconstruction, dashboard source adapters, altitude and I360
+count projections, sorter persisted assignment versions, direct-ODM inventory facts, split
+planning, mismatch artifacts, and spatial analysis. Those consumers retain raw conversion
+diagnostics, resource tiers, report decisions, refresh policy, and unavailable-total rendering;
+the Dagster, sensor-ingestion, and sorter images stage the direct owner.
 
 `path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
 unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,

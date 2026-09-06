@@ -547,7 +547,7 @@ The behavior in this document is distributed across these focused owners:
 - `scripts.numeric_values` — loose non-negative and zero-clamping positive integer coercion
   plus guarded one-decimal percentages shared by direct-ODM inventory tiers, split planning,
   mismatch rows, and spatial analysis while those modules retain resource, availability, and
-  report policy. The retired map scalar grab bag has no compatibility path.
+  report policy.
 - `sorted_media_tag_mismatch_rows.py` and `sorted_media_tag_mismatch_values.py` — flattened
   sorted-path mismatch rows plus domain-specific percentage, block-count, and split-section
   formatting.

@@ -481,12 +481,11 @@ failure reports, checkpoint/output uploads, and guarded scratch cleanup live in
 constructs the S3 destination, applies endpoint-aware AWS retries, propagates transfer
 failures, and records successful transfer timing. Both COLMAP build-context paths copy the
 shared runtime, the four direct COLMAP owners, and the current
-`scripts/extract_video_frames.py` source; no aggregate input helper or retired
-`scripts/python/` source path is staged. The trainer image stages all five direct Nerfstudio
-owners, while the standalone ConfigMap stages only the command and output owners because its
-runner owns the standalone image/video dataset, training, and export flow directly. The retired
-mixed runtime helper is not a compatibility surface. The local archive keeps `splat/` at its
-root so the same in-cluster staging step consumes either source mode.
+`scripts/extract_video_frames.py` source; no aggregate input helper is staged. The trainer
+image stages all five direct Nerfstudio owners, while the standalone ConfigMap stages only the
+command and output owners because its runner owns the standalone image/video dataset, training,
+and export flow directly. The local archive keeps `splat/` at its root so the same in-cluster
+staging step consumes either source mode.
 
 For repo-clone builds, the trainer Kaniko context defaults to `splat/images/splat-trainer/` so
 the Dockerfile path resolves from the repo root. If auto mode selects S3 build-context mode or
@@ -1276,7 +1275,7 @@ training job to `UPLOAD_S3=0` and runs `upload-<scene>-<run>` after training.
 
 Use `./splat/images/build_images_in_k8s.sh` for Splat image releases. It is the maintained
 cluster-only path: Kaniko writes image archives and the shared Skopeo publisher uploads them
-with the namespace registry Secret. The retired GitHub image workflow must not be restored.
+with the namespace registry Secret. No GitHub image workflow may be added.
 
 ---
 

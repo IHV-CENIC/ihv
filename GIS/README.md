@@ -150,8 +150,7 @@ row. The summary-value owner retains blank, scalar, and separator policy while u
 `scripts.time_helpers.format_unix_timestamp_ms` for whole-second UTC mission timestamps. The
 boundary and summary entrypoints retain only command-specific options and rendering, and the
 shared route CLI delegates canonical operator output to
-`scripts.json_helpers.emit_json_report`. The retired `ugcs_route_geometry.py` catch-all module
-has no compatibility import path.
+`scripts.json_helpers.emit_json_report`. No catch-all geometry module sits between them.
 
 The June 24 CSVs can be regenerated with:
 

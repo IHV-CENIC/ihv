@@ -125,8 +125,7 @@ external-tool execution over every object.
 - `map.ingestion.direct_odm_batch_job_support` owns the direct-ODM namespace, shared scratch
   PVC, and bounded names. `map.ingestion.direct_odm_batch_process_job` owns the high-resource
   ODM processor, while `map.ingestion.direct_odm_batch_transfer_jobs` owns low-resource source
-  download and workspace publication. Lifecycle and retry owners consume those stages directly;
-  the retired aggregate Job renderer is not a compatibility surface.
+  download and workspace publication. Lifecycle and retry owners consume those stages directly.
 - `map.ingestion.i360_stitch_transfer_jobs` owns raw-source download and verified
   stitched-output publication, while `map.ingestion.i360_stitch_process_job` owns the
   GPU-scheduled Media SDK stage. `map.ingestion.i360_stitch_job_support` owns only their shared
@@ -135,8 +134,7 @@ external-tool execution over every object.
   `map.ingestion.i360_stitch_execution_plan` validates the rendered Job metadata, groups
   datasets, and produces typed three-stage execution plans. `map.ingestion.i360_stitch_runner`
   consumes those plans to create and wait for Jobs serially so the GPU allocation does not idle
-  during transfers. The runtime does not re-export planning APIs, and the retired aggregate
-  `i360_stitch_jobs` module is not a compatibility surface.
+  during transfers. The runtime does not re-export planning APIs.
 - `map.ingestion.i360_stitch_process_scripts` owns the processor script contract for the
   `ihv-i360-media-sdk-stitch` adapter. `map.ingestion.i360_media_sdk_command` owns typed, pure
   output sizing, model selection, codec/bitrate validation, and Desktop MediaSDK command
