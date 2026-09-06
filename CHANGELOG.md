@@ -2,6 +2,15 @@
 
 ## 2026-09-06
 
+- Decomposed the two deepest first-party functions left, both in `mcp/src/ihv`. The function
+  `upsert_embedded_chunks` drops from 58 lines at four levels of nesting to 20 at two. The new
+  `_prepare_collection` creates the collection lazily and records why. Only the first embedded
+  batch reveals the vector size. It also clears the document's prior points in that same step.
+  A re-index then replaces a document rather than adding a second copy. The new `_batch_points`
+  owns one batch. The function `refresh_bm25_index` drops from 52 lines at four levels to 20 at
+  one. The new `_scrolled_docs` owns the paged scroll. It requests only the three payload
+  fields BM25 needs, and no vectors. A full refresh therefore skips embeddings it will not use.
+
 - Documented the `map/ingestion` modules. That closes every docstring gap in the package.
   Thirty-six definitions had no docstring. The spatial helpers now record the rules a reader
   cannot infer. A flight starts and ends at the home point, so those points describe transit

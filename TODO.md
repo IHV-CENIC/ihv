@@ -58,6 +58,11 @@
 
 ## Pending Tasks
 
+- [x] Decompose `upsert_embedded_chunks` and `refresh_bm25_index` in `mcp/src/ihv`. The first
+      drops from 58 lines at four levels of nesting to 20 at two, with `_prepare_collection`
+      and `_batch_points` owning the lazy setup and the batch. The second drops from 52 lines
+      at four levels to 20 at one, with `_scrolled_docs` owning the paged scroll.
+
 - [x] Document the `map/ingestion` modules. All thirty-six missing docstrings now exist, which
       closes every gap in the package. The spatial helpers record their trimming and best-fit
       rules, and the lineage helpers record what separates an intentional split from a true
