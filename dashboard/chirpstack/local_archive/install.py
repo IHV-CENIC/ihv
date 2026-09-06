@@ -168,6 +168,16 @@ def install(paths: _InstallationPaths, *, replay_enabled: bool = False) -> dict[
 
 
 def _validate_paths(paths: _InstallationPaths) -> None:
+    """Require every source file the installation reads, and a real compose directory.
+
+    The root directory is rejected, because the installation writes and removes files
+    beneath the compose directory.
+
+    Raises:
+        FileNotFoundError: If a required source file is absent.
+        ValueError: If the compose directory resolves to the filesystem root.
+    """
+
     for path in (
         paths.base_compose,
         paths.chirpstack_config,
@@ -184,6 +194,22 @@ def _validate_paths(paths: _InstallationPaths) -> None:
 
 
 def _existing_password(path: Path) -> str | None:
+    """Reuse the archive database password an earlier installation stored.
+
+    Reusing it keeps an existing database reachable across reinstalls. The file must
+    stay owner-only, because it holds the password in clear text.
+
+    Args:
+        path: Archive environment file.
+
+    Returns:
+        The stored password, or None when no environment file exists yet.
+
+    Raises:
+        PermissionError: If the file is readable by anyone but its owner.
+        ValueError: If the file holds no password, or a non-alphanumeric one.
+    """
+
     if not path.exists():
         return None
     if path.stat().st_mode & 0o077:
@@ -198,11 +224,24 @@ def _existing_password(path: Path) -> str | None:
 
 
 def _write_secure(path: Path, content: str) -> None:
+    """Write one secret-bearing file and restrict it to its owner."""
+
     path.write_text(content)
     os.chmod(path, 0o600)
 
 
 def _restore_configs(paths: _InstallationPaths, backup: Path) -> None:
+    """Put the archive configuration files back from a backup.
+
+    The services are stopped first so a running process cannot rewrite a file mid
+    restore. A stop that fails is ignored, because the restore must still run when the
+    services are already down.
+
+    Args:
+        paths: Installation paths naming each configuration file.
+        backup: Directory holding the files to restore.
+    """
+
     try:
         installation_runtime.run_compose(
             paths,

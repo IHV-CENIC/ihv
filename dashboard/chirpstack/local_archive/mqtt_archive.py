@@ -120,6 +120,12 @@ def main() -> int:
         reason_code: object,
         _properties: object,
     ) -> None:
+        """Report a refused broker connection and subscribe once it succeeds.
+
+        A failed connection is logged rather than raised, because the client retries on
+        its own and raising here would end the archive process.
+        """
+
         failed = bool(getattr(reason_code, "is_failure", reason_code != 0))
         if failed:
             print(
@@ -140,6 +146,12 @@ def main() -> int:
         )
 
     def on_message(connected: Any, _userdata: object, message: Any) -> None:
+        """Archive one received message, withholding the acknowledgement on failure.
+
+        An archive failure deliberately leaves the message unacknowledged, so the broker
+        redelivers it rather than dropping an uplink the archive never stored.
+        """
+
         try:
             classification = archive_message(
                 receipt_repository,

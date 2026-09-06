@@ -2,6 +2,17 @@
 
 ## 2026-09-06
 
+- Documented the `dashboard/chirpstack/local_archive` package. Thirty-one definitions across
+  eleven modules had no docstring. The new text records the reasons behind the safety choices,
+  which the code alone does not state. The MQTT message handler withholds the acknowledgement
+  on failure, so the broker redelivers an uplink the archive never stored. The connect handler
+  logs a refused connection rather than raising, because the client retries on its own. The
+  watchdog treats an unreadable state file as no state, because it must keep checking. The
+  restart check carries container IDs beside the counts, because a replaced container resets
+  its count. The config editor works on text so operator comments survive. The stability clock
+  restarts on an unusable or future timestamp, so a bad prior report cannot confirm an orphan
+  early. The diff adds only documentation lines, and Mypy is unchanged at six errors.
+
 - Documented the `map/sensor_ingestion` package. Thirty-three definitions across six modules
   had no docstring, including every FastAPI route handler. The route docs now state each
   route's status codes and why they exist. The preflight route answers because ChirpStack

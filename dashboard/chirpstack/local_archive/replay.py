@@ -134,6 +134,8 @@ def run_once(
 
 
 def _required(env: Mapping[str, str], name: str) -> str:
+    """Read one required non-empty environment value, naming it in the failure."""
+
     value = env.get(name, "")
     if not value:
         raise ValueError(f"{name} is required")
@@ -141,6 +143,15 @@ def _required(env: Mapping[str, str], name: str) -> str:
 
 
 def _boolean(value: str) -> bool:
+    """Parse one environment flag, rejecting any spelling the contract omits.
+
+    An unrecognized value fails rather than defaulting, because a misspelled flag must
+    not silently disable replay.
+
+    Raises:
+        ValueError: If the value is not a recognized boolean spelling.
+    """
+
     normalized = value.strip().lower()
     if normalized in {"1", "true", "yes", "on"}:
         return True
@@ -164,6 +175,8 @@ def main() -> int:
     stopping = False
 
     def stop(_signum: int, _frame: object) -> None:
+        """Ask the replay loop to finish its current item and exit."""
+
         nonlocal stopping
         stopping = True
 

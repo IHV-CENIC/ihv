@@ -80,6 +80,20 @@ def influx_line_protocol(item: ReplayItem) -> bytes:
 
 
 def _flatten_thingsboard(prefix: str, value: object) -> Iterable[tuple[str, Any]]:
+    """Flatten one decoded payload into the flat keys ThingsBoard telemetry accepts.
+
+    Nested objects and lists become underscore-joined keys, because ThingsBoard stores
+    one scalar per key. A None value and a non-finite number are dropped rather than
+    sent, since neither survives the telemetry contract.
+
+    Args:
+        prefix: Key prefix accumulated from the enclosing objects.
+        value: Decoded payload fragment.
+
+    Yields:
+        Each flat key with its scalar value.
+    """
+
     if value is None:
         return
     if isinstance(value, Mapping):
@@ -108,6 +122,22 @@ def _influx_measurements(
     value: object,
     timestamp_ns: int,
 ) -> list[str]:
+    """Render one decoded payload fragment as Influx line-protocol lines.
+
+    A nested object carrying both a latitude and a longitude becomes a location
+    measurement with its geohash, so a position is queryable as a point rather than as
+    two unrelated numbers.
+
+    Args:
+        tags: Device tags shared by every line.
+        prefix: Measurement name prefix accumulated from the enclosing objects.
+        value: Decoded payload fragment.
+        timestamp_ns: Observation time in nanoseconds.
+
+    Returns:
+        The line-protocol lines this fragment produces.
+    """
+
     if value is None:
         return []
     if isinstance(value, Mapping):
@@ -155,6 +185,12 @@ def _line(
     fields: Mapping[str, object],
     timestamp_ns: int,
 ) -> str:
+    """Render one line-protocol line with tags and fields in sorted order.
+
+    Sorting both makes the rendered line depend only on its content, so the same
+    observation always produces the same bytes.
+    """
+
     rendered_tags = render_tags(dict(sorted(tags.items())))
     rendered_fields = ",".join(
         f"{key}={render_field_value(value)}" for key, value in sorted(fields.items())
@@ -168,6 +204,19 @@ def _best_rx_value(
     rx_info: tuple[Mapping[str, Any], ...],
     key: str,
 ) -> int | float | None:
+    """Take the strongest reading one key carries across every receiving gateway.
+
+    A frame can reach several gateways, and the best signal describes the link the
+    device actually achieved.
+
+    Args:
+        rx_info: Per-gateway receive metadata.
+        key: Metadata key to compare, such as ``rssi`` or ``snr``.
+
+    Returns:
+        The largest finite value, or None when no gateway reported one.
+    """
+
     numeric = [
         normalized
         for entry in rx_info
@@ -177,6 +226,8 @@ def _best_rx_value(
 
 
 def _frequency(tx_info: Mapping[str, Any]) -> int | None:
+    """Read the transmission frequency in whole hertz, or None when it is absent."""
+
     value = _finite_number(tx_info.get("frequency"))
     if value is None:
         return None
@@ -184,6 +235,20 @@ def _frequency(tx_info: Mapping[str, Any]) -> int | None:
 
 
 def _geohash(latitude: float, longitude: float, precision: int = 12) -> str:
+    """Encode one position as a geohash string.
+
+    The encoding halves the longitude and latitude ranges in turn, one bit at a time,
+    and emits a character for every five bits.
+
+    Args:
+        latitude: Latitude in degrees.
+        longitude: Longitude in degrees.
+        precision: Number of geohash characters to produce.
+
+    Returns:
+        The geohash of the requested length.
+    """
+
     alphabet = "0123456789bcdefghjkmnpqrstuvwxyz"
     lat_range = [-90.0, 90.0]
     lon_range = [-180.0, 180.0]

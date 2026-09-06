@@ -15,6 +15,12 @@ class ArchiveReceiptRepository:
     """
 
     def __init__(self, archive_dsn: str) -> None:
+        """Bind the repository to one archive database.
+
+        Args:
+            archive_dsn: Connection string for the local archive database.
+        """
+
         self.archive_dsn = archive_dsn
 
     def record_application_event(

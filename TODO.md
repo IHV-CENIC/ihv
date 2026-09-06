@@ -58,6 +58,11 @@
 
 ## Pending Tasks
 
+- [x] Document the `dashboard/chirpstack/local_archive` package. All thirty-one missing
+      docstrings now exist, across eleven modules. They record the reasons behind the safety
+      choices, such as the withheld MQTT acknowledgement and the restarted stability clock. The
+      diff adds only documentation lines. Mypy still reports its six earlier errors.
+
 - [x] Document the `map/sensor_ingestion` package. All thirty-three missing docstrings now
       exist. They cover `api.py`, `contracts.py`, `influx_history.py`, `backfill_reports.py`,
       `event_records.py`, and `repository.py`. The diff adds only documentation lines. Mypy

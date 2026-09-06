@@ -103,6 +103,20 @@ def patch_mosquitto_config(source: str) -> str:
 
 
 def _add_enabled_integration(source: str, integration: str) -> str:
+    """Add one integration to the enabled list, editing the text in place.
+
+    The file is edited as text rather than reparsed and rewritten, so comments and
+    formatting the operator relies on survive. An integration already listed is left
+    alone.
+
+    Args:
+        source: Complete ChirpStack TOML configuration.
+        integration: Integration name to enable.
+
+    Returns:
+        The configuration with the integration enabled.
+    """
+
     start, end = _section_span(source, "integration")
     section = source[start:end]
     match = re.search(
@@ -134,6 +148,22 @@ def _set_section_key(
     *,
     create: bool = False,
 ) -> str:
+    """Set one key inside a TOML section, editing the text in place.
+
+    Args:
+        source: Complete TOML configuration.
+        section_name: Section holding the key.
+        key: Key to set.
+        value: Rendered value, including any quoting.
+        create: Append the section when it is absent instead of failing.
+
+    Returns:
+        The configuration with the key set.
+
+    Raises:
+        ValueError: If the section is absent and ``create`` is not set.
+    """
+
     try:
         start, end = _section_span(source, section_name)
     except ValueError:
@@ -157,6 +187,22 @@ def _set_section_key(
 
 
 def _section_span(source: str, section_name: str) -> tuple[int, int]:
+    """Find where one TOML section starts and ends.
+
+    The section runs to the next section header, or to the end of the file when it is
+    the last one.
+
+    Args:
+        source: Complete TOML configuration.
+        section_name: Section header to find, without its brackets.
+
+    Returns:
+        The start and end offsets of the section.
+
+    Raises:
+        ValueError: If the section is absent.
+    """
+
     match = re.search(
         rf"(?m)^[ \t]*\[{re.escape(section_name)}\][ \t]*$",
         source,

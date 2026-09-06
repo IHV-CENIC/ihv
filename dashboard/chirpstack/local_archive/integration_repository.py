@@ -24,6 +24,13 @@ class ArchiveIntegrationRepository:
     """
 
     def __init__(self, archive_dsn: str, core_dsn: str) -> None:
+        """Bind the repository to the archive and the ChirpStack core databases.
+
+        Args:
+            archive_dsn: Connection string for the local archive database.
+            core_dsn: Connection string for the ChirpStack core database.
+        """
+
         self.archive_dsn = archive_dsn
         self.core_dsn = core_dsn
 

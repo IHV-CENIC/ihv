@@ -224,6 +224,21 @@ def device_integrations_from_row(row: Sequence[Any]) -> DeviceIntegrations:
 
 
 def _unwrap_configuration(value: object) -> Mapping[str, Any]:
+    """Read an integration configuration, unwrapping a single-key envelope.
+
+    ChirpStack returns some integration configurations wrapped in one outer key naming
+    the integration kind, so a lone nested object is unwrapped.
+
+    Args:
+        value: Decoded integration configuration.
+
+    Returns:
+        The configuration fields themselves.
+
+    Raises:
+        ValueError: If the configuration is not a JSON object.
+    """
+
     if not isinstance(value, Mapping):
         raise ValueError("ChirpStack integration configuration must be a JSON object")
     if len(value) == 1:

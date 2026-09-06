@@ -35,6 +35,12 @@ _UPLOAD_BISYNC_PROCESS_PATTERN = "/run-ihv-upload-bisync.sh"
 
 
 def _load_json_object(path: Path) -> dict[str, Any]:
+    """Read one optional JSON state file, treating any failure as no state.
+
+    A watchdog must keep checking even when its own state file is missing or corrupt,
+    so an unreadable file reports as empty rather than stopping the run.
+    """
+
     try:
         return _load_json_object_document(path)
     except (OSError, json.JSONDecodeError, ValueError):
@@ -77,6 +83,19 @@ def _restart_check(
     services: Mapping[str, Mapping[str, Any]],
     previous: Mapping[str, Any],
 ) -> tuple[watchdog_contracts.CheckResult, dict[str, int], dict[str, str]]:
+    """Report the services that restarted since the previous check.
+
+    Restart counts reset when a container is replaced, so the container IDs are
+    carried alongside them and a changed ID is not read as a restart.
+
+    Args:
+        services: Current container state keyed by service name.
+        previous: Counts and container IDs recorded by the previous run.
+
+    Returns:
+        The check result, the current restart counts, and the current container IDs.
+    """
+
     current = {
         service: int(container.get("RestartCount", 0))
         for service, container in services.items()
@@ -127,6 +146,18 @@ def _restart_check(
 
 
 def _parse_disk_percent(output: str) -> int:
+    """Read the utilization percentage from the last line of ``df`` output.
+
+    Args:
+        output: Complete ``df`` output.
+
+    Returns:
+        The reported utilization as a whole percentage.
+
+    Raises:
+        RuntimeError: If no percentage field appears, with the output tail attached.
+    """
+
     fields = output.splitlines()[-1].split()
     percentages = [field for field in fields if field.endswith("%")]
     if not percentages:
@@ -138,6 +169,19 @@ def _disk_check(
     config: watchdog_contracts.WatchdogCheckConfig,
     runner: watchdog_contracts.CommandExecutor,
 ) -> watchdog_contracts.CheckResult:
+    """Check host and per-service disk utilization against the configured ceiling.
+
+    The host is measured directly and each service inside its own container, because a
+    container can fill a volume the host still reports as free.
+
+    Args:
+        config: Watchdog thresholds and compose file locations.
+        runner: Executor used for the in-container ``df`` calls.
+
+    Returns:
+        The check result carrying every measured percentage and the threshold.
+    """
+
     usage = shutil.disk_usage(config.compose_directory)
     percentages = {"host": round(usage.used / usage.total * 100)}
     for service, path in DISK_PATHS.items():

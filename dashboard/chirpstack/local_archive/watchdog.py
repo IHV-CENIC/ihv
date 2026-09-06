@@ -221,6 +221,12 @@ class CommandRunner:
 
 
 def _bounded_percent(name: str, default: int) -> int:
+    """Read one percentage threshold from the environment, bounded to 1 through 100.
+
+    Raises:
+        ValueError: If the configured value falls outside that range.
+    """
+
     value = int(os.environ.get(name, str(default)))
     if not 1 <= value <= 100:
         raise ValueError(f"{name} must be between 1 and 100")
@@ -231,6 +237,19 @@ def _publish_heartbeat(
     config: WatchdogConfig,
     checks: Sequence[_CheckResult],
 ) -> _CheckResult:
+    """Publish one heartbeat naming every check that failed.
+
+    The heartbeat is what proves the watchdog itself is alive, so it reports the run
+    even when checks failed.
+
+    Args:
+        config: Watchdog endpoint and credential settings.
+        checks: Results of every check this run performed.
+
+    Returns:
+        The result of the heartbeat publication itself.
+    """
+
     observed_at = utc_now_iso()
     failed_checks = [check.name for check in checks if not check.ok]
     body = json.dumps(
@@ -276,6 +295,12 @@ def _publish_heartbeat(
 
 
 def _send_check(config: WatchdogConfig, check: _CheckResult) -> None:
+    """Report one check outcome through the shared alert transition boundary.
+
+    Each check is its own alert resource, so one failing check does not suppress the
+    transitions of the others.
+    """
+
     _send_transition_with_json_details(
         AlertTransition(
             resource_type="chirpstack-archive-watchdog",

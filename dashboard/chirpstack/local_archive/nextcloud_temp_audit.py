@@ -270,6 +270,18 @@ def _candidate_record(
 def _previous_observations(
     payload: Mapping[str, Any] | None,
 ) -> dict[str, Mapping[str, Any]]:
+    """Index the previous audit's chunk observations by their root-relative path.
+
+    A missing or malformed prior payload reports as no observations, so every chunk
+    simply restarts its stability clock.
+
+    Args:
+        payload: Previous audit payload, or None on the first run.
+
+    Returns:
+        The previous observation for each path that carried one.
+    """
+
     values = (payload or {}).get("candidate_observations") or ()
     if not isinstance(values, (list, tuple)):
         return {}
@@ -281,6 +293,19 @@ def _previous_observations(
 
 
 def _valid_stable_since(value: Any, observed_at: datetime) -> datetime:
+    """Carry a previous stability start forward, rejecting an unusable one.
+
+    An unparsable value and a value in the future both restart the clock at the
+    observation time, so a bad prior report can never confirm an orphan early.
+
+    Args:
+        value: Stability start recorded by the previous audit.
+        observed_at: This run's observation time.
+
+    Returns:
+        The stability start to use for this run.
+    """
+
     try:
         parsed = parse_aware_rfc3339_utc(str(value))
     except (TypeError, ValueError):
