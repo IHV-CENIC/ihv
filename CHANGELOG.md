@@ -2,6 +2,15 @@
 
 ## 2026-09-06
 
+- Extracted the Job branch of `status_details` in the cluster audit. It was the last
+  first-party function at four levels of nesting, and only that one branch was deep. The new
+  `_job_details` names the rule. A finished Job records its outcome as a condition, so the most
+  recent true one is the answer. A Job still running has no true condition, so its pod counts
+  describe it instead. A condition with no type is skipped, because it names no outcome. No
+  first-party function now runs deeper than three levels. Details text is unchanged on 192
+  generated resources, covering every kind, an unset condition list, a condition list that is
+  not a list, a true condition with no type, and a false condition.
+
 - Decomposed `_request_transcript`, the deepest first-party function left. It drops from 42
   code lines at four levels of nesting to 16 at two. The new `_transcript_or_retry_reason`
   names what the three status classes mean. A client error is the service refusing this

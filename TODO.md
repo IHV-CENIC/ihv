@@ -58,6 +58,10 @@
 
 ## Pending Tasks
 
+- [x] Extract the Job branch of `status_details` in `scripts/dev/audit_cluster_summary.py`. The
+      new `_job_details` names the rule. No first-party function now runs deeper than three
+      levels of nesting. Details text is unchanged on 192 generated resources.
+
 - [x] Decompose `_request_transcript` in `map/field_capture/worker.py`. It drops from 42 code
       lines at four levels of nesting to 16 at two. The new `_transcript_or_retry_reason` names
       what each status class means, and `_post_media` owns the request. Outcomes and request

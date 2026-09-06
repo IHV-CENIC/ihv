@@ -66,17 +66,7 @@ def status_details(kind: str, item: dict[str, Any]) -> str:
         return str(status.get("phase") or "Unknown")
 
     if kind == "jobs":
-        conditions = cast(list[dict[str, Any]], status.get("conditions") or [])
-        for condition in reversed(conditions):
-            if condition.get("status") == "True":
-                condition_type = str(condition.get("type") or "")
-                if condition_type:
-                    return condition_type
-        return (
-            f"active={int(status.get('active') or 0)} "
-            f"succeeded={int(status.get('succeeded') or 0)} "
-            f"failed={int(status.get('failed') or 0)}"
-        )
+        return _job_details(status)
 
     if kind in {"deployments", "statefulsets"}:
         ready = int(status.get("readyReplicas") or 0)
@@ -90,6 +80,32 @@ def status_details(kind: str, item: dict[str, Any]) -> str:
         return f"{schedule} | {suspend} | last={last_schedule}"
 
     raise ValueError(f"Unsupported resource kind: {kind}")
+
+
+def _job_details(status: dict[str, Any]) -> str:
+    """Describe one Job by its outcome, or by its pod counts while it still runs.
+
+    A finished Job records its outcome as a condition, and the most recent true one is
+    the answer. A Job still running has no true condition, so its pod counts describe
+    it instead. A condition with no type is skipped, because it names no outcome.
+
+    Args:
+        status: Job status block from the Kubernetes API object.
+
+    Returns:
+        The outcome condition type, or the active, succeeded, and failed counts.
+    """
+
+    conditions = cast(list[dict[str, Any]], status.get("conditions") or [])
+    for condition in reversed(conditions):
+        condition_type = str(condition.get("type") or "")
+        if condition.get("status") == "True" and condition_type:
+            return condition_type
+    return (
+        f"active={int(status.get('active') or 0)} "
+        f"succeeded={int(status.get('succeeded') or 0)} "
+        f"failed={int(status.get('failed') or 0)}"
+    )
 
 
 def summarize_item(
