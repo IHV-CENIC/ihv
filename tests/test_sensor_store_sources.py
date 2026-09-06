@@ -18,6 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 RECONCILERS = (
     "dashboard/chirpstack/classify_sensor_store_payload_mismatches.py",
+    "dashboard/chirpstack/sensor_store_parity.py",
     "dashboard/chirpstack/reconcile_postgres_payload_fields.py",
     "dashboard/chirpstack/reconcile_sensor_store_parity.py",
     "dashboard/chirpstack/reconcile_thingsboard_only_frames.py",
@@ -107,6 +108,15 @@ def test_frame_counter_key_id_refuses_a_missing_key() -> None:
     """Stop when ThingsBoard has no frame-counter key to match on."""
     with pytest.raises(ValueError, match="no f_cnt telemetry key"):
         frame_counter_key_id(_Connection(None))
+
+
+def test_source_index_reports_a_miss_without_failing(monkeypatch) -> None:
+    """Let an audit record a device with no ThingsBoard source instead of stopping."""
+    index = _index(monkeypatch, [{"id": "tb-1", "name": "dev-0", "dev_eui": "AA01"}])
+
+    assert index.find(dev_eui="aa01", device_name="other")["id"] == "tb-1"
+    assert index.find(dev_eui="ffff", device_name="dev-0")["id"] == "tb-1"
+    assert index.find(dev_eui="ffff", device_name="missing") is None
 
 
 def test_reconcilers_share_one_source_index_owner() -> None:

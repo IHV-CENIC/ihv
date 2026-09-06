@@ -12,7 +12,10 @@ from typing import Any
 from dashboard.chirpstack import sensor_store_frame_identity as frame_identity
 from dashboard.chirpstack import sensor_store_payload_reads as payload_reads
 from dashboard.influxdb.fleet_backfill_packets import integer_value, source_value_from_columns
-from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
+from dashboard.chirpstack.sensor_store_sources import (
+    ThingsBoardSourceIndex,
+    frame_counter_key_id,
+)
 from scripts.time_helpers import format_unix_timestamp_ms, utc_now_iso
 
 
@@ -31,17 +34,8 @@ def audit_sensor_store_parity(
     for connection in (thingsboard_connection, postgres_connection):
         with connection.cursor() as cursor:
             cursor.execute("SET LOCAL max_parallel_workers_per_gather = 0")
-    thingsboard_devices = read_thingsboard_devices(thingsboard_connection)
-    by_eui = {
-        item["dev_eui"].lower(): item for item in thingsboard_devices if item.get("dev_eui")
-    }
-    by_name = {item["name"]: item for item in thingsboard_devices}
-    with thingsboard_connection.cursor() as cursor:
-        cursor.execute("SELECT key_id FROM key_dictionary WHERE key = 'f_cnt'")
-        row = cursor.fetchone()
-    if row is None:
-        raise ValueError("ThingsBoard has no f_cnt telemetry key")
-    frame_counter_key = int(row[0])
+    sources = ThingsBoardSourceIndex.from_connection(thingsboard_connection)
+    frame_counter_key = frame_counter_key_id(thingsboard_connection)
 
     with postgres_connection.cursor() as cursor:
         cursor.execute(
@@ -61,7 +55,7 @@ def audit_sensor_store_parity(
     for dev_eui, device_name, application_name in inventory:
         if device_names is not None and device_name not in device_names:
             continue
-        source = by_eui.get(dev_eui.lower()) or by_name.get(device_name)
+        source = sources.find(dev_eui=dev_eui.lower(), device_name=device_name)
         if source is None:
             devices.append(
                 {

@@ -58,6 +58,10 @@
 
 ## Pending Tasks
 
+- [x] Bring `audit_sensor_store_parity` onto the shared ThingsBoard source index.
+      `ThingsBoardSourceIndex` now has both a reporting `find` and a requiring `match`, so an
+      audit and a reconciler share one owner. The boundary test now covers the audit too.
+
 - [x] Decompose `read_thingsboard_payload_values` in
       `dashboard/chirpstack/sensor_store_payload_reads.py`. It drops from 76 code lines to 17.
       The statement is now `_CANONICAL_VALUE_STATEMENT`, and the new

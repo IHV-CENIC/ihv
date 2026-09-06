@@ -2,6 +2,15 @@
 
 ## 2026-09-06
 
+- Brought `audit_sensor_store_parity` onto the shared ThingsBoard source index. The earlier
+  consolidation found its callers by their shared failure message, and this audit reports a
+  missing source instead of raising, so it kept a private index and its own `f_cnt` lookup.
+  `ThingsBoardSourceIndex` now has both forms. Its `find` reports a miss, which an audit needs,
+  because a device with no source is a finding rather than a reason to stop. Its `match` still
+  requires one, which a reconciler needs, because it is about to read or write against that
+  source. The audit loses 11 lines, and the boundary test now covers it, so the module cannot
+  drift back to a private index.
+
 - Decomposed `read_thingsboard_payload_values`, the longest first-party function body left. It
   drops from 76 code lines to 17. A forty-line canonical-encoding statement sat inside a cursor
   block, between the key lookup and the row collection. Neither the encoding rules nor the

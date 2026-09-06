@@ -47,12 +47,31 @@ class ThingsBoardSourceIndex:
             by_name={str(item["name"]): item for item in devices},
         )
 
-    def match(self, *, dev_eui: str, device_name: str) -> Mapping[str, Any]:
-        """Find one parity device's ThingsBoard record.
+    def find(self, *, dev_eui: str, device_name: str) -> Mapping[str, Any] | None:
+        """Look up one device's ThingsBoard record, reporting a miss rather than failing.
 
         DevEUI is tried first, because a device can be renamed in ThingsBoard without
         its DevEUI attribute changing. The name is the fallback for a device whose
         DevEUI attribute was never recorded.
+
+        An audit uses this form, because a device with no ThingsBoard source is a
+        finding it must report rather than a reason to stop.
+
+        Args:
+            dev_eui: Lowercase DevEUI.
+            device_name: Device name.
+
+        Returns:
+            The matched ThingsBoard device record, or None when neither key matches.
+        """
+
+        return self.by_eui.get(dev_eui) or self.by_name.get(device_name)
+
+    def match(self, *, dev_eui: str, device_name: str) -> Mapping[str, Any]:
+        """Find one device's ThingsBoard record, requiring a match.
+
+        A reconciler uses this form, because it is about to read or write against that
+        source and cannot proceed without it.
 
         Args:
             dev_eui: Lowercase DevEUI from the parity report.
@@ -65,7 +84,7 @@ class ThingsBoardSourceIndex:
             ValueError: If neither the DevEUI nor the name matches a device.
         """
 
-        source = self.by_eui.get(dev_eui) or self.by_name.get(device_name)
+        source = self.find(dev_eui=dev_eui, device_name=device_name)
         if source is None:
             raise ValueError(f"ThingsBoard source is missing for {device_name}")
         return source
