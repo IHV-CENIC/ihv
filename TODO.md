@@ -58,6 +58,14 @@
 
 ## Pending Tasks
 
+- [x] Decompose `_write_target_part` and `assemble_numeric_artifact` in
+      `dashboard/influxdb/dragino_numeric_artifact.py`. The first drops from 71 lines at four
+      levels of nesting to 54 at three. The new `_timestamp_packets` owns the row grouping, and
+      the duplicate flush call is gone. The second drops from 64 lines at four levels to 53 at
+      two. Now `_write_parts` owns the concurrent workers, and `_join_parts` owns the ordered
+      concatenation. A `_ByteSink` protocol replaces the wrong `BinaryIO` annotation. That
+      removes the module's only Mypy error.
+
 - [x] Decompose `acquire_operation_lock` in `storage/scripts/s3_operation_lock.py`. It drops
       from 84 lines at four levels of nesting to 61 at one. `_wait_for_turn` owns the polling
       loop and the settle rule, `_live_candidates` owns expiry pruning and queue ordering, and

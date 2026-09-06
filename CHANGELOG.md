@@ -2,6 +2,17 @@
 
 ## 2026-09-06
 
+- Decomposed the two Dragino numeric-artifact writers, which were the deepest first-party
+  functions left. `_write_target_part` drops from 71 lines at four levels of nesting to 54 at
+  three, and the row grouping it held inline is now `_timestamp_packets`. That generator
+  records why a changed timestamp closes a packet, and it removed the duplicate flush call at
+  the end of the stream. `assemble_numeric_artifact` drops from 64 lines at four levels to 53
+  at two. `_write_parts` owns the concurrent workers and `_join_parts` owns the ordered
+  concatenation, which records that the artifact bytes never depend on which worker finished
+  first. The submitted futures were tracked in a dictionary whose target values nothing read,
+  so they are now a list. A `_ByteSink` protocol replaces the `BinaryIO` annotation that did
+  not describe the `gzip.GzipFile` destination, which removes the module's only Mypy error.
+
 - Decomposed the S3 operation-lock acquisition. `acquire_operation_lock` drops from 84 lines at
   four levels of nesting to 61 at one. `_wait_for_turn` owns the polling loop and now records
   why the settle delay exists, which is so two callers that publish at nearly the same moment
