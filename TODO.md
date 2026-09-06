@@ -135,6 +135,19 @@
       by unparsing every touched file with docstrings stripped and comparing against the
       pre-pass revision. `tests/README.md` now records the convention for new tests.
 
+- [ ] Simplification and documentation sweep: candidates checked and rejected. Re-check after
+      the code changes. No production module is over 500 lines. The maintainability audit
+      reports zero exact duplicate groups. Its three same-name similarity candidates are
+      rejected: two `_parse_args` pairs are argparse boilerplate that is structurally alike but
+      semantically unrelated, and the two `main` functions already share
+      `run_json_report_command`, so only their domain arguments remain, which the repository
+      deliberately keeps at each callsite. No shell script over 40 lines has three or fewer
+      comment lines. Every test function and every shared test fixture carries a docstring. The
+      575 definitions that do not are trivial `__enter__`/`__exit__` methods, function-local
+      stubs used once directly below their definition, and seven short single-use module
+      helpers; a docstring on those would restate the name, which the docs workflow says to
+      avoid. No reference document names a module that is not in the tree.
+
 - [ ] 5 test suites remain over 500 lines. Every one has been checked for an ownership seam and
       rejected, so treat this as closed unless the code changes.
       `test_map_ingestion_spatial_assignment.py` (640) and
