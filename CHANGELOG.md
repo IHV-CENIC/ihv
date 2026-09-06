@@ -2,6 +2,18 @@
 
 ## 2026-09-06
 
+- Documented the rest of `dashboard/chirpstack`, which closes every docstring gap in the
+  package. Twenty-seven definitions had no docstring, including the whole `_ProfileManager`
+  protocol and every sensor-telemetry sanitizer. The sanitizer docs now name the sentinel each
+  one removes and why it matters. A fixed 7.2 volt SDI-12 reading is a placeholder that reads
+  downstream as a healthy battery, a 327.6 degree Dragino reading is a disconnected probe, and
+  the TEROS-22 and EM500 faults arrive as in-range numbers. The job settings record their own
+  safety reasons. A secret is preferred from a file because that is what a Kubernetes mount
+  provides, a planning run connects read-only so a coding mistake cannot write during a
+  preview, and the approved report digest is configured separately so a report replaced after
+  review cannot drive a mutation. Only documentation lines changed, apart from five protocol
+  stubs whose `...` body became a docstring, and Mypy is unchanged at 58 errors.
+
 - Decomposed `_apply_postgres_payload_repairs`, the deepest first-party function left. It drops
   from 59 lines at four levels of nesting to 27 at three. A thirty-line statement sat inside
   two context managers and a batching loop, so neither the query nor the batching read on its

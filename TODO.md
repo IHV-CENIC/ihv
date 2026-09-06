@@ -58,6 +58,12 @@
 
 ## Pending Tasks
 
+- [x] Document the remaining `dashboard/chirpstack` modules. All twenty-seven missing
+      docstrings now exist, which closes every gap in the package. They name the sentinel each
+      telemetry sanitizer removes, and the safety reason behind each reconciliation-job
+      setting. Only documentation lines changed, apart from five protocol stubs whose `...`
+      body became a docstring. Mypy still reports its 58 earlier errors.
+
 - [x] Decompose `_apply_postgres_payload_repairs` in
       `dashboard/chirpstack/reconcile_thingsboard_payload_fields.py`. It drops from 59 lines at
       four levels of nesting to 27 at three. The statement is now `_REPAIR_STATEMENT`, and the

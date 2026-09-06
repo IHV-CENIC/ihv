@@ -24,6 +24,12 @@ def normalize_dragino_numeric_types(profile_name: str, script: str) -> tuple[str
         raise ValueError(f"unsupported Dragino profile: {profile_name}")
 
     def replace_assignment(match: re.Match[str]) -> str:
+        """Wrap one decoder assignment in ``Number`` unless it already converts.
+
+        An assignment that already calls ``Number`` or ``parseFloat`` is left alone, so
+        repeated hardening does not nest conversions.
+        """
+
         value = match.group("value")
         if value.lstrip().startswith(("Number(", "parseFloat(")):
             return match.group(0)

@@ -54,6 +54,22 @@ def _resolve_device(
     snapshot: DeviceSnapshot,
     expected_name: str,
 ) -> tuple[ThingsBoardSession, str]:
+    """Resolve one device name to exactly one ThingsBoard entity.
+
+    Two devices sharing a name cannot be told apart, so an ambiguous name fails rather
+    than reconciling against a guess.
+
+    Args:
+        snapshot: Device inventory snapshot.
+        expected_name: Exact device name to resolve.
+
+    Returns:
+        The authenticated session and the resolved entity identifier.
+
+    Raises:
+        ValueError: If the name matches no device, several devices, or one with no ID.
+    """
+
     matches = [item for item in snapshot.device_infos if device_name(item) == expected_name]
     if len(matches) != 1:
         raise ValueError(f"Expected one ThingsBoard device named {expected_name!r}")

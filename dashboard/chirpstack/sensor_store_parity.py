@@ -250,6 +250,18 @@ def read_postgres_frames(
     start_ms: int,
     end_ms: int,
 ) -> list[frame_identity.FrameIdentity]:
+    """Read one device's retained PostgreSQL frame identities for a window.
+
+    Args:
+        connection: Sensor-store database connection.
+        dev_eui: Lowercase DevEUI.
+        start_ms: Inclusive window start in Unix milliseconds.
+        end_ms: Exclusive window end in Unix milliseconds.
+
+    Returns:
+        The frame identities, ordered by observation time.
+    """
+
     with connection.cursor() as cursor:
         cursor.execute(
             """

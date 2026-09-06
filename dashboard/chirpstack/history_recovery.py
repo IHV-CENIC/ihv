@@ -215,6 +215,12 @@ def missing_thingsboard_records(
 
 
 def _require_ordered_timestamps(start: int, end: int) -> None:
+    """Require a recovery window that both fits the wire format and runs forward.
+
+    Raises:
+        ValueError: If either bound is out of range, or the end precedes the start.
+    """
+
     _require_uint32_timestamp(start)
     _require_uint32_timestamp(end)
     if end < start:
@@ -222,6 +228,15 @@ def _require_ordered_timestamps(start: int, end: int) -> None:
 
 
 def _require_uint32_timestamp(value: int) -> None:
+    """Require a timestamp the downlink can carry.
+
+    The recovery command encodes each bound as an unsigned 32-bit Unix value, so a
+    value outside that range would silently wrap on the device.
+
+    Raises:
+        ValueError: If the value does not fit an unsigned 32-bit integer.
+    """
+
     if not 0 <= value <= 0xFFFFFFFF:
         raise ValueError("Recovery timestamp must fit an unsigned 32-bit Unix value")
 

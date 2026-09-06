@@ -55,15 +55,20 @@ class _ProfileManager(Protocol):
 
     def profile_response(
         self, profile_name: str
-    ) -> device_profile_pb2.GetDeviceProfileResponse: ...
+    ) -> device_profile_pb2.GetDeviceProfileResponse:
+        """Read one device profile and its timestamps by name."""
 
-    def tenant_identity(self) -> dict[str, str]: ...
+    def tenant_identity(self) -> dict[str, str]:
+        """Return the tenant identity recorded in the report."""
 
-    def assigned_devices(self, profile_id: str) -> list[dict[str, str]]: ...
+    def assigned_devices(self, profile_id: str) -> list[dict[str, str]]:
+        """List every device currently using one device profile."""
 
-    def queue_count(self, dev_eui: str) -> int: ...
+    def queue_count(self, dev_eui: str) -> int:
+        """Count the downlinks still queued for one device."""
 
-    def update_profile(self, profile: device_profile_pb2.DeviceProfile) -> None: ...
+    def update_profile(self, profile: device_profile_pb2.DeviceProfile) -> None:
+        """Replace one device profile, used for both the update and the rollback."""
 
 
 def expected_assignment(profile_name: str) -> list[dict[str, str]]:

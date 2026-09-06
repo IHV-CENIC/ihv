@@ -56,6 +56,23 @@ def harden_dragino_codec(profile_name: str, script: str) -> tuple[str, tuple[str
 
 
 def _harden_sdi12(script: str) -> tuple[str, tuple[str, ...]]:
+    """Add the SDI-12 decoder guards, leaving guards already present alone.
+
+    Each guard is detected by its own marker, so running the hardening twice is safe
+    and an operator can apply a later guard without reverting an earlier one. A missing
+    or repeated insertion point fails, because the vendor decoder changed shape and a
+    blind edit could break decoding for the live fleet.
+
+    Args:
+        script: Vendor decoder source.
+
+    Returns:
+        The hardened decoder and the names of the guards this call added.
+
+    Raises:
+        ValueError: If an expected insertion point is absent or not unique.
+    """
+
     changes: list[str] = []
     hardened = script
     if _SDI_PORT_GUARD_MARKER not in hardened:
@@ -94,6 +111,23 @@ def _harden_soil_temperature(
     assignment: str,
     target: str,
 ) -> tuple[str, tuple[str, ...]]:
+    """Replace the DS18B20 disconnected sentinel with an availability flag.
+
+    The vendor decoder reports a disconnected probe as a real temperature, which reads
+    downstream as a valid observation. The guard reports availability instead.
+
+    Args:
+        script: Vendor decoder source.
+        assignment: Exact assignment statement the guard replaces.
+        target: Replacement statement.
+
+    Returns:
+        The hardened decoder and the names of the guards this call added.
+
+    Raises:
+        ValueError: If the assignment is absent or not unique.
+    """
+
     if _SOIL_SENTINEL_MARKER in script:
         return script, ()
     if script.count(assignment) != 1:

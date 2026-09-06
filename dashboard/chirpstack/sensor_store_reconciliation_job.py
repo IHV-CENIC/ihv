@@ -55,6 +55,21 @@ _ACTIONS = frozenset(
 
 
 def _secret_value(name: str) -> str:
+    """Read one secret from the environment, or from the file the environment names.
+
+    The file form is what a Kubernetes secret mount provides, and it is preferred over
+    putting the value in an environment variable a process listing can show.
+
+    Args:
+        name: Environment variable holding the value, or naming the file with ``_FILE``.
+
+    Returns:
+        The secret value.
+
+    Raises:
+        ValueError: If neither form is set, or the named file is empty.
+    """
+
     value = os.getenv(name, "")
     if value:
         return value
@@ -68,6 +83,15 @@ def _secret_value(name: str) -> str:
 
 
 def _enabled(name: str) -> bool:
+    """Read one strict boolean flag, defaulting to disabled.
+
+    Only ``true`` and ``false`` are accepted, so a misspelled flag cannot silently
+    enable a mutation.
+
+    Raises:
+        ValueError: If the value is any other text.
+    """
+
     value = os.getenv(name, "false").strip().lower()
     if value not in {"true", "false"}:
         raise ValueError(f"{name} must be true or false")
@@ -75,16 +99,26 @@ def _enabled(name: str) -> bool:
 
 
 def _selected_devices() -> set[str] | None:
+    """Read the optional device selection, where no selection means every device."""
+
     devices = set(comma_separated_env("RECONCILIATION_DEVICES"))
     return devices or None
 
 
 def _selected_payload_keys() -> set[str] | None:
+    """Read the optional payload-key selection, where none means every key."""
+
     keys = set(comma_separated_env("RECONCILIATION_PAYLOAD_KEYS"))
     return keys or None
 
 
 def _required_positive_integer(name: str) -> int:
+    """Read one required positive integer setting.
+
+    Raises:
+        ValueError: If the value is absent, not an integer, or not positive.
+    """
+
     value = int(required_raw_env(name))
     if value <= 0:
         raise ValueError(f"{name} must be positive")
@@ -92,6 +126,19 @@ def _required_positive_integer(name: str) -> int:
 
 
 def _require_reviewed_apply(report_path: Path, *, apply: bool) -> None:
+    """Require the mounted parity report to be the one an operator approved.
+
+    The approved digest is configured separately from the report, so a report replaced
+    after review cannot drive a mutation. A dry run needs no approval.
+
+    Args:
+        report_path: Mounted parity report.
+        apply: Whether this run will mutate.
+
+    Raises:
+        ValueError: If the mounted report does not match the approved digest.
+    """
+
     if not apply:
         return
     expected = required_raw_env("RECONCILIATION_APPROVED_REPORT_SHA256")
@@ -103,6 +150,8 @@ def _require_reviewed_apply(report_path: Path, *, apply: bool) -> None:
 
 
 def _connect_thingsboard() -> Any:
+    """Open the ThingsBoard database connection this job reads from."""
+
     connection = psycopg2.connect(
         host=os.getenv(
             "TB_PG_HOST",
@@ -120,6 +169,18 @@ def _connect_thingsboard() -> Any:
 
 
 def _connect_postgres(*, readonly: bool) -> Any:
+    """Open the sensor-store connection, read-only unless the run will mutate.
+
+    A planning run connects read-only, so a coding mistake cannot write during a run
+    the operator asked to be a preview.
+
+    Args:
+        readonly: Whether to refuse writes on this connection.
+
+    Returns:
+        The open connection.
+    """
+
     connection = psycopg2.connect(
         host=os.getenv(
             "POSTGRES_HOST",
