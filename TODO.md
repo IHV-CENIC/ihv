@@ -58,6 +58,11 @@
 
 ## Pending Tasks
 
+- [x] Document the `map/ingestion` modules. All thirty-six missing docstrings now exist, which
+      closes every gap in the package. The spatial helpers record their trimming and best-fit
+      rules, and the lineage helpers record what separates an intentional split from a true
+      duplicate. The diff adds only documentation lines. Mypy is unchanged.
+
 - [x] Document the remaining `dashboard/chirpstack` modules. All twenty-seven missing
       docstrings now exist, which closes every gap in the package. They name the sentinel each
       telemetry sanitizer removes, and the safety reason behind each reconciliation-job

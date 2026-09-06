@@ -77,6 +77,12 @@ def filter_unprocessed_objects(
 
 
 def _copied_operations(payload: Mapping[str, Any]) -> Iterable[Mapping[str, Any]]:
+    """Yield only the operations that actually moved or copied a file.
+
+    A planned or skipped operation left the source untouched, so it does not mark the
+    source as processed.
+    """
+
     for item in payload.get("operations") or []:
         if isinstance(item, Mapping) and item.get("status") in {"copied", "moved"}:
             yield item

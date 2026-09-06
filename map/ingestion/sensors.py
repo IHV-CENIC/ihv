@@ -75,6 +75,18 @@ def _sensor_record(
     influx_devices: dict[str, str],
     influx_source_uri: str | None,
 ) -> dict[str, Any] | None:
+    """Project one inventory row into a catalog sensor record.
+
+    Args:
+        row: One inventory sheet row.
+        source_uri: URI of the inventory sheet.
+        influx_devices: Influx device names keyed by DevEUI.
+        influx_source_uri: URI of the Influx inventory, when one was read.
+
+    Returns:
+        The sensor record, or None when the row names no sensor.
+    """
+
     sensor_name = _collapsed_text(row.get("Device Name"))
     dev_eui = normalize_eui_hint(row.get("euid"))
     if not sensor_name or is_ignored_sensor_identity(
@@ -133,6 +145,13 @@ def _sensor_record(
 def _sensor_coordinates(
     row: dict[str, str],
 ) -> tuple[tuple[float, float] | None, str | None]:
+    """Read one sensor's position and the source it came from.
+
+    Returns:
+        The coordinate pair and its source name, or two None values when the row
+        carries no usable position.
+    """
+
     postgis = parse_first_canonical_coordinate_pair(row.get("PostGIS coords"))
     if postgis is not None:
         return postgis, "postgis"
@@ -140,6 +159,12 @@ def _sensor_coordinates(
 
 
 def _sensor_id(sensor_name: str) -> str:
+    """Build one stable catalog identifier from a sensor name.
+
+    A name that slugs to nothing falls back to a fixed suffix, so every sensor still
+    receives an identifier.
+    """
+
     slug = _identifier_slug(sensor_name)
     return f"sensor:{slug or 'unnamed'}"
 

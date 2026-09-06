@@ -141,6 +141,21 @@ def _select_best_fit(
     top_route: tuple[str, int] | None,
     point_count: int,
 ) -> tuple[str, str, str] | None:
+    """Choose the boundary a capture set belongs to, and how confident that is.
+
+    A field block wins over a route boundary at the same coverage, because a block is
+    the unit the vineyard is managed by. A fit below the dominant ratio is still
+    reported, but marked weak so an operator reviews it.
+
+    Args:
+        top_field: Best field-block match and its point count, or None.
+        top_route: Best route-boundary match and its point count, or None.
+        point_count: Points considered for the fit.
+
+    Returns:
+        The boundary ID, its type, and the method name, or None when nothing matched.
+    """
+
     if top_field is not None and top_field[1] / point_count >= DOMINANT_FIELD_BLOCK_RATIO:
         return (top_field[0], VINEYARD_BLOCK_BOUNDARY_TYPE, "dominant_field_block")
     if top_route is not None and top_route[1] / point_count >= DOMINANT_ROUTE_BOUNDARY_RATIO:
@@ -153,17 +168,27 @@ def _select_best_fit(
 
 
 def _top_count(counts: Mapping[str, int]) -> tuple[str, int] | None:
+    """Return the highest-ranked boundary and its count, or None when there is none."""
+
     ranked = ranked_block_counts(counts)
     return ranked[0] if ranked else None
 
 
 def _fit_confidence(coverage_ratio: float, method: str) -> str:
+    """Grade one fit as low, medium, or high confidence.
+
+    A weak method is always low, whatever its coverage, because the method itself is
+    what the operator must review.
+    """
+
     if method.startswith("weak_"):
         return "low"
     return "high" if coverage_ratio >= HIGH_FIT_RATIO else "medium"
 
 
 def _fit_reasons(method: str, boundary_id: str) -> list[str]:
+    """Explain one fit method in reviewer-facing terms, naming the boundary."""
+
     if method == "dominant_field_block":
         return [f"dominant field-block fit: {boundary_id}"]
     if method == "dominant_route_boundary":

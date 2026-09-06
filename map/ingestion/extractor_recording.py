@@ -46,6 +46,8 @@ def attach_extractor_outputs(
         return
 
     def extract(item: Mapping[str, Any]) -> list[dict[str, Any]]:
+        """Return the extractor outputs one inventory item requires."""
+
         size = item.get("size")
         return _extractor_outputs_for_key(
             str(item["key"]),

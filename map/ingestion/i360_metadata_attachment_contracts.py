@@ -75,6 +75,12 @@ def summarize_i360_metadata_types(value: Any) -> list[str]:
     found: set[str] = set()
 
     def visit(item: Any) -> None:
+        """Walk one payload, recording every metadata type its keys name.
+
+        The search covers nested objects and lists, because the marker can appear at
+        any depth of a vendor payload.
+        """
+
         if isinstance(item, Mapping):
             for key, nested in item.items():
                 lowered = str(key).lower()

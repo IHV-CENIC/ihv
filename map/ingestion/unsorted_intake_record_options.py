@@ -137,6 +137,8 @@ def _unsorted_embedded_gps_loader(sample_every: int) -> EmbeddedGpsLoader:
         endpoint_url: str | None,
         max_points: int,
     ) -> Mapping[str, Any]:
+        """Load one object's embedded GPS at the bound sampling interval."""
+
         return load_s3_embedded_gps_metadata(
             bucket,
             key,
@@ -159,6 +161,8 @@ def _unsorted_embedded_gps_batch_loader(
         endpoint_url: str | None,
         max_points: int,
     ) -> dict[str, Mapping[str, Any]]:
+        """Load a batch of objects' embedded GPS at the bound sampling interval."""
+
         return load_s3_embedded_gps_metadata_batch(
             bucket,
             keys,

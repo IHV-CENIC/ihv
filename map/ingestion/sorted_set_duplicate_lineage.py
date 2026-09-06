@@ -57,6 +57,20 @@ def _duplicate_classification(
     paths: Sequence[str],
     files_by_parent: Mapping[str, Sequence[Mapping[str, Any]]],
 ) -> str:
+    """Classify why several sorted paths share one capture identity.
+
+    A lineage marker written beside the files proves an intentional split or
+    combination. Without one, matching inventories mean a true duplicate and differing
+    inventories mean an untracked split that needs review.
+
+    Args:
+        paths: Sorted set paths sharing the capture identity.
+        files_by_parent: Reported files keyed by their parent path.
+
+    Returns:
+        The duplicate-tracking classification name.
+    """
+
     marker_names = {
         _report_file_name(item)
         for path in paths
@@ -80,6 +94,19 @@ def _inventory(
     parent: str,
     files: Sequence[Mapping[str, Any]],
 ) -> tuple[tuple[str, int], ...]:
+    """Project one path's files into a comparable name and size inventory.
+
+    Lineage markers are excluded, because a marker is written by the tooling and would
+    otherwise make two identical sets look different.
+
+    Args:
+        parent: Sorted set path.
+        files: Reported files beneath it.
+
+    Returns:
+        The relative name and size of each file, in a stable order.
+    """
+
     prefix = f"{parent.strip('/')}/"
     items = []
     for item in files:
@@ -104,6 +131,15 @@ def _annotate_member(
     paths: Sequence[str],
     classification: str,
 ) -> None:
+    """Record one set's duplicate-tracking evidence on its metadata record.
+
+    Args:
+        record: Set record, updated in place.
+        identity: Capture identity the sets share.
+        paths: Every sorted path carrying that identity.
+        classification: Duplicate-tracking classification name.
+    """
+
     extracted = dict(_mapping(record.get("extracted_metadata")))
     extracted["duplicate_tracking"] = {
         "capture_identity": list(identity),
@@ -143,6 +179,8 @@ def _annotate_member(
 
 
 def _is_lineage_marker(file_name: str) -> bool:
+    """Report whether a file name is a split or combination lineage marker."""
+
     return file_name.startswith((_SPLIT_MARKER_PREFIX, _COMBINATION_MARKER_PREFIX))
 
 

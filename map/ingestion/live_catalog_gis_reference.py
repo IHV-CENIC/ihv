@@ -84,6 +84,14 @@ class LiveGisReferenceCatalog:
 
 
 def _insert_feature(cursor: Any, schema: str, feature: dict[str, Any]) -> None:
+    """Insert one catalog GIS feature with its geometry.
+
+    Args:
+        cursor: Open cursor inside the caller's transaction.
+        schema: Catalog schema name.
+        feature: Feature record, including its geometry.
+    """
+
     geometry = feature.get("geometry")
     cursor.execute(
         f"""
@@ -115,6 +123,17 @@ def _insert_feature(cursor: Any, schema: str, feature: dict[str, Any]) -> None:
 
 
 def _insert_resource(cursor: Any, schema: str, resource: dict[str, Any]) -> None:
+    """Insert one catalog GIS resource and its payload.
+
+    The payload is stored in its own column and left out of the record column, so the
+    record stays small enough to query.
+
+    Args:
+        cursor: Open cursor inside the caller's transaction.
+        schema: Catalog schema name.
+        resource: Resource record, including its payload.
+    """
+
     record = {key: value for key, value in resource.items() if key != "payload"}
     cursor.execute(
         f"""

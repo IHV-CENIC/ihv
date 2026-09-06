@@ -90,6 +90,21 @@ def _trim_home_endpoints(
     *,
     excluded_reasons: dict[int, str],
 ) -> list[_IndexedPoint]:
+    """Drop leading and trailing points that only touch the takeoff and landing area.
+
+    A flight starts and ends at the home point, so those points describe the transit
+    rather than the surveyed ground. A track with too few points to form a polygon is
+    left alone, because trimming it further would leave no footprint at all.
+
+    Args:
+        indexed: Track points with their original positions.
+        block_polygons: Vineyard block polygons, or None when none are loaded.
+        excluded_reasons: Exclusion reasons keyed by original index, updated in place.
+
+    Returns:
+        The retained points, in track order.
+    """
+
     if not block_polygons or len(indexed) <= FOOTPRINT_MIN_POLYGON_POINT_COUNT:
         return indexed
     hits = {index: _polygon_hits(point, block_polygons) for index, point in indexed}
@@ -122,6 +137,18 @@ def _trim_home_endpoints(
 def _sequence_discontinuities(
     indexed: Sequence[_IndexedPoint],
 ) -> tuple[float, float, list[dict[str, Any]]]:
+    """Find the gaps in a track that are too large to be continuous flight.
+
+    Consecutive captures are metres apart, so a much larger step means the aircraft
+    transited between areas and the two sides belong to separate footprints.
+
+    Args:
+        indexed: Track points with their original positions.
+
+    Returns:
+        The median and the threshold distance, plus one record per discontinuity.
+    """
+
     distances = [
         _haversine_distance(
             first[1][1],
@@ -156,6 +183,16 @@ def _split_segments(
     indexed: list[_IndexedPoint],
     discontinuities: Sequence[Mapping[str, Any]],
 ) -> list[list[_IndexedPoint]]:
+    """Cut the track into continuous segments at the reported discontinuities.
+
+    Args:
+        indexed: Track points with their original positions.
+        discontinuities: Gap records naming the point each cut follows.
+
+    Returns:
+        The segments, in track order.
+    """
+
     if not indexed:
         return []
     split_after = {int(item["before_index"]) for item in discontinuities}
@@ -178,6 +215,21 @@ def _trim_short_endpoint_segments(
     *,
     excluded_reasons: dict[int, str],
 ) -> list[list[_IndexedPoint]]:
+    """Drop short leading and trailing segments that are incidental to the survey.
+
+    Only the ends are trimmed, and only while more than one segment remains, so a
+    survey never loses its middle or its last segment.
+
+    Args:
+        segments: Continuous track segments, in order.
+        block_polygons: Vineyard block polygons, or None when none are loaded.
+        route_boundary_polygons: Route boundary polygons, or None when none are loaded.
+        excluded_reasons: Exclusion reasons keyed by original index, updated in place.
+
+    Returns:
+        The retained segments, in order.
+    """
+
     retained = list(segments)
     removed_at_start = 0
     while len(retained) > 1:
@@ -221,6 +273,22 @@ def _short_endpoint_is_incidental(
     block_polygons: BlockPolygons | None,
     route_boundary_polygons: BlockPolygons | None,
 ) -> bool:
+    """Decide whether one end segment is transit rather than surveyed ground.
+
+    A segment is incidental only when it is short, when enough points remain to still
+    form a footprint, and when it adds no block or route coverage the rest of the
+    track does not already have.
+
+    Args:
+        candidate: The end segment under consideration.
+        remaining: Every other retained segment.
+        block_polygons: Vineyard block polygons, or None when none are loaded.
+        route_boundary_polygons: Route boundary polygons, or None when none are loaded.
+
+    Returns:
+        True when the segment can be dropped.
+    """
+
     if not candidate or len(candidate) > FOOTPRINT_ENDPOINT_MAX_POINT_COUNT:
         return False
     if sum(len(segment) for segment in remaining) < FOOTPRINT_MIN_POLYGON_POINT_COUNT:
@@ -286,6 +354,8 @@ def _polygon_hits(
 
 
 def _home_only(block_ids: set[str]) -> bool:
+    """Report whether a point set touches only the takeoff and landing blocks."""
+
     return bool(block_ids) and block_ids.issubset(TAKEOFF_LANDING_OUTLIER_BLOCKS)
 
 
@@ -293,11 +363,25 @@ def _exclude_segment(
     segment: Sequence[_IndexedPoint],
     excluded_reasons: dict[int, str],
 ) -> None:
+    """Mark every point of one segment as an excluded short endpoint."""
+
     for index, _ in segment:
         excluded_reasons[index] = "short_disconnected_endpoint_segment"
 
 
 def _excluded_ranges(excluded_reasons: Mapping[int, str]) -> list[dict[str, Any]]:
+    """Collapse the excluded point indexes into contiguous ranges per reason.
+
+    Reporting ranges rather than individual indexes keeps the footprint report readable
+    when a long transit is excluded.
+
+    Args:
+        excluded_reasons: Exclusion reason keyed by original point index.
+
+    Returns:
+        One record per contiguous run, with its reason and point count.
+    """
+
     ranges: list[dict[str, Any]] = []
     for index in sorted(excluded_reasons):
         reason = excluded_reasons[index]

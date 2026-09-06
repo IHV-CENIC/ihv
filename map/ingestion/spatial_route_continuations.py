@@ -61,6 +61,15 @@ class _RouteEvidence:
         route_point_count: int,
         boundary_match: Mapping[str, Any] | None,
     ) -> None:
+        """Retain one route continuation candidate.
+
+        Args:
+            route_boundary_id: Route boundary this candidate continues.
+            point_count: Points in the capture set.
+            route_point_count: Points that fall inside the route boundary.
+            boundary_match: Boundary match evidence, when one was found.
+        """
+
         self.route_boundary_id = route_boundary_id
         self.point_count = point_count
         self.route_point_count = route_point_count

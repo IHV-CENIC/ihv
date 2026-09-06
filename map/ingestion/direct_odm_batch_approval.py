@@ -98,6 +98,8 @@ def build_direct_odm_batch_approval_manifest(
 
 
 def _validated_sets(report: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """Read the validated set records, treating a malformed report as none."""
+
     validation = report.get("set_validation")
     if not isinstance(validation, Mapping):
         return []
@@ -106,6 +108,18 @@ def _validated_sets(report: Mapping[str, Any]) -> list[Mapping[str, Any]]:
 
 
 def _m3m_classification(set_record: Mapping[str, Any]) -> str | None:
+    """Return one M3M source set's asset class, or None when it is not a candidate.
+
+    A derivative path is excluded, because a derivative is already the output of an
+    earlier run and reprocessing it would compound the processing.
+
+    Args:
+        set_record: One validated set record.
+
+    Returns:
+        The asset class, or None when the set is not an M3M source set.
+    """
+
     path = dict(set_record.get("path_metadata") or {})
     if _stripped_text(path.get("source")).lower() != "m3m":
         return None
@@ -116,6 +130,12 @@ def _m3m_classification(set_record: Mapping[str, Any]) -> str | None:
 
 
 def _set_summary(set_record: Mapping[str, Any]) -> dict[str, Any]:
+    """Project one set into the fields the approval report shows.
+
+    The path metadata is copied deeply, so an approval report cannot be changed by a
+    later edit to the source record.
+    """
+
     path = copy.deepcopy(dict(set_record.get("path_metadata") or {}))
     return {
         "asset_class": _stripped_text(set_record.get("asset_class")),
@@ -130,6 +150,15 @@ def _set_summary(set_record: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _ensure_unique_dataset_ids(candidates: list[Mapping[str, Any]]) -> None:
+    """Require every batch candidate to carry its own dataset ID.
+
+    Two candidates sharing an ID would overwrite each other downstream, so the batch is
+    refused rather than partially processed.
+
+    Raises:
+        ValueError: Naming every repeated dataset ID.
+    """
+
     dataset_ids = [_stripped_text(item.get("dataset_id")) for item in candidates]
     duplicates = sorted({item for item in dataset_ids if dataset_ids.count(item) > 1})
     if duplicates:

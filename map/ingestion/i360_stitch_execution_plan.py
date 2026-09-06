@@ -59,6 +59,12 @@ def plan_i360_stitch_jobs(manifest: Mapping[str, Any]) -> list[PlannedI360Stitch
 
 
 def _manifest_items(manifest: Mapping[str, Any]) -> Sequence[Any]:
+    """Read the manifest item list, rejecting a manifest that carries none.
+
+    Raises:
+        ValueError: If the manifest has no item list.
+    """
+
     items = manifest.get("items")
     if not isinstance(items, Sequence) or isinstance(items, (str, bytes)):
         raise ValueError("I360 stitch manifest must contain a list of items")
@@ -66,6 +72,21 @@ def _manifest_items(manifest: Mapping[str, Any]) -> Sequence[Any]:
 
 
 def _planned_job(raw_item: Any) -> PlannedI360StitchJob:
+    """Project one manifest entry into a planned stitch job.
+
+    Only Kubernetes Jobs are accepted, so a manifest holding another resource kind is
+    refused rather than partially planned.
+
+    Args:
+        raw_item: One manifest entry.
+
+    Returns:
+        The planned job with its dataset and stage labels.
+
+    Raises:
+        ValueError: If the entry is not a Job, or lacks the metadata the plan needs.
+    """
+
     if not isinstance(raw_item, Mapping) or raw_item.get("kind") != "Job":
         raise ValueError("I360 stitch manifest items must be Kubernetes Jobs")
     item = dict(raw_item)
@@ -95,6 +116,22 @@ def _ordered_dataset_jobs(
     *,
     dataset_order: list[str],
 ) -> list[PlannedI360StitchJob]:
+    """Order every dataset's jobs by stage, requiring each dataset to be complete.
+
+    A stage depends on the one before it, so a dataset missing a stage is refused
+    rather than submitted with a gap.
+
+    Args:
+        datasets: Planned jobs keyed by dataset and then by stage.
+        dataset_order: Datasets in submission order.
+
+    Returns:
+        Every job, ordered by dataset and then by stage.
+
+    Raises:
+        ValueError: If a dataset is missing a stage.
+    """
+
     ordered: list[PlannedI360StitchJob] = []
     for dataset in dataset_order:
         stages = datasets[dataset]

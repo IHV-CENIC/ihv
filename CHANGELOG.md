@@ -2,6 +2,17 @@
 
 ## 2026-09-06
 
+- Documented the `map/ingestion` modules. That closes every docstring gap in the package.
+  Thirty-six definitions had no docstring. The spatial helpers now record the rules a reader
+  cannot infer. A flight starts and ends at the home point, so those points describe transit
+  rather than surveyed ground. Consecutive captures sit metres apart, so a much larger step
+  means the aircraft moved between areas. Only the ends of a track are trimmed, and only while
+  more than one segment remains. A field block beats a route boundary at equal coverage,
+  because a block is the unit the vineyard is managed by. The lineage helpers record what
+  separates an intentional split from a true duplicate, which is a marker written beside the
+  files. They also record why an inventory comparison excludes those markers, which is that the
+  tooling writes them. The diff adds only documentation lines. Mypy is unchanged.
+
 - Documented the rest of `dashboard/chirpstack`, which closes every docstring gap in the
   package. Twenty-seven definitions had no docstring, including the whole `_ProfileManager`
   protocol and every sensor-telemetry sanitizer. The sanitizer docs now name the sentinel each

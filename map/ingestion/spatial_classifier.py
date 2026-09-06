@@ -111,6 +111,21 @@ def _classify_set(
     boundary_source: str | None,
     sorted_prefix: str,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Classify one media set against the loaded boundaries.
+
+    The set record is copied first, so classification never edits the caller's record.
+
+    Args:
+        item: One media set record.
+        bucket: Source bucket name.
+        boundaries: Loaded block and route boundary polygons.
+        boundary_source: URI the boundaries came from, when one is known.
+        sorted_prefix: Prefix the sorted tree lives under.
+
+    Returns:
+        The classified set record and its classification event.
+    """
+
     media_set = copy.deepcopy(dict(item))
     metadata = dict(media_set.get("extracted_metadata") or {})
     capture_geometry = metadata.get("capture_geometry")
@@ -169,6 +184,8 @@ def _classification_summary(
     events: Sequence[Mapping[str, Any]],
     boundary_source: str | None,
 ) -> dict[str, Any]:
+    """Total one classification run into its report summary."""
+
     classified = [event for event in events if event.get("status") == "classified"]
     skipped = [event for event in events if event.get("status") == "skipped"]
     return {
