@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import json
 import math
@@ -95,22 +97,84 @@ from(bucket: {json.dumps(bucket)})
   |> group()"""
 
 
-def _write(base_url: str, token: str, org: str, bucket: str, lines: list[str]) -> int:
+def _write_batch(settings: _ReplaySettings, lines: list[str]) -> int:
     """Write one replay batch and return the accepted status."""
 
     return write_bucket_lines(
-        base_url,
-        token=token,
-        org=org,
-        bucket=bucket,
+        settings.influx_url,
+        token=settings.token,
+        org=settings.org,
+        bucket=settings.bucket,
         payload=("\n".join(lines) + "\n").encode(),
         timeout=120,
         description="Influx replay write",
     )
 
 
-def main() -> int:
-    require_incluster_runtime("Influx primary-device replay")
+@dataclass(frozen=True)
+class _ReplaySettings:
+    """Destination, window, and batching policy for one replay run.
+
+    Attributes:
+        influx_url: InfluxDB base URL for both the read and the write.
+        token: Token authorized for both the read and the write.
+        org: InfluxDB organization.
+        bucket: Source and destination bucket.
+        start: Inclusive window start.
+        end: Exclusive window end.
+        batch_lines: Maximum line-protocol lines per write request.
+        apply: Whether to write. A dry run projects and counts without writing.
+    """
+
+    influx_url: str
+    token: str
+    org: str
+    bucket: str
+    start: datetime
+    end: datetime
+    batch_lines: int
+    apply: bool
+
+
+@dataclass
+class _LineBatch:
+    """Buffer replay lines and write them once the batch is full.
+
+    Attributes:
+        settings: Destination and batching policy for the run.
+        lines: Lines awaiting a write.
+        statuses: Accepted write statuses, counted per response.
+    """
+
+    settings: _ReplaySettings
+    lines: list[str] = field(default_factory=list)
+    statuses: Counter[int] = field(default_factory=Counter)
+
+    def add(self, line: str) -> None:
+        """Buffer one rendered line and write the batch when it is full.
+
+        A dry run never writes, so it does not buffer either. Holding every line
+        would grow with the replay window and never be read.
+        """
+
+        if not self.settings.apply:
+            return
+        self.lines.append(line)
+        if len(self.lines) >= self.settings.batch_lines:
+            self.flush()
+
+    def flush(self) -> None:
+        """Write any buffered lines and count the accepted status."""
+
+        if not self.lines:
+            return
+        self.statuses[_write_batch(self.settings, self.lines)] += 1
+        self.lines = []
+
+
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse the replay command's window, destination, and batching options."""
+
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--influx-url",
@@ -126,74 +190,148 @@ def main() -> int:
     parser.add_argument("--batch-lines", type=int, default=5_000)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--report", type=Path, required=True)
-    args = parser.parse_args()
+    return parser.parse_args(argv)
+
+
+def _replay_settings(args: argparse.Namespace) -> _ReplaySettings:
+    """Resolve the write token and reject an unusable batch size or window.
+
+    Args:
+        args: Parsed command arguments.
+
+    Returns:
+        The validated settings for one replay run.
+
+    Raises:
+        ValueError: If the token is absent, the batch size is below one, or the
+            window does not end after it starts.
+    """
+
+    token = required_raw_env(args.influx_token_env)
+    if args.batch_lines < 1:
+        raise ValueError("batch-lines must be positive")
+    start = parse_aware_rfc3339_utc(args.start)
+    end = parse_aware_rfc3339_utc(args.end)
+    if end <= start:
+        raise ValueError("end must be after start")
+    return _ReplaySettings(
+        influx_url=args.influx_url,
+        token=token,
+        org=args.org,
+        bucket=args.bucket,
+        start=start,
+        end=end,
+        batch_lines=args.batch_lines,
+        apply=args.apply,
+    )
+
+
+def _day_windows(start: datetime, end: datetime) -> Iterator[tuple[datetime, datetime]]:
+    """Yield successive one-day windows covering the range, last one short.
+
+    Reading one day at a time bounds the memory each Flux response needs, which
+    lets one command replay a window of any length.
+    """
+
+    cursor = start
+    while cursor < end:
+        stop = min(cursor + timedelta(days=1), end)
+        yield cursor, stop
+        cursor = stop
+
+
+def _count_row(counts: Counter[str], row: Mapping[str, str]) -> None:
+    """Count one replayed row by total, measurement, and value type."""
+
+    counts["point_count"] += 1
+    counts[f"measurement:{row['measurement']}"] += 1
+    counts[f"type:{row['value_type']}"] += 1
+
+
+def _replay_window(settings: _ReplaySettings) -> tuple[Counter[str], Counter[int]]:
+    """Project every row in the window, writing batches when applying.
+
+    Every row is rendered even during a dry run, so an unsupported field type or a
+    non-finite float fails the projection before any write is attempted.
+
+    Args:
+        settings: Destination, window, and batching policy for the run.
+
+    Returns:
+        Row counts keyed by total, measurement, and value type, and the accepted
+        write statuses counted per response.
+
+    Raises:
+        ValueError: If a row cannot be rendered or InfluxDB rejects a write.
+    """
+
+    counts: Counter[str] = Counter()
+    batch = _LineBatch(settings)
+    for window_start, window_stop in _day_windows(settings.start, settings.end):
+        before = counts["point_count"]
+        print(
+            f"replaying {window_start.isoformat()} through {window_stop.isoformat()}",
+            flush=True,
+        )
+        for row in stream_flux_csv_rows(
+            settings.influx_url,
+            settings.token,
+            settings.org,
+            _flux_query(window_start, window_stop, settings.bucket),
+            timeout=600,
+        ):
+            batch.add(line_protocol(row))
+            _count_row(counts, row)
+        print(
+            f"projected {counts['point_count'] - before} points for this window",
+            flush=True,
+        )
+    batch.flush()
+    return counts, batch.statuses
+
+
+def _counts_by_prefix(counts: Counter[str], prefix: str) -> dict[str, int]:
+    """Project the counts under one prefix into a plain mapping in key order."""
+
+    return {
+        key.removeprefix(prefix): value
+        for key, value in sorted(counts.items())
+        if key.startswith(prefix)
+    }
+
+
+def _replay_report(
+    settings: _ReplaySettings,
+    counts: Counter[str],
+    statuses: Counter[int],
+) -> dict[str, Any]:
+    """Build the credential-free replay report for the completed window."""
+
+    return {
+        "schema_version": 1,
+        "recorded_at": utc_now_iso(),
+        "apply": settings.apply,
+        "window_start": format_aware_rfc3339(settings.start),
+        "window_end": format_aware_rfc3339(settings.end),
+        "point_count": counts["point_count"],
+        "measurements": _counts_by_prefix(counts, "measurement:"),
+        "value_types": _counts_by_prefix(counts, "type:"),
+        "write_http_statuses": {
+            str(status): value for status, value in sorted(statuses.items())
+        },
+        "token_in_report": False,
+    }
+
+
+def main() -> int:
+    """Replay one primary device window and write its report."""
+
+    require_incluster_runtime("Influx primary-device replay")
+    args = _parse_args()
     try:
-        token = required_raw_env(args.influx_token_env)
-        if args.batch_lines < 1:
-            raise ValueError("batch-lines must be positive")
-        start = parse_aware_rfc3339_utc(args.start)
-        end = parse_aware_rfc3339_utc(args.end)
-        if end <= start:
-            raise ValueError("end must be after start")
-
-        counts: Counter[str] = Counter()
-        statuses: Counter[int] = Counter()
-        batch: list[str] = []
-        cursor = start
-        while cursor < end:
-            stop = min(cursor + timedelta(days=1), end)
-            before = counts["point_count"]
-            print(
-                f"replaying {cursor.isoformat()} through {stop.isoformat()}",
-                flush=True,
-            )
-            for row in stream_flux_csv_rows(
-                args.influx_url,
-                token,
-                args.org,
-                _flux_query(cursor, stop, args.bucket),
-                timeout=600,
-            ):
-                batch.append(line_protocol(row))
-                counts["point_count"] += 1
-                counts[f"measurement:{row['measurement']}"] += 1
-                counts[f"type:{row['value_type']}"] += 1
-                if args.apply and len(batch) >= args.batch_lines:
-                    status = _write(args.influx_url, token, args.org, args.bucket, batch)
-                    statuses[status] += 1
-                    batch = []
-            print(
-                f"projected {counts['point_count'] - before} points for this window",
-                flush=True,
-            )
-            cursor = stop
-        if args.apply and batch:
-            status = _write(args.influx_url, token, args.org, args.bucket, batch)
-            statuses[status] += 1
-
-        report: dict[str, Any] = {
-            "schema_version": 1,
-            "recorded_at": utc_now_iso(),
-            "apply": args.apply,
-            "window_start": format_aware_rfc3339(start),
-            "window_end": format_aware_rfc3339(end),
-            "point_count": counts["point_count"],
-            "measurements": {
-                key.removeprefix("measurement:"): value
-                for key, value in sorted(counts.items())
-                if key.startswith("measurement:")
-            },
-            "value_types": {
-                key.removeprefix("type:"): value
-                for key, value in sorted(counts.items())
-                if key.startswith("type:")
-            },
-            "write_http_statuses": {
-                str(status): value for status, value in sorted(statuses.items())
-            },
-            "token_in_report": False,
-        }
-        emit_json_report(report, output_path=args.report)
+        settings = _replay_settings(args)
+        counts, statuses = _replay_window(settings)
+        emit_json_report(_replay_report(settings, counts, statuses), output_path=args.report)
         return 0
     except (HTTPError, URLError, OSError, ValueError) as error:
         print(f"Influx device-window replay failed: {error}", file=sys.stderr)

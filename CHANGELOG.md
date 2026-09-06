@@ -2,6 +2,18 @@
 
 ## 2026-09-06
 
+- Decomposed the primary-device replay command. `main` drops from 89 lines at four levels of
+  nesting to 13 at one, and now reads as parse, validate, replay, report. `_ReplaySettings`
+  replaces eight values threaded through one body, `_parse_args` and `_replay_settings` split
+  parsing from validation, `_day_windows` names the one-day read bucketing, `_LineBatch` owns
+  the batch flush rule, and `_counts_by_prefix` replaces the two copies of the report
+  projection. One deliberate behavior change: a dry run no longer buffers the lines it will
+  never write. It still renders every row, so an unsupported field type or a non-finite float
+  still fails before any write. The buffer previously grew with the replay window and nothing
+  read it. Five behaviors gained direct tests: day bucketing with a short final window,
+  validation order and each rejection, batch flushing with a remainder, the dry-run buffer, and
+  the report projection.
+
 - Gave the InfluxDB bucket write one owner. Four modules built the `/api/v2/write` URL from a
   stripped base URL and an encoded org, bucket, and precision. Three of them then repeated the
   same accepted-status check, which raises on any status other than 204 and truncates the

@@ -58,6 +58,13 @@
 
 ## Pending Tasks
 
+- [x] Decompose `main` in `dashboard/influxdb/replay_primary_device_window.py`. It drops from
+      89 lines at four levels of nesting to 13 at one. `_ReplaySettings` replaces eight
+      threaded values, `_parse_args` and `_replay_settings` split parsing from validation,
+      `_day_windows` names the read bucketing, `_LineBatch` owns the flush rule, and
+      `_counts_by_prefix` replaces two copies of the report projection. A dry run no longer
+      buffers lines it will never write, and still renders every row. Added five direct tests.
+
 - [x] Share the InfluxDB bucket-write endpoint and its accepted-status policy.
       `dashboard.influxdb.write_transport` now owns `bucket_write_endpoint` and
       `write_bucket_lines`. The numeric-history mutation, fleet backfill, and primary-device
