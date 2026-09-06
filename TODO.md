@@ -82,13 +82,27 @@
       assertions identical except the map manifest loop variable rename that improves its
       failure message. 36 collected tests before and after.
 
-- [ ] 8 test suites remain over 500 lines, none above 650.
-      `test_map_ingestion_spatial_assignment.py` (640) is the largest and is the next slice.
-      Then `test_prometheus_alert_email_bridge.py` (623),
-      `test_map_ingestion_split_candidates.py` (542), `test_map_dagster_run_pod_health.py`
-      (537), `test_container_dependency_pins.py` (533),
+- [x] Split and document `tests/test_prometheus_alert_email_bridge.py`. The 16 tests moved to
+      the owner each exercises: the bridge keeps its own file (375 lines),
+      `test_prometheus_alert_query.py` (112) owns the scoped query, and
+      `test_prometheus_alert_bridge_deployment.py` (168) owns the manifest, staged harness, and
+      audit query. The shared alert fixture became `firing_alert()` in
+      `tests/prometheus_alert_test_support.py`. This suite had 23 undocumented definitions,
+      including 13 of its 16 tests. Every definition now has a docstring, scored 1.17 per 100
+      words against the 2.5 prose threshold. Verified by stripping docstrings from both sides
+      and comparing unparsed ASTs: all 19 top-level definitions keep identical logic, and 16
+      tests are collected before and after.
+
+- [ ] 7 test suites remain over 500 lines, none above 545.
+      `tests/test_map_ingestion_split_candidates.py` (542) is the largest. Then
+      `test_map_dagster_run_pod_health.py` (537), `test_container_dependency_pins.py` (533),
       `test_map_ingestion_sorted_mismatch_corrections.py` (517),
       `test_chirpstack_archive_watchdog.py` (515), and `test_em500_co2_live_audit.py` (503).
+      Check each for a real ownership seam before splitting.
+      `test_map_ingestion_spatial_assignment.py` (640) is deliberately excluded: its 21 tests
+      all exercise `assign_points_to_block` and `candidate_block_id_for_assignment` in one
+      module, so it has no ownership seam and a scenario split would scatter one policy
+      contract across files.
 
 - [ ] Adopt `probe_session()` from `tests/thingsboard_test_support.py` across the remaining 18
       inline `ThingsBoardSession` constructions in 13 test files. They differ only in base URL,

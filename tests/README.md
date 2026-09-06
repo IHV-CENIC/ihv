@@ -316,7 +316,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_send_k8s_failure_alert_command.py`                  | CLI suppression, recovery, and annotation state backends   |
 | `test_k8s_failure_alert_state_kubernetes.py`              | CronJob annotation alert-state API contract                |
 | `test_k8s_failure_alert_smtp.py`                          | direct SMTP configuration and delivery owner               |
-| `test_prometheus_alert_email_bridge.py`                   | Prometheus filtering, shared JSON dispatch, and manifest   |
+| `test_prometheus_alert_email_bridge.py`                   | alert selection, transitions, recovery, and outage state   |
+| `test_prometheus_alert_query.py`                          | scoped firing-series query and its transport retries       |
+| `test_prometheus_alert_bridge_deployment.py`              | bridge manifest, staged harness assets, and audit query    |
 | `test_chirpstack_archive_deadman.py`                      | external heartbeat, SMTP state, and least privilege        |
 | `test_ihv_cronjob_monitoring.py`                          | CronJob, deadline, freshness, and CephFS rule coverage     |
 | `test_external_cluster_monitor.py`                        | Mac-side Prometheus and Alertmanager failure-domain checks |
@@ -379,6 +381,12 @@ file persistence, and report emission each have their own behavior suite.
 `test_json_helper_adoption.py` owns the manifests naming every first-party consumer of a JSON
 responsibility and reads those files through one `repository_sources()` helper, so a renamed or
 deleted module fails there instead of dropping out of coverage.
+
+The Prometheus alert suites separate the three owners the bridge depends on: the scoped
+firing-series query, the bridge that turns selected alerts into failure and recovery
+transitions, and the deployed manifest with its staged harness assets. They share one
+`firing_alert()` fixture from `prometheus_alert_test_support.py`, so a test that changes one
+label shows exactly which label decides the outcome.
 
 GitLab registry coverage imports challenge, API v4 client, parser/filter, and typed report
 owners directly. It verifies request and lookup sequencing plus stable operator rendering, and

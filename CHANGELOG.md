@@ -2,6 +2,15 @@
 
 ## 2026-09-06
 
+- Split and documented the 623-line `tests/test_prometheus_alert_email_bridge.py`. Its 16 tests
+  covered four owners at once, so the scoped Prometheus query and the deployed manifest each
+  moved to their own suite and the bridge kept the transition, recovery, and outage coverage.
+  The shared alert record became one documented `firing_alert()` fixture in
+  `tests/prometheus_alert_test_support.py`. The suite had 23 undocumented definitions,
+  including 13 of its 16 tests, and every definition now carries a docstring. Verified by
+  stripping docstrings from both sides and comparing unparsed ASTs: all 19 top-level
+  definitions keep identical logic, with 16 tests collected before and after.
+
 - Split the 672-line `tests/test_json_helpers.py` along the line between what
   `scripts.json_helpers` does and who uses it. Decoding, file persistence, and report emission
   each became their own behavior suite. The 11 repository adoption manifests and their 13
