@@ -58,6 +58,13 @@
 
 ## Pending Tasks
 
+- [x] Share the season backfill command-line options. The repository's own audit reported the
+      two `_parse_args` functions at 0.878 similarity, a regression this maintenance pass
+      introduced. `dashboard.thingsboard.gdd_cli_dates` now owns `add_credentials_argument`,
+      `add_season_window_arguments`, and `validate_season_window`. Both commands print the same
+      usage as before. Added three tests for the shared guard and the boundary. The audit now
+      reports one similarity candidate, which predates this pass.
+
 - [x] Close the last forty-one production docstring gaps, across seventeen modules in
       `dashboard`, `scripts`, `map/field_capture`, `storage`, and `GIS`. No first-party
       definition outside the test suite is now undocumented. The diff adds only documentation

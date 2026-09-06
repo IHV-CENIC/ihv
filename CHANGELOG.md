@@ -2,6 +2,18 @@
 
 ## 2026-09-06
 
+- Shared the season backfill command-line options. The repository's own maintainability audit
+  reported the two `_parse_args` functions in `backfill_block_gdd` and
+  `backfill_ksts_daily_summary_gaps` at 0.878 similarity. Both were written earlier in this
+  maintenance pass, so the audit caught a regression this pass introduced.
+  `dashboard.thingsboard.gdd_cli_dates` now owns `add_credentials_argument`,
+  `add_season_window_arguments`, and `validate_season_window`. The credential option stays
+  separate from the season options, so a command can place its own source-file options between
+  them and keep its help output in its own order. Both commands print the same usage as before.
+  The shared guard records why it exists. A day still in progress would publish a partial
+  curve, and an apply with no report destination would mutate telemetry with nothing recording
+  the change. The audit now reports one similarity candidate, which predates this pass.
+
 - Closed the last forty-one production docstring gaps, across seventeen modules in `dashboard`,
   `scripts`, `map/field_capture`, `storage`, and `GIS`. No first-party definition outside the
   test suite is now undocumented. The new text records the reasons the code does not state. An

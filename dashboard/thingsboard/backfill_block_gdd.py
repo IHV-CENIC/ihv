@@ -21,8 +21,9 @@ from dashboard.thingsboard.block_gdd_telemetry import (
 )
 from dashboard.thingsboard.gdd_daily_contract import iter_dates
 from dashboard.thingsboard.gdd_cli_dates import (
-    last_complete_vineyard_date,
-    parse_iso_date_argument,
+    add_credentials_argument,
+    add_season_window_arguments,
+    validate_season_window,
 )
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_writes import (
@@ -80,25 +81,16 @@ def _parse_args() -> argparse.Namespace:
     """
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    add_credentials_argument(parser, default_config=DEFAULT_CONFIG)
     parser.add_argument("--mapping", type=Path, default=DEFAULT_MAPPING)
     parser.add_argument(
         "--telemetry-inventory",
         type=Path,
         default=DEFAULT_TELEMETRY_INVENTORY,
     )
-    parser.add_argument(
-        "--end-date",
-        type=parse_iso_date_argument,
-        default=last_complete_vineyard_date(),
-    )
-    parser.add_argument("--apply", action="store_true")
-    parser.add_argument("--report", type=Path)
+    add_season_window_arguments(parser)
     args = parser.parse_args()
-    if args.end_date > last_complete_vineyard_date():
-        parser.error("--end-date must be a complete day before today")
-    if args.apply and args.report is None:
-        parser.error("--report is required with --apply")
+    validate_season_window(parser, args)
     return args
 
 
