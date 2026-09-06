@@ -2,6 +2,14 @@
 
 ## 2026-09-06
 
+- Split the 724-line `tests/test_dashboard_probe_influxdb.py`, the largest first-party file in
+  the repository, into five per-owner suites covering transport and auth, operator read-token
+  rotation, Flux queries, bucket inventory, and variables. The largest of them is 196 lines.
+  The canonical authenticated request context and the urllib response shape moved to
+  `tests/dashboard_probe_influxdb_support.py`. All 23 definitions moved unchanged, proved by
+  comparing unparsed ASTs against the pre-split revision, and the same 21 tests are collected
+  before and after.
+
 - Separated the audit acceptance rule from its retry policy. `record_delivery` was the last
   first-party function above thirty code lines at four levels of nesting. It drops to 24 code
   lines at two levels. The new `_send_audit_record` owns one attempt and its accepted status,

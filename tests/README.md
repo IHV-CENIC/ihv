@@ -38,7 +38,11 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_live_catalog_owners.py`               | aggregate, dataset, and shared pgSTAC read surfaces        |
 | `test_map_ingestion_live_catalog_store.py`                | live persistence and SQL integration behavior              |
 | `test_postgis_boundaries.py`                              | shared PostGIS GeoJSON and KMZ export boundaries           |
-| `test_dashboard_probe_influxdb.py`                        | Influx auth, rotation, Flux, and report command            |
+| `test_dashboard_probe_influxdb_transport.py`              | Influx auth, request context, and REST transport owners    |
+| `test_dashboard_probe_influxdb_operator_token.py`         | operator read-token scope, rotation, and rollout proof     |
+| `test_dashboard_probe_influxdb_flux.py`                   | Flux query paths, org validation, and measurement names    |
+| `test_dashboard_probe_influxdb_buckets.py`                | bucket inventory, summary rendering, and report command    |
+| `test_dashboard_probe_influxdb_variables.py`              | variable inventory, Markdown, and command boundaries       |
 | `test_influx_query_transport.py`                          | shared Flux request execution and CSV stream ownership     |
 | `test_influx_write_transport.py`                          | shared Influx mutation POST ownership                      |
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts                  |
@@ -351,6 +355,12 @@ preserves checked-in catalog classifications, and prevents summary-level forward
 
 The split dashboard probe modules import their dashboard owner modules directly so focused
 coverage does not hide helper ownership behind a test-only reexport layer.
+
+The InfluxDB probe suites are split further by the owner under test: transport and auth,
+operator read-token rotation, Flux queries, bucket inventory, and variables. They share one
+canonical authenticated request context and the urllib response shape through
+`dashboard_probe_influxdb_support.py`, so base URL and auth-mode expectations stay in step
+while each file keeps its own owner-specific assertions.
 
 GitLab registry coverage imports challenge, API v4 client, parser/filter, and typed report
 owners directly. It verifies request and lookup sequencing plus stable operator rendering, and

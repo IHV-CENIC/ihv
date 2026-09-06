@@ -58,11 +58,22 @@
 
 ## Pending Tasks
 
-- [ ] 11 test suites over 500 lines. tests/test_dashboard_probe_influxdb.py (724) and
-      _thingsboard.py (706) are the largest first-party files in the repo and split cleanly by
-      owner — transport/auth, operator read token, flux query, measurement helpers, bucket
-      inventory, variables, CLI. Direct precedent in slice 1 (822-line file → 4 suites,
-      AST-verified). This is the clear next slice.
+- [x] Split `tests/test_dashboard_probe_influxdb.py` into per-owner test files. All 23
+      definitions moved unchanged into `test_dashboard_probe_influxdb_transport.py` (184
+      lines), `_operator_token.py` (196), `_flux.py` (116), `_buckets.py` (125), and
+      `_variables.py` (130), with the shared request context and urllib response shape owned by
+      `tests/dashboard_probe_influxdb_support.py`. Verified by comparing unparsed ASTs against
+      the pre-split revision: 21 collected tests before and after, no edits.
+
+- [ ] 10 test suites remain over 500 lines. `tests/test_dashboard_probe_thingsboard.py` (706)
+      is now the largest first-party file in the repo and splits by the same owner seams as the
+      InfluxDB suite — auth and session transport, shaped request helpers, inventory
+      collection, and the report command. That is the clear next slice. The rest, in order:
+      `test_json_helpers.py` (672), `test_map_ingestion_spatial_assignment.py` (640),
+      `test_prometheus_alert_email_bridge.py` (623), `test_map_ingestion_split_candidates.py`
+      (542), `test_map_dagster_run_pod_health.py` (537), `test_container_dependency_pins.py`
+      (533), `test_map_ingestion_sorted_mismatch_corrections.py` (517),
+      `test_chirpstack_archive_watchdog.py` (515), and `test_em500_co2_live_audit.py` (503).
 
 - [ ] Establish a clean repository Mypy baseline: add or route optional pandas, InfluxDB
       client, and Matplotlib typing support for the dashboard analytics modules without blanket
