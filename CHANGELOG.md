@@ -2,6 +2,15 @@
 
 ## 2026-09-06
 
+- Split the 706-line `tests/test_dashboard_probe_thingsboard.py`, which became the largest
+  first-party file after the InfluxDB split, into four per-owner suites covering REST transport
+  and login, the dashboard-read client, inventory collection, and the command surface. The
+  largest of them is 235 lines. The five identical `ThingsBoardSession` literals now call the
+  new `probe_session()` factory in `tests/thingsboard_test_support.py`, which takes base URL,
+  token, and auth mode as keyword arguments so the remaining 18 inline constructions can adopt
+  it later. All 14 tests moved with no other change, proved by comparing unparsed ASTs against
+  the pre-split revision. No first-party test file is above 700 lines now.
+
 - Split the 724-line `tests/test_dashboard_probe_influxdb.py`, the largest first-party file in
   the repository, into five per-owner suites covering transport and auth, operator read-token
   rotation, Flux queries, bucket inventory, and variables. The largest of them is 196 lines.

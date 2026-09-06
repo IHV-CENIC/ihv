@@ -14,6 +14,8 @@ from typing import Any
 
 import pytest
 
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
+
 
 @dataclass
 class RecordingDashboardPayloadPreparer:
@@ -162,6 +164,42 @@ def patch_function_globals(
     return globals_dict
 
 
+def probe_session(
+    *,
+    base_url: str = "https://thingsboard.example.invalid",
+    token: str = "Bearer test",
+    auth_mode: str = "token",
+    has_refresh_token: bool = False,
+) -> ThingsBoardSession:
+    """Build an authenticated ThingsBoard session for transport and client tests.
+
+    The defaults describe the unreachable tenant every probe suite uses, so a test
+    that does not care about connection details can call this with no arguments and
+    still compare the session by value against recorded request calls.
+
+    Args:
+        base_url: Normalized tenant base URL the session addresses.
+        token: Value of the ``X-Authorization`` header.
+        auth_mode: Authentication path the headers came from.
+        has_refresh_token: Whether the session's JWT carries a refresh token.
+
+    Returns:
+        A frozen session carrying the requested connection details.
+
+    Examples:
+        >>> probe_session(auth_mode="access-token")
+        ThingsBoardSession(base_url='https://thingsboard.example.invalid', ...)
+    """
+
+    return ThingsBoardSession(
+        base_url=base_url,
+        headers={"X-Authorization": token},
+        ssl_context=None,
+        auth_mode=auth_mode,
+        has_refresh_token=has_refresh_token,
+    )
+
+
 def _dashboard_widgets(payload: dict[str, object]) -> dict[str, object]:
     """Return the object-shaped widget mapping from a dashboard export."""
 
@@ -178,4 +216,5 @@ __all__ = [
     "dashboard_widget_by_id",
     "dashboard_widget_by_title",
     "patch_function_globals",
+    "probe_session",
 ]

@@ -65,15 +65,26 @@
       `tests/dashboard_probe_influxdb_support.py`. Verified by comparing unparsed ASTs against
       the pre-split revision: 21 collected tests before and after, no edits.
 
-- [ ] 10 test suites remain over 500 lines. `tests/test_dashboard_probe_thingsboard.py` (706)
-      is now the largest first-party file in the repo and splits by the same owner seams as the
-      InfluxDB suite — auth and session transport, shaped request helpers, inventory
-      collection, and the report command. That is the clear next slice. The rest, in order:
-      `test_json_helpers.py` (672), `test_map_ingestion_spatial_assignment.py` (640),
-      `test_prometheus_alert_email_bridge.py` (623), `test_map_ingestion_split_candidates.py`
-      (542), `test_map_dagster_run_pod_health.py` (537), `test_container_dependency_pins.py`
-      (533), `test_map_ingestion_sorted_mismatch_corrections.py` (517),
+- [x] Split `tests/test_dashboard_probe_thingsboard.py` into per-owner test files. All 14 tests
+      moved into `test_dashboard_probe_thingsboard_transport.py` (235 lines), `_commands.py`
+      (206), `_inventory.py` (179), and `_dashboards.py` (90). One deliberate edit: the five
+      identical `ThingsBoardSession` literals now call the new `probe_session()` factory in
+      `tests/thingsboard_test_support.py`. Verified by comparing unparsed ASTs against the
+      pre-split revision: 14 collected tests before and after, no other change.
+
+- [ ] 9 test suites remain over 500 lines. No first-party test file is above 700 lines now.
+      `test_json_helpers.py` (672) is the largest and is the next slice. Then
+      `test_map_ingestion_spatial_assignment.py` (640), `test_prometheus_alert_email_bridge.py`
+      (623), `test_map_ingestion_split_candidates.py` (542),
+      `test_map_dagster_run_pod_health.py` (537), `test_container_dependency_pins.py` (533),
+      `test_map_ingestion_sorted_mismatch_corrections.py` (517),
       `test_chirpstack_archive_watchdog.py` (515), and `test_em500_co2_live_audit.py` (503).
+
+- [ ] Adopt `probe_session()` from `tests/thingsboard_test_support.py` across the remaining 18
+      inline `ThingsBoardSession` constructions in 13 test files. They differ only in base URL,
+      bearer token, and auth mode, which the factory already takes as keyword arguments. This
+      was left out of the probe-suite split to keep that slice's blast radius bounded to one
+      suite.
 
 - [ ] Establish a clean repository Mypy baseline: add or route optional pandas, InfluxDB
       client, and Matplotlib typing support for the dashboard analytics modules without blanket

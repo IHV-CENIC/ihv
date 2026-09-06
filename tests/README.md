@@ -46,7 +46,10 @@ elsewhere in the repo do not run during normal validation.
 | `test_influx_query_transport.py`                          | shared Flux request execution and CSV stream ownership     |
 | `test_influx_write_transport.py`                          | shared Influx mutation POST ownership                      |
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts                  |
-| `test_dashboard_probe_thingsboard.py`                     | ThingsBoard auth, shaped transport, and inventory command  |
+| `test_dashboard_probe_thingsboard_transport.py`           | REST transport, login headers, typed session dispatch      |
+| `test_dashboard_probe_thingsboard_dashboards.py`          | dashboard-read client paging and typed transport           |
+| `test_dashboard_probe_thingsboard_inventory.py`           | entity-ID normalization and inventory collection           |
+| `test_dashboard_probe_thingsboard_commands.py`            | ownership boundaries, command lifecycle, credential paths  |
 | `test_dashboard_variable_inventory_command.py`            | shared JSON, summary, and Markdown inventory output        |
 | `test_dashboard_thingsboard_inventory_reporting.py`       | redacted variable summaries and Markdown rendering         |
 | `test_thingsboard_grouped_dashboard_helpers.py`           | layout, template, and soil widget helper owners            |
@@ -361,6 +364,12 @@ operator read-token rotation, Flux queries, bucket inventory, and variables. The
 canonical authenticated request context and the urllib response shape through
 `dashboard_probe_influxdb_support.py`, so base URL and auth-mode expectations stay in step
 while each file keeps its own owner-specific assertions.
+
+The ThingsBoard probe suites are split the same way: REST transport and login, the
+dashboard-read client, inventory collection, and the command surface. They build their
+authenticated session through `probe_session()` in `thingsboard_test_support.py`, so the
+connection details a test does not care about stay out of the test body while recorded request
+calls still compare the session by value.
 
 GitLab registry coverage imports challenge, API v4 client, parser/filter, and typed report
 owners directly. It verifies request and lookup sequencing plus stable operator rendering, and
