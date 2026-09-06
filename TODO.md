@@ -58,6 +58,11 @@
 
 ## Pending Tasks
 
+- [x] Decompose `_request_transcript` in `map/field_capture/worker.py`. It drops from 42 code
+      lines at four levels of nesting to 16 at two. The new `_transcript_or_retry_reason` names
+      what each status class means, and `_post_media` owns the request. Outcomes and request
+      counts are unchanged on all 81 two-step response sequences.
+
 - [x] Share the season backfill command-line options. The repository's own audit reported the
       two `_parse_args` functions at 0.878 similarity, a regression this maintenance pass
       introduced. `dashboard.thingsboard.gdd_cli_dates` now owns `add_credentials_argument`,

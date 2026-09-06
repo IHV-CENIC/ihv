@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Decomposed `_request_transcript`, the deepest first-party function left. It drops from 42
+  code lines at four levels of nesting to 16 at two. The new `_transcript_or_retry_reason`
+  names what the three status classes mean. A client error is the service refusing this
+  recording, so the job fails immediately and never retries. A server error is usually a model
+  still loading, so it becomes a retry reason. A success must still carry text, because a
+  response without it cannot be stored. The new `_post_media` owns the request itself. Outcomes
+  and request counts are unchanged on all 81 two-step response sequences, covering every status
+  class, a body that is not JSON, a body with no text, a non-text transcript, and a transport
+  failure.
+
 - Shared the season backfill command-line options. The repository's own maintainability audit
   reported the two `_parse_args` functions in `backfill_block_gdd` and
   `backfill_ksts_daily_summary_gaps` at 0.878 similarity. Both were written earlier in this

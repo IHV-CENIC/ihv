@@ -7,7 +7,7 @@ import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
+from typing import Any, Mapping
 
 from map.field_capture.media_job_projection import MediaProcessingJob
 from map.field_capture.repository import FieldCaptureRepository
@@ -133,45 +133,86 @@ class MediaWorker:
         import requests
 
         deadline = time.monotonic() + self.worker_settings.stt_ready_timeout_seconds
-        headers = (
-            {"Authorization": f"Bearer {self.settings.stt.api_key}"}
-            if self.settings.stt.api_key
-            else {}
-        )
         while True:
             try:
-                with media_path.open("rb") as media:
-                    response = requests.post(
-                        self.settings.stt.url,
-                        data={"model": self.settings.stt.model, "response_format": "json"},
-                        files={"file": (media_path.name, media, content_type)},
-                        headers=headers,
-                        timeout=(10, self.settings.stt.timeout_seconds),
-                    )
+                response = self._post_media(media_path, content_type)
             except requests.RequestException as exc:
                 last_error: Exception = exc
             else:
-                if 400 <= response.status_code < 500:
-                    raise MediaWorkerError(
-                        f"STT service rejected the media with HTTP {response.status_code}"
-                    )
-                if response.status_code < 500:
-                    try:
-                        payload = response.json()
-                    except ValueError as exc:
-                        raise MediaWorkerError("STT response was not valid JSON") from exc
-                    transcript = payload.get("text")
-                    if not isinstance(transcript, str):
-                        raise MediaWorkerError(
-                            "STT response did not contain a text transcript"
-                        )
-                    return transcript
-                last_error = MediaWorkerError(f"STT service returned {response.status_code}")
+                outcome = _transcript_or_retry_reason(response)
+                if isinstance(outcome, str):
+                    return outcome
+                last_error = outcome
             if time.monotonic() >= deadline:
                 raise MediaWorkerError(
                     "internal STT service did not become ready in time"
                 ) from last_error
             time.sleep(self.worker_settings.poll_seconds)
+
+    def _post_media(self, media_path: Path, content_type: str) -> Any:
+        """Send one recording to the speech service and return its response.
+
+        Args:
+            media_path: Downloaded recording.
+            content_type: Media type recorded for the upload.
+
+        Returns:
+            The service response, whatever status it carries.
+
+        Raises:
+            requests.RequestException: If the request itself could not complete.
+        """
+
+        import requests
+
+        headers = (
+            {"Authorization": f"Bearer {self.settings.stt.api_key}"}
+            if self.settings.stt.api_key
+            else {}
+        )
+        with media_path.open("rb") as media:
+            return requests.post(
+                self.settings.stt.url,
+                data={"model": self.settings.stt.model, "response_format": "json"},
+                files={"file": (media_path.name, media, content_type)},
+                headers=headers,
+                timeout=(10, self.settings.stt.timeout_seconds),
+            )
+
+
+def _transcript_or_retry_reason(response: Any) -> str | MediaWorkerError:
+    """Classify one speech-service response as a transcript or a reason to retry.
+
+    The three status classes mean different things. A client error is the service
+    refusing this recording, so the job fails immediately and never retries. A server
+    error is usually a model still loading, so it becomes a retry reason. A success
+    must still carry text, because a response without it cannot be stored.
+
+    Args:
+        response: Speech-service response.
+
+    Returns:
+        The transcript, or the error explaining why the caller should retry.
+
+    Raises:
+        MediaWorkerError: If the service refused the recording, or answered with a
+            body that is not JSON carrying a text transcript.
+    """
+
+    if 400 <= response.status_code < 500:
+        raise MediaWorkerError(
+            f"STT service rejected the media with HTTP {response.status_code}"
+        )
+    if response.status_code >= 500:
+        return MediaWorkerError(f"STT service returned {response.status_code}")
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise MediaWorkerError("STT response was not valid JSON") from exc
+    transcript = payload.get("text")
+    if not isinstance(transcript, str):
+        raise MediaWorkerError("STT response did not contain a text transcript")
+    return transcript
 
 
 def main() -> None:
