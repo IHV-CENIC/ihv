@@ -34,6 +34,12 @@ DEFAULT_STATE_OWNER = "ihv-chirpstack-archive-deadman"
 
 
 def _fetch_heartbeat_once() -> dict[str, Any]:
+    """Read the watchdog heartbeat once, without retrying.
+
+    The caller owns the retry policy, so this reports every failure to it rather than
+    deciding which ones deserve another attempt.
+    """
+
     request = urllib.request.Request(
         _required_text_env("DEADMAN_HEARTBEAT_STATUS_URL", DEFAULT_STATUS_URL),
         headers={
@@ -55,6 +61,12 @@ def _fetch_heartbeat_once() -> dict[str, Any]:
 
 
 def _retryable_fetch_error(exc: Exception) -> bool:
+    """Report whether a heartbeat read failure is worth another attempt.
+
+    A server error or a transport failure can pass, so it is retried. A client error
+    such as a rejected token will not pass, so it is reported immediately.
+    """
+
     if isinstance(exc, urllib.error.HTTPError):
         return 500 <= exc.code < 600
     return isinstance(exc, (TimeoutError, urllib.error.URLError))

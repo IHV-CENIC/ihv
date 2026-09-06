@@ -114,6 +114,13 @@ class SensorSheetEnrichmentReference:
         inventory_name: str,
         dev_eui: str,
     ) -> dict[str, str] | None:
+        """Find one row's ThingsBoard entry, matching DevEUI before inventory name.
+
+        DevEUI is tried first, because a device can be renamed without changing it.
+
+        Returns:
+            The matched entry, or None when neither key matches.
+        """
         if dev_eui:
             entry = self.thingsboard_by_dev_eui.get(dev_eui)
             if entry is not None:
@@ -133,6 +140,12 @@ class SensorSheetEnrichmentReference:
         *,
         dev_eui: str,
     ) -> dict[str, Any] | None:
+        """Find one row's PostGIS entry, matching device name before DevEUI.
+
+        Returns:
+            The matched entry, or None when neither key matches.
+        """
+
         entry = self.postgis_by_name.get(_collapsed_text(row.get("Device Name")))
         if entry is None and dev_eui:
             return self.postgis_by_dev_eui.get(dev_eui)

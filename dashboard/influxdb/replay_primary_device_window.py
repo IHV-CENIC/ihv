@@ -70,6 +70,20 @@ def line_protocol(row: dict[str, str]) -> str:
 
 
 def _flux_query(start: datetime, stop: datetime, bucket: str) -> str:
+    """Build the Flux query that projects one window into typed replay rows.
+
+    Every tag is projected with an empty-string default, so a row missing a tag still
+    decodes rather than dropping out of the replay.
+
+    Args:
+        start: Inclusive window start.
+        stop: Exclusive window end.
+        bucket: Source bucket.
+
+    Returns:
+        The Flux query text.
+    """
+
     start_text = format_aware_rfc3339(start)
     stop_text = format_aware_rfc3339(stop)
     tags = ",\n        ".join(

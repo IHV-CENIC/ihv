@@ -22,6 +22,12 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        """Load the transcription model once, before the service reports ready.
+
+        The load runs in a thread so it does not block the event loop, and it finishes
+        before the first request, which keeps a cold start out of request latency.
+        """
+
         settings = CanarySettings.from_env()
         transcriber = CanaryTranscriber(settings)
         await run_in_threadpool(transcriber.load)

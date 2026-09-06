@@ -58,6 +58,11 @@
 
 ## Pending Tasks
 
+- [x] Close the last forty-one production docstring gaps, across seventeen modules in
+      `dashboard`, `scripts`, `map/field_capture`, `storage`, and `GIS`. No first-party
+      definition outside the test suite is now undocumented. The diff adds only documentation
+      lines.
+
 - [x] Document the `yolo` and `sage` modules. All thirty-four missing docstrings now exist,
       which closes every gap in both. They record why the model shims load lazily, why the
       YOLO26 shim refuses a checkpoint without provenance, and why the Sage forwarder keeps a

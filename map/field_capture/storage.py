@@ -29,6 +29,13 @@ class S3Presigner:
     """Generate constrained S3 PUT URLs; callers never choose a raw object key."""
 
     def __init__(self, settings: S3Settings, client: object | None = None) -> None:
+        """Bind the store to its bucket settings, building a client when none is given.
+
+        Args:
+            settings: Bucket, prefix, and endpoint settings.
+            client: Existing S3 client, injected so tests can supply a fake.
+        """
+
         self._settings = settings
         self._client = client or self._new_client()
 
@@ -114,6 +121,15 @@ class S3Presigner:
 
 
 def _safe_filename(value: str) -> str:
+    """Reduce an uploaded name to a single safe file name.
+
+    Only the final path component survives, and the dot forms and embedded null bytes
+    are rejected, so an upload cannot direct the write outside its prefix.
+
+    Raises:
+        UploadValidationError: If nothing safe remains.
+    """
+
     name = PurePath(value).name.strip()
     if not name or name in {".", ".."} or "\x00" in name:
         raise UploadValidationError("filename must be a single safe file name")
@@ -121,4 +137,6 @@ def _safe_filename(value: str) -> str:
 
 
 def _allowed_content_type(value: str) -> bool:
+    """Report whether a content type is one of the accepted capture media families."""
+
     return value.startswith(("image/", "audio/", "video/"))

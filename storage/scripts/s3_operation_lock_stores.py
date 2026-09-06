@@ -47,6 +47,14 @@ class Boto3OperationLockStore:
     """
 
     def __init__(self, client: Any, *, bucket: str, key: str) -> None:
+        """Bind the store to one candidate object.
+
+        Args:
+            client: S3 client, injected so tests can supply a fake.
+            bucket: Bucket holding the lock candidates.
+            key: Candidate object key prefix.
+        """
+
         self.client = client
         self.bucket = bucket
         self.key = key
@@ -149,6 +157,13 @@ class AwsCliOperationLockStore:
         key: str,
         endpoint_url: str | None = None,
     ) -> None:
+        """Bind the store to one candidate object, using the installed AWS CLI.
+
+        Args:
+            bucket: Bucket holding the lock candidates.
+            key: Candidate object key prefix.
+            endpoint_url: Optional S3 endpoint override.
+        """
         self.bucket = bucket
         self.key = key
         self.endpoint_url = endpoint_url

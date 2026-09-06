@@ -88,6 +88,12 @@ class MediaWorker:
             self._process(job)
 
     def _process(self, job: MediaProcessingJob) -> None:
+        """Complete one media job, transcribing it when it carries audio.
+
+        A photo needs no transcript, so it completes immediately. Any failure marks the
+        job failed rather than leaving it claimed forever.
+        """
+
         try:
             if job.media_kind == "photo":
                 self.repository.media_jobs.complete_media_job(job.job_id)
@@ -98,6 +104,15 @@ class MediaWorker:
             self.repository.media_jobs.fail_media_job(job.job_id, _safe_error(exc))
 
     def _transcribe(self, job: MediaProcessingJob) -> str:
+        """Download one recording and return its transcript.
+
+        The downloaded size is checked against the recorded length, so a truncated
+        download is never transcribed as if it were complete.
+
+        Raises:
+            MediaWorkerError: If the download is incomplete or the transcript fails.
+        """
+
         with tempfile.TemporaryDirectory() as temporary_dir:
             filename = Path(job.object_key).name or "recording"
             media_path = Path(temporary_dir) / filename
@@ -109,6 +124,12 @@ class MediaWorker:
             return self._request_transcript(media_path, job.content_type)
 
     def _request_transcript(self, media_path: Path, content_type: str) -> str:
+        """Send one recording to the speech service, waiting for it to become ready.
+
+        The service loads a model on start, so the request retries until the configured
+        readiness deadline rather than failing the job on a cold start.
+        """
+
         import requests
 
         deadline = time.monotonic() + self.worker_settings.stt_ready_timeout_seconds

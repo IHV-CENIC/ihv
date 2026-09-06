@@ -138,6 +138,8 @@ def export_from_postgis(output_kmz: str | Path) -> int:
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    """Build the PostGIS boundary export command parser."""
+
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
     export_parser = subparsers.add_parser("export", help="export PostGIS blocks as one KMZ")

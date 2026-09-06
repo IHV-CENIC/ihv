@@ -192,6 +192,13 @@ def install_urllib3_service_account_ssl_context(
         *args: Any,
         **kwargs: Any,
     ) -> None:
+        """Attach the service-account SSL context to the projected-token pool manager.
+
+        The context is substituted only for the exact certificate authority path the
+        service account mounts, so an unrelated pool manager keeps its own settings. A
+        caller that already supplied a context keeps it.
+        """
+
         if str(kwargs.get("ca_certs", "")) == expected_ca and "ssl_context" not in kwargs:
             kwargs["ssl_context"] = build_service_account_ssl_context(ca_path)
         original_init(pool_manager, *args, **kwargs)

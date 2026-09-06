@@ -24,6 +24,8 @@ class BetterAuthTokenVerifier:
     """Verify Better Auth's EdDSA JWTs against the configured JWKS endpoint."""
 
     def __init__(self, settings: BetterAuthSettings) -> None:
+        """Bind the verifier to its authentication service settings."""
+
         self._settings = settings
 
     def verify_header(self, authorization: str | None) -> BetterAuthIdentity:

@@ -39,6 +39,8 @@ _RECOVERY_STATE_KEY = "prometheus_alert_recovery_candidates"
 
 
 def _namespace() -> str:
+    """Return the namespace recorded on every bridged alert."""
+
     return text_env("PROMETHEUS_ALERT_NAMESPACE", DEFAULT_NAMESPACE)
 
 
@@ -57,10 +59,14 @@ def _namespaces() -> tuple[str, ...]:
 
 
 def _team() -> str:
+    """Return the team recorded on every bridged alert."""
+
     return text_env("PROMETHEUS_ALERT_TEAM", DEFAULT_TEAM)
 
 
 def _state_owner_name() -> str:
+    """Return the CronJob that owns the shared alert-state annotation."""
+
     return text_env("PROMETHEUS_ALERT_STATE_OWNER", DEFAULT_STATE_OWNER_NAME)
 
 

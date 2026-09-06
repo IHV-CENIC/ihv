@@ -154,11 +154,22 @@ class FieldCaptureSettings:
 
 
 def _optional(values: Mapping[str, str], name: str) -> str | None:
+    """Read one optional setting, treating blank text as absent."""
+
     value = values.get(name, "").strip()
     return value or None
 
 
 def _upload_prefix(value: str) -> str:
+    """Require a safe, non-empty upload prefix.
+
+    A parent-directory segment is rejected, so the configured prefix cannot reach
+    outside the capture area of the bucket.
+
+    Raises:
+        ConfigurationError: If the prefix is empty or holds a parent segment.
+    """
+
     prefix = value.strip().strip("/")
     if not prefix or ".." in prefix.split("/"):
         raise ConfigurationError(

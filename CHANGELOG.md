@@ -2,6 +2,18 @@
 
 ## 2026-09-06
 
+- Closed the last forty-one production docstring gaps, across seventeen modules in `dashboard`,
+  `scripts`, `map/field_capture`, `storage`, and `GIS`. No first-party definition outside the
+  test suite is now undocumented. The new text records the reasons the code does not state. An
+  archive reading outside its physical range is a station fault rather than weather. The
+  external cluster monitor turns a raised check into a failing result, because an unreachable
+  cluster is exactly what it exists to alert on. An upload name is reduced to its final
+  component so it cannot direct a write outside its prefix. The archive deadman retries a
+  server error but reports a rejected token immediately. The speech service loads its model
+  before it reports ready, which keeps a cold start out of request latency. Two of the
+  documented helpers are embedded byte-for-byte in the failure-logging ConfigMap, so that
+  manifest was regenerated. The diff adds only documentation lines.
+
 - Documented the `yolo` and `sage` modules, which closes every docstring gap in both.
   Thirty-four definitions had no docstring. Both model shims now record why they load lazily.
   The container becomes ready without waiting for a model the first request may never need.

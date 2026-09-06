@@ -88,6 +88,12 @@ def run_under_lock(
 
 
 def _holder_summary(handle: TextIO) -> str:
+    """Describe whoever holds the lock, for the waiting caller's diagnostics.
+
+    An unreadable or malformed lock file still reports something, because the caller
+    needs a message even when the holder wrote a bad record.
+    """
+
     try:
         handle.seek(0)
         payload = json.load(handle)
@@ -101,6 +107,8 @@ def _holder_summary(handle: TextIO) -> str:
 
 
 def _parser() -> argparse.ArgumentParser:
+    """Build the local media-tree lock command parser."""
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lock-file", type=Path, default=DEFAULT_LOCK_FILE)
     parser.add_argument("--operation", required=True)

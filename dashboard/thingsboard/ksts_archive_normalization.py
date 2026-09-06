@@ -93,6 +93,19 @@ def _telemetry_values(
     *,
     cumulative_gdd: float,
 ) -> tuple[dict[str, float | bool], float]:
+    """Project one day into telemetry values and carry the season total forward.
+
+    A day with no temperature contributes no growing degrees, so the running total
+    passes through unchanged rather than resetting.
+
+    Args:
+        observation: One day of archive observations.
+        cumulative_gdd: Season total before this day.
+
+    Returns:
+        The telemetry values for the day and the season total after it.
+    """
+
     values: dict[str, float | bool] = {}
     if observation.temperature_c is not None:
         values[AIR_TEMPERATURE_KEY] = round(observation.temperature_c, 4)

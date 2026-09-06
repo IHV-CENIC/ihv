@@ -82,6 +82,8 @@ def _write_artifact(
     batch: list[bytes] = []
 
     def write_batch(lines: list[bytes]) -> None:
+        """Write one gzip artifact batch and count the lines that landed."""
+
         nonlocal written
         status = write_bucket_lines(
             base_url,

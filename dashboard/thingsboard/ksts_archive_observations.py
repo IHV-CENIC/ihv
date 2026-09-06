@@ -76,6 +76,8 @@ def parse_ksts_daily_observations(
 
 
 def _finite_number(raw_value: object) -> float | None:
+    """Read one archive field as a finite number, treating blank text as absent."""
+
     if not isinstance(raw_value, str) or not raw_value.strip():
         return None
     return _numeric_values.finite_float(raw_value)
@@ -87,6 +89,12 @@ def _bounded_number(
     minimum: float,
     maximum: float,
 ) -> float | None:
+    """Read one archive field only when it falls inside its physical range.
+
+    A reading outside the range is a station fault rather than weather, so it reports
+    as absent instead of entering the daily mean.
+    """
+
     value = _finite_number(raw_value)
     if value is None or value < minimum or value > maximum:
         return None
@@ -94,6 +102,8 @@ def _bounded_number(
 
 
 def _hourly_humidity_by_day(rows: Iterable[dict[str, str]]) -> dict[str, float]:
+    """Average the hourly relative humidity for each day, ignoring out-of-range rows."""
+
     return _hourly_mean_by_day(
         rows,
         value_from_row=lambda row: _bounded_number(
@@ -109,6 +119,19 @@ def _temperature_celsius(
     *,
     source_version: str,
 ) -> float | None:
+    """Read one temperature in Celsius, converting when the archive version is imperial.
+
+    The archive changed units between versions, so the recorded source version decides
+    whether a conversion is needed.
+
+    Args:
+        raw_value: Raw archive field.
+        source_version: Archive version the row came from.
+
+    Returns:
+        The temperature in Celsius, or None when the field is unusable.
+    """
+
     parsed_value = _finite_number(raw_value)
     if parsed_value is None:
         return None
@@ -121,6 +144,8 @@ def _hourly_temperature_by_day(
     *,
     source_version: str,
 ) -> dict[str, float]:
+    """Average the hourly temperature for each day, in Celsius."""
+
     return _hourly_mean_by_day(
         rows,
         value_from_row=lambda row: _temperature_celsius(
@@ -156,6 +181,19 @@ def _precipitation_mm(
     *,
     source_version: str,
 ) -> tuple[float | None, bool]:
+    """Read one day's precipitation in millimetres, and whether it was a trace.
+
+    The archive records an unmeasurably small amount as a trace marker rather than a
+    number, so the two are reported separately.
+
+    Args:
+        row: One daily summary row.
+        source_version: Archive version the row came from.
+
+    Returns:
+        The measured amount, or None, and whether the day was a trace.
+    """
+
     raw_value = row.get("DailyPrecipitation", "")
     if not isinstance(raw_value, str):
         return None, False
@@ -176,6 +214,19 @@ def _daily_summary_rows(
     *,
     year: int,
 ) -> dict[str, dict[str, str]]:
+    """Index the archive's daily summary rows by day, for one year.
+
+    Only summary-of-day rows are kept, because the archive interleaves them with the
+    hourly observations they summarize.
+
+    Args:
+        rows: Decoded archive rows.
+        year: Year the rows belong to.
+
+    Returns:
+        One summary row per day, keyed by date.
+    """
+
     daily_rows: dict[str, dict[str, str]] = {}
     for row in rows:
         if row.get("REPORT_TYPE", "").strip() != "SOD":
@@ -194,6 +245,18 @@ def _daily_observation(
     hourly_humidity: dict[str, float],
     source_version: str,
 ) -> KstsDailyObservation:
+    """Build one day's observation from its summary row and hourly means.
+
+    Args:
+        day_text: Day in ISO form.
+        row: That day's summary row.
+        hourly_temperature: Daily mean temperature from the hourly rows.
+        hourly_humidity: Daily mean humidity from the hourly rows.
+        source_version: Archive version the rows came from.
+
+    Returns:
+        The day's observation.
+    """
     temperature_c = _temperature_celsius(
         row.get("DailyAverageDryBulbTemperature"),
         source_version=source_version,

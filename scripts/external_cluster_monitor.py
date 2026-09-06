@@ -119,6 +119,12 @@ class CheckResult:
 
 
 def _request_text(url: str, *, timeout_seconds: float) -> str:
+    """Read one URL as text within a bounded timeout.
+
+    The monitor runs outside the cluster it watches, so every request is bounded and
+    identifies itself, which keeps a stalled cluster from stalling the monitor.
+    """
+
     request = urllib.request.Request(
         url,
         headers={
@@ -136,6 +142,20 @@ def _query_scalar(
     *,
     timeout_seconds: float,
 ) -> float:
+    """Run one Prometheus query and read its single scalar result.
+
+    Args:
+        query_url: Prometheus instant-query URL.
+        query: PromQL expression returning one value.
+        timeout_seconds: Request timeout.
+
+    Returns:
+        The scalar the query returned.
+
+    Raises:
+        ValueError: If the response holds no usable scalar.
+    """
+
     separator = "&" if "?" in query_url else "?"
     payload = json.loads(
         _request_text(
@@ -159,6 +179,19 @@ def _observation(
     name: str,
     operation: Callable[[], tuple[bool, str, dict[str, object]]],
 ) -> CheckResult:
+    """Run one check and turn any failure into a failing result.
+
+    A check that raises must still be reported, because an unreachable cluster is
+    exactly the condition this monitor exists to alert on.
+
+    Args:
+        name: Check name used as the alert resource.
+        operation: Callable returning the outcome, summary, and details.
+
+    Returns:
+        The check result, failing when the operation raised.
+    """
+
     try:
         ok, summary, details = operation()
         return CheckResult(name, ok, summary, details)
@@ -175,6 +208,8 @@ def collect_checks(config: ClusterMonitorConfig) -> list[CheckResult]:
     """Observe both public health endpoints and Prometheus-owned freshness signals."""
 
     def endpoint_check(url: str, component: str) -> tuple[bool, str, dict[str, object]]:
+        """Check that one public health endpoint answers, keeping a bounded excerpt."""
+
         body = _request_text(url, timeout_seconds=config.request_timeout_seconds)
         return True, f"{component} public health endpoint is readable", {"body": body[:500]}
 
@@ -183,6 +218,8 @@ def collect_checks(config: ClusterMonitorConfig) -> list[CheckResult]:
         maximum: float,
         description: str,
     ) -> tuple[bool, str, dict[str, object]]:
+        """Check that one queried value stays at or below its ceiling."""
+
         value = _query_scalar(
             config.prometheus_query_url,
             query,
@@ -195,6 +232,8 @@ def collect_checks(config: ClusterMonitorConfig) -> list[CheckResult]:
         )
 
     def failure_count_check() -> tuple[bool, str, dict[str, object]]:
+        """Check that no Prometheus rule group is failing to evaluate."""
+
         failures = _query_scalar(
             config.prometheus_query_url,
             DEFAULT_RULE_FAILURE_QUERY,
@@ -236,6 +275,12 @@ def collect_checks(config: ClusterMonitorConfig) -> list[CheckResult]:
 
 
 def _send_check(config: ClusterMonitorConfig, check: CheckResult) -> int:
+    """Report one check outcome through the shared alert transition boundary.
+
+    Each check is its own alert resource, so one failing check does not suppress the
+    transitions of the others.
+    """
+
     config.state_file.parent.mkdir(parents=True, exist_ok=True)
     return _send_transition_with_json_details(
         AlertTransition(
