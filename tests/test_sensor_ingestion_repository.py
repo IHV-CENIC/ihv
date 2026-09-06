@@ -80,6 +80,8 @@ class _SchemaCursor:
 
 
 def test_schema_owns_exact_time_and_query_indexes() -> None:
+    """Create the nanosecond identity, query indexes, and autovacuum settings in one owner."""
+
     cursor = _SchemaCursor()
 
     initialize_sensor_schema(cursor)
@@ -138,6 +140,8 @@ class _StatsConnection:
 
 
 def test_repository_resume_stats_require_influx_provenance() -> None:
+    """Count only rows that carry InfluxDB provenance when it reports resume statistics."""
+
     connection = _StatsConnection()
     repository = SensorRepository(cast(Any, connection))
 
@@ -154,6 +158,8 @@ def test_repository_resume_stats_require_influx_provenance() -> None:
 
 
 def test_repository_historical_readers_share_optional_device_scope() -> None:
+    """Apply the same optional device filter to both historical readers."""
+
     connection = _StatsConnection()
     repository = SensorRepository(cast(Any, connection))
 
@@ -209,6 +215,8 @@ class _RetryConnection:
 
 
 def test_repository_retries_one_complete_transaction_after_disconnect() -> None:
+    """Reconnect and replay the whole transaction once after a dropped connection."""
+
     import psycopg2
 
     broken = _RetryConnection(_RetryCursor(psycopg2.OperationalError("disconnected")))
@@ -243,6 +251,8 @@ class _ExistingIdentityCursor:
 
 
 def test_raw_event_writer_preserves_live_source_conflict_policy() -> None:
+    """Insert the raw event and keep the live-source conflict policy on the write."""
+
     payload = uplink_payload()
     event = project_event("ack", payload)
     cursor = _ExistingIdentityCursor([])
@@ -268,6 +278,8 @@ def test_raw_event_writer_preserves_live_source_conflict_policy() -> None:
 def test_historical_overlap_reuses_stored_identity_and_preserves_live_fields(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Reuse the stored identity for an overlapping historical frame, not its source list."""
+
     uplink = uplink_from_http_event(uplink_payload())
     live_id = UUID("c9473544-0dc9-4d3d-b23a-6fc868eab1c7")
     historical = replace(uplink, sources=("influxdb", "thingsboard_reconciled"))
@@ -306,6 +318,8 @@ def test_historical_overlap_reuses_stored_identity_and_preserves_live_fields(
 
 
 def test_historical_overlap_does_not_guess_between_ambiguous_live_frames() -> None:
+    """Refuse to pick an identity when two live frames both fall inside the window."""
+
     uplink = replace(
         uplink_from_http_event(uplink_payload()),
         sources=("influxdb", "thingsboard_reconciled"),

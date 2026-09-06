@@ -55,6 +55,8 @@ def _payload() -> dict[str, Any]:
 
 
 def test_payload_flattens_existing_object_and_preserves_source_identity() -> None:
+    """Flatten the decoded object into records and keep the device and radio identity."""
+
     records = measurements_from_payload(json.dumps(_payload()).encode())
 
     assert {record.name: record.value for record in records} == {
@@ -76,6 +78,8 @@ def test_payload_flattens_existing_object_and_preserves_source_identity() -> Non
 
 
 def test_payload_preserves_nanoseconds_across_timezone_offsets() -> None:
+    """Read the same nanosecond instant from a time that carries an offset."""
+
     payload = _payload()
     payload["time"] = "2026-08-19T23:01:02.123456789-07:00"
 
@@ -96,6 +100,8 @@ def test_payload_rejects_ambiguous_or_invalid_decoded_objects(
     object_payload: object,
     message: str,
 ) -> None:
+    """Raise on a decoded object that is missing, ambiguous, or the wrong shape."""
+
     payload = _payload()
     payload["object"] = object_payload
 
@@ -171,6 +177,8 @@ class _Publisher:
 
 
 def test_runtime_uses_persistent_qos1_session_and_acks_after_publish() -> None:
+    """Subscribe at QoS 1 on a persistent session and acknowledge only after publishing."""
+
     mqtt = _FakeMqtt()
     publisher = _Publisher()
     forwarder = MqttForwarder(
@@ -204,6 +212,8 @@ def test_runtime_uses_persistent_qos1_session_and_acks_after_publish() -> None:
 
 
 def test_runtime_does_not_ack_when_sage_publication_fails() -> None:
+    """Leave the message unacknowledged when the Sage publish fails, so the broker resends."""
+
     mqtt = _FakeMqtt()
     publisher = _Publisher(fail=True)
     forwarder = MqttForwarder(
@@ -220,6 +230,8 @@ def test_runtime_does_not_ack_when_sage_publication_fails() -> None:
 
 
 def test_runtime_stops_after_a_rejected_mqtt_connection() -> None:
+    """Record the failure and disconnect when the broker rejects the connection."""
+
     mqtt = _FakeMqtt()
     forwarder = MqttForwarder(
         mqtt,
@@ -237,6 +249,8 @@ def test_runtime_stops_after_a_rejected_mqtt_connection() -> None:
 
 
 def test_plugin_bundle_pins_dependencies_and_targets_only_h02a() -> None:
+    """Pin the plugin dependencies and target the H02A node alone."""
+
     requirements = (PLUGIN_ROOT / "requirements.txt").read_text()
     dockerfile = (PLUGIN_ROOT / "Dockerfile").read_text()
     dockerignore = (PLUGIN_ROOT / ".dockerignore").read_text()

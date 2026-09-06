@@ -114,12 +114,11 @@
       documented, but test functions are not, so a failure does not always say which contract
       broke. Work one subsystem at a time, and use `tmp/document_tests.py` with a JSON mapping.
       Done so far: the ChirpStack local-archive family (44), ThingsBoard and Kafka operations
-      (28), and the cluster monitors (21). Remaining: 101 undocumented tests across 25 files.
-      The next group is the sensor pipeline: `test_sage_chirpstack_forwarder.py` (7),
-      `test_sensor_ingestion_repository.py` (7), and
-      `test_classify_sensor_store_payload_mismatches.py` (6). Then
+      (28), the cluster monitors (21), and the sensor pipeline (20). Remaining: 81 undocumented
+      tests across 22 files, none above six per file. The next group is alerting and upload:
       `test_k8s_failure_alert_audit.py` (6), `test_map_upload_watcher.py` (6), and
-      `test_reconcile_postgres_payload_fields.py` (6).
+      `test_reconcile_postgres_payload_fields.py` (6). Then the remaining sensor suites:
+      `test_sensor_ingestion_contracts.py` (6) and `test_sensor_telemetry_sanitizer.py` (6).
 
 - [ ] 5 test suites remain over 500 lines. Every one has been checked for an ownership seam and
       rejected, so treat this as closed unless the code changes.

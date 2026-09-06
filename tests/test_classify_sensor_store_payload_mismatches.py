@@ -19,6 +19,8 @@ def _pair() -> list[tuple[FrameIdentity, FrameIdentity]]:
 
 
 def test_classifier_identifies_safe_missing_scalar_candidate() -> None:
+    """Mark a Postgres-only scalar for review and keep the value out of the samples."""
+
     report = classify_matched_payload_values(
         _pair(),
         thingsboard_values={},
@@ -33,6 +35,8 @@ def test_classifier_identifies_safe_missing_scalar_candidate() -> None:
 
 
 def test_classifier_requires_review_for_matched_value_conflict() -> None:
+    """Require manual review when a matched frame holds two different values."""
+
     report = classify_matched_payload_values(
         _pair(),
         thingsboard_values={(1_000, 42): ["n:20"]},
@@ -45,6 +49,8 @@ def test_classifier_requires_review_for_matched_value_conflict() -> None:
 
 
 def test_classifier_keeps_non_scalar_source_out_of_timeseries_repair() -> None:
+    """Exclude a non-scalar Postgres value from any timeseries repair."""
+
     report = classify_matched_payload_values(
         _pair(),
         thingsboard_values={},
@@ -57,6 +63,8 @@ def test_classifier_keeps_non_scalar_source_out_of_timeseries_repair() -> None:
 
 
 def test_classifier_separates_unpaired_values_and_resolved_mismatch() -> None:
+    """Report each unpaired value on its own side and count the equal frames separately."""
+
     report = classify_matched_payload_values(
         _pair(),
         thingsboard_values={(1_000, 42): ["s:2:ok"], (2_000, 43): ["n:1"]},
@@ -73,6 +81,8 @@ def test_classifier_separates_unpaired_values_and_resolved_mismatch() -> None:
 
 
 def test_classifier_marks_currently_equal_values_resolved() -> None:
+    """Mark a frame resolved and needing no write when both sides now agree."""
+
     report = classify_matched_payload_values(
         _pair(),
         thingsboard_values={(1_000, 42): ["b:true"]},
@@ -84,6 +94,8 @@ def test_classifier_marks_currently_equal_values_resolved() -> None:
 
 
 def test_classifier_does_not_reuse_values_across_same_millisecond_counters() -> None:
+    """Keep each frame counter's value distinct when two share one millisecond."""
+
     matches = [
         (FrameIdentity(1_000, 41), FrameIdentity(980, 41)),
         (FrameIdentity(1_001, 42), FrameIdentity(980, 42)),

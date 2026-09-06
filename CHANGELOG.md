@@ -2,6 +2,12 @@
 
 ## 2026-09-06
 
+- Documented the sensor pipeline tests. Twenty test functions across the Sage ChirpStack
+  forwarder, the sensor ingestion repository, and the payload mismatch classifier now state
+  which contract they protect, scored 1.24 violations per 100 words against the repository's
+  2.5 threshold. No logic changed, and the same 35 tests pass. 81 undocumented test functions
+  remain across 22 files, none above six in one file.
+
 - Documented the cluster monitor tests. Twenty-one test functions across the external cluster
   monitor, the IHV CronJob alerting rules, and the in-cluster production operations guard now
   state which contract they protect, scored 1.15 violations per 100 words against the
