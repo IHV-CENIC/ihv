@@ -14,6 +14,7 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
+from collections.abc import Mapping
 from typing import Any
 from urllib.parse import urlencode
 
@@ -132,42 +133,14 @@ def apply_numeric_history(
     measurements = report.get("measurements")
     if not isinstance(measurements, dict) or not measurements:
         raise ValueError("numeric rebuild report has no measurements")
-    delete_query = urlencode({"org": settings.org, "bucket": settings.bucket})
-    delete_statuses: dict[str, dict[str, int]] = defaultdict(dict)
-    stop = format_aware_rfc3339(
-        parse_aware_rfc3339_utc(str(report["window_end"])) + timedelta(milliseconds=1)
-    )
-    for measurement in sorted(measurements):
-        body = json.dumps(
-            {
-                "start": report["window_start"],
-                "stop": stop,
-                "predicate": f'_measurement="{measurement}"',
-            }
-        ).encode()
-        for label, base_url in (
-            ("primary", settings.influx_url),
-            ("standby", settings.standby_url),
-        ):
-            print(f"deleting {measurement} from {label}", flush=True)
-            response = post_payload(
-                f"{base_url.rstrip('/')}/api/v2/delete?{delete_query}",
-                token=token,
-                payload=body,
-                content_type="application/json",
-                timeout=settings.delete_timeout,
-            )
-            if response.status != 204:
-                message = response.body.decode(errors="replace")[:500]
-                raise ValueError(
-                    f"{label} delete {measurement} returned {response.status}: {message}"
-                )
-            delete_statuses[measurement][label] = response.status
-            print(
-                f"deleted {measurement} from {label}: HTTP {response.status}",
-                flush=True,
-            )
 
+    delete_statuses = _delete_measurements(
+        settings,
+        token,
+        measurements=measurements,
+        window_start=str(report["window_start"]),
+        window_end=str(report["window_end"]),
+    )
     written, write_statuses = _write_artifact(
         settings,
         token,
@@ -187,6 +160,110 @@ def apply_numeric_history(
         }
     )
     return report
+
+
+def _delete_measurements(
+    settings: DraginoMutationSettings,
+    token: str,
+    *,
+    measurements: Mapping[str, Any],
+    window_start: str,
+    window_end: str,
+) -> dict[str, dict[str, int]]:
+    """Delete every rebuilt measurement from both replicas before the reload.
+
+    Both replicas are cleared before anything is written, so a reload that stops part
+    way can never leave a primary and a standby that disagree about which rows exist.
+    The stop bound is pushed one millisecond past the window end, because the delete
+    range is exclusive while the rebuilt window is not.
+
+    Args:
+        settings: Destructive endpoint and timeout settings.
+        token: InfluxDB token authorized for the deletes.
+        measurements: Measurement names the report rebuilt.
+        window_start: Inclusive window start in RFC 3339 form.
+        window_end: Inclusive window end in RFC 3339 form.
+
+    Returns:
+        The accepted delete status for each measurement on each replica.
+
+    Raises:
+        ValueError: If either replica refuses a delete.
+    """
+
+    delete_query = urlencode({"org": settings.org, "bucket": settings.bucket})
+    stop = format_aware_rfc3339(
+        parse_aware_rfc3339_utc(window_end) + timedelta(milliseconds=1)
+    )
+    statuses: dict[str, dict[str, int]] = defaultdict(dict)
+    for measurement in sorted(measurements):
+        body = json.dumps(
+            {
+                "start": window_start,
+                "stop": stop,
+                "predicate": f'_measurement="{measurement}"',
+            }
+        ).encode()
+        for label, base_url in (
+            ("primary", settings.influx_url),
+            ("standby", settings.standby_url),
+        ):
+            statuses[measurement][label] = _delete_from_replica(
+                base_url,
+                token,
+                body=body,
+                query=delete_query,
+                label=label,
+                measurement=measurement,
+                timeout=settings.delete_timeout,
+            )
+    return statuses
+
+
+def _delete_from_replica(
+    base_url: str,
+    token: str,
+    *,
+    body: bytes,
+    query: str,
+    label: str,
+    measurement: str,
+    timeout: int,
+) -> int:
+    """Delete one measurement from one replica and require an accepted response.
+
+    Progress is printed on both sides of the request, so an operator watching a long
+    destructive run can tell a slow delete from a stalled one.
+
+    Args:
+        base_url: Replica base URL.
+        token: InfluxDB token authorized for the delete.
+        body: Encoded delete predicate and range.
+        query: Encoded organization and bucket query string.
+        label: Replica name used in the log lines and the failure.
+        measurement: Measurement being deleted.
+        timeout: Request timeout in seconds.
+
+    Returns:
+        The accepted response status.
+
+    Raises:
+        ValueError: If the replica refuses the delete.
+    """
+
+    print(f"deleting {measurement} from {label}", flush=True)
+    response = post_payload(
+        f"{base_url.rstrip('/')}/api/v2/delete?{query}",
+        token=token,
+        payload=body,
+        content_type="application/json",
+        timeout=timeout,
+    )
+    if response.status != 204:
+        message = response.body.decode(errors="replace")[:500]
+        raise ValueError(f"{label} delete {measurement} returned {response.status}: {message}")
+    print(f"deleted {measurement} from {label}: HTTP {response.status}", flush=True)
+    return response.status
 
 
 def replay_numeric_history(

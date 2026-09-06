@@ -2,6 +2,15 @@
 
 ## 2026-09-06
 
+- Decomposed `apply_numeric_history`, the longest first-party function body left. It drops from
+  59 code lines to 34. The new `_delete_measurements` records why both replicas are cleared
+  before anything is written. A reload that stops part way must never leave a primary and a
+  standby that disagree about which rows exist. It also records why the stop bound moves one
+  millisecond past the window end, which is that the delete range excludes its end while the
+  rebuilt window does not. The new `_delete_from_replica` records why it prints on both sides
+  of the request. An operator watching a long destructive run can then tell a slow delete from
+  a stalled one. Results and request order stay identical on 32 generated applies.
+
 - Decomposed `parse_topic_descriptions`, the longest first-party function body left. It drops
   from 71 code lines to 11. The new `_scanned_descriptions` records why one pass collects both
   row kinds. They interleave, and a topic name joins them. The new

@@ -58,6 +58,11 @@
 
 ## Pending Tasks
 
+- [x] Decompose `apply_numeric_history` in `dashboard/influxdb/dragino_numeric_mutation.py`. It
+      drops from 59 code lines to 34. The new `_delete_measurements` and `_delete_from_replica`
+      own the destructive loop and its acceptance guard. Results and request order stay
+      identical on 32 generated applies.
+
 - [x] Decompose `parse_topic_descriptions` in
       `dashboard/thingsboard/kafka_topic_durability_plan.py`. It drops from 71 code lines
       to 11. The new `_scanned_descriptions`, `_require_matching_inventories`, and
