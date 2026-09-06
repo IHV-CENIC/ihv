@@ -58,6 +58,12 @@
 
 ## Pending Tasks
 
+- [x] Decompose `_relation_rows` in `map/ingestion/sorted_media_set_relations.py`. It drops
+      from 76 lines at four levels of nesting to 28 at two. The new `_combination_rows` and
+      `_duplicate_row` own the two row kinds. The repeated mapping filter and path projection
+      became `_mappings` and `_sorted_paths`. Every function in the module now has a docstring,
+      where five private helpers had none. Output is unchanged on 3,003 generated reports.
+
 - [x] Decompose `_write_target_part` and `assemble_numeric_artifact` in
       `dashboard/influxdb/dragino_numeric_artifact.py`. The first drops from 71 lines at four
       levels of nesting to 54 at three. The new `_timestamp_packets` owns the row grouping, and

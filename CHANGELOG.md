@@ -2,6 +2,18 @@
 
 ## 2026-09-06
 
+- Decomposed and documented the sorted-media set-relation rows. `_relation_rows` drops from 76
+  lines at four levels of nesting to 28 at two. It was the deepest first-party function left,
+  and one walk emitted two unrelated row kinds. The new `_combination_rows` yields the lineage
+  markers a combination still needs, and records that more than one candidate can plan the same
+  marker, which is why the identity set is shared across the whole report. The new
+  `_duplicate_row` builds a set's duplicate-tracking row. Two patterns that repeated inside the
+  walk now have one owner each: `_mappings` skips report entries that are not mappings, and
+  `_sorted_paths` projects an optional path list. Every function in the module now has a
+  docstring, where five private helpers had none. Output is unchanged on 3,003 generated
+  reports compared against the pre-refactor implementation, including degenerate and
+  wrong-typed report shapes.
+
 - Decomposed the two Dragino numeric-artifact writers, which were the deepest first-party
   functions left. `_write_target_part` drops from 71 lines at four levels of nesting to 54 at
   three, and the row grouping it held inline is now `_timestamp_packets`. That generator

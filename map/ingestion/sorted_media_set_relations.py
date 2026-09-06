@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -68,73 +69,25 @@ def write_sorted_media_set_relation_reports(
 
 
 def _relation_rows(metadata_report: Mapping[str, Any]) -> list[dict[str, str]]:
+    """Project one metadata report into the flat set-relation review rows.
+
+    Args:
+        metadata_report: Sorted-media metadata report holding set validation.
+
+    Returns:
+        Rows ordered by relation type, set path, and marker file name.
+    """
+
     validation = _mapping(metadata_report.get("set_validation"))
     rows: list[dict[str, str]] = []
     marker_identities: set[tuple[str, str]] = set()
-    for record in validation.get("sets") or []:
-        if not isinstance(record, Mapping):
-            continue
-        relative_path = _text(record.get("relative_set_path"))
+    for record in _mappings(validation.get("sets")):
         extracted = _mapping(record.get("extracted_metadata"))
-        for candidate in extracted.get("combination_candidates") or []:
-            if not isinstance(candidate, Mapping):
-                continue
-            combination_classification = _combination_tracking_classification(candidate)
-            combination_is_tracked = combination_classification == TRACKED_COMBINATION
-            related_paths = sorted(
-                _text(value)
-                for value in candidate.get("member_relative_set_paths") or []
-                if _text(value)
-            )
-            for marker in candidate.get("lineage_marker_plans") or []:
-                if not isinstance(marker, Mapping):
-                    continue
-                marker_path = _text(marker.get("relative_set_path"))
-                marker_name = _text(marker.get("file_name"))
-                identity = (marker_path, marker_name)
-                if not all(identity) or identity in marker_identities:
-                    continue
-                marker_identities.add(identity)
-                rows.append(
-                    {
-                        "relative_set_path": marker_path,
-                        "relation_type": "combination",
-                        "classification": combination_classification,
-                        "block_id": _text(candidate.get("block_id")),
-                        "related_set_paths": json.dumps(related_paths, separators=(",", ":")),
-                        "marker_file_name": marker_name,
-                        "marker_plan_json": json.dumps(marker, sort_keys=True),
-                        "review_action": (
-                            "none" if combination_is_tracked else "write_lineage_marker"
-                        ),
-                        "message": (
-                            "reciprocal combination lineage markers are present"
-                            if combination_is_tracked
-                            else "time-adjacent set footprints jointly cover one block"
-                        ),
-                    }
-                )
-        duplicate = _mapping(extracted.get("duplicate_tracking"))
-        classification = _text(duplicate.get("classification"))
-        if classification:
-            related_paths = sorted(
-                _text(value)
-                for value in duplicate.get("relative_set_paths") or []
-                if _text(value)
-            )
-            rows.append(
-                {
-                    "relative_set_path": relative_path,
-                    "relation_type": "duplicate_tracking",
-                    "classification": classification,
-                    "block_id": _text(_mapping(record.get("path_metadata")).get("block_id")),
-                    "related_set_paths": json.dumps(related_paths, separators=(",", ":")),
-                    "marker_file_name": "",
-                    "marker_plan_json": "",
-                    "review_action": _duplicate_review_action(classification),
-                    "message": _duplicate_message(classification),
-                }
-            )
+        for candidate in _mappings(extracted.get("combination_candidates")):
+            rows.extend(_combination_rows(candidate, marker_identities))
+        duplicate_row = _duplicate_row(record, extracted)
+        if duplicate_row is not None:
+            rows.append(duplicate_row)
     return sorted(
         rows,
         key=lambda row: (
@@ -145,7 +98,99 @@ def _relation_rows(metadata_report: Mapping[str, Any]) -> list[dict[str, str]]:
     )
 
 
+def _combination_rows(
+    candidate: Mapping[str, Any],
+    marker_identities: set[tuple[str, str]],
+) -> Iterator[dict[str, str]]:
+    """Yield one review row for each lineage marker this combination still needs.
+
+    A marker is identified by its set path and file name. More than one candidate
+    can plan the same marker, so `marker_identities` keeps the report to one row
+    per marker and grows as rows are yielded.
+
+    Args:
+        candidate: One combination candidate from a set's extracted metadata.
+        marker_identities: Marker identities already reported, updated in place.
+
+    Yields:
+        One row per newly reported lineage marker.
+    """
+
+    classification = _combination_tracking_classification(candidate)
+    is_tracked = classification == TRACKED_COMBINATION
+    related_paths = _sorted_paths(candidate.get("member_relative_set_paths"))
+    for marker in _mappings(candidate.get("lineage_marker_plans")):
+        identity = (_text(marker.get("relative_set_path")), _text(marker.get("file_name")))
+        if not all(identity) or identity in marker_identities:
+            continue
+        marker_identities.add(identity)
+        yield {
+            "relative_set_path": identity[0],
+            "relation_type": "combination",
+            "classification": classification,
+            "block_id": _text(candidate.get("block_id")),
+            "related_set_paths": json.dumps(related_paths, separators=(",", ":")),
+            "marker_file_name": identity[1],
+            "marker_plan_json": json.dumps(marker, sort_keys=True),
+            "review_action": "none" if is_tracked else "write_lineage_marker",
+            "message": (
+                "reciprocal combination lineage markers are present"
+                if is_tracked
+                else "time-adjacent set footprints jointly cover one block"
+            ),
+        }
+
+
+def _duplicate_row(
+    record: Mapping[str, Any],
+    extracted: Mapping[str, Any],
+) -> dict[str, str] | None:
+    """Build one set's duplicate-tracking row.
+
+    Args:
+        record: One validated set record.
+        extracted: That set's extracted metadata.
+
+    Returns:
+        The review row, or None when the set has no duplicate classification.
+    """
+
+    duplicate = _mapping(extracted.get("duplicate_tracking"))
+    classification = _text(duplicate.get("classification"))
+    if not classification:
+        return None
+    return {
+        "relative_set_path": _text(record.get("relative_set_path")),
+        "relation_type": "duplicate_tracking",
+        "classification": classification,
+        "block_id": _text(_mapping(record.get("path_metadata")).get("block_id")),
+        "related_set_paths": json.dumps(
+            _sorted_paths(duplicate.get("relative_set_paths")), separators=(",", ":")
+        ),
+        "marker_file_name": "",
+        "marker_plan_json": "",
+        "review_action": _duplicate_review_action(classification),
+        "message": _duplicate_message(classification),
+    }
+
+
+def _mappings(value: Any) -> Iterator[Mapping[str, Any]]:
+    """Yield each mapping in an optional report list, skipping other entries."""
+
+    for item in value or []:
+        if isinstance(item, Mapping):
+            yield item
+
+
+def _sorted_paths(value: Any) -> list[str]:
+    """Return the non-empty report paths from an optional list, in sorted order."""
+
+    return sorted(text for item in value or [] if (text := _text(item)))
+
+
 def _duplicate_review_action(classification: str) -> str:
+    """Return the review action one duplicate classification calls for."""
+
     if classification == "true_duplicate":
         return "review_true_duplicate"
     if classification.startswith("untracked_"):
@@ -154,6 +199,8 @@ def _duplicate_review_action(classification: str) -> str:
 
 
 def _duplicate_message(classification: str) -> str:
+    """Explain one duplicate classification in reviewer-facing terms."""
+
     return {
         "true_duplicate": (
             "exact relative-path and byte-size inventories match across sorted paths"
@@ -170,6 +217,8 @@ def _duplicate_message(classification: str) -> str:
 
 
 def _counts(values: Any) -> dict[str, int]:
+    """Count each non-empty text value, keyed in sorted order."""
+
     counts: dict[str, int] = {}
     for value in values:
         text = _text(value)
@@ -179,6 +228,13 @@ def _counts(values: Any) -> dict[str, int]:
 
 
 def _write_markdown(path: Path, report: Mapping[str, Any]) -> None:
+    """Write the review table, omitting the two JSON-payload columns.
+
+    Args:
+        path: Destination Markdown file, created with its parents.
+        report: Relation report holding the row count and the rows.
+    """
+
     lines = [
         "# Sorted Media Set Relations",
         "",
