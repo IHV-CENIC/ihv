@@ -2,6 +2,14 @@
 
 ## 2026-09-06
 
+- Routed every remaining inline `ThingsBoardSession` construction onto `probe_session()`.
+  Eighteen seven-line literals across 13 test files became one call each, so the session class
+  is now constructed in one place and a change to its fields lands in one file. The factory
+  gained `token=None` for the three tests that wanted a headerless session, and a local
+  `_session()` alias that forwarded to it with no arguments was inlined. Verified by evaluating
+  each literal from the pre-adoption revision beside its replacement: every call builds an
+  equal frozen session, and the same 82 tests pass.
+
 - Removed a dangling row from the `tests/README.md` coverage table. It named
   `test_map_ingestion_s3_paths.py`, whose module and test went away when shared S3 URI handling
   was consolidated, so the row pointed a reader at a file that is not there. The table also now

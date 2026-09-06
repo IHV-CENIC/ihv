@@ -381,10 +381,11 @@ canonical authenticated request context and the urllib response shape through
 while each file keeps its own owner-specific assertions.
 
 The ThingsBoard probe suites are split the same way: REST transport and login, the
-dashboard-read client, inventory collection, and the command surface. They build their
-authenticated session through `probe_session()` in `thingsboard_test_support.py`, so the
-connection details a test does not care about stay out of the test body while recorded request
-calls still compare the session by value.
+dashboard-read client, inventory collection, and the command surface. Every ThingsBoard test
+builds its authenticated session through `probe_session()` in `thingsboard_test_support.py`, so
+the connection details a test does not care about stay out of the test body while recorded
+request calls still compare the session by value. Pass `token=None` for a session with no
+headers, which suits a test that replaces the transport itself.
 
 The JSON helper suites separate what `scripts.json_helpers` does from who uses it. Decoding,
 file persistence, and report emission each have their own behavior suite.

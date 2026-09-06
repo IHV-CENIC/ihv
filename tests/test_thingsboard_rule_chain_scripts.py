@@ -18,19 +18,13 @@ from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
     load_rule_chain_script,
     run_update_script_test,
 )
-from tests.thingsboard_test_support import patch_function_globals
+from tests.thingsboard_test_support import patch_function_globals, probe_session
 
 
 def _session() -> ThingsBoardSession:
     """Return an authenticated-session value suitable for transport tests."""
 
-    return ThingsBoardSession(
-        base_url="https://thingsboard.example.invalid",
-        headers={"X-Authorization": "Bearer test"},
-        ssl_context=None,
-        auth_mode="token",
-        has_refresh_token=False,
-    )
+    return probe_session()
 
 
 def test_update_script_test_uses_the_shared_endpoint_and_decodes_output(

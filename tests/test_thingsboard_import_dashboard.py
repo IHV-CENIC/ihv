@@ -26,7 +26,7 @@ from dashboard.thingsboard.thingsboard_dashboards import (
 from dashboard.thingsboard.thingsboard_import_dashboard import (
     import_dashboard,
 )
-from tests.thingsboard_test_support import patch_function_globals
+from tests.thingsboard_test_support import patch_function_globals, probe_session
 
 
 def test_find_dashboard_id_by_title_uses_full_dashboard_loader(
@@ -52,13 +52,7 @@ def test_find_dashboard_id_by_title_uses_full_dashboard_loader(
         find_dashboard_id_by_title,
         {"fetch_all_dashboards": fake_fetch_all_dashboards},
     )
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example.invalid",
-        headers={"X-Authorization": "Bearer test"},
-        ssl_context=None,
-        auth_mode="token",
-        has_refresh_token=False,
-    )
+    session = probe_session()
     dashboard_id = find_dashboard_id_by_title(
         session,
         title="Soil Sensors by Block",
@@ -75,13 +69,7 @@ def test_save_dashboard_uses_direct_dashboard_endpoint_owner(
 ) -> None:
     """Send dashboard saves through the direct endpoint owner."""
     calls: list[tuple[ThingsBoardSession, str, str, dict[str, object], str]] = []
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example.invalid",
-        headers={"X-Authorization": "Bearer test"},
-        ssl_context=None,
-        auth_mode="token",
-        has_refresh_token=False,
-    )
+    session = probe_session()
     payload = {"title": "Sensors Map", "configuration": {"widgets": {}}}
 
     def fake_session_request(

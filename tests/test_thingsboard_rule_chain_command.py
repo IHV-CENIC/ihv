@@ -15,19 +15,13 @@ from dashboard.thingsboard.thingsboard_rule_chain_reconciliation import (
 )
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_rule_chain_scripts import load_rule_chain_script
-from tests.thingsboard_test_support import patch_function_globals
+from tests.thingsboard_test_support import patch_function_globals, probe_session
 
 
 def _session() -> ThingsBoardSession:
     """Return a non-networked authenticated-session fixture."""
 
-    return ThingsBoardSession(
-        base_url="https://thingsboard.example.invalid",
-        headers={"X-Authorization": "Bearer test"},
-        ssl_context=None,
-        auth_mode="token",
-        has_refresh_token=False,
-    )
+    return probe_session()
 
 
 def _messages() -> command_owner.RuleChainCommandMessages:

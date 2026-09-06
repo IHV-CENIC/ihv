@@ -26,7 +26,7 @@ from GIS.scripts.generate_device_block_map import (
 )
 from GIS.scripts.text_normalization import normalize_eui_hint, normalize_optional_text
 from scripts.text_values import collapsed_text
-from tests.thingsboard_test_support import patch_function_globals
+from tests.thingsboard_test_support import patch_function_globals, probe_session
 
 
 def test_normalize_helpers_trim_values() -> None:
@@ -105,13 +105,7 @@ def test_shared_attribute_record_loader_accepts_key_contracts(
         assert config_path == Path("dashboard/thingsboard-credentials.secret.yaml")
         assert page_size == 50
         return DeviceSnapshot(
-            session=ThingsBoardSession(
-                base_url="https://example.test",
-                ssl_context=None,
-                headers={"X-Authorization": "Bearer test"},
-                auth_mode="access-token",
-                has_refresh_token=False,
-            ),
+            session=probe_session(base_url="https://example.test", auth_mode="access-token"),
             device_infos=[{"id": {"id": "device-1"}, "name": "SE01-LS-2"}],
         )
 
@@ -193,12 +187,8 @@ def test_device_loader_callers_use_canonical_shared_helpers(
         enrich_load_thingsboard_devices,
         {
             "load_device_snapshot": lambda _path, _size: DeviceSnapshot(
-                session=ThingsBoardSession(
-                    base_url="https://example.test",
-                    ssl_context=None,
-                    headers={"X-Authorization": "Bearer test"},
-                    auth_mode="access-token",
-                    has_refresh_token=False,
+                session=probe_session(
+                    base_url="https://example.test", auth_mode="access-token"
                 ),
                 device_infos=[
                     {"id": {"id": "device-1"}, "name": "SE01-LS-1"},

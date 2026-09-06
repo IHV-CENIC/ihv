@@ -12,18 +12,14 @@ from dashboard.thingsboard import (
     thingsboard_telemetry_inventory,
 )
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from tests.thingsboard_test_support import patch_function_globals
+from tests.thingsboard_test_support import patch_function_globals, probe_session
 
 
 def test_device_snapshot_indexes_projected_names_with_last_duplicate_winning() -> None:
     """Preserve the readers' previous device-name dictionary projection."""
 
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example.test",
-        ssl_context=None,
-        headers={"X-Authorization": "Bearer test"},
-        auth_mode="access-token",
-        has_refresh_token=False,
+    session = probe_session(
+        base_url="https://thingsboard.example.test", auth_mode="access-token"
     )
     duplicate = {"id": {"id": "device-2"}, "name": "EM500-CO2-915M-1"}
     snapshot = thingsboard_device_queries.DeviceSnapshot(
@@ -55,12 +51,8 @@ def test_collect_telemetry_inventory_keeps_device_and_global_keys_stable(
         assert config_path == Path("dashboard/thingsboard-credentials.secret.yaml")
         assert page_size == 50
         return thingsboard_device_queries.DeviceSnapshot(
-            session=ThingsBoardSession(
-                base_url="https://thingsboard.example.test",
-                ssl_context=None,
-                headers={"X-Authorization": "Bearer test"},
-                auth_mode="access-token",
-                has_refresh_token=False,
+            session=probe_session(
+                base_url="https://thingsboard.example.test", auth_mode="access-token"
             ),
             device_infos=[
                 {"id": {"id": "device-1"}, "name": "SE01-LS-1", "type": "default"},
@@ -172,13 +164,7 @@ def test_device_queries_use_the_authenticated_session_transport(
             ]
         raise AssertionError(f"unexpected ThingsBoard path: {path}")
 
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example.invalid",
-        headers={"X-Authorization": "Bearer test"},
-        ssl_context=None,
-        auth_mode="token",
-        has_refresh_token=False,
-    )
+    session = probe_session()
     patch_function_globals(
         monkeypatch,
         thingsboard_device_queries.fetch_device_infos,

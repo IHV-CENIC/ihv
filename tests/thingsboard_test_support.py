@@ -167,7 +167,7 @@ def patch_function_globals(
 def probe_session(
     *,
     base_url: str = "https://thingsboard.example.invalid",
-    token: str = "Bearer test",
+    token: str | None = "Bearer test",
     auth_mode: str = "token",
     has_refresh_token: bool = False,
 ) -> ThingsBoardSession:
@@ -179,7 +179,8 @@ def probe_session(
 
     Args:
         base_url: Normalized tenant base URL the session addresses.
-        token: Value of the ``X-Authorization`` header.
+        token: Value of the ``X-Authorization`` header. Pass None for a session with
+            no headers, which suits a test that replaces the transport itself.
         auth_mode: Authentication path the headers came from.
         has_refresh_token: Whether the session's JWT carries a refresh token.
 
@@ -193,7 +194,7 @@ def probe_session(
 
     return ThingsBoardSession(
         base_url=base_url,
-        headers={"X-Authorization": token},
+        headers={} if token is None else {"X-Authorization": token},
         ssl_context=None,
         auth_mode=auth_mode,
         has_refresh_token=has_refresh_token,

@@ -8,17 +8,12 @@ import pytest
 
 from dashboard.thingsboard import thingsboard_rule_chain_reconciliation as owner
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
+from tests.thingsboard_test_support import probe_session
 
 
 def _session() -> ThingsBoardSession:
     """Return a non-networked authenticated-session fixture."""
-    return ThingsBoardSession(
-        base_url="https://thingsboard.example.invalid",
-        headers={"X-Authorization": "Bearer test"},
-        ssl_context=None,
-        auth_mode="token",
-        has_refresh_token=False,
-    )
+    return probe_session()
 
 
 def test_reconciliation_reports_current_without_requiring_an_apply_snapshot(

@@ -8,6 +8,7 @@ import pytest
 
 from dashboard.thingsboard import thingsboard_reference_device as reference_device
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
+from tests.thingsboard_test_support import probe_session
 
 
 def test_reference_device_lifecycle_is_idempotent(
@@ -52,12 +53,8 @@ def test_reference_device_lifecycle_is_idempotent(
         return None
 
     monkeypatch.setattr(reference_device, "session_request", request)
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example.test",
-        headers={},
-        ssl_context=None,
-        auth_mode="test",
-        has_refresh_token=False,
+    session = probe_session(
+        base_url="https://thingsboard.example.test", auth_mode="test", token=None
     )
 
     created_device, created = reference_device.ensure_device(session, profile=profile)

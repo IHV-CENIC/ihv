@@ -13,6 +13,7 @@ from dashboard.purpleair.dashboard_generation import build_public_dashboard
 from dashboard.thingsboard.gdd_daily_contract import ATMOS41_DEVICE_ID
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from scripts.json_helpers import load_json_object
+from tests.thingsboard_test_support import probe_session
 
 
 DEVICE_ID = "984f66e0-8f67-11f1-8f07-39f8212df08f"
@@ -21,12 +22,8 @@ DEVICE_ID = "984f66e0-8f67-11f1-8f07-39f8212df08f"
 def _session() -> ThingsBoardSession:
     """Return a representative authenticated ThingsBoard session."""
 
-    return ThingsBoardSession(
-        base_url="https://thingsboard.example.test",
-        headers={"X-Authorization": "Bearer token"},
-        ssl_context=None,
-        auth_mode="test",
-        has_refresh_token=False,
+    return probe_session(
+        base_url="https://thingsboard.example.test", auth_mode="test", token="Bearer token"
     )
 
 

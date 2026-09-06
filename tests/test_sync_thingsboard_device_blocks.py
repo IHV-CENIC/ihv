@@ -21,7 +21,7 @@ from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     select_devices_by_name,
 )
 from dashboard.thingsboard.thingsboard_device_queries import DeviceSnapshot
-from tests.thingsboard_test_support import patch_function_globals
+from tests.thingsboard_test_support import patch_function_globals, probe_session
 
 
 def test_build_attribute_payload_uses_expected_keys() -> None:
@@ -190,13 +190,7 @@ def test_sync_inventory_projects_identities_and_applies_shared_exclusions(
 ) -> None:
     """Keep attribute-backed identity projection and exclusion outside the CLI."""
 
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example.invalid",
-        headers={"X-Authorization": "Bearer test"},
-        ssl_context=None,
-        auth_mode="token",
-        has_refresh_token=False,
-    )
+    session = probe_session()
     snapshot = DeviceSnapshot(
         session=session,
         device_infos=[
@@ -309,13 +303,7 @@ def test_device_block_sync_uses_the_authenticated_session_transport(
             }
         return None
 
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example.invalid",
-        headers={"X-Authorization": "Bearer test"},
-        ssl_context=None,
-        auth_mode="token",
-        has_refresh_token=False,
-    )
+    session = probe_session()
     patch_function_globals(
         monkeypatch,
         sync_execution.apply_device_block_updates,

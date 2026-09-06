@@ -12,18 +12,13 @@ from dashboard.thingsboard import rolling_rainfall_calculated_field as rainfall
 from dashboard.thingsboard import rolling_rainfall_contract as rainfall_contract
 from dashboard.thingsboard.gdd_daily_contract import DAY_MS
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
+from tests.thingsboard_test_support import probe_session
 
 
 def _session() -> ThingsBoardSession:
     """Build an authenticated ThingsBoard session for the calculated-field tests."""
 
-    return ThingsBoardSession(
-        base_url="https://thingsboard.example",
-        headers={},
-        ssl_context=None,
-        auth_mode="test",
-        has_refresh_token=False,
-    )
+    return probe_session(base_url="https://thingsboard.example", auth_mode="test", token=None)
 
 
 def _test_output(payload: dict[str, Any]) -> dict[str, str]:

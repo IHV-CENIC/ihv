@@ -9,18 +9,7 @@ import pytest
 
 from dashboard.thingsboard import thingsboard_dashboard_reconciliation as owner
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from tests.thingsboard_test_support import RecordingDashboardPayloadPreparer
-
-
-def _session() -> ThingsBoardSession:
-    """Return a non-networked authenticated-session fixture."""
-    return ThingsBoardSession(
-        base_url="https://thingsboard.example.invalid",
-        headers={"X-Authorization": "Bearer test"},
-        ssl_context=None,
-        auth_mode="token",
-        has_refresh_token=False,
-    )
+from tests.thingsboard_test_support import RecordingDashboardPayloadPreparer, probe_session
 
 
 def test_load_dashboard_export_retains_source_payload_and_normalized_title(
@@ -44,7 +33,7 @@ def test_save_dashboard_export_creates_without_fetching_live_content(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Prepare a create against no live dashboard and return its saved identity."""
-    session = _session()
+    session = probe_session()
     export = owner.DashboardExport(Path("new.json"), "New dashboard", {"title": "New"})
     prepared = {"title": "New", "name": "New"}
     calls: list[tuple[object, ...]] = []
@@ -81,7 +70,7 @@ def test_save_dashboard_export_fetches_live_content_before_an_update(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Compose fetch, layout-aware preparation, save, and ID extraction in order."""
-    session = _session()
+    session = probe_session()
     export = owner.DashboardExport(Path("updated.json"), "Updated", {"title": "Updated"})
     existing = {"id": {"id": "dash-1"}, "title": "Old"}
     prepared = {**existing, "title": "Updated"}

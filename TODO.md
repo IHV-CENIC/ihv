@@ -147,11 +147,13 @@
       halves lean on the same S3 transport, so a split would leave two or three tests per file
       without separating an owner. All five are fully documented.
 
-- [ ] Adopt `probe_session()` from `tests/thingsboard_test_support.py` across the remaining 18
-      inline `ThingsBoardSession` constructions in 13 test files. They differ only in base URL,
-      bearer token, and auth mode, which the factory already takes as keyword arguments. This
-      was left out of the probe-suite split to keep that slice's blast radius bounded to one
-      suite.
+- [x] Adopt `probe_session()` across every remaining inline `ThingsBoardSession` construction.
+      All 18 literals in 13 test files now call the factory, so the class is constructed in one
+      place. `probe_session(token=None)` covers the three tests that wanted a headerless
+      session. One local `_session()` alias in the dashboard reconciliation suite forwarded to
+      the factory with no arguments, so it was inlined. Verified by evaluating each literal
+      from the pre-adoption revision beside its replacement: every call builds an equal frozen
+      session.
 
 - [ ] Establish a clean repository Mypy baseline: add or route optional pandas, InfluxDB
       client, and Matplotlib typing support for the dashboard analytics modules without blanket

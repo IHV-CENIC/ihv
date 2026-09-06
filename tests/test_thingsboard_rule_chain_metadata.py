@@ -14,7 +14,7 @@ from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
     rule_chain_node,
     rule_node_index,
 )
-from tests.thingsboard_test_support import patch_function_globals
+from tests.thingsboard_test_support import patch_function_globals, probe_session
 
 
 def test_rule_chain_metadata_primitives_preserve_node_and_connection_contracts() -> None:
@@ -68,13 +68,7 @@ def test_fetch_root_rule_chain_metadata_uses_the_authenticated_session_transport
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Read the uniquely named root and its metadata through one session owner."""
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example.invalid",
-        headers={"X-Authorization": "Bearer test"},
-        ssl_context=None,
-        auth_mode="token",
-        has_refresh_token=False,
-    )
+    session = probe_session()
     calls: list[tuple[ThingsBoardSession, str, str, str]] = []
     expected_metadata = {"ruleChainId": {"id": "root-id"}, "nodes": []}
 

@@ -15,7 +15,7 @@ from dashboard.thingsboard import provision_weather_gov_reference as provision
 from dashboard.thingsboard import thingsboard_reference_device as reference_device
 from dashboard.thingsboard import weather_gov_reference_device as device_profile
 from dashboard.thingsboard import weather_gov_station as station_policy
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
+from tests.thingsboard_test_support import probe_session
 
 
 def test_provisioner_cli_composes_device_and_deployment_owners(
@@ -143,12 +143,8 @@ def test_historical_backfill_uses_reference_device_owner_directly(
     years = [SimpleNamespace(records=[record])]
     report_path = tmp_path / "backfill.json"
     writes: list[tuple[str, object]] = []
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example",
-        headers={},
-        ssl_context=None,
-        auth_mode="test",
-        has_refresh_token=False,
+    session = probe_session(
+        base_url="https://thingsboard.example", auth_mode="test", token=None
     )
     monkeypatch.setattr(ksts_backfill, "fetch_archive_range", lambda *_args: years)
     monkeypatch.setattr(ksts_backfill, "archive_report", lambda _years: {"years": 1})
