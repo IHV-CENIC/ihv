@@ -2,6 +2,17 @@
 
 ## 2026-09-06
 
+- Gave each maintainability analysis its own owner. `analyze_python_files` drops from 107 lines
+  at four levels of nesting to 41 at none, and now reads as the four analyses it runs.
+  `_parse_modules` keeps unreadable files out of the analysis, `_duplicate_groups` groups
+  shared bodies, `_similar_pairs` and `_similarity_score` hold the same-name comparison, and
+  `_module_metrics`, `_importers_by_module`, and `_imported_module_names` hold import fan-in.
+  Each new helper records the reason for its threshold. A single-statement body is not
+  duplication, a body under 120 characters matches on shape alone, and an import of `a.b.c`
+  counts toward its parent packages. Verified by running the audit over the whole repository
+  before and after. Every finding about the other 3,840 functions is byte-identical, and the
+  only differences are the analyzer measuring itself.
+
 - Gave the KMZ archive staging its own owner. `rewrite_kmz_doc` drops from 53 lines at five
   levels of nesting to 39 at two. `_stage_rewritten_archive` holds the reason the staging
   exists: it writes beside the destination so the final move stays on one filesystem, and it

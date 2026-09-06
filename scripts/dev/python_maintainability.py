@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import ast
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Container, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 import difflib
 from io import StringIO
@@ -91,6 +91,34 @@ def analyze_python_files(
         Deterministically ordered duplication, similarity, forwarder, and fan-in results.
     """
 
+    parsed_modules, parse_failures = _parse_modules(root, paths)
+    functions = [function for module in parsed_modules for function in module.functions]
+
+    return MaintainabilityReport(
+        function_count=len(functions),
+        duplicate_groups=_duplicate_groups(functions),
+        similar_pairs=_similar_pairs(
+            functions,
+            similarity_threshold=similarity_threshold,
+            similarity_length_ratio=similarity_length_ratio,
+        ),
+        forwarders=tuple(
+            sorted(
+                (function for function in functions if function.is_forwarder),
+                key=_function_location,
+            )
+        ),
+        modules=_module_metrics(parsed_modules, large_module_lines=large_module_lines),
+        parse_failures=tuple(sorted(parse_failures, key=lambda item: str(item[0]))),
+    )
+
+
+def _parse_modules(
+    root: Path,
+    paths: Iterable[Path],
+) -> tuple[list[_ParsedModule], list[tuple[Path, str]]]:
+    """Parse each distinct path once, collecting unreadable files instead of raising."""
+
     parsed_modules: list[_ParsedModule] = []
     parse_failures: list[tuple[Path, str]] = []
     for path in sorted(set(paths)):
@@ -98,37 +126,59 @@ def analyze_python_files(
             parsed_modules.append(_parse_module(root, path))
         except (OSError, SyntaxError, UnicodeDecodeError, ValueError) as error:
             parse_failures.append((_relative_path(root, path), str(error)))
+    return parsed_modules, parse_failures
 
-    functions = [function for module in parsed_modules for function in module.functions]
+
+def _duplicate_groups(
+    functions: Sequence[FunctionRecord],
+) -> tuple[tuple[FunctionRecord, ...], ...]:
+    """Group functions that share one normalized body, largest group first.
+
+    A single-statement body is excluded, because a lone `pass`, `return`, or
+    delegation repeats across unrelated code without indicating duplication.
+    """
+
     duplicates: dict[str, list[FunctionRecord]] = defaultdict(list)
     for function in functions:
         if function.statement_count >= 2:
             duplicates[function.body_key].append(function)
-    duplicate_groups = [
+    groups = [
         tuple(sorted(group, key=_function_location))
         for group in duplicates.values()
         if len(group) > 1
     ]
-    duplicate_groups.sort(key=lambda group: (-len(group), _function_location(group[0])))
+    groups.sort(key=lambda group: (-len(group), _function_location(group[0])))
+    return tuple(groups)
+
+
+def _similar_pairs(
+    functions: Sequence[FunctionRecord],
+    *,
+    similarity_threshold: float,
+    similarity_length_ratio: float,
+) -> tuple[SimilarFunctionPair, ...]:
+    """Score same-name function pairs close enough to merge, highest score first.
+
+    Only functions that share a name are compared, which keeps the pairwise work
+    bounded and matches the case a reader can act on. A body under 120 characters
+    is skipped, because a short body matches on shape alone.
+    """
 
     by_name: dict[str, list[FunctionRecord]] = defaultdict(list)
     for function in functions:
         if function.statement_count >= 2 and len(function.body_source) >= 120:
             by_name[function.name].append(function)
+
     similar_pairs: list[SimilarFunctionPair] = []
     for same_name in by_name.values():
         for left, right in itertools.combinations(same_name, 2):
-            if left.body_key == right.body_key:
-                continue
-            shorter = min(len(left.body_tokens), len(right.body_tokens))
-            longer = max(len(left.body_tokens), len(right.body_tokens))
-            if not longer or shorter / longer < similarity_length_ratio:
-                continue
-            matcher = difflib.SequenceMatcher(None, left.body_tokens, right.body_tokens)
-            if matcher.quick_ratio() < similarity_threshold:
-                continue
-            score = matcher.ratio()
-            if score >= similarity_threshold:
+            score = _similarity_score(
+                left,
+                right,
+                similarity_threshold=similarity_threshold,
+                similarity_length_ratio=similarity_length_ratio,
+            )
+            if score is not None:
                 similar_pairs.append(SimilarFunctionPair(score=score, left=left, right=right))
     similar_pairs.sort(
         key=lambda pair: (
@@ -137,17 +187,45 @@ def analyze_python_files(
             _function_location(pair.right),
         )
     )
+    return tuple(similar_pairs)
 
-    modules_by_name = {module.module_name: module for module in parsed_modules}
-    importers: dict[str, set[Path]] = defaultdict(set)
-    for importer in parsed_modules:
-        for imported_name in importer.imports:
-            imported_parts = imported_name.split(".")
-            for end in range(1, len(imported_parts) + 1):
-                candidate_name = ".".join(imported_parts[:end])
-                if candidate_name in modules_by_name:
-                    importers[candidate_name].add(importer.path)
-    module_metrics = [
+
+def _similarity_score(
+    left: FunctionRecord,
+    right: FunctionRecord,
+    *,
+    similarity_threshold: float,
+    similarity_length_ratio: float,
+) -> float | None:
+    """Return one pair's similarity ratio, or None when it does not qualify.
+
+    An identical body is rejected because `_duplicate_groups` already reports it. A
+    length gap is rejected before scoring, and the cheap `quick_ratio` upper bound
+    rejects the rest before the full `ratio` runs.
+    """
+
+    if left.body_key == right.body_key:
+        return None
+    shorter = min(len(left.body_tokens), len(right.body_tokens))
+    longer = max(len(left.body_tokens), len(right.body_tokens))
+    if not longer or shorter / longer < similarity_length_ratio:
+        return None
+    matcher = difflib.SequenceMatcher(None, left.body_tokens, right.body_tokens)
+    if matcher.quick_ratio() < similarity_threshold:
+        return None
+    score = matcher.ratio()
+    return score if score >= similarity_threshold else None
+
+
+def _module_metrics(
+    parsed_modules: Sequence[_ParsedModule],
+    *,
+    large_module_lines: int,
+) -> tuple[ModuleMetric, ...]:
+    """Measure import fan-in for large modules, most-imported first, then longest."""
+
+    importers = _importers_by_module(parsed_modules)
+    metrics = [
         ModuleMetric(
             path=module.path,
             importer_count=len(importers[module.module_name]),
@@ -157,26 +235,45 @@ def analyze_python_files(
         for module in parsed_modules
         if module.line_count >= large_module_lines
     ]
-    module_metrics.sort(
+    metrics.sort(
         key=lambda module: (
             -module.importer_count,
             -module.line_count,
             str(module.path),
         )
     )
-    return MaintainabilityReport(
-        function_count=len(functions),
-        duplicate_groups=tuple(duplicate_groups),
-        similar_pairs=tuple(similar_pairs),
-        forwarders=tuple(
-            sorted(
-                (function for function in functions if function.is_forwarder),
-                key=_function_location,
-            )
-        ),
-        modules=tuple(module_metrics),
-        parse_failures=tuple(sorted(parse_failures, key=lambda item: str(item[0]))),
-    )
+    return tuple(metrics)
+
+
+def _importers_by_module(
+    parsed_modules: Sequence[_ParsedModule],
+) -> dict[str, set[Path]]:
+    """Collect the importing file paths for each parsed module.
+
+    A module nothing imports is absent from the result, so read it with a default.
+    """
+
+    known_names = {module.module_name for module in parsed_modules}
+    importers: dict[str, set[Path]] = defaultdict(set)
+    for importer in parsed_modules:
+        for imported_name in importer.imports:
+            for module_name in _imported_module_names(imported_name, known_names):
+                importers[module_name].add(importer.path)
+    return importers
+
+
+def _imported_module_names(imported_name: str, known_names: Container[str]) -> Iterator[str]:
+    """Yield each known module one dotted import name refers to, shortest first.
+
+    An import of `a.b.c` counts toward `a`, `a.b`, and `a.b.c` when those are
+    parsed modules, because a package import reaches the parent modules too.
+    """
+
+    parts = imported_name.split(".")
+    for end in range(1, len(parts) + 1):
+        candidate_name = ".".join(parts[:end])
+        if candidate_name in known_names:
+            yield candidate_name
 
 
 def render_report(report: MaintainabilityReport, *, similarity_limit: int = 60) -> str:

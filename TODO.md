@@ -58,6 +58,13 @@
 
 ## Pending Tasks
 
+- [x] Decompose `analyze_python_files` in `scripts/dev/python_maintainability.py`. It drops
+      from 107 lines at four levels of nesting to 41 at none. `_parse_modules`,
+      `_duplicate_groups`, `_similar_pairs` with `_similarity_score`, and `_module_metrics`
+      with `_importers_by_module` and `_imported_module_names` each own one analysis. Verified
+      by running the audit over the whole repository. Every finding about the other 3,840
+      functions is byte-identical, and the only changes are the analyzer measuring itself.
+
 - [x] Decompose `rewrite_kmz_doc` in `GIS/kmz/kmz_io.py`. It drops from 53 lines at five levels
       of nesting to 39 at two. `_stage_rewritten_archive` owns staging and failure cleanup, and
       `_copy_archive_entries` owns the per-entry copy. Removed the unreachable
