@@ -19,6 +19,13 @@ from scripts.time_helpers import parse_rfc3339_ns
 
 @dataclass
 class _HistoricalUplink:
+    """One historical uplink assembled from many Influx rows.
+
+    Influx returns one row per field, so a single uplink arrives spread across rows
+    that share a device and timestamp. This record accumulates them before the
+    canonical uplink is built.
+    """
+
     observed_at_text: str
     application_name: str
     device_name: str
@@ -122,6 +129,22 @@ def _record_for_row(
     records: dict[tuple[str, int], _HistoricalUplink],
     row: Mapping[str, str],
 ) -> _HistoricalUplink:
+    """Find or start the record one Influx row belongs to.
+
+    Rows are keyed by device and observation time in nanoseconds, so every field of
+    one uplink lands on the same record whatever order the rows arrive in.
+
+    Args:
+        records: Records assembled so far, updated in place.
+        row: One decoded Influx CSV row.
+
+    Returns:
+        The record this row contributes to.
+
+    Raises:
+        ValueError: If the row lacks an identity field or holds an unusable number.
+    """
+
     observed_at_text = _required(row, "time")
     _observed_at, observed_at_ns = parse_rfc3339_ns(observed_at_text)
     dev_eui = _required(row, "dev_eui").lower()
@@ -142,6 +165,19 @@ def _record_for_row(
 
 
 def _canonical_uplink(record: _HistoricalUplink) -> SensorUplink:
+    """Project one assembled record into the canonical uplink shape.
+
+    A historical uplink carries no tenant or application identity, and its radio and
+    transmission details are omitted rather than sent empty when Influx retained none.
+    Its identity comes from the device and timestamp, so a replay stays idempotent.
+
+    Args:
+        record: One fully assembled historical uplink.
+
+    Returns:
+        The canonical uplink the repository stores.
+    """
+
     observed_at, observed_at_ns = parse_rfc3339_ns(record.observed_at_text)
     rx_info: tuple[Mapping[str, Any], ...] = ()
     if record.rssi is not None or record.snr is not None:
@@ -180,6 +216,8 @@ def _canonical_uplink(record: _HistoricalUplink) -> SensorUplink:
 
 
 def _required(row: Mapping[str, str], name: str) -> str:
+    """Read one required non-empty Influx field, naming it in the failure."""
+
     value = row.get(name, "")
     if not value:
         raise ValueError(f"Influx row is missing {name}")
@@ -187,6 +225,8 @@ def _required(row: Mapping[str, str], name: str) -> str:
 
 
 def _optional_integer(value: str | None, name: str) -> int | None:
+    """Read an optional exact integer, treating an empty field as absent."""
+
     if value in (None, ""):
         return None
     return _integer(value, name)
@@ -212,6 +252,8 @@ def _number(value: str | None, name: str) -> float:
 
 
 def _integer(value: str | None, name: str) -> int:
+    """Read one exact integer, rejecting a value a float cannot represent exactly."""
+
     number = _number(value, name)
     integer = _exact_int(number)
     if integer is None:
@@ -220,6 +262,8 @@ def _integer(value: str | None, name: str) -> int:
 
 
 def _float(value: str | None, name: str) -> float:
+    """Read one finite float, rejecting an infinity or a not-a-number reading."""
+
     number = _number(value, name)
     finite = _finite_float(number)
     if finite is None:
@@ -228,6 +272,22 @@ def _float(value: str | None, name: str) -> float:
 
 
 def _typed_value(value: str | None, value_type: str | None) -> object:
+    """Decode one payload field using the type Influx recorded alongside it.
+
+    Influx returns every value as text, so the recorded type is the only way to
+    restore the original JSON type of a decoded payload field.
+
+    Args:
+        value: Raw CSV field value.
+        value_type: Influx value type, such as ``int``, ``float``, or ``bool``.
+
+    Returns:
+        The value in its original JSON type.
+
+    Raises:
+        ValueError: If the value is absent or does not match its recorded type.
+    """
+
     if value is None:
         raise ValueError("Influx payload value is absent")
     if value_type in {"int", "uint"}:

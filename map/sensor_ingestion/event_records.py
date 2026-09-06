@@ -108,6 +108,13 @@ def reconcile_uplink_identities(
             )
 
     def existing_id(uplink: SensorUplink) -> UUID:
+        """Find the stored identity one uplink should reuse.
+
+        An exact device and timestamp match always wins. A historical uplink can also
+        reuse a live row through its frame counter, but only when exactly one stored row
+        is close enough in time, because two candidates cannot be told apart.
+        """
+
         exact_id = exact.get((uplink.dev_eui, uplink.observed_at_ns))
         if exact_id is not None:
             return exact_id
@@ -126,6 +133,8 @@ def reconcile_uplink_identities(
 
 
 def _optional_text(value: object) -> str | None:
+    """Read optional text, treating an empty string and any other type as absent."""
+
     return value if isinstance(value, str) and value else None
 
 

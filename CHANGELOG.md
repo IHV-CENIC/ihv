@@ -2,6 +2,17 @@
 
 ## 2026-09-06
 
+- Documented the `map/sensor_ingestion` package. Thirty-three definitions across six modules
+  had no docstring, including every FastAPI route handler. The route docs now state each
+  route's status codes and why they exist. The preflight route answers because ChirpStack
+  refuses to save an integration whose endpoint does not answer. The heartbeat read validates
+  the stored payload again, so a heartbeat written before a contract change cannot report as
+  healthy. The parsing helpers record the rules a reader cannot infer. A boolean is rejected in
+  a numeric field because it means the producer sent the wrong field, a DevEUI is lowercased
+  because the two stores disagree on case, and `_HistoricalUplink` exists because Influx
+  returns one row per field. The diff adds only documentation lines, and Mypy is unchanged at
+  its six pre-existing errors.
+
 - Decomposed the KSTS daily-summary gap backfill, which held the longest and one of the deepest
   first-party functions left. `main` drops from 91 lines at three levels of nesting to 32 at
   one, and `_readback_mismatches` drops from 47 lines at four levels to 40 at two. The new

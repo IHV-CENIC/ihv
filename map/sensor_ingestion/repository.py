@@ -156,6 +156,8 @@ class SensorRepository(ReconnectablePostgresRepository):
         event = project_event(event_type, payload)
 
         def persist(cursor: Any) -> None:
+            """Write the projected event inside the shared transaction."""
+
             write_event(
                 cursor,
                 event_id=event.event_id,
@@ -179,6 +181,8 @@ class SensorRepository(ReconnectablePostgresRepository):
             return 0
 
         def persist(cursor: Any) -> None:
+            """Reuse stored identities, then write the events and their uplinks."""
+
             resolved_uplinks = reuse_existing_deduplication_ids(cursor, uplinks)
             write_events(cursor, resolved_uplinks)
             write_uplinks(cursor, resolved_uplinks)
@@ -195,6 +199,8 @@ class SensorRepository(ReconnectablePostgresRepository):
         """Return the newest server-received heartbeat for one watchdog identity."""
 
         def read(cursor: Any) -> WatchdogHeartbeatStatus | None:
+            """Read the newest heartbeat row inside the shared transaction."""
+
             cursor.execute(
                 f"""
                 select payload, received_at,

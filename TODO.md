@@ -58,6 +58,11 @@
 
 ## Pending Tasks
 
+- [x] Document the `map/sensor_ingestion` package. All thirty-three missing docstrings now
+      exist. They cover `api.py`, `contracts.py`, `influx_history.py`, `backfill_reports.py`,
+      `event_records.py`, and `repository.py`. The diff adds only documentation lines. Mypy
+      still reports its six earlier errors and no new ones.
+
 - [x] Decompose `main` and `_readback_mismatches` in
       `dashboard/thingsboard/backfill_ksts_daily_summary_gaps.py`. The command drops from 91
       lines at three levels of nesting to 32 at one. The readback check drops from 47 lines at

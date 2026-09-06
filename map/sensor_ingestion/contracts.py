@@ -110,12 +110,16 @@ def uplink_from_http_event(payload: Mapping[str, Any]) -> SensorUplink:
 
 
 def _mapping(value: object, name: str) -> Mapping[str, Any]:
+    """Require one JSON object, naming the field in the failure."""
+
     if not isinstance(value, Mapping):
         raise ValueError(f"{name} must be an object")
     return value
 
 
 def _string_mapping(value: object, name: str) -> Mapping[str, str]:
+    """Require a JSON object whose keys and values are all strings."""
+
     record = _mapping(value, name)
     if not all(isinstance(key, str) and isinstance(item, str) for key, item in record.items()):
         raise ValueError(f"{name} must contain only string keys and values")
@@ -123,6 +127,8 @@ def _string_mapping(value: object, name: str) -> Mapping[str, str]:
 
 
 def _optional_text(value: object) -> str | None:
+    """Read optional text, treating an empty string as absent."""
+
     if value in (None, ""):
         return None
     if not isinstance(value, str):
@@ -131,6 +137,8 @@ def _optional_text(value: object) -> str | None:
 
 
 def _optional_uuid(value: object, name: str) -> UUID | None:
+    """Read an optional UUID, treating an empty string as absent."""
+
     if value in (None, ""):
         return None
     try:
@@ -140,6 +148,12 @@ def _optional_uuid(value: object, name: str) -> UUID | None:
 
 
 def _dev_eui(value: object) -> str:
+    """Normalize a DevEUI to lowercase and require all sixteen hexadecimal digits.
+
+    Case is normalized because ChirpStack and the retained stores disagree on it, and
+    the DevEUI is a join key across both.
+    """
+
     normalized = _required_json_text(value, "devEui").lower()
     if _DEV_EUI_PATTERN.fullmatch(normalized) is None:
         raise ValueError("devEui must contain exactly 16 hexadecimal characters")
@@ -147,6 +161,8 @@ def _dev_eui(value: object) -> str:
 
 
 def _optional_hex(value: object, length: int, name: str) -> str | None:
+    """Read an optional lowercase hexadecimal field of an exact length."""
+
     if value in (None, ""):
         return None
     normalized = _required_json_text(value, name).lower()
@@ -162,6 +178,12 @@ def _optional_int(
     minimum: int,
     maximum: int | None = None,
 ) -> int | None:
+    """Read an optional integer inside its supported range.
+
+    A boolean is rejected even though Python treats it as an integer, because a JSON
+    boolean in a numeric field means the producer sent the wrong field.
+    """
+
     if value is None:
         return None
     if isinstance(value, bool) or not isinstance(value, int):
@@ -172,6 +194,8 @@ def _optional_int(
 
 
 def _optional_bool(value: object, name: str) -> bool | None:
+    """Read an optional boolean, rejecting any other JSON type."""
+
     if value is None:
         return None
     if not isinstance(value, bool):

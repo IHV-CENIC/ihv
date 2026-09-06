@@ -210,6 +210,8 @@ def merge_report_parts(parts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 def _required_text(record: Mapping[str, Any], name: str) -> str:
+    """Read one required non-empty report field, naming it in the failure."""
+
     value = record.get(name)
     if not isinstance(value, str) or not value:
         raise ValueError(f"report field {name} must be non-empty text")
@@ -217,6 +219,8 @@ def _required_text(record: Mapping[str, Any], name: str) -> str:
 
 
 def _required_count(record: Mapping[str, Any], name: str) -> int:
+    """Read one required non-negative count, rejecting a boolean in a count field."""
+
     value = record.get(name)
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         raise ValueError(f"report field {name} must be a non-negative integer")
