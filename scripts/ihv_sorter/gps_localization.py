@@ -16,10 +16,9 @@ from scripts.ihv_sorter.gps_sidecar import (
 from scripts.ihv_sorter.gps_sidecar_parsing import parse_points_file
 from scripts.ihv_sorter.models import S3Context
 from scripts.ihv_sorter.s3_media_localization import (
-    cleanup_local_temp_path as _cleanup_local_temp_path,
     rel_posix_from_virtual as _rel_posix_from_virtual,
-    s3_download_rel as _s3_download_rel,
     s3_key_from_rel as _s3_key_from_rel,
+    temporary_s3_download as _temporary_s3_download,
 )
 
 
@@ -55,13 +54,10 @@ def first_file_gps_point(
             sidecar_rel = (Path(parent_rel) / f"{stem}{candidate_ext}").as_posix()
             if _s3_key_from_rel(s3ctx.prefix, sidecar_rel) not in s3ctx.key_set:
                 continue
-            local_path = _s3_download_rel(s3ctx, sidecar_rel)
-            try:
+            with _temporary_s3_download(s3ctx, sidecar_rel) as local_path:
                 points = parse_points_file(local_path)
                 if points:
                     return points[0]
-            finally:
-                _cleanup_local_temp_path(s3ctx.temp_root, local_path)
 
     return None
 
@@ -114,11 +110,8 @@ def parse_folder_sidecar_points_s3(
 
     def parse_candidate(rel_posix: str) -> list[tuple[float, float]]:
         """Download one S3 sidecar candidate and parse its GPS points."""
-        local_path = _s3_download_rel(s3ctx, rel_posix)
-        try:
+        with _temporary_s3_download(s3ctx, rel_posix) as local_path:
             return parse_points_file(local_path)
-        finally:
-            _cleanup_local_temp_path(s3ctx.temp_root, local_path)
 
     return parse_folder_sidecar_points(
         virtual_folder,

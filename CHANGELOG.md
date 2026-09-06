@@ -2,6 +2,10 @@
 
 ## 2026-09-05
 
+- Gave temporary S3 downloads one context-manager owner shared by GPS parsing and media
+  staging. Media staging now releases completed downloads when a later sidecar download fails.
+  Added five cases for normal cleanup, consumer errors, partial staging, and both GPS parsers.
+
 - Combined the two monitor delivery-delegation tests into one parameterized test. Both cases
   retain their identity, diagnostic payload, and return-code assertions. The shared test also
   checks that the sender receives exactly one call and that the recovery resource type matches.

@@ -7,7 +7,7 @@ context-managed staging of one media file plus its per-file GPS sidecars.
 from __future__ import annotations
 
 import time
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Iterator
 
@@ -118,6 +118,17 @@ def s3_download_rel(s3ctx: S3Context, rel_posix: str) -> Path:
 
 
 @contextmanager
+def temporary_s3_download(s3ctx: S3Context, rel_posix: str) -> Iterator[Path]:
+    """Stage one S3 file and remove it when its consumer finishes or fails."""
+
+    local_path = s3_download_rel(s3ctx, rel_posix)
+    try:
+        yield local_path
+    finally:
+        cleanup_local_temp_path(s3ctx.temp_root, local_path)
+
+
+@contextmanager
 def ensure_s3_media_local(s3ctx: S3Context, virtual_media_file: Path) -> Iterator[Path]:
     """Yield a staged virtual media file together with its matching sidecars.
 
@@ -129,27 +140,18 @@ def ensure_s3_media_local(s3ctx: S3Context, virtual_media_file: Path) -> Iterato
         The local media file path inside the temporary download root.
     """
     rel = rel_posix_from_virtual(virtual_media_file, s3ctx.virtual_root)
-    local_media = s3_download_rel(s3ctx, rel)
-    downloaded_paths = [local_media]
-
     stem = virtual_media_file.stem
     parent_rel = str(Path(rel).parent)
-    for ext in (".gpx", ".csv", ".srt"):
-        for candidate_ext in (ext, ext.upper()):
-            sidecar_rel = (Path(parent_rel) / f"{stem}{candidate_ext}").as_posix()
-            if s3_key_from_rel(s3ctx.prefix, sidecar_rel) in s3ctx.key_set:
-                downloaded_paths.append(s3_download_rel(s3ctx, sidecar_rel))
-                break
 
-    try:
+    with ExitStack() as downloads:
+        local_media = downloads.enter_context(temporary_s3_download(s3ctx, rel))
+        for ext in (".gpx", ".csv", ".srt"):
+            for candidate_ext in (ext, ext.upper()):
+                sidecar_rel = (Path(parent_rel) / f"{stem}{candidate_ext}").as_posix()
+                if s3_key_from_rel(s3ctx.prefix, sidecar_rel) in s3ctx.key_set:
+                    downloads.enter_context(temporary_s3_download(s3ctx, sidecar_rel))
+                    break
         yield local_media
-    finally:
-        for local_path in sorted(
-            set(downloaded_paths),
-            key=lambda path: len(path.parts),
-            reverse=True,
-        ):
-            cleanup_local_temp_path(s3ctx.temp_root, local_path)
 
 
 __all__ = [
@@ -160,4 +162,5 @@ __all__ = [
     "rel_posix_from_virtual",
     "s3_download_rel",
     "s3_key_from_rel",
+    "temporary_s3_download",
 ]

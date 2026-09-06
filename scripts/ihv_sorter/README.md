@@ -216,6 +216,10 @@ import S3 staging directly without making GPS parsing a compatibility surface. R
 raw-object listing. `runtime_s3` filters that inventory and builds only the sorter input
 context, while `kmz_source` reuses the raw listing to select the newest matching export.
 
+`temporary_s3_download` owns each staged file until its consumer exits. GPS parsing and media
+staging use this same cleanup scope. Media staging releases completed downloads if a later
+sidecar download fails, before the consumer starts.
+
 ## Report Behavior
 
 Each set entry includes:

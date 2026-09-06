@@ -208,7 +208,7 @@ def test_first_file_gps_point_downloads_s3_srt_and_returns_first_point(
         )
         return local
 
-    monkeypatch.setattr(gps_localization, "_s3_download_rel", fake_download)
+    monkeypatch.setattr(s3_media_localization, "s3_download_rel", fake_download)
 
     s3ctx = S3Context(
         bucket="test-bucket",

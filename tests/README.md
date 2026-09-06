@@ -2,6 +2,9 @@
 
 First-party pytest coverage for shared helpers and operational behavior.
 
+`test_s3_media_localization.py` checks temporary-file cleanup after normal exits, consumer
+errors, partial sidecar staging, and GPS parser errors. Downloads use local test files.
+
 `test_monitor_delivery_validation.py` checks both monitor commands at the shared delivery
 boundary. Its explicit cases preserve each monitor's identity, diagnostic payload, and sender
 return code. The sender is mocked, so these tests do not send email.

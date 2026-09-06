@@ -58,6 +58,9 @@
 
 ## Pending Tasks
 
+- [x] Share temporary S3 download cleanup across media staging and both GPS discovery paths.
+      Release completed downloads when sidecar staging fails, with direct failure-path tests.
+
 - [x] Share the monitor delivery-delegation test across the archive watchdog and external
       cluster monitor. Keep explicit cases for each monitor's identity, diagnostics, and sender
       return code. Check that each command calls the sender exactly once.
