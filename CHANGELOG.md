@@ -2,6 +2,17 @@
 
 ## 2026-09-06
 
+- Decomposed `_apply_postgres_payload_repairs`, the deepest first-party function left. It drops
+  from 59 lines at four levels of nesting to 27 at three. A thirty-line statement sat inside
+  two context managers and a batching loop, so neither the query nor the batching read on its
+  own. The statement is now the `_REPAIR_STATEMENT` constant, and the new `_apply_repair_batch`
+  owns one batch. It records why a short result is a failure. The statement skips a row whose
+  object already carries the key, so it can never overwrite a decoded value, and a short result
+  therefore means the source moved since the plan was made. The helpers `_validated_scalar` and
+  `_plan_selected_repairs` gained the docstrings they lacked. The query text is unchanged apart
+  from indentation, and the existing tests for the applier and its concurrency guard pass
+  unchanged.
+
 - Documented the `dashboard/chirpstack/local_archive` package. Thirty-one definitions across
   eleven modules had no docstring. The new text records the reasons behind the safety choices,
   which the code alone does not state. The MQTT message handler withholds the acknowledgement

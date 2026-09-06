@@ -32,6 +32,23 @@ _RECONCILIATION_SOURCE = "thingsboard_reconciled"
 
 
 def _validated_scalar(value: object, *, key: str, timestamp_ms: int) -> ScalarValue:
+    """Require one repairable scalar, naming the key and timestamp on rejection.
+
+    A non-finite float is rejected separately, because JSON cannot carry it and the
+    repair would store a value the source could never round-trip.
+
+    Args:
+        value: Value read from ThingsBoard.
+        key: Telemetry key being repaired.
+        timestamp_ms: Observation time in Unix milliseconds.
+
+    Returns:
+        The validated scalar.
+
+    Raises:
+        ValueError: If the value is non-finite or not a scalar.
+    """
+
     if isinstance(value, float) and not math.isfinite(value):
         raise ValueError(f"non-finite ThingsBoard value for {key} at {timestamp_ms}")
     if is_scalar_value(value):
@@ -130,65 +147,107 @@ def _read_postgres_payload_rows(
         ]
 
 
+_REPAIR_STATEMENT = """
+    WITH repairs (
+        deduplication_id, observed_at_ns, frame_counter,
+        object_key, field_value
+    ) AS (VALUES %s)
+    UPDATE chirpstack.uplinks AS uplink
+    SET object = uplink.object || jsonb_build_object(
+            repairs.object_key, repairs.field_value
+        ),
+        sources = (
+            SELECT array_agg(DISTINCT source ORDER BY source)
+            FROM unnest(
+                uplink.sources || ARRAY['thingsboard_reconciled']::text[]
+            ) AS source
+        ),
+        updated_at = now()
+    FROM repairs
+    WHERE uplink.deduplication_id = repairs.deduplication_id
+      AND uplink.observed_at_ns = repairs.observed_at_ns
+      AND uplink.f_cnt = repairs.frame_counter
+      AND NOT (uplink.object ? repairs.object_key)
+    RETURNING uplink.deduplication_id
+    """
+
+_REPAIR_TEMPLATE = "(%s::uuid, %s::bigint, %s::bigint, %s::text, %s::jsonb)"
+
+
 def _apply_postgres_payload_repairs(
     connection: Any,
     candidates: Sequence[repair_plan.PostgresPayloadRepairCandidate],
 ) -> int:
-    """Atomically add every approved field while refusing existing-key overwrites."""
+    """Atomically add every approved field while refusing existing-key overwrites.
+
+    The whole run shares one transaction, so a failure part way through leaves no
+    partially repaired rows behind.
+
+    Args:
+        connection: Sensor-store database connection.
+        candidates: Approved field additions.
+
+    Returns:
+        The number of rows the repair changed.
+
+    Raises:
+        ValueError: If a batch changed fewer rows than it carried.
+    """
 
     written = 0
     with connection:
         with connection.cursor() as cursor:
             for offset in range(0, len(candidates), _WRITE_BATCH_SIZE):
                 batch = candidates[offset : offset + _WRITE_BATCH_SIZE]
-                rows = [
-                    (
-                        item.deduplication_id,
-                        item.observed_at_ns,
-                        item.frame_counter,
-                        item.object_key,
-                        json_adapter(item.value),
-                    )
-                    for item in batch
-                ]
-                updated = execute_values(
-                    cursor,
-                    """
-                    WITH repairs (
-                        deduplication_id, observed_at_ns, frame_counter,
-                        object_key, field_value
-                    ) AS (VALUES %s)
-                    UPDATE chirpstack.uplinks AS uplink
-                    SET object = uplink.object || jsonb_build_object(
-                            repairs.object_key, repairs.field_value
-                        ),
-                        sources = (
-                            SELECT array_agg(DISTINCT source ORDER BY source)
-                            FROM unnest(
-                                uplink.sources || ARRAY['thingsboard_reconciled']::text[]
-                            ) AS source
-                        ),
-                        updated_at = now()
-                    FROM repairs
-                    WHERE uplink.deduplication_id = repairs.deduplication_id
-                      AND uplink.observed_at_ns = repairs.observed_at_ns
-                      AND uplink.f_cnt = repairs.frame_counter
-                      AND NOT (uplink.object ? repairs.object_key)
-                    RETURNING uplink.deduplication_id
-                    """,
-                    rows,
-                    template="(%s::uuid, %s::bigint, %s::bigint, %s::text, %s::jsonb)",
-                    page_size=_WRITE_BATCH_SIZE,
-                    fetch=True,
-                )
-                updated_count = len(updated)
-                if updated_count != len(batch):
-                    raise ValueError(
-                        "PostgreSQL payload repair changed concurrently: "
-                        f"expected {len(batch)} updates, wrote {updated_count}"
-                    )
-                written += updated_count
+                written += _apply_repair_batch(cursor, batch)
     return written
+
+
+def _apply_repair_batch(
+    cursor: Any,
+    batch: Sequence[repair_plan.PostgresPayloadRepairCandidate],
+) -> int:
+    """Apply one batch and require every candidate in it to land.
+
+    The statement skips a row whose object already carries the key, so it can never
+    overwrite a decoded value. A short result therefore means the source moved since
+    the plan was made, and the run stops rather than reporting a partial repair.
+
+    Args:
+        cursor: Open cursor inside the caller's transaction.
+        batch: Approved field additions for this batch.
+
+    Returns:
+        The number of rows this batch changed.
+
+    Raises:
+        ValueError: If fewer rows changed than the batch carried.
+    """
+
+    rows = [
+        (
+            item.deduplication_id,
+            item.observed_at_ns,
+            item.frame_counter,
+            item.object_key,
+            json_adapter(item.value),
+        )
+        for item in batch
+    ]
+    updated = execute_values(
+        cursor,
+        _REPAIR_STATEMENT,
+        rows,
+        template=_REPAIR_TEMPLATE,
+        page_size=_WRITE_BATCH_SIZE,
+        fetch=True,
+    )
+    if len(updated) != len(batch):
+        raise ValueError(
+            "PostgreSQL payload repair changed concurrently: "
+            f"expected {len(batch)} updates, wrote {len(updated)}"
+        )
+    return len(updated)
 
 
 def _plan_selected_repairs(
@@ -199,6 +258,23 @@ def _plan_selected_repairs(
     device_names: set[str],
     payload_keys: set[str],
 ) -> tuple[list[repair_plan.PostgresPayloadRepairCandidate], list[dict[str, Any]]]:
+    """Plan the approved field additions for every selected device and key.
+
+    Args:
+        parity_report: Completed packet-parity report naming the window and devices.
+        thingsboard_connection: ThingsBoard database connection.
+        postgres_connection: Sensor-store database connection.
+        device_names: Device names the operator selected.
+        payload_keys: Payload keys the operator selected.
+
+    Returns:
+        The approved repair candidates and the per-device planning evidence.
+
+    Raises:
+        ValueError: If a device has no ThingsBoard source, or a source value is not a
+            repairable scalar.
+    """
+
     start_ms = rfc3339_timestamp_ms(str(parity_report["window_start"]))
     end_ms = rfc3339_timestamp_ms(str(parity_report["window_end"]))
     sources = ThingsBoardSourceIndex.from_connection(thingsboard_connection)

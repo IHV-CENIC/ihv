@@ -58,6 +58,13 @@
 
 ## Pending Tasks
 
+- [x] Decompose `_apply_postgres_payload_repairs` in
+      `dashboard/chirpstack/reconcile_thingsboard_payload_fields.py`. It drops from 59 lines at
+      four levels of nesting to 27 at three. The statement is now `_REPAIR_STATEMENT`, and the
+      new `_apply_repair_batch` owns one batch and its short-result guard. `_validated_scalar`
+      and `_plan_selected_repairs` gained docstrings. The query text is unchanged apart from
+      indentation.
+
 - [x] Document the `dashboard/chirpstack/local_archive` package. All thirty-one missing
       docstrings now exist, across eleven modules. They record the reasons behind the safety
       choices, such as the withheld MQTT acknowledgement and the restarted stability clock. The
