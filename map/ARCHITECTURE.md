@@ -118,8 +118,7 @@ environment-settings-to-repository bootstrap and initialize-and-always-close lif
 by Field Capture and sensor ingestion. Each service retains its exact environment prefix and
 configuration exception, while sensor ingestion retains its runtime identity and timeout
 policy; transaction retry policy, repositories, schemas, and direct module entrypoints remain
-service-specific. The retired mixed `api_routes`, `api_media_routes`, `scout_events`, and
-`scout_records` modules are not compatibility surfaces.
+service-specific.
 
 ## Data domains and durable locations
 
@@ -137,13 +136,12 @@ service-specific. The retired mixed `api_routes`, `api_media_routes`, `scout_eve
 The synchronized backup-machine rollout is complete. Its versioning-guarded nightly uploader
 first reconciles the local backup, then synchronizes raw intake from
 `/Volumes/ihv-studio-ext/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` and the sibling
-`/Volumes/ihv-studio-ext/IHV/SORTED` tree to `s3://ihv-cenic/IHV/SORTED/`. The former direct
-two-way S3 agents are retired: their NVMe sorted root no longer exists, and the raw agent would
-compete with the external-volume upload owner. Missing Mac-owned keys receive S3 delete
-markers; the S3-owned `IHV_UPLOAD/_dagster_artifacts/` and `IHV_UPLOAD/_watch/` namespaces are
-excluded from local mirror comparison and deletion. The `ihv-s3-to-cephfs-nightly` CronJob
-continues to mirror the operational intake prefix to `/home/shared/ihv-data/IHV_UPLOAD` on the
-shared CephFS PVC.
+`/Volumes/ihv-studio-ext/IHV/SORTED` tree to `s3://ihv-cenic/IHV/SORTED/`. No direct two-way S3
+agent runs: there is no NVMe sorted root, and a raw agent would compete with the
+external-volume upload owner. Missing Mac-owned keys receive S3 delete markers; the S3-owned
+`IHV_UPLOAD/_dagster_artifacts/` and `IHV_UPLOAD/_watch/` namespaces are excluded from local
+mirror comparison and deletion. The `ihv-s3-to-cephfs-nightly` CronJob continues to mirror the
+operational intake prefix to `/home/shared/ihv-data/IHV_UPLOAD` on the shared CephFS PVC.
 
 S3 remains the durable media authority. The CephFS copy, Dagster PVC, local rclone report
 mount, and browser cache are operational replicas or views and must not be treated as
@@ -172,15 +170,13 @@ Dagster materialization previews also follow direct ownership. The sorted and un
 inventory assets share `dagster_media_report_previews.py`; sorted catalog registration uses
 `dagster_registration_preview.py`; and the consolidated no-write validation asset uses
 `dagster_validation_preview.py`. Five asset/job modules import only the renderer for their own
-materialization. The retired mixed `dagster_previews.py` module and its incidental byte-count
-and source-URI exports are not compatibility surfaces.
+materialization.
 
 Dagster media configuration follows direct workflow ownership too.
 `dagster_media_environment.py` translates the embedded-GPS fields and constants genuinely
 shared across media workflows, while `dagster_sorted_media_defaults.py` and
 `dagster_unsorted_media_defaults.py` own their independent source, report, catalog, and
-extractor settings. The retired mixed `dagster_media_defaults.py` module and its former
-unsorted-named shared limit are not compatibility surfaces.
+extractor settings.
 
 `dagster_schema.py` owns both default-to-Dagster-field projection and runtime configuration
 precedence shared by production, standalone, direct-ODM, selected-set, and parallel report
@@ -193,8 +189,7 @@ Dagster execution definitions use the same direct composition boundary. `dagster
 constructs the ten explicit named asset jobs in stable display order, while
 `dagster_schedules.py` owns the two nightly report schedules plus approval and active-run
 guards for the direct-ODM schedule. `dagster_defs.py` composes those owners with the unified
-upload-watcher sensor. The retired mixed `dagster_jobs.py` module is not a compatibility
-surface.
+upload-watcher sensor.
 
 The root `requirements-dagster.txt` file owns the exact Dagster, Kubernetes, Postgres, and
 webserver package versions for both the dedicated local definitions environment and the next
@@ -208,8 +203,7 @@ separation does not create skipped or duplicate coverage.
 Production result ownership is direct as well. `dagster_production_workflow.py` owns sequential
 execution of the six effectful report stages for the standalone helper, while
 `dagster_production_results.py` owns the typed materialized-stage contract and pure final
-summary/path shaping used by the stage-eight asset. The retired mixed
-`dagster_pipeline_results.py` module is not a compatibility surface.
+summary/path shaping used by the stage-eight asset.
 
 ### Intake trigger and safety boundary
 
@@ -226,8 +220,7 @@ The separate `map_unified_upload_watcher` Dagster sensor is not an S3 event list
 owns durable cursor decoding plus pure queue-count and replica decisions, and
 `dagster_upload_watcher_scaling` owns Postgres queue access and Kubernetes scale-subresource
 transport. Snapshot and cursor decoding share strict optional-string normalization directly
-from `scripts.text_values` without sharing provider or state policy. The retired
-`dagster_upload_watcher_core` module is not a compatibility surface. The sensor checks
+from `scripts.text_values` without sharing provider or state policy. The sensor checks
 immutable ready markers under `IHV_UPLOAD/_watch/` every 15 seconds, records the settled
 starting snapshot without replaying historic uploads, and starts a catalog-only production
 pipeline only when a later complete-batch marker appears. It also scales the private
@@ -271,11 +264,10 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
    API for explicitly submitted small image sets: it queues one task at a time, rejects sets
    over 512 images, and limits ODM to four-way concurrency. It is not a ScaleODM worker and it
    does not replace the direct-ODM Job route. Historical ScaleODM deployment manifests remain
-   as operational evidence, but map ingestion no longer owns an API client, CLI, or Dagster
-   submission stage for that service. CPU direct-ODM processors pin their GDAL-capable image
-   and preflight the renderer's GDAL executables before expensive work; an operator-selected
-   retry receives a distinct Job name and retains both the failed-job evidence and the CephFS
-   workspace.
+   as operational evidence. Map ingestion owns no API client, CLI, or Dagster submission stage
+   for that service. CPU direct-ODM processors pin their GDAL-capable image and preflight the
+   renderer's GDAL executables before expensive work; an operator-selected retry receives a
+   distinct Job name and retains both the failed-job evidence and the CephFS workspace.
 8. Publish COGs, range-inspect public outputs, validate them through TiTiler, and register
    source and derived items plus spatial geometry in the live catalog.
 9. Apply the publish decision. Catalog-only decisions retain registered records without
@@ -288,8 +280,7 @@ adapters serialize their distinct records while reusing the GeoJSON-ordered coor
 primitive from `GIS.kmz.kml_polygon_geometry`. `spatial_record_candidates.py` separately owns
 stable spatial asset IDs and projection of capture geometry plus block evidence into
 dataset-facing records. Intake analysis, regrouping, extracted-metadata assembly, and spatial
-reclassification import those direct owners; the retired mixed `spatial_geometry.py` module is
-not a compatibility surface.
+reclassification import those direct owners.
 
 `gps_metadata_summary.py` owns source-neutral file-level parsed state and one typed
 sidecar/embedded set-evidence projection that reuses a source-record selection for report
@@ -337,8 +328,7 @@ marker operations, marker prerequisites, and copy/tagging report assembly;
 `review_action_execution_reports` only composes their workflow artifacts, while
 `review_action_copy_execution` owns grouped lineage-marker writes, destination verification,
 and source deletion in general-purpose S3's copy-then-delete move sequence. Bucket versioning
-makes the deletion recoverable but does not provide a separate move operation. The retired
-mixed `review_action_copy_move` module is not a compatibility surface.
+makes the deletion recoverable but does not provide a separate move operation.
 
 ### Current and planned processing scope
 
@@ -443,7 +433,7 @@ changing unrelated storage.
 `stac_collections.py` owns the STAC version, initial collection payloads, and stable
 dataset-to-collection IDs. `stac_items.py` separately owns dataset properties, geometry, links,
 and browser-loadable asset serialization. Pipeline registration and local search import those
-direct owners; the retired mixed `stac_serialization.py` module is not a compatibility surface.
+direct owners.
 
 Catalog-agnostic ingestion code depends on the typed component boundary in
 `catalog_backends.py`: `dataset_queries` owns validated load/list operations, `dataset_writes`
@@ -453,7 +443,7 @@ kind-selected audited mutations, `stac` owns collection/item persistence, and `a
 explicit lifecycle events. `related_record_contracts.py` is the shared asset/product selection
 owner for local directories, live tables, identifier fields, and audit actions. `store.py` and
 `live_catalog.py` are composition roots for the filesystem and PostGIS/pgSTAC implementations;
-neither forwards the former aggregate save/load method surface. Local JSON persistence lives in
+neither exposes an aggregate save/load method surface. Local JSON persistence lives in
 `local_catalog_dataset_queries.py`, `local_catalog_dataset_writes.py`,
 `local_catalog_related_record_queries.py`, `local_catalog_related_record_writes.py`,
 `local_catalog_stac.py`, and `catalog_audit.py`. Direct live dataset and related-record
@@ -464,11 +454,8 @@ audited transaction; `live_catalog_spatial.py` directly owns kind-selected bound
 upserts through one typed spatial-record policy plus the separate boundary-taxonomy
 reconciliation. `live_catalog_schema_plan.py` owns the immutable ordered PostGIS
 object/migration and index statements, while `live_catalog_schema.py` owns only submitting that
-plan through the transaction-bound cursor. The retired mixed `local_catalog_records.py`,
-`local_catalog_related_records.py`, `live_catalog_datasets.py`,
-`live_catalog_related_records.py`, and `live_catalog_sql.py` modules are not compatibility
-surfaces, and live-only spatial operations do not pretend the report-local backend supports
-them.
+plan through the transaction-bound cursor. Live-only spatial operations do not pretend the
+report-local backend supports them.
 
 InfluxDB remains the time-series authority. The current sensor loader joins location inventory
 to Influx device identifiers/tags where available, but it does not make the frontend a direct
@@ -485,8 +472,7 @@ depending on either pure policy owner directly.
 owns instance creation and basemap replacement; `useMapCatalogLayerSync.ts` owns catalog raster
 creation, tile refresh, date visibility, and draw order; `useMapReferenceLayerSync.ts` owns
 boundary, UGCS-label, and scale-aware sensor overlays; and `useInitialMapFit.ts` owns only the
-first loaded-data camera fit. The former aggregate `useMapLayerSync.ts` hook is absent rather
-than retained as a forwarding facade.
+first loaded-data camera fit.
 
 `vite.config.ts` owns MapLibre's build-time source-module resolution and the matching upstream
 worker-module delivery for both the development server and production artifacts. Rolldown
@@ -640,9 +626,9 @@ mixes transfer and GPU workspaces.
 
 ### Workstation runtime policy
 
-Production map workloads, database scans, backfills, and health probes run in Kubernetes. The
-retired macOS LaunchAgent, multi-service port-forward supervisor, and local report-mount owner
-must remain absent. Use the public map and authenticated WebDAV endpoints for ordinary access.
+Production map workloads, database scans, backfills, and health probes run in Kubernetes. No
+macOS LaunchAgent, multi-service port-forward supervisor, or local report-mount owner may run.
+Use the public map and authenticated WebDAV endpoints for ordinary access.
 
 QGIS is the narrow exception because the desktop client must open a PostgreSQL socket. Its
 guide permits one foreground, read-only PostGIS port-forward for the duration of an interactive
@@ -721,7 +707,7 @@ use the report/manifest for a data-processing claim.
 - A queue retry must retain ownership checks and the durable media status transition; do not
   re-upload media from an arbitrary local path to bypass the API.
 - Use the authenticated WebDAV service for report access; do not create a separate
-  unsynchronized review sheet or restore the retired local supervisor.
+  unsynchronized review sheet or run a local report supervisor.
 - If CILogon registration or SMTP delivery is not configured, native account flows should
   retain their verification/error state; do not weaken email verification or redirect handling.
 
@@ -770,8 +756,7 @@ decode policy while reusing that byte runner. Sorted-mismatch corrections pass t
 CLI timeout options through the listing owner while retaining local mutation and verification
 policy. Map scanner and intake owners retain source-specific placeholder filtering, while
 `s3_media_objects.py` owns the normalized object and listing contracts shared by sorted and
-unsorted ingestion. The retired map-local `s3_cli` and `s3_inventory` modules are not
-compatibility surfaces.
+unsorted ingestion.
 
 The map-ingestion CLI keeps process composition separate from command-family details.
 `cli_parser.py` preserves the stable global flags and command order while composing parser
@@ -791,8 +776,7 @@ versus summary-only JSON result policy. The thin `cli.py` process owner delegate
 sorted pretty JSON stdout rendering to `scripts.json_helpers` while retaining parser dispatch
 and exit policy. `media_inspection_options.py` owns the embedded-GPS, cache, and extractor
 fields shared by the sorted and unsorted report contracts, along with their common CLI
-registration and Dagster/namespace translation. The retired mixed `cli_catalog_commands.py`,
-`cli_intake_commands.py`, and `cli_report_commands.py` modules are not compatibility surfaces.
+registration and Dagster/namespace translation.
 
 Direct-ODM and I360 one-container transfer stages share a 12-hour Job assembly through
 `kubernetes_rclone_container.py`. Their source-download stages also share its workspace reset,
@@ -808,19 +792,17 @@ envelope, resource requirements, and volume-mount fragments; and
 volume/mount, S3 bootstrap contract, filtered source-download lifecycle, and default
 low-resource profile shared by I360 publish, direct-ODM workspace upload, and full-resolution
 COG publication containers. Download owners retain their source-type filters and larger
-stage-specific reservations. The retired mixed `kubernetes_job_support.py` module is not a
-compatibility surface. `direct_odm_batch_job_support.py` owns the direct-ODM namespace,
+stage-specific reservations. `direct_odm_batch_job_support.py` owns the direct-ODM namespace,
 scratch-PVC contract, and processor/retry names. `direct_odm_batch_process_job.py` owns the
 high-resource ODM processor manifest, while `direct_odm_batch_transfer_jobs.py` owns one
 stage-parameterized name and Job surface for low-resource source download and workspace
-publication. The retired aggregate Job module is not a compatibility surface.
-`direct_odm_batch_transitions.py` owns the typed transition view plus queued, source-download,
-and ODM processor advancement; `direct_odm_batch_publication.py` consumes that structural
-contract and owns the later workspace-upload and COG state registry plus observation policy.
-`direct_odm_batch_kubernetes.py` owns create/delete/observe transport, typed persisted-stage
-Job identity resolution, canonical namespace fallback, and identity persistence shared by
-ordinary transitions, publication, and retries. Retry replacement probes retain direct
-observation of the rendered replacement identity before it becomes durable.
+publication. `direct_odm_batch_transitions.py` owns the typed transition view plus queued,
+source-download, and ODM processor advancement; `direct_odm_batch_publication.py` consumes that
+structural contract and owns the later workspace-upload and COG state registry plus observation
+policy. `direct_odm_batch_kubernetes.py` owns create/delete/observe transport, typed
+persisted-stage Job identity resolution, canonical namespace fallback, and identity persistence
+shared by ordinary transitions, publication, and retries. Retry replacement probes retain
+direct observation of the rendered replacement identity before it becomes durable.
 `direct_odm_batch_publication_retries.py` owns bounded automatic publication retry policy,
 deletion, and replacement decisions, while `direct_odm_batch_registration.py` owns public COG
 evidence persistence and catalog registration. `sorted_odm_publication.py` owns the shared HTTP
@@ -870,9 +852,7 @@ by bounded sensor-history reconstruction, dashboard source adapters, altitude an
 projections, sorter persisted assignment versions, direct-ODM inventory facts, split planning,
 mismatch artifacts, and spatial analysis. Those consumers retain raw conversion diagnostics,
 resource tiers, report decisions, refresh policy, and unavailable-total rendering; the Dagster,
-sensor-ingestion, and sorter images stage the direct owner. The retired
-`map.ingestion.value_helpers` grab bag and its earlier tolerant-mapping export are not
-compatibility surfaces.
+sensor-ingestion, and sorter images stage the direct owner.
 
 `path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
 unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,

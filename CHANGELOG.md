@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Removed retired-module history from `map/ARCHITECTURE.md`. The document describes the current
+  design, but 21 sentences recorded that a module had been retired or was not a compatibility
+  surface. That belongs in this changelog, and the tests already enforce those absences
+  directly, so the document was carrying the same fact a third time. Thirteen sentences went
+  away and eight were rewritten in the present tense, because they also carried a live rule or
+  a design reason: no direct two-way S3 agent runs, map ingestion owns no ScaleODM client, no
+  macOS LaunchAgent or port-forward supervisor may run, and live-only spatial operations do not
+  pretend the report-local backend supports them. The document is 20 lines shorter and every
+  code reference in it now resolves.
+
 - Routed every remaining inline `ThingsBoardSession` construction onto `probe_session()`.
   Eighteen seven-line literals across 13 test files became one call each, so the session class
   is now constructed in one place and a change to its fields lands in one file. The factory
