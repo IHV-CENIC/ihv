@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Purpose: Mirror the SAM3 model weights from Hugging Face into the project S3 bucket.
+# Usage: ./yolo/scripts/mirror_sam3_to_s3.sh
+# Environment: NAMESPACE, JOB_NAME, and TIMEOUT bound the run. The Hugging Face token comes
+#   from the HF_SECRET_NAME Secret, else HF_TOKEN_FILE, else the HF_TOKEN variable.
+# Side effects: Creates the token Secret when it is absent, replaces the mirror Job, and waits
+#   for it. The s3-credentials Secret must already exist.
+# Exit: 1 for a missing command or token, or when the Job does not complete.
+
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
 JOB_NAME="${JOB_NAME:-sam3-s3-mirror}"
 HF_SECRET_NAME="${HF_SECRET_NAME:-huggingface-token}"

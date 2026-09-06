@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Purpose: Register the IHV S3 source and output cloud storages inside the running CVAT backend.
+# Usage: ./yolo/scripts/configure_cvat_s3_cloudstorages.sh
+# Environment: NAMESPACE and SECRET_NAME locate the S3 credentials. CVAT_S3_BUCKET,
+#   CVAT_S3_SOURCE_PREFIX, CVAT_S3_OUTPUT_PREFIX, CVAT_STORAGE_OWNER, and CVAT_STORAGE_ORG
+#   set what it registers. CVAT_S3_ENDPOINT_URL overrides the endpoint in the Secret.
+# Side effects: Runs configure_cvat_s3_cloudstorages.py in the CVAT backend Pod. The
+#   credentials pass through the exec environment and never reach the disk.
+# Exit: 1 when no CVAT backend server Pod is running.
+
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
 SECRET_NAME="${SECRET_NAME:-s3-credentials}"
 CVAT_S3_BUCKET="${CVAT_S3_BUCKET:-ihv-cenic}"

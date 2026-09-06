@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# Scale one reviewed YOLO26 CVAT detector and prove gateway discovery.
+# Purpose: Scale one reviewed YOLO26 CVAT detector and prove the gateway discovers it.
+# Usage: ./yolo/scripts/activate_cvat_yolo26_model.sh {semantic|instance}
+# Environment: NAMESPACE selects the namespace, and SMOKE_POD names the discovery Pod.
+# Side effects: Scales the selected shim Deployment to one replica, then runs a short-lived
+#   discovery Pod that the exit trap always deletes.
+# Exit: 2 for a missing or unknown role.
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

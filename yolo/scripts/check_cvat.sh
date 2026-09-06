@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Purpose: Check the CVAT deployment and prove its HTTP surface answers from inside the cluster.
+# Usage: ./yolo/scripts/check_cvat.sh
+# Environment: NAMESPACE and HOST select the target. SAM3_SHIM_REQUIRED=1 also waits for the
+#   SAM3 shim rollout and probes it, and SAM3_SHIM_HOST with SAM3_SHIM_PORT address it.
+# Side effects: Runs one short-lived smoke Pod, which the exit trap always deletes.
+# Exit: 1 when the parked shim still has replicas, or when the smoke Pod fails or times out.
+
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${script_dir}/../.." && pwd)"
 # shellcheck source=../../scripts/k8s_runtime_images.sh

@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Synchronize distinct read-only and read/write S3 identities from an ignored dotenv file into
-# runtime-only Kubernetes Secrets. Parse the requested assignments as data; never source the
-# whole file because unrelated dotenv values need not be valid shell syntax.
+# Purpose: Sync the read-only and read/write S3 identities from a dotenv file into Secrets.
+# Usage: ./storage/scripts/sync_s3_access_secrets.sh
+# Environment: S3_ACCESS_ENV_FILE points at the dotenv file and defaults to the repository .env.
+#   K8S_NAMESPACE selects the namespace.
+# Side effects: Applies the s3-readonly-credentials and s3-readwrite-credentials Secrets.
+# Exit: 2 when the dotenv file is missing a required non-empty assignment.
+# Notes: Each assignment is read as data. The file is never sourced, because unrelated dotenv
+#   values need not be valid shell syntax.
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 env_file="${S3_ACCESS_ENV_FILE:-${repo_root}/.env}"

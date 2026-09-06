@@ -2,6 +2,12 @@
 
 set -euo pipefail
 
+# Purpose: Prove the macOS S3 mountpoint guard recovers a stale FUSE mount.
+# Usage: ./tests/test_macos_s3_mount_recovery.sh, or through the repository test target.
+# Side effects: None outside one temporary fixture directory, which the exit trap removes.
+#   Fake mount, df, and umount commands stand in for the real tools.
+# Exit: Non-zero when a recovery assertion fails.
+
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fixture="$(mktemp -d)"
 trap 'rm -rf "${fixture}"' EXIT

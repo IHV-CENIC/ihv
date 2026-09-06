@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Gave the last thinly documented shell scripts a usable header, and sharpened the `dashboard/`
+  headers from the previous entry. Seven scripts over 40 lines carried three or fewer comment
+  lines, and four carried none at all, including the 133-line map stack deploy that requires
+  six pinned image digests. Each now records its purpose, usage, environment variables, side
+  effects, and exit codes. No first-party shell script over 40 lines is left with three or
+  fewer comments. The header prose scores 1.20 violations per 100 words against the 1.5 strict
+  threshold, which suits operational procedures. No executable line changed across all 20
+  scripts, proved by comparing both revisions with comments and blank lines removed, and every
+  script passes `bash -n` and shellcheck.
+
 - Gave all 13 `dashboard/` shell scripts the repository's structured header. Each carried a
   single-line purpose comment, so an operator could not tell which environment variables,
   arguments, or exit codes a deploy script uses without reading it. Each now records its

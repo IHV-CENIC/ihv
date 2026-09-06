@@ -1,6 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Purpose: Apply the map stack manifests at pinned image digests and verify every rollout.
+# Usage: MAP_FRONTEND_IMAGE=... MAP_BETTER_AUTH_IMAGE=... ./map/scripts/deploy_map_stack.sh
+# Environment: MAP_FRONTEND_IMAGE, MAP_BETTER_AUTH_IMAGE, MAP_FIELD_CAPTURE_IMAGE,
+#   MAP_FIELD_CAPTURE_STT_IMAGE, MAP_FIELD_CAPTURE_WORKER_IMAGE, and MAP_SENSOR_INGESTION_IMAGE
+#   must all name a sha256 digest rather than a tag. MAP_NAMESPACE selects the namespace.
+#   MAP_PUBLIC_URL sets the base URL of the CILogon callback check.
+# Side effects: Applies the rendered manifests, waits for every rollout, then confirms each
+#   Deployment kept the requested digest.
+# Exit: 2 for a missing variable, a tag instead of a digest, or an unrendered placeholder.
+#   1 when a rollout did not keep the requested digest.
+
 namespace="${MAP_NAMESPACE:-ihv-cenic}"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 : "${MAP_FRONTEND_IMAGE:?Set MAP_FRONTEND_IMAGE to the digest emitted by build_frontend_image_in_k8s.sh.}"

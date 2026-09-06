@@ -5,8 +5,8 @@
 # Environment: THINGSBOARD_SKIP_RESTORE skips the restore step, and THINGSBOARD_PG_RESTORE_JOBS
 #   sets the parallel restore job count.
 # Side effects: Restores into the native Postgres cluster, then refreshes Valkey and Kafka.
-#   Pass --replace only during an approved refresh, because the target database must be empty
-#   otherwise. Production routing is unchanged.
+#   Pass --replace only during an approved refresh, because the target database must
+#   otherwise be empty. This does not change production routing.
 # Exit: 2 for a bad invocation, 1 for a failed check, and 0 after a successful verify-only run.
 set -euo pipefail
 
