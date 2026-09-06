@@ -12,7 +12,7 @@ from typing import Any
 
 import grpc
 
-from dashboard.chirpstack.client import ChirpStackClient
+from dashboard.chirpstack.client import ChirpStackClient, DeviceEventStream
 from dashboard.chirpstack.milesight_status_probe_capture import MilesightStatusProbeCapture
 from scripts.time_helpers import utc_now_iso
 
@@ -23,7 +23,7 @@ STATUS_RESPONSE_F_PORT = 85
 def capture_status_stream(
     *,
     client: ChirpStackClient,
-    events: object,
+    events: DeviceEventStream,
     report: dict[str, Any],
     capture_started_at: datetime,
 ) -> dict[str, Any]:
@@ -51,7 +51,7 @@ def capture_status_stream(
         report=report,
     )
     try:
-        for event in events:  # type: ignore[union-attr]
+        for event in events:
             if capture.consume(event):
                 break
     except grpc.RpcError as error:
@@ -59,7 +59,7 @@ def capture_status_stream(
             raise
         capture.mark_deadline_exceeded()
     finally:
-        events.cancel()  # type: ignore[union-attr]
+        events.cancel()
     capture.finalize()
     report["queue_items_after_capture"] = client.queue_count(str(report["dev_eui"]))
     report["completed_at"] = utc_now_iso()

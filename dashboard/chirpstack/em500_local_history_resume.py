@@ -61,14 +61,14 @@ def resume_target_history(
         report=probe,
     )
     try:
-        for event in events:  # type: ignore[union-attr]
+        for event in events:
             if capture.consume(event):
                 break
     except grpc.RpcError as error:
         if probe["stream_status"] != "history-received":
             probe["stream_status"] = error.code().name.lower()
     finally:
-        events.cancel()  # type: ignore[union-attr]
+        events.cancel()
     probe["queue_items_after_capture"] = client.queue_count(resumed["dev_eui"])
     return history_comparison.finalize_history_result(resumed)
 

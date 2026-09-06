@@ -7,12 +7,17 @@ pure :mod:`dashboard.chirpstack.milesight_reliability_policy` owner.
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
 
 import grpc
 
-from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
+from dashboard.chirpstack.client import (
+    ChirpStackClient,
+    ChirpStackSettings,
+    DeviceEventStream,
+)
 from dashboard.chirpstack.concurrent_targets import collect_target_results
 from dashboard.chirpstack.device_event_capture import ParsedDeviceEvent as _ParsedDeviceEvent
 from dashboard.chirpstack.device_management import ChirpStackDeviceManager
@@ -23,6 +28,35 @@ from dashboard.chirpstack.milesight_reliability_policy import (
     milesight_feature_downlink,
 )
 from scripts.time_helpers import format_aware_rfc3339, utc_now_iso
+
+
+@dataclass
+class _CaptureState:
+    """Evidence gathered while watching one device's event stream.
+
+    Attributes:
+        delivery_events: Queue-correlated delivery records, in stream order.
+        fresh_device_events: Device events first seen after the downlink was queued.
+        acknowledged: Whether the device confirmed the downlink.
+        feature_echo: Whether the device replied with the documented feature response.
+        fresh_join: Whether the device rejoined during the capture.
+    """
+
+    delivery_events: list[dict[str, Any]] = field(default_factory=list)
+    fresh_device_events: list[dict[str, Any]] = field(default_factory=list)
+    acknowledged: bool = False
+    feature_echo: bool = False
+    fresh_join: bool = False
+
+    @property
+    def receipt_complete(self) -> bool:
+        """Report whether both the acknowledgement and the feature echo arrived.
+
+        A confirmed acknowledgement alone proves radio receipt but not that the
+        device applied the setting, so the capture waits for the echo too.
+        """
+
+        return self.acknowledged and self.feature_echo
 
 
 def apply_feature_to_device(
@@ -56,7 +90,14 @@ def apply_feature_to_device(
     started_at = datetime.now(timezone.utc)
     query = milesight_feature_downlink(feature)
     queue_item_id = client.enqueue(target.dev_eui, query, confirmed=True)
-    report: dict[str, Any] = {
+    state, status = _capture_receipt(
+        events,
+        queue_item_id=queue_item_id,
+        feature=feature,
+        started_at=started_at,
+    )
+
+    return {
         "name": target.name,
         "dev_eui": target.dev_eui,
         "family": target.family,
@@ -66,54 +107,115 @@ def apply_feature_to_device(
         "f_port": query.f_port,
         "payload": query.payload.hex(),
         "confirmed": True,
-        "delivery_events": [],
-        "fresh_device_events": [],
-        "status": "waiting",
+        "delivery_events": state.delivery_events,
+        "fresh_device_events": state.fresh_device_events,
+        "status": status,
+        "confirmed_acknowledged": state.acknowledged,
+        "feature_echo_observed": state.feature_echo,
+        "fresh_join_observed": state.fresh_join,
+        "queue_items_after_capture": ChirpStackClient(settings).queue_count(target.dev_eui),
+        "completed_at": utc_now_iso(),
     }
-    acknowledged = False
-    fresh_join = False
-    feature_echo = False
+
+
+def _capture_receipt(
+    events: DeviceEventStream,
+    *,
+    queue_item_id: str,
+    feature: str,
+    started_at: datetime,
+) -> tuple[_CaptureState, str]:
+    """Watch the event stream until the receipt is complete or the deadline passes.
+
+    The stream is always cancelled, so a completed capture does not leave the
+    subscription open against ChirpStack.
+
+    Args:
+        events: Open device-event stream.
+        queue_item_id: Identifier correlating delivery events with the downlink.
+        feature: Supported reliability feature name.
+        started_at: Instant the capture began, used to reject stale device events.
+
+    Returns:
+        The gathered evidence and the capture status.
+
+    Raises:
+        grpc.RpcError: If ChirpStack fails for a reason other than the deadline.
+    """
+
+    state = _CaptureState()
+    status = "waiting"
     try:
-        for event in events:  # type: ignore[union-attr]
-            parsed = _ParsedDeviceEvent.from_stream(event)
-            delivery = parsed.correlated_delivery(queue_item_id)
-            if delivery is not None:
-                report["delivery_events"].append(delivery)
-                if parsed.description == "ack" and parsed.body.get("acknowledged") is True:
-                    acknowledged = True
-            elif parsed.description in {"join", "up"} and parsed.is_fresh_since(started_at):
-                raw = parsed.raw_payload()
-                captured = {
-                    "description": parsed.description,
-                    "time": parsed.body.get("time"),
-                    "f_cnt": parsed.body.get("fCnt"),
-                    "f_port": parsed.body.get("fPort"),
-                    "adr": parsed.body.get("adr"),
-                    "dr": parsed.body.get("dr"),
-                    "data": raw.hex(),
-                }
-                report["fresh_device_events"].append(captured)
-                fresh_join = fresh_join or parsed.description == "join"
-                feature_echo = feature_echo or (
-                    parsed.description == "up" and raw == FEATURE_RESPONSES.get(feature)
-                )
-            if acknowledged and feature_echo:
-                report["status"] = "enabled-and-acknowledged"
+        for event in events:
+            _record_event(
+                state,
+                _ParsedDeviceEvent.from_stream(event),
+                queue_item_id=queue_item_id,
+                feature=feature,
+                started_at=started_at,
+            )
+            if state.receipt_complete:
+                status = "enabled-and-acknowledged"
                 break
     except grpc.RpcError as error:
         if error.code() is not grpc.StatusCode.DEADLINE_EXCEEDED:
             raise
-        report["status"] = "deadline-exceeded"
+        status = "deadline-exceeded"
     finally:
-        events.cancel()  # type: ignore[union-attr]
-    report["confirmed_acknowledged"] = acknowledged
-    report["feature_echo_observed"] = feature_echo
-    report["fresh_join_observed"] = fresh_join
-    report["queue_items_after_capture"] = ChirpStackClient(settings).queue_count(
-        target.dev_eui
+        events.cancel()
+    return state, status
+
+
+def _record_event(
+    state: _CaptureState,
+    parsed: _ParsedDeviceEvent,
+    *,
+    queue_item_id: str,
+    feature: str,
+    started_at: datetime,
+) -> None:
+    """Add one stream event to the capture evidence.
+
+    An event correlated with the queued downlink is delivery evidence. Any other
+    join or uplink counts only when it arrived after the capture began, which keeps
+    a retained earlier event from reading as a reply to this downlink.
+
+    Args:
+        state: Evidence gathered so far, updated in place.
+        parsed: One parsed device event.
+        queue_item_id: Identifier correlating delivery events with the downlink.
+        feature: Supported reliability feature name.
+        started_at: Instant the capture began.
+    """
+
+    delivery = parsed.correlated_delivery(queue_item_id)
+    if delivery is not None:
+        state.delivery_events.append(delivery)
+        if parsed.description == "ack" and parsed.body.get("acknowledged") is True:
+            state.acknowledged = True
+        return
+    if parsed.description not in {"join", "up"} or not parsed.is_fresh_since(started_at):
+        return
+    raw = parsed.raw_payload()
+    state.fresh_device_events.append(_fresh_event_record(parsed, raw))
+    state.fresh_join = state.fresh_join or parsed.description == "join"
+    state.feature_echo = state.feature_echo or (
+        parsed.description == "up" and raw == FEATURE_RESPONSES.get(feature)
     )
-    report["completed_at"] = utc_now_iso()
-    return report
+
+
+def _fresh_event_record(parsed: _ParsedDeviceEvent, raw: bytes) -> dict[str, Any]:
+    """Project one fresh device event into its report record."""
+
+    return {
+        "description": parsed.description,
+        "time": parsed.body.get("time"),
+        "f_cnt": parsed.body.get("fCnt"),
+        "f_port": parsed.body.get("fPort"),
+        "adr": parsed.body.get("adr"),
+        "dr": parsed.body.get("dr"),
+        "data": raw.hex(),
+    }
 
 
 def apply_fleet_feature(

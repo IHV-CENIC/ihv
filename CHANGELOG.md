@@ -2,6 +2,21 @@
 
 ## 2026-09-06
 
+- Gave the ChirpStack device-event stream a real type, and decomposed the Milesight rollout
+  capture. `ChirpStackClient.stream_device_events` returned `object`, so four modules
+  suppressed the resulting iteration and cancel errors. Mypy rejected those suppressions as
+  unused while still reporting the underlying errors, so each site carried two errors instead
+  of none. A `DeviceEventStream` protocol now states what a caller needs, which is iteration
+  and cancellation. Across the five affected modules Mypy drops from 25 errors to 9, and the
+  remainder are the missing `grpc` stubs tracked by the open baseline task. Seven
+  `type: ignore` comments are gone, and none were added. `apply_feature_to_device` drops from
+  89 lines at four levels of nesting to 57 at one. `_CaptureState` replaces the three flags and
+  the partly-built report, so the report is now one literal with its original key order.
+  `_capture_receipt` owns the stream lifetime and the deadline boundary, and `_record_event`
+  owns the per-event rules. Four behaviors gained direct tests: the pending-downlink refusal, a
+  fresh rejoin without a feature echo, an expired deadline, and a failure that is not the
+  deadline. Each new test also checks that the stream is cancelled.
+
 - Decomposed the primary-device replay command. `main` drops from 89 lines at four levels of
   nesting to 13 at one, and now reads as parse, validate, replay, report. `_ReplaySettings`
   replaces eight values threaded through one body, `_parse_args` and `_replay_settings` split

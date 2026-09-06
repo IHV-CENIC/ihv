@@ -69,14 +69,14 @@ def _probe_query(
         report=report,
     )
     try:
-        for event in events:  # type: ignore[union-attr]
+        for event in events:
             if capture.consume(event):
                 break
     except grpc.RpcError as error:
         if report["stream_status"] != "history-received":
             report["stream_status"] = error.code().name.lower()
     finally:
-        events.cancel()  # type: ignore[union-attr]
+        events.cancel()
     report["queue_items_after_capture"] = client.queue_count(dev_eui)
     return report
 

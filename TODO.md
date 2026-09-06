@@ -58,6 +58,15 @@
 
 ## Pending Tasks
 
+- [x] Decompose `apply_feature_to_device` in
+      `dashboard/chirpstack/milesight_reliability_rollout.py`. It drops from 89 lines at four
+      levels of nesting to 57 at one. `_CaptureState` replaces the three flags and the
+      partly-built report, `_capture_receipt` owns the stream lifetime and the deadline
+      boundary, and `_record_event` owns the per-event rules. A new `DeviceEventStream`
+      protocol in `dashboard.chirpstack.client` replaces the `object` return that forced seven
+      `type: ignore` comments across four modules. Mypy drops from 25 errors to 9 across the
+      five affected modules. Added four direct tests, each checking stream cancellation.
+
 - [x] Decompose `main` in `dashboard/influxdb/replay_primary_device_window.py`. It drops from
       89 lines at four levels of nesting to 13 at one. `_ReplaySettings` replaces eight
       threaded values, `_parse_args` and `_replay_settings` split parsing from validation,

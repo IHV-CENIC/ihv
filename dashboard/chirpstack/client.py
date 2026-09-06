@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 import os
 from pathlib import Path
-from typing import TypeVar
+from typing import Any, Protocol, TypeVar
 from urllib.parse import urlsplit
 
 import grpc
@@ -21,6 +21,21 @@ from dashboard.chirpstack.history_recovery import DownlinkQuery
 
 _ResponseT = TypeVar("_ResponseT")
 _RPC_TIMEOUT_SECONDS = 20
+
+
+class DeviceEventStream(Protocol):
+    """Iterate ChirpStack device events and cancel the underlying subscription.
+
+    A bounded stream yields the retained recent events and then live ones until its
+    deadline expires. A caller that stops early must cancel, so the subscription does
+    not stay open against ChirpStack.
+    """
+
+    def __iter__(self) -> Iterator[Any]:
+        """Yield each device event as ChirpStack emits it."""
+
+    def cancel(self) -> None:
+        """Close the subscription and release the deadline."""
 
 
 @dataclass(frozen=True)
@@ -336,7 +351,7 @@ class ChirpStackClient(ChirpStackDeviceProfileClient):
         )
         return response.id
 
-    def stream_device_events(self, dev_eui: str, *, timeout: float) -> object:
+    def stream_device_events(self, dev_eui: str, *, timeout: float) -> DeviceEventStream:
         """Return ChirpStack's retained recent and live events with a deadline.
 
         Args:
@@ -360,5 +375,6 @@ __all__ = [
     "ChirpStackDeviceClient",
     "ChirpStackDeviceProfileClient",
     "ChirpStackSettings",
+    "DeviceEventStream",
     "load_settings",
 ]
