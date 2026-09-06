@@ -58,6 +58,13 @@
 
 ## Pending Tasks
 
+- [x] Split `tests/test_send_k8s_failure_alert.py` into per-owner test files. All 20 tests
+      moved into `test_send_k8s_failure_alert_transitions.py` (296 lines), `_contracts.py`
+      (139), `_packaging.py` (92), and `_command.py` (308), with the audited SMTP environment
+      now owned by `tests/k8s_failure_alert_test_support.py`. One deliberate edit: the private
+      `_set_required_smtp_env` helper became the public `set_required_smtp_env`, with a typed
+      `monkeypatch` parameter and a documented contract.
+
 - [x] Share temporary S3 download cleanup across media staging and both GPS discovery paths.
       Release completed downloads when sidecar staging fails, with direct failure-path tests.
 

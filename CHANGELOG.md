@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-09-06
+
+- Split the failure-alert test suite by owner. `tests/test_send_k8s_failure_alert.py` was 822
+  lines, the largest first-party file in the repository, and it covered the structured
+  transition boundary, the package and ConfigMap runtime contract, per-module ownership
+  boundaries, and end-to-end command delivery at once. All 20 tests move into
+  `test_send_k8s_failure_alert_transitions.py` (296 lines), `_contracts.py` (139),
+  `_packaging.py` (92), and `_command.py` (308). The audited SMTP environment now belongs to
+  `tests/k8s_failure_alert_test_support.py` beside the in-memory state store. Verified by
+  comparing unparsed ASTs against the pre-split revision: 20 collected tests before and after.
+  One deliberate edit -- the private `_set_required_smtp_env` helper became the public
+  `set_required_smtp_env`, with a typed `monkeypatch` parameter and a documented contract.
+
 ## 2026-09-05
 
 - Removed the redundant cast from the shared JSON container validator. Its runtime shape check

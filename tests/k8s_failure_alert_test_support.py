@@ -1,11 +1,14 @@
-"""Shared in-memory state harnesses for Kubernetes failure-alert tests."""
+"""Shared state harnesses and SMTP environment for Kubernetes failure-alert tests."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
 
+import pytest
+
 from scripts import k8s_failure_alert_state
+from scripts import send_k8s_failure_alert
 
 
 class InMemoryAlertStateStore:
@@ -57,4 +60,37 @@ class RecordingAlertStateStoreFactory:
         return self.store
 
 
-__all__ = ["InMemoryAlertStateStore", "RecordingAlertStateStoreFactory"]
+def set_required_smtp_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Populate the minimum audited SMTP environment required by the alert helper.
+
+    Sets the SMTP host, port, security, sender, and recipient the helper validates
+    before delivery, plus the audit URL and token. Records of accepted deliveries
+    are discarded so tests never reach the audit endpoint. Clears the recovery,
+    notification-enabled, and subject-prefix overrides so each test declares its own.
+
+    Args:
+        monkeypatch: Fixture that restores the process environment after the test.
+    """
+
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
+    monkeypatch.setenv("SMTP_PORT", "587")
+    monkeypatch.setenv("SMTP_SECURITY", "none")
+    monkeypatch.setenv("SMTP_FROM", "alerts@example.test")
+    monkeypatch.setenv("ALERT_EMAIL_TO", "ops@example.test")
+    monkeypatch.setenv("FAILURE_ALERT_AUDIT_URL", "https://audit.example.test/events")
+    monkeypatch.setenv("FAILURE_ALERT_AUDIT_TOKEN", "audit-token")
+    monkeypatch.setattr(
+        send_k8s_failure_alert._audit,
+        "record_delivery",
+        lambda _settings, _record: None,
+    )
+    monkeypatch.delenv("SEND_RECOVERY_ALERTS", raising=False)
+    monkeypatch.delenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", raising=False)
+    monkeypatch.delenv("ALERT_EMAIL_SUBJECT_PREFIX", raising=False)
+
+
+__all__ = [
+    "InMemoryAlertStateStore",
+    "RecordingAlertStateStoreFactory",
+    "set_required_smtp_env",
+]
