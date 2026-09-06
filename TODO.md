@@ -58,6 +58,13 @@
 
 ## Pending Tasks
 
+- [x] Decompose `load_s3_embedded_gps_metadata_batch` in `map/ingestion/embedded_gps_s3.py`. It
+      drops from 59 lines at four levels of nesting to 24 at three. The new
+      `_staged_header_ranges` and `_staged_full_objects` own the two download passes, and
+      `_extract_batch` replaces two copies of the extract step. The empty-metadata literal
+      appeared six times and is now `_empty_gps_metadata`. Results and download order are
+      unchanged on 1,500 generated batches.
+
 - [x] Decompose `extract_kmz_placemarks` in `scripts/ihv_sorter/kmz_source.py`. It drops from
       63 lines at four levels of nesting to 20 at two. The new `_placemark_name_and_size`,
       `_unique_file_stem`, and `_write_placemark_kml` own the three steps, and the polygon

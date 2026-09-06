@@ -46,7 +46,7 @@ def load_s3_embedded_gps_metadata(
             if _has_embedded_gps_metadata(range_metadata):
                 return range_metadata
         if not _download_s3_object(bucket, key, endpoint_url, local_path):
-            return {"points": [], "altitude_samples": []}
+            return _empty_gps_metadata()
         return _embedded_gps_local.extract_local_embedded_gps_metadata(
             local_path,
             sample_every=sample_every,
@@ -62,57 +62,145 @@ def load_s3_embedded_gps_metadata_batch(
     *,
     sample_every: int = 10,
 ) -> dict[str, dict[str, Any]]:
-    """Download many S3 media objects and batch local GPS/altitude extraction."""
+    """Download many S3 media objects and batch local GPS/altitude extraction.
 
-    results: dict[str, dict[str, Any]] = {
-        key: {"points": [], "altitude_samples": []} for key in keys
-    }
+    Images are tried first from a header range, which is far smaller than the whole
+    object. A video, a failed range request, and an image whose header carried no GPS
+    all fall back to a full download.
+
+    Args:
+        bucket: S3 bucket holding the media objects.
+        keys: Object keys to read, which may be empty.
+        endpoint_url: Optional S3 endpoint override.
+        max_points: Maximum track points to keep per object.
+        sample_every: Keep one track point out of this many.
+
+    Returns:
+        GPS points and altitude samples for every requested key. A key that yielded
+        nothing keeps the empty metadata shape.
+    """
+
+    results: dict[str, dict[str, Any]] = {key: _empty_gps_metadata() for key in keys}
     if not keys:
         return results
     with tempfile.TemporaryDirectory(prefix="map-embedded-gps-batch-") as tmp_dir:
         tmp_path = Path(tmp_dir)
-        range_paths: dict[str, Path] = {}
-        full_download_keys: list[str] = []
-        for key in keys:
-            suffix = Path(key).suffix
-            if suffix.lower() not in _embedded_gps.VIDEO_EXTENSIONS:
-                local_path = _s3_batch_local_path(tmp_path, key, "range")
-                if _download_s3_image_header_range(bucket, key, endpoint_url, local_path):
-                    range_paths[key] = local_path
-                    continue
-            full_download_keys.append(key)
-
-        range_results = _embedded_gps_local.extract_local_embedded_gps_metadata_batch(
-            list(range_paths.values()),
+        range_paths, full_download_keys = _staged_header_ranges(
+            bucket, keys, endpoint_url, tmp_path
+        )
+        range_results = _extract_batch(
+            range_paths,
             sample_every=sample_every,
             max_points=max_points,
         )
-        for key, local_path in range_paths.items():
-            metadata = range_results.get(
-                str(local_path),
-                {"points": [], "altitude_samples": []},
-            )
+        for key, metadata in range_results.items():
             if _has_embedded_gps_metadata(metadata):
                 results[key] = metadata
             else:
                 full_download_keys.append(key)
 
-        full_paths: dict[str, Path] = {}
-        for key in full_download_keys:
-            local_path = _s3_batch_local_path(tmp_path, key, "full")
-            if _download_s3_object(bucket, key, endpoint_url, local_path):
-                full_paths[key] = local_path
-        full_results = _embedded_gps_local.extract_local_embedded_gps_metadata_batch(
-            list(full_paths.values()),
-            sample_every=sample_every,
-            max_points=max_points,
+        full_paths = _staged_full_objects(bucket, full_download_keys, endpoint_url, tmp_path)
+        results.update(
+            _extract_batch(full_paths, sample_every=sample_every, max_points=max_points)
         )
-        for key, local_path in full_paths.items():
-            results[key] = full_results.get(
-                str(local_path),
-                {"points": [], "altitude_samples": []},
-            )
     return results
+
+
+def _staged_header_ranges(
+    bucket: str,
+    keys: Sequence[str],
+    endpoint_url: str | None,
+    tmp_path: Path,
+) -> tuple[dict[str, Path], list[str]]:
+    """Stage a header range for every image, and name the keys that need the object.
+
+    A video never carries its GPS in the header, and a range request can be refused,
+    so both cases go to the full-download list instead.
+
+    Args:
+        bucket: S3 bucket holding the media objects.
+        keys: Object keys to read.
+        endpoint_url: Optional S3 endpoint override.
+        tmp_path: Directory holding the staged downloads.
+
+    Returns:
+        Staged header-range paths keyed by object key, and the keys still needing a
+        full download, in request order.
+    """
+
+    range_paths: dict[str, Path] = {}
+    full_download_keys: list[str] = []
+    for key in keys:
+        if Path(key).suffix.lower() in _embedded_gps.VIDEO_EXTENSIONS:
+            full_download_keys.append(key)
+            continue
+        local_path = _s3_batch_local_path(tmp_path, key, "range")
+        if _download_s3_image_header_range(bucket, key, endpoint_url, local_path):
+            range_paths[key] = local_path
+        else:
+            full_download_keys.append(key)
+    return range_paths, full_download_keys
+
+
+def _staged_full_objects(
+    bucket: str,
+    keys: Sequence[str],
+    endpoint_url: str | None,
+    tmp_path: Path,
+) -> dict[str, Path]:
+    """Stage each remaining object in full, skipping the downloads that fail.
+
+    Args:
+        bucket: S3 bucket holding the media objects.
+        keys: Object keys still needing a full download.
+        endpoint_url: Optional S3 endpoint override.
+        tmp_path: Directory holding the staged downloads.
+
+    Returns:
+        Staged object paths keyed by object key.
+    """
+
+    full_paths: dict[str, Path] = {}
+    for key in keys:
+        local_path = _s3_batch_local_path(tmp_path, key, "full")
+        if _download_s3_object(bucket, key, endpoint_url, local_path):
+            full_paths[key] = local_path
+    return full_paths
+
+
+def _extract_batch(
+    staged_paths: Mapping[str, Path],
+    *,
+    sample_every: int,
+    max_points: int,
+) -> dict[str, dict[str, Any]]:
+    """Extract one batch of staged files and key the results by object key.
+
+    Args:
+        staged_paths: Staged local paths keyed by object key.
+        sample_every: Keep one track point out of this many.
+        max_points: Maximum track points to keep per object.
+
+    Returns:
+        Metadata for every staged key. A file the extractor skipped keeps the empty
+        metadata shape.
+    """
+
+    extracted = _embedded_gps_local.extract_local_embedded_gps_metadata_batch(
+        list(staged_paths.values()),
+        sample_every=sample_every,
+        max_points=max_points,
+    )
+    return {
+        key: extracted.get(str(local_path), _empty_gps_metadata())
+        for key, local_path in staged_paths.items()
+    }
+
+
+def _empty_gps_metadata() -> dict[str, Any]:
+    """Return the metadata shape used when an object yields no GPS."""
+
+    return {"points": [], "altitude_samples": []}
 
 
 def _load_s3_image_header_gps_metadata(
@@ -130,9 +218,9 @@ def _load_s3_image_header_gps_metadata(
         os.environ.get("MAP_EMBEDDED_GPS_IMAGE_RANGE_BYTES", DEFAULT_IMAGE_HEADER_RANGE_BYTES)
     )
     if range_bytes <= 0:
-        return {"points": [], "altitude_samples": []}
+        return _empty_gps_metadata()
     if not _download_s3_image_header_range(bucket, key, endpoint_url, local_path):
-        return {"points": [], "altitude_samples": []}
+        return _empty_gps_metadata()
     return _embedded_gps_local.extract_local_embedded_gps_metadata(
         local_path,
         sample_every=sample_every,

@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Decomposed the batched S3 embedded-GPS loader. `load_s3_embedded_gps_metadata_batch` drops
+  from 59 lines at four levels of nesting to 24 at three. It was the deepest first-party
+  function left, and its docstring now records the two-pass strategy. An image is tried from a
+  header range first, and a video, a refused range request, and a header that carried no GPS
+  all fall back to a full download. The new `_staged_header_ranges` and `_staged_full_objects`
+  own the two download passes, and `_extract_batch` replaces the two copies of the extract and
+  default-lookup step. The empty-metadata literal appeared six times in the module and is now
+  the single `_empty_gps_metadata`. Results and download order are unchanged on 1,500 generated
+  batches compared against the pre-refactor implementation.
+
 - Decomposed the sorter KMZ placemark extractor. `extract_kmz_placemarks` drops from 63 lines
   at four levels of nesting to 20 at two. It was the deepest first-party function left. The new
   `_placemark_name_and_size` records why the largest coordinate list decides the geometry, and
