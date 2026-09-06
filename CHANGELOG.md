@@ -2,6 +2,11 @@
 
 ## 2026-09-05
 
+- Removed the redundant cast from the shared JSON container validator. Its runtime shape check
+  already narrows both return types, so Mypy no longer reports two redundant-cast errors.
+  Regenerated the failure-logging ConfigMap to keep its embedded helper aligned with the
+  source.
+
 - Gave temporary S3 downloads one context-manager owner shared by GPS parsing and media
   staging. Media staging now releases completed downloads when a later sidecar download fails.
   Added five cases for normal cleanup, consumer errors, partial staging, and both GPS parsers.

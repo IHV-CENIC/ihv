@@ -7,7 +7,7 @@ import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Any, TypeVar, cast
+from typing import Any, TypeVar
 
 
 ReportT = TypeVar("ReportT")
@@ -111,7 +111,7 @@ def required_json_container(
             if error_message is not None
             else f"{name} must be {shape_description}"
         )
-    return cast(JsonContainerT, value)
+    return value
 
 
 def load_json_object(path: Path) -> dict[str, Any]:

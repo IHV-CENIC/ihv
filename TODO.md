@@ -106,10 +106,15 @@
 
 - [x] a number of prometheus alerts have come in since this afternoon; investigate and fix them
 
+- [x] Remove the redundant decoded-container cast in `scripts/json_helpers.py`. The runtime
+      shape check already narrows the return type. Both container types retain their existing
+      identity and validation behavior.
+
 - [ ] Establish a clean repository Mypy baseline: add or route optional pandas, InfluxDB
-      client, and Matplotlib typing support for the dashboard analytics modules, and resolve
-      the redundant decoded-container casts in `scripts/json_helpers.py` without blanket
-      ignores.
+      client, and Matplotlib typing support for the dashboard analytics modules without blanket
+      ignores. Next slice: resolve the five import errors in `sensor_notebook.py` and
+      `sensor_notebook_sources.py`. Check them with `mypy --explicit-package-bases` so
+      namespace modules have consistent names.
 
 - [ ] we're using ConfigMaps to store runtime code, when the files should be in the container
       image; this is fine for dev/testing, but once the code is stable, we should bake it into
