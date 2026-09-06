@@ -20,6 +20,8 @@ ORG_SLUG = os.environ.get("CVAT_STORAGE_ORG", "IHVCENIC")
 
 
 def require_env(name: str) -> str:
+    """Read one required environment value, naming it when it is absent."""
+
     value = os.environ.get(name)
     if not value:
         raise RuntimeError(f"{name} is required")
@@ -32,10 +34,23 @@ ENDPOINT_URL = require_env("S3_ENDPOINT_URL")
 
 
 def specific_attributes(prefix: str) -> str:
+    """Render the endpoint and prefix CVAT stores as one attribute string."""
+
     return f"endpoint_url={ENDPOINT_URL}&prefix={prefix}"
 
 
 def storage_payload(*, display_name: str, prefix: str, description: str) -> dict[str, object]:
+    """Build one CVAT cloud-storage record for the configured bucket.
+
+    Args:
+        display_name: Name CVAT shows and matches on.
+        prefix: Bucket prefix this storage exposes.
+        description: Operator-facing description.
+
+    Returns:
+        The cloud-storage fields, including the access credentials.
+    """
+
     return {
         "provider_type": "AWS_S3_BUCKET",
         "resource": BUCKET,
@@ -50,6 +65,15 @@ def storage_payload(*, display_name: str, prefix: str, description: str) -> dict
 
 
 def storage_owner():
+    """Pick the CVAT user that will own the cloud storages.
+
+    The configured owner is preferred, and the lowest user ID is the fallback for a
+    fresh deployment where that account does not exist yet.
+
+    Raises:
+        RuntimeError: If CVAT has no users at all.
+    """
+
     user_model = get_user_model()
     owner = user_model.objects.filter(username=OWNER_USERNAME).first()
     if owner is None:
@@ -60,6 +84,12 @@ def storage_owner():
 
 
 def storage_organization():
+    """Resolve the organization the storages belong to, matching slug then name.
+
+    Returns:
+        The organization, or None when the deployment uses no organization.
+    """
+
     if not ORG_SLUG:
         return None
     organization = (
@@ -72,6 +102,20 @@ def storage_organization():
 
 
 def upsert_cloud_storage(*, display_name: str, prefix: str, description: str):
+    """Create or update one cloud storage, matched by its display name.
+
+    Matching on the display name keeps a rerun from creating a second storage for the
+    same bucket prefix.
+
+    Args:
+        display_name: Name CVAT shows and matches on.
+        prefix: Bucket prefix this storage exposes.
+        description: Operator-facing description.
+
+    Returns:
+        The stored cloud storage.
+    """
+
     payload = storage_payload(
         display_name=display_name,
         prefix=prefix,
@@ -107,6 +151,12 @@ def upsert_cloud_storage(*, display_name: str, prefix: str, description: str):
 
 
 def ensure_output_prefix() -> None:
+    """Create the output prefix so CVAT can list it before anything is exported.
+
+    Object storage has no real directories, so a placeholder key is written to make the
+    prefix visible to a list request.
+    """
+
     client = boto3.client(
         "s3",
         endpoint_url=ENDPOINT_URL,

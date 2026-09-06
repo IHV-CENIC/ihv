@@ -101,6 +101,15 @@ def normalize_measurement_name(value: str) -> str:
 
 
 def _parse_rfc3339_ns(value: str) -> int:
+    """Parse one RFC 3339 timestamp to whole nanoseconds.
+
+    The fraction is padded to nine digits and parsed at microsecond precision, then the
+    remaining digits are added back, because the standard library stops at microseconds.
+
+    Raises:
+        PayloadError: If the timestamp does not match the RFC 3339 shape.
+    """
+
     match = _RFC3339_NS_PATTERN.fullmatch(value)
     if match is None:
         raise PayloadError(f"invalid RFC 3339 timestamp: {value!r}")
@@ -116,6 +125,23 @@ def _measurement_metadata(
     payload: Mapping[str, Any],
     device_info: Mapping[str, Any],
 ) -> dict[str, bool | int | float | str]:
+    """Build the metadata Sage stores beside every measurement of one uplink.
+
+    The DevEUI is lowercased, because it is the join key across the retained stores and
+    they disagree on case.
+
+    Args:
+        payload: Decoded ChirpStack uplink event.
+        device_info: Device identity block from that event.
+
+    Returns:
+        The metadata fields, including the fixed network-server name.
+
+    Raises:
+        PayloadError: If a metadata field is not a finite scalar, or the tags block is
+            present but is not an object.
+    """
+
     metadata: dict[str, bool | int | float | str] = {"lns": "ihv_chirpstack"}
     for field in _DEVICE_INFO_FIELDS:
         value = device_info.get(field)
@@ -151,6 +177,19 @@ def _flatten_scalars(
     prefix: str,
     value: object,
 ) -> Iterable[tuple[str, bool | int | float | str]]:
+    """Flatten one decoded payload into the flat scalar names Sage accepts.
+
+    Nested objects and lists become underscore-joined names, and a None value or a
+    non-finite number is dropped rather than published.
+
+    Args:
+        prefix: Name prefix accumulated from the enclosing objects.
+        value: Decoded payload fragment.
+
+    Yields:
+        Each flat name with its scalar value.
+    """
+
     if value is None:
         return
     if isinstance(value, Mapping):
@@ -180,6 +219,12 @@ def _flatten_scalars(
 
 
 def _metadata_scalar(value: object, field: str) -> bool | int | float | str:
+    """Require one metadata field to be a finite scalar Sage can carry.
+
+    Raises:
+        PayloadError: If the field is absent, non-finite, or not a scalar.
+    """
+
     if isinstance(value, bool | int | str):
         return value
     if isinstance(value, float) and math.isfinite(value):
@@ -188,6 +233,22 @@ def _metadata_scalar(value: object, field: str) -> bool | int | float | str:
 
 
 def _best_receiver_value(value: object, key: str) -> int | float | None:
+    """Take the strongest reading one key carries across every receiving gateway.
+
+    A frame can reach several gateways, and the best signal describes the link the
+    device actually achieved.
+
+    Args:
+        value: The uplink's ``rxInfo`` list.
+        key: Metadata key to compare, such as ``rssi`` or ``snr``.
+
+    Returns:
+        The largest finite value, or None when no gateway reported one.
+
+    Raises:
+        PayloadError: If ``rxInfo`` is present but not a list.
+    """
+
     if value is None:
         return None
     if not isinstance(value, Sequence) or isinstance(value, str | bytes | bytearray):

@@ -29,6 +29,8 @@ class DisabledBackend:
     """Fail clearly until a reviewed checkpoint is staged for this detector."""
 
     def invoke(self, payload: Mapping[str, Any]) -> list[dict[str, Any]]:
+        """Refuse every request, naming what must be staged to enable detection."""
+
         raise RuntimeError(
             "YOLO26 detector is disabled. Stage a reviewed checkpoint and set "
             "YOLO26_BACKEND=ultralytics."
@@ -39,6 +41,8 @@ class EmptyBackend:
     """No-op backend used for dashboard and HTTP compatibility tests."""
 
     def invoke(self, payload: Mapping[str, Any]) -> list[dict[str, Any]]:
+        """Return no detections, which lets the deployment answer without a model."""
+
         return []
 
 
@@ -46,6 +50,12 @@ class UltralyticsBackend:
     """Load one vetted YOLO26 checkpoint only when CVAT invokes the function."""
 
     def __init__(self) -> None:
+        """Read the model location, device, and area floor, deferring the model load.
+
+        Loading is deferred so the container becomes ready without waiting for a
+        checkpoint the first request may never need.
+        """
+
         self.model_dir = Path(os.environ.get("YOLO26_MODEL_DIR", "/models/yolo26"))
         self.model_file = os.environ.get("YOLO26_MODEL_FILE", "best.pt")
         self.metadata_file = os.environ.get("YOLO26_METADATA_FILE", "model.json")
@@ -57,6 +67,12 @@ class UltralyticsBackend:
         self._names: dict[int, str] = {}
 
     def _load(self) -> None:
+        """Load the checkpoint once, after reading and checking its provenance.
+
+        The readiness flag is checked again inside the lock, so a second caller that
+        was already waiting does not load the checkpoint a second time.
+        """
+
         if self._loaded:
             return
         with self._lock:
@@ -88,6 +104,19 @@ class UltralyticsBackend:
             self._loaded = True
 
     def _load_metadata(self) -> dict[str, Any]:
+        """Read the staged checkpoint's provenance document.
+
+        A checkpoint with no provenance is refused, because the deployment must be able
+        to say which training run produced the weights it is serving.
+
+        Returns:
+            The provenance fields.
+
+        Raises:
+            FileNotFoundError: If the provenance document is absent.
+            ValueError: If it is not a JSON object.
+        """
+
         path = self.model_dir / self.metadata_file
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
@@ -152,6 +181,12 @@ class UltralyticsBackend:
         return self._instance_annotations(result)
 
     def _semantic_annotations(self, result: Any) -> list[dict[str, Any]]:
+        """Convert one semantic mask into per-class polygon annotations.
+
+        Each class becomes its own connected components, and a component below the
+        configured area floor is dropped as annotation noise.
+        """
+
         import cv2
         import numpy as np
 
@@ -175,6 +210,12 @@ class UltralyticsBackend:
         return annotations
 
     def _instance_annotations(self, result: Any) -> list[dict[str, Any]]:
+        """Convert per-instance masks into polygon annotations.
+
+        A result carrying no masks or no boxes reports nothing, because an instance
+        annotation needs both the outline and its class.
+        """
+
         if result.masks is None or result.boxes is None:
             return []
         masks = result.masks.data

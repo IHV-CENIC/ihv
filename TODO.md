@@ -58,6 +58,11 @@
 
 ## Pending Tasks
 
+- [x] Document the `yolo` and `sage` modules. All thirty-four missing docstrings now exist,
+      which closes every gap in both. They record why the model shims load lazily, why the
+      YOLO26 shim refuses a checkpoint without provenance, and why the Sage forwarder keeps a
+      durable session with manual acknowledgements. The diff adds only documentation lines.
+
 - [x] Decompose `upsert_embedded_chunks` and `refresh_bm25_index` in `mcp/src/ihv`. The first
       drops from 58 lines at four levels of nesting to 20 at two, with `_prepare_collection`
       and `_batch_points` owning the lazy setup and the batch. The second drops from 52 lines

@@ -29,16 +29,30 @@ class HttpUpstream:
     """Small standard-library client for a direct CVAT serverless shim."""
 
     def __init__(self, base_url: str) -> None:
+        """Bind the registry to one upstream, with a bounded request timeout.
+
+        Args:
+            base_url: Upstream function-registry base URL.
+        """
+
         self.base_url = base_url.strip().rstrip("/")
         self.timeout = float(os.environ.get("CVAT_UPSTREAM_TIMEOUT_SECONDS", "2"))
 
     def functions(self) -> Mapping[str, dict[str, Any]]:
+        """List the functions the upstream serves.
+
+        Raises:
+            ValueError: If the upstream returns something other than a function map.
+        """
+
         payload = self._request("/api/functions")
         if not isinstance(payload, dict):
             raise ValueError(f"invalid function document from {self.base_url}")
         return payload
 
     def invoke(self, function: str, payload: Mapping[str, Any]) -> Any:
+        """Invoke one named upstream function with its payload."""
+
         return self._request(
             "/api/function_invocations",
             payload,
@@ -51,6 +65,20 @@ class HttpUpstream:
         payload: Mapping[str, Any] | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> Any:
+        """Send one bounded upstream request, choosing the method from the payload.
+
+        A request carrying a body is a POST and one without is a GET, which matches the
+        upstream registry contract.
+
+        Args:
+            path: Upstream path, appended to the base URL.
+            payload: JSON body, or None for a read.
+            headers: Extra headers the upstream requires.
+
+        Returns:
+            The decoded response.
+        """
+
         body = None if payload is None else json.dumps(payload).encode("utf-8")
         request = UrlRequest(self.base_url + path, data=body, method="POST" if body else "GET")
         request.add_header("accept", "application/json")

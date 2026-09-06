@@ -26,6 +26,8 @@ class DisabledBackend:
     """Backend that fails clearly when SAM3 is intentionally unavailable."""
 
     def invoke(self, payload: Mapping[str, Any]) -> dict[str, Any]:
+        """Refuse every request, naming the setting that enables the real backend."""
+
         raise RuntimeError(
             "SAM3 backend is disabled. Set SAM3_BACKEND=sam3 and provide model dependencies."
         )
@@ -35,6 +37,8 @@ class EmptyBackend:
     """No-op backend useful for compatibility tests without model loading."""
 
     def invoke(self, payload: Mapping[str, Any]) -> dict[str, Any]:
+        """Return no shapes, which lets the deployment answer without a model."""
+
         return {"shapes": []}
 
 
@@ -42,6 +46,12 @@ class Sam3TrackerBackend:
     """Lazy SAM3 tracker backend using the mirrored Hugging Face model directory."""
 
     def __init__(self) -> None:
+        """Read the model location and device, deferring the model load itself.
+
+        Loading is deferred so the container becomes ready without waiting for a model
+        the first request may never need.
+        """
+
         self.model_dir = os.environ.get("SAM3_MODEL_DIR", "/models/sam3")
         self.device_name = os.environ.get("SAM3_DEVICE", "cpu")
         self._lock = threading.Lock()
@@ -51,6 +61,12 @@ class Sam3TrackerBackend:
         self._torch = None
 
     def _load(self) -> None:
+        """Load the model once, even when several requests arrive together.
+
+        The readiness flag is checked again inside the lock, so a second caller that
+        was already waiting does not load the model a second time.
+        """
+
         if self._loaded:
             return
         with self._lock:
@@ -125,6 +141,12 @@ sam3_backend_from_env: Callable[[], SegmentationBackend] = _backend_factory_from
 
 
 def _extract_scores(outputs: object) -> list[float]:
+    """Read the mask confidence scores under whichever name the model version uses.
+
+    Two model releases name the same tensor differently, so both are tried and an
+    output carrying neither reports no scores rather than failing.
+    """
+
     for name in ("iou_scores", "pred_iou_scores"):
         scores = getattr(outputs, name, None)
         if scores is not None:
@@ -134,6 +156,19 @@ def _extract_scores(outputs: object) -> list[float]:
 
 
 def _masks_to_response(masks: object, scores: list[float]) -> dict[str, Any]:
+    """Convert the predicted masks into the shape list CVAT expects.
+
+    The model returns two, three, or more dimensions depending on how many prompts it
+    was given, so the array is reshaped to one mask per row first.
+
+    Args:
+        masks: Predicted mask tensor.
+        scores: Confidence score per mask, when the model reported any.
+
+    Returns:
+        The CVAT shape response.
+    """
+
     array = _model_output_array(masks)
     if array.ndim == 2:
         array = array.reshape(1, array.shape[0], array.shape[1])

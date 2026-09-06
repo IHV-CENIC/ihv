@@ -38,6 +38,15 @@ class ForwarderSettings:
     dry_run: bool = False
 
     def __post_init__(self) -> None:
+        """Reject settings the forwarder cannot run with.
+
+        The settings are checked at construction rather than at connect time, so a
+        misconfigured deployment fails immediately instead of after its first uplink.
+
+        Raises:
+            ValueError: Naming the first setting that is blank or out of range.
+        """
+
         if not self.host.strip():
             raise ValueError("MQTT host must not be blank")
         if not 1 <= self.port <= 65_535:
@@ -70,6 +79,14 @@ class MqttForwarder:
         publisher: SagePublisher,
         settings: ForwarderSettings,
     ) -> None:
+        """Bind the forwarder to its MQTT client module, publisher, and settings.
+
+        Args:
+            mqtt_module: MQTT client module, injected so tests can supply a fake.
+            publisher: Sage publisher receiving the forwarded measurements.
+            settings: Validated broker and topic settings.
+        """
+
         self.mqtt_module = mqtt_module
         self.publisher = publisher
         self.settings = settings
@@ -84,6 +101,12 @@ class MqttForwarder:
         self.client = self._build_client()
 
     def _build_client(self) -> Any:
+        """Build the MQTT client with a durable session and manual acknowledgement.
+
+        The session is not clean and acknowledgements are manual, so an uplink the
+        forwarder has not published yet is redelivered rather than lost.
+        """
+
         client = self.mqtt_module.Client(
             callback_api_version=self.mqtt_module.CallbackAPIVersion.VERSION2,
             client_id=self.settings.client_id,
@@ -182,6 +205,12 @@ class MqttForwarder:
             ) from self.failure
 
     def _work(self) -> None:
+        """Forward queued uplinks until the queue closes.
+
+        An invalid uplink is discarded and logged, because redelivering it would stall
+        the queue forever. Any other failure stops the forwarder.
+        """
+
         while True:
             message = self.pending.get()
             try:
@@ -204,6 +233,12 @@ class MqttForwarder:
                 self.pending.task_done()
 
     def _record_failure(self, error: Exception) -> None:
+        """Keep the first failure, which is the one that explains the shutdown.
+
+        Later failures are usually consequences of the first, so only the first is
+        retained and logged.
+        """
+
         with self._failure_lock:
             if self.failure is None:
                 self.failure = error

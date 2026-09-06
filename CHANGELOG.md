@@ -2,6 +2,17 @@
 
 ## 2026-09-06
 
+- Documented the `yolo` and `sage` modules, which closes every docstring gap in both.
+  Thirty-four definitions had no docstring. Both model shims now record why they load lazily.
+  The container becomes ready without waiting for a model the first request may never need.
+  Both also record why the readiness flag is checked twice. A second caller already waiting on
+  the lock must not load the model again. The YOLO26 shim records why a checkpoint without
+  provenance is refused. The deployment must be able to say which training run produced the
+  weights it serves. The Sage forwarder records why its MQTT session is durable and its
+  acknowledgements manual. An uplink it has not published yet is redelivered rather than lost.
+  It also records why an invalid uplink is discarded rather than redelivered, which is that
+  redelivering it would stall the queue forever.
+
 - Decomposed the two deepest first-party functions left, both in `mcp/src/ihv`. The function
   `upsert_embedded_chunks` drops from 58 lines at four levels of nesting to 20 at two. The new
   `_prepare_collection` creates the collection lazily and records why. Only the first embedded
