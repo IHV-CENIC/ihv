@@ -263,6 +263,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_sorter_reporting_records.py`                        | composed sorter set-report record behavior                 |
 | `test_sorter_reporting_rendering.py`                      | sorter report line rendering helpers                       |
 | `test_sorter_runtime.py`                                  | sorter CLI and S3 runtime integration                      |
+| `test_sorter_kmz_source.py`                               | placemark naming, polygon filtering, and extraction        |
 | `test_sorter_dji_capture_keys.py`                         | DJI capture-key owner and map boundary                     |
 | `test_sorter_scan_discovery_sources.py`                   | direct local/S3 traversal and set-routing ownership        |
 | `test_sorter_scan_discovery_i360.py`                      | direct I360 capture and LRV discovery ownership            |

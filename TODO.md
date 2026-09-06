@@ -58,6 +58,12 @@
 
 ## Pending Tasks
 
+- [x] Decompose `extract_kmz_placemarks` in `scripts/ihv_sorter/kmz_source.py`. It drops from
+      63 lines at four levels of nesting to 20 at two. The new `_placemark_name_and_size`,
+      `_unique_file_stem`, and `_write_placemark_kml` own the three steps, and the polygon
+      minimum is now `MINIMUM_POLYGON_POINTS`. Added `tests/test_sorter_kmz_source.py` with six
+      direct tests. Output is unchanged on 2,625 generated archives.
+
 - [x] Decompose `_relation_rows` in `map/ingestion/sorted_media_set_relations.py`. It drops
       from 76 lines at four levels of nesting to 28 at two. The new `_combination_rows` and
       `_duplicate_row` own the two row kinds. The repeated mapping filter and path projection

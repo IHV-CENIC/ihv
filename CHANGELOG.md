@@ -2,6 +2,17 @@
 
 ## 2026-09-06
 
+- Decomposed the sorter KMZ placemark extractor. `extract_kmz_placemarks` drops from 63 lines
+  at four levels of nesting to 20 at two. It was the deepest first-party function left. The new
+  `_placemark_name_and_size` records why the largest coordinate list decides the geometry, and
+  why tags are matched by suffix. The new `_unique_file_stem` records that sanitizing the name
+  is what keeps a placemark from directing the write outside the output directory. The
+  three-point polygon minimum is now the named `MINIMUM_POLYGON_POINTS`. One happy-path test
+  covered the whole function, so `tests/test_sorter_kmz_source.py` adds six direct tests for
+  first-name selection, a nameless placemark, sanitizing and numbering, the polygon minimum,
+  repeated names, and an archive with nothing usable. Output is unchanged on 2,625 generated
+  archives compared against the pre-refactor implementation, comparing the written KML bytes.
+
 - Decomposed and documented the sorted-media set-relation rows. `_relation_rows` drops from 76
   lines at four levels of nesting to 28 at two. It was the deepest first-party function left,
   and one walk emitted two unrelated row kinds. The new `_combination_rows` yields the lineage
