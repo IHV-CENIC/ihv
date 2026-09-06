@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Decomposed the KSTS daily-summary gap backfill, which held the longest and one of the deepest
+  first-party functions left. `main` drops from 91 lines at three levels of nesting to 32 at
+  one, and `_readback_mismatches` drops from 47 lines at four levels to 40 at two. The new
+  `_value_matches` names the comparison rule. A provenance string must match exactly, and a
+  temperature is compared as a float, because ThingsBoard returns a numeric reading as a
+  string. The new `_parse_args`, `_known_ksts_dates`, `_gap_report`, and `_apply_gap_records`
+  own the remaining four jobs. The module had no test of its own, so
+  `tests/test_ksts_daily_summary_gap_command.py` adds seven. Mismatch lists are unchanged on
+  258 generated readbacks compared against the pre-refactor implementation.
+
 - Decomposed `synchronize` in the HTTP integration sync, the longest first-party function left.
   It drops from 92 lines at three levels of nesting to 40 at one. The new `_apply_integrations`
   owns the create-or-replace mutation, the verification, and the rollback. It records why every

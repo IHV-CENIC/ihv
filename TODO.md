@@ -58,6 +58,13 @@
 
 ## Pending Tasks
 
+- [x] Decompose `main` and `_readback_mismatches` in
+      `dashboard/thingsboard/backfill_ksts_daily_summary_gaps.py`. The command drops from 91
+      lines at three levels of nesting to 32 at one. The readback check drops from 47 lines at
+      four levels to 40 at two, with `_value_matches` naming the comparison rule. Added
+      `tests/test_ksts_daily_summary_gap_command.py` with seven tests, where the module had
+      none. Mismatch lists are unchanged on 258 generated readbacks.
+
 - [x] Decompose `synchronize` in `dashboard/chirpstack/sync_postgres_http_integration.py`. It
       drops from 92 lines at three levels of nesting to 40 at one. The new
       `_apply_integrations` owns the mutation, verification, and rollback. The two duplicated
