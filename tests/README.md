@@ -221,7 +221,10 @@ elsewhere in the repo do not run during normal validation.
 | `test_reconcile_backup_before_upload.py`                  | pre-upload local/rclone and installer wiring               |
 | `test_s3_operation_lock.py`                               | queued lease policy and direct S3 store ownership          |
 | `test_s3_mount_rclone.py`                                 | direct rclone runtime and mount-mode boundaries            |
-| `test_json_helpers.py`                                    | strict/tolerant JSON values, persistence, and emission     |
+| `test_json_helpers_decoding.py`                           | strict/tolerant JSON value decoding and validation         |
+| `test_json_helpers_files.py`                              | JSON loading, canonical writing, and atomic replacement    |
+| `test_json_helpers_reporting.py`                          | report emission and the JSON report-command lifecycle      |
+| `test_json_helper_adoption.py`                            | repository consumers staying on the shared JSON owners     |
 | `test_summary_values.py`                                  | shared count summaries, labels, and retired local owners   |
 | `test_text_values.py`                                     | optional/report text, IDs, Markdown, and direct owners     |
 | `test_time_helpers.py`                                    | shared Z/offset UTC, Unix rendering, and timestamp parsing |
@@ -370,6 +373,12 @@ dashboard-read client, inventory collection, and the command surface. They build
 authenticated session through `probe_session()` in `thingsboard_test_support.py`, so the
 connection details a test does not care about stay out of the test body while recorded request
 calls still compare the session by value.
+
+The JSON helper suites separate what `scripts.json_helpers` does from who uses it. Decoding,
+file persistence, and report emission each have their own behavior suite.
+`test_json_helper_adoption.py` owns the manifests naming every first-party consumer of a JSON
+responsibility and reads those files through one `repository_sources()` helper, so a renamed or
+deleted module fails there instead of dropping out of coverage.
 
 GitLab registry coverage imports challenge, API v4 client, parser/filter, and typed report
 owners directly. It verifies request and lookup sequencing plus stable operator rendering, and

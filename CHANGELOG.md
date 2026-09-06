@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Split the 672-line `tests/test_json_helpers.py` along the line between what
+  `scripts.json_helpers` does and who uses it. Decoding, file persistence, and report emission
+  each became their own behavior suite. The 11 repository adoption manifests and their 13
+  consumer tests moved to `tests/test_json_helper_adoption.py`, where one
+  `repository_sources()` reader replaced the repository-root lookup and read loop that was
+  written out 11 times, and `MAP_OBJECT_REPORT_READERS` gained full repository-relative paths
+  so every manifest reads the same way. The behavior tests are byte-identical to the pre-split
+  revision and every adoption assertion is unchanged, both proved by comparing unparsed ASTs.
+  The same 36 tests are collected before and after.
+
 - Split the 706-line `tests/test_dashboard_probe_thingsboard.py`, which became the largest
   first-party file after the InfluxDB split, into four per-owner suites covering REST transport
   and login, the dashboard-read client, inventory collection, and the command surface. The

@@ -72,11 +72,21 @@
       `tests/thingsboard_test_support.py`. Verified by comparing unparsed ASTs against the
       pre-split revision: 14 collected tests before and after, no other change.
 
-- [ ] 9 test suites remain over 500 lines. No first-party test file is above 700 lines now.
-      `test_json_helpers.py` (672) is the largest and is the next slice. Then
-      `test_map_ingestion_spatial_assignment.py` (640), `test_prometheus_alert_email_bridge.py`
-      (623), `test_map_ingestion_split_candidates.py` (542),
-      `test_map_dagster_run_pod_health.py` (537), `test_container_dependency_pins.py` (533),
+- [x] Split `tests/test_json_helpers.py` into per-owner test files. The 23 helper-behavior
+      tests moved unchanged into `test_json_helpers_decoding.py` (102 lines), `_files.py`
+      (151), and `_reporting.py` (118). The 11 adoption manifests and their 13 consumer tests
+      moved to `test_json_helper_adoption.py` (334), where one `repository_sources()` reader
+      replaced the repeated repository-root lookup and read loop. `MAP_OBJECT_REPORT_READERS`
+      now carries full repository-relative paths like its ten siblings. Verified by comparing
+      unparsed ASTs against the pre-split revision: behavior tests byte-identical, adoption
+      assertions identical except the map manifest loop variable rename that improves its
+      failure message. 36 collected tests before and after.
+
+- [ ] 8 test suites remain over 500 lines, none above 650.
+      `test_map_ingestion_spatial_assignment.py` (640) is the largest and is the next slice.
+      Then `test_prometheus_alert_email_bridge.py` (623),
+      `test_map_ingestion_split_candidates.py` (542), `test_map_dagster_run_pod_health.py`
+      (537), `test_container_dependency_pins.py` (533),
       `test_map_ingestion_sorted_mismatch_corrections.py` (517),
       `test_chirpstack_archive_watchdog.py` (515), and `test_em500_co2_live_audit.py` (503).
 
