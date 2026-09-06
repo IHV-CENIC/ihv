@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Decomposed `audit_nextcloud_temp_files`, the longest first-party function left. It drops from
+  119 lines at three levels of nesting to 48 at one. Seven loose accumulators became one
+  `_TempFileScan`. The new `_scan_temporary_files` records the two-stage orphan rule. A chunk
+  must first pass the age threshold, and it must then stay the same size and modification time
+  for the confirmation period, which keeps a slow but live transfer out of the report. The new
+  `_temporary_files` yields the chunks, and `_candidate_record` builds one record and records
+  that the stability clock restarts whenever the size or modification time changed. Output is
+  unchanged on 404 generated trees compared against the pre-refactor implementation, including
+  every argument-validation path.
+
 - Decomposed `classify_sensor_store_payload_mismatches`, the longest first-party function left.
   It drops from 132 lines at three levels of nesting to 40 at two. It now reads as preflight,
   per-device classification, report. The new `_reported_mismatches` yields only the devices

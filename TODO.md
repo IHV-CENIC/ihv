@@ -58,6 +58,13 @@
 
 ## Pending Tasks
 
+- [x] Decompose `audit_nextcloud_temp_files` in
+      `dashboard/chirpstack/local_archive/nextcloud_temp_audit.py`. It drops from 119 lines at
+      three levels of nesting to 48 at one. Seven loose accumulators became one
+      `_TempFileScan`. The new `_scan_temporary_files`, `_temporary_files`, and
+      `_candidate_record` own the walk, the chunk discovery, and the record. Output is
+      unchanged on 404 generated trees.
+
 - [x] Decompose `classify_sensor_store_payload_mismatches` in
       `dashboard/chirpstack/classify_sensor_store_payload_mismatches.py`. It drops from 132
       lines at three levels of nesting to 40 at two. The new `_reported_mismatches`,

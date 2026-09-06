@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from collections.abc import Iterator
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import os
 from pathlib import Path
@@ -76,88 +77,194 @@ def audit_nextcloud_temp_files(
     observed_at = now or datetime.now(timezone.utc)
     if observed_at.tzinfo is None:
         raise ValueError("now must include a timezone")
-    observed_epoch = observed_at.timestamp()
-    temporary_count = active_count = orphan_bytes = 0
-    candidate_records: list[dict[str, Any]] = []
-    candidate_groups: set[tuple[str, str]] = set()
-    orphan_records: list[dict[str, Any]] = []
-    orphan_groups: dict[tuple[str, str], bool] = {}
-    previous_by_path = _previous_observations(previous_payload)
 
-    for directory, _, file_names in os.walk(root):
-        parent = Path(directory)
-        for file_name in file_names:
-            identity = nextcloud_temporary_file_parts(file_name)
-            if identity is None:
-                continue
-            temporary_count += 1
-            path = parent / file_name
-            try:
-                stat = path.stat()
-            except FileNotFoundError:
-                continue
-            age_seconds = max(0.0, observed_epoch - stat.st_mtime)
-            if age_seconds < orphan_age_seconds:
-                active_count += 1
-                continue
-            relative_path = path.relative_to(root).as_posix()
-            original_path = path.with_name(str(identity["original_name"]))
-            counterpart_exists = original_path.is_file()
-            group_path = original_path.relative_to(root).as_posix()
-            transfer_group = (group_path, str(identity["transfer_id"]))
-            candidate_groups.add(transfer_group)
-            previous = previous_by_path.get(relative_path) or {}
-            stable_since = observed_at
-            if (
-                int(previous.get("size") or -1) == stat.st_size
-                and int(previous.get("modified_at_ns") or -1) == stat.st_mtime_ns
-            ):
-                stable_since = _valid_stable_since(
-                    previous.get("stable_since"),
-                    observed_at,
-                )
-            stable_seconds = max(0.0, (observed_at - stable_since).total_seconds())
-            record = {
-                "relative_path": relative_path,
-                "original_relative_path": group_path,
-                "size": stat.st_size,
-                "modified_at_ns": stat.st_mtime_ns,
-                "age_seconds": round(age_seconds, 3),
-                "stable_since": stable_since.astimezone(timezone.utc).isoformat(),
-                "stable_seconds": round(stable_seconds, 3),
-                "transfer_id": identity["transfer_id"],
-                "chunk_count": identity["chunk_count"],
-                "chunk_index": identity["chunk_index"],
-                "complete_counterpart_present": counterpart_exists,
-            }
-            candidate_records.append(record)
-            if stable_seconds < confirmation_seconds:
-                continue
-            orphan_groups[transfer_group] = counterpart_exists
-            orphan_bytes += stat.st_size
-            orphan_records.append(record)
-
-    candidate_records.sort(key=lambda item: item["relative_path"])
-    orphan_records.sort(key=lambda item: (-float(item["age_seconds"]), item["relative_path"]))
-    complete_groups = sum(orphan_groups.values())
+    scan = _scan_temporary_files(
+        root,
+        observed_at=observed_at,
+        orphan_age_seconds=orphan_age_seconds,
+        confirmation_seconds=confirmation_seconds,
+        previous_by_path=_previous_observations(previous_payload),
+    )
+    scan.candidate_records.sort(key=lambda item: item["relative_path"])
+    scan.orphan_records.sort(
+        key=lambda item: (-float(item["age_seconds"]), item["relative_path"])
+    )
+    complete_groups = sum(scan.orphan_groups.values())
     return NextcloudTempAudit(
         checked_at=observed_at.astimezone(timezone.utc).isoformat(),
         root=str(root),
         orphan_age_seconds=orphan_age_seconds,
         confirmation_seconds=confirmation_seconds,
-        temporary_file_count=temporary_count,
-        aged_candidate_file_count=len(candidate_records),
-        aged_candidate_group_count=len(candidate_groups),
-        unconfirmed_aged_file_count=len(candidate_records) - len(orphan_records),
-        orphan_file_count=len(orphan_records),
-        orphan_group_count=len(orphan_groups),
-        active_file_count=active_count,
-        orphan_bytes=orphan_bytes,
+        temporary_file_count=scan.temporary_count,
+        aged_candidate_file_count=len(scan.candidate_records),
+        aged_candidate_group_count=len(scan.candidate_groups),
+        unconfirmed_aged_file_count=len(scan.candidate_records) - len(scan.orphan_records),
+        orphan_file_count=len(scan.orphan_records),
+        orphan_group_count=len(scan.orphan_groups),
+        active_file_count=scan.active_count,
+        orphan_bytes=scan.orphan_bytes,
         complete_counterpart_group_count=complete_groups,
-        missing_counterpart_group_count=len(orphan_groups) - complete_groups,
-        candidate_observations=tuple(candidate_records),
-        orphan_samples=tuple(orphan_records[:sample_limit]),
+        missing_counterpart_group_count=len(scan.orphan_groups) - complete_groups,
+        candidate_observations=tuple(scan.candidate_records),
+        orphan_samples=tuple(scan.orphan_records[:sample_limit]),
     )
+
+
+@dataclass
+class _TempFileScan:
+    """Accumulate one walk over the unsorted store.
+
+    Attributes:
+        temporary_count: Every Nextcloud temporary chunk seen.
+        active_count: Chunks younger than the age threshold, which a transfer may
+            still be writing.
+        orphan_bytes: Total size of the confirmed orphans.
+        candidate_records: Aged chunk records, one per file.
+        candidate_groups: Transfer groups holding at least one aged chunk.
+        orphan_records: Aged chunk records that also stayed unchanged long enough.
+        orphan_groups: Confirmed transfer groups, mapped to whether the completed
+            file is present beside the chunk.
+    """
+
+    temporary_count: int = 0
+    active_count: int = 0
+    orphan_bytes: int = 0
+    candidate_records: list[dict[str, Any]] = field(default_factory=list)
+    candidate_groups: set[tuple[str, str]] = field(default_factory=set)
+    orphan_records: list[dict[str, Any]] = field(default_factory=list)
+    orphan_groups: dict[tuple[str, str], bool] = field(default_factory=dict)
+
+
+def _scan_temporary_files(
+    root: Path,
+    *,
+    observed_at: datetime,
+    orphan_age_seconds: float,
+    confirmation_seconds: float,
+    previous_by_path: Mapping[str, Mapping[str, Any]],
+) -> _TempFileScan:
+    """Walk the store once and sort every temporary chunk into the audit tallies.
+
+    A chunk becomes an orphan in two stages. It must first be older than the age
+    threshold, and it must then stay the same size and modification time for the
+    confirmation period. The two stages keep a slow but live transfer out of the
+    orphan report.
+
+    Args:
+        root: Local unsorted-media tree.
+        observed_at: Timezone-aware observation time.
+        orphan_age_seconds: Minimum file age before a chunk becomes a candidate.
+        confirmation_seconds: Minimum unchanged period after the age threshold.
+        previous_by_path: Prior observations keyed by root-relative path.
+
+    Returns:
+        The accumulated counts, records, and transfer groups.
+    """
+
+    scan = _TempFileScan()
+    observed_epoch = observed_at.timestamp()
+    for path, identity in _temporary_files(root):
+        scan.temporary_count += 1
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            continue
+        age_seconds = max(0.0, observed_epoch - stat.st_mtime)
+        if age_seconds < orphan_age_seconds:
+            scan.active_count += 1
+            continue
+        record = _candidate_record(
+            path,
+            root=root,
+            identity=identity,
+            stat=stat,
+            age_seconds=age_seconds,
+            observed_at=observed_at,
+            previous_by_path=previous_by_path,
+        )
+        transfer_group = (
+            str(record["original_relative_path"]),
+            str(record["transfer_id"]),
+        )
+        scan.candidate_groups.add(transfer_group)
+        scan.candidate_records.append(record)
+        if float(record["stable_seconds"]) < confirmation_seconds:
+            continue
+        scan.orphan_groups[transfer_group] = bool(record["complete_counterpart_present"])
+        scan.orphan_bytes += stat.st_size
+        scan.orphan_records.append(record)
+    return scan
+
+
+def _temporary_files(root: Path) -> Iterator[tuple[Path, Mapping[str, Any]]]:
+    """Yield each Nextcloud temporary chunk beneath the root with its parsed identity.
+
+    Args:
+        root: Local unsorted-media tree.
+
+    Yields:
+        Each temporary chunk path with the transfer identity parsed from its name.
+        A file whose name is not a temporary chunk is skipped.
+    """
+
+    for directory, _, file_names in os.walk(root):
+        parent = Path(directory)
+        for file_name in file_names:
+            identity = nextcloud_temporary_file_parts(file_name)
+            if identity is not None:
+                yield parent / file_name, identity
+
+
+def _candidate_record(
+    path: Path,
+    *,
+    root: Path,
+    identity: Mapping[str, Any],
+    stat: os.stat_result,
+    age_seconds: float,
+    observed_at: datetime,
+    previous_by_path: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Describe one aged chunk, carrying forward how long it has been unchanged.
+
+    The stability clock restarts whenever the size or modification time differs from
+    the previous audit, so a chunk a transfer is still appending to never confirms.
+
+    Args:
+        path: Temporary chunk path.
+        root: Local unsorted-media tree, used for root-relative paths.
+        identity: Transfer identity parsed from the chunk name.
+        stat: Stat result already read for the chunk.
+        age_seconds: Chunk age at the observation time.
+        observed_at: Timezone-aware observation time.
+        previous_by_path: Prior observations keyed by root-relative path.
+
+    Returns:
+        The credential-free chunk record used for both candidates and orphans.
+    """
+
+    relative_path = path.relative_to(root).as_posix()
+    original_path = path.with_name(str(identity["original_name"]))
+    previous = previous_by_path.get(relative_path) or {}
+    stable_since = observed_at
+    if (
+        int(previous.get("size") or -1) == stat.st_size
+        and int(previous.get("modified_at_ns") or -1) == stat.st_mtime_ns
+    ):
+        stable_since = _valid_stable_since(previous.get("stable_since"), observed_at)
+    return {
+        "relative_path": relative_path,
+        "original_relative_path": original_path.relative_to(root).as_posix(),
+        "size": stat.st_size,
+        "modified_at_ns": stat.st_mtime_ns,
+        "age_seconds": round(age_seconds, 3),
+        "stable_since": stable_since.astimezone(timezone.utc).isoformat(),
+        "stable_seconds": round(max(0.0, (observed_at - stable_since).total_seconds()), 3),
+        "transfer_id": identity["transfer_id"],
+        "chunk_count": identity["chunk_count"],
+        "chunk_index": identity["chunk_index"],
+        "complete_counterpart_present": original_path.is_file(),
+    }
 
 
 def _previous_observations(
