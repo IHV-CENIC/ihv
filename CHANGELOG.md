@@ -2,6 +2,10 @@
 
 ## 2026-09-05
 
+- Combined the two monitor delivery-delegation tests into one parameterized test. Both cases
+  retain their identity, diagnostic payload, and return-code assertions. The shared test also
+  checks that the sender receives exactly one call and that the recovery resource type matches.
+
 - Decomposed `reconcile_thingsboard_only_frames` from 152 lines at four levels of nesting to
   107 at two. Its two drift guards are now named functions with direct tests --
   `reported_frame_identities` rejects malformed or duplicate parity entries, and

@@ -58,6 +58,10 @@
 
 ## Pending Tasks
 
+- [x] Share the monitor delivery-delegation test across the archive watchdog and external
+      cluster monitor. Keep explicit cases for each monitor's identity, diagnostics, and sender
+      return code. Check that each command calls the sender exactly once.
+
 - [x] Decompose `reconcile_thingsboard_only_frames`. Now 107 lines at two levels of nesting
       with six keyword parameters: `reported_frame_identities` and `recovered_packets` name the
       two drift guards and have direct tests, `_device_frame_rows` owns the day-bucketed

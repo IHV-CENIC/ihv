@@ -2,6 +2,10 @@
 
 First-party pytest coverage for shared helpers and operational behavior.
 
+`test_monitor_delivery_validation.py` checks both monitor commands at the shared delivery
+boundary. Its explicit cases preserve each monitor's identity, diagnostic payload, and sender
+return code. The sender is mocked, so these tests do not send email.
+
 Default pytest discovery is scoped to this directory so vendored or upstream-only test suites
 elsewhere in the repo do not run during normal validation.
 

@@ -100,41 +100,6 @@ def test_collect_checks_fails_closed_per_independent_observation(
     assert not checks["prometheus-email-bridge-freshness"].ok
 
 
-def test_delivery_validation_delegates_the_labeled_pair(monkeypatch) -> None:
-    """Retain the external monitor's identity and JSON diagnostics at the shared boundary."""
-
-    captured: dict[str, object] = {}
-
-    def capture_pair(failure, recovery, **details) -> int:
-        captured.update(failure=failure, recovery=recovery, details=details)
-        return 6
-
-    monkeypatch.setattr(monitor, "_send_delivery_validation_pair", capture_pair)
-
-    assert monitor._validate_delivery() == 6
-    failure = captured["failure"]
-    recovery = captured["recovery"]
-    assert isinstance(failure, monitor.AlertTransition)
-    assert isinstance(recovery, monitor.AlertTransition)
-    assert (failure.status, recovery.status) == (STATUS_FAILING, STATUS_OK)
-    assert failure.resource_type == "external-cluster-monitor"
-    assert failure.resource_name == recovery.resource_name == "alert-delivery-validation"
-    assert captured["details"] == {
-        "failure_details": {
-            "name": "alert-delivery-validation",
-            "ok": False,
-            "summary": "intentional external cluster-monitor failure validation",
-            "details": {"synthetic": True},
-        },
-        "recovery_details": {
-            "name": "alert-delivery-validation",
-            "ok": True,
-            "summary": "intentional external cluster-monitor recovery validation",
-            "details": {"synthetic": True},
-        },
-    }
-
-
 def test_main_withholds_unconfirmed_failure_and_returns_unhealthy(
     tmp_path: Path,
     monkeypatch,
