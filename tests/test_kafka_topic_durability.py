@@ -114,6 +114,8 @@ def test_plan_changes_only_the_explicit_thingsboard_override() -> None:
 
 
 def test_plan_accepts_namespace_scoped_operator_context() -> None:
+    """Accept the namespace-scoped operator context and plan both topics."""
+
     plan = build_plan(
         context="ihv-cenic",
         statefulset=_statefulset(),
@@ -129,6 +131,8 @@ def test_plan_accepts_namespace_scoped_operator_context() -> None:
 
 
 def test_plan_accepts_fully_updated_on_delete_statefulset() -> None:
+    """Accept an OnDelete StatefulSet whose brokers all carry the current revision."""
+
     statefulset = deepcopy(_statefulset())
     statefulset["spec"]["updateStrategy"] = {"type": "OnDelete"}  # type: ignore[index]
     statefulset["status"]["currentReplicas"] = 0  # type: ignore[index]
@@ -149,6 +153,8 @@ def test_plan_accepts_fully_updated_on_delete_statefulset() -> None:
 
 
 def test_plan_rejects_unrelated_kubectl_context() -> None:
+    """Refuse to plan against a kubectl context outside this project."""
+
     with pytest.raises(ValueError, match="unexpected kubectl context"):
         build_plan(
             context="unrelated-project",
@@ -160,6 +166,8 @@ def test_plan_rejects_unrelated_kubectl_context() -> None:
 
 
 def test_config_parser_distinguishes_dynamic_overrides_from_broker_inheritance() -> None:
+    """Report a dynamic per-topic override as a value and an inherited setting as None."""
+
     assert parse_topic_config_overrides(TOPIC_CONFIGS) == {
         "__consumer_offsets": None,
         "tb_core.0": 1,
@@ -167,6 +175,8 @@ def test_config_parser_distinguishes_dynamic_overrides_from_broker_inheritance()
 
 
 def test_mutation_admin_process_uses_a_bounded_heap() -> None:
+    """Run the Kafka admin process under a bounded JVM heap."""
+
     assert f'KAFKA_HEAP_OPTS="{KAFKA_ADMIN_HEAP_OPTS}"' in _MUTATION_SCRIPT
     assert KAFKA_ADMIN_HEAP_OPTS == "-Xms64m -Xmx256m"
 
@@ -238,11 +248,15 @@ def test_plan_hash_excludes_transient_but_guarded_quorum_telemetry() -> None:
     ],
 )
 def test_plan_fails_closed_on_unhealthy_topic_state(topic_output: str, message: str) -> None:
+    """Refuse to plan while any topic reports an unhealthy replica state."""
+
     with pytest.raises(ValueError, match=message):
         _plan(topic_output)
 
 
 def test_plan_fails_closed_on_statefulset_or_broker_drift() -> None:
+    """Refuse to plan unless three brokers are desired, ready, and updated."""
+
     statefulset = deepcopy(_statefulset())
     statefulset["status"]["readyReplicas"] = 2  # type: ignore[index]
     with pytest.raises(ValueError, match="three desired, ready, and updated"):
@@ -256,6 +270,8 @@ def test_plan_fails_closed_on_statefulset_or_broker_drift() -> None:
 
 
 def test_plan_allows_active_metadata_but_rejects_excessive_quorum_lag() -> None:
+    """Allow an active metadata quorum, and refuse a follower lag over the limit."""
+
     assert _plan()["quorum"]["max_follower_lag"] == 0
 
     with pytest.raises(ValueError, match="follower lag exceeds"):
@@ -271,6 +287,8 @@ def test_plan_allows_active_metadata_but_rejects_excessive_quorum_lag() -> None:
 def test_interrupted_apply_resume_preserves_the_complete_rollback_scope(
     tmp_path: Path,
 ) -> None:
+    """Keep every original change in the rollback scope when a partial apply resumes."""
+
     original = _plan()
     original.update(
         {

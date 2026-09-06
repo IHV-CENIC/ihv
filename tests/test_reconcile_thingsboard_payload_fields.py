@@ -17,6 +17,8 @@ from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
 def test_plan_adds_only_missing_postgres_scalar_on_exact_packet() -> None:
+    """Plan a repair only for a matched packet whose Postgres row has no value."""
+
     matches = [
         (FrameIdentity(1_000, 41), FrameIdentity(980, 41)),
         (FrameIdentity(2_000, 42), FrameIdentity(1_970, 42)),
@@ -73,6 +75,8 @@ def test_plan_adds_only_missing_postgres_scalar_on_exact_packet() -> None:
 
 
 def test_plan_reports_conflict_without_exposing_values() -> None:
+    """Count a conflicting Postgres value and keep the values out of the report."""
+
     candidates, report = plan_postgres_payload_repairs(
         [(FrameIdentity(1_000, 42), FrameIdentity(980, 42))],
         device_name="UV-1",
@@ -104,6 +108,8 @@ def test_plan_reports_conflict_without_exposing_values() -> None:
 
 
 def test_plan_rejects_payload_rows_outside_current_packet_pairs() -> None:
+    """Refuse a plan whose ThingsBoard values fall outside the current packet pairs."""
+
     with pytest.raises(ValueError, match="outside current packet pairs"):
         plan_postgres_payload_repairs(
             [(FrameIdentity(1_000, 42), FrameIdentity(980, 42))],
@@ -141,6 +147,8 @@ def _candidate(value: float = 1.25) -> PostgresPayloadRepairCandidate:
 
 
 def test_plan_digest_is_stable_and_value_sensitive() -> None:
+    """Give the same plan one stable digest, and a changed value a different one."""
+
     assert repair_plan.payload_repair_plan_sha256(
         [_candidate()]
     ) == repair_plan.payload_repair_plan_sha256([_candidate()])
@@ -189,6 +197,8 @@ class _Connection:
 def test_apply_uses_identity_guards_and_refuses_overwrites(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Guard each write on full frame identity and refuse to overwrite an existing key."""
+
     connection = _Connection()
     call: dict[str, Any] = {}
 
@@ -216,6 +226,8 @@ def test_apply_uses_identity_guards_and_refuses_overwrites(
 def test_apply_rolls_back_when_any_approved_row_is_not_updated(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Roll back the transaction when the write count differs from the approved count."""
+
     connection = _Connection()
     monkeypatch.setattr(repair, "execute_values", lambda *_args, **_kwargs: [])
 
@@ -243,6 +255,8 @@ def _plan_report(*, planned: int = 1, conflicts: int = 0) -> dict[str, object]:
 def test_reconcile_requires_exact_plan_hash_and_count_before_apply(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Refuse to apply unless the approved plan hash and count match the fresh plan."""
+
     candidate = _candidate()
     monkeypatch.setattr(
         repair,
@@ -286,6 +300,8 @@ def test_reconcile_requires_exact_plan_hash_and_count_before_apply(
 def test_reconcile_applies_and_replans_for_post_write_proof(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Re-plan after the write, so the report proves nothing is left to repair."""
+
     candidate = _candidate()
     plans = iter(
         (

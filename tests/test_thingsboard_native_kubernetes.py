@@ -31,6 +31,8 @@ def _pod_specs(document):
 
 
 def test_images_are_pinned_and_nested_docker_is_gone():
+    """Pin every container image by digest and keep privileged or nested Docker out."""
+
     for path, document in _documents():
         for pod_spec in _pod_specs(document):
             for container in pod_spec.get("containers", []):
@@ -42,6 +44,8 @@ def test_images_are_pinned_and_nested_docker_is_gone():
 
 
 def test_critical_pods_have_bounded_resources():
+    """Bound every container's CPU, memory, and storage, and match requests to limits."""
+
     burstable_workloads = {
         "thingsboard-native-core",
         "thingsboard-native-rule-engine",
@@ -74,6 +78,8 @@ def test_critical_pods_have_bounded_resources():
 
 
 def test_autoscaled_java_workers_keep_measured_resource_headroom():
+    """Keep the measured request and limit headroom on both autoscaled Java workers."""
+
     documents = {
         (document["kind"], document["metadata"]["name"]): document
         for _, document in _documents()
@@ -110,6 +116,8 @@ def test_autoscaled_java_workers_keep_measured_resource_headroom():
 
 
 def test_databases_and_kafka_are_not_hpa_targets():
+    """Autoscale the stateless services only, and leave Postgres and Kafka alone."""
+
     targets = {
         document["spec"]["scaleTargetRef"]["name"]
         for _, document in _documents()
@@ -128,6 +136,8 @@ def test_databases_and_kafka_are_not_hpa_targets():
 
 
 def test_stateful_reliability_contracts():
+    """Keep three Postgres instances with one synchronous replica, and three Kafka brokers."""
+
     documents = {
         (document["kind"], document["metadata"]["name"]): document
         for _, document in _documents()
@@ -182,6 +192,8 @@ def test_stateful_reliability_contracts():
 
 
 def test_java_services_mount_complete_runtime_logging_config():
+    """Mount the shared JVM and logback configuration into every Java service."""
+
     documents = {
         (document["kind"], document["metadata"]["name"]): document
         for _, document in _documents()
@@ -246,6 +258,8 @@ def test_thingsboard_topic_creation_keeps_the_three_broker_min_isr() -> None:
 
 
 def test_js_executor_uses_bounded_single_result_kafka_writes():
+    """Make the JS executor write one acknowledged Kafka result at a time."""
+
     documents = {
         (document["kind"], document["metadata"]["name"]): document
         for _, document in _documents()
@@ -259,6 +273,8 @@ def test_js_executor_uses_bounded_single_result_kafka_writes():
 
 
 def test_disruption_budgets_allow_guarded_rolling_updates():
+    """Allow one unavailable Pod per rolling deployment, and set no minimum available."""
+
     rolling_deployments = {
         "thingsboard-native-core",
         "thingsboard-native-rule-engine",
@@ -278,6 +294,8 @@ def test_disruption_budgets_allow_guarded_rolling_updates():
 
 
 def test_logical_backup_uses_primary_and_cleans_partial_files():
+    """Dump from the primary, compress with zstd, and remove a partial file on exit."""
+
     documents = {
         (document["kind"], document["metadata"]["name"]): document
         for _, document in _documents()
@@ -293,6 +311,8 @@ def test_logical_backup_uses_primary_and_cleans_partial_files():
 
 
 def test_production_routing_is_not_part_of_staging_manifests():
+    """Keep the production ingress and legacy Docker names out of the staging manifests."""
+
     forbidden_names = {
         "thingsboard-dind",
         "thingsboard-dind-lb",
@@ -304,6 +324,8 @@ def test_production_routing_is_not_part_of_staging_manifests():
 
 
 def test_stage_restore_is_in_cluster_checksum_guarded_and_legacy_pod_independent():
+    """Stage the restore in cluster against a checksum, without a legacy runtime Pod."""
+
     script = (MANIFEST_DIR / "stage_from_backup.sh").read_text()
     assert "claimName: thingsboard-dind-docker-backup" in script
     assert "claimName: thingsboard-native-backups" in script

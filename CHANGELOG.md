@@ -2,6 +2,13 @@
 
 ## 2026-09-06
 
+- Documented the ThingsBoard and Kafka operations tests. Twenty-eight test functions across the
+  native Kubernetes manifest suite, the Kafka topic durability suite, and the payload field
+  reconciliation suite now state which contract they protect, scored 0.91 violations per 100
+  words against the repository's 2.5 threshold. No logic changed: unparsing each file with
+  docstrings stripped gives the pre-pass result, and the same 39 tests pass. 122 undocumented
+  test functions remain across 28 files.
+
 - Documented the ChirpStack local-archive test family. Production code already carried a
   docstring on every definition, but 44 test functions across nine archive suites did not, so a
   failure did not say which contract broke. Every test in the family's 13 files now states what
