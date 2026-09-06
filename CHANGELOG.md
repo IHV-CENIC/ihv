@@ -2,6 +2,14 @@
 
 ## 2026-09-06
 
+- Separated the two modes in `apply_publish_report`. Its loop branched on the catalog-only flag
+  every iteration, so both modes read as one body and the missing-record skip appeared twice.
+  The body drops from 46 code lines to 25. The new `_retain_catalog_only` records that the
+  dataset keeps its processing state, so the audit event is the only evidence the run
+  considered it. The new `_publish_selected` records that a dataset the catalog no longer holds
+  is skipped while every other transition failure propagates, which lets an orchestration layer
+  stop the run. Reports and store calls stay identical on 96 combinations.
+
 - Decomposed `assign_folder_media_set`. Its sampling loop did two different things depending on
   whether a sidecar was found, so neither path read on its own. It drops from 58 code lines to
   27, and the two paths now end the function separately. The new

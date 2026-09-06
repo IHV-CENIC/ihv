@@ -62,37 +62,14 @@ def apply_publish_report(
     """
 
     selected = _selected_dataset_ids(report, dataset_ids)
-    published: list[str] = []
-    catalog_only_ids: list[str] = []
-    skipped: list[dict[str, str]] = []
-    for dataset_id in selected:
-        if catalog_only:
-            try:
-                record = store.dataset_queries.load(dataset_id)
-            except FileNotFoundError:
-                skipped.append(_skipped_dataset(dataset_id, "dataset_not_found"))
-                continue
-            store.audit.write_event(
-                "dataset_catalog_only",
-                dataset_id,
-                {
-                    "dataset_id": dataset_id,
-                    "processing_state": record.processing_state,
-                    "source_report": report_uri,
-                    "visibility": "catalog_only",
-                },
-                previous_state=record.to_dict(),
-                record_type="dataset",
-                record_id=dataset_id,
-            )
-            catalog_only_ids.append(dataset_id)
-            continue
-        try:
-            publish_dataset(store, dataset_id)
-        except FileNotFoundError:
-            skipped.append(_skipped_dataset(dataset_id, "dataset_not_found"))
-            continue
-        published.append(dataset_id)
+    if catalog_only:
+        catalog_only_ids, skipped = _retain_catalog_only(
+            store, selected, report_uri=report_uri
+        )
+        published: list[str] = []
+    else:
+        published, skipped = _publish_selected(store, selected)
+        catalog_only_ids = []
 
     return {
         "schema_version": 1,
@@ -109,6 +86,82 @@ def apply_publish_report(
         "catalog_only_dataset_ids": catalog_only_ids,
         "skipped_datasets": skipped,
     }
+
+
+def _retain_catalog_only(
+    store: CatalogBackend,
+    selected: Sequence[str],
+    *,
+    report_uri: str | None,
+) -> tuple[list[str], list[dict[str, str]]]:
+    """Record a catalog-only audit event for each dataset, changing no state.
+
+    The dataset keeps its current processing state, so the audit event is the only
+    evidence that the run considered it. A dataset the catalog no longer holds is
+    reported as skipped rather than failing the run.
+
+    Args:
+        store: Catalog store implementing the ingestion store interface.
+        selected: Dataset IDs the report selected.
+        report_uri: Source report URI recorded in the audit payload.
+
+    Returns:
+        The retained dataset IDs and the skipped rows.
+    """
+
+    retained: list[str] = []
+    skipped: list[dict[str, str]] = []
+    for dataset_id in selected:
+        try:
+            record = store.dataset_queries.load(dataset_id)
+        except FileNotFoundError:
+            skipped.append(_skipped_dataset(dataset_id, "dataset_not_found"))
+            continue
+        store.audit.write_event(
+            "dataset_catalog_only",
+            dataset_id,
+            {
+                "dataset_id": dataset_id,
+                "processing_state": record.processing_state,
+                "source_report": report_uri,
+                "visibility": "catalog_only",
+            },
+            previous_state=record.to_dict(),
+            record_type="dataset",
+            record_id=dataset_id,
+        )
+        retained.append(dataset_id)
+    return retained, skipped
+
+
+def _publish_selected(
+    store: CatalogBackend,
+    selected: Sequence[str],
+) -> tuple[list[str], list[dict[str, str]]]:
+    """Transition each selected dataset to published.
+
+    A dataset the catalog no longer holds is reported as skipped rather than failing
+    the run. Every other transition failure propagates, so an orchestration layer can
+    stop the ingestion run.
+
+    Args:
+        store: Catalog store implementing the ingestion store interface.
+        selected: Dataset IDs the report selected.
+
+    Returns:
+        The published dataset IDs and the skipped rows.
+    """
+
+    published: list[str] = []
+    skipped: list[dict[str, str]] = []
+    for dataset_id in selected:
+        try:
+            publish_dataset(store, dataset_id)
+        except FileNotFoundError:
+            skipped.append(_skipped_dataset(dataset_id, "dataset_not_found"))
+            continue
+        published.append(dataset_id)
+    return published, skipped
 
 
 def apply_publish_report_from_path(

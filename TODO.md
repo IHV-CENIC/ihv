@@ -58,6 +58,10 @@
 
 ## Pending Tasks
 
+- [x] Decompose `apply_publish_report` in `map/ingestion/publish_service.py`. The body drops
+      from 46 code lines to 25, and the new `_retain_catalog_only` and `_publish_selected` own
+      the two modes. Reports and store calls stay identical on 96 combinations.
+
 - [x] Decompose `assign_folder_media_set` in `scripts/ihv_sorter/gps_assignment_sets.py`. It
       drops from 58 code lines to 27, and the sidecar and metadata-only paths now end the
       function separately. The new `_sampled_metadata_assignments` and `_improves_sidecar` own
