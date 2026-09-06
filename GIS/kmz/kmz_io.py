@@ -29,9 +29,10 @@ def rewrite_kmz_doc(
 
     Returns:
         The updater result.
+
+    Raises:
+        ValueError: If the archive has no ``doc.kml`` entry.
     """
-    result: T
-    temp_path: Path | None = None
     with zipfile.ZipFile(input_path) as source:
         try:
             kml_payload = source.read("doc.kml")
@@ -39,31 +40,82 @@ def rewrite_kmz_doc(
             raise ValueError(f"{input_path} does not contain doc.kml") from exc
 
         updated_kml, result = updater(kml_payload)
-
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=output_path.parent, delete=False) as tmp_handle:
-            temp_path = Path(tmp_handle.name)
+        staged_path = _stage_rewritten_archive(
+            source,
+            directory=output_path.parent,
+            updated_kml=updated_kml,
+            copy_entry=copy_entry,
+        )
 
-        try:
-            with zipfile.ZipFile(temp_path, "w") as target:
-                target.comment = source.comment
-                for info in source.infolist():
-                    if info.filename == "doc.kml":
-                        target.writestr(info, updated_kml)
-                        continue
-                    if copy_entry is not None and not copy_entry(info):
-                        continue
-                    target.writestr(info, source.read(info.filename))
-        except Exception:
-            if temp_path is not None and temp_path.exists():
-                temp_path.unlink()
-            raise
-
-    if temp_path is None:
-        raise RuntimeError("KMZ rewrite did not create a temporary archive")
-    temp_path.replace(output_path)
-
+    staged_path.replace(output_path)
     return result
+
+
+def _stage_rewritten_archive(
+    source: zipfile.ZipFile,
+    *,
+    directory: Path,
+    updated_kml: bytes,
+    copy_entry: Callable[[zipfile.ZipInfo], bool] | None,
+) -> Path:
+    """Write the rewritten archive next to its destination and return the staged path.
+
+    Staging in ``directory`` keeps the final move on one filesystem, so a reader never
+    sees a partial archive. The caller owns that move. A failed write removes the staged
+    file before the error propagates, which lets the caller name one archive as both the
+    source and the destination without risking the original.
+
+    Args:
+        source: Open source archive.
+        directory: Destination directory, which must already exist.
+        updated_kml: Replacement ``doc.kml`` payload.
+        copy_entry: Optional predicate for deciding which non-``doc.kml`` entries to keep.
+
+    Returns:
+        Path of the staged archive.
+    """
+    with tempfile.NamedTemporaryFile(dir=directory, delete=False) as handle:
+        staged_path = Path(handle.name)
+
+    try:
+        with zipfile.ZipFile(staged_path, "w") as target:
+            _copy_archive_entries(
+                source,
+                target,
+                updated_kml=updated_kml,
+                copy_entry=copy_entry,
+            )
+    except Exception:
+        staged_path.unlink(missing_ok=True)
+        raise
+    return staged_path
+
+
+def _copy_archive_entries(
+    source: zipfile.ZipFile,
+    target: zipfile.ZipFile,
+    *,
+    updated_kml: bytes,
+    copy_entry: Callable[[zipfile.ZipInfo], bool] | None,
+) -> None:
+    """Copy every retained entry into the target, replacing ``doc.kml``.
+
+    Each entry keeps its original ``ZipInfo``, so names, timestamps, and the archive
+    comment survive the rewrite.
+
+    Args:
+        source: Open source archive.
+        target: Open destination archive.
+        updated_kml: Replacement ``doc.kml`` payload.
+        copy_entry: Optional predicate for deciding which non-``doc.kml`` entries to keep.
+    """
+    target.comment = source.comment
+    for info in source.infolist():
+        if info.filename == "doc.kml":
+            target.writestr(info, updated_kml)
+        elif copy_entry is None or copy_entry(info):
+            target.writestr(info, source.read(info.filename))
 
 
 def rewrite_kmz_tree(

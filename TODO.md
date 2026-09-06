@@ -58,6 +58,12 @@
 
 ## Pending Tasks
 
+- [x] Decompose `rewrite_kmz_doc` in `GIS/kmz/kmz_io.py`. It drops from 53 lines at five levels
+      of nesting to 39 at two. `_stage_rewritten_archive` owns staging and failure cleanup, and
+      `_copy_archive_entries` owns the per-entry copy. Removed the unreachable
+      `temp_path is None` guard and its `RuntimeError`. Added four direct tests for a missing
+      document, an in-place rewrite, a copy with no predicate, and a failed write.
+
 - [x] Decompose `match_frame_identities` in
       `dashboard/chirpstack/sensor_store_frame_identity.py`. It drops from 55 lines at five
       levels of nesting to 50 at two. `_nearest_unused_candidate` owns the outward walk,

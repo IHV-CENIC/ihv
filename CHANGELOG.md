@@ -2,6 +2,17 @@
 
 ## 2026-09-06
 
+- Gave the KMZ archive staging its own owner. `rewrite_kmz_doc` drops from 53 lines at five
+  levels of nesting to 39 at two. `_stage_rewritten_archive` holds the reason the staging
+  exists: it writes beside the destination so the final move stays on one filesystem, and it
+  removes the staged file when the write fails, which lets one command name the same archive as
+  both input and output. `_copy_archive_entries` owns the per-entry copy. Removed the
+  `temp_path is None` guard and its `RuntimeError`. Reaching that line always means the staged
+  path was assigned, so the branch could not run. `rewrite_kmz_doc` now documents the
+  `ValueError` it raises. Four behaviors gained direct tests: a missing document, an in-place
+  rewrite, a copy with no entry predicate, and a failed write that leaves neither a staged file
+  nor an output archive.
+
 - Gave the frame-matching search its own owner. `match_frame_identities` drops from 55 lines at
   five levels of nesting to 50 at two, and its docstring now records the arguments, the return
   shape, and the tolerance guard. `_nearest_unused_candidate` holds the rule that makes the
