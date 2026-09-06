@@ -135,41 +135,10 @@ def prepare_profiles(
     profiles: list[dict[str, Any]] = []
     recorded_at = utc_now_iso()
     for profile_name in PROFILE_ASSIGNMENTS:
-        response = manager.profile_response(profile_name)
-        original = response.device_profile
-        assigned = manager.assigned_devices(original.id)
-        expected = expected_assignment(profile_name)
-        if assigned != expected:
-            raise ValueError(f"Unexpected devices use {profile_name}: {assigned}")
-        nonempty_queues = {
-            item["dev_eui"]: count
-            for item in assigned
-            if (count := manager.queue_count(item["dev_eui"])) != 0
-        }
-        if nonempty_queues:
-            raise ValueError(
-                f"{profile_name} downlink queues must be empty: {nonempty_queues}"
-            )
-        patched, changes = harden_dragino_codec(profile_name, original.payload_codec_script)
-        sample_outputs = validate_hardened_codec(profile_name, patched)
+        original, patched, record = _plan_profile(manager, profile_name)
         originals[profile_name] = original
         hardened[profile_name] = patched
-        profiles.append(
-            {
-                "id": original.id,
-                "name": original.name,
-                "created_at": response.created_at.ToJsonString(),
-                "updated_at_before": response.updated_at.ToJsonString(),
-                "assigned_devices": assigned,
-                "downlink_queue_count": 0,
-                "original_sha256": _sha256(original.payload_codec_script),
-                "hardened_sha256": _sha256(patched),
-                "new_guards": list(changes),
-                "already_current": original.payload_codec_script == patched,
-                "sample_outputs": sample_outputs,
-                "updated": False,
-            }
-        )
+        profiles.append(record)
 
     report: dict[str, Any] = {
         "schema_version": 1,
@@ -182,6 +151,87 @@ def prepare_profiles(
     pending = [profile for profile in profiles if not profile["already_current"]]
     if not apply or not pending:
         return report
+
+    _write_original_snapshot(snapshot, originals, recorded_at=recorded_at)
+    _apply_hardened_profiles(manager, profiles, originals=originals, hardened=hardened)
+    return report
+
+
+def _plan_profile(
+    manager: _ProfileManager,
+    profile_name: str,
+) -> tuple[device_profile_pb2.DeviceProfile, str, dict[str, Any]]:
+    """Check one profile's preconditions and plan its hardened decoder.
+
+    Both preconditions guard the mutation. An unexpected device on the profile means
+    the change would reach a device nobody approved, and a pending downlink means a
+    device would receive a command built by the decoder being replaced.
+
+    Args:
+        manager: Live profile transport.
+        profile_name: Guarded Dragino profile name.
+
+    Returns:
+        The original profile, its hardened decoder, and the report record.
+
+    Raises:
+        ValueError: If the assigned devices differ from the expected set, a queue is
+            not empty, or the hardened decoder fails validation.
+        grpc.RpcError: If ChirpStack rejects a read.
+    """
+
+    response = manager.profile_response(profile_name)
+    original = response.device_profile
+    assigned = manager.assigned_devices(original.id)
+    expected = expected_assignment(profile_name)
+    if assigned != expected:
+        raise ValueError(f"Unexpected devices use {profile_name}: {assigned}")
+    nonempty_queues = {
+        item["dev_eui"]: count
+        for item in assigned
+        if (count := manager.queue_count(item["dev_eui"])) != 0
+    }
+    if nonempty_queues:
+        raise ValueError(f"{profile_name} downlink queues must be empty: {nonempty_queues}")
+    patched, changes = harden_dragino_codec(profile_name, original.payload_codec_script)
+    sample_outputs = validate_hardened_codec(profile_name, patched)
+    record = {
+        "id": original.id,
+        "name": original.name,
+        "created_at": response.created_at.ToJsonString(),
+        "updated_at_before": response.updated_at.ToJsonString(),
+        "assigned_devices": assigned,
+        "downlink_queue_count": 0,
+        "original_sha256": _sha256(original.payload_codec_script),
+        "hardened_sha256": _sha256(patched),
+        "new_guards": list(changes),
+        "already_current": original.payload_codec_script == patched,
+        "sample_outputs": sample_outputs,
+        "updated": False,
+    }
+    return original, patched, record
+
+
+def _write_original_snapshot(
+    snapshot: Path | None,
+    originals: Mapping[str, device_profile_pb2.DeviceProfile],
+    *,
+    recorded_at: str,
+) -> None:
+    """Record every original profile before the first live update.
+
+    The snapshot is the only copy of the replaced decoders that survives the process,
+    so it is written before any mutation and never over an existing file.
+
+    Args:
+        snapshot: Destination path, required once a mutation will run.
+        originals: Original profiles keyed by profile name.
+        recorded_at: Run timestamp shared with the report.
+
+    Raises:
+        ValueError: If no path was given, or the path already exists.
+    """
+
     if snapshot is None:
         raise ValueError("A snapshot path is required for live profile mutation")
     if snapshot.exists():
@@ -199,6 +249,32 @@ def prepare_profiles(
         create_parents=True,
         sort_keys=True,
     )
+
+
+def _apply_hardened_profiles(
+    manager: _ProfileManager,
+    profiles: Sequence[dict[str, Any]],
+    *,
+    originals: Mapping[str, device_profile_pb2.DeviceProfile],
+    hardened: Mapping[str, str],
+) -> None:
+    """Update every pending profile, prove each one persisted, and roll back on failure.
+
+    The updates run first and the read-back proof runs second, so a decoder that did
+    not persist exactly is caught while every update is still reversible. Any failure
+    restores the originals in reverse order, which leaves the fleet on the decoders it
+    started with.
+
+    Args:
+        manager: Live profile transport.
+        profiles: Report records, updated in place with each profile's outcome.
+        originals: Original profiles keyed by profile name.
+        hardened: Hardened decoders keyed by profile name.
+
+    Raises:
+        ValueError: If a hardened decoder did not persist exactly.
+        grpc.RpcError: If ChirpStack rejects an update or a read.
+    """
 
     updated_names: list[str] = []
     try:
@@ -222,10 +298,11 @@ def prepare_profiles(
         for name in reversed(updated_names):
             manager.update_profile(originals[name])
         raise
-    return report
 
 
 def _sha256(value: str) -> str:
+    """Return the hexadecimal SHA-256 digest of one decoder script."""
+
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 

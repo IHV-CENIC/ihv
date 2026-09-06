@@ -2,6 +2,18 @@
 
 ## 2026-09-06
 
+- Decomposed `prepare_profiles`, the longest first-party function left. It drops from 101 lines
+  at three levels of nesting to 33 at one. The new `_plan_profile` owns the per-profile
+  preflight. It records why both guards exist. An unexpected device means the change would
+  reach a device nobody approved, and a pending downlink means a device would receive a command
+  built by the decoder being replaced. The new `_write_original_snapshot` records that the
+  snapshot is the only copy of the replaced decoders that survives the process. The new
+  `_apply_hardened_profiles` records why the updates run before the read-back proof, which is
+  so a decoder that did not persist is caught while every update is still reversible. The
+  `_sha256` helper gained a docstring. Five guards had no direct test, so five were added for
+  an unexpected device, a pending downlink, a missing snapshot path, an existing snapshot, and
+  a plan-only run.
+
 - Decomposed `backfill_window`, the longest first-party function left. It drops from 106 lines
   at three levels of nesting to 46 at two. The new `_existing_window` owns the reuse decision.
   It records why an empty prior window needs no source count. Window writes are atomic, so an

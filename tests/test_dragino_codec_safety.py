@@ -202,3 +202,96 @@ def test_profile_apply_rolls_back_every_prior_update_on_failed_readback(
     update_names = [name for name, _script in manager.updates]
     assert update_names[:4] == list(synchronizer.PROFILE_ASSIGNMENTS)
     assert update_names[4:] == list(reversed(tuple(synchronizer.PROFILE_ASSIGNMENTS)))
+
+
+def _hardening_stub(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Replace the codec hardening and validation with deterministic stand-ins."""
+
+    monkeypatch.setattr(
+        synchronizer,
+        "harden_dragino_codec",
+        lambda name, script: (f"{script}-hardened", (f"guard-{name}",)),
+    )
+    monkeypatch.setattr(synchronizer, "validate_hardened_codec", lambda _name, _script: {})
+
+
+def test_profile_plan_refuses_an_unexpected_device_assignment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Never rewrite a decoder that reaches a device nobody approved."""
+
+    manager = _Manager()
+    _hardening_stub(monkeypatch)
+    monkeypatch.setattr(
+        manager,
+        "assigned_devices",
+        lambda _profile_id: [{"dev_eui": "ffff", "name": "stranger", "id": "x"}],
+    )
+
+    with pytest.raises(ValueError, match="Unexpected devices use"):
+        synchronizer.prepare_profiles(manager, apply=False)
+
+    assert manager.updates == []
+
+
+def test_profile_plan_refuses_a_pending_downlink(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Never replace a decoder while a device still holds a queued command."""
+
+    manager = _Manager()
+    _hardening_stub(monkeypatch)
+    monkeypatch.setattr(manager, "queue_count", lambda dev_eui: 2)
+
+    with pytest.raises(ValueError, match="downlink queues must be empty"):
+        synchronizer.prepare_profiles(manager, apply=False)
+
+    assert manager.updates == []
+
+
+def test_profile_apply_requires_a_snapshot_destination(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Refuse a live mutation that would leave no copy of the replaced decoders."""
+
+    manager = _Manager()
+    _hardening_stub(monkeypatch)
+
+    with pytest.raises(ValueError, match="snapshot path is required"):
+        synchronizer.prepare_profiles(manager, apply=True)
+
+    assert manager.updates == []
+
+
+def test_profile_apply_refuses_to_overwrite_an_existing_snapshot(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Keep an earlier run's snapshot, which may be the only copy of its originals."""
+
+    manager = _Manager()
+    _hardening_stub(monkeypatch)
+    snapshot = tmp_path / "before.json"
+    snapshot.write_text("{}", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Refusing to overwrite existing snapshot"):
+        synchronizer.prepare_profiles(manager, apply=True, snapshot=snapshot)
+
+    assert manager.updates == []
+    assert snapshot.read_text(encoding="utf-8") == "{}"
+
+
+def test_profile_plan_writes_nothing_without_apply(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Report the pending guards for every profile without touching ChirpStack."""
+
+    manager = _Manager()
+    _hardening_stub(monkeypatch)
+
+    report = synchronizer.prepare_profiles(manager, apply=False, snapshot=tmp_path / "x.json")
+
+    assert report["apply"] is False
+    assert manager.updates == []
+    assert not (tmp_path / "x.json").exists()
+    assert all(profile["updated"] is False for profile in report["profiles"])
+    assert all(profile["already_current"] is False for profile in report["profiles"])

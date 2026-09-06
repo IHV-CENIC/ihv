@@ -58,6 +58,11 @@
 
 ## Pending Tasks
 
+- [x] Decompose `prepare_profiles` in `dashboard/chirpstack/sync_dragino_codec_safety.py`. It
+      drops from 101 lines at three levels of nesting to 33 at one. The new `_plan_profile`,
+      `_write_original_snapshot`, and `_apply_hardened_profiles` own the three phases. The
+      `_sha256` helper gained a docstring. Added five tests for the guards that had none.
+
 - [x] Decompose `backfill_window` in `map/sensor_ingestion/backfill_windows.py`. It drops from
       106 lines at three levels of nesting to 46 at two. The new `_existing_window`,
       `_read_verified_window`, and `_persist_verified_window` own the three steps. The reuse
