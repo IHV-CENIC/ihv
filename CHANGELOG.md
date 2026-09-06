@@ -2,6 +2,22 @@
 
 ## 2026-09-06
 
+- Decomposed `reconcile_postgres_payload_fields`, the longest first-party function left. It
+  drops from 150 lines at three levels of nesting to 68 at two, and now reads as preflight,
+  per-device planning, report, write. `_ThingsBoardSources` replaces two loose device indexes
+  and the frame-counter key, and its `match` records that DevEUI is tried first because a
+  device can be renamed. `_plan_device` and `_key_records` own the two planning levels, and
+  `_plan_device` records why two keys at one sink timestamp become one record.
+  `_write_planned_records` owns the retrying write phase and records that the report is updated
+  as batches land, so a stopped run still says what was written. The orchestrator had no direct
+  coverage, and its six existing tests all cover helpers.
+  `tests/test_reconcile_postgres_payload_orchestration.py` adds nine tests for the parity
+  guard, both malformed-report rejections, the missing frame-counter key, a missing device
+  source, timestamp merging, skipped non-scalar keys, a full apply, and a stopped write. One of
+  those tests pins a contract the refactor nearly broke: device entries are checked as they are
+  reached, so a device failure earlier in the report still surfaces before a malformed entry
+  later in it.
+
 - Decomposed the batched S3 embedded-GPS loader. `load_s3_embedded_gps_metadata_batch` drops
   from 59 lines at four levels of nesting to 24 at three. It was the deepest first-party
   function left, and its docstring now records the two-pass strategy. An image is tried from a

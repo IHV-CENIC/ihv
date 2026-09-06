@@ -58,6 +58,14 @@
 
 ## Pending Tasks
 
+- [x] Decompose `reconcile_postgres_payload_fields` in
+      `dashboard/chirpstack/reconcile_postgres_payload_fields.py`. It drops from 150 lines at
+      three levels of nesting to 68 at two. The new `_ThingsBoardSources` replaces the loose
+      device indexes. Planning splits into `_plan_device` and `_key_records`. The retrying
+      write phase is now `_write_planned_records`. The orchestrator had no tests, so
+      `tests/test_reconcile_postgres_payload_orchestration.py` adds nine. One test pins that
+      the code checks each device entry as it reaches that entry.
+
 - [x] Decompose `load_s3_embedded_gps_metadata_batch` in `map/ingestion/embedded_gps_s3.py`. It
       drops from 59 lines at four levels of nesting to 24 at three. The new
       `_staged_header_ranges` and `_staged_full_objects` own the two download passes, and
