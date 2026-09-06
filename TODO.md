@@ -58,6 +58,15 @@
 
 ## Pending Tasks
 
+- [x] Share the InfluxDB bucket-write endpoint and its accepted-status policy.
+      `dashboard.influxdb.write_transport` now owns `bucket_write_endpoint` and
+      `write_bucket_lines`. The numeric-history mutation, fleet backfill, and primary-device
+      replay use the writer. The PurpleAir collector uses only the endpoint, because it accepts
+      every status below 400. The ATMOS-41 backfill and the token probe keep their own calls,
+      because they write to a ChirpStack integration endpoint. Two rejection messages gained
+      the word `HTTP`. Added direct tests for the URL shape, the accepted status, and the
+      truncated rejection body.
+
 - [x] Decompose `analyze_python_files` in `scripts/dev/python_maintainability.py`. It drops
       from 107 lines at four levels of nesting to 41 at none. `_parse_modules`,
       `_duplicate_groups`, `_similar_pairs` with `_similarity_score`, and `_module_metrics`

@@ -2,6 +2,21 @@
 
 ## 2026-09-06
 
+- Gave the InfluxDB bucket write one owner. Four modules built the `/api/v2/write` URL from a
+  stripped base URL and an encoded org, bucket, and precision. Three of them then repeated the
+  same accepted-status check, which raises on any status other than 204 and truncates the
+  rejection body to 500 characters. `dashboard.influxdb.write_transport` now owns both.
+  `bucket_write_endpoint` builds the URL, and `write_bucket_lines` adds the nanosecond write
+  and its accepted-status policy. The numeric-history mutation, fleet backfill, and
+  primary-device replay call `write_bucket_lines`. The PurpleAir collector calls only
+  `bucket_write_endpoint`, because it accepts every status below 400, and folding that into the
+  shared writer would have turned a policy owner into a settings bundle. The ATMOS-41 backfill
+  and the integration token probe keep their own calls, because they write to a ChirpStack
+  integration endpoint rather than to a base URL. Two rejection messages gained the word
+  `HTTP`, which makes all three read alike. The transport boundary test now checks that no
+  bucket writer rebuilds the endpoint, and `bucket_write_endpoint` and `write_bucket_lines`
+  have direct tests for the URL shape, the accepted status, and the truncated rejection body.
+
 - Gave each maintainability analysis its own owner. `analyze_python_files` drops from 107 lines
   at four levels of nesting to 41 at none, and now reads as the four analyses it runs.
   `_parse_modules` keeps unreadable files out of the analysis, `_duplicate_groups` groups

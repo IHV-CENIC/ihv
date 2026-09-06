@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from dashboard.http_transport import HttpResponse
 from dashboard.influxdb import write_transport
 
@@ -88,23 +90,118 @@ def test_post_line_protocol_selects_the_canonical_media_type(monkeypatch) -> Non
     ]
 
 
+def test_bucket_write_endpoint_owns_the_v2_write_url_shape() -> None:
+    """Encode the destination once, whatever trailing slash the base URL carries."""
+
+    assert (
+        write_transport.bucket_write_endpoint(
+            "https://influx.example/",
+            org="IHV org",
+            bucket="ihv",
+            precision="ns",
+        )
+        == "https://influx.example/api/v2/write?org=IHV+org&bucket=ihv&precision=ns"
+    )
+    assert write_transport.bucket_write_endpoint(
+        "https://influx.example",
+        org="IHV",
+        bucket="ihv",
+        precision="ms",
+    ).endswith("precision=ms")
+
+
+def test_write_bucket_lines_accepts_only_the_no_content_status(monkeypatch) -> None:
+    """Send one nanosecond write and name the writer when InfluxDB rejects it."""
+
+    calls: list[dict[str, object]] = []
+
+    def post_line_protocol(endpoint: str, **kwargs: object) -> HttpResponse:
+        calls.append({"endpoint": endpoint, **kwargs})
+        return HttpResponse(204, b"")
+
+    monkeypatch.setattr(write_transport, "post_line_protocol", post_line_protocol)
+
+    assert (
+        write_transport.write_bucket_lines(
+            "https://influx.example/",
+            token="secret-token",
+            org="IHV",
+            bucket="ihv",
+            payload=b"weather value=1 2\n",
+            timeout=60,
+            description="test write",
+        )
+        == 204
+    )
+    assert calls == [
+        {
+            "endpoint": "https://influx.example/api/v2/write?org=IHV&bucket=ihv&precision=ns",
+            "token": "secret-token",
+            "payload": b"weather value=1 2\n",
+            "timeout": 60,
+        }
+    ]
+
+
+def test_write_bucket_lines_truncates_the_rejection_body(monkeypatch) -> None:
+    """Report the writer and status without copying a whole rejected batch into logs."""
+
+    monkeypatch.setattr(
+        write_transport,
+        "post_line_protocol",
+        lambda _endpoint, **_kwargs: HttpResponse(422, b"x" * 900),
+    )
+
+    with pytest.raises(ValueError) as rejection:
+        write_transport.write_bucket_lines(
+            "https://influx.example",
+            token="secret-token",
+            org="IHV",
+            bucket="ihv",
+            payload=b"invalid",
+            timeout=60,
+            description="numeric rebuild write",
+        )
+
+    message = str(rejection.value)
+    assert message.startswith("numeric rebuild write returned HTTP 422: ")
+    assert message.count("x") == 500
+
+
 def test_all_line_write_consumers_use_the_direct_transport_owner() -> None:
     """Keep request construction out of recovery policy and report owners."""
 
     repository = Path(__file__).resolve().parents[1]
-    consumers = (
-        "dashboard/chirpstack/backfill_atmos41_influx.py",
-        "dashboard/chirpstack/sync_influxdb_integration_token.py",
+    bucket_writers = (
         "dashboard/influxdb/dragino_numeric_mutation.py",
         "dashboard/influxdb/fleet_backfill_influx.py",
         "dashboard/influxdb/replay_primary_device_window.py",
+    )
+    endpoint_owners = (
+        "dashboard/chirpstack/backfill_atmos41_influx.py",
+        "dashboard/chirpstack/sync_influxdb_integration_token.py",
         "dashboard/purpleair/influxdb_sink.py",
     )
-    for relative_path in consumers:
+    for relative_path in (*bucket_writers, *endpoint_owners):
         source = (repository / relative_path).read_text(encoding="utf-8")
         assert "from dashboard.influxdb.write_transport import" in source
-        assert "post_line_protocol" in source
         assert '"text/plain; charset=utf-8"' not in source
+
+    for relative_path in bucket_writers:
+        source = (repository / relative_path).read_text(encoding="utf-8")
+        assert "write_bucket_lines" in source
+        assert "post_line_protocol" not in source
+        assert "/api/v2/write" not in source
+
+    for relative_path in endpoint_owners:
+        source = (repository / relative_path).read_text(encoding="utf-8")
+        assert "post_line_protocol" in source
+
+    purpleair_source = (repository / "dashboard/purpleair/influxdb_sink.py").read_text(
+        encoding="utf-8"
+    )
+    assert "bucket_write_endpoint" in purpleair_source
+    assert "/api/v2/write" not in purpleair_source
 
     mutation_source = (
         repository / "dashboard/influxdb/dragino_numeric_mutation.py"

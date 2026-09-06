@@ -237,26 +237,28 @@ def test_apply_deletes_both_replicas_before_writing_verified_artifact(
         return HttpResponse(204, b"")
 
     def write(
-        endpoint: str,
+        base_url: str,
         *,
         token: str,
+        org: str,
+        bucket: str,
         payload: bytes,
         timeout: int,
-    ) -> HttpResponse:
-        del token, payload, timeout
-        requests.append((endpoint, "line-write"))
-        return HttpResponse(204, b"")
+        description: str,
+    ) -> int:
+        del token, org, bucket, payload, timeout, description
+        requests.append((base_url, "line-write"))
+        return 204
 
     monkeypatch.setattr(dragino_numeric_mutation, "post_payload", post)
-    monkeypatch.setattr(dragino_numeric_mutation, "post_line_protocol", write)
+    monkeypatch.setattr(dragino_numeric_mutation, "write_bucket_lines", write)
 
     result = apply_numeric_history(settings, "secret")
 
     assert requests[0][0].startswith(f"{settings.influx_url}/api/v2/delete?")
     assert requests[1][0].startswith(f"{settings.standby_url}/api/v2/delete?")
     assert all(operation == "delete" for _, operation in requests[:2])
-    assert requests[2][0].startswith(f"{settings.influx_url}/api/v2/write?")
-    assert requests[2][1] == "line-write"
+    assert requests[2] == (settings.influx_url, "line-write")
     assert result["apply"] is True
     assert result["written_line_count"] == 1
     assert result["delete_statuses"] == {"soil": {"primary": 204, "standby": 204}}
@@ -277,7 +279,7 @@ def test_artifact_hash_mismatch_prevents_any_mutation(
     )
     monkeypatch.setattr(
         dragino_numeric_mutation,
-        "post_line_protocol",
+        "write_bucket_lines",
         lambda *_args, **_kwargs: pytest.fail("mutation must remain unreachable"),
     )
 

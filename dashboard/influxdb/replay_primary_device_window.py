@@ -12,12 +12,11 @@ from pathlib import Path
 import sys
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
 
 from dashboard.influxdb.fleet_backfill_influx import DEFAULT_BUCKET, DEFAULT_ORG
 from dashboard.influxdb.line_protocol import escape_measurement, escape_tag
 from dashboard.influxdb.query_transport import stream_flux_csv_rows
-from dashboard.influxdb.write_transport import post_line_protocol
+from dashboard.influxdb.write_transport import write_bucket_lines
 from scripts.environment import required_raw_env
 from scripts.json_helpers import emit_json_report
 from scripts.incluster_runtime import require_incluster_runtime
@@ -97,17 +96,17 @@ from(bucket: {json.dumps(bucket)})
 
 
 def _write(base_url: str, token: str, org: str, bucket: str, lines: list[str]) -> int:
-    query = urlencode({"org": org, "bucket": bucket, "precision": "ns"})
-    response = post_line_protocol(
-        f"{base_url.rstrip('/')}/api/v2/write?{query}",
+    """Write one replay batch and return the accepted status."""
+
+    return write_bucket_lines(
+        base_url,
         token=token,
+        org=org,
+        bucket=bucket,
         payload=("\n".join(lines) + "\n").encode(),
         timeout=120,
+        description="Influx replay write",
     )
-    if response.status != 204:
-        message = response.body.decode(errors="replace")[:500]
-        raise ValueError(f"Influx replay write returned {response.status}: {message}")
-    return response.status
 
 
 def main() -> int:

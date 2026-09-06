@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from typing import Any, Protocol
-from urllib.parse import urlencode
 
 from dashboard.influxdb.line_protocol import (
     escape_measurement,
@@ -12,7 +11,7 @@ from dashboard.influxdb.line_protocol import (
     render_tags,
 )
 from dashboard.http_transport import HttpResponse
-from dashboard.influxdb.write_transport import post_line_protocol
+from dashboard.influxdb.write_transport import bucket_write_endpoint, post_line_protocol
 import dashboard.purpleair.telemetry_values as _telemetry_values
 
 
@@ -84,8 +83,7 @@ def write_telemetry(
         raise ValueError("InfluxDB write token is required")
     if not records:
         return 0
-    query = urlencode({"org": org, "bucket": bucket, "precision": "ms"})
-    endpoint = f"{influxdb_url.rstrip('/')}/api/v2/write?{query}"
+    endpoint = bucket_write_endpoint(influxdb_url, org=org, bucket=bucket, precision="ms")
     payload = ("\n".join(line_protocol(record) for record in records) + "\n").encode()
     response = post(
         endpoint,

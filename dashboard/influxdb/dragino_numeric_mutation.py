@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from dashboard.influxdb.write_transport import post_line_protocol, post_payload
+from dashboard.influxdb.write_transport import post_payload, write_bucket_lines
 from scripts.json_helpers import load_json_object
 from scripts.time_helpers import (
     format_aware_rfc3339,
@@ -77,25 +77,22 @@ def _write_artifact(
 ) -> tuple[int, Counter[int]]:
     """Stream the verified artifact to one InfluxDB write endpoint."""
 
-    write_query = urlencode(
-        {"org": settings.org, "bucket": settings.bucket, "precision": "ns"}
-    )
     write_statuses: Counter[int] = Counter()
     written = 0
     batch: list[bytes] = []
 
     def write_batch(lines: list[bytes]) -> None:
         nonlocal written
-        response = post_line_protocol(
-            f"{base_url.rstrip('/')}/api/v2/write?{write_query}",
+        status = write_bucket_lines(
+            base_url,
             token=token,
+            org=settings.org,
+            bucket=settings.bucket,
             payload=b"".join(lines),
             timeout=120,
+            description="numeric rebuild write",
         )
-        if response.status != 204:
-            message = response.body.decode(errors="replace")[:500]
-            raise ValueError(f"numeric rebuild write returned {response.status}: {message}")
-        write_statuses[response.status] += 1
+        write_statuses[status] += 1
         written += len(lines)
 
     with gzip.open(settings.output, "rb") as source:

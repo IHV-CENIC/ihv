@@ -5,12 +5,11 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 import json
-from urllib.parse import urlencode
 
 from dashboard.influxdb.fleet_backfill_planning import PlannedPoint
 from dashboard.influxdb.fleet_backfill_serialization import line_protocol
 from dashboard.influxdb.query_transport import stream_flux_csv_rows
-from dashboard.influxdb.write_transport import post_line_protocol
+from dashboard.influxdb.write_transport import write_bucket_lines
 from scripts.time_helpers import format_unix_timestamp_ms
 
 
@@ -156,8 +155,6 @@ def write_points(
 
     if batch_lines < 1:
         raise ValueError("batch-lines must be positive")
-    query = urlencode({"org": org, "bucket": bucket, "precision": "ns"})
-    endpoint = f"{base_url.rstrip('/')}/api/v2/write?{query}"
     statuses: list[int] = []
 
     day_ns = 24 * 60 * 60 * 1_000_000_000
@@ -175,16 +172,17 @@ def write_points(
                 )
                 + "\n"
             ).encode("utf-8")
-            response = post_line_protocol(
-                endpoint,
-                token=token,
-                payload=body,
-                timeout=60,
+            statuses.append(
+                write_bucket_lines(
+                    base_url,
+                    token=token,
+                    org=org,
+                    bucket=bucket,
+                    payload=body,
+                    timeout=60,
+                    description="InfluxDB write",
+                )
             )
-            statuses.append(response.status)
-            if response.status != 204:
-                message = response.body.decode("utf-8", errors="replace")[:500]
-                raise ValueError(f"InfluxDB write returned HTTP {response.status}: {message}")
     return statuses
 
 

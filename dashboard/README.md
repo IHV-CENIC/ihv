@@ -580,11 +580,14 @@ consumers before treating ingestion as recovered:
    integrations during an operator-read rotation. The guarded
    `dashboard.chirpstack.sync_influxdb_integration_token` command is retained only for a
    planned direct-integration rollback. Dashboard collectors and recovery commands share
-   `dashboard.influxdb.write_transport` for InfluxDB token and media-type policy over the
-   canonical dashboard HTTP transport, while fleet backfill, primary-replica replay, and
-   PurpleAir exact-history verification share `dashboard.influxdb.query_transport` for
-   token-authenticated JSON-dialect Flux policy and streamed CSV decoding over the same
-   canonical request executor.
+   `dashboard.influxdb.write_transport` for InfluxDB token policy, media-type policy, and the
+   `/api/v2/write` endpoint shape over the canonical dashboard HTTP transport. Its
+   `write_bucket_lines` also owns the accepted-status policy shared by the nanosecond bucket
+   writers, which are the numeric-history mutation, fleet backfill, and primary-device replay.
+   The PurpleAir collector shares only `bucket_write_endpoint`, because it accepts every status
+   below 400. Fleet backfill, primary-replica replay, and PurpleAir exact-history verification
+   share `dashboard.influxdb.query_transport` for token-authenticated JSON-dialect Flux policy
+   and streamed CSV decoding over the same canonical request executor.
 3. Verify both a successful inventory query and a new device timestamp in InfluxDB; a healthy
    `/health` response proves service availability, not authenticated ingestion.
 
