@@ -58,6 +58,11 @@
 
 ## Pending Tasks
 
+- [x] Decompose `main` in `mcp/src/ihv/chunk_pages.py`. It drops from 77 code lines to 19. The
+      new `_parse_args`, `_pages_by_source`, and `_document_chunks` own the three jobs, and
+      they record why a document is grouped and sorted before chunking. Output records and the
+      printed counts are unchanged on eight generated page sets.
+
 - [x] Extract the Job branch of `status_details` in `scripts/dev/audit_cluster_summary.py`. The
       new `_job_details` names the rule. No first-party function now runs deeper than three
       levels of nesting. Details text is unchanged on 192 generated resources.

@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Decomposed `main` in the MCP chunk command, the longest first-party function body left. It
+  drops from 77 code lines to 19. The new `_pages_by_source` records why a document is grouped
+  before chunking, which is that chunks overlap across page boundaries. The new
+  `_document_chunks` records why the pages are sorted first, which is that out-of-order pages
+  would splice unrelated text through that same overlap. It also records that the first page
+  supplies the document metadata, that a document with no recorded title falls back to one
+  derived from its path, and that a source file that is gone reports no modification time
+  rather than failing the run. The new `_parse_args` owns the options. Output records and the
+  printed counts are unchanged on eight generated page sets.
+
 - Extracted the Job branch of `status_details` in the cluster audit. It was the last
   first-party function at four levels of nesting, and only that one branch was deep. The new
   `_job_details` names the rule. A finished Job records its outcome as a condition, so the most
