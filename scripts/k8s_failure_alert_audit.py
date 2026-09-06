@@ -181,14 +181,7 @@ def record_delivery(
     last_error: Exception | None = None
     for attempt in range(1, settings.attempts + 1):
         try:
-            with urllib.request.urlopen(
-                request,
-                timeout=settings.timeout_seconds,
-            ) as response:
-                if response.status != 204:
-                    raise RuntimeError(
-                        f"alert delivery audit returned HTTP {response.status}; expected 204"
-                    )
+            _send_audit_record(request, timeout_seconds=settings.timeout_seconds)
             return
         except (OSError, RuntimeError, urllib.error.URLError) as exc:
             last_error = exc
@@ -197,6 +190,29 @@ def record_delivery(
     raise RuntimeError(
         f"alert delivery audit failed after {settings.attempts} attempts: {last_error}"
     ) from last_error
+
+
+def _send_audit_record(request: urllib.request.Request, *, timeout_seconds: int) -> None:
+    """Send one audit request and require the archive's accepted status.
+
+    The record is idempotent, so a retry after an ambiguous failure cannot create a
+    second delivery entry. That is what makes the caller's retry loop safe.
+
+    Args:
+        request: Prepared audit request.
+        timeout_seconds: Request timeout.
+
+    Raises:
+        RuntimeError: If the archive answers with any status other than 204.
+        OSError: If the request cannot complete.
+        urllib.error.URLError: If the archive cannot be reached.
+    """
+
+    with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
+        if response.status != 204:
+            raise RuntimeError(
+                f"alert delivery audit returned HTTP {response.status}; expected 204"
+            )
 
 
 __all__ = [

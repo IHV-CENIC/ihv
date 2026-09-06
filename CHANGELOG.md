@@ -2,6 +2,15 @@
 
 ## 2026-09-06
 
+- Separated the audit acceptance rule from its retry policy. `record_delivery` was the last
+  first-party function above thirty code lines at four levels of nesting. It drops to 24 code
+  lines at two levels. The new `_send_audit_record` owns one attempt and its accepted status,
+  and it records why the retry loop around it is safe. The record is idempotent, so a retry
+  after an ambiguous failure cannot create a second delivery entry. No first-party function
+  above thirty code lines now runs deeper than three levels. Outcomes, attempt counts, and
+  sleep counts stay identical on 21 response sequences. The module is embedded in the
+  failure-logging ConfigMap, so that manifest was regenerated.
+
 - Separated the two modes in `apply_publish_report`. Its loop branched on the catalog-only flag
   every iteration, so both modes read as one body and the missing-record skip appeared twice.
   The body drops from 46 code lines to 25. The new `_retain_catalog_only` records that the

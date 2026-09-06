@@ -58,6 +58,11 @@
 
 ## Pending Tasks
 
+- [x] Decompose `record_delivery` in `scripts/k8s_failure_alert_audit.py`. It drops to 24 code
+      lines at two levels, with the new `_send_audit_record` owning one attempt and its
+      accepted status. No first-party function above thirty code lines now runs deeper than
+      three levels. Outcomes, attempts, and sleeps stay identical on 21 response sequences.
+
 - [x] Decompose `apply_publish_report` in `map/ingestion/publish_service.py`. The body drops
       from 46 code lines to 25, and the new `_retain_catalog_only` and `_publish_selected` own
       the two modes. Reports and store calls stay identical on 96 combinations.
