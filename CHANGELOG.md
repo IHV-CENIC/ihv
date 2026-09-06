@@ -2,6 +2,13 @@
 
 ## 2026-09-06
 
+- Removed a dangling row from the `tests/README.md` coverage table. It named
+  `test_map_ingestion_s3_paths.py`, whose module and test went away when shared S3 URI handling
+  was consolidated, so the row pointed a reader at a file that is not there. The table also now
+  says that it indexes the principal suites rather than every file, because 316 of the 501 test
+  files appear in it and a split family reads better from the notes below than from one row per
+  part.
+
 - Gave the last thinly documented shell scripts a usable header, and sharpened the `dashboard/`
   headers from the previous entry. Seven scripts over 40 lines carried three or fewer comment
   lines, and four carried none at all, including the 133-line map stack deploy that requires
