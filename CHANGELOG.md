@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Decomposed `parse_topic_descriptions`, the longest first-party function body left. It drops
+  from 71 code lines to 11. The new `_scanned_descriptions` records why one pass collects both
+  row kinds. They interleave, and a topic name joins them. The new
+  `_require_matching_inventories` records why a mismatch is fatal. A partition row with no
+  header, or a config inventory over a different topic set, means the two commands saw
+  different state. Planning from that would read one topic's durability from another topic's
+  numbers. The new `_topic_state` records that a separately captured config inventory outranks
+  the described minimum ISR. A dynamic override does not always reach the describe output.
+  Records stay identical on 35 generated descriptions.
+
 - Brought `audit_sensor_store_parity` onto the shared ThingsBoard source index. The earlier
   consolidation found its callers by their shared failure message, and this audit reports a
   missing source instead of raising, so it kept a private index and its own `f_cnt` lookup.

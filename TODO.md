@@ -58,6 +58,12 @@
 
 ## Pending Tasks
 
+- [x] Decompose `parse_topic_descriptions` in
+      `dashboard/thingsboard/kafka_topic_durability_plan.py`. It drops from 71 code lines
+      to 11. The new `_scanned_descriptions`, `_require_matching_inventories`, and
+      `_topic_state` own the scan, the cross-check, and the projection. Records are unchanged
+      on 35 generated descriptions.
+
 - [x] Bring `audit_sensor_store_parity` onto the shared ThingsBoard source index.
       `ThingsBoardSourceIndex` now has both a reporting `find` and a requiring `match`, so an
       audit and a reconciler share one owner. The boundary test now covers the audit too.

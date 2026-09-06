@@ -130,6 +130,38 @@ def parse_topic_descriptions(
             or the emitted partition rows do not match each declared partition count.
     """
 
+    headers, partitions = _scanned_descriptions(output)
+    _require_matching_inventories(headers, partitions, min_isr_overrides)
+    return [
+        _topic_state(
+            name,
+            headers[name],
+            partitions.get(name, []),
+            min_isr_overrides=min_isr_overrides,
+        )
+        for name in sorted(headers)
+    ]
+
+
+def _scanned_descriptions(
+    output: str,
+) -> tuple[dict[str, tuple[int, int, int | None]], dict[str, list[tuple[int, int, int]]]]:
+    """Scan the describe output into its topic headers and its partition rows.
+
+    The two row kinds are interleaved and matched by topic name, so both are collected
+    in one pass rather than by scanning the output twice.
+
+    Args:
+        output: Output from ``kafka-topics.sh --describe``.
+
+    Returns:
+        Each topic's partition count, replication factor, and described minimum ISR,
+        plus the replica count, ISR count, and offline flag of each partition row.
+
+    Raises:
+        ValueError: If one topic carries two headers.
+    """
+
     headers: dict[str, tuple[int, int, int | None]] = {}
     partitions: dict[str, list[tuple[int, int, int]]] = {}
     for line in output.splitlines():
@@ -155,6 +187,29 @@ def parse_topic_descriptions(
             isr = _comma_values(partition.group("isr"))
             offline = int(partition.group("leader")) < 0
             partitions.setdefault(name, []).append((len(replicas), len(isr), int(offline)))
+    return headers, partitions
+
+
+def _require_matching_inventories(
+    headers: Mapping[str, tuple[int, int, int | None]],
+    partitions: Mapping[str, list[tuple[int, int, int]]],
+    min_isr_overrides: Mapping[str, int | None] | None,
+) -> None:
+    """Refuse a description whose parts disagree about which topics exist.
+
+    A partition row with no header, or a config inventory covering a different topic
+    set, means the two commands ran against different state. Planning from that would
+    read one topic's durability from another topic's numbers.
+
+    Args:
+        headers: Scanned topic headers.
+        partitions: Scanned partition rows.
+        min_isr_overrides: Optional dynamic overrides captured separately.
+
+    Raises:
+        ValueError: If no header was found, a partition row has no header, or the
+            config inventory covers a different topic set.
+    """
 
     if not headers:
         raise ValueError("Kafka topic description returned no topic headers")
@@ -167,36 +222,55 @@ def parse_topic_descriptions(
     if min_isr_overrides is not None and set(min_isr_overrides) != set(headers):
         raise ValueError("Kafka topic and config descriptions cover different topic sets")
 
-    topics: list[TopicState] = []
-    for name in sorted(headers):
-        partition_count, replication_factor, described_min_isr = headers[name]
-        min_isr_override = (
+
+def _topic_state(
+    name: str,
+    header: tuple[int, int, int | None],
+    partition_rows: list[tuple[int, int, int]],
+    *,
+    min_isr_overrides: Mapping[str, int | None] | None,
+) -> TopicState:
+    """Project one topic's header and partition rows into its durability record.
+
+    A separately captured config inventory is authoritative over the minimum ISR the
+    describe output reported, because a dynamic override does not always appear there.
+
+    Args:
+        name: Topic name.
+        header: That topic's partition count, replication factor, and described ISR.
+        partition_rows: That topic's partition rows.
+        min_isr_overrides: Optional dynamic overrides captured separately.
+
+    Returns:
+        The topic's durability record.
+
+    Raises:
+        ValueError: If the described partition rows do not match the declared count.
+    """
+
+    partition_count, replication_factor, described_min_isr = header
+    if len(partition_rows) != partition_count:
+        raise ValueError(
+            f"Kafka topic {name} declared {partition_count} partitions but described "
+            f"{len(partition_rows)}"
+        )
+    return TopicState(
+        name=name,
+        partition_count=partition_count,
+        replication_factor=replication_factor,
+        min_isr_override=(
             described_min_isr if min_isr_overrides is None else min_isr_overrides[name]
-        )
-        partition_rows = partitions.get(name, [])
-        if len(partition_rows) != partition_count:
-            raise ValueError(
-                f"Kafka topic {name} declared {partition_count} partitions but described "
-                f"{len(partition_rows)}"
-            )
-        topics.append(
-            TopicState(
-                name=name,
-                partition_count=partition_count,
-                replication_factor=replication_factor,
-                min_isr_override=min_isr_override,
-                partition_replica_counts=tuple(
-                    replica_count for replica_count, _isr_count, _offline in partition_rows
-                ),
-                partition_isr_counts=tuple(
-                    isr_count for _replica_count, isr_count, _offline in partition_rows
-                ),
-                offline_partition_count=sum(
-                    offline for _replica_count, _isr_count, offline in partition_rows
-                ),
-            )
-        )
-    return topics
+        ),
+        partition_replica_counts=tuple(
+            replica_count for replica_count, _isr_count, _offline in partition_rows
+        ),
+        partition_isr_counts=tuple(
+            isr_count for _replica_count, isr_count, _offline in partition_rows
+        ),
+        offline_partition_count=sum(
+            offline for _replica_count, _isr_count, offline in partition_rows
+        ),
+    )
 
 
 def parse_broker_properties(output: str) -> dict[str, int]:
