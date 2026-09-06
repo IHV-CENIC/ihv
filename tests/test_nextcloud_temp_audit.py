@@ -17,6 +17,8 @@ from scripts.nextcloud_temp_files import (
 
 
 def test_nextcloud_chunk_names_are_exact_and_excluded_from_intake() -> None:
+    """Match only exact Nextcloud chunk names, and keep them out of intake."""
+
     path = "M3M/set/video.MP4-chunking-2453901686-4-2"
 
     assert is_nextcloud_temporary_file(path)
@@ -36,6 +38,8 @@ def test_nextcloud_chunk_names_are_exact_and_excluded_from_intake() -> None:
 def test_audit_separates_active_chunks_and_orphans_with_counterpart_evidence(
     tmp_path: Path,
 ) -> None:
+    """Separate active chunks from aged orphans, and record whether a counterpart exists."""
+
     now = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
     root = tmp_path / "_unsorted"
     group = root / "M3M" / "set"

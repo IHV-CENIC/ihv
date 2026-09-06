@@ -12,6 +12,10 @@ return code. The sender is mocked, so these tests do not send email.
 Default pytest discovery is scoped to this directory so vendored or upstream-only test suites
 elsewhere in the repo do not run during normal validation.
 
+Every test function here carries a docstring that states the contract it protects, so a failure
+names the rule that broke instead of leaving the reader to read its assertions. Keep that when
+you add a test.
+
 ## Current Coverage
 
 | File                                                      | Coverage area                                              |

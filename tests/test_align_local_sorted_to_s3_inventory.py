@@ -97,6 +97,8 @@ def test_s3_inventory_delegates_listing_with_optional_runtime_flags(monkeypatch)
 
 
 def test_s3_object_adapter_filters_non_file_and_hidden_entries() -> None:
+    """Keep real files under the sorted prefix and drop folders, hidden files, and junk."""
+
     objects = [
         {"Key": "IHV/SORTED/BLOCKS/", "Size": 0},
         {"Key": "IHV/SORTED/BLOCKS/H2/image.jpg", "Size": 12},

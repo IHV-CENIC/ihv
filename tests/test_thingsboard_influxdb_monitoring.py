@@ -26,6 +26,8 @@ def _rules() -> dict[str, dict[str, object]]:
 
 
 def test_both_influx_replicas_are_scraped_for_live_metrics() -> None:
+    """Scrape both the primary and standby InfluxDB replicas for live metrics."""
+
     standby_service = next(
         document
         for document in _documents()
@@ -55,6 +57,8 @@ def test_both_influx_replicas_are_scraped_for_live_metrics() -> None:
 
 
 def test_memory_alerts_use_limits_and_exact_warning_and_critical_thresholds() -> None:
+    """Measure memory against the container limit at the exact warning threshold."""
+
     rules = _rules()
     recording = str(
         rules["ihv_nrp_thingsboard:container_memory_limit_utilization:ratio"]["expr"]
@@ -83,6 +87,8 @@ def test_read_proxy_uses_one_worker_with_its_fractional_cpu_limit() -> None:
 
 
 def test_lifecycle_alerts_detect_oom_eviction_and_any_restart() -> None:
+    """Alert on an OOM kill, an eviction, and any container restart in ten minutes."""
+
     rules = _rules()
 
     assert 'reason="OOMKilled"' in str(rules["IHVWorkloadOOMKilled"]["expr"])
@@ -97,6 +103,8 @@ def test_lifecycle_alerts_detect_oom_eviction_and_any_restart() -> None:
 
 
 def test_influx_alerts_cover_query_errors_compaction_backlog_and_scrape_loss() -> None:
+    """Alert on query errors, a compaction backlog, and a missing or down scrape."""
+
     rules = _rules()
     query_recording = str(rules["ihv_nrp_thingsboard:influxdb_query_5xx:increase5m"]["expr"])
     compaction_recording = str(
@@ -116,6 +124,8 @@ def test_influx_alerts_cover_query_errors_compaction_backlog_and_scrape_loss() -
 
 
 def test_every_alert_has_routing_labels_and_operator_context() -> None:
+    """Give the PrometheusRule its selector labels so the operator picks it up."""
+
     prometheus_rule = next(
         document for document in _documents() if document["kind"] == "PrometheusRule"
     )

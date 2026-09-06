@@ -2,6 +2,14 @@
 
 ## 2026-09-06
 
+- Closed the last of the test docstring gap. Fifty-one test functions across 17 files gain a
+  summary, which brings every one of the 2,652 top-level test functions in the repository's 529
+  test files to full coverage. Production code was already fully documented, so a failing check
+  anywhere now names the contract that broke. This pass scores 0.65 violations per 100 words
+  against the repository's 2.5 threshold. No logic changed in any of the six passes: unparsing
+  each touched file with docstrings stripped gives its pre-pass result. `tests/README.md`
+  records the convention so new tests keep it.
+
 - Documented the alert audit, upload watcher, and sensor contract tests. Thirty test functions
   across five suites now state which contract they protect: when an audit record is required
   before SMTP delivery, when the upload watcher refuses a truncated listing, which sentinel

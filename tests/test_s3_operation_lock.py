@@ -174,6 +174,8 @@ def test_listed_candidate_payloads_share_key_filtering_reads_and_metadata() -> N
 
 
 def test_lock_acquire_and_owned_release_use_observed_s3_version() -> None:
+    """Release only the object version the lock observed when it acquired the lease."""
+
     store = _MemoryStore()
     timer = _FakeTimer()
     observed_at = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
@@ -232,6 +234,8 @@ def test_aws_cli_delete_binds_leading_hyphen_version_id(
 
 
 def test_expired_candidate_is_removed_before_new_owner_acquires() -> None:
+    """Remove an expired candidate before the next owner takes the lease."""
+
     store = _MemoryStore(
         {
             "expired": _active_payload(
@@ -291,6 +295,8 @@ def test_timezone_less_expiry_candidate_is_removed() -> None:
 
 
 def test_queued_candidate_waits_for_earlier_owner_then_acquires() -> None:
+    """Wait behind an earlier candidate, then take the lease once it goes away."""
+
     store = _MemoryStore({"earlier": _active_payload("earlier")})
     timer = _FakeTimer()
     timer.on_sleep = lambda count: (
@@ -315,6 +321,8 @@ def test_queued_candidate_waits_for_earlier_owner_then_acquires() -> None:
 
 
 def test_timeout_removes_only_callers_candidate() -> None:
+    """Remove only the caller's own candidate when the wait times out."""
+
     store = _MemoryStore({"earlier": _active_payload("earlier")})
     timer = _FakeTimer()
     observed_at = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)

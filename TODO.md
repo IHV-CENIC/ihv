@@ -110,15 +110,14 @@
       Verified by comparing unparsed ASTs against the pre-split revision: 14 collected tests
       before and after, no edits.
 
-- [ ] Document the undocumented first-party test functions. Production code is fully
-      documented, but test functions are not, so a failure does not always say which contract
-      broke. Work one subsystem at a time, and use `tmp/document_tests.py` with a JSON mapping.
-      Done so far: the ChirpStack local-archive family (44), ThingsBoard and Kafka operations
-      (28), the cluster monitors (21), the sensor pipeline (20), and alerting with upload and
-      sensor contracts (30). Remaining: 51 undocumented tests across 17 files, none above five
-      per file. The next group is `test_align_local_sorted_to_s3_planning.py` (5),
-      `test_sensor_ingestion_api.py` (5), and `test_thingsboard_influxdb_monitoring.py` (5).
-      The tail after that is 14 files holding one to four each, which one final pass can close.
+- [x] Document the undocumented first-party test functions. Every one of the 2,652 top-level
+      test functions across the repository's 529 test files now carries a docstring stating the
+      contract it protects, matching production code, which was already fully documented. The
+      work ran as six subsystem passes: the ChirpStack local-archive family (44), ThingsBoard
+      and Kafka operations (28), the cluster monitors (21), the sensor pipeline (20), alerting
+      with upload and sensor contracts (30), and the remaining tail (51). Each pass was proved
+      by unparsing every touched file with docstrings stripped and comparing against the
+      pre-pass revision. `tests/README.md` now records the convention for new tests.
 
 - [ ] 5 test suites remain over 500 lines. Every one has been checked for an ownership seam and
       rejected, so treat this as closed unless the code changes.

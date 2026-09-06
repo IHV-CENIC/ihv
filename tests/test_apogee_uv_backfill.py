@@ -27,10 +27,14 @@ def test_parse_uv_w_m2_removes_one_character_address(
     raw: str,
     expected: float | None,
 ) -> None:
+    """Strip the leading sensor address before it reads the irradiance value."""
+
     assert records.parse_uv_w_m2(raw) == expected
 
 
 def test_plan_missing_records_preserves_timestamp_and_skips_equal_value() -> None:
+    """Plan only the missing timestamps, and count invalid and already-present rows."""
+
     planned, invalid, present = records.plan_missing_records(
         [
             {"ts": 1000, "value": "00.0087 57\r8'W\r\n"},
@@ -46,6 +50,8 @@ def test_plan_missing_records_preserves_timestamp_and_skips_equal_value() -> Non
 
 
 def test_plan_missing_records_rejects_existing_value_conflict() -> None:
+    """Raise when a stored value disagrees with the raw packet at the same timestamp."""
+
     with pytest.raises(ValueError, match="conflicts with raw packet at 1000"):
         records.plan_missing_records(
             [{"ts": 1000, "value": "00.0087 57\r8'W\r\n"}],
@@ -54,6 +60,8 @@ def test_plan_missing_records_rejects_existing_value_conflict() -> None:
 
 
 def test_backfill_writes_only_missing_records(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Write only the records that are absent from the target key."""
+
     written: list[list[dict[str, Any]]] = []
     monkeypatch.setattr(
         replay_sources,

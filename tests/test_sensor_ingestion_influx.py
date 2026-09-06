@@ -25,6 +25,8 @@ from map.sensor_ingestion.influx_history import count_influx_uplinks, read_influ
 def test_influx_window_merges_typed_payload_with_metadata(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Merge the typed payload fields with their uplink metadata in one window read."""
+
     def fake_rows(
         _base_url: str,
         _token: str,
@@ -179,6 +181,8 @@ def test_influx_window_preserves_fport_without_decoded_payload(
 def test_influx_count_uses_one_grouped_source_value(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Count each uplink once by grouping the metadata fields into one value."""
+
     def fake_rows(
         _base_url: str,
         _token: str,
@@ -426,6 +430,8 @@ def test_backfill_reports_have_one_shared_direct_owner() -> None:
 
 
 def test_influx_retry_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Retry a transient Influx failure a bounded number of times."""
+
     attempts = 0
     delays: list[int] = []
 
@@ -444,6 +450,8 @@ def test_influx_retry_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_backfill_report_merge_requires_contiguous_verified_parts() -> None:
+    """Merge backfill parts only when their verified windows are contiguous."""
+
     def part(start: str, stop: str, count: int) -> dict[str, Any]:
         return {
             "schema_version": 1,

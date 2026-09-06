@@ -41,11 +41,15 @@ def _settings(*, apply: bool, batch_lines: int = 2) -> _ReplaySettings:
 
 
 def test_timestamp_parser_has_one_shared_owner() -> None:
+    """Parse replay timestamps through the shared owner, not a module-local copy."""
+
     assert parse_rfc3339_ns("2026-08-11T18:43:40.221548915Z")[1] == (1_786_473_820_221_548_915)
     assert not hasattr(replay_primary_device_window, "_timestamp_ns")
 
 
 def test_line_protocol_preserves_dynamic_device_tags_and_float_type() -> None:
+    """Carry every present device tag into line protocol and keep the float type."""
+
     row = {
         "measurement": "device_uplink",
         "field": "snr",
@@ -68,6 +72,8 @@ def test_line_protocol_preserves_dynamic_device_tags_and_float_type() -> None:
 
 
 def test_field_literals_preserve_non_float_types() -> None:
+    """Render string, boolean, integer, and unsigned fields with their own suffixes."""
+
     assert _field_literal("string", 'a"b') == '"a\\"b"'
     assert _field_literal("boolean", "true") == "true"
     assert _field_literal("integer", "42") == "42i"

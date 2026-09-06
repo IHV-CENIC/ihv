@@ -33,6 +33,8 @@ def test_plan_contract_and_planning_surfaces_have_direct_owners() -> None:
 
 
 def test_case_normalized_exact_match_moves_to_canonical_path(tmp_path: Path) -> None:
+    """Move a local file to the S3 spelling when only letter case differs."""
+
     local_root = tmp_path / "BLOCKS"
     local = object_entry("H2/2025-08-28/M3M/DJI_0001.JPG")
     s3 = object_entry("H2/2025-08-28/m3m/DJI_0001.JPG")
@@ -45,6 +47,8 @@ def test_case_normalized_exact_match_moves_to_canonical_path(tmp_path: Path) -> 
 
 
 def test_unique_filename_size_match_moves_to_s3_block(tmp_path: Path) -> None:
+    """Move a file to the S3 block when its name and size match exactly one object."""
+
     local_root = tmp_path / "BLOCKS"
     local = object_entry("H2/2025-08-28/m3m/images/DJI_0001.JPG", 12)
     s3 = object_entry("H4/2025-08-28/m3m/images/DJI_0001.JPG", 12)
@@ -57,6 +61,8 @@ def test_unique_filename_size_match_moves_to_s3_block(tmp_path: Path) -> None:
 
 
 def test_ambiguous_filename_size_match_is_left_for_review(tmp_path: Path) -> None:
+    """Leave a file unmatched when two S3 objects share its name and size."""
+
     local_root = tmp_path / "BLOCKS"
     local = object_entry("H2/old/DJI_0001.JPG", 12)
     s3_entries = [
@@ -71,6 +77,8 @@ def test_ambiguous_filename_size_match_is_left_for_review(tmp_path: Path) -> Non
 
 
 def test_duplicate_destination_is_planned_for_same_sized_target(tmp_path: Path) -> None:
+    """Plan a duplicate when the destination already holds a file of the same size."""
+
     local_root = tmp_path / "BLOCKS"
     source = local_root / "H2/old/DJI_0001.JPG"
     destination = local_root / "H4/new/DJI_0001.JPG"
@@ -90,6 +98,8 @@ def test_duplicate_destination_is_planned_for_same_sized_target(tmp_path: Path) 
 
 
 def test_prefix_move_planning_uses_matching_folder_structure_entry() -> None:
+    """Rewrite each entry under a renamed prefix and keep the rest of its path."""
+
     entries = [object_entry("Cd/2025-12-15/mini/images/DJI_0001.JPG", 0)]
     prefix_moves = [PrefixMove("Cd/2025-12-15/mini/images", "Ce/2025-12-15/mini/images")]
 

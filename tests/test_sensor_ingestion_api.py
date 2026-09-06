@@ -50,6 +50,8 @@ class _FakeRepository:
 
 
 def test_http_endpoint_fails_closed_and_persists_uplink() -> None:
+    """Reject an unauthenticated post, and persist the uplink for an authorized one."""
+
     repository = _FakeRepository()
     app = create_app(
         ingestion_settings(),
@@ -80,6 +82,8 @@ def test_http_endpoint_fails_closed_and_persists_uplink() -> None:
 
 
 def test_process_liveness_is_independent_from_database_readiness() -> None:
+    """Keep liveness healthy while readiness reports the database is unavailable."""
+
     class UnavailableRepository(_FakeRepository):
         def ping(self) -> None:
             self.pings += 1
@@ -100,6 +104,8 @@ def test_process_liveness_is_independent_from_database_readiness() -> None:
 
 
 def test_blocking_database_write_does_not_block_process_liveness() -> None:
+    """Answer liveness while a database write is still blocked."""
+
     class BlockingRepository(_FakeRepository):
         def __init__(self) -> None:
             super().__init__()
@@ -136,6 +142,8 @@ def test_blocking_database_write_does_not_block_process_liveness() -> None:
 
 
 def test_watchdog_heartbeat_is_authenticated_persisted_and_read_by_server_age() -> None:
+    """Require a token for the heartbeat, persist it, and report its server-side age."""
+
     repository = _FakeRepository()
     payload = {
         "watchdogId": "chirpstack-archive",
@@ -208,6 +216,8 @@ def test_watchdog_heartbeat_is_authenticated_persisted_and_read_by_server_age() 
     ],
 )
 def test_watchdog_heartbeat_rejects_invalid_contract(payload: dict[str, Any]) -> None:
+    """Return 422 and store nothing for a heartbeat that breaks the contract."""
+
     repository = _FakeRepository()
     app = create_app(ingestion_settings(), cast(SensorRepository, repository))
 

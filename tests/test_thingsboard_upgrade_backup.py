@@ -68,6 +68,8 @@ def test_snapshot_resources_include_every_mounted_claim_once() -> None:
 
 @pytest.mark.parametrize("version", ["4.3.1", "4.3.1.3"])
 def test_target_version_accepts_numeric_release_tags(version: str) -> None:
+    """Accept a pinned numeric ThingsBoard release tag."""
+
     validated = validate_upgrade_backup_request(UpgradeBackupRequest(target_version=version))
 
     assert validated.target_version == version
@@ -75,11 +77,15 @@ def test_target_version_accepts_numeric_release_tags(version: str) -> None:
 
 @pytest.mark.parametrize("version", ["latest", "4.3;down", "4.3", "v4.3.1.3"])
 def test_target_version_rejects_unpinned_or_shell_like_tags(version: str) -> None:
+    """Reject an unpinned tag or one that carries shell characters."""
+
     with pytest.raises(ValueError, match="Invalid ThingsBoard target version"):
         validate_upgrade_backup_request(UpgradeBackupRequest(target_version=version))
 
 
 def test_backup_root_is_confined_to_dedicated_mount() -> None:
+    """Confine the backup root to its dedicated mount, and reject any escape."""
+
     validated = validate_upgrade_backup_request(
         UpgradeBackupRequest(backup_root="/backup/docker/thingsboard-upgrade/operator-a/")
     )

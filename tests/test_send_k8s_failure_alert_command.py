@@ -118,6 +118,8 @@ def test_alert_helper_updates_state_while_legacy_notifications_are_disabled(
     monkeypatch,
     capsys,
 ) -> None:
+    """Keep the alert state current while notifications are off, and send no mail."""
+
     state_file = tmp_path / "alert-state.json"
     sent_messages: list[EmailMessage] = []
     set_required_smtp_env(monkeypatch)

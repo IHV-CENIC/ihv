@@ -11,6 +11,8 @@ from storage.scripts.align_local_sorted_to_s3_shell import write_shell_script
 
 
 def test_write_shell_script_uses_relative_move_commands(tmp_path: Path) -> None:
+    """Write relative move commands, guarded by a check that the caller is in SORTED."""
+
     shell_script = tmp_path / "moves.sh"
     plan = MovePlan(
         "move",

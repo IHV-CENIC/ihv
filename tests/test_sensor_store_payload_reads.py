@@ -37,6 +37,8 @@ class _Connection:
 
 
 def test_payload_key_policy_preserves_cross_store_aliases() -> None:
+    """Map each store's payload key to one canonical name, and keep its raw aliases."""
+
     assert sensor_store_payload_reads.canonical_thingsboard_payload_key("data_sum") == (
         "data_data_sum"
     )
@@ -55,6 +57,8 @@ def test_payload_key_policy_preserves_cross_store_aliases() -> None:
 
 
 def test_thingsboard_payload_values_use_selected_keys_and_frame_identity() -> None:
+    """Read only the selected ThingsBoard keys, and key each value by frame identity."""
+
     connection = _Connection(
         [
             [(1, "data_sum"), (2, "data_temp"), (3, "data_unused")],
@@ -89,6 +93,8 @@ def test_thingsboard_payload_values_use_selected_keys_and_frame_identity() -> No
 
 
 def test_postgres_payload_values_expand_aliases_and_keep_frame_identity() -> None:
+    """Expand each Postgres alias to its canonical key, and keep the frame identity."""
+
     connection = _Connection(
         [
             [
@@ -123,6 +129,8 @@ def test_postgres_payload_values_expand_aliases_and_keep_frame_identity() -> Non
 
 
 def test_payload_digest_reads_project_store_results() -> None:
+    """Project each store's digest read into one key, count, and digest triple."""
+
     thingsboard = _Connection(
         [
             [(1,), (2,)],

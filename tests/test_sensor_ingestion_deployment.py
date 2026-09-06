@@ -13,6 +13,8 @@ from tests.sensor_ingestion_support import REPO_ROOT
 
 
 def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
+    """Deploy with the dedicated image, runtime secrets, and integration ingress path."""
+
     manifest = (REPO_ROOT / "map/k8s/sensor-ingestion.yaml").read_text()
     dockerfile = (REPO_ROOT / "map/k8s/Dockerfile.sensor-ingestion").read_text()
     build_script = (REPO_ROOT / "map/scripts/build_field_capture_image_in_k8s.sh").read_text()
@@ -111,6 +113,8 @@ class _FakeSynchronizer:
 
 
 def test_http_integration_sync_creates_and_rereads(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Create the HTTP integration, then read it back to verify the write."""
+
     synchronizer = _FakeSynchronizer()
     monkeypatch.setattr(integration_sync, "_preflight", lambda endpoint, token: 204)
 

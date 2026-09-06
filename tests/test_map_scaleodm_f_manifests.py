@@ -19,6 +19,8 @@ def _manifest(name: str) -> dict:
 
 
 def test_f_direct_odm_job_is_gpu_bounded_and_uploads_only_derivatives() -> None:
+    """Bound the ODM Job to one GPU and upload only its derivative outputs."""
+
     manifest = _manifest("scaleodm-direct-odm-f-202607031233.yaml")
     spec = manifest["spec"]["template"]["spec"]
     process, upload = spec["containers"]
@@ -36,6 +38,8 @@ def test_f_direct_odm_job_is_gpu_bounded_and_uploads_only_derivatives() -> None:
 
 
 def test_f_cog_job_preserves_the_orthophoto_contract_before_publication() -> None:
+    """Check the COG size and band count, and skip publication when conversion fails."""
+
     manifest = _manifest("scaleodm-fullres-cog-f-202607031233.yaml")
     spec = manifest["spec"]["template"]["spec"]
     download = spec["initContainers"][0]

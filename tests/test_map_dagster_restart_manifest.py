@@ -17,6 +17,8 @@ def _documents() -> list[dict[str, Any]]:
 
 
 def test_restart_job_clears_stale_hostname_pins_and_does_not_retry() -> None:
+    """Clear both hostname pins, scale each Deployment back, and never retry the Job."""
+
     cronjob = next(document for document in _documents() if document["kind"] == "CronJob")
     job_spec = cronjob["spec"]["jobTemplate"]["spec"]
     assert job_spec["backoffLimit"] == 0
@@ -36,6 +38,8 @@ def test_restart_job_clears_stale_hostname_pins_and_does_not_retry() -> None:
 
 
 def test_restart_service_account_can_patch_deployment_templates() -> None:
+    """Give the restart Role the patch verb it needs on Deployments."""
+
     role = next(document for document in _documents() if document["kind"] == "Role")
     deployment_rule = next(
         rule for rule in role["rules"] if rule["resources"] == ["deployments"]
