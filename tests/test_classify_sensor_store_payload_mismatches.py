@@ -104,3 +104,94 @@ def test_live_classifier_does_not_reexport_pure_policy() -> None:
     """Keep read orchestration from becoming a compatibility facade for pure policy."""
     assert callable(classify_sensor_store_payload_mismatches)
     assert not hasattr(classifier, "classify_matched_payload_values")
+
+
+def test_classifier_refuses_blind_repair_when_each_store_misses_a_scalar() -> None:
+    """Require manual review when scalar gaps run in both directions."""
+    matches = [
+        (FrameIdentity(1_000, 41), FrameIdentity(980, 41)),
+        (FrameIdentity(1_001, 42), FrameIdentity(981, 42)),
+    ]
+
+    report = classify_matched_payload_values(
+        matches,
+        thingsboard_values={(1_000, 41): ["n:20"]},
+        postgres_values={(981, 42): ["n:21"]},
+    )
+
+    assert report["classifications"] == [
+        "missing_thingsboard_scalar_on_matched_frame",
+        "thingsboard_only_value_on_matched_frame",
+    ]
+    assert report["repair_decision"] == "manual_bidirectional_repair_review_required"
+    assert report["postgres_only_scalar_frame_count"] == 1
+    assert report["thingsboard_only_scalar_frame_count"] == 1
+
+
+def test_classifier_reports_ambiguous_alignment_for_duplicated_frame_pairing() -> None:
+    """Refuse a repair decision when one frame answers two packet pairs."""
+    matches = [
+        (FrameIdentity(1_000, 41), FrameIdentity(980, 41)),
+        (FrameIdentity(1_000, 41), FrameIdentity(990, 42)),
+    ]
+
+    report = classify_matched_payload_values(
+        matches,
+        thingsboard_values={(1_000, 41): ["n:20"]},
+        postgres_values={(980, 41): ["n:20"], (990, 42): ["n:20"]},
+    )
+
+    assert report["classifications"] == ["ambiguous_duplicate_frame_value_alignment"]
+    assert report["repair_decision"] == "manual_value_review_required"
+    assert report["aggregate_values_equal"] is False
+    assert report["equal_value_frame_count"] == 2
+
+
+def test_classifier_keeps_thingsboard_only_non_scalar_out_of_repair() -> None:
+    """Count a ThingsBoard-only JSON value without proposing a PostgreSQL write."""
+    report = classify_matched_payload_values(
+        _pair(),
+        thingsboard_values={(1_000, 42): ['j:[{"type":"report"}]']},
+        postgres_values={},
+    )
+
+    assert report["classifications"] == ["thingsboard_only_value_on_matched_frame"]
+    assert report["repair_decision"] == "no_write_needed"
+    assert report["thingsboard_only_value_frame_count"] == 1
+    assert report["thingsboard_only_non_scalar_frame_count"] == 1
+    assert report["thingsboard_only_scalar_frame_count"] == 0
+
+
+def test_classifier_bounds_samples_without_bounding_frame_counts() -> None:
+    """Keep the redacted sample list bounded while every frame stays counted."""
+    matches = [
+        (FrameIdentity(1_000 + index, index), FrameIdentity(980 + index, index))
+        for index in range(6)
+    ]
+
+    report = classify_matched_payload_values(
+        matches,
+        thingsboard_values={},
+        postgres_values={(980 + index, index): ["n:21.5"] for index in range(6)},
+    )
+
+    assert report["postgres_only_scalar_frame_count"] == 6
+    assert len(report["samples"]) == 5
+    assert {sample["category"] for sample in report["samples"]} == {
+        "missing_thingsboard_scalar_on_matched_frame"
+    }
+
+
+def test_classifier_ignores_matched_frames_that_neither_store_holds() -> None:
+    """Count a paired frame without an outcome when neither store holds a value."""
+    report = classify_matched_payload_values(
+        _pair(),
+        thingsboard_values={},
+        postgres_values={},
+    )
+
+    assert report["classifications"] == ["resolved_since_source_report"]
+    assert report["repair_decision"] == "no_write_needed"
+    assert report["matched_frame_count"] == 1
+    assert report["equal_value_frame_count"] == 0
+    assert report["samples"] == []

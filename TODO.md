@@ -58,6 +58,14 @@
 
 ## Pending Tasks
 
+- [x] Decompose `classify_matched_payload_values` in
+      `dashboard/chirpstack/sensor_store_payload_classification.py`. It drops from 132 lines at
+      five levels of nesting to 54 lines at none. No helper is deeper than two levels. The six
+      loose counters became one `_MatchedFrameTally`. `_frame_outcome` names the per-pair
+      comparison. `_has_scalar` states the non-scalar rule once. `_classifications` and
+      `_repair_decision` own the two report policies. Added five direct tests for branches with
+      no earlier coverage. Output is unchanged on 4,081 generated cases.
+
 - [x] Split `tests/test_send_k8s_failure_alert.py` into per-owner test files. All 20 tests
       moved into `test_send_k8s_failure_alert_transitions.py` (296 lines), `_contracts.py`
       (139), `_packaging.py` (92), and `_command.py` (308), with the audited SMTP environment

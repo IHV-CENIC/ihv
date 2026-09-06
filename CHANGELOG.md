@@ -2,6 +2,18 @@
 
 ## 2026-09-06
 
+- Decomposed `classify_matched_payload_values`, the deepest first-party function in the
+  repository. It drops from 132 lines at five levels of nesting to 54 lines at none. No helper
+  is deeper than two levels. The six loose counters became one `_MatchedFrameTally`.
+  `_frame_outcome` names how the two stores compare for one packet pair. `_has_scalar` states
+  the non-scalar value rule once instead of twice inline. `_classifications` and
+  `_repair_decision` own the two report policies. Five behaviors were reachable only through
+  the whole function and now have direct tests. They are bidirectional scalar gaps, ambiguous
+  duplicate frame alignment, a ThingsBoard-only non-scalar value, the bounded sample list, and
+  a paired frame that neither store holds. Output is unchanged on 4,081 generated cases
+  compared against the pre-refactor implementation. The comparison includes an exhaustive
+  single-pair value sweep.
+
 - Split the failure-alert test suite by owner. `tests/test_send_k8s_failure_alert.py` was 822
   lines, the largest first-party file in the repository, and it covered the structured
   transition boundary, the package and ConfigMap runtime contract, per-module ownership
