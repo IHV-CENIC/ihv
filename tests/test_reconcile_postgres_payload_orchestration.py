@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from dashboard.chirpstack import reconcile_postgres_payload_fields as reconciler
+from dashboard.chirpstack import sensor_store_sources
 from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
@@ -93,7 +94,9 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         "failure": None,
         "writes": [],
     }
-    monkeypatch.setattr(reconciler, "read_thingsboard_devices", lambda _c: state["devices"])
+    monkeypatch.setattr(
+        sensor_store_sources, "read_thingsboard_devices", lambda _c: state["devices"]
+    )
     monkeypatch.setattr(
         reconciler,
         "read_thingsboard_frames",

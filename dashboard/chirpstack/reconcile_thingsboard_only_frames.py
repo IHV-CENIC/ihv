@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
+from dashboard.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
 from dashboard.influxdb.fleet_backfill_influx import write_points
 from dashboard.influxdb.fleet_backfill_packets import (
     ChirpStackTarget,
@@ -20,7 +21,6 @@ from dashboard.influxdb.fleet_backfill_packets import (
 )
 from dashboard.influxdb.fleet_backfill_planning import plan_missing_points
 from dashboard.influxdb.fleet_backfill_sources import (
-    read_thingsboard_devices,
     telemetry_key_ids,
 )
 from map.sensor_ingestion.contracts import (
@@ -152,9 +152,7 @@ def reconcile_thingsboard_only_frames(
         Writes Influx points and Postgres uplinks when ``apply`` is set.
     """
 
-    sources = read_thingsboard_devices(thingsboard_connection)
-    by_eui = {item["dev_eui"].lower(): item for item in sources if item.get("dev_eui")}
-    by_name = {item["name"]: item for item in sources}
+    sources = ThingsBoardSourceIndex.from_connection(thingsboard_connection)
     devices = parity_report.get("devices")
     if not isinstance(devices, list):
         raise ValueError("parity report has no device list")
@@ -174,9 +172,7 @@ def reconcile_thingsboard_only_frames(
             continue
         selected_devices.add(device_name)
         dev_eui = str(item.get("dev_eui", "")).lower()
-        source = by_eui.get(dev_eui) or by_name.get(device_name)
-        if source is None:
-            raise ValueError(f"ThingsBoard source is missing for {device_name}")
+        source = sources.match(dev_eui=dev_eui, device_name=device_name)
         identities = reported_frame_identities(missing, device_name=device_name)
         rows = _device_frame_rows(
             thingsboard_connection,

@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
+from dashboard.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
 from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session,
 )
@@ -52,9 +52,7 @@ def plan_thingsboard_repairs(
 ) -> tuple[dict[str, list[dict[str, Any]]], list[str]]:
     """Build per-device telemetry records for every Postgres-only frame."""
 
-    sources = read_thingsboard_devices(thingsboard_connection)
-    by_eui = {item["dev_eui"].lower(): item for item in sources if item.get("dev_eui")}
-    by_name = {item["name"]: item for item in sources}
+    sources = ThingsBoardSourceIndex.from_connection(thingsboard_connection)
     records: dict[str, list[dict[str, Any]]] = {}
     skipped_nested: list[str] = []
     devices = parity_report.get("devices")
@@ -68,9 +66,7 @@ def plan_thingsboard_repairs(
             continue
         dev_eui = str(item.get("dev_eui", "")).lower()
         device_name = str(item.get("device_name", ""))
-        source = by_eui.get(dev_eui) or by_name.get(device_name)
-        if source is None:
-            raise ValueError(f"ThingsBoard source is missing for {device_name}")
+        source = sources.match(dev_eui=dev_eui, device_name=device_name)
         identities = {
             (int(frame["timestamp_ms"]), int(frame["frame_counter"]))
             for frame in missing

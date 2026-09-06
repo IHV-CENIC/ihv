@@ -18,8 +18,11 @@ from dashboard.chirpstack.sensor_store_frame_identity import (
 )
 from dashboard.chirpstack.sensor_store_parity import read_thingsboard_frames
 from dashboard.chirpstack import thingsboard_payload_repair_plan as repair_plan
+from dashboard.chirpstack.sensor_store_sources import (
+    ThingsBoardSourceIndex,
+    frame_counter_key_id,
+)
 from dashboard.influxdb.fleet_backfill_packets import source_value_from_columns
-from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
 from map.postgres_json import json_adapter
 from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
@@ -198,19 +201,8 @@ def _plan_selected_repairs(
 ) -> tuple[list[repair_plan.PostgresPayloadRepairCandidate], list[dict[str, Any]]]:
     start_ms = rfc3339_timestamp_ms(str(parity_report["window_start"]))
     end_ms = rfc3339_timestamp_ms(str(parity_report["window_end"]))
-    thingsboard_devices = read_thingsboard_devices(thingsboard_connection)
-    by_eui = {
-        str(item["dev_eui"]).lower(): item
-        for item in thingsboard_devices
-        if item.get("dev_eui")
-    }
-    by_name = {str(item["name"]): item for item in thingsboard_devices}
-    with thingsboard_connection.cursor() as cursor:
-        cursor.execute("SELECT key_id FROM key_dictionary WHERE key = 'f_cnt'")
-        row = cursor.fetchone()
-    if row is None:
-        raise ValueError("ThingsBoard has no f_cnt telemetry key")
-    frame_counter_key = int(row[0])
+    sources = ThingsBoardSourceIndex.from_connection(thingsboard_connection)
+    frame_counter_key = frame_counter_key_id(thingsboard_connection)
 
     candidates: list[repair_plan.PostgresPayloadRepairCandidate] = []
     results: list[dict[str, Any]] = []
@@ -221,9 +213,7 @@ def _plan_selected_repairs(
     ):
         device_name = str(device_report["device_name"])
         dev_eui = str(device_report["dev_eui"]).lower()
-        source = by_eui.get(dev_eui) or by_name.get(device_name)
-        if source is None:
-            raise ValueError(f"ThingsBoard source is missing for {device_name}")
+        source = sources.match(dev_eui=dev_eui, device_name=device_name)
         object_key = key.removeprefix("data_")
         thingsboard_frames = read_thingsboard_frames(
             thingsboard_connection,

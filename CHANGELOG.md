@@ -2,6 +2,18 @@
 
 ## 2026-09-06
 
+- Gave the ThingsBoard source lookup one owner. Five sensor-store reconcilers each built the
+  same DevEUI and name indexes from `read_thingsboard_devices`, and each repeated the same
+  `ThingsBoard source is missing for` failure. Four also repeated the `f_cnt` key-dictionary
+  read and its failure. The new `dashboard.chirpstack.sensor_store_sources` holds both.
+  `ThingsBoardSourceIndex.match` records why DevEUI is tried before the name, which is that a
+  device can be renamed in ThingsBoard without its DevEUI attribute changing, and the name is
+  the fallback for a device whose DevEUI was never recorded. `frame_counter_key_id` records
+  that the frame reads join on the numeric key ID rather than the key name. The five callers
+  lose 86 lines between them. The query text and both failure messages are unchanged, so no
+  existing test fake needed a new query shape. Six tests cover the new owner, and one checks
+  that no reconciler still builds a private index.
+
 - Decomposed `reconcile_postgres_payload_fields`, the longest first-party function left. It
   drops from 150 lines at three levels of nesting to 68 at two, and now reads as preflight,
   per-device planning, report, write. `_ThingsBoardSources` replaces two loose device indexes

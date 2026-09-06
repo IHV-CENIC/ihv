@@ -15,7 +15,10 @@ from dashboard.chirpstack.sensor_store_parity import (
     read_postgres_frames,
     read_thingsboard_frames,
 )
-from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
+from dashboard.chirpstack.sensor_store_sources import (
+    ThingsBoardSourceIndex,
+    frame_counter_key_id,
+)
 from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 
@@ -32,19 +35,8 @@ def classify_sensor_store_payload_mismatches(
         raise ValueError("packet parity must be complete before payload classification")
     start_ms = rfc3339_timestamp_ms(str(parity_report["window_start"]))
     end_ms = rfc3339_timestamp_ms(str(parity_report["window_end"]))
-    thingsboard_devices = read_thingsboard_devices(thingsboard_connection)
-    by_eui = {
-        str(item["dev_eui"]).lower(): item
-        for item in thingsboard_devices
-        if item.get("dev_eui")
-    }
-    by_name = {str(item["name"]): item for item in thingsboard_devices}
-    with thingsboard_connection.cursor() as cursor:
-        cursor.execute("SELECT key_id FROM key_dictionary WHERE key = 'f_cnt'")
-        row = cursor.fetchone()
-    if row is None:
-        raise ValueError("ThingsBoard has no f_cnt telemetry key")
-    frame_counter_key = int(row[0])
+    sources = ThingsBoardSourceIndex.from_connection(thingsboard_connection)
+    frame_counter_key = frame_counter_key_id(thingsboard_connection)
 
     devices = parity_report.get("devices")
     if not isinstance(devices, list):
@@ -65,9 +57,7 @@ def classify_sensor_store_payload_mismatches(
             continue
         classified_devices.add(device_name)
         dev_eui = str(device_report["dev_eui"]).lower()
-        source = by_eui.get(dev_eui) or by_name.get(device_name)
-        if source is None:
-            raise ValueError(f"ThingsBoard source is missing for {device_name}")
+        source = sources.match(dev_eui=dev_eui, device_name=device_name)
         mismatch_keys = _mismatch_keys(mismatch_records)
         thingsboard_frames = read_thingsboard_frames(
             thingsboard_connection,

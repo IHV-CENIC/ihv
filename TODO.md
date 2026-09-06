@@ -58,6 +58,12 @@
 
 ## Pending Tasks
 
+- [x] Share the ThingsBoard source lookup across the sensor-store reconcilers. The new
+      `dashboard.chirpstack.sensor_store_sources` owns `ThingsBoardSourceIndex` and
+      `frame_counter_key_id`. Five reconcilers adopted it and lost 86 lines between them. The
+      query text and both failure messages stay the same. Six tests cover the new owner. One
+      test checks that no reconciler still builds a private index.
+
 - [x] Decompose `reconcile_postgres_payload_fields` in
       `dashboard/chirpstack/reconcile_postgres_payload_fields.py`. It drops from 150 lines at
       three levels of nesting to 68 at two. The new `_ThingsBoardSources` replaces the loose

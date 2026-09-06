@@ -1012,12 +1012,15 @@ modules are import-only libraries and cannot be launched as workstation CLIs. Th
 cluster DNS, non-root/read-only filesystem controls, and read-only database transactions; an
 apply additionally requires an approved report SHA-256. ThingsBoard writes require the
 separately mounted API Secret. PostgreSQL payload additions instead require an explicit device
-and key plus the exact live candidate-plan SHA-256 and value count.
-`sensor_store_frame_identity` owns ordered frame records, counter-reset-aware nearest matching,
-timestamp tolerance, and frame report projection for parity, classification, and both repair
-directions. `sensor_store_payload_reads` owns ThingsBoard/PostgreSQL payload digests,
-frame-keyed detailed values, cross-store key aliases, and typed canonical scalar encoding;
-`sensor_store_parity` retains frame reads and audit assembly.
+and key plus the exact live candidate-plan SHA-256 and value count. The `sensor_store_sources`
+module owns the ThingsBoard source lookup every reconciler starts from. Its
+`ThingsBoardSourceIndex` resolves a parity device by DevEUI first and by name second. Its
+`frame_counter_key_id` reads the `f_cnt` key the frame reads join on. No reconciler builds its
+own device index. `sensor_store_frame_identity` owns ordered frame records, counter-reset-aware
+nearest matching, timestamp tolerance, and frame report projection for parity, classification,
+and both repair directions. `sensor_store_payload_reads` owns ThingsBoard/PostgreSQL payload
+digests, frame-keyed detailed values, cross-store key aliases, and typed canonical scalar
+encoding; `sensor_store_parity` retains frame reads and audit assembly.
 `sensor_store_payload_classification` owns packet-pair value classification, redacted samples,
 and repair decisions; `classify_sensor_store_payload_mismatches` retains live source discovery,
 reads, parity-drift rejection, and report assembly. `thingsboard_payload_repair_plan` owns pure

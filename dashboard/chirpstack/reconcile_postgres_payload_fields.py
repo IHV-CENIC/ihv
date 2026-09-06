@@ -15,7 +15,10 @@ from dashboard.chirpstack.sensor_store_frame_identity import (
     match_frame_identities,
 )
 from dashboard.chirpstack.sensor_store_parity import read_thingsboard_frames
-from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
+from dashboard.chirpstack.sensor_store_sources import (
+    ThingsBoardSourceIndex,
+    frame_counter_key_id,
+)
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
 from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
@@ -55,42 +58,6 @@ def _read_scalar_postgres_rows(
             (int(timestamp_ms), int(frame_counter), {object_key: scalar_value})
             for timestamp_ms, frame_counter, scalar_value in cursor
         ]
-
-
-@dataclass(frozen=True)
-class _ThingsBoardSources:
-    """Index the ThingsBoard devices and the key a repair plan reads.
-
-    Attributes:
-        by_eui: Device records keyed by lowercase DevEUI.
-        by_name: Device records keyed by device name.
-        frame_counter_key: Telemetry key ID of ``f_cnt``.
-    """
-
-    by_eui: Mapping[str, Mapping[str, Any]]
-    by_name: Mapping[str, Mapping[str, Any]]
-    frame_counter_key: int
-
-    def match(self, *, dev_eui: str, device_name: str) -> Mapping[str, Any]:
-        """Find one parity device's ThingsBoard record.
-
-        DevEUI is tried first, because a device can be renamed without changing it.
-
-        Args:
-            dev_eui: Lowercase DevEUI from the parity report.
-            device_name: Device name from the parity report.
-
-        Returns:
-            The matched ThingsBoard device record.
-
-        Raises:
-            ValueError: If neither the DevEUI nor the name matches a device.
-        """
-
-        source = self.by_eui.get(dev_eui) or self.by_name.get(device_name)
-        if source is None:
-            raise ValueError(f"ThingsBoard source is missing for {device_name}")
-        return source
 
 
 @dataclass(frozen=True)
@@ -137,7 +104,8 @@ def reconcile_postgres_payload_fields(
         raise ValueError("packet parity must be complete before field repair")
     start_ms = rfc3339_timestamp_ms(str(parity_report["window_start"]))
     end_ms = rfc3339_timestamp_ms(str(parity_report["window_end"]))
-    sources = _thingsboard_sources(thingsboard_connection)
+    sources = ThingsBoardSourceIndex.from_connection(thingsboard_connection)
+    frame_counter_key = frame_counter_key_id(thingsboard_connection)
 
     device_reports: list[dict[str, Any]] = []
     writes: dict[str, list[dict[str, Any]]] = {}
@@ -153,7 +121,7 @@ def reconcile_postgres_payload_fields(
             device_name=device_name,
             dev_eui=dev_eui,
             source=source,
-            sources=sources,
+            frame_counter_key=frame_counter_key,
             thingsboard_connection=thingsboard_connection,
             postgres_connection=postgres_connection,
             start_ms=start_ms,
@@ -176,32 +144,6 @@ def reconcile_postgres_payload_fields(
         return report
     _write_planned_records(report, writes, thingsboard_config=thingsboard_config)
     return report
-
-
-def _thingsboard_sources(connection: Any) -> _ThingsBoardSources:
-    """Read the device inventory and the frame-counter key once per run.
-
-    Args:
-        connection: ThingsBoard database connection.
-
-    Returns:
-        The DevEUI and name indexes plus the ``f_cnt`` telemetry key ID.
-
-    Raises:
-        ValueError: If ThingsBoard has no ``f_cnt`` telemetry key.
-    """
-
-    devices = read_thingsboard_devices(connection)
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT key_id FROM key_dictionary WHERE key = 'f_cnt'")
-        row = cursor.fetchone()
-    if row is None:
-        raise ValueError("ThingsBoard has no f_cnt telemetry key")
-    return _ThingsBoardSources(
-        by_eui={str(item["dev_eui"]).lower(): item for item in devices if item.get("dev_eui")},
-        by_name={str(item["name"]): item for item in devices},
-        frame_counter_key=int(row[0]),
-    )
 
 
 def _parity_devices(parity_report: Mapping[str, Any]) -> Iterator[Mapping[str, Any]]:
@@ -235,7 +177,7 @@ def _plan_device(
     device_name: str,
     dev_eui: str,
     source: Mapping[str, Any],
-    sources: _ThingsBoardSources,
+    frame_counter_key: int,
     thingsboard_connection: Any,
     postgres_connection: Any,
     start_ms: int,
@@ -251,7 +193,7 @@ def _plan_device(
         device_name: Device name used in diagnostics.
         dev_eui: Lowercase DevEUI used for the Postgres read.
         source: Matched ThingsBoard device record.
-        sources: Shared device indexes and frame-counter key.
+        frame_counter_key: Telemetry key ID storing the LoRaWAN frame counter.
         thingsboard_connection: ThingsBoard database connection.
         postgres_connection: Sensor-store database connection.
         start_ms: Inclusive window start in Unix milliseconds.
@@ -285,7 +227,7 @@ def _plan_device(
             device_name=device_name,
             postgres_rows=postgres_rows,
             source=source,
-            sources=sources,
+            frame_counter_key=frame_counter_key,
             thingsboard_connection=thingsboard_connection,
             missing_value_key=key_ids.get(key),
             start_ms=start_ms,
@@ -308,7 +250,7 @@ def _key_records(
     device_name: str,
     postgres_rows: Sequence[tuple[int, int, Mapping[str, Any]]],
     source: Mapping[str, Any],
-    sources: _ThingsBoardSources,
+    frame_counter_key: int,
     thingsboard_connection: Any,
     missing_value_key: int | None,
     start_ms: int,
@@ -321,7 +263,7 @@ def _key_records(
         device_name: Device name used in the conflict message.
         postgres_rows: Retained Postgres scalars for the key, ordered by time.
         source: Matched ThingsBoard device record.
-        sources: Shared device indexes and frame-counter key.
+        frame_counter_key: Telemetry key ID storing the LoRaWAN frame counter.
         thingsboard_connection: ThingsBoard database connection.
         missing_value_key: Telemetry key ID, or None when ThingsBoard lacks the key.
         start_ms: Inclusive window start in Unix milliseconds.
@@ -337,7 +279,7 @@ def _key_records(
     thingsboard_frames = read_thingsboard_frames(
         thingsboard_connection,
         device_id=source["id"],
-        frame_counter_key=sources.frame_counter_key,
+        frame_counter_key=frame_counter_key,
         start_ms=start_ms,
         end_ms=end_ms,
         missing_value_key=missing_value_key,
