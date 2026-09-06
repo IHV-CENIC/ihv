@@ -185,6 +185,8 @@ def test_cli_stac_register_writes_result_report(
 
 
 def _prepared_report() -> dict[str, object]:
+    """Build one prepared report with the derivative jobs the registrar reads."""
+
     return {
         "schema_version": 1,
         "source": {
@@ -306,6 +308,8 @@ def _prepared_report() -> dict[str, object]:
 
 
 def _i360_grouped_report() -> dict[str, object]:
+    """Build one prepared report whose sets are grouped i360 captures."""
+
     return {
         "schema_version": 1,
         "source": {

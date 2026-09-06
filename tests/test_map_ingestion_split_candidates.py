@@ -487,6 +487,8 @@ def test_build_split_candidate_marks_nonadjacent_contained_fields() -> None:
 
 
 def _split_polygons() -> dict[str, list[list[tuple[float, float]]]]:
+    """Return two adjacent block polygons that a capture can straddle."""
+
     return {
         "H4": [
             [
@@ -512,6 +514,8 @@ def _boundaries(
     *,
     route_boundary_polygons: dict[str, list[list[tuple[float, float]]]] | None = None,
 ) -> SpatialBoundaryPolygons:
+    """Build boundaries from block polygons, with optional route boundaries."""
+
     return SpatialBoundaryPolygons(
         vineyard_blocks=block_polygons,
         ugcs_route_boundaries=route_boundary_polygons or {},
@@ -527,6 +531,8 @@ def _points_for_blocks(block_ids: list[str]) -> list[list[float]]:
 
 
 def _media_files(parent: str, count: int) -> list[dict[str, object]]:
+    """Build a run of sequential drone media files under one set parent."""
+
     return [
         {
             "relative_path": (f"{parent}/DJI_202603031500{index:02d}_{index:04d}_D.JPG"),

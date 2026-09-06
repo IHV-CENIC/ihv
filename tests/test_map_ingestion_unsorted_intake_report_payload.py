@@ -93,6 +93,8 @@ def test_merge_unsorted_intake_report_payload_dedupes_sets_by_relative_path() ->
 
 
 def _object(key: str, size: int) -> S3MediaObject:
+    """Build one S3 media object under the unsorted intake prefix."""
+
     return S3MediaObject(
         bucket="ihv-cenic",
         key=key,
@@ -111,6 +113,8 @@ def _set_record(
     status: str = "ready",
     asset_class: str = "drone_multispectral",
 ) -> dict[str, object]:
+    """Build one intake set record, with settable counts, status, and asset class."""
+
     return {
         "set_id": relative_set_path.replace("/", "-"),
         "relative_set_path": relative_set_path,

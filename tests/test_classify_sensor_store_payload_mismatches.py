@@ -15,6 +15,8 @@ from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
 def _pair() -> list[tuple[FrameIdentity, FrameIdentity]]:
+    """Return one matched ThingsBoard and Postgres frame pair."""
+
     return [(FrameIdentity(1_000, 42), FrameIdentity(980, 42))]
 
 

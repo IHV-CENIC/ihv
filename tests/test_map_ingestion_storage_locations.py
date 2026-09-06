@@ -110,6 +110,8 @@ def test_cli_storage_locations_writes_report(
 
 
 def _prepared_report() -> dict[str, object]:
+    """Build one prepared report with the two sets storage location reads."""
+
     return {
         "schema_version": 1,
         "source": {

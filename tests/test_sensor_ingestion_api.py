@@ -18,6 +18,8 @@ from tests.sensor_ingestion_support import ingestion_settings, uplink_payload
 
 
 class _FakeRepository:
+    """Record writes, pings, and the staged watchdog heartbeat for the HTTP app."""
+
     def __init__(self) -> None:
         self.uplinks: list[Any] = []
         self.events: list[tuple[str, dict[str, Any]]] = []

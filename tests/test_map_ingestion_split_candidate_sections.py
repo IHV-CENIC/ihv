@@ -108,6 +108,8 @@ def _point(
     evidence_index: int,
     relative_path: str,
 ) -> SplitCandidatePoint:
+    """Build one split candidate point for a block and evidence index."""
+
     return SplitCandidatePoint(
         block_id=block_id,
         evidence_index=evidence_index,

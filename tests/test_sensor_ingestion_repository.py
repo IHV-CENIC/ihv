@@ -103,6 +103,8 @@ def test_schema_owns_exact_time_and_query_indexes() -> None:
 
 
 class _StatsCursor:
+    """Return staged statistics rows and keep every executed query."""
+
     def __init__(self) -> None:
         self.query = ""
         self.executions: list[tuple[str, object]] = []
@@ -124,6 +126,8 @@ class _StatsCursor:
 
 
 class _StatsConnection:
+    """Hand out one statistics cursor and act as its own context manager."""
+
     closed = False
 
     def __init__(self) -> None:
@@ -179,6 +183,8 @@ def test_repository_historical_readers_share_optional_device_scope() -> None:
 
 
 class _RetryCursor:
+    """Raise one configured failure, then count each later execution."""
+
     def __init__(self, failure: BaseException | None = None) -> None:
         self.failure = failure
         self.executions = 0
@@ -197,6 +203,8 @@ class _RetryCursor:
 
 
 class _RetryConnection:
+    """Hand out one retry cursor and count how often it is closed."""
+
     def __init__(self, cursor: _RetryCursor) -> None:
         self.closed = 0
         self.retry_cursor = cursor
@@ -239,6 +247,8 @@ def test_repository_retries_one_complete_transaction_after_disconnect() -> None:
 
 
 class _ExistingIdentityCursor:
+    """Return staged identity rows and keep the query that asked for them."""
+
     def __init__(self, rows: list[tuple[str, int, int | None, UUID]]) -> None:
         self.rows = rows
         self.query = ""

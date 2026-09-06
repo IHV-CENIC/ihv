@@ -16,6 +16,8 @@ from scripts import send_k8s_failure_alert as sender
 
 
 def _audit_environment(**overrides: str) -> dict[str, str]:
+    """Build the audit environment variables, with per-test overrides."""
+
     values = {
         "FAILURE_ALERT_AUDIT_URL": (
             "https://map.example.test/chirpstack-integration?event=alert_delivery"
@@ -30,6 +32,8 @@ def _audit_environment(**overrides: str) -> dict[str, str]:
 
 
 def _smtp_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Set the SMTP variables the alert sender requires."""
+
     monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
     monkeypatch.setenv("SMTP_PORT", "587")
     monkeypatch.setenv("SMTP_SECURITY", "none")

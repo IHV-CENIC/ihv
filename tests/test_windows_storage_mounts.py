@@ -11,6 +11,8 @@ import pytest
 
 
 def _fake_rclone(tmp_path: Path, *, mount_exit: int = 0) -> Path:
+    """Write a fake rclone that records its arguments and exits with the given code."""
+
     executable = tmp_path / "rclone"
     executable.write_text(
         "#!/bin/sh\n"

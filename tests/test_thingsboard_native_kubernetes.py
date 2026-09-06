@@ -12,6 +12,8 @@ MANIFEST_DIR = ROOT / "dashboard" / "thingsboard" / "k8s" / "native"
 
 
 def _documents():
+    """Yield each manifest path with every object document it holds."""
+
     for path in sorted(MANIFEST_DIR.glob("*.yaml")):
         for document in yaml.safe_load_all(path.read_text()):
             if document:
@@ -19,6 +21,8 @@ def _documents():
 
 
 def _pod_specs(document):
+    """Yield the Pod spec for each workload kind, including the Postgres Cluster."""
+
     kind = document["kind"]
     if kind in {"Deployment", "StatefulSet"}:
         yield document["spec"]["template"]["spec"]

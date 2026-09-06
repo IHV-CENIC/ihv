@@ -26,6 +26,8 @@ from tests.chirpstack_local_archive_support import REPO_ROOT
 
 
 class _CutoverDeliveryRepository:
+    """Record each delivery-ledger cutover step and check its exact arguments."""
+
     def __init__(self, calls: list[str]) -> None:
         self.calls = calls
         self.archive_dsn = "archive-dsn"
@@ -38,6 +40,8 @@ class _CutoverDeliveryRepository:
 
 
 class _CutoverIntegrationRepository:
+    """Record each integration cutover step over one fixed inventory."""
+
     def __init__(self, calls: list[str]) -> None:
         self.calls = calls
         self.rows = [

@@ -73,6 +73,8 @@ TOPIC_CONFIGS = "\n".join(
 
 
 def _statefulset() -> dict[str, object]:
+    """Return a Kafka StatefulSet whose three brokers are all ready and updated."""
+
     return {
         "spec": {"replicas": 3},
         "status": {
@@ -88,6 +90,8 @@ def _statefulset() -> dict[str, object]:
 def _plan(
     topic_output: str = TOPICS, topic_config_output: str = TOPIC_CONFIGS
 ) -> dict[str, object]:
+    """Build a durability plan from the sample broker, quorum, and topic output."""
+
     return build_plan(
         context="nrp-ordingj",
         statefulset=_statefulset(),

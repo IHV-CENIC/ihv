@@ -79,6 +79,8 @@ EXPECTED_LABEL_PROPERTY_VARIABLES = {
 
 
 def _project_xml() -> tuple[ElementTree.Element, str]:
+    """Read the one project file from the QGIS archive as a tree and its text."""
+
     with ZipFile(PROJECT_PATH) as archive:
         project_names = [name for name in archive.namelist() if name.endswith(".qgs")]
         assert project_names == ["ihv-qgis.qgs"]

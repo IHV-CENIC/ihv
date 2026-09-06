@@ -109,6 +109,8 @@ def test_cli_asset_organize_writes_report(
 
 
 def _intake_report() -> dict[str, object]:
+    """Build one unsorted intake report covering several media sets."""
+
     return {
         "schema_version": 1,
         "source": {

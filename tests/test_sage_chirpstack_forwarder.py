@@ -24,6 +24,8 @@ PLUGIN_ROOT = REPO_ROOT / "sage/ihv_chirpstack_forwarder"
 
 
 def _payload() -> dict[str, Any]:
+    """Build one ChirpStack uplink with a decoded object and radio metadata."""
+
     return {
         "deduplicationId": "30270303-19fc-49fc-99a0-0d0d09374a1c",
         "time": "2026-08-20T06:01:02.123456789Z",
@@ -110,6 +112,8 @@ def test_payload_rejects_ambiguous_or_invalid_decoded_objects(
 
 
 class _ReasonCode:
+    """Stand in for a paho reason code whose truth value marks a failure."""
+
     is_failure = False
 
     def __bool__(self) -> bool:
@@ -117,6 +121,8 @@ class _ReasonCode:
 
 
 class _FakeClient:
+    """Record every MQTT call the forwarder makes on its client."""
+
     def __init__(self, **kwargs: Any) -> None:
         self.kwargs = kwargs
         self.manual_ack = False
@@ -144,6 +150,8 @@ class _FakeClient:
 
 
 class _FakeMqtt:
+    """Stand in for the paho module and keep the one client it creates."""
+
     class CallbackAPIVersion:
         VERSION2 = "v2"
 
@@ -159,6 +167,8 @@ class _FakeMqtt:
 
 
 class _Publisher:
+    """Record each Sage publish, and fail every call when asked."""
+
     def __init__(self, *, fail: bool = False) -> None:
         self.fail = fail
         self.calls: list[tuple[str, object, int, dict[str, object]]] = []

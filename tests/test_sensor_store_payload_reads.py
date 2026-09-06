@@ -9,6 +9,8 @@ from dashboard.chirpstack import sensor_store_payload_reads
 
 
 class _Cursor:
+    """Return each staged result set in turn and record every execution."""
+
     def __init__(self, results: Iterable[Iterable[tuple[Any, ...]]]) -> None:
         self._results = iter(results)
         self.rows: list[tuple[Any, ...]] = []
@@ -29,6 +31,8 @@ class _Cursor:
 
 
 class _Connection:
+    """Hand out one cursor holding the staged result sets."""
+
     def __init__(self, results: Iterable[Iterable[tuple[Any, ...]]]) -> None:
         self.cursor_value = _Cursor(results)
 

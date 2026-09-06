@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Documented the shared test fixtures. Eighty-two module-level helpers across 46 test files now
+  state what they build or record: the fake cursors and connections, the report and payload
+  builders, the manifest loaders, and the block polygon fixtures. The rule applied was that a
+  helper earns a docstring when more than one test uses it, or when it runs to eight lines or
+  more. Function-local stubs and trivial context-manager methods were left alone, because a
+  docstring there would restate the name. Scored 0.47 violations per 100 words against the
+  repository's 2.5 threshold. No logic changed in either pass, and the same 305 tests pass.
+  `tmp/document_tests.py` now takes a per-file mapping, so the same helper name can be
+  documented differently in each suite.
+
 - Closed the last of the test docstring gap. Fifty-one test functions across 17 files gain a
   summary, which brings every one of the 2,652 top-level test functions in the repository's 529
   test files to full coverage. Production code was already fully documented, so a failing check

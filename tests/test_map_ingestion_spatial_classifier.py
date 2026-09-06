@@ -109,6 +109,8 @@ def test_current_spatial_loader_rejects_kmz_reference(tmp_path: Path) -> None:
 
 
 def _intake_report() -> dict[str, object]:
+    """Build one unsorted intake report for spatial classification."""
+
     return {
         "schema_version": 1,
         "source": {
@@ -175,6 +177,8 @@ def _intake_report() -> dict[str, object]:
 
 
 def _h4_polygons() -> dict[str, list[list[tuple[float, float]]]]:
+    """Return the single H4 block polygon used across the classifier tests."""
+
     return {
         "H4": [
             [
@@ -188,6 +192,8 @@ def _h4_polygons() -> dict[str, list[list[tuple[float, float]]]]:
 
 
 def _h4_kml() -> str:
+    """Return a KML document holding the same H4 block polygon."""
+
     return """
     <kml>
       <Document>

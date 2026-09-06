@@ -11,10 +11,14 @@ READ_PROXY_CONFIG = ROOT / "dashboard/influxdb/influx-read-proxy.configmap.yaml"
 
 
 def _documents() -> list[dict[str, object]]:
+    """Load the object documents from the monitoring manifest."""
+
     return [document for document in yaml.safe_load_all(MANIFEST.read_text()) if document]
 
 
 def _rules() -> dict[str, dict[str, object]]:
+    """Return every alert and recording rule, keyed by its name."""
+
     prometheus_rule = next(
         document for document in _documents() if document["kind"] == "PrometheusRule"
     )

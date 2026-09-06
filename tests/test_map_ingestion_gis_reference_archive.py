@@ -22,6 +22,8 @@ ARCHIVE_MODULE = REPO_ROOT / "map" / "ingestion" / "gis_reference_archive.py"
 
 
 class _Cursor:
+    """Record every statement its connection runs, in execution order."""
+
     def __init__(self, connection: "_Connection") -> None:
         self.connection = connection
 
@@ -39,6 +41,8 @@ class _Cursor:
 
 
 class _Connection:
+    """Hand out one cursor and keep every statement it executed."""
+
     def __init__(self) -> None:
         self.executed: list[tuple[str, Any]] = []
 

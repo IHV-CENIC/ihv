@@ -79,6 +79,8 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
 
 
 class _FakeSynchronizer:
+    """Record created and updated integrations, and read back what it created."""
+
     def __init__(self) -> None:
         self.created: list[Any] = []
         self.updated: list[Any] = []

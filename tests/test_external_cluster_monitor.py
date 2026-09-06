@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _config(tmp_path: Path) -> monitor.ClusterMonitorConfig:
+    """Build the monitor configuration with unreachable endpoints and test thresholds."""
+
     return monitor.ClusterMonitorConfig(
         prometheus_health_url="https://prometheus.example.test/-/healthy",
         prometheus_query_url="https://prometheus.example.test/api/v1/query",
@@ -133,6 +135,8 @@ def test_main_withholds_unconfirmed_failure_and_returns_unhealthy(
 
 
 def _seed_status(config: monitor.ClusterMonitorConfig, name: str, status: str) -> None:
+    """Write one prior status into the monitor's state file."""
+
     state = empty_state()
     record_status(
         state,

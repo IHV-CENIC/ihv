@@ -30,6 +30,8 @@ from scripts.text_values import nonempty_string_or_none
 
 
 class _S3Client:
+    """Return each staged listing page in turn and record every request."""
+
     def __init__(self, responses: list[dict[str, object]]) -> None:
         self.responses = responses
         self.requests: list[dict[str, object]] = []
@@ -40,6 +42,8 @@ class _S3Client:
 
 
 class _ScaleClient:
+    """Record each Deployment scale patch the watcher applies."""
+
     def __init__(self) -> None:
         self.calls: list[tuple[str, str, dict[str, object]]] = []
 

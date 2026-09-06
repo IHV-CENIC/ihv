@@ -359,6 +359,8 @@ def _render_direct_stage_jobs(
 
 
 def _derivative_report() -> dict[str, object]:
+    """Build one derivative report holding an i360 job beside a thumbnail job."""
+
     return {
         "schema_version": 1,
         "source": {"bucket": "ihv-cenic"},
@@ -383,6 +385,8 @@ def _derivative_report() -> dict[str, object]:
 
 
 def _i360_job() -> dict[str, object]:
+    """Build one planned i360 panorama derivative job."""
+
     return {
         "destination_prefix": (
             "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/derivatives/panorama/"

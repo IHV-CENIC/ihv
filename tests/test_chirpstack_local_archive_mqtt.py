@@ -15,6 +15,8 @@ from tests.chirpstack_local_archive_support import APPLICATION_ID, event_payload
 
 
 class _ArchiveRecorder:
+    """Keep application and gateway events apart, with the metadata each received."""
+
     def __init__(self) -> None:
         self.application: list[object] = []
         self.gateway: list[object] = []

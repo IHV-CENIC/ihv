@@ -67,6 +67,8 @@ def _active_payload(
     last_modified: str = "2026-08-28T12:00:00+00:00",
     expires_at: str = "2026-08-29T12:00:00+00:00",
 ) -> dict[str, Any]:
+    """Build one active lock candidate, with settable modification and expiry times."""
+
     return {
         "version": 2,
         "token": token,

@@ -13,6 +13,8 @@ from map.ingestion.i360_stitch_runner import run_i360_stitch_jobs
 
 
 def _job(stage: str, *, dataset: str = "i360-proof") -> dict[str, object]:
+    """Build one Kubernetes Job manifest for a named stitch stage and dataset."""
+
     return {
         "apiVersion": "batch/v1",
         "kind": "Job",

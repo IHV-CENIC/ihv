@@ -21,6 +21,8 @@ from dashboard.thingsboard.thingsboard_upgrade_backup_policy import (
 
 
 def _pod(name: str, *, phase: str = "Running", ready: bool = True) -> dict[str, object]:
+    """Build one Pod status with a settable phase and container readiness."""
+
     return {
         "metadata": {"name": name},
         "status": {

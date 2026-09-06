@@ -12,6 +12,8 @@ from dashboard.chirpstack.local_archive.installation_config import InstallationP
 
 
 def _paths(tmp_path: Path) -> InstallationPaths:
+    """Build installation paths rooted under the test's temporary directory."""
+
     return InstallationPaths(
         compose_dir=tmp_path / "compose",
         repo_root=tmp_path / "repo",

@@ -15,6 +15,8 @@ from dashboard.chirpstack.local_archive.integration_repository import (
 
 
 class _Cursor:
+    """Return staged rows and record every statement the repository runs."""
+
     def __init__(
         self,
         rows: Iterable[tuple[Any, ...]] = (),
@@ -44,6 +46,8 @@ class _Cursor:
 
 
 class _Connection:
+    """Hand out one prepared cursor and act as its own context manager."""
+
     def __init__(self, cursor: _Cursor) -> None:
         self.cursor_value = cursor
 
@@ -61,6 +65,8 @@ def _connection_queue(
     monkeypatch: pytest.MonkeyPatch,
     connections: Iterable[_Connection],
 ) -> list[str]:
+    """Serve the given connections in order and record each DSN the caller opens."""
+
     queued = iter(connections)
     dsns: list[str] = []
 

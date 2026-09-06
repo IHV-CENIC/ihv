@@ -110,6 +110,8 @@ def test_different_unmarked_inventories_are_legacy_split_candidates() -> None:
 
 
 def _record(block: str) -> dict[str, object]:
+    """Build one sorted set record for a block, with its path metadata."""
+
     parent = f"{block}/2025-12-16/m3m/DJI_202512161124_005"
     return {
         "relative_set_path": parent,
@@ -131,6 +133,8 @@ def _file(
     size: int,
     etag: str,
 ) -> dict[str, object]:
+    """Build one sorted file entry with a settable size and ETag."""
+
     parent = f"{block}/2025-12-16/m3m/DJI_202512161124_005"
     return {
         "relative_parent": parent,

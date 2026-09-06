@@ -286,6 +286,8 @@ def test_sorted_odm_dagster_config_uses_the_direct_two_stage_graph() -> None:
 
 
 def _metadata_report() -> dict[str, object]:
+    """Build one sorted metadata report with the validated sets ODM planning reads."""
+
     return {
         "source": {
             "bucket": "ihv-cenic",

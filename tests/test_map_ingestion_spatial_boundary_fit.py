@@ -239,6 +239,8 @@ def test_boundary_fit_trims_known_home_block_points_at_sequence_start() -> None:
 
 
 def _square(lon: float, lat: float, radius: float) -> list[tuple[float, float]]:
+    """Return a closed square ring centered on one point."""
+
     corners = [
         (lon - radius, lat - radius),
         (lon + radius, lat - radius),
@@ -251,10 +253,14 @@ def _square(lon: float, lat: float, radius: float) -> list[tuple[float, float]]:
 def _boundaries(
     block_polygons: dict[str, list[list[tuple[float, float]]]],
 ) -> SpatialBoundaryPolygons:
+    """Wrap block polygons as vineyard-only boundaries, with no route boundaries."""
+
     return SpatialBoundaryPolygons.vineyard_only(block_polygons)
 
 
 def _capture_ring(lon: float, lat: float) -> list[tuple[float, float]]:
+    """Return a small closed capture ring centered on one point."""
+
     radius = 0.00008
     return [
         (lon - radius, lat - radius),

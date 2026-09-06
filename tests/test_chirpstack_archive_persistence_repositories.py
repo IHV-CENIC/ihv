@@ -21,6 +21,8 @@ from dashboard.chirpstack.local_archive.schema import SINKS
 
 
 class _Cursor:
+    """Record every statement and its parameters, in execution order."""
+
     def __init__(self) -> None:
         self.executions: list[tuple[str, object | None]] = []
         self.rowcount = 0
@@ -42,6 +44,8 @@ class _Cursor:
 
 
 class _Connection:
+    """Hand out one prepared cursor and act as its own context manager."""
+
     def __init__(self, cursor: _Cursor) -> None:
         self.cursor_value = cursor
 
@@ -56,6 +60,8 @@ class _Connection:
 
 
 def _use_cursor(monkeypatch: pytest.MonkeyPatch, cursor: _Cursor) -> list[str]:
+    """Route every opened connection to one cursor and record each DSN."""
+
     dsns: list[str] = []
 
     def open_connection(dsn: str) -> _Connection:

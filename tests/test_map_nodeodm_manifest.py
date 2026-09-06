@@ -11,6 +11,8 @@ ROOT = Path(__file__).parents[1]
 
 
 def _resources() -> dict[str, dict]:
+    """Load the NodeODM manifest objects, keyed by kind and name."""
+
     documents = yaml.safe_load_all((ROOT / "map/k8s/nodeodm.yaml").read_text(encoding="utf-8"))
     return {
         document["kind"] + "/" + document["metadata"]["name"]: document

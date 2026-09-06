@@ -15,6 +15,8 @@ from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 
 
 def _session() -> ThingsBoardSession:
+    """Build an authenticated ThingsBoard session for the calculated-field tests."""
+
     return ThingsBoardSession(
         base_url="https://thingsboard.example",
         headers={},
@@ -25,6 +27,8 @@ def _session() -> ThingsBoardSession:
 
 
 def _test_output(payload: dict[str, Any]) -> dict[str, str]:
+    """Evaluate the calculated field expression and return the output it would store."""
+
     expression = payload["expression"]
     output_key = next(
         spec.output_key

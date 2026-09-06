@@ -15,6 +15,8 @@ F_COG_KEY = (
 
 
 def _manifest(name: str) -> dict:
+    """Load one named ScaleODM manifest from the map Kubernetes directory."""
+
     return yaml.safe_load((ROOT / "map/k8s" / name).read_text())
 
 

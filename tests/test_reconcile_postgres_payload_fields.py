@@ -13,6 +13,8 @@ from dashboard.chirpstack.sensor_store_parity import read_thingsboard_frames
 
 
 class _Cursor:
+    """Return staged rows and keep the last query with its parameters."""
+
     def __init__(self, rows: list[tuple[object, ...]]) -> None:
         self.rows = rows
         self.query = ""
@@ -33,6 +35,8 @@ class _Cursor:
 
 
 class _Connection:
+    """Hand out one cursor so a test can read the query it received."""
+
     def __init__(self, rows: list[tuple[object, ...]]) -> None:
         self.cursor_instance = _Cursor(rows)
 

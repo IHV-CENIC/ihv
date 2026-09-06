@@ -10,6 +10,8 @@ from dashboard.influxdb import atmos41_payload_plan
 
 
 def _payload() -> dict[str, list[dict[str, object]]]:
+    """Build one retained ATMOS41 telemetry payload keyed by ThingsBoard field name."""
+
     timestamp = atmos41_payload_plan.FIRST_RETAINED_TIMESTAMP_MS
     return {
         "data_BatV": [{"ts": timestamp, "value": "3.384"}],

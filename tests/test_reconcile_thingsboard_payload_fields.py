@@ -133,6 +133,8 @@ def test_plan_rejects_payload_rows_outside_current_packet_pairs() -> None:
 
 
 def _candidate(value: float = 1.25) -> PostgresPayloadRepairCandidate:
+    """Build one Postgres payload repair candidate, with a settable value."""
+
     return PostgresPayloadRepairCandidate(
         device_name="UV-1",
         dev_eui="a840410000000001",
@@ -175,6 +177,8 @@ class _Cursor:
 
 
 class _Connection:
+    """Hand out one cursor and record the exception type that closed the block."""
+
     def __init__(self) -> None:
         self.cursor_instance = _Cursor()
         self.exit_error: type[BaseException] | None = None
@@ -238,6 +242,8 @@ def test_apply_rolls_back_when_any_approved_row_is_not_updated(
 
 
 def _plan_report(*, planned: int = 1, conflicts: int = 0) -> dict[str, object]:
+    """Build one repair plan report, with settable planned and conflict counts."""
+
     return {
         "device_name": "UV-1",
         "dev_eui": "a840410000000001",

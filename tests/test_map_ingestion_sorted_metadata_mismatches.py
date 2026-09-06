@@ -21,6 +21,8 @@ from tests.map_ingestion_unsorted_report_support import (
 
 
 def _split_block_polygons() -> dict[str, list[list[tuple[float, float]]]]:
+    """Return two adjacent block polygons that a capture can straddle."""
+
     return {
         "H4": [
             [

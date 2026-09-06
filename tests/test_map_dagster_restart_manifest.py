@@ -13,6 +13,8 @@ MANIFEST = ROOT / "map/k8s/dagster-restart.yaml"
 
 
 def _documents() -> list[dict[str, Any]]:
+    """Load the object documents from the Dagster restart manifest."""
+
     return [document for document in yaml.safe_load_all(MANIFEST.read_text()) if document]
 
 

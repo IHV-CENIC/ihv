@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _documents(path: str) -> list[dict[str, object]]:
+    """Load the object documents from one repository YAML file."""
+
     return [
         item
         for item in yaml.safe_load_all((ROOT / path).read_text(encoding="utf-8"))

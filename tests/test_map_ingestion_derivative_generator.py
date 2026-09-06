@@ -136,6 +136,8 @@ def test_cli_derivative_plan_writes_report(
 
 
 def _organized_report() -> dict[str, object]:
+    """Build one organized report with the three sets derivative planning reads."""
+
     return {
         "schema_version": 1,
         "source": {

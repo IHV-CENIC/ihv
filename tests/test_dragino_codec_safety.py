@@ -107,6 +107,8 @@ def _profile_response(
     profile_name: str,
     script: str,
 ) -> device_profile_pb2.GetDeviceProfileResponse:
+    """Build a ChirpStack device profile response carrying one JavaScript codec."""
+
     response = device_profile_pb2.GetDeviceProfileResponse()
     response.device_profile.id = f"{profile_name}-id"
     response.device_profile.name = profile_name

@@ -42,12 +42,16 @@ EXPECTED_CRONJOBS = {
 
 
 def _rule() -> dict[str, object]:
+    """Load the checked-in PrometheusRule manifest."""
+
     payload = yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))
     assert payload["kind"] == "PrometheusRule"
     return payload
 
 
 def _alert_rules() -> list[dict[str, object]]:
+    """Return every alert rule in the manifest, across all groups."""
+
     return [
         rule
         for group in _rule()["spec"]["groups"]

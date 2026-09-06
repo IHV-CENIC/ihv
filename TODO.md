@@ -110,6 +110,13 @@
       Verified by comparing unparsed ASTs against the pre-split revision: 14 collected tests
       before and after, no edits.
 
+- [x] Document the shared test fixtures. Every module-level helper in `tests/` that more than
+      one test uses, or that runs to eight lines or more, now carries a docstring: 82 across 46
+      files, in two passes split by subsystem. The remaining undocumented definitions in
+      `tests/` are function-local stubs whose names and single call site already say what they
+      do, plus trivial `__enter__` and `__exit__` methods. Documenting those would restate
+      obvious names, which the docs workflow says to avoid, so treat this as closed.
+
 - [x] Document the undocumented first-party test functions. Every one of the 2,652 top-level
       test functions across the repository's 529 test files now carries a docstring stating the
       contract it protects, matching production code, which was already fully documented. The
