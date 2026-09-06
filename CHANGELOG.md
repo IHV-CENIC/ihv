@@ -2,6 +2,13 @@
 
 ## 2026-09-06
 
+- Split the 503-line `tests/test_em500_co2_live_audit.py` by the audit each test protects: the
+  status readback probe with its resume path, the RF-loss window with the DR2 extension audit,
+  and local history integrity with its matching and resume rules. The largest of the three is
+  194 lines. The fake ChirpStack client stayed with the status suite, the only one that uses
+  it, so this split added no support module. All 15 definitions moved unchanged, proved by
+  comparing unparsed ASTs, with the same 14 tests collected before and after.
+
 - Split and documented the 515-line `tests/test_chirpstack_archive_watchdog.py`. Its 17 tests
   covered three owners at once, so the Compose-stack checks, the host and upload checks, and
   the watchdog command with its heartbeat and LaunchAgent contract each got their own suite.

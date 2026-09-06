@@ -103,18 +103,24 @@
       the module-scope `json` import instead of `__import__("json")`. Verified by stripping
       docstrings and comparing unparsed ASTs, with 24 collected tests before and after.
 
-- [ ] 6 test suites remain over 500 lines, none above 545. Check each for a real ownership seam
-      before splitting, because the last three scans found suites that only look large.
-      `test_map_ingestion_split_candidates.py` (542) and
-      `test_map_ingestion_spatial_assignment.py` (640) are both rejected: every test in each
-      exercises one builder in one module, so they have no ownership seam and a scenario split
-      would scatter one policy contract across files. `test_map_dagster_run_pod_health.py`
-      (537) is also rejected, because 13 of its 14 tests drive one shell script through one
-      subprocess. The open candidates are `test_container_dependency_pins.py` (533),
-      `test_map_ingestion_sorted_mismatch_corrections.py` (517), and
-      `test_em500_co2_live_audit.py` (503). All three are fully documented already, and the
-      sorted-mismatch suite has only 8 tests, so a three-way split would leave two or three
-      tests per file.
+- [x] Split `tests/test_em500_co2_live_audit.py` by the audit each test protects. All 15
+      definitions moved unchanged into `test_em500_co2_status_probe.py` (194 lines),
+      `_rf_audit.py` (174), and `_local_history.py` (158). The status probe's fake ChirpStack
+      client stayed with the only suite that uses it, so this split added no support module.
+      Verified by comparing unparsed ASTs against the pre-split revision: 14 collected tests
+      before and after, no edits.
+
+- [ ] 5 test suites remain over 500 lines. Every one has been checked for an ownership seam and
+      rejected, so treat this as closed unless the code changes.
+      `test_map_ingestion_spatial_assignment.py` (640) and
+      `test_map_ingestion_split_candidates.py` (542) each drive one builder in one module, so a
+      scenario split would scatter one policy contract across files.
+      `test_map_dagster_run_pod_health.py` (537) runs one shell script through one subprocess
+      in 13 of its 14 tests. `test_container_dependency_pins.py` (533) scans container
+      manifests for one concern, like the JSON adoption suite.
+      `test_map_ingestion_sorted_mismatch_corrections.py` (517) has only 8 tests, and both
+      halves lean on the same S3 transport, so a split would leave two or three tests per file
+      without separating an owner. All five are fully documented.
 
 - [ ] Adopt `probe_session()` from `tests/thingsboard_test_support.py` across the remaining 18
       inline `ThingsBoardSession` constructions in 13 test files. They differ only in base URL,

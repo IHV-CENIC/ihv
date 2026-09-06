@@ -67,7 +67,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_chirpstack_retained_uplinks.py`                     | shared retained-uplink selection and ordering              |
 | `test_chirpstack_milesight_reliability.py`                | fleet, feature payload, and confirmed rollout contracts    |
 | `test_chirpstack_reconciliation_proofs.py`                | persisted ChirpStack reconciliation artifacts              |
-| `test_em500_co2_live_audit.py`                            | executable EM500 probe and audit contracts                 |
+| `test_em500_co2_status_probe.py`                          | EM500 status readback, resume, and event correlation       |
+| `test_em500_co2_rf_audit.py`                              | EM500 RF-loss window and DR2 extension audits              |
+| `test_em500_co2_local_history.py`                         | EM500 local history integrity, matching, and resume        |
 | `test_em500_co2_reconciliation_proofs.py`                 | persisted EM500 and fleet reconciliation artifacts         |
 | `test_chirpstack_apogee_uv_codec.py`                      | UV sink sources, shared uplinks, correlation boundaries    |
 | `test_apogee_uv_backfill.py`                              | direct UV records, sources, and replay runtime             |
@@ -395,6 +397,11 @@ that read the Compose stack, the checks that read the host and its upload state,
 command that sends every result to the alert path. They share one watchdog configuration and
 one static command runner through `chirpstack_watchdog_test_support.py`, so every threshold a
 check reads stays in one place.
+
+The EM500-CO2 suites are split by the audit each one protects: the status readback probe with
+its resume path, the RF-loss window with the DR2 extension audit, and local history integrity
+with its matching and resume rules. Each suite imports its own audit modules directly, so a
+failure names the audit that broke.
 
 GitLab registry coverage imports challenge, API v4 client, parser/filter, and typed report
 owners directly. It verifies request and lookup sequencing plus stable operator rendering, and
