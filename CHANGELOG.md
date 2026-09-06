@@ -2,6 +2,17 @@
 
 ## 2026-09-06
 
+- Decomposed `backfill_window`, the longest first-party function left. It drops from 106 lines
+  at three levels of nesting to 46 at two. The new `_existing_window` owns the reuse decision.
+  It records why an empty prior window needs no source count. Window writes are atomic, so an
+  empty window proves nothing landed. The new `_read_verified_window` owns the read. It
+  compares the read against the earlier count. A window that changed between the two queries
+  must not reach storage at the wrong size. The new `_persist_verified_window` owns the write
+  and its recount. The reuse proof is now a `reusable_count` field, not a separate flag. That
+  change also removed the unreachable `source_count is None` guard. A sweep over all 324
+  combinations gives the same outcomes and the same repository calls. The combinations cover
+  source count, read size, stored counts, refresh mode, and dry run.
+
 - Decomposed `main` in the block GDD backfill, the longest first-party function left. It drops
   from 108 lines at three levels of nesting to 62 at one. The triad that records a failure
   reason, persists the report, and raises appeared four times and is now the single `_fail`,

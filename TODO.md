@@ -58,6 +58,13 @@
 
 ## Pending Tasks
 
+- [x] Decompose `backfill_window` in `map/sensor_ingestion/backfill_windows.py`. It drops from
+      106 lines at three levels of nesting to 46 at two. The new `_existing_window`,
+      `_read_verified_window`, and `_persist_verified_window` own the three steps. The reuse
+      proof is now a `reusable_count` field, which removed the unreachable
+      `source_count is     None` guard. Outcomes and repository calls are unchanged across all
+      324 combinations.
+
 - [x] Decompose `main` in `dashboard/thingsboard/backfill_block_gdd.py`. It drops from 108
       lines at three levels of nesting to 62 at one. The failure triad appeared four times and
       is now the single `_fail`. The new `_parse_args`, `_write_plan_records`, and
