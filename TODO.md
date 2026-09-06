@@ -58,6 +58,12 @@
 
 ## Pending Tasks
 
+- [x] Decompose `acquire_operation_lock` in `storage/scripts/s3_operation_lock.py`. It drops
+      from 84 lines at four levels of nesting to 61 at one. `_wait_for_turn` owns the polling
+      loop and the settle rule, `_live_candidates` owns expiry pruning and queue ordering, and
+      `_new_lease`, `_leads_queue`, and `_queue_timeout` name the remaining steps. The ten
+      existing lock tests pass unchanged.
+
 - [x] Decompose `apply_feature_to_device` in
       `dashboard/chirpstack/milesight_reliability_rollout.py`. It drops from 89 lines at four
       levels of nesting to 57 at one. `_CaptureState` replaces the three flags and the

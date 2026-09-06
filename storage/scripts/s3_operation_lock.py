@@ -132,52 +132,139 @@ def acquire_operation_lock(
     if min(wait_seconds, lease_seconds, poll_seconds) <= 0:
         raise ValueError("lock timing values must be positive")
     clock = now or (lambda: datetime.now(timezone.utc))
-    acquired_at = clock().astimezone(timezone.utc)
-    lease = OperationLease(
+    lease = _new_lease(
+        operation=operation,
+        owner=owner,
+        acquired_at=clock().astimezone(timezone.utc),
+        lease_seconds=lease_seconds,
+    )
+    store.create(json.dumps(lease.to_payload(), sort_keys=True).encode("utf-8"), lease.token)
+    created_monotonic = monotonic()
+    try:
+        _wait_for_turn(
+            store,
+            lease.token,
+            deadline=created_monotonic + wait_seconds,
+            eligible_at=created_monotonic + _QUEUE_SETTLE_SECONDS,
+            poll_seconds=poll_seconds,
+            clock=clock,
+            monotonic=monotonic,
+            sleep=sleep,
+        )
+    except BaseException:
+        release_operation_lock(store, lease.token)
+        raise
+    return lease
+
+
+def _new_lease(
+    *,
+    operation: str,
+    owner: str,
+    acquired_at: datetime,
+    lease_seconds: float,
+) -> OperationLease:
+    """Build one uniquely tokened lease candidate for this caller."""
+
+    return OperationLease(
         token=str(uuid4()),
         operation=operation,
         owner=owner,
         acquired_at=acquired_at.isoformat(),
         expires_at=(acquired_at + timedelta(seconds=lease_seconds)).isoformat(),
     )
-    payload = json.dumps(lease.to_payload(), sort_keys=True).encode("utf-8")
-    store.create(payload, lease.token)
-    created_monotonic = monotonic()
-    deadline = created_monotonic + wait_seconds
-    eligible_at = created_monotonic + _QUEUE_SETTLE_SECONDS
-    try:
-        while True:
-            observed_at = clock().astimezone(timezone.utc)
-            active: list[Mapping[str, Any]] = []
-            for candidate in store.list():
-                token = str(candidate.get("token") or "")
-                if not token:
-                    continue
-                if _expired(candidate, observed_at):
-                    store.delete(token, _lock_stores.candidate_version_id(candidate))
-                    continue
-                active.append(candidate)
-            active.sort(key=_candidate_order)
-            current_monotonic = monotonic()
-            if (
-                active
-                and str(active[0].get("token") or "") == lease.token
-                and current_monotonic >= eligible_at
-            ):
-                return lease
-            remaining = deadline - current_monotonic
-            if remaining <= 0:
-                holder = active[0] if active else {}
-                raise TimeoutError(
-                    "timed out waiting for media operation lock held by "
-                    f"{holder.get('operation', 'unknown')} "
-                    f"owner={holder.get('owner', 'unknown')}"
-                )
-            settle_remaining = max(eligible_at - current_monotonic, 0.0)
-            sleep(min(poll_seconds, remaining, settle_remaining or poll_seconds))
-    except BaseException:
-        release_operation_lock(store, lease.token)
-        raise
+
+
+def _wait_for_turn(
+    store: _lock_stores.OperationLockStore,
+    token: str,
+    *,
+    deadline: float,
+    eligible_at: float,
+    poll_seconds: float,
+    clock: Callable[[], datetime],
+    monotonic: Callable[[], float],
+    sleep: Callable[[float], None],
+) -> None:
+    """Poll the queue until this token is the earliest settled live candidate.
+
+    The settle delay makes every caller observe the queue for the same minimum
+    period before claiming it, so two callers that publish at nearly the same
+    moment still agree on which server timestamp came first.
+
+    Args:
+        store: Candidate-object transport implementing the operation-lock store contract.
+        token: This caller's unique lease token.
+        deadline: Monotonic instant at which the wait gives up.
+        eligible_at: Monotonic instant after which this caller may claim the queue.
+        poll_seconds: Maximum delay between queue observations.
+        clock: Timezone-aware wall-clock provider used for expiry checks.
+        monotonic: Monotonic clock used for local wait bounds.
+        sleep: Delay function used between queue observations.
+
+    Raises:
+        TimeoutError: If another live candidate stays first past the deadline.
+    """
+
+    while True:
+        active = _live_candidates(store, clock().astimezone(timezone.utc))
+        current_monotonic = monotonic()
+        if _leads_queue(active, token) and current_monotonic >= eligible_at:
+            return
+        remaining = deadline - current_monotonic
+        if remaining <= 0:
+            raise _queue_timeout(active)
+        settle_remaining = max(eligible_at - current_monotonic, 0.0)
+        sleep(min(poll_seconds, remaining, settle_remaining or poll_seconds))
+
+
+def _live_candidates(
+    store: _lock_stores.OperationLockStore,
+    observed_at: datetime,
+) -> list[Mapping[str, Any]]:
+    """List the unexpired candidates in queue order, deleting the expired ones.
+
+    An expired candidate is deleted as it is observed, so a caller that died
+    holding the lock blocks the queue only until its lease runs out. A candidate
+    without a token is skipped rather than deleted, because there is nothing to
+    delete it by.
+
+    Args:
+        store: Candidate-object transport implementing the operation-lock store contract.
+        observed_at: Timezone-aware instant used to judge expiry.
+
+    Returns:
+        Live candidates ordered by server timestamp, then token.
+    """
+
+    active: list[Mapping[str, Any]] = []
+    for candidate in store.list():
+        token = str(candidate.get("token") or "")
+        if not token:
+            continue
+        if _expired(candidate, observed_at):
+            store.delete(token, _lock_stores.candidate_version_id(candidate))
+            continue
+        active.append(candidate)
+    active.sort(key=_candidate_order)
+    return active
+
+
+def _leads_queue(active: Sequence[Mapping[str, Any]], token: str) -> bool:
+    """Report whether this token is the earliest live candidate."""
+
+    return bool(active) and str(active[0].get("token") or "") == token
+
+
+def _queue_timeout(active: Sequence[Mapping[str, Any]]) -> TimeoutError:
+    """Name the candidate still ahead of this caller when the wait expires."""
+
+    holder = active[0] if active else {}
+    return TimeoutError(
+        "timed out waiting for media operation lock held by "
+        f"{holder.get('operation', 'unknown')} "
+        f"owner={holder.get('owner', 'unknown')}"
+    )
 
 
 def release_operation_lock(

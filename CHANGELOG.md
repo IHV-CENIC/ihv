@@ -2,6 +2,17 @@
 
 ## 2026-09-06
 
+- Decomposed the S3 operation-lock acquisition. `acquire_operation_lock` drops from 84 lines at
+  four levels of nesting to 61 at one. `_wait_for_turn` owns the polling loop and now records
+  why the settle delay exists, which is so two callers that publish at nearly the same moment
+  still agree on which server timestamp came first. `_live_candidates` owns expiry pruning and
+  queue ordering, and records that a dead holder blocks the queue only until its lease runs
+  out, and that a candidate with no token is skipped rather than deleted. `_new_lease`,
+  `_leads_queue`, and `_queue_timeout` name the remaining steps. The release-on-failure
+  boundary still covers every path that can fail after the candidate is published. The ten
+  existing lock tests, which cover expiry removal, queue ordering, timeout, and release, pass
+  unchanged.
+
 - Gave the ChirpStack device-event stream a real type, and decomposed the Milesight rollout
   capture. `ChirpStackClient.stream_device_events` returned `object`, so four modules
   suppressed the resulting iteration and cancel errors. Mypy rejected those suppressions as
