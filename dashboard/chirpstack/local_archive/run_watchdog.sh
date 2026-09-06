@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Run one Mac Studio archive watchdog observation from launchd.
+# Purpose: Run one Mac Studio archive watchdog observation.
+# Usage: Started by com.ihv.chirpstack-archive-watchdog.plist every minute.
+# Environment: IHV_ARCHIVE_WATCHDOG_ENV and IHV_ARCHIVE_WATCHDOG_REPO locate the environment
+#   file and the staged repository bundle.
+# Exit: 2 when the watchdog environment file is missing or unreadable.
 
 set -euo pipefail
 

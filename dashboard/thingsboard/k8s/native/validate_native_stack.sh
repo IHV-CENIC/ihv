@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Validate the isolated native ThingsBoard stack without changing production routing.
+# Purpose: Validate the isolated native ThingsBoard stack without changing production routing.
+# Usage: ./dashboard/thingsboard/k8s/native/validate_native_stack.sh [--status]
+# Side effects: None. The script only reads cluster state.
+# Exit: 1 when any workload is not ready.
 set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

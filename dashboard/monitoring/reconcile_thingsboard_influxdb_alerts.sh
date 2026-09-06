@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
-# Reconcile IHV Prometheus rules and the namespace-owned email delivery adapter.
+# Purpose: Reconcile the IHV Prometheus rules and the namespace-owned email delivery adapter.
+# Usage: ./dashboard/monitoring/reconcile_thingsboard_influxdb_alerts.sh
+# Environment: NAMESPACE selects the target namespace. SMTP_SOURCE_NAMESPACE and
+#   SMTP_SOURCE_SECRET, with DEADMAN_TOKEN_SOURCE_NAMESPACE and _SECRET, name the credentials
+#   copied into it.
+# Side effects: Applies the alert manifests, and refreshes the bridge ConfigMap and both
+#   target secrets.
 
 set -euo pipefail
 

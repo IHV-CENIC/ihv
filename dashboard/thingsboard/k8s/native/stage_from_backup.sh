@@ -1,5 +1,13 @@
 #!/usr/bin/env bash
-# Restore a verified nested-Docker backup into the isolated native stack, migrate it, and start staging.
+# Purpose: Restore a verified backup into the isolated native stack, migrate it, and stage it.
+# Usage: ./dashboard/thingsboard/k8s/native/stage_from_backup.sh \
+#   /backup/docker/thingsboard-upgrade/YYYYMMDDTHHMMSSZ [--replace|--verify-only]
+# Environment: THINGSBOARD_SKIP_RESTORE skips the restore step, and THINGSBOARD_PG_RESTORE_JOBS
+#   sets the parallel restore job count.
+# Side effects: Restores into the native Postgres cluster, then refreshes Valkey and Kafka.
+#   Pass --replace only during an approved refresh, because the target database must be empty
+#   otherwise. Production routing is unchanged.
+# Exit: 2 for a bad invocation, 1 for a failed check, and 0 after a successful verify-only run.
 set -euo pipefail
 
 namespace="nrp-thingsboard"

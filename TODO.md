@@ -110,6 +110,16 @@
       Verified by comparing unparsed ASTs against the pre-split revision: 14 collected tests
       before and after, no edits.
 
+<!-- working-on: give every shell script the repository's structured header -->
+
+- [/] Give every first-party shell script the repository's structured header. The convention is
+  a `# Purpose:` line followed by `Usage`, `Environment`, `Side effects`, and `Exit` lines
+  where they apply. Most scripts carried only a single-line purpose comment, so an operator
+  could not tell which environment variables or arguments a deploy script reads without reading
+  it. Done: all 13 `dashboard/` scripts. Coverage is now 80 of 139. Remaining, by directory:
+  `storage/` (19), `scripts/` (11), `splat/` (11), `yolo/` (6), `map/` (5), `mcp/` (3),
+  `tests/` (3), and `notebooks/` (1).
+
 - [x] Document the shared test fixtures. Every module-level helper in `tests/` that more than
       one test uses, or that runs to eight lines or more, now carries a docstring: 82 across 46
       files, in two passes split by subsystem. The remaining undocumented definitions in

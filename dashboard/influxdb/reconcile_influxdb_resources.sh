@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Reconcile the standby-first InfluxDB 2.7.12 upgrade and bounded resource
-# budgets without scaling either persistent database to zero. Backup, replica
-# replay, metadata snapshots, restore drills, and watchdog work already run in
-# separate Kubernetes Jobs.
+# Purpose: Reconcile the standby-first InfluxDB 2.7.12 upgrade and its resource budgets.
+# Usage: ./dashboard/influxdb/reconcile_influxdb_resources.sh
+# Environment: NAMESPACE selects the target namespace and defaults to nrp-thingsboard.
+# Side effects: Patches the InfluxDB CronJobs and workloads in place. Neither persistent
+#   database is scaled to zero.
+# Notes: Backup, replica replay, metadata snapshots, restore drills, and watchdog work run in
+#   separate Kubernetes Jobs.
 
 NAMESPACE="${NAMESPACE:-nrp-thingsboard}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

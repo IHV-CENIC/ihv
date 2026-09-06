@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# Query the durable alert-delivery audit as newest-first JSON Lines.
+# Purpose: Query the durable alert-delivery audit as newest-first JSON Lines.
+# Usage: ./dashboard/monitoring/query_alert_delivery_audit.sh [--since RFC3339] [--limit N]
+# Environment: IHV_ALERT_AUDIT_NAMESPACE, _POSTGRES_RESOURCE, _SINCE, and _LIMIT set the
+#   defaults that each flag overrides.
+# Output: One JSON object per line, newest first.
+# Exit: 2 for an unknown flag, or for a limit outside 1 through 1000.
 
 set -euo pipefail
 

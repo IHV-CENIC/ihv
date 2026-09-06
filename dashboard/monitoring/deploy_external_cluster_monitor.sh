@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
-# Deploy the independent Prometheus and Alertmanager monitor to the Mac Studio.
+# Purpose: Deploy the independent Prometheus and Alertmanager monitor to the Mac Studio.
+# Usage: ./dashboard/monitoring/deploy_external_cluster_monitor.sh
+# Environment: IHV_EXTERNAL_MONITOR_SSH_HOST, _USER, _IDENTITY, and _BIND_ADDRESS select the
+#   target host. _SMTP_NAMESPACE and _SMTP_SECRET, with _AUDIT_NAMESPACE, _AUDIT_SECRET, and
+#   _AUDIT_URL, name the copied credentials and the audit endpoint.
+#   IHV_EXTERNAL_MONITOR_VALIDATE_EMAIL sends one test alert.
+# Side effects: Installs the runner, environment file, and LaunchAgent on the remote host.
 
 set -euo pipefail
 

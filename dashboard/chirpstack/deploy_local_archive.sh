@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# Deploy the durable local ChirpStack archive; external replay requires explicit opt-in.
+# Purpose: Deploy the durable local ChirpStack archive to the Mac Studio over SSH.
+# Usage: ./dashboard/chirpstack/deploy_local_archive.sh [local-rollout-report.json]
+# Environment: IHV_CHIRPSTACK_SSH_HOST, _USER, _IDENTITY, and _BIND_ADDRESS select the target
+#   host. External replay stays off unless IHV_ARCHIVE_REPLAY_ENABLED is set explicitly.
+# Side effects: Copies the archive bundle to the remote host and writes the rollout report.
+# Exit: 2 when the remote rollout report is missing.
 
 set -euo pipefail
 

@@ -1,5 +1,10 @@
 #!/bin/sh
-# Internal helper streamed into the ThingsBoard manager container by the Python command.
+# Purpose: Take the ThingsBoard upgrade backup inside the manager container.
+# Usage: Streamed into the container by the Python upgrade command, not run by hand.
+#   thingsboard_upgrade_backup_remote.sh [--finalize BACKUP_DIR]
+# Environment: POSTGRES_USER and POSTGRES_DB name the database to dump.
+# Side effects: Writes the dump and a sorted SHA256SUMS file into the backup directory.
+# Exit: 2 for a bad invocation, and 0 after a successful finalize.
 set -eu
 
 if [ "${1:-}" = "--finalize" ]; then

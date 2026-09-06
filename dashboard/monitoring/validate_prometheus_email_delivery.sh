@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Send a clearly labeled SMTP failure/recovery pair through the live Prometheus email bridge.
+# Purpose: Send one labeled SMTP failure and recovery pair through the live email bridge.
+# Usage: ./dashboard/monitoring/validate_prometheus_email_delivery.sh
+# Environment: NAMESPACE selects the target namespace and defaults to nrp-thingsboard.
+# Side effects: Creates one time-stamped Job from the bridge CronJob, which then removes itself.
+# Exit: 1 when the validation Job does not complete.
 
 set -euo pipefail
 

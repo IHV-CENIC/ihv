@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Gave all 13 `dashboard/` shell scripts the repository's structured header. Each carried a
+  single-line purpose comment, so an operator could not tell which environment variables,
+  arguments, or exit codes a deploy script uses without reading it. Each now records its
+  purpose, how to run it, the variables it reads, what it changes, and what each non-zero exit
+  means. The remote deploy scripts name their SSH and credential variables, and
+  `stage_from_backup.sh` records that `--replace` belongs only to an approved refresh. Header
+  coverage across first-party shell scripts rises from 67 to 80 of 139. No executable line
+  changed, proved by comparing both revisions with comments and blank lines removed, and every
+  script still passes `bash -n` and shellcheck.
+
 - Documented the shared test fixtures. Eighty-two module-level helpers across 46 test files now
   state what they build or record: the fake cursors and connections, the report and payload
   builders, the manifest loaders, and the block polygon fixtures. The rule applied was that a

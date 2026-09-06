@@ -1,5 +1,10 @@
 #!/bin/sh
-# Internal helper: restore the backup and migrate only the isolated clone.
+# Purpose: Restore the backup and migrate an isolated clone, never the live database.
+# Usage: Streamed into the container by the Python upgrade command, not run by hand.
+#   thingsboard_upgrade_drill_remote.sh BACKUP_DIR TARGET_VERSION
+# Side effects: Creates and drops a clone database. The live database is untouched.
+# Exit: 2 for a backup directory outside /backup/docker/thingsboard-upgrade, or for a target
+#   version that is not numeric.
 set -eu
 
 backup_dir=${1:?backup directory is required}

@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Run one external cluster-monitor observation from launchd on the Mac Studio.
+# Purpose: Run one external cluster-monitor observation on the Mac Studio.
+# Usage: Started by com.ihv.external-cluster-monitor.plist every minute.
+# Environment: IHV_EXTERNAL_CLUSTER_MONITOR_ENV and _REPO locate the environment file and the
+#   staged repository bundle.
+# Exit: 2 when the monitor environment file is missing or unreadable.
 
 set -euo pipefail
 

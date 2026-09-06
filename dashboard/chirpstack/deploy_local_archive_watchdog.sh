@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
-# Deploy the minute-level Mac Studio archive watchdog without restarting archive services.
+# Purpose: Deploy the minute-level Mac Studio archive watchdog.
+# Usage: ./dashboard/chirpstack/deploy_local_archive_watchdog.sh
+# Environment: IHV_CHIRPSTACK_SSH_HOST, _USER, _IDENTITY, and _BIND_ADDRESS select the target
+#   host. IHV_WATCHDOG_SMTP_NAMESPACE and _SECRET, with IHV_WATCHDOG_HEARTBEAT_NAMESPACE and
+#   _SECRET, name the copied credentials. IHV_ARCHIVE_QOS_CUTOFF pins the rollout cutoff, and
+#   IHV_WATCHDOG_VALIDATE_EMAIL sends one test alert.
+# Side effects: Installs the runner, environment file, and LaunchAgent. The archive services
+#   keep running throughout.
 
 set -euo pipefail
 
