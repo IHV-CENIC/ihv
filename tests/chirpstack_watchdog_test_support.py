@@ -1,0 +1,74 @@
+"""Shared fixtures for the split ChirpStack archive watchdog suites."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from pathlib import Path
+
+from dashboard.chirpstack.local_archive import watchdog
+
+__all__ = ["StaticRunner", "watchdog_config"]
+
+
+def watchdog_config(tmp_path: Path) -> watchdog.WatchdogConfig:
+    """Build the watchdog configuration every focused watchdog test starts from.
+
+    Every path lives under the supplied temporary directory, so a test can write
+    state files without touching the real Mac Studio deployment.
+
+    Args:
+        tmp_path: Temporary directory that owns the state and audit files.
+
+    Returns:
+        One complete watchdog configuration with the deployed threshold values.
+    """
+
+    return watchdog.WatchdogConfig(
+        compose_directory=tmp_path,
+        compose_files=(tmp_path / "docker-compose.yml",),
+        qos_cutoff="2026-08-21T05:12:20Z",
+        receipt_max_age_seconds=180,
+        backlog_max_age_seconds=300,
+        backlog_max_count=300,
+        disk_max_percent=85,
+        command_timeout_seconds=15,
+        observation_state_file=tmp_path / "observations.json",
+        alert_state_file=tmp_path / "alerts.json",
+        nightly_upload_state_file=tmp_path / "nightly-upload-state.json",
+        nightly_upload_reconcile_max_age_seconds=900,
+        nightly_upload_max_age_seconds=129_600,
+        nextcloud_unsorted_root=tmp_path / "_unsorted",
+        nextcloud_temp_audit_state_file=tmp_path / "nextcloud-temp-audit.json",
+        nextcloud_temp_audit_interval_seconds=21_600,
+        nextcloud_temp_orphan_age_seconds=86_400,
+        heartbeat_url="https://heartbeat.example.test/watchdog",
+        heartbeat_token="heartbeat-secret",
+        heartbeat_timeout_seconds=15,
+    )
+
+
+class StaticRunner:
+    """Return one fixed command output and keep every command for assertions.
+
+    Attributes:
+        output: Text returned for each command.
+        commands: Each command received, in call order.
+    """
+
+    def __init__(self, output: str) -> None:
+        """Store the fixed output and start an empty command log."""
+        self.output = output
+        self.commands: list[list[str]] = []
+
+    def run(self, command: Sequence[str]) -> str:
+        """Record one command and return the fixed output.
+
+        Args:
+            command: Command and arguments the check wants to run.
+
+        Returns:
+            The configured output text.
+        """
+
+        self.commands.append(list(command))
+        return self.output

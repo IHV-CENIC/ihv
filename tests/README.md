@@ -58,7 +58,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_numeric_values.py`                                  | finite/count/percentage values, limits, and direct owners  |
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing                |
 | `test_chirpstack_history_recovery.py`                     | shared UTC, authenticated RPC, device, history contracts   |
-| `test_chirpstack_archive_watchdog.py`                     | split Mac archive checks and LaunchAgent contracts         |
+| `test_chirpstack_archive_watchdog_compose.py`             | receipt, QoS, backlog, broker, and snapshot checks         |
+| `test_chirpstack_archive_watchdog_checks.py`              | restart, disk, nightly upload, and Nextcloud audits        |
+| `test_chirpstack_archive_watchdog_runtime.py`             | watchdog command, heartbeat, and LaunchAgent contracts     |
 | `test_chirpstack_influx_token_sync.py`                    | integration command, policy, mutation, and rollback        |
 | `test_chirpstack_milesight_dr2_pilot.py`                  | DR2 profile, rollback, and ADR plugin contracts            |
 | `test_chirpstack_concurrent_targets.py`                   | shared concurrent fleet result collection                  |
@@ -387,6 +389,12 @@ firing-series query, the bridge that turns selected alerts into failure and reco
 transitions, and the deployed manifest with its staged harness assets. They share one
 `firing_alert()` fixture from `prometheus_alert_test_support.py`, so a test that changes one
 label shows exactly which label decides the outcome.
+
+The archive watchdog suites separate the three owners the watchdog runs through: the checks
+that read the Compose stack, the checks that read the host and its upload state, and the
+command that sends every result to the alert path. They share one watchdog configuration and
+one static command runner through `chirpstack_watchdog_test_support.py`, so every threshold a
+check reads stays in one place.
 
 GitLab registry coverage imports challenge, API v4 client, parser/filter, and typed report
 owners directly. It verifies request and lookup sequencing plus stable operator rendering, and

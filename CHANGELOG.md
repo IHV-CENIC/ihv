@@ -2,6 +2,16 @@
 
 ## 2026-09-06
 
+- Split and documented the 515-line `tests/test_chirpstack_archive_watchdog.py`. Its 17 tests
+  covered three owners at once, so the Compose-stack checks, the host and upload checks, and
+  the watchdog command with its heartbeat and LaunchAgent contract each got their own suite.
+  The watchdog configuration and the static command runner moved to
+  `tests/chirpstack_watchdog_test_support.py`. Nine tests carried no docstring, and every
+  definition now has one. The heartbeat test also dropped a redundant `__import__("json")` in
+  favor of the module-scope import. Verified by stripping docstrings from both sides and
+  comparing unparsed ASTs, with the same 24 tests collected before and after, including the
+  eight parametrized data-check cases.
+
 - Split and documented the 623-line `tests/test_prometheus_alert_email_bridge.py`. Its 16 tests
   covered four owners at once, so the scoped Prometheus query and the deployed manifest each
   moved to their own suite and the bridge kept the transition, recovery, and outage coverage.

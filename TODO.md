@@ -93,16 +93,28 @@
       and comparing unparsed ASTs: all 19 top-level definitions keep identical logic, and 16
       tests are collected before and after.
 
-- [ ] 7 test suites remain over 500 lines, none above 545.
-      `tests/test_map_ingestion_split_candidates.py` (542) is the largest. Then
-      `test_map_dagster_run_pod_health.py` (537), `test_container_dependency_pins.py` (533),
-      `test_map_ingestion_sorted_mismatch_corrections.py` (517),
-      `test_chirpstack_archive_watchdog.py` (515), and `test_em500_co2_live_audit.py` (503).
-      Check each for a real ownership seam before splitting.
-      `test_map_ingestion_spatial_assignment.py` (640) is deliberately excluded: its 21 tests
-      all exercise `assign_points_to_block` and `candidate_block_id_for_assignment` in one
-      module, so it has no ownership seam and a scenario split would scatter one policy
-      contract across files.
+- [x] Split and document `tests/test_chirpstack_archive_watchdog.py`. The 17 tests moved to the
+      owner each exercises: `_compose.py` (122 lines) for the Compose-stack checks,
+      `_checks.py` (236) for the host, disk, and upload checks, and `_runtime.py` (169) for the
+      command, heartbeat, and LaunchAgent contract. The watchdog configuration and the static
+      command runner moved to `tests/chirpstack_watchdog_test_support.py`. Nine tests had no
+      docstring; every definition now has one, scored 0.93 per 100 words. Two deliberate edits:
+      the shared helpers were renamed for the support module, and the heartbeat test now uses
+      the module-scope `json` import instead of `__import__("json")`. Verified by stripping
+      docstrings and comparing unparsed ASTs, with 24 collected tests before and after.
+
+- [ ] 6 test suites remain over 500 lines, none above 545. Check each for a real ownership seam
+      before splitting, because the last three scans found suites that only look large.
+      `test_map_ingestion_split_candidates.py` (542) and
+      `test_map_ingestion_spatial_assignment.py` (640) are both rejected: every test in each
+      exercises one builder in one module, so they have no ownership seam and a scenario split
+      would scatter one policy contract across files. `test_map_dagster_run_pod_health.py`
+      (537) is also rejected, because 13 of its 14 tests drive one shell script through one
+      subprocess. The open candidates are `test_container_dependency_pins.py` (533),
+      `test_map_ingestion_sorted_mismatch_corrections.py` (517), and
+      `test_em500_co2_live_audit.py` (503). All three are fully documented already, and the
+      sorted-mismatch suite has only 8 tests, so a three-way split would leave two or three
+      tests per file.
 
 - [ ] Adopt `probe_session()` from `tests/thingsboard_test_support.py` across the remaining 18
       inline `ThingsBoardSession` constructions in 13 test files. They differ only in base URL,
