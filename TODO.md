@@ -58,6 +58,14 @@
 
 ## Pending Tasks
 
+- [x] Decompose `match_frame_identities` in
+      `dashboard/chirpstack/sensor_store_frame_identity.py`. It drops from 55 lines at five
+      levels of nesting to 50 at two. `_nearest_unused_candidate` owns the outward walk,
+      `_ring` owns the two-sided step, and `_candidates_by_counter` owns the grouped lists. A
+      `_Candidate` named tuple replaces tuples read by position. Added four direct tests for
+      tie-breaking, claimed-frame skip, the inclusive tolerance boundary, and leftover order.
+      Output is unchanged on 6,324 generated cases.
+
 - [x] Decompose `classify_matched_payload_values` in
       `dashboard/chirpstack/sensor_store_payload_classification.py`. It drops from 132 lines at
       five levels of nesting to 54 lines at none. No helper is deeper than two levels. The six

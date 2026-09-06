@@ -2,6 +2,18 @@
 
 ## 2026-09-06
 
+- Gave the frame-matching search its own owner. `match_frame_identities` drops from 55 lines at
+  five levels of nesting to 50 at two, and its docstring now records the arguments, the return
+  shape, and the tolerance guard. `_nearest_unused_candidate` holds the rule that makes the
+  match safe after a counter reset. It walks outward from the sorted insertion point, stops at
+  the first ring with nothing inside the tolerance, and passes over an in-tolerance frame
+  another source already claimed. `_ring` owns the two-sided step, and `_candidates_by_counter`
+  owns the grouped candidate lists. A `_Candidate` named tuple replaces three-element tuples
+  read by position. Four rules now have direct tests: the equal-distance tie goes to the
+  earlier frame, the walk passes a claimed frame to reach a free one, the tolerance boundary is
+  inclusive, and unclaimed candidates keep their input order. Output is unchanged on 6,324
+  generated cases compared against the pre-refactor implementation.
+
 - Decomposed `classify_matched_payload_values`, the deepest first-party function in the
   repository. It drops from 132 lines at five levels of nesting to 54 lines at none. No helper
   is deeper than two levels. The six loose counters became one `_MatchedFrameTally`.
