@@ -2,6 +2,11 @@
 
 ## 2026-09-06
 
+- Rechecked the simplification and documentation audit. Closed both audit items and corrected
+  the remaining undocumented-definition count and split-candidate test size. The three
+  similarity candidates and five large test suites still do not justify a shared owner or
+  split.
+
 - Added sensor notebook runtime packages and pandas stubs to the development requirements.
   Scoped Mypy source analysis to the untyped InfluxDB client package. Both notebook modules now
   pass Mypy without suppressing missing imports. Documented the focused check and the remaining

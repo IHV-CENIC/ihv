@@ -222,23 +222,23 @@
       this file, and two repository-root links inside `splat/TODO.md`. All 50 tracked Markdown
       files now resolve every relative link.
 
-- [ ] Simplification and documentation sweep: candidates checked and rejected. Re-check after
-      the code changes. No production module is over 500 lines. The maintainability audit
-      reports zero exact duplicate groups. Its three same-name similarity candidates are
-      rejected: two `_parse_args` pairs are argparse boilerplate that is structurally alike but
-      semantically unrelated, and the two `main` functions already share
-      `run_json_report_command`, so only their domain arguments remain, which the repository
-      deliberately keeps at each callsite. No shell script over 40 lines has three or fewer
-      comment lines. Every test function and every shared test fixture carries a docstring. The
-      575 definitions that do not are trivial `__enter__`/`__exit__` methods, function-local
-      stubs used once directly below their definition, and seven short single-use module
-      helpers; a docstring on those would restate the name, which the docs workflow says to
-      avoid. No reference document names a module that is not in the tree.
+- [x] Simplification and documentation sweep: rechecked on 2026-09-06. Re-check after future
+      code changes. No production module is over 500 lines. The maintainability audit reports
+      zero exact duplicate groups. Its three same-name similarity candidates are rejected: two
+      `_parse_args` pairs are argparse boilerplate that is structurally alike but semantically
+      unrelated, and the two `main` functions already share `run_json_report_command`, so only
+      their domain arguments remain, which the repository deliberately keeps at each callsite.
+      No shell script over 40 lines has three or fewer comment lines. Every test function and
+      every shared test fixture carries a docstring. The 548 definitions that do not are
+      trivial `__enter__`/`__exit__` methods, function-local stubs used once directly below
+      their definition, and two short single-use module helpers; a docstring on those would
+      restate the name, which the docs workflow says to avoid. No reference document names a
+      module that is not in the tree.
 
-- [ ] 5 test suites remain over 500 lines. Every one has been checked for an ownership seam and
-      rejected, so treat this as closed unless the code changes.
+- [x] 5 test suites remain over 500 lines. Rechecked on 2026-09-06. Every one has been checked
+      for an ownership seam and rejected, so treat this as closed unless the code changes.
       `test_map_ingestion_spatial_assignment.py` (640) and
-      `test_map_ingestion_split_candidates.py` (542) each drive one builder in one module, so a
+      `test_map_ingestion_split_candidates.py` (548) each drive one builder in one module, so a
       scenario split would scatter one policy contract across files.
       `test_map_dagster_run_pod_health.py` (537) runs one shell script through one subprocess
       in 13 of its 14 tests. `test_container_dependency_pins.py` (533) scans container
