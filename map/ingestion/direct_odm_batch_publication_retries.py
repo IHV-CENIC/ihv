@@ -29,9 +29,17 @@ class _PublicationRetryContext(Protocol):
         batch_api: Kubernetes BatchV1 API-compatible client.
     """
 
-    batch_id: str
-    submit: bool
-    batch_api: Any
+    @property
+    def batch_id(self) -> str:
+        """Return the stable batch identifier used in Job labels."""
+
+    @property
+    def submit(self) -> bool:
+        """Return whether this tick can create Kubernetes Jobs."""
+
+    @property
+    def batch_api(self) -> Any:
+        """Return the Kubernetes batch client."""
 
 
 class _PublicationRetryTransition(Protocol):
@@ -46,12 +54,29 @@ class _PublicationRetryTransition(Protocol):
         state: Normalized durable execution state.
     """
 
-    entry: dict[str, Any]
-    execution: dict[str, Any]
-    product: Mapping[str, Any]
-    context: _PublicationRetryContext
-    dataset_id: str
-    state: str
+    @property
+    def entry(self) -> dict[str, Any]:
+        """Return the mutable approval-manifest candidate."""
+
+    @property
+    def execution(self) -> dict[str, Any]:
+        """Return the mutable durable execution record."""
+
+    @property
+    def product(self) -> Mapping[str, Any]:
+        """Return the planned orthomosaic product."""
+
+    @property
+    def context(self) -> _PublicationRetryContext:
+        """Return the immutable batch dependencies."""
+
+    @property
+    def dataset_id(self) -> str:
+        """Return the stable dataset identifier."""
+
+    @property
+    def state(self) -> str:
+        """Return the normalized durable execution state."""
 
     def result(self) -> dict[str, str]:
         """Return the scheduler tick result from the current durable state."""

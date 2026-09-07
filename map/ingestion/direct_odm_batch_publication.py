@@ -36,13 +36,33 @@ class _PublicationContext(Protocol):
         batch_api: Kubernetes BatchV1 API-compatible client.
     """
 
-    report_directory: Path
-    batch_id: str
-    submit: bool
-    store_kind: str
-    store_root: str | Path
-    titiler_url: str
-    batch_api: Any
+    @property
+    def report_directory(self) -> Path:
+        """Return the root for publication reports."""
+
+    @property
+    def batch_id(self) -> str:
+        """Return the stable batch identifier used in Job labels."""
+
+    @property
+    def submit(self) -> bool:
+        """Return whether this tick can create Kubernetes Jobs."""
+
+    @property
+    def store_kind(self) -> str:
+        """Return the catalog backend selected for registration."""
+
+    @property
+    def store_root(self) -> str | Path:
+        """Return the catalog root or connection location."""
+
+    @property
+    def titiler_url(self) -> str:
+        """Return the TiTiler origin for public COG inspection."""
+
+    @property
+    def batch_api(self) -> Any:
+        """Return the Kubernetes batch client."""
 
 
 class _PublicationTransition(Protocol):
@@ -58,13 +78,33 @@ class _PublicationTransition(Protocol):
         state: Normalized durable execution state.
     """
 
-    entry: dict[str, Any]
-    execution: dict[str, Any]
-    plan: Mapping[str, Any]
-    product: Mapping[str, Any]
-    context: _PublicationContext
-    dataset_id: str
-    state: str
+    @property
+    def entry(self) -> dict[str, Any]:
+        """Return the mutable approval-manifest candidate."""
+
+    @property
+    def execution(self) -> dict[str, Any]:
+        """Return the mutable durable execution record."""
+
+    @property
+    def plan(self) -> Mapping[str, Any]:
+        """Return the persisted processing plan."""
+
+    @property
+    def product(self) -> Mapping[str, Any]:
+        """Return the planned orthomosaic product."""
+
+    @property
+    def context(self) -> _PublicationContext:
+        """Return the immutable batch dependencies."""
+
+    @property
+    def dataset_id(self) -> str:
+        """Return the stable dataset identifier."""
+
+    @property
+    def state(self) -> str:
+        """Return the normalized durable execution state."""
 
     def result(self) -> dict[str, str]:
         """Return the scheduler tick result from the current durable state."""

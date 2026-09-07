@@ -44,13 +44,33 @@ class _TransitionContext(Protocol):
         batch_api: Kubernetes BatchV1 API-compatible client.
     """
 
-    report_directory: Path
-    batch_id: str
-    submit: bool
-    store_kind: str
-    store_root: str | Path
-    titiler_url: str
-    batch_api: Any
+    @property
+    def report_directory(self) -> Path:
+        """Return the root for publication reports."""
+
+    @property
+    def batch_id(self) -> str:
+        """Return the stable batch identifier used in Job labels."""
+
+    @property
+    def submit(self) -> bool:
+        """Return whether this tick can create Kubernetes Jobs."""
+
+    @property
+    def store_kind(self) -> str:
+        """Return the catalog backend selected for registration."""
+
+    @property
+    def store_root(self) -> str | Path:
+        """Return the catalog root or connection location."""
+
+    @property
+    def titiler_url(self) -> str:
+        """Return the TiTiler origin for public COG inspection."""
+
+    @property
+    def batch_api(self) -> Any:
+        """Return the Kubernetes batch client."""
 
 
 @dataclass(frozen=True)

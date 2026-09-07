@@ -32,10 +32,21 @@ class _PublicationRegistrationContext(Protocol):
         titiler_url: TiTiler origin used for public COG inspection.
     """
 
-    report_directory: Path
-    store_kind: str
-    store_root: str | Path
-    titiler_url: str
+    @property
+    def report_directory(self) -> Path:
+        """Return the root for publication reports."""
+
+    @property
+    def store_kind(self) -> str:
+        """Return the catalog backend selected for registration."""
+
+    @property
+    def store_root(self) -> str | Path:
+        """Return the catalog root or connection location."""
+
+    @property
+    def titiler_url(self) -> str:
+        """Return the TiTiler origin for public COG inspection."""
 
 
 class _PublicationRegistrationTransition(Protocol):
@@ -49,11 +60,25 @@ class _PublicationRegistrationTransition(Protocol):
         dataset_id: Stable dataset identifier used by report artifacts.
     """
 
-    execution: dict[str, Any]
-    plan: Mapping[str, Any]
-    product: Mapping[str, Any]
-    context: _PublicationRegistrationContext
-    dataset_id: str
+    @property
+    def execution(self) -> dict[str, Any]:
+        """Return the mutable durable execution record."""
+
+    @property
+    def plan(self) -> Mapping[str, Any]:
+        """Return the persisted processing plan."""
+
+    @property
+    def product(self) -> Mapping[str, Any]:
+        """Return the planned orthomosaic product."""
+
+    @property
+    def context(self) -> _PublicationRegistrationContext:
+        """Return the immutable batch dependencies."""
+
+    @property
+    def dataset_id(self) -> str:
+        """Return the stable dataset identifier."""
 
     def result(self) -> dict[str, str]:
         """Return the scheduler tick result from the current durable state."""

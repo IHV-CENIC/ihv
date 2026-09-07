@@ -2,6 +2,11 @@
 
 ## 2026-09-06
 
+- Cleared seven direct-ODM Mypy errors by making transition and publication protocols
+  read-only. Frozen contexts and transition views now satisfy the consumer contracts. Execution
+  dictionaries stay mutable, and runtime function bodies are unchanged. The wider baseline has
+  113 errors in 59 files.
+
 - Cleared 12 Mypy errors by accepting read-only polygon mappings and sequences in four geometry
   owners. Runtime function bodies are unchanged. Added immutable-input coverage for polygon
   lookup, hit counts, and nearest-block selection. The wider baseline has 120 errors in 62

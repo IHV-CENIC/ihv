@@ -310,13 +310,22 @@
   2,903 general Python tests and 92 Dagster tests. Both review axes found no blockers. The
   wider baseline remains open below.
 
-- [ ] Resolve the wider first-party Mypy baseline: 120 errors in 62 files across 1,009 modules.
+  Cleared seven direct-ODM transition and publication Mypy errors. The four consumer owners now
+  use read-only protocol properties to accept frozen contexts and transition views. Execution
+  dictionaries remain mutable. All 34 focused tests pass, and executable ASTs match across all
+  14 direct-ODM batch modules. All 39 protocol attribute reassignments fail static checks.
+  `direnv exec . make all` passed, including 2,903 general Python tests and 92 Dagster tests.
+  Both review axes found no blockers. The wider baseline remains open below.
+
+- [ ] Resolve the wider first-party Mypy baseline: 113 errors in 59 files across 1,009 modules.
       Reproduce with the tracked first-party paths returned by
       `scripts.dev.audit_python_maintainability._tracked_python_paths`, with tests excluded,
       passed to `./.venv/bin/python -m mypy --explicit-package-bases`. Fix errors in bounded
       subsystem slices, preserving runtime behavior. The 2026-09-06 output and exact path list
-      are in `tmp/task-mypy-spatial-inputs/mypy.after` and
-      `tmp/task-mypy-spatial-inputs/mypy.paths`.
+      are in `tmp/task-mypy-odm-protocols/mypy.after` and
+      `tmp/task-mypy-odm-protocols/mypy.paths`. The focused direct-ODM check also reports
+      existing errors in `derivative_products.py` (two heterogeneous dictionary assignments)
+      and `gis_reference_archive.py` (the archive SHA-256 type). Include these in later slices.
 
 - [ ] Resolve the local output assumption in `dagster_sorted_metadata_parallel.py`. The merge
       operation calls `.with_name()` on a report location that can be an S3 URI. Check the
