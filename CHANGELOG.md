@@ -2,6 +2,11 @@
 
 ## 2026-09-06
 
+- Removed three unused fixed-run Job manifests from `splat/scripts/`: `splat_stage_set.yaml`,
+  `splat_train.yaml`, and `splat_upload_wait.yaml`. These early H4 manifests had no tracked
+  callers. Removed their reference section from `splat/scripts/README.md`. The maintained scene
+  submitter continues to use templates from `splat/k8s/jobs/`.
+
 - Documented the local environment file contract. No document named the tracked `.env.example`
   template, so onboarding read the root README's `.env` guidance as the whole contract. That
   guidance covered only the GitLab and Coder keys, while the live file holds 39 keys across

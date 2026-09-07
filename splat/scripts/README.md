@@ -162,10 +162,3 @@ Image build helpers live under `splat/images/`, not here:
 - `test/test_colmap_gpu.sh`: check whether COLMAP can detect and use GPU acceleration. Run it
   inside the COLMAP container image when a pod landed on a GPU node but feature extraction
   still appears CPU-bound
-
-## One-off job manifests
-
-- `splat_stage_set.yaml`, `splat_train.yaml`, and `splat_upload_wait.yaml` are hand-edited Job
-  manifests from an early H4 block run. No script or template reads them, and their underscore
-  `metadata.name` values are not valid Kubernetes object names. Treat them as a historical
-  reference, not a run path.

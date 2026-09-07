@@ -211,12 +211,12 @@ since=2026-09-06T09:00:05.175352+00:00
       documentation, and it duplicates parts of `map/` planning. Decide whether it belongs in
       this README, in a separate planning document, or in the map subtree.
 
-- [ ] Decide what to do with `splat/scripts/splat_stage_set.yaml`, `splat_train.yaml`, and
-      `splat_upload_wait.yaml`. No script, template, or document reads them. They are hardcoded
-      to an early H4 block run and a pinned `20260113-1440-a4000sm86` trainer tag, and their
-      underscore `metadata.name` values are not valid Kubernetes object names, so
-      `kubectl apply` would reject them. `splat/scripts/README.md` now documents them as
-      historical reference. Either delete them or give them a maintained owner.
+- [x] Remove unused fixed-run splat Job manifests. Deleted
+      `splat/scripts/splat_stage_set.yaml`, `splat_train.yaml`, and `splat_upload_wait.yaml`,
+      plus their reference section. No tracked caller used these early H4 manifests. The scene
+      submitter reads templates from `splat/k8s/jobs/`. All 62 focused submission and
+      dependency-pin tests passed, as did `direnv exec . make all`. The deletion removes 228
+      lines of obsolete configuration.
 
 - [x] Audit the local environment file documentation. No document named the tracked
       `.env.example` template, and the root README described `.env` as if it held only the
