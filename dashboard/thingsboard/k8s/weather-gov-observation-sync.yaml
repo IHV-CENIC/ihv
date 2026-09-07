@@ -33,7 +33,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: sync
-              image: python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:e691864d845496f4c992bd681f54d553cff867f1715585f8e2b66c66f4aabe44
               imagePullPolicy: IfNotPresent
               workingDir: /app
               command:
@@ -70,38 +70,3 @@ spec:
                   drop:
                     - ALL
                 readOnlyRootFilesystem: true
-              volumeMounts:
-                - name: sync-code
-                  mountPath: /app
-                  readOnly: true
-          volumes:
-            - name: sync-code
-              configMap:
-                name: ihv-weather-gov-observation-sync
-                items:
-                  - key: http_transport.py
-                    path: dashboard/http_transport.py
-                  - key: geographic_distance.py
-                    path: scripts/geographic_distance.py
-                  - key: json_helpers.py
-                    path: scripts/json_helpers.py
-                  - key: numeric_values.py
-                    path: scripts/numeric_values.py
-                  - key: time_helpers.py
-                    path: scripts/time_helpers.py
-                  - key: weather_gov_observation_sync.py
-                    path: dashboard/thingsboard/weather_gov_observation_sync.py
-                  - key: weather_gov_observations.py
-                    path: dashboard/thingsboard/weather_gov_observations.py
-                  - key: weather_gov_observation_pages.py
-                    path: dashboard/thingsboard/weather_gov_observation_pages.py
-                  - key: weather_gov_station.py
-                    path: dashboard/thingsboard/weather_gov_station.py
-                  - key: weather_gov_telemetry.py
-                    path: dashboard/thingsboard/weather_gov_telemetry.py
-                  - key: thingsboard_telemetry_batches.py
-                    path: dashboard/thingsboard/thingsboard_telemetry_batches.py
-                  - key: thingsboard_transport.py
-                    path: dashboard/thingsboard/thingsboard_transport.py
-                  - key: thingsboard_device_telemetry.py
-                    path: dashboard/thingsboard/thingsboard_device_telemetry.py

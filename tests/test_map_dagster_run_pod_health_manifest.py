@@ -14,10 +14,6 @@ MANIFEST = REPO_ROOT / "map" / "k8s" / "dagster.yaml"
 def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     """Keep launcher recovery bounds and health-check alert wiring in the manifest."""
     manifest_text = MANIFEST.read_text()
-    assert "--from-file=map/scripts/check_dagster_run_pods.sh" in manifest_text
-    assert "--from-file=map/scripts/dagster_run_pod_freshness.py" in manifest_text
-    assert "--from-file=map/scripts/dagster_run_pod_health.py" in manifest_text
-    assert "--from-file=map/scripts/dagster_run_pod_health_cli.py" in manifest_text
     documents = [document for document in yaml.safe_load_all(manifest_text) if document]
     instance = next(
         item
@@ -107,10 +103,6 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     }
     assert pod_spec["serviceAccountName"] == "map-dagster"
     assert pod_spec["automountServiceAccountToken"] is True
-    assert container["image"] == (
-        "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s"
-        "@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3"
-    )
     assert container["imagePullPolicy"] == "IfNotPresent"
     assert container["workingDir"] == "/"
     assert container["command"] == [
@@ -140,9 +132,8 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     assert volume_names["failure-logging-scripts"]["configMap"]["name"] == (
         "k8s-failure-logging-scripts"
     )
-    assert volume_names["health-scripts"]["configMap"]["name"] == (
-        "map-dagster-health-scripts"
-    )
+    assert "health-scripts" not in volume_names
+    assert "ihv-operations@sha256:" in container["image"]
 
     alert_state_role = next(
         item

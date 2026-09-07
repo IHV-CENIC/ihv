@@ -347,9 +347,30 @@
       or a dashboard webhook, beside the existing SMTP alerts. Add a log retention policy that
       cleans up old bundles. Collect failure-rate metrics and give them a viewing surface.
 
-- [ ] we're using ConfigMaps to store runtime code, when the files should be in the container
+- [/] we're using ConfigMaps to store runtime code, when the files should be in the container
       image; this is fine for dev/testing, but once the code is stable, we should bake it into
       the image and remove the ConfigMaps
+
+  Migrated the PurpleAir and Weather.gov collectors to a shared, digest-pinned image. Their
+  read-only production Jobs passed, and their old source ConfigMaps were removed. The CVAT
+  autoscaler and Dagster health CronJobs now use the operations image. Their read-only checks
+  passed. The migration removed their two source ConfigMaps. Build and runtime evidence is in
+  `tmp/task-runtime-images/`.
+
+  `direnv exec . make all` passed with 2,922 general tests and 95 Dagster tests. Both review
+  axes found no slice blockers. Build-tooling follow-ups: rename the shared field-capture
+  builder to match its wider role, and add one command to update paired image digests.
+
+  Remaining: migrate the shared failure-logging and monitoring bundles after the preceding
+  feature is stable. Preserve chart-owned bootstrap scripts and per-run development assets.
+  Recover and assign repository owners for the five InfluxDB source bundles listed below before
+  replacing their workloads. Keep this item open until those migrations pass live checks.
+
+- [ ] Recover source and deployment owners for the live `nrp-thingsboard` ConfigMaps
+      `influx-bridge-script`, `influx-metadata-snapshot`, `influx-restore-drill`,
+      `influx-standby-reconcile`, and `influx-watchdog`. No matching source owner was found in
+      this repository. Preserve the live source, configuration, and rollback manifests. Package
+      each stable workload in an image, verify its data contract, then remove its code mount.
 
 - [ ] centralize the manifest of 'bad' cluster nodes; implement a periodic review of the list
       and remove nodes that have been fixed

@@ -123,7 +123,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         ),
         ("map/ingestion/kubernetes_rclone_container.py", ("rclone/rclone:1.75.0",)),
         (
-            "dashboard/purpleair/k8s/purpleair-sync.yaml",
+            "dashboard/k8s/Dockerfile.collectors",
             (
                 "python:3.14.7-alpine3.24@"
                 "sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc",

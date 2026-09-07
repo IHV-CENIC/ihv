@@ -117,8 +117,8 @@ Five modules own the telemetry boundary:
 Both telemetry owners use `scripts.numeric_values` directly for value-preserving finite,
 non-boolean numeric filtering. Neither one forwards the other APIs.
 
-The deployed ConfigMap stages every transitive owner that the namespace-package command uses.
-Those owners cover source, shared numeric/time, telemetry, Influx write, and ThingsBoard write.
+The collector image contains every Python owner that the package command uses. Those owners
+cover source, shared numeric/time, telemetry, Influx write, and ThingsBoard write.
 
 The API contract stores the documented A and B laser-counter channels separately. Channel drift
 therefore stays visible instead of disappearing into a precomputed average. The primary groups
@@ -176,18 +176,27 @@ exact `PURPLEAIR_API_KEY` assignment from `.env` and does not evaluate unrelated
 
 ## Deploy the collector
 
+Build the shared collector image in Kubernetes:
+
+```bash
+FIELD_CAPTURE_COMPONENT=collectors bash map/scripts/build_field_capture_image_in_k8s.sh
+```
+
+Set both collector manifests to the emitted `ENVIRONMENTAL_COLLECTORS_IMAGE` digest before
+deployment. The source list is `dashboard/k8s/collector-sources.txt`. The image build checks
+both collector commands. Keep old source ConfigMaps until all Jobs that reference them have
+finished.
+
 The collector runs as a bounded Kubernetes CronJob in `ihv-cenic`. See the checked-in manifest
 and deployment command below. Its Secret contains the PurpleAir read key plus the two
-least-privilege sink tokens. A ConfigMap stages the source modules.
+least-privilege sink tokens. The image contains the source modules.
 
 InfluxDB writes use the direct in-cluster service. The public hostname intentionally terminates
 at a read-only proxy whose write path returns HTTP 404.
 
 The deployment command builds these PurpleAir resources. The shared
 `dashboard.kubectl_transport` module captures kubectl execution and applies generated manifests
-only through stdin. The collector ConfigMap carries no local copies. It stages the shared time
-package that source validation uses and the ThingsBoard JSON transport that its device-token
-sink uses.
+only through stdin. The image contains the shared time package and ThingsBoard JSON transport.
 
 ```bash
 ./.venv/bin/python -m dashboard.purpleair.deployment

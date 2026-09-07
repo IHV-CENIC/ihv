@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-09-07
+
+- Packaged the PurpleAir and Weather.gov collectors in one immutable image. Added an operations
+  image for the CVAT autoscaler and Dagster health scripts. Removed their source-mount
+  deployment paths. The shared failure-logging bundles and unowned InfluxDB runtime scripts
+  remain pending.
+
 ## 2026-09-06
 
 - Established a clean first-party Mypy baseline and added `make mypy` to `make lint`. Corrected

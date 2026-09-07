@@ -149,7 +149,7 @@ def test_cvat_limits_idle_workers_and_keeps_i360_imports_alive() -> None:
     assert '"              cpu: 200m\\n",' in deploy_script
     assert '"              memory: \\"429496730\\"\\n",' in deploy_script
     assert "cvat-import-worker-liveness-patch.yaml" in deploy_script
-    assert "cvat_import_worker_autoscaler.py" in deploy_script
+    assert "create configmap cvat-import-worker-autoscaler" not in deploy_script
     assert "cvat-import-worker-autoscaler.yaml" in deploy_script
 
 
@@ -174,6 +174,9 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
     assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 300
     assert pod_spec["serviceAccountName"] == "cvat-import-worker-autoscaler"
+    assert not pod_spec.get("volumes")
+    assert not container.get("volumeMounts")
+    assert "ihv-operations@sha256:" in container["image"]
     assert pod_spec["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"] == [
@@ -197,7 +200,6 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
         "requests": {"cpu": "50m", "memory": "64Mi"},
         "limits": {"cpu": "50m", "memory": "64Mi"},
     }
-    assert container["image"].startswith("python:3.14.7-slim-trixie@sha256:")
     assert '"rq:queue:import"' in source
     assert '"rq:wip:import"' in source
     assert "time.sleep" in source

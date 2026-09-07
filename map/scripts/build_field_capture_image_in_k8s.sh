@@ -17,6 +17,8 @@ set -euo pipefail
 #   stt            map/k8s/Dockerfile.field-capture-stt.
 #   auth           map/k8s/Dockerfile.better-auth.
 #   sensor         map/k8s/Dockerfile.sensor-ingestion.
+#   collectors     dashboard/k8s/Dockerfile.collectors.
+#   operations     scripts/k8s/Dockerfile.operations.
 #   sensor-reconciliation
 #                  dashboard/chirpstack/Dockerfile.reconciliation.
 
@@ -74,6 +76,20 @@ sensor)
     image_name="ihv-map-sensor-ingestion"
     export_name="MAP_SENSOR_INGESTION_IMAGE"
     ;;
+operations)
+    dockerfile_name="Dockerfile.operations"
+    dockerfile_relative_path="scripts/k8s/${dockerfile_name}"
+    image_name="ihv-operations"
+    export_name="IHV_OPERATIONS_IMAGE"
+    sources_file="scripts/k8s/operations-sources.txt"
+    ;;
+collectors)
+    dockerfile_name="Dockerfile.collectors"
+    dockerfile_relative_path="dashboard/k8s/${dockerfile_name}"
+    image_name="ihv-environmental-collectors"
+    export_name="ENVIRONMENTAL_COLLECTORS_IMAGE"
+    sources_file="dashboard/k8s/collector-sources.txt"
+    ;;
 sensor-reconciliation)
     dockerfile_name="Dockerfile.reconciliation"
     dockerfile_relative_path="dashboard/chirpstack/${dockerfile_name}"
@@ -81,7 +97,7 @@ sensor-reconciliation)
     export_name="SENSOR_STORE_RECONCILIATION_IMAGE"
     ;;
 *)
-    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
+    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, collectors, operations, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
     exit 2
     ;;
 esac
@@ -116,6 +132,11 @@ cp "${dockerfile_path}" "${tmpdir}/context/${dockerfile_relative_path}"
 if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
     cp -R "${root}/map/better_auth" "${tmpdir}/context/map/better_auth"
     rm -rf "${tmpdir}/context/map/better_auth/node_modules"
+elif [[ "${FIELD_CAPTURE_COMPONENT}" == "collectors" || "${FIELD_CAPTURE_COMPONENT}" == "operations" ]]; then
+    while IFS= read -r source_relative_path; do
+        mkdir -p "${tmpdir}/context/$(dirname "${source_relative_path}")"
+        cp "${root}/${source_relative_path}" "${tmpdir}/context/${source_relative_path}"
+    done < "${root}/${sources_file}"
 elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
     mkdir -p "${tmpdir}/context/dashboard/influxdb" "${tmpdir}/context/scripts"
     cp "${root}/dashboard/http_transport.py" \

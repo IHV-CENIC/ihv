@@ -42,7 +42,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 1
-      # Allow a cold node time to pull the shared CVAT image. ConcurrencyPolicy
+      # Allow a cold node time to pull the operations image. ConcurrencyPolicy
       # still prevents overlapping minute reconciliations.
       activeDeadlineSeconds: 300
       ttlSecondsAfterFinished: 300
@@ -75,9 +75,9 @@ spec:
               type: RuntimeDefault
           containers:
             - name: autoscaler
-              image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:3dad2c84c665fd12dbb8fc79c3069521ad93afcafa1c88230f7454a6bb7db598
               imagePullPolicy: IfNotPresent
-              command: ["python", "/opt/ihv/autoscaler.py"]
+              command: ["python3", "/opt/ihv/autoscaler.py"]
               env:
                 - name: POD_NAMESPACE
                   valueFrom:
@@ -105,11 +105,3 @@ spec:
                 limits:
                   cpu: 50m
                   memory: 64Mi
-              volumeMounts:
-                - name: autoscaler
-                  mountPath: /opt/ihv
-                  readOnly: true
-          volumes:
-            - name: autoscaler
-              configMap:
-                name: cvat-import-worker-autoscaler

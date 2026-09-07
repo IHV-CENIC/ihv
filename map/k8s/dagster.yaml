@@ -1,13 +1,7 @@
 # Dagster webserver scaffold for the map ingestion assets.
 #
-# All product Python and immutable fixtures are baked into the Dagster runtime image. Refresh
-# only the operational health-check ConfigMap before applying this manifest:
-#   kubectl -n ihv-cenic create configmap map-dagster-health-scripts \
-#     --from-file=map/scripts/check_dagster_run_pods.sh \
-#     --from-file=map/scripts/dagster_run_pod_freshness.py \
-#     --from-file=map/scripts/dagster_run_pod_health.py \
-#     --from-file=map/scripts/dagster_run_pod_health_cli.py \
-#     --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+# Product Python and immutable fixtures are baked into the Dagster runtime image.
+# The operations image contains the health scripts. Rebuild it before changing their digest.
 # The workspace config is embedded below so the webserver and daemon share the same
 # code-location definition.
 #
@@ -318,7 +312,7 @@ spec:
                           - ry-gpu-16.sdsc.optiputer.net
           containers:
             - name: run-pod-health
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:3dad2c84c665fd12dbb8fc79c3069521ad93afcafa1c88230f7454a6bb7db598
               imagePullPolicy: IfNotPresent
               workingDir: /
               command:
@@ -389,9 +383,6 @@ spec:
                 - name: failure-logging-scripts
                   mountPath: /scripts
                   readOnly: true
-                - name: health-scripts
-                  mountPath: /map-health
-                  readOnly: true
               resources:
                 requests:
                   cpu: "500m"
@@ -403,10 +394,6 @@ spec:
             - name: failure-logging-scripts
               configMap:
                 name: k8s-failure-logging-scripts
-                defaultMode: 493
-            - name: health-scripts
-              configMap:
-                name: map-dagster-health-scripts
                 defaultMode: 493
 ---
 apiVersion: v1

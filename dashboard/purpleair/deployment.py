@@ -1,4 +1,4 @@
-"""Deploy the PurpleAir API collector's source, Secret, and bounded CronJob."""
+"""Deploy the PurpleAir API collector's Secret, and bounded CronJob."""
 
 from __future__ import annotations
 
@@ -11,13 +11,8 @@ from scripts.json_helpers import emit_json_report
 
 
 NAMESPACE = "ihv-cenic"
-CONFIG_MAP_NAME = "ihv-purpleair-sync"
 SECRET_NAME = "ihv-purpleair-sync"
 PACKAGE_DIR = Path(__file__).parent
-SCRIPTS_DIR = PACKAGE_DIR.parents[1] / "scripts"
-HTTP_TRANSPORT_PATH = PACKAGE_DIR.parent / "http_transport.py"
-INFLUXDB_DIR = PACKAGE_DIR.parent / "influxdb"
-THINGSBOARD_DIR = PACKAGE_DIR.parent / "thingsboard"
 CRONJOB_MANIFEST_PATH = PACKAGE_DIR / "k8s" / "purpleair-sync.yaml"
 REQUIRED_ENVIRONMENT = {
     "PURPLEAIR_API_KEY",
@@ -28,25 +23,6 @@ REQUIRED_ENVIRONMENT = {
     "INFLUXDB_ORG",
     "INFLUXDB_BUCKET",
     "INFLUXDB_TOKEN",
-}
-
-CONFIG_MAP_FILES = {
-    "http_transport.py": HTTP_TRANSPORT_PATH,
-    "json_helpers.py": SCRIPTS_DIR / "json_helpers.py",
-    "numeric_values.py": SCRIPTS_DIR / "numeric_values.py",
-    "scripts_init.py": SCRIPTS_DIR / "__init__.py",
-    "time_helpers.py": SCRIPTS_DIR / "time_helpers.py",
-    "purpleair_init.py": PACKAGE_DIR / "__init__.py",
-    "source.py": PACKAGE_DIR / "source.py",
-    "api_telemetry.py": PACKAGE_DIR / "api_telemetry.py",
-    "telemetry_values.py": PACKAGE_DIR / "telemetry_values.py",
-    "influxdb_sink.py": PACKAGE_DIR / "influxdb_sink.py",
-    "influxdb_line_protocol.py": INFLUXDB_DIR / "line_protocol.py",
-    "influxdb_write_transport.py": INFLUXDB_DIR / "write_transport.py",
-    "sync.py": PACKAGE_DIR / "sync.py",
-    "thingsboard_transport.py": THINGSBOARD_DIR / "thingsboard_transport.py",
-    "thingsboard_device_telemetry.py": (THINGSBOARD_DIR / "thingsboard_device_telemetry.py"),
-    "thingsboard_telemetry_batches.py": (THINGSBOARD_DIR / "thingsboard_telemetry_batches.py"),
 }
 
 
@@ -79,7 +55,7 @@ def _environment_names(path: Path) -> set[str]:
 
 
 def deploy(env_file: Path) -> None:
-    """Apply the exact source ConfigMap, runtime Secret, and CronJob.
+    """Apply the runtime Secret and image-backed CronJob.
 
     Args:
         env_file: Mode-protected dotenv file used to render the Kubernetes Secret.
@@ -90,20 +66,6 @@ def deploy(env_file: Path) -> None:
     """
 
     _environment_names(env_file)
-    config_map_args = [
-        "-n",
-        NAMESPACE,
-        "create",
-        "configmap",
-        CONFIG_MAP_NAME,
-    ]
-    config_map_args.extend(
-        f"--from-file={key}={path}" for key, path in CONFIG_MAP_FILES.items()
-    )
-    config_map_args.extend(["--dry-run=client", "-o", "yaml"])
-    config_map = kubectl_transport.run(config_map_args)
-    kubectl_transport.apply_rendered_manifest(config_map)
-
     secret = kubectl_transport.run(
         [
             "-n",
@@ -140,7 +102,6 @@ def main() -> int:
     report = {
         "apply": args.apply,
         "namespace": NAMESPACE,
-        "configMap": CONFIG_MAP_NAME,
         "secret": SECRET_NAME,
         "cronJob": "ihv-purpleair-sync",
         "environmentFile": str(args.env_file),

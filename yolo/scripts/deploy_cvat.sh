@@ -153,12 +153,8 @@ kubectl -n "${NAMESPACE}" patch deployment cvat-backend-worker-import \
   --patch-file "${YOLO_DIR}/k8s/cvat-import-worker-liveness-patch.yaml"
 
 # The import worker's 4-CPU/8-GiB exception is needed only while RQ has queued
-# or active imports. Package the direct queue-and-active-aware controller as a
-# ConfigMap and let its minute CronJob own the zero-or-one replica count.
-kubectl -n "${NAMESPACE}" create configmap cvat-import-worker-autoscaler \
-  --from-file=autoscaler.py="${YOLO_DIR}/scripts/cvat_import_worker_autoscaler.py" \
-  --dry-run=client \
-  -o yaml | kubectl -n "${NAMESPACE}" apply -f -
+# or active imports. The pinned operations image contains the controller.
+# Its minute CronJob owns the zero-or-one replica count.
 kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-import-worker-autoscaler.yaml"
 
 kubectl apply -f "${YOLO_DIR}/k8s/cvat-ingress.yaml"

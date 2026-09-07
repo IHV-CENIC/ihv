@@ -1951,15 +1951,11 @@ Known successful evidence:
   expanded I360 telemetry extraction.
 
 After the image exists, update [k8s/dagster.yaml](k8s/dagster.yaml) with its immutable digest,
-refresh the operational run-pod health scripts, then apply the service:
+then apply the service. Build the operations image when health scripts change:
 
 ```bash
-kubectl -n ihv-cenic create configmap map-dagster-health-scripts \
-  --from-file=map/scripts/check_dagster_run_pods.sh \
-  --from-file=map/scripts/dagster_run_pod_freshness.py \
-  --from-file=map/scripts/dagster_run_pod_health.py \
-  --from-file=map/scripts/dagster_run_pod_health_cli.py \
-  --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+FIELD_CAPTURE_COMPONENT=operations bash map/scripts/build_field_capture_image_in_k8s.sh
+# Set the health CronJob image to the emitted IHV_OPERATIONS_IMAGE digest before applying.
 kubectl -n ihv-cenic apply -f map/k8s/dagster.yaml
 kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
 kubectl -n ihv-cenic rollout status deploy/map-dagster-daemon
@@ -2010,7 +2006,7 @@ shared CLI dispatch lifecycle.
 `dagster_run_pod_health.py` owns pure pod/event analysis.
 
 `dagster_run_pod_health_cli.py` owns payload loading, deterministic diagnostics, and process
-status. Mount all four files from `map-dagster-health-scripts`.
+status. The operations image contains all four files under `/map-health`.
 
 The health CronJob uses replacement concurrency, so a pod left terminating on an unreachable
 node cannot block every later ten-minute check. It excludes the Chase node already omitted by

@@ -308,8 +308,8 @@ credentials.
 - `dashboard/kubectl_transport.py`: checked, captured kubectl subprocess execution and
   stdin-only rendered-manifest application shared by dashboard collector deployments
 
-- `dashboard/thingsboard/weather_gov_sync_deployment.py`: the scoped device-token Secret,
-  package-source ConfigMap, and hourly Kubernetes collector deployment composition owner
+- `dashboard/thingsboard/weather_gov_sync_deployment.py`: the scoped device-token Secret, and
+  hourly Kubernetes collector deployment composition owner
 
 - `dashboard/thingsboard/provision_weather_gov_reference.py`: the thin package command that
   composes station resolution, reference-device provisioning, and collector deployment
@@ -324,8 +324,8 @@ credentials.
   specifications, and public-dashboard generation/provisioning. It owns proximal ATMOS 41
   environmental comparison and deployment commands. Live `DateTime` and local-sample `SensorId`
   validation reuse the strict decoded-text owner. Live, history, and comparison response shapes
-  reuse its sibling object/list validator. The collector ConfigMap already stages that shared
-  JSON owner, and each source retains its exact diagnostics.
+  reuse its sibling object/list validator. The collector image contains that shared JSON owner,
+  and each source retains its exact diagnostics.
 
 - `dashboard/purpleair/atmos41_comparison_series.py`: ThingsBoard comparison-row adaptation
   over repository-wide finite-float coercion, PurpleAir corrections, and ATMOS temperature
@@ -365,7 +365,7 @@ credentials.
 
 - `dashboard/purpleair/k8s/purpleair-sync.yaml`: the bounded, non-root ten-minute PurpleAir
   collector CronJob deployed in `ihv-cenic`, with every direct package dependency including the
-  shared JSON and time owners staged in its ConfigMap
+  shared JSON and time owners stored in its image
 
 - `dashboard/chirpstack/`: direct ChirpStack device/profile management, plus guarded Milesight
   history probing and timestamp-preserving reconciliation. It owns separate read-only DR2
@@ -1950,8 +1950,8 @@ endpoint adaptation and is also consumed directly by the historical archive back
 vineyard-distance ranking remain in `weather_gov_station`, which reuses the exact kilometre
 policy in `scripts.geographic_distance`. Sorter and map-ingestion distance consumers select the
 same owner metre policy. The collector CLI retains only time-window selection and report
-composition, with insertion-order emission delegated to `scripts.json_helpers`. Its ConfigMap
-stages every direct Python owner used by the mounted namespace package, including the shared
+composition, with insertion-order emission delegated to `scripts.json_helpers`. Its image
+contains every direct Python owner used by the package command, including the shared
 geographic-distance, JSON, numeric, time, source-transport, and ThingsBoard-transport
 dependencies.
 
@@ -1964,14 +1964,13 @@ python -m dashboard.thingsboard.provision_weather_gov_reference \
 ```
 
 The command never checks the access token into the repository. It stores it in the
-`ihv-weather-gov-reference` Kubernetes Secret, stages the collector CLI and its station,
-observation, telemetry-adaptation, and device-write owners in the
-`ihv-weather-gov-observation-sync` ConfigMap, including the pure telemetry-batch and shared
-time dependencies, and applies the hourly package-module CronJob.
-`thingsboard_reference_device` owns the shared ThingsBoard lifecycle and is consumed directly
-by both provisioning and historical backfills. `weather_gov_reference_device` owns only the
-KSTS profile and provenance attributes, while `weather_gov_sync_deployment` alone handles the
-secret-bearing kubectl flow. The live reference device ID is
+`ihv-weather-gov-reference` Kubernetes Secret and applies the hourly package-module CronJob.
+The shared collector image contains the Python modules. See the
+[collector build instructions](purpleair/README.md#deploy-the-collector) before changing
+source. `thingsboard_reference_device` owns the shared ThingsBoard lifecycle and is consumed
+directly by both provisioning and historical backfills. `weather_gov_reference_device` owns
+only the KSTS profile and provenance attributes, while `weather_gov_sync_deployment` alone
+handles the secret-bearing kubectl flow. The live reference device ID is
 `30ce38f0-8b72-11f1-8f07-39f8212df08f`. The explicit `--make-public` flag keeps this public
 NOAA source visible on the already-public comparison dashboard. Omit it for a private
 dashboard.
