@@ -112,19 +112,19 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     assert container["envFrom"] == [{"secretRef": {"name": "ihv-prometheus-email-smtp"}}]
 
 
-def test_reconciler_stages_shared_alert_harness_and_copies_smtp_secret() -> None:
-    """Stage the shared alert modules and copy the SMTP secret into the target namespace."""
+def test_reconciler_uses_image_harness_and_copies_smtp_secret() -> None:
+    """Use the image harness and copy the SMTP secret into the target namespace."""
 
     source = RECONCILER.read_text(encoding="utf-8")
     validator = VALIDATOR.read_text(encoding="utf-8")
     makefile = MAKEFILE.read_text(encoding="utf-8")
     asset_owner = ASSET_OWNER.read_text(encoding="utf-8")
 
-    assert "failure_alert_asset_paths" in source
+    assert "failure_alert_asset_paths" not in source
     assert "scripts/prometheus_alert_contract.py" in asset_owner
     assert "scripts/prometheus_alert_query.py" in asset_owner
     assert "scripts/k8s_failure_alert_audit.py" in asset_owner
-    assert "ihv-prometheus-alert-email-scripts" in source
+    assert "ihv-prometheus-alert-email-scripts" not in source
     assert "jhub-hub-restart-email" in source
     assert "ihv-prometheus-email-smtp" in source
     assert "prometheus-email-bridge.yaml" in source
@@ -135,7 +135,7 @@ def test_reconciler_stages_shared_alert_harness_and_copies_smtp_secret() -> None
 
 
 def test_alert_harness_assets_include_transitive_python_dependencies() -> None:
-    """Keep staged alert modules importable from the deployed ConfigMap."""
+    """Keep image alert modules importable with their dependencies."""
 
     proc = subprocess.run(
         [

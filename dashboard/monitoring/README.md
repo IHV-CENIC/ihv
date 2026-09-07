@@ -254,3 +254,8 @@ Healthy steady state has six signals:
 - a zero query-error increase
 - zero queued compactions
 - a successful `ihv-prometheus-alert-email` CronJob run each minute
+
+The alert bridge and archive deadman load their Python scripts from the pinned failure runtime
+image. An init container copies the files to their existing read-only script mounts. The
+reconciler no longer stages a source ConfigMap. See
+[the image deployment steps](../../scripts/FAILURE_LOGGING_IMPLEMENTATION.md#deployment-steps).

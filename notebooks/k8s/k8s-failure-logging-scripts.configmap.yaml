@@ -1,6 +1,7 @@
-# ConfigMap containing the failure logging scripts for use by CronJobs.
+# Development/test ConfigMap containing the failure logging scripts.
 #
-# This ConfigMap is mounted by CronJobs that need to capture and upload
+# Production CronJobs use the failure runtime image. Development CronJobs can mount
+# this ConfigMap to capture and upload
 # failure logs to S3. The scripts are executed within the pod to collect
 # kubectl describe/logs output and upload it to s3://ihv-cenic/_logs/.
 #
@@ -8,7 +9,7 @@
 # Apply with:
 #   kubectl -n ihv-cenic apply -f notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml
 # Or run:
-#   scripts/generate_failure_logging_configmap.sh --apply
+#   scripts/generate_failure_logging_configmap.sh --apply --namespace <dev-namespace>
 
 apiVersion: v1
 kind: ConfigMap

@@ -1,4 +1,4 @@
-FROM influxdb:2.7.4@sha256:02d64a7a0219c4d2f898c17bb296f2e2af93263bc7c8ad52e0387700d362df7f
+FROM influxdb:2.7.12@sha256:b8d940ca9376f85118260f5b6bd236b8a00b1749c3350c5578d4cde8e27f31f2
 
 COPY dashboard/influxdb/runtime/restore_drill.sh /app/restore_drill.sh
 RUN bash -n /app/restore_drill.sh

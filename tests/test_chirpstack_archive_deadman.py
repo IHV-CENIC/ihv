@@ -307,13 +307,15 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
     ]
 
 
-def test_reconciler_copies_only_heartbeat_token_and_stages_deadman() -> None:
-    """Stage the deadman module and copy only the heartbeat token into the target namespace."""
+def test_reconciler_copies_only_heartbeat_token_and_uses_deadman_image() -> None:
+    """Use the deadman image and copy only the heartbeat token into the target namespace."""
 
     source = RECONCILER.read_text(encoding="utf-8")
     asset_owner = (ROOT / "scripts/failure_logging_asset_paths.sh").read_text(encoding="utf-8")
 
-    assert "chirpstack_archive_deadman.py" in source
+    builder = (ROOT / "map/scripts/build_field_capture_image_in_k8s.sh").read_text()
+    assert "chirpstack_archive_deadman.py" in builder
+    assert "chirpstack_archive_deadman.py" not in source
     assert "scripts/environment.py" in asset_owner
     assert "chirpstack-archive-deadman.yaml" in source
     assert "map-sensor-ingestion-runtime" in source

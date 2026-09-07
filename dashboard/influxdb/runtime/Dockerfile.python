@@ -1,4 +1,4 @@
-FROM python:3.11-slim@sha256:6d98ca198cea726f2c86da2699594339a7b7ff08e49728797b4ed6e3b5c3b62a
+FROM python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
 
 ENV VIRTUAL_ENV=/opt/influx-runtime-venv
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"

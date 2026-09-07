@@ -129,9 +129,9 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     assert env["ALERT_RESOURCE_TYPE"]["value"] == "cronjob"
     assert env["ALERT_RESOURCE_NAME"]["value"] == "map-dagster-run-pod-health"
     assert env["FAILURE_ALERT_STATE_BACKEND"]["value"] == "kubernetes-annotation"
-    assert volume_names["failure-logging-scripts"]["configMap"]["name"] == (
-        "k8s-failure-logging-scripts"
-    )
+    assert volume_names["failure-logging-scripts"]["emptyDir"] == {}
+    assert pod_spec["initContainers"][0]["name"] == "install-runtime-scripts"
+    assert "ihv-failure-runtime@sha256:" in pod_spec["initContainers"][0]["image"]
     assert "health-scripts" not in volume_names
     assert "ihv-operations@sha256:" in container["image"]
 

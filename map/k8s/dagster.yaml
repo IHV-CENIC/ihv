@@ -310,6 +310,33 @@ spec:
                           - k8s-3090-01.usd.edu
                           - ry-gpu-15.sdsc.optiputer.net
                           - ry-gpu-16.sdsc.optiputer.net
+          initContainers:
+            - name: install-runtime-scripts
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:ffd680b2076a7ced1caf9d807814178a358ff9c209c646f1a198ec6ff409b1cb
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -ec
+              args:
+                - cp -R /opt/ihv-runtime/scripts/. /runtime/
+              securityContext:
+                runAsUser: 0
+                runAsGroup: 0
+                runAsNonRoot: false
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 50m
+                  memory: 64Mi
+              volumeMounts:
+                - name: failure-logging-scripts
+                  mountPath: /runtime
           containers:
             - name: run-pod-health
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:3dad2c84c665fd12dbb8fc79c3069521ad93afcafa1c88230f7454a6bb7db598
@@ -392,9 +419,7 @@ spec:
                   memory: "768Mi"
           volumes:
             - name: failure-logging-scripts
-              configMap:
-                name: k8s-failure-logging-scripts
-                defaultMode: 493
+              emptyDir: {}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

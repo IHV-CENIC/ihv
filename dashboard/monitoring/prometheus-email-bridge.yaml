@@ -104,6 +104,33 @@ spec:
             fsGroup: 65532
             seccompProfile:
               type: RuntimeDefault
+          initContainers:
+            - name: install-runtime-scripts
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:ffd680b2076a7ced1caf9d807814178a358ff9c209c646f1a198ec6ff409b1cb
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -ec
+              args:
+                - cp -R /opt/ihv-runtime/scripts/. /runtime/
+              securityContext:
+                runAsUser: 0
+                runAsGroup: 0
+                runAsNonRoot: false
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 50m
+                  memory: 64Mi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /runtime
           containers:
             - name: email-bridge
               image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
@@ -194,9 +221,7 @@ spec:
                   mountPath: /tmp
           volumes:
             - name: scripts
-              configMap:
-                name: ihv-prometheus-alert-email-scripts
-                defaultMode: 365
+              emptyDir: {}
             - name: temporary
               emptyDir:
                 sizeLimit: 16Mi

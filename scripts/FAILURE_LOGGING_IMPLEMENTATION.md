@@ -32,11 +32,11 @@ A reusable wrapper script that:
 - Exits with original command's exit code
 
 The Bash wrapper directly sources `job_failure_logging_common.sh`; that paired helper is a
-required entry in the generated failure-logging ConfigMap, so a partial mount now fails during
-startup instead of reaching an undefined job-resolution function later. The common helper owns
-the paired `persist_k8s_failure_logs.sh` path, so all Bash callers use the colocated
-persistence entrypoint rather than accepting a helper-path override. Pod-owner discovery is a
-single fail-soft kubectl request bounded by `FAILURE_LOG_TARGET_REQUEST_TIMEOUT`; a failed or
+required entry in the failure runtime image, so a partial mount now fails during startup
+instead of reaching an undefined job-resolution function later. The common helper owns the
+paired `persist_k8s_failure_logs.sh` path, so all Bash callers use the colocated persistence
+entrypoint rather than accepting a helper-path override. Pod-owner discovery is a single
+fail-soft kubectl request bounded by `FAILURE_LOG_TARGET_REQUEST_TIMEOUT`; a failed or
 unavailable API falls back to the supplied pod target. The wrapper gives each command a unique
 portable stderr file and removes it on exit after alert composition.
 
@@ -56,9 +56,9 @@ object-prefix slug rules, and optional SMTP alert helper. In a workload, they re
 target namespace from the Downward-API `POD_NAMESPACE`; manual operator runs may set
 `K8S_NAMESPACE` instead. The former generic `NAMESPACE` alias is not supported.
 
-### 2. ConfigMap Generator: `scripts/generate_failure_logging_configmap.sh`
+### 2. Development ConfigMap Generator: `scripts/generate_failure_logging_configmap.sh`
 
-Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap containing:
+For development and tests, generates the `k8s-failure-logging-scripts` ConfigMap containing:
 
 - `failure_logging_path_common.sh` - Shared failure-log paths, reasons, alerts, and command
   check
@@ -97,14 +97,14 @@ Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap con
 # Generate only
 bash scripts/generate_failure_logging_configmap.sh
 
-# Generate and apply
-bash scripts/generate_failure_logging_configmap.sh --apply --namespace ihv-cenic
+# Apply to a development namespace
+bash scripts/generate_failure_logging_configmap.sh --apply --namespace <dev-namespace>
 ```
 
 ### 3. ConfigMap Manifest: `notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml`
 
-Auto-generated manifest that distributes the logging scripts to pods via ConfigMap volume
-mounts.
+Development-only manifest. Production workloads get these files from the pinned failure runtime
+image through an init container and an `emptyDir` volume.
 
 ### 4. Documentation: `notebooks/k8s/README.failure-logging.md`
 
@@ -198,15 +198,15 @@ durable PostgreSQL row to `smtp-accepted` afterward. Accepted updates remain in 
 transition-state outbox until the archive confirms them. Audit payloads retain message
 identity, routing, subject, and transition metadata without credentials or message bodies.
 
-The ThingsBoard/InfluxDB Prometheus bridge stages the alert-only subset of this package in
+The ThingsBoard/InfluxDB Prometheus bridge uses the shared failure runtime image in
 `nrp-thingsboard` and mirrors those SMTP values into `ihv-prometheus-email-smtp`. Its logical
 `prometheus-alert` identities use `--state-owner-*` arguments so each alert series retains
 independent transition state on the single `ihv-prometheus-alert-email` CronJob annotation.
 `prometheus_alert_contract.py` owns pure series identity, filtering, prior-state selection, and
 operator reasons; `prometheus_alert_query.py` owns scoped PromQL/rule transport, parsing,
 annotation enrichment, and bounded retries; `prometheus_alert_email_bridge.py` retains SMTP,
-consecutive-failure state, outage, and CLI orchestration. Both the alert-only and full
-failure-logging ConfigMaps stage all three owners.
+consecutive-failure state, outage, and CLI orchestration. The failure runtime image includes
+all three owners.
 
 The Prometheus bridge, Mac external cluster monitor, and local archive watchdog route their
 explicit delivery-test commands through `send_delivery_validation_pair`. That owner forces a
@@ -219,33 +219,25 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
 
 ## Deployment Steps
 
-1. **Generate and apply the ConfigMap:**
+1. Build the shared image in the cluster:
 
    ```bash
-   bash scripts/generate_failure_logging_configmap.sh --apply
+   FIELD_CAPTURE_COMPONENT=failure-runtime TAG=<release-tag> bash map/scripts/build_field_capture_image_in_k8s.sh
    ```
 
-2. **Apply the updated CronJob manifests:**
+2. Set each `install-runtime-scripts` image to the published digest. Apply the affected
+   workload manifests. This init container copies the package to an `emptyDir` volume before
+   other init containers and application containers start. Application mounts stay read-only.
+   To migrate an existing source volume, remove its `configMap` field when you set `emptyDir`.
+   The sorter patch includes `configMap: null` for this transition.
 
-   ```bash
-   kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml
-   kubectl -n ihv-cenic apply -f notebooks/k8s/jhub-hub-restart.yaml
-   kubectl -n ihv-cenic apply -f mcp/k8s/sort-unsorted-cronjob.yaml
-   kubectl -n ihv-cenic apply -f map/k8s/dagster-restart.yaml
-   kubectl -n ihv-cenic apply -f map/k8s/stac-api-restart.yaml
-   kubectl -n ihv-cenic apply -f map/k8s/postgis-restart.yaml
-   ```
+3. Check the init container logs and a completed workload. Compare the installed source hash
+   with the repository file. Remove the old source ConfigMaps only after all active Pods have
+   stopped using them. Keep a workload and ConfigMap export for rollback.
 
-3. **Verify the ConfigMap exists:**
-
-   ```bash
-   kubectl -n ihv-cenic get configmap k8s-failure-logging-scripts
-   ```
-
-4. **Test with a failing job (optional):**
-   - Trigger a job failure
-   - Check S3 bucket for uploaded logs
-   - Use `scripts/check_failure_logs_s3.sh` to verify
+The image contains the files from `failure_logging_asset_paths` and the archive deadman. Image
+builds compile the Python files and check their imports. The ConfigMap generator remains
+available for development and tests; production deployment does not require it.
 
 ## Monitoring
 

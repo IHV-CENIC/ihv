@@ -278,6 +278,8 @@ def emit_event(reason, message, etype):
             headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"},
         )
         ctx = ssl.create_default_context(cafile=f"{sa}/ca.crt")
+        # The cluster CA omits AKI. Keep CA and hostname checks on Python 3.14.
+        ctx.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
         urllib.request.urlopen(req, timeout=20, context=ctx).read()
         log(f"k8s event emitted: {reason}")
     except Exception as e:

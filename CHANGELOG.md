@@ -2,10 +2,14 @@
 
 ## 2026-09-07
 
+- Moved the remaining InfluxDB and shared failure-logging runtime scripts into pinned container
+  images. Recovered five InfluxDB deployment owners and removed seven production source
+  ConfigMaps after live checks. Kept development ConfigMaps available. Fixed macOS
+  build-archive metadata and protected running cluster builds from edits to their shell source.
+
 - Packaged the PurpleAir and Weather.gov collectors in one immutable image. Added an operations
   image for the CVAT autoscaler and Dagster health scripts. Removed their source-mount
-  deployment paths. The shared failure-logging bundles and unowned InfluxDB runtime scripts
-  remain pending.
+  deployment paths.
 
 ## 2026-09-06
 

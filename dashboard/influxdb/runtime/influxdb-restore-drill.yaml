@@ -26,7 +26,7 @@ spec:
                     secretKeyRef:
                       key: admin-token
                       name: nrp-thingsboard-influxdb-influxdb2-auth
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-restore@sha256:a6399eb3f70fc4f8ac72821720730627839d28765c46f301ff705aa39e9ffb7a
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-restore@sha256:e1042b29d456e5945e546a6e4dc7693b41d2f5167a0fdfc40883e8c692ff302f
               imagePullPolicy: IfNotPresent
               name: drill
               resources:

@@ -19,13 +19,25 @@ set -euo pipefail
 #   sensor         map/k8s/Dockerfile.sensor-ingestion.
 #   collectors     dashboard/k8s/Dockerfile.collectors.
 #   operations     scripts/k8s/Dockerfile.operations.
+#   failure-runtime scripts/k8s/Dockerfile.failure-runtime.
 #   influx-runtime dashboard/influxdb/runtime/Dockerfile.python.
 #   influx-restore dashboard/influxdb/runtime/Dockerfile.restore.
 #   sensor-reconciliation
 #                  dashboard/chirpstack/Dockerfile.reconciliation.
 
+# Bash reads long-running scripts incrementally. Freeze this invocation before waiting on Jobs.
+if [[ "${IHV_IMAGE_BUILD_SNAPSHOT:-}" != "${BASH_SOURCE[0]}" ]]; then
+    build_snapshot="$(mktemp)"
+    trap 'rm -f "${build_snapshot}"' EXIT
+    cp "${BASH_SOURCE[0]}" "${build_snapshot}"
+    IHV_IMAGE_BUILD_SNAPSHOT="${build_snapshot}" \
+    IHV_IMAGE_BUILD_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)" \
+        bash "${build_snapshot}" "$@"
+    exit 0
+fi
+
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${here}/../.." && pwd)"
+root="${IHV_IMAGE_BUILD_ROOT:-$(cd "${here}/../.." && pwd)}"
 
 : "${FIELD_CAPTURE_COMPONENT:=api}"
 : "${K8S_NAMESPACE:=ihv-cenic}"
@@ -78,6 +90,12 @@ sensor)
     image_name="ihv-map-sensor-ingestion"
     export_name="MAP_SENSOR_INGESTION_IMAGE"
     ;;
+failure-runtime)
+    dockerfile_name="Dockerfile.failure-runtime"
+    dockerfile_relative_path="scripts/k8s/${dockerfile_name}"
+    image_name="ihv-failure-runtime"
+    export_name="FAILURE_RUNTIME_IMAGE"
+    ;;
 influx-runtime|influx-restore)
     dockerfile_name="Dockerfile.python"
     if [[ "${FIELD_CAPTURE_COMPONENT}" == "influx-restore" ]]; then
@@ -112,7 +130,7 @@ sensor-reconciliation)
     export_name="SENSOR_STORE_RECONCILIATION_IMAGE"
     ;;
 *)
-    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, collectors, operations, influx-runtime, influx-restore, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
+    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, collectors, operations, failure-runtime, influx-runtime, influx-restore, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
     exit 2
     ;;
 esac
@@ -147,6 +165,14 @@ cp "${dockerfile_path}" "${tmpdir}/context/${dockerfile_relative_path}"
 if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
     cp -R "${root}/map/better_auth" "${tmpdir}/context/map/better_auth"
     rm -rf "${tmpdir}/context/map/better_auth/node_modules"
+elif [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" ]]; then
+    # shellcheck source=../../scripts/failure_logging_asset_paths.sh
+    source "${root}/scripts/failure_logging_asset_paths.sh"
+    while IFS= read -r source_relative_path; do
+        mkdir -p "${tmpdir}/context/$(dirname "${source_relative_path}")"
+        cp "${root}/${source_relative_path}" "${tmpdir}/context/${source_relative_path}"
+    done < <(failure_logging_asset_paths)
+    cp "${root}/scripts/chirpstack_archive_deadman.py" "${tmpdir}/context/scripts/"
 elif [[ "${FIELD_CAPTURE_COMPONENT}" == "collectors" || "${FIELD_CAPTURE_COMPONENT}" == "operations" || "${FIELD_CAPTURE_COMPONENT}" == influx-* ]]; then
     while IFS= read -r source_relative_path; do
         mkdir -p "${tmpdir}/context/$(dirname "${source_relative_path}")"

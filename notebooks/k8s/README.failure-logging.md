@@ -1,7 +1,7 @@
 # Kubernetes Failure Logging Infrastructure
 
-This directory contains the ConfigMap and related manifests for capturing and uploading
-Kubernetes job/pod/deployment/statefulset failure logs to S3.
+This directory contains image-based workload manifests and a development ConfigMap for
+capturing and uploading Kubernetes job/pod/deployment/statefulset failure logs to S3.
 
 ## Overview
 
@@ -47,7 +47,7 @@ capture.
 
 ## Components
 
-### ConfigMap: `k8s-failure-logging-scripts`
+### Development ConfigMap: `k8s-failure-logging-scripts`
 
 Contains the scripts needed for failure log capture:
 
@@ -299,10 +299,13 @@ All wrapper families use the same object-prefix shape:
 the Python upload helper both trim leading/trailing prefix slashes, replace unsupported
 resource path characters with `-`, and use `unknown` for empty segments.
 
-## Applying the ConfigMap
+Production workloads use the pinned failure runtime image. See the
+[image deployment steps](../../scripts/FAILURE_LOGGING_IMPLEMENTATION.md#deployment-steps).
+
+## Applying the development ConfigMap
 
 ```bash
-kubectl -n ihv-cenic apply -f notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml
+kubectl -n <dev-namespace> apply -f notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml
 ```
 
 ## Restart-Family Rollout Helper
@@ -360,7 +363,7 @@ aws --endpoint-url https://s3-west.nrp-nautilus.io s3 ls s3://ihv-cenic/_logs/
 3. Check the job stderr output for upload errors
 4. Run `scripts/check_failure_logs_s3.sh` to verify S3 connectivity
 
-### ConfigMap not found
+### Development ConfigMap not found
 
 Check that the ConfigMap is in the correct namespace:
 

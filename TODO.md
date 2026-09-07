@@ -1,4 +1,3 @@
-<!-- working-on: Recover source and deployment owners for the live nrp-thingsboard ConfigMaps -->
 <!-- working-on: Extend the S3-backed Kubernetes failure logging described in `scripts/FAILURE_LOGGING_IMPLEMENTATION.md`. Add a non-email alert channel, such as Slack or a dashboard webhook, beside the existing SMTP alerts. Add a log retention policy that cleans up old bundles. Collect failure-rate metrics and give them a viewing surface. -->
 
 # IHV - TODO Tasklist
@@ -81,17 +80,18 @@
   report passed browser inspection. Both review axes found no implementation blockers.
 
   Remaining: select the webhook destination and production retention period. Configure the
-  receiver, deploy the updated full and alert-only script bundles, and verify external
-  delivery. Review the live lifecycle preview before applying retention. Then verify the stored
-  policy and later expiration. The report is an on-demand snapshot of captured failures, not a
-  failed-run percentage. Local evidence is in `tmp/task-failure-logging/`.
+  receiver and verify external delivery. Production workloads now use the updated shared
+  failure runtime image. Review the live lifecycle preview before applying retention. Then
+  verify the stored policy and later expiration. The report is an on-demand snapshot of
+  captured failures, not a failed-run percentage. Local evidence is in
+  `tmp/task-failure-logging/`.
 
-- [/] we're using ConfigMaps to store runtime code, when the files should be in the container
-  image; this is fine for dev/testing, but once the code is stable, we should bake it into the
-  image and remove the ConfigMaps
+- [x] we're using ConfigMaps to store runtime code, when the files should be in the container
+      image; this is fine for dev/testing, but once the code is stable, we should bake it into
+      the image and remove the ConfigMaps
 
   Migrated the PurpleAir and Weather.gov collectors to a shared, digest-pinned image. Their
-  read-only production Jobs passed, and their old source ConfigMaps were removed. The CVAT
+  read-only production Jobs passed. The migration removed their old source ConfigMaps. The CVAT
   autoscaler and Dagster health CronJobs now use the operations image. Their read-only checks
   passed. The migration removed their two source ConfigMaps. Build and runtime evidence is in
   `tmp/task-runtime-images/`.
@@ -100,16 +100,34 @@
   axes found no slice blockers. Build-tooling follow-ups: rename the shared field-capture
   builder to match its wider role, and add one command to update paired image digests.
 
-  Remaining: migrate the shared failure-logging and monitoring bundles after the preceding
-  feature is stable. Preserve chart-owned bootstrap scripts and per-run development assets.
-  Recover and assign repository owners for the five InfluxDB source bundles listed below before
-  replacing their workloads. Keep this item open until those migrations pass live checks.
+  Completed the shared failure-logging and monitoring migration after the feature commit.
+  Fifteen live CronJobs now copy scripts from the pinned failure runtime image before their
+  application starts. Six read-only image checks passed across the deployed image families.
+  Scheduled alert and deadman runs passed. Removed both shared source ConfigMaps after checking
+  that no active workload used them. Development ConfigMaps and chart-owned bootstrap scripts
+  remain supported. Evidence is in `tmp/task-logging-runtime/`.
 
-- [/] Recover source and deployment owners for the live `nrp-thingsboard` ConfigMaps
-  `influx-bridge-script`, `influx-metadata-snapshot`, `influx-restore-drill`,
-  `influx-standby-reconcile`, and `influx-watchdog`. No matching source owner was found in this
-  repository. Preserve the live source, configuration, and rollback manifests. Package each
-  stable workload in an image, verify its data contract, then remove its code mount.
+  The final `direnv exec . make all` gate passed 2,930 general tests and 95 Dagster tests. It
+  also passed formatting, lint, type, and build checks.
+
+- [x] Recover source and deployment owners for the live `nrp-thingsboard` ConfigMaps
+      `influx-bridge-script`, `influx-metadata-snapshot`, `influx-restore-drill`,
+      `influx-standby-reconcile`, and `influx-watchdog`. Recovered the source and five
+      deployment manifests under `dashboard/influxdb/runtime/`, with original source hashes and
+      rollback exports. Built and deployed pinned Python and restore images. Read-only checks
+      passed for all five programs. Both backup pools restored successfully. Bridge watermarks
+      advanced for both targets after rollout. Removed all five source ConfigMaps after their
+      active users stopped. Evidence is in `tmp/task-influx-runtime/`.
 
 - [ ] centralize the manifest of 'bad' cluster nodes; implement a periodic review of the list
       and remove nodes that have been fixed
+
+- [ ] Improve runtime image release maintenance. Add one command to update the shared logging
+      image digest across its 20 workload definitions. Preserve volume names and init order.
+      Reuse the builder source-copy loop and rename the builder for its wider role. Pin the
+      existing tag-only restart application images to digests.
+
+- [ ] Review the recovered InfluxDB code after the image migration. Clarify bridge connection
+      and timestamp helper names. Assess a typed organization/bucket target. Compare snapshot
+      and watchdog Bolt checks before sharing validation because their payload boundaries
+      differ.

@@ -1,0 +1,12 @@
+# Remove the legacy mount even when another field manager owns it.
+spec:
+  template:
+    spec:
+      containers:
+        - name: bridge
+          volumeMounts:
+            - mountPath: /app
+              $patch: delete
+      volumes:
+        - name: script
+          $patch: delete

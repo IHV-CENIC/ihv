@@ -55,7 +55,7 @@ def test_snapshot_rejects_empty_small_and_zeroed_bolt(runtime) -> None:
 
 def test_runtime_manifests_use_images_and_preserve_storage() -> None:
     """Code mounts disappear while backup PVCs and credential references remain."""
-    for path in RUNTIME.glob("*.yaml"):
+    for path in RUNTIME.glob("influxdb-*.yaml"):
         manifest = yaml.safe_load(path.read_text())
         spec = manifest["spec"]
         if manifest["kind"] == "Deployment":
@@ -108,3 +108,31 @@ def test_build_archive_excludes_macos_metadata(tmp_path: Path) -> None:
         member = packed.extractfile("./bridge.py")
         assert member is not None
         assert member.read() == source.read_bytes()
+
+
+def test_builder_freezes_script_before_waiting(tmp_path: Path) -> None:
+    """Edits to a waiting builder cannot change the rest of its running invocation."""
+    import subprocess
+
+    source = (ROOT / "map/scripts/build_field_capture_image_in_k8s.sh").read_text()
+    prefix = source.split('here="', 1)[0]
+    script = tmp_path / "builder.sh"
+    script.write_text(
+        prefix
+        + 'printf "ready\\n"\nread -r signal\n'
+        + "# padding to cross the shell read buffer\n" * 10000
+        + 'printf "original\\n"\n'
+    )
+    process = subprocess.Popen(
+        ["bash", str(script)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    assert process.stdout is not None
+    assert process.stdout.readline().strip() == "ready"
+    script.write_text(prefix + 'printf "changed script with different offsets\\n"\nexit 7\n')
+    stdout, stderr = process.communicate("continue\n", timeout=10)
+    assert process.returncode == 0, stderr
+    assert stdout.strip() == "original"

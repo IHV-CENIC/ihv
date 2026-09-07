@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Purpose: Generate the k8s-failure-logging-scripts ConfigMap from repository helpers.
+# Purpose: Generate the development/test failure-logging ConfigMap from repository helpers.
 # Usage: scripts/generate_failure_logging_configmap.sh [--apply] [--namespace <ns>]
 # Options: --apply deploys the result; --namespace selects the namespace (default ihv-cenic).
 # Environment: No environment variables are required.
@@ -54,9 +54,10 @@ done
 configmap_yaml="${REPO_ROOT}/notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml"
 
 cat >"${configmap_yaml}" <<EOF
-# ConfigMap containing the failure logging scripts for use by CronJobs.
+# Development/test ConfigMap containing the failure logging scripts.
 #
-# This ConfigMap is mounted by CronJobs that need to capture and upload
+# Production CronJobs use the failure runtime image. Development CronJobs can mount
+# this ConfigMap to capture and upload
 # failure logs to S3. The scripts are executed within the pod to collect
 # kubectl describe/logs output and upload it to s3://ihv-cenic/_logs/.
 #
@@ -64,7 +65,7 @@ cat >"${configmap_yaml}" <<EOF
 # Apply with:
 #   kubectl -n ${NAMESPACE} apply -f notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml
 # Or run:
-#   scripts/generate_failure_logging_configmap.sh --apply
+#   scripts/generate_failure_logging_configmap.sh --apply --namespace <dev-namespace>
 
 apiVersion: v1
 kind: ConfigMap

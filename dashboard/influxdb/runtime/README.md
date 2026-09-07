@@ -2,13 +2,16 @@
 
 This directory owns five programs recovered from the live `nrp-thingsboard` namespace on
 2026-09-07. `recovery-provenance.json` records the original ConfigMap names and source hashes.
-The recovered Python code preserves the deployed behavior. Changes only format the code and add
-two list annotations. The restore script retains its original bytes.
+The provenance hashes describe the recovered source before formatting and compatibility edits.
+The Python code adds two list annotations. The watchdog accepts the existing cluster CA on
+Python 3.14 by disabling the new strict certificate flag. CA trust and hostname checks remain
+enabled. The restore script retains its original bytes.
 
 `Dockerfile.python` contains the bridge, metadata snapshot, standby reconciliation, and
-watchdog programs. It pins the observed Python image and installed dependencies.
-`Dockerfile.restore` contains the restore drill and pins its existing InfluxDB version.
-`image-sources.txt` supplies the shared cluster builder with the required files.
+watchdog programs. It uses the repository-approved Python base and pins the observed
+application dependencies. `Dockerfile.restore` contains the restore drill and pins InfluxDB
+2.7.12 to match the database workloads. `image-sources.txt` supplies the shared cluster builder
+with the required files.
 
 ## Build
 
@@ -43,8 +46,11 @@ kubectl -n nrp-thingsboard apply -f dashboard/influxdb/runtime/influxdb-restore-
 kubectl -n nrp-thingsboard apply -f dashboard/influxdb/runtime/influxdb-standby-reconcile.yaml
 kubectl -n nrp-thingsboard apply -f dashboard/influxdb/runtime/influxdb-watchdog.yaml
 kubectl -n nrp-thingsboard apply -f dashboard/influxdb/runtime/influxdb-timescaledb-bridge.yaml
+kubectl -n nrp-thingsboard patch deployment influxdb-timescaledb-bridge \
+  --type=strategic --patch-file dashboard/influxdb/runtime/remove-bridge-code-mount.patch.yaml
 ```
 
-Verify the bridge logs and stored watermark after rollout. Verify successful Jobs for the other
+The explicit patch removes the old bridge mount even when another field manager owns it. Verify
+the bridge logs and stored watermark after rollout. Verify successful Jobs for the other
 programs. Remove each old source ConfigMap only after all active Pods have stopped using it.
 For rollback, restore the saved source ConfigMaps before applying the saved workload manifests.
