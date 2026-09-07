@@ -19,3 +19,5 @@ pandas>=3.0.5,<4
 pandas-stubs>=3.0.5.260730,<4
 matplotlib>=3.11.1,<4
 influxdb-client>=1.50.0,<2
+# Type-check the ChirpStack gRPC transport imported by recovery commands.
+types-grpcio>=1.83.0.20260730

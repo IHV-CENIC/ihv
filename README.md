@@ -159,13 +159,12 @@ runtime image build, so rerun its install command after that file changes.
 The checked-in VS Code settings discover both environments through the Python Environments
 extension and select the root venv for general Python, Ruff, and Mypy work. Mypy is installed
 from `requirements-dev.txt` and reads `mypy.ini`. Development dependencies include the sensor
-notebook runtime libraries and pandas stubs. Mypy follows the installed InfluxDB client source
-because that package does not carry a typing marker. This rule applies only to
-`influxdb_client`. Check the notebook modules with:
+notebook runtime libraries, pandas stubs, and gRPC stubs. Mypy follows the installed InfluxDB
+client and ChirpStack API source because those packages do not carry typing markers. These
+rules apply only to `influxdb_client` and `chirpstack_api`. Check all InfluxDB modules with:
 
 ```bash
-./.venv/bin/python -m mypy --explicit-package-bases \
-  dashboard/influxdb/sensor_notebook.py dashboard/influxdb/sensor_notebook_sources.py
+./.venv/bin/python -m mypy --explicit-package-bases dashboard/influxdb
 ```
 
 Reload the VS Code window after replacing an environment so extension processes release the old

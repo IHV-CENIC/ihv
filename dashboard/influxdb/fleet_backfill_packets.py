@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -90,7 +92,7 @@ def integer_value(value: SourceValue) -> int:
         ValueError: If the value is non-finite or has a fractional component.
     """
 
-    number = float(value.value)
+    number = float(cast(Any, value.value))
     integer = _exact_int(number)
     if integer is None:
         raise ValueError(f"expected integer telemetry, found {value.value!r}")

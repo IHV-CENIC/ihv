@@ -2,6 +2,11 @@
 
 ## 2026-09-06
 
+- Cleared the 15 InfluxDB Mypy errors across 37 modules. Preserved numeric conversion and
+  timestamp behavior, corrected the shared optional-argument command type, and added gRPC
+  typing support with scoped ChirpStack source analysis. Recorded the wider first-party
+  baseline of 186 errors in 84 files.
+
 - Rechecked the simplification and documentation audit. Closed both audit items and corrected
   the remaining undocumented-definition count and split-candidate test size. The three
   similarity candidates and five large test suites still do not justify a shared owner or

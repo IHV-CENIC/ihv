@@ -1,3 +1,5 @@
+<!-- working-on: Establish a clean repository Mypy baseline. -->
+
 # IHV - TODO Tasklist
 
 \*\*\*\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\*
@@ -264,17 +266,21 @@
       Dagster tests. Both review axes found no blockers. The repository-wide Mypy baseline is
       not yet clean; continue with the next item.
 
-- [ ] Establish a clean repository Mypy baseline. The next InfluxDB slice has 15 errors in 11
-      files from `./.venv/bin/python -m mypy --explicit-package-bases dashboard/influxdb`.
-      Resolve `float(object)` calls in `fleet_backfill_packets.py`, `atmos41_payload_plan.py`,
-      `fleet_backfill_serialization.py`, and `dragino_numeric_planning.py`. Narrow the optional
-      timestamps in `fleet_backfill_planning.py`. Correct callable contracts in
-      `influxdb_variables.py` and `influxdb_inventory.py`, and the numeric assignment in
-      `replay_primary_device_window.py`. Add typing support for `grpc` and `chirpstack_api.api`
-      reached through `dashboard/chirpstack/client.py`, `rebuild_dragino_numeric_history.py`,
-      and `backfill_thingsboard_fleet.py`. InfluxDB filenames are relative to
-      `dashboard/influxdb/`. Preserve backfill, replay, and persisted-data behavior. Then widen
-      the first-party Mypy check beyond these 37 modules and record the remaining baseline.
+- [/] Establish a clean repository Mypy baseline. The InfluxDB slice now passes Mypy for all 37
+  modules. Preserved numeric conversion behavior, narrowed canonical timestamps, and corrected
+  the shared inventory command type to accept omitted arguments. Added gRPC stubs and scoped
+  source analysis for the untyped ChirpStack API package. All 45 focused tests and both
+  inventory command help paths pass. All 588 baseline conversion results and exceptions match.
+  `direnv exec . make all` passed, including 2,902 general Python tests and 92 Dagster tests.
+  Both review axes found no blockers. The wider baseline remains open below.
+
+- [ ] Resolve the wider first-party Mypy baseline: 186 errors in 84 files across 1,009 modules.
+      Reproduce with the tracked first-party paths returned by
+      `scripts.dev.audit_python_maintainability._tracked_python_paths`, with tests excluded,
+      passed to `./.venv/bin/python -m mypy --explicit-package-bases`. Review notebook script
+      import roots first. Then fix errors in bounded subsystem slices, preserving runtime
+      behavior. The 2026-09-06 output and exact path list are in
+      `tmp/task-sweep-20260906/mypy.repository` and `tmp/task-sweep-20260906/mypy.paths`.
 
 - [ ] Extend the S3-backed Kubernetes failure logging described in
       `scripts/FAILURE_LOGGING_IMPLEMENTATION.md`. Add a non-email alert channel, such as Slack

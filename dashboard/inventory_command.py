@@ -11,7 +11,7 @@ import argparse
 from collections.abc import Callable, Sequence
 from pathlib import Path
 import sys
-from typing import Any
+from typing import Any, Protocol
 from urllib.error import HTTPError, URLError
 
 from scripts.json_helpers import write_json
@@ -21,7 +21,14 @@ Inventory = dict[str, Any]
 InventoryCollector = Callable[[argparse.Namespace], Inventory]
 InventorySummaryPrinter = Callable[[Inventory], None]
 InventoryMarkdownRenderer = Callable[[Inventory], str]
-InventoryCommand = Callable[[Sequence[str] | None], int]
+
+
+class InventoryCommand(Protocol):
+    """Accept explicit arguments or use the process arguments when omitted."""
+
+    def __call__(self, argv: Sequence[str] | None = None) -> int:
+        """Run the inventory command and return its exit status."""
+        ...
 
 
 def add_inventory_config_argument(

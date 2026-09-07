@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import math
@@ -75,7 +77,7 @@ def numeric_value(source: SourceValue) -> float:
         raise ValueError(
             f"numeric schema source used ThingsBoard {source.kind} storage: {source.value!r}"
         )
-    value = float(source.value)
+    value = float(cast(Any, source.value))
     if not math.isfinite(value):
         raise ValueError(f"non-finite numeric schema source: {source.value!r}")
     return value

@@ -50,8 +50,8 @@ def _field_literal(kind: str, value: str) -> str:
             raise ValueError(f"invalid unsigned field value: {value!r}")
         return f"{number}u"
     if kind == "float":
-        number = float(value)
-        if not math.isfinite(number):
+        float_number = float(value)
+        if not math.isfinite(float_number):
             raise ValueError(f"invalid finite float field value: {value!r}")
         return value
     raise ValueError(f"unsupported Influx field type: {kind!r}")

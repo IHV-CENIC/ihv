@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 from dashboard.influxdb.fleet_backfill_packets import SourceValue as _SourceValue
 from dashboard.influxdb.fleet_backfill_planning import PlannedPoint
 from dashboard.influxdb.line_protocol import (
@@ -41,7 +43,7 @@ def _field_value(source_key: str, source: _SourceValue) -> str:
     if source_key == "f_cnt":
         if source.kind not in {"float", "integer"}:
             raise ValueError(f"frame counter used {source.kind} storage: {source.value!r}")
-        number = float(source.value)
+        number = float(cast(Any, source.value))
         integer = _exact_int(number)
         if integer is None:
             raise ValueError(f"frame counter is not an integer: {source.value!r}")
@@ -52,7 +54,7 @@ def _field_value(source_key: str, source: _SourceValue) -> str:
                 f"canonical numeric field {source_key} used ThingsBoard "
                 f"{source.kind} storage: {source.value!r}"
             )
-        number = float(source.value)
+        number = float(cast(Any, source.value))
         try:
             return render_field_value(number)
         except ValueError as error:
@@ -62,7 +64,7 @@ def _field_value(source_key: str, source: _SourceValue) -> str:
         return render_field_value(value)
     if source.kind == "boolean":
         return render_field_value(bool(source.value))
-    number = float(source.value)
+    number = float(cast(Any, source.value))
     try:
         return render_field_value(number)
     except ValueError as error:

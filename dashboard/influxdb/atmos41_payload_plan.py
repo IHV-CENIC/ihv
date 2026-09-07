@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 import math
-from typing import Any
+from typing import Any, cast
 
 from dashboard.influxdb.line_protocol import escape_measurement, render_tags
 from scripts.time_helpers import utc_now_iso
@@ -43,7 +43,7 @@ def _field_value(value: object, kind: str) -> str:
         return f'"{escaped}"'
     if kind == "float":
         try:
-            number = float(value)
+            number = float(cast(Any, value))
         except (TypeError, ValueError) as error:
             raise ValueError(f"Influx float field is invalid: {value!r}") from error
         if not math.isfinite(number):

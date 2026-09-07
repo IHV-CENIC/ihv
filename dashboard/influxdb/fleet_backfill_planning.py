@@ -95,7 +95,7 @@ def plan_missing_points(
     for packet in packets:
         canonical_ns = nearest_frame_timestamp(packet, frame_times)
         whole_packet_missing = canonical_ns is None
-        if whole_packet_missing:
+        if canonical_ns is None:
             canonical_ns = packet.timestamp_ms * 1_000_000
             stats["missing_packets"] += 1
         else:
