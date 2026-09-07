@@ -1,8 +1,8 @@
 # Windows Storage Mounts
 
 Windows field machines can mount the project S3 bucket and the CephFS WebDAV endpoint as drive
-letters with `rclone` and WinFsp. The mount process must keep running, so leave the PowerShell
-window open while the drive is mounted.
+letters with `rclone` and WinFsp. The mount process must keep running, so keep the PowerShell
+window open until you unmount the drive.
 
 ## Prerequisites
 
@@ -35,7 +35,7 @@ Use a different drive letter when `S:` is already taken:
 
 ## Mount CephFS
 
-The CephFS PVC is exposed by `storage/k8s/cephfs-webdav.yaml` as WebDAV. The script mounts that
+`storage/k8s/cephfs-webdav.yaml` publishes the CephFS PVC as WebDAV. The script mounts that
 endpoint as `Z:` by default and labels the drive `ihv-cephfs`.
 
 ```powershell
@@ -61,7 +61,7 @@ letter afterward, run:
 Get-Process rclone | Stop-Process
 ```
 
-Use the process cleanup only when no other important `rclone` job is running.
+Use the process cleanup only when you have no other important `rclone` job on the machine.
 
 ## Local Config Files
 

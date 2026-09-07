@@ -3,29 +3,32 @@
 This repo is a framework for running a reproducible, per-scene pipeline on the NRP/Nautilus
 Kubernetes cluster:
 
-- back up field data from the macOS external volume (`/Volumes/ihv-studio-ext/IHV-UPLOAD`) to
-  `s3://ihv-cenic/IHV_UPLOAD/`, then mirror that prefix into CephFS with the K8s CronJob
-  `ihv-s3-to-cephfs-nightly` — mostly image and video data collected from various sources
-  (mavic m3m and hero mini drones, insta360 camera) - organized by block/date/source
-  - allow for manual processing of new/existing data
-- process new sets with COLMAP (SfM) to produce cameras/poses + (optional) undistorted images
-  for 3d gaussian splatting
-  - Stage inputs from Ceph S3 to node's ephemeral storage for max performance
-  - configure colmap parameters via config file
-  - tune config/resources for best performance on cluster
-  - Convert outputs to your Gaussian Splatting trainer’s expected format if necessary
-  - transfer to ceph storage
-- Train 3D Gaussian Splatting on GPUs
-  - use node's ephemeral storage for max performance
-  - Upload artifacts (checkpoints / point clouds / renders) back to Ceph S3
-- allow for manual processing of new/existing data - ability to rerun stages as needed -
-  ability to combine multiple sources for a single reconstruction (e.g., mini + m3m + 360)
+- Back up field data from the macOS external volume (`/Volumes/ihv-studio-ext/IHV-UPLOAD`) to
+  `s3://ihv-cenic/IHV_UPLOAD/`. Then mirror that prefix into CephFS with the K8s CronJob
+  `ihv-s3-to-cephfs-nightly`. The data is mostly image and video from the Mavic M3M and Hero
+  Mini drones and the Insta360 camera. It is organized by block, date, and source.
+
+- Process new sets with COLMAP (SfM) to produce cameras and poses, plus optional undistorted
+  images for 3D Gaussian splatting.
+  - Stage inputs from Ceph S3 to the node ephemeral storage for maximum performance.
+  - Configure COLMAP parameters through a config file.
+  - Tune config and resources for the best performance on the cluster.
+  - Convert outputs to the format the Gaussian splatting trainer expects, when necessary.
+  - Transfer the results to Ceph storage.
+
+- Train 3D Gaussian Splatting on GPUs.
+  - Use the node ephemeral storage for maximum performance.
+  - Upload artifacts (checkpoints, point clouds, renders) back to Ceph S3.
+
+- Allow manual processing of new or existing data.
+  - Rerun stages as needed.
+  - Combine multiple sources for a single reconstruction, such as Mini plus M3M plus 360.
 
 The design is optimized for Nautilus norms:
 
 - Use Kubernetes **Jobs** for real work (avoid long-running ad-hoc pods).
 - Avoid “sleep infinity” patterns in Jobs.
-- Separate CPU-heavy COLMAP from GPU-heavy training so you don’t hold GPUs unnecessarily.
+- Separate CPU-heavy COLMAP from GPU-heavy training so you do not hold GPUs unnecessarily.
 - Keep intermediate outputs on a PVC for resumability and debugging.
 
 ## Goals
@@ -41,10 +44,10 @@ The design is optimized for Nautilus norms:
 
 - Prefer **Jobs** for real compute. Standalone pods are typically treated as interactive/debug
   and may be cleaned up.
-- Do not use “manual mode” Jobs like `sleep infinity`; jobs should run meaningful commands and
+- Do not use “manual mode” Jobs like `sleep infinity`. Jobs should run meaningful commands and
   exit.
 
-(These policies can change; rely on the current Nautilus docs for the authoritative wording.)
+(These policies can change. Rely on the current Nautilus docs for the authoritative wording.)
 
 ---
 
@@ -63,17 +66,19 @@ export GIT_CLONE_SSH_SECRET_NAME=gitlab-ssh-key
 ./splat/images/build_images_in_k8s.sh
 ```
 
-`build_images_in_k8s.sh` defaults to `BUILD_CONTEXT_SOURCE=auto`: it prefers the repo-clone
-path whenever `GIT_CLONE_SSH_SECRET_NAME` or `GIT_CLONE_SECRET_NAME` is configured, and
-switches to S3 build-context mode when clone auth is unavailable. To force S3 build-context
-mode, set `BUILD_CONTEXT_SOURCE=s3` together with `S3_CONTEXT_BUCKET` and `S3_CONTEXT_KEY`. If
-large image tarballs are hitting `unexpected EOF` on the build pod's local `emptyDir`, set
-`IMAGE_TAR_PVC_NAME=<pvc>` (for example `splat-work`). The jobs still use
-`/workspace/image.tar`, but that path is backed by the PVC so Kaniko, skopeo, and the relay
-helper keep the same interface while the tarball lives off the build-context volume. The public
-builder owns configuration and Job sequencing; `splat_image_build_context.sh` directly owns
-Git/S3 and authentication policy, while `splat_image_build_manifest.sh` owns Kaniko manifest
-rendering.
+`build_images_in_k8s.sh` defaults to `BUILD_CONTEXT_SOURCE=auto`. It prefers the repo-clone
+path whenever `GIT_CLONE_SSH_SECRET_NAME` or `GIT_CLONE_SECRET_NAME` is configured. It switches
+to S3 build-context mode when clone auth is unavailable. To force S3 build-context mode, set
+`BUILD_CONTEXT_SOURCE=s3` together with `S3_CONTEXT_BUCKET` and `S3_CONTEXT_KEY`.
+
+Large image tarballs can hit `unexpected EOF` on the local `emptyDir` of the build pod. Set
+`IMAGE_TAR_PVC_NAME=<pvc>` in that case, for example `splat-work`. The jobs still use
+`/workspace/image.tar`, but the PVC now backs that path. Kaniko, skopeo, and the relay helper
+keep the same interface while the tarball lives off the build-context volume.
+
+The public builder owns configuration and Job sequencing. The `splat_image_build_context.sh`
+file directly owns Git/S3 and authentication policy. The `splat_image_build_manifest.sh` file
+owns Kaniko manifest rendering.
 
 When you need to refresh the S3 build-context tarballs manually, use
 `./splat/scripts/prepare_colmap_buildctx.sh` for the minimal COLMAP context. To archive the
@@ -127,8 +132,8 @@ PVC access mode choice:
   `/work/input/<run_id>/colmap`, `/work/out`). Prefer uploading results to S3, then delete or
   re-create the per-scene PVC to reclaim space.
 - Debugging: you can mount the PVC using the debug pod
-  ([k8s/jobs/debug/debug-pvc.pod.yaml](k8s/jobs/debug/debug-pvc.pod.yaml)) and inspect what’s
-  consuming space. Reuse that checked-in pod for ad-hoc cleanup as well; do not keep dated
+  ([k8s/jobs/debug/debug-pvc.pod.yaml](k8s/jobs/debug/debug-pvc.pod.yaml)) and inspect what is
+  consuming space. Reuse that checked-in pod for ad-hoc cleanup as well. Do not keep dated
   run-specific PVC inspection manifests under `tmp/` once the incident is over.
 
 ### Recommended PVC sizes per scene
@@ -222,7 +227,7 @@ NRP references:
 
 Edit `splat/configs/pvc.yaml` for size and `storageClassName`, then:
 
-Default in this repo: `storageClassName: rook-cephfs-pacific` (CephFS RWX; west-coast).
+Default in this repo: `storageClassName: rook-cephfs-pacific` (CephFS RWX. West-coast).
 
 ```bash
 kubectl -n <namespace> apply -f splat/configs/pvc.yaml
@@ -230,10 +235,8 @@ kubectl -n <namespace> apply -f splat/configs/pvc.yaml
 
 ### 2) Create S3 credentials secret
 
-Template file: splat/k8s/secrets/s3-credentials-secret.yaml.example (copy locally or create via
-CLI)
-
-Example via CLI:
+Create the Secret with the CLI and keep the real file untracked. `.gitignore` already excludes
+`splat/k8s/secrets/s3-credentials-secret.yaml`.
 
 ```bash
 kubectl -n <namespace> create secret generic s3-credentials \
@@ -260,7 +263,7 @@ kubectl -n <namespace> patch secret s3-credentials \
   -p='{"stringData":{"S3_ENDPOINT_URL":"http://rook-ceph-rgw-nautiluss3.rook"}}'
 ```
 
-Create a bucket (if you don’t already have one):
+Create a bucket (if you do not already have one):
 
 - Recommended: use the Nautilus portal: <https://nrp.ai/s3token/>
 - Or create it in-cluster using your existing `s3-credentials` Secret:
@@ -287,8 +290,7 @@ kubectl -n <namespace> create configmap colmap-config-threads \
 
 Only needed if your container images are in a private registry:
 
-Template file: `splat/k8s/secrets/image-pull-secret.yaml.example` (recommended: generate via
-CLI and keep the real file untracked)
+Generate the Secret with the CLI and keep the real file untracked:
 
 ```bash
 kubectl -n <namespace> create secret docker-registry gitlab-registry-push \
@@ -305,7 +307,7 @@ If you want the build to run fully in the background (submit and disconnect), se
 
 Recommended: build in Kubernetes (no local Docker builds)
 
-This is the recommended flow on Nautilus/NRP if you don’t want to build locally.
+This is the recommended flow on Nautilus/NRP if you do not want to build locally.
 
 1. Create a registry secret in your namespace for base-image pulls and Skopeo publication
 
@@ -320,11 +322,11 @@ kubectl -n <namespace> create secret docker-registry gitlab-registry-push \
 If you already have a `kubernetes.io/dockerconfigjson` secret (for example
 `gitlab-registry-push`), you can use that as `REGISTRY_SECRET_NAME`.
 
-If you want a starting template, use
-`splat/k8s/secrets/gitlab-registry-from-gitlab-credentials.secret.yaml` and replace the
-placeholders with your GitLab username and PAT before applying it. The build and publisher
-containers use that config to complete the GitLab JWT exchange at
-`https://gitlab.nrp-nautilus.io/jwt/auth` and then pull/push via `/v2/`.
+Use your GitLab username and a PAT as the `--docker-username` and `--docker-password` values.
+The build and publisher containers use that config to complete the GitLab JWT exchange at
+`https://gitlab.nrp-nautilus.io/jwt/auth` and then pull/push via `/v2/`. Keep the generated
+Secret untracked. The `.gitignore` file already excludes
+`splat/k8s/secrets/gitlab-registry-from-gitlab-credentials.secret.yaml`.
 
 If you prefer SSH-based GitLab clone access, create a secret with the private key under
 `id_ed25519` and point `GIT_CLONE_SSH_SECRET_NAME` at it:
@@ -334,9 +336,9 @@ kubectl -n <namespace> create secret generic gitlab-ssh-key \
   --from-file=id_ed25519=/Users/josephording/.ssh/id_ed25519-ihv
 ```
 
-If you already have a secret with an `id_ed25519` data key, you can use that as
-`GIT_CLONE_SSH_SECRET_NAME`. When this is set, the helper mounts the key into the Kaniko
-git-clone init container on port 30622 and uses the SSH clone URL directly.
+A secret with an `id_ed25519` data key can serve as `GIT_CLONE_SSH_SECRET_NAME`. The helper
+then mounts the key into the Kaniko git-clone init container on port 30622. It uses the SSH
+clone URL directly.
 
 If your SSH key is not authorized for the GitLab repo, you can fall back to the existing
 `gitlab-git-credentials` secret instead:
@@ -346,9 +348,8 @@ export GIT_CLONE_SECRET_NAME=gitlab-git-credentials
 ```
 
 When `GIT_CLONE_SECRET_NAME` is set, the helper converts the default SSH clone URL to HTTPS and
-uses the `username` and `password` keys from that secret. If you're using a GitLab personal
-access token, put the token in `password` and set `username` to your GitLab username (or
-`oauth2`).
+uses the `username` and `password` keys from that secret. If you use a GitLab personal access
+token, put the token in `password` and set `username` to your GitLab username (or `oauth2`).
 
 To verify a GitLab personal access token directly, use:
 
@@ -358,27 +359,28 @@ curl --header "PRIVATE-TOKEN: <token>" \
 ```
 
 The checked-in in-cluster jobs build a tarball with Kaniko and publish it with the immutable
-repo-owned archive-publisher image. That image wraps Skopeo's serialized, precomputed-digest
-upload in bounded retries and avoids the Kaniko push path that stalled against GitLab. Both
-CUDA image publishers reserve two CPUs and allow each bounded upload attempt 60 minutes so
-compression of previously unseen multi-gigabyte layers is not throttled at the old 200m limit.
+repo-owned archive-publisher image. That image wraps the Skopeo serialized, precomputed-digest
+upload in bounded retries. It avoids the Kaniko push path that stalled against GitLab. Both
+CUDA image publishers reserve two CPUs and allow each bounded upload attempt 60 minutes. The
+old 200m limit throttled compression of previously unseen multi-gigabyte layers.
 
 If a build fails near the end of the push step, retry the Job. Publication runs in a separate
 `image-publish` container, so the old Kaniko push-retry advice no longer applies.
 
-If Kaniko already finished and `/workspace/image.tar` exists but the final `image-publish`
-container stalls, use [../scripts/push_image_from_pod.sh](../scripts/push_image_from_pod.sh) to
-keep the recovery path in-cluster. It launches a separate relay Job that streams the tarball
-from the source pod over `kubectl exec` and then runs only the registry push step. If you set
-`IMAGE_TAR_PVC_NAME` on the original build, the same `/workspace/image.tar` path is still valid
-inside the source pod, so the relay flow does not need a different fetch path. Completion uses
-the canonical `scripts/wait_job.sh` diagnostics with the relay's four-hour timeout.
+Kaniko may finish and write `/workspace/image.tar` while the final `image-publish` container
+stalls. Use [../scripts/push_image_from_pod.sh](../scripts/push_image_from_pod.sh) to keep the
+recovery path in-cluster. It launches a separate relay Job that streams the tarball from the
+source pod over `kubectl exec`. That Job then runs only the registry push step.
 
-Note for NRP GitLab registry: the registry path is tied to a GitLab project. If the project
-doesn’t exist yet (e.g. pushing to `gitlab-registry.nrp-nautilus.io/<user>/ihv/...`), the push
-can fail with `UNAUTHORIZED`. Create the project in GitLab first. If you build in-cluster, set
-`GIT_CLONE_URL` to the SSH clone URL of a GitLab repo you can access with your SSH key secret
-so Kaniko can clone the build context.
+The same `/workspace/image.tar` path stays valid inside the source pod when the original build
+set `IMAGE_TAR_PVC_NAME`. The relay flow therefore needs no different fetch path. Completion
+uses the canonical `scripts/wait_job.sh` diagnostics with the relay four-hour timeout.
+
+Note for the NRP GitLab registry: a GitLab project owns each registry path. A push to a project
+that does not exist yet can fail with `UNAUTHORIZED`, for example
+`gitlab-registry.nrp-nautilus.io/<user>/ihv/...`. Create the project in GitLab first. For an
+in-cluster build, set `GIT_CLONE_URL` to the SSH clone URL of a GitLab repo that your SSH key
+secret can reach. Kaniko then clones the build context from it.
 
 NRP GitLab registry auth uses a Bearer challenge at `https://gitlab.nrp-nautilus.io/jwt/auth`
 with `service=container_registry`. Kaniko and the publisher exchange the configured credentials
@@ -386,7 +388,7 @@ there to get a registry token, then use that token for the `/v2/` push/pull flow
 
 If a `/v2` request returns `401`, check the `WWW-Authenticate` header before concluding the
 registry secret is wrong. A Bearer challenge from `https://gitlab.nrp-nautilus.io/jwt/auth`
-means the registry wants a scoped token exchange; it is not proof of bad credentials. The
+means the registry wants a scoped token exchange. It is not proof of bad credentials. The
 helper
 `PYTHONPATH=mcp/src python3 -m scripts.dev.gitlab_registry_diagnose --project-path <group>/<repo> --registry-repo <group>/<repo>/<image> --tag <tag>`
 checks GitLab API v4 metadata first and then classifies the registry challenge.
@@ -422,18 +424,19 @@ export REGISTRY_SECRET_NAME=gitlab-registry-push
 ```
 
 The checked-in trainer defaults to latest stable Nerfstudio v1.1.5 at its exact tag commit. Its
-CUDA 11.8, Torch 2.1.2/cu118, torchvision 0.16.2, NumPy 1.26, and OpenCV 4.10 pins follow that
-release's published installation and container dependency contract; newer independent versions
-are not interchangeable with this compiled GPU stack. `NERFSTUDIO_GIT_REF` is an explicit
-development override, not the default release channel.
+CUDA 11.8, Torch 2.1.2/cu118, torchvision 0.16.2, NumPy 1.26, and OpenCV 4.10 pins follow the
+published installation and container dependency contract of that release. Newer independent
+versions are not interchangeable with this compiled GPU stack. The `NERFSTUDIO_GIT_REF` value
+is an explicit development override, not the default release channel.
 
-The script now defaults to `BUILD_CONTEXT_SOURCE=auto`, which keeps repo clone as the primary
-path and switches to S3 build-context mode when no clone secret is configured. If you need to
-force S3 build-context mode, set `BUILD_CONTEXT_SOURCE=s3`, `S3_CONTEXT_BUCKET`, and
-`S3_CONTEXT_KEY` before invoking the script. For large trainer rebuilds, you can also set
-`IMAGE_TAR_PVC_NAME=<pvc>` to store the rendered `/workspace/image.tar` on a PVC instead of the
-build pod's `emptyDir` while keeping the same path for subsequent publication and any
-relay-based recovery.
+The script now defaults to `BUILD_CONTEXT_SOURCE=auto`. That mode keeps repo clone as the
+primary path. It switches to S3 build-context mode when no clone secret is configured. To force
+S3 build-context mode, set `BUILD_CONTEXT_SOURCE=s3`, `S3_CONTEXT_BUCKET`, and `S3_CONTEXT_KEY`
+before you invoke the script.
+
+For large trainer rebuilds, you can also set `IMAGE_TAR_PVC_NAME=<pvc>`. It stores the rendered
+`/workspace/image.tar` on a PVC instead of the build pod `emptyDir`. The path stays the same
+for later publication and any relay-based recovery.
 
 If `kubectl apply` times out while fetching OpenAPI validation, rerun with
 `KUBECTL_VALIDATE=false`.
@@ -441,8 +444,8 @@ If `kubectl apply` times out while fetching OpenAPI validation, rerun with
 The script prints `export COLMAP_IMAGE=...`, `export TRAIN_BASE_IMAGE=...`, and
 `export TRAIN_IMAGE=...` you can paste into your scene env.
 
-If only the final push step is stuck and the build pod already has `/workspace/image.tar`,
-relay that tarball into a fresh in-cluster push job instead of routing it through your laptop:
+The final push step can stall while the build pod already holds `/workspace/image.tar`. Relay
+that tarball into a fresh in-cluster push job instead of routing it through your laptop:
 
 ```bash
 export K8S_NAMESPACE=<namespace>
@@ -463,35 +466,48 @@ The trainer build now publishes a cached dependency layer as
 
 The COLMAP runner extends stable COLMAP 4.0.4 from an immutable upstream CUDA image digest. The
 COLMAP and trainer runtime entrypoints stay thin by sourcing helper libraries copied into
-`/opt/splat/bin`, with shared shell runtime scaffolding in
-`splat/images/splat-trainer/pipeline_common.sh`. COLMAP S3 acquisition and frame extraction
-live in `colmap_input_acquisition.sh`, while downscaling and decode validation live in
-`colmap_image_preflight.sh`; single-pass preset decoding, matching/GPU policy, feature
-extraction, mapping, and optional undistortion live in `colmap_reconstruction_helpers.sh`;
-runtime manifests, phase checkpoints, S3 output selection, and PVC persistence live in
-`colmap_output_helpers.sh`. The public `run_colmap.sh` root retains
-input/scratch/skip/persistence composition without defining reconstruction commands. The
-trainer command entrypoints and checkpoint flag selection live in
-`nerfstudio_command_helpers.sh`; shared precomputed-COLMAP input resolution, processed-dataset
-materialization, validation, and cache repair live in `nerfstudio_dataset_helpers.sh`; required
-checkpoint/GPU/training execution lives in `nerfstudio_training_helpers.sh`; optional point
-cloud, Gaussian-splat, and video exports live in `nerfstudio_export_helpers.sh`; provenance,
-failure reports, checkpoint/output uploads, and guarded scratch cleanup live in
-`nerfstudio_output_helpers.sh`. The shared runtime owner validates output upload settings,
-constructs the S3 destination, applies endpoint-aware AWS retries, propagates transfer
-failures, and records successful transfer timing. Both COLMAP build-context paths copy the
-shared runtime, the four direct COLMAP owners, and the current
-`scripts/extract_video_frames.py` source; no aggregate input helper is staged. The trainer
-image stages all five direct Nerfstudio owners, while the standalone ConfigMap stages only the
-command and output owners because its runner owns the standalone image/video dataset, training,
-and export flow directly. The local archive keeps `splat/` at its root so the same in-cluster
+`/opt/splat/bin`. Shared shell runtime scaffolding lives in
+`splat/images/splat-trainer/pipeline_common.sh`.
+
+Four helpers own the COLMAP runtime:
+
+- `colmap_input_acquisition.sh` owns S3 acquisition and frame extraction.
+- `colmap_image_preflight.sh` owns downscaling and decode validation.
+- `colmap_reconstruction_helpers.sh` owns single-pass preset decoding, matching/GPU policy,
+  feature extraction, mapping, and optional undistortion.
+- `colmap_output_helpers.sh` owns runtime manifests, phase checkpoints, S3 output selection,
+  and PVC persistence.
+
+The public `run_colmap.sh` root retains input/scratch/skip/persistence composition without
+defining reconstruction commands.
+
+Five helpers own the trainer runtime:
+
+- `nerfstudio_command_helpers.sh` owns the trainer command entrypoints and checkpoint flag
+  selection.
+- `nerfstudio_dataset_helpers.sh` owns shared precomputed-COLMAP input resolution,
+  processed-dataset materialization, validation, and cache repair.
+- `nerfstudio_training_helpers.sh` owns required checkpoint, GPU, and training execution.
+- `nerfstudio_export_helpers.sh` owns optional point cloud, Gaussian-splat, and video exports.
+- `nerfstudio_output_helpers.sh` owns provenance, failure reports, checkpoint/output uploads,
+  and guarded scratch cleanup.
+
+The shared runtime owner validates output upload settings and constructs the S3 destination. It
+applies endpoint-aware AWS retries, propagates transfer failures, and records successful
+transfer timing.
+
+Both COLMAP build-context paths copy the shared runtime, the four direct COLMAP owners, and the
+current `scripts/extract_video_frames.py` source. They stage no aggregate input helper. The
+trainer image stages all five direct Nerfstudio owners. The standalone ConfigMap stages only
+the command and output owners. Its runner owns the standalone image/video dataset, training,
+and export flow directly. The local archive keeps `splat/` at its root, so the same in-cluster
 staging step consumes either source mode.
 
-For repo-clone builds, the trainer Kaniko context defaults to `splat/images/splat-trainer/` so
-the Dockerfile path resolves from the repo root. If auto mode selects S3 build-context mode or
-you explicitly set `BUILD_CONTEXT_SOURCE=s3`, make the tarball root the contents of
-`images/splat-trainer/` so the trainer Kaniko job only snapshots the trainer Dockerfiles,
-`run_train.sh`, `pipeline_common.sh`, `nerfstudio_command_helpers.sh`,
+For repo-clone builds, the trainer Kaniko context defaults to `splat/images/splat-trainer/`.
+The Dockerfile path then resolves from the repo root. In S3 build-context mode, make the
+tarball root the contents of `images/splat-trainer/`. Auto mode can select that mode, and
+`BUILD_CONTEXT_SOURCE=s3` selects it explicitly. The trainer Kaniko job then snapshots only the
+trainer Dockerfiles, `run_train.sh`, `pipeline_common.sh`, `nerfstudio_command_helpers.sh`,
 `nerfstudio_dataset_helpers.sh`, `nerfstudio_training_helpers.sh`,
 `nerfstudio_export_helpers.sh`, and `nerfstudio_output_helpers.sh`.
 
@@ -680,18 +696,19 @@ The pipeline is split into two Kubernetes Jobs so COLMAP and GPU training can ru
    build-context, local execution, or delegated server execution owners. Local mode creates the
    per-scene PVC manifest and submits `colmap-sfm-<scene>-<run>` first, then
    `train-3dgs-<scene>-<run>`.
-3. The COLMAP Job stages source images from S3 into `/work/input/<run_id>/images` on the PVC,
-   and can also extract video frames into that same directory when `EXTRACT_VIDEO_FRAMES=1`.
-4. Before reconstruction, the COLMAP runner validates the input images, optionally downsamples
-   them, and then runs feature extraction, matching, and either incremental or global mapping
-   according to `COLMAP_PRESET`, `COLMAP_MATCHING`, and `COLMAP_SFM_MODE`.
+3. The COLMAP Job stages source images from S3 into `/work/input/<run_id>/images` on the PVC.
+   It can also extract video frames into that same directory when `EXTRACT_VIDEO_FRAMES=1`.
+4. Before reconstruction, the COLMAP runner validates the input images and optionally
+   downsamples them. It then runs feature extraction, matching, and either incremental or
+   global mapping. The `COLMAP_PRESET`, `COLMAP_MATCHING`, and `COLMAP_SFM_MODE` settings
+   select that behavior.
 5. COLMAP writes its database and sparse reconstruction under `/work/input/<run_id>/colmap` and
    logs timing and diagnostics to `/work/logs/` on the PVC.
-6. When the COLMAP Job finishes, it uploads the COLMAP outputs and logs back to S3 so the
-   reconstruction can be inspected or reused later.
-7. The trainer Job mounts the same PVC, copies the source images to local scratch for faster
-   access, and builds the Nerfstudio dataset under `/work/train/<run_id>/nerfstudio`.
-8. The trainer selects the COLMAP sparse submodel with the most registered images, then runs
+6. When the COLMAP Job finishes, it uploads the COLMAP outputs and logs back to S3. A later run
+   can then inspect or reuse the reconstruction.
+7. The trainer Job mounts the same PVC and copies the source images to local scratch for faster
+   access. It builds the Nerfstudio dataset under `/work/train/<run_id>/nerfstudio`.
+8. The trainer selects the COLMAP sparse submodel with the most registered images. It then runs
    `ns-process-data` and `ns-train splatfacto` with the configured `NS_TRAIN_ARGS`, checkpoint
    settings, and export settings.
 9. During training, the trainer periodically writes checkpoints, saves the experiment config
@@ -801,27 +818,30 @@ export NS_TRAIN_ARGS="--max-num-iterations 30000"
 Notes:
 
 - For `NS_INPUT_KIND=images`, `S3_PREFIX_IN` can be a prefix containing JPEG files anywhere
-  below it. The stage container syncs only `*.jpg`/`*.jpeg` by default; override
+  below it. The stage container syncs only `*.jpg`/`*.jpeg` by default. Override
   `S3_SYNC_INCLUDE` if a dataset uses additional extensions.
 - For `NS_INPUT_KIND=video`, point `S3_PREFIX_IN` at either one `.mp4` object or a prefix that
   contains exactly one MP4.
-- Outputs land under the `S3_PREFIX_OUT` prefix you provide. The job also uploads the processed
+- Outputs land under the `S3_PREFIX_OUT` prefix you set. The job also uploads the processed
   Nerfstudio dataset tree under `dataset/` and mirrors logs under its `logs/` child.
 - Follow progress with `kubectl -n ${K8S_NAMESPACE} logs -f job/<job-name> --all-containers`.
-- To inspect the live viewer while training is still running, use
+- To inspect the live viewer during training, use
   `./splat/scripts/expose_nerfstudio_viewer.sh <job-name>`. The helper creates a ClusterIP
-  `Service` and prints a local `kubectl port-forward` command. Nerfstudio's viewer has no
-  application-level authentication, so it is not published on a public hostname.
+  `Service` and prints a local `kubectl port-forward` command. The Nerfstudio viewer has no
+  application-level authentication, so no public hostname publishes it.
+
 - The viewer uses root-relative `/assets/...` paths, so it needs a dedicated host instead of a
   path-prefixed ingress route.
+
 - To launch a viewer-only pod against a saved Nerfstudio run, use
   `./splat/scripts/submit_nerfstudio_viewer_job.sh` with `S3_PREFIX_IN` pointing at the saved
-  run tree. If the saved config still references `/scratch/workspace/dataset`, also set
-  `S3_PREFIX_DATASET_IN` to the matching dataset prefix so the job can recreate that tree at
-  `/scratch/workspace/dataset` when it already contains `transforms.json`, or preprocess the
-  staged raw inputs into that folder when the prefix still contains images or a video, before
-  it runs `ns-viewer --load-config` in the official Nerfstudio image. If the staged source has
-  a top-level `images/` directory, the job now preprocesses that nested directory directly.
+  run tree. The saved config may still reference `/scratch/workspace/dataset`. Set
+  `S3_PREFIX_DATASET_IN` to the matching dataset prefix in that case. The job then recreates
+  that tree at `/scratch/workspace/dataset` when the prefix already contains `transforms.json`.
+  It preprocesses the staged raw inputs into that folder when the prefix still contains images
+  or a video. It runs `ns-viewer --load-config` in the official Nerfstudio image after that
+  step. If the staged source has a top-level `images/` directory, the job now preprocesses that
+  nested directory directly.
 - After the viewer pod is running, expose it locally with
   `./splat/scripts/expose_nerfstudio_viewer.sh <job-name>` and run the printed port-forward.
 
@@ -1092,7 +1112,7 @@ export COLMAP_MATCHING=exhaustive
 export COLMAP_GPU_COUNT=1
 ```
 
-Then run the verification block above to ensure the logs show exhaustive matching, NVIDIA
+Then run the verification block above to confirm the logs show exhaustive matching, NVIDIA
 device detection, and the expected COLMAP runner image tag.
 
 ---
@@ -1145,8 +1165,8 @@ single-source drone captures.
 | Registration coverage | 193/202 (95.5%)                 |
 
 The trainer must select the sparse submodel with the highest registered image count (model 1 in
-this case). An earlier bug selected `sparse/0` (9 images) instead of `sparse/1` (193 images);
-this was fixed in `splat-trainer:20260319-trainfix2`.
+this case). An earlier bug selected `sparse/0` (9 images) instead of `sparse/1` (193 images).
+This was fixed in `splat-trainer:20260319-trainfix2`.
 
 **Container images used:**
 
@@ -1262,7 +1282,7 @@ For S3 uploads, the training container syncs the output directory to
 
 Validation (2026-01-21): H4 sample exports under `~/mnt/ihv-cenic/BLOCKS/H4/2026-1-7/splat/`
 include `exports/splat.ply` files with standard Nerfstudio PLY headers (`binary_little_endian`,
-`end_header`). No block-specific fixes were required based on header inspection; open in your
+`end_header`). No block-specific fixes were required based on header inspection. Open in your
 preferred viewer (Meshlab/CloudCompare) to confirm full rendering.
 
 If you want uploads to run as a separate CPU Job (instead of inside the GPU training pod), set
@@ -1312,7 +1332,7 @@ Common node selector labels in Nautilus:
 
 Leave these empty (default) to let Kubernetes schedule pods anywhere.
 
-**Note:** On Nautilus with CephFS storage, node locality typically doesn't improve I/O
+**Note:** On Nautilus with CephFS storage, node locality typically does not improve I/O
 performance since CephFS is accessible cluster-wide. Node selectors are most useful for
 targeting specific hardware (GPU types, high-memory nodes).
 
@@ -1321,7 +1341,7 @@ jobs. It checks `nvidia-smi` plus a CUDA runtime init call, and retries the pref
 different node up to `GPU_PREFLIGHT_MAX_ATTEMPTS` times (default: `3`). Set
 `GPU_PREFLIGHT_ENABLED=0` to skip the check when you know the node pool is already compatible.
 `scripts/scene_gpu_preflight_manifest.sh` directly owns placement and Job YAML, including valid
-separation of multiple selectors, pull secrets, and retry affinity;
+separation of multiple selectors, pull secrets, and retry affinity.
 `scripts/scene_gpu_preflight_execution.sh` owns Kubernetes diagnostics, combined status
 polling, cleanup, and failed-node avoidance.
 
@@ -1350,10 +1370,10 @@ COLMAP • Use sequential matching for video-like frames • Consider downscalin
 from object storage) • Prefer fast local scratch when available (node-local ephemeral + PVC for
 persist)
 
-Training • Ensure data is local on the PVC before training begins • Enable mixed precision if
-supported by your trainer • Save checkpoints periodically (configured via
-`SAVE_CHECKPOINT_INTERVAL` and `MAX_NUM_CHECKPOINTS`) • Consider disabling checkpoint saving
-for very short training runs to save storage
+Training • Stage data on the PVC before training starts • Enable mixed precision if supported
+by your trainer • Save checkpoints periodically (configured via `SAVE_CHECKPOINT_INTERVAL` and
+`MAX_NUM_CHECKPOINTS`) • Consider disabling checkpoint saving for very short training runs to
+save storage
 
 Profiling: both containers append simple timing data to `/work/logs/timing.log` (S3 download/
 upload, COLMAP phases, Nerfstudio phases).
@@ -1365,7 +1385,7 @@ Common issues
 COLMAP GPU OpenGL context failure (e.g., `Check failed: context_.create()`)
 
 - Use a COLMAP runner image that includes EGL/GL libraries and headless OpenGL envs.
-- This repo's updated `colmap-runner` Dockerfile installs EGL/GL deps and sets:
+- This repo updated `colmap-runner` Dockerfile installs EGL/GL deps and sets:
   `QT_QPA_PLATFORM=offscreen` and `QT_OPENGL=egl`.
 - If the cluster GPU stack still lacks headless GL support, disable GPU SIFT in the preset
   (`sift_use_gpu: false`, `match_use_gpu: false`).
@@ -1419,7 +1439,7 @@ Image pull fails with `insufficient_scope` or `ImagePullBackOff`
 - If you see `pull access denied` for `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/...`,
   make sure the repo-specific `gitlab-registry-push` secret is installed in the namespace and
   the project path exists.
-- Successful host-level auth alone is not enough; the registry can still return
+- Successful host-level auth alone is not enough. The registry can still return
   `insufficient_scope` for a project-level permission mismatch.
 
 ---
@@ -1441,12 +1461,12 @@ Inspect outputs by launching a short-lived debug job that mounts the PVC (avoid 
 sleep loops).
 
 Common failure points: • insufficient RAM during COLMAP mapping • slow I/O from object storage
-(ensure you stage to PVC first) • wrong GPU resource request or no GPU nodes available • path
+(stage to the PVC first) • wrong GPU resource request or no GPU nodes available • path
 mismatches between conversion output and trainer input
 
 ---
 
-Security notes • Keep S3 keys in Kubernetes Secrets; never bake into images. • Prefer
+Security notes • Keep S3 keys in Kubernetes Secrets. Never bake into images. • Prefer
 least-privilege bucket access if possible (separate read-only for inputs vs write for outputs).
 
 ⸻

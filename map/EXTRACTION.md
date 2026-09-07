@@ -34,12 +34,11 @@ execution for the standalone report-chain helper; `dagster_production_results` s
 shapes the already-materialized stage outputs used by the final asset without invoking report
 builders.
 
-As of 2026-08-12, the checked-in definitions assemble 10 explicit named jobs, 20 assets, 3
-schedules, and 1 sensor. `dagster_asset_jobs` owns the ordered jobs, `dagster_schedules` owns
-nightly and guarded direct-ODM policy, and `dagster_defs` composes those direct owners. The
-latest scheduled sorted-media report contains 78,848 objects across 130 sets, but records 0
-extractor outputs because the scheduled path is requirement/report-first rather than a full
-external-tool execution over every object.
+The checked-in definitions assemble 10 explicit named jobs, 20 assets, 3 schedules, and 1
+sensor. Module `dagster_asset_jobs` owns the ordered jobs. Module `dagster_schedules` owns
+nightly and guarded direct-ODM policy. Module `dagster_defs` composes those direct owners. A
+scheduled sorted-media report records 0 extractor outputs. The scheduled path is
+requirement/report-first, not a full external-tool execution over every object.
 
 ## What runs today
 

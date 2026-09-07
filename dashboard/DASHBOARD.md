@@ -1,12 +1,12 @@
-# Dashboard - Thingsboard and InfluxDB
+# Dashboard - ThingsBoard and InfluxDB
 
-Improve the usability of the existing Thingsboard dashboards and create new ones as needed to
+Improve the usability of the existing ThingsBoard dashboards and create new ones as needed to
 surface key metrics and insights from the data. They are fed by the InfluxDB time-series
 database.
 
 ## TODO
 
-- [x] Access to the Thingsboard instance and InfluxDB database - what keys/credentials are
+- [x] Access to the ThingsBoard instance and InfluxDB database - what keys/credentials are
       necessary, and how to use them
   - [x] Documented in `dashboard/README.md`
   - [x] `dashboard/influxdb/influxdb-oss-v2-api.yml` contains API usage info but no credentials
@@ -14,14 +14,14 @@ database.
   - [x] Added `dashboard/influxdb-credentials.secret.yaml.example` as a local template for the
         live URL, org, bucket, and token values
   - [x] Added `dashboard/thingsboard-credentials.secret.yaml.example` as a local template for
-        Thingsboard URL, auth, and dashboard ID handoff
+        ThingsBoard URL, auth, and dashboard ID handoff
   - [x] InfluxDB API credentials reference:
         <https://docs.influxdata.com/influxdb/v2/api/authentication/#basic-authentication-scheme>
-  - [x] Thingsboard REST auth reference: <https://thingsboard.io/docs/reference/rest-api/>
+  - [x] ThingsBoard REST auth reference: <https://thingsboard.io/docs/reference/rest-api/>
   - [x] Confirmed that username/password login through `/api/auth/login` is enough for REST
         inspection; Swagger does not mint the API key for you
 
-- [/] Review InfluxDB data schema and existing Thingsboard dashboards to understand what
+- [/] Review InfluxDB data schema and existing ThingsBoard dashboards to understand what
   metrics are currently being collected and visualized, and identify any gaps or areas for
   improvement
   - [x] Static review of `dashboard/thingsboard/sensors_map.json` and
@@ -34,11 +34,11 @@ database.
         to live `ihv` measurements
   - [x] Captured a live measurement tag and variable inventory in
         `dashboard/influxdb/VARIABLES`
-  - [x] Confirmed live Thingsboard JWT login for a `TENANT_ADMIN` account and enumerated seven
+  - [x] Confirmed live ThingsBoard JWT login for a `TENANT_ADMIN` account and enumerated seven
         live dashboards, including `Sensors Map` and `Soil Sensors`
   - [x] Confirmed that the checked-in `Sensors Map` export still targets the live
         `Soil Sensors` dashboard ID `e25ef350-b06e-11f0-8a8d-81884817a768`
-  - [x] Captured a live Thingsboard alias and widget-key inventory in
+  - [x] Captured a live ThingsBoard alias and widget-key inventory in
         `dashboard/thingsboard/VARIABLES`
   - [x] Converted the public `Weather Station` dashboard to imperial display units without
         changing metric source telemetry: °F, mph, inHg, inches of rainfall, and miles for

@@ -1,108 +1,171 @@
 # splat/scripts
 
 These helpers are the operator-facing wrapper layer around the Kubernetes job templates in
-`splat/k8s/jobs/`. The current checked-in defaults and comments are aligned with the latest
-successful P-block COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
+`splat/k8s/jobs/`. The checked-in defaults and comments match the latest successful P-block
+COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 
-Core entrypoints:
+## Scene submission
 
-- `scene_env.sh`: source scene defaults from `configs/scene.yaml` or `SCENE_CONFIG_PATH`
-- `submit_scene.sh`: configure and dispatch local or delegated scene submission while
-  preferring checked-in scene YAML values over stale exported shell defaults unless
-  `SCENE_CONFIG_OVERRIDE=0` is set explicitly
+- `submit_scene.sh`: configure and dispatch local or delegated scene submission. It prefers
+  checked-in scene YAML values over stale exported shell defaults unless you set
+  `SCENE_CONFIG_OVERRIDE=0` explicitly
 - `submit_scene_rendering.sh`: own common and mode-specific manifest placeholder rendering
 - `submit_scene_build_context.sh`: validate and submit the optional build-context upload Job
 - `submit_scene_local_execution.sh`: own render-only and direct local stage-Job execution
 - `submit_scene_server_execution.sh`: own delegated scene-runner preflight, apply, and tracking
+
+## GPU preflight
+
 - `scene_gpu_preflight_manifest.sh`: render node selectors, failed-node affinity, and the
   validated GPU-preflight Job manifest
 - `scene_gpu_preflight_execution.sh`: apply, diagnose, poll, and retry GPU-preflight Jobs while
   avoiding a failed worker on the next attempt
+
+## Run verification and cleanup
+
 - `verify_run.sh`: configure selected run checks and summarize their aggregate result using the
   shared bounded job names from the current submit flow
-- `verify_run_stages.sh`: own runner, COLMAP, training, and upload status/marker policy while
-  evaluating each stage's markers from one immutable log snapshot
+- `verify_run_stages.sh`: own runner, COLMAP, training, and upload status/marker policy. It
+  evaluates the markers of each stage from one immutable log snapshot
 - `verify_run_kubernetes.sh`: own read-only Job existence, combined status, and bounded log
   queries for run verification
-- `../scripts/check_job.sh`: shared Job inspection helper with useful pod/log output for splat
-  flows; failed waits and failed inspections now also upload triage bundles under
-  `s3://ihv-cenic/_logs/job/...`
-- `../scripts/wait_job.sh`: shared blocking wait helper reused by the submit/build scripts;
-  failed waits now persist the same S3-backed job triage bundles for later debugging
 - `cleanup_scene.sh`: delete the current bounded COLMAP, train, upload, and scene-runner jobs
   for a scene/run
-- `../scripts/push_image_from_pod.sh`: shared relay helper that recovers a finished
-  `/workspace/image.tar` from a source pod into a dedicated in-cluster skopeo push job when the
-  original push step stalls; it waits through `../scripts/wait_job.sh` with its existing
-  four-hour bound and retries failed push jobs with bounded backoff so transient registry
-  disconnects can recover without rerunning the build
+
+## Shared Job helpers
+
+- `../scripts/check_job.sh`: shared Job inspection helper with useful pod/log output for splat
+  flows. Failed waits and failed inspections now also upload triage bundles under
+  `s3://ihv-cenic/_logs/job/...`
+- `../scripts/wait_job.sh`: shared blocking wait helper reused by the submit/build scripts.
+  Failed waits now persist the same S3-backed job triage bundles for later debugging
+
+## Image push recovery
+
+- `../scripts/push_image_from_pod.sh`: shared relay helper for a stalled push step. It recovers
+  a finished `/workspace/image.tar` from a source pod into a dedicated in-cluster skopeo push
+  job. It waits through `../scripts/wait_job.sh` with the existing four-hour bound. It retries
+  failed push jobs with bounded backoff, so a transient registry disconnect can recover without
+  a rebuild
+
+## Imagery and Nerfstudio
+
 - `upload_local_images.sh`: stage local input imagery to the configured S3 prefix
 - `submit_nerfstudio_job.sh`: submit the standalone S3-staged Nerfstudio Job and package its
   direct command/output owners into a run-scoped ConfigMap
 - `run_nerfstudio_standalone.sh`: run standalone image/video preprocessing and training from
   the ConfigMap-mounted command/output owners
+- `submit_nerfstudio_viewer_job.sh`: submit a standalone viewer Job that stages a saved
+  Nerfstudio run tree from S3 and starts `ns-viewer` against the staged config
+- `expose_nerfstudio_viewer.sh`: expose a running viewer Job through a local port-forward and a
+  new ClusterIP Service. The viewer has no application authentication, so no ingress publishes
+  it
+
+## Python CLI owners
+
 - `cli_utils.py`: shared parser-to-handler dispatch for the local Python package commands
 - `extract_video_frames.py`: bind local frame-extraction parsing and execution to the shared
   Python CLI owner
 - `submit_scene_config.py`: bind checked-in scene parsing and `submit_scene.sh` execution to
-  the shared Python CLI owner; run
+  the shared Python CLI owner. Run
   `python3 -m splat.scripts.submit_scene_config <scene-config.yaml>` from the repo root
+- `video_frame_processing.py`: own ffmpeg command construction and ffprobe parsing for local
+  frame extraction
+
+## Configuration loaders
+
+- `load_yaml_env.sh`: import one YAML mapping into the current shell environment
+- `scene_env.sh`: source scene defaults from `configs/scene.yaml` or `SCENE_CONFIG_PATH`
+- `storage_env.sh`: source storage defaults from `configs/storage.yaml`, and load Ceph S3
+  credentials from Kubernetes only when the caller opts in
 - `scene_identity.sh`: config loading, bounded K8s naming, and required-environment validation
+
+## Cluster runtime owners
+
 - `kubectl_runtime.sh`: kubectl installation, namespace discovery, and projected in-cluster
   kubeconfig bootstrap
 - `kubernetes_secret_sync.sh`: cross-namespace Secret validation and metadata-safe
   synchronization
 - `incluster_storage_job.sh`: required storage settings, S3 Secret preparation, and stable
   run-ID allocation
+
+## Manifest and RBAC owners
+
 - `nerfstudio_submit_permissions.sh`: read-only Nerfstudio submit and cross-namespace Secret
   RBAC validation
 - `manifest_rendering.sh`: side-effect-free placeholder and Kaniko Job template rendering
 - `kubernetes_manifest_jobs.sh`: staged/rendered apply, ConfigMap, delete, and Job-wait
-  lifecycle; rendered paths consume `manifest_rendering.sh` directly in their entrypoint
+  lifecycle. Rendered paths consume `manifest_rendering.sh` directly in their entrypoint
 
-S3 build-context helpers:
+## S3 build-context helpers
 
 - `prepare_colmap_buildctx.sh`: stage a complete minimal COLMAP runner build context under
-  `tmp/`, including the shared runtime, direct input/reconstruction/output owners, and current
-  frame extractor source, then archive it under the top-level `splat/` path required by S3
-  build-context mode
-- `upload_buildctx_from_archive.sh`: upload a caller-provided tarball with the checked-in
-  `k8s/jobs/upload-buildctx.job.yaml` flow; set `ARCHIVE_PATH` to that tarball
+  `tmp/`. The context includes the shared runtime, the direct input, reconstruction, and output
+  owners, and the current frame extractor source. The script then archives it under the
+  top-level `splat/` path that S3 build-context mode requires
+- `upload_buildctx_from_archive.sh`: upload a caller-supplied tarball with the checked-in
+  `k8s/jobs/upload-buildctx.job.yaml` flow. Set `ARCHIVE_PATH` to that tarball
+
+## Image build helpers
 
 Image build helpers live under `splat/images/`, not here:
 
-- `../images/build_images_in_k8s.sh`: canonical in-cluster Kaniko build flow; defaults to the
-  repo-clone build context when clone auth is configured, switches to S3 tarballs when clone
-  auth is unavailable or `BUILD_CONTEXT_SOURCE=s3` is set, and builds the trainer base image
-  first, then the thin trainer image. Set `IMAGE_TAR_PVC_NAME=<pvc>` when you need the
-  generated `/workspace/image.tar` staged on a PVC instead of the pod-local `emptyDir`
+- `../images/build_images_in_k8s.sh`: canonical in-cluster Kaniko build flow. It defaults to
+  the repo-clone build context when clone auth is configured. It switches to S3 tarballs when
+  clone auth is unavailable or when you set `BUILD_CONTEXT_SOURCE=s3`. It builds the trainer
+  base image first, then the thin trainer image. Set `IMAGE_TAR_PVC_NAME=<pvc>` when you need
+  the generated `/workspace/image.tar` staged on a PVC instead of the pod-local `emptyDir`
+
 - `../images/splat_image_build_context.sh`: Git/S3 source selection plus SSH/HTTPS
   authentication block ownership
+
 - `../images/splat_image_build_manifest.sh`: Kaniko workspace, image-tar storage, and template
   environment rendering
 
-Configs:
+## Configs
 
-- configs/scene.yaml: scene/run defaults (used by submit_scene\*.sh)
-- configs/storage.yaml: storage defaults (used by storage/\*.sh and upload_local_images.sh)
-- configs/scenes/example-scene.yaml: per-scene template (copy/modify for new scenes)
+- `configs/scene.yaml`: scene/run defaults, loaded by `scene_env.sh` for the `submit_scene*.sh`
+  flow
+- `configs/storage.yaml`: storage defaults, loaded by `storage_env.sh` and
+  `upload_local_images.sh`
+- `configs/scenes/example-scene.yaml`: per-scene template, copy and modify it for new scenes
 
-Namespace/secret behavior:
+## Namespace and Secret behavior
 
 - `K8S_NAMESPACE` defaults to `ihv-cenic` in scene/storage configs.
-- `SECRET_SOURCE_NAMESPACE` defaults to your active kubectl namespace, or to the in-cluster
-  service-account namespace when the helper runs inside a pod with no existing kubeconfig.
-- Submit/storage scripts sync required Secrets (for example `s3-credentials`, optional image
-  pull secret) from `SECRET_SOURCE_NAMESPACE` into `K8S_NAMESPACE` when they differ, and
-  auto-bootstrap a kubeconfig from the pod service account when kubectl is running in-cluster.
-  If the live notebook image is missing `kubectl`, the shared shell helpers download a local
-  copy into `${XDG_CACHE_HOME:-$HOME/.cache}/ihv/bin` before they issue cluster commands.
 
-Manual job templates:
+- `SECRET_SOURCE_NAMESPACE` defaults to your active kubectl namespace. It falls back to the
+  in-cluster service-account namespace when the helper runs inside a pod with no existing
+  kubeconfig.
 
-- k8s/jobs/export-splat.job.yaml: export Gaussian splat + upload exports to S3
-- k8s/jobs/push-image-from-pod.job.yaml: relay an existing `/workspace/image.tar` from a source
-  pod into a separate in-cluster skopeo push job (paired with
-  `k8s/rbac/push-image-from-pod.rbac.yaml`)
-- k8s/jobs/upload-buildctx.job.yaml: upload build context tarball to S3 for the S3 in-cluster
-  build mode when repo-clone auth is unavailable or `BUILD_CONTEXT_SOURCE=s3` is selected
+- Submit and storage scripts sync required Secrets from `SECRET_SOURCE_NAMESPACE` into
+  `K8S_NAMESPACE` when the two differ. Those Secrets are `s3-credentials` and the optional
+  image pull secret. The same scripts automatically bootstrap a kubeconfig from the pod service
+  account when kubectl runs in-cluster. The live notebook image can lack `kubectl`. The shared
+  shell helpers then download a local copy into `${XDG_CACHE_HOME:-$HOME/.cache}/ihv/bin`
+  before they issue cluster commands.
+
+## Manual job templates
+
+- `k8s/jobs/export-splat.job.yaml`: export the Gaussian splat and upload exports to S3
+- `k8s/jobs/push-image-from-pod.job.yaml`: relay an existing `/workspace/image.tar` from a
+  source pod into a separate in-cluster skopeo push job, paired with
+  `k8s/rbac/push-image-from-pod.rbac.yaml`
+- `k8s/jobs/upload-buildctx.job.yaml`: upload the build context tarball to S3 for the S3
+  in-cluster build mode. Use it when repo-clone auth is unavailable or when you select
+  `BUILD_CONTEXT_SOURCE=s3`
+
+## GPU smoke tests
+
+- `test/submit_gpu_smoke.sh`: submit a simple GPU smoke-test Job with the trainer image. Use it
+  as a quick preflight for registry access and basic CUDA/PyTorch availability
+- `test/test_colmap_gpu.sh`: check whether COLMAP can detect and use GPU acceleration. Run it
+  inside the COLMAP container image when a pod landed on a GPU node but feature extraction
+  still appears CPU-bound
+
+## One-off job manifests
+
+- `splat_stage_set.yaml`, `splat_train.yaml`, and `splat_upload_wait.yaml` are hand-edited Job
+  manifests from an early H4 block run. No script or template reads them, and their underscore
+  `metadata.name` values are not valid Kubernetes object names. Treat them as a historical
+  reference, not a run path.

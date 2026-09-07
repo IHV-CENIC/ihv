@@ -12,8 +12,8 @@
   and SE01 FPort 3 codecs to preserve embedded observation timestamps and canonical measurement
   keys. Add idempotent reconciliation into both ThingsBoard and InfluxDB, with duplicate and
   conflict rejection. Do not issue 0x31 history requests until this is complete; the current
-  risk is recording recovered observations as new data. See
-  [CHIRPSTACK.md (line 482)](/Users/josephording/Downloads/ihv/CHIRPSTACK.md:482).
+  risk is recording recovered observations as new data. See the Dragino and SenseCAP guardrails
+  in [dashboard/CHIRPSTACK.md](dashboard/CHIRPSTACK.md).
 
 - Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to at least 1.3.0. Use the genuine
   Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool, upgrading one device at a time
@@ -57,6 +57,55 @@
   (mainly the em500s)
 
 ## Pending Tasks
+
+- [ ] some errors from mac studio backup to investigate and fix:
+
+```bash
+Pre-upload reconcile report:
+/Volumes/ihv-studio-ext/.ihv-preupload-reconcile/reports/20260901T090009Z/preupload-reconcile-report.json
+Summary: missing=1950 === IHV nightly upload stage: pre-upload-reconcile completed at
+2026-09-01T09:02:53Z === === IHV nightly upload stage: upload started at 2026-09-01T09:02:53Z
+=== Source: /Volumes/ihv-studio-ext/IHV-UPLOAD Target: s3://ihv-cenic/IHV_UPLOAD/ Sorted
+source: /Volumes/ihv-studio-ext/IHV/SORTED Sorted target: s3://ihv-cenic/IHV/SORTED/ OK: upload
+complete === IHV nightly upload stage: upload completed at 2026-09-01T17:17:30Z === === IHV
+nightly upload: 2026-09-02T09:00:05Z === External-disk idle prevention active for nightly
+upload (pid 68659). === IHV nightly upload stage: coordination-wait started at
+2026-09-02T09:00:05Z === Traceback (most recent call last): File "<frozen runpy>", line 203,
+in_run_module_as_main File "<frozen runpy>", line 88, in_run_code File
+"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 487, in <module>
+raise SystemExit(main()) ~~~~^^ File
+"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 471, in main lease
+= acquire_operation_lock( store, ...<4 lines>... poll_seconds=args.poll_seconds, ) File
+"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 375, in
+acquire_operation_lock raise TimeoutError( ...<3 lines>... ) TimeoutError: timed out waiting
+for media operation lock held by unsorted-media-report
+owner=dagster:b1134a4a-08eb-4028-aa77-b8412f50bfad
+```
+
+```bash
+ === IHV nightly upload stage: upload completed at 2026-09-04T17:32:49Z === === IHV nightly
+upload: 2026-09-05T09:00:04Z === External-disk idle prevention active for nightly upload (pid
+29851). === IHV nightly upload stage: coordination-wait started at 2026-09-05T09:00:04Z ===
+Traceback (most recent call last): File "<frozen runpy>", line 203, in _run_module_as_main File
+"<frozen runpy>", line 88, in _run_code File
+"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 487, in <module>
+raise SystemExit(main()) ~~~~^^ File
+"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 471, in main lease
+= acquire_operation_lock( store, ...<4 lines>... poll_seconds=args.poll_seconds, ) File
+"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 356, in
+acquire_operation_lock for candidate in store.list(): ~~~~~~~~~~^^ File
+"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 251, in list
+payload = self.read(token) File
+"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 286, in read raise
+RuntimeError(f"AWS CLI lock candidate read failed: {detail[-1000:]}") RuntimeError: AWS CLI
+lock candidate read failed: aws: [ERROR]: argument of type 'NoneType' is not a container or
+iterable
+```
+
+```bash
+ local media-tree operation lock failed: nightly-upload pid=87475
+since=2026-09-06T09:00:05.175352+00:00
+```
 
 - [x] Split `tests/test_dashboard_probe_influxdb.py` into per-owner test files. All 23
       definitions moved unchanged into `test_dashboard_probe_influxdb_transport.py` (184
@@ -135,6 +184,75 @@
       by unparsing every touched file with docstrings stripped and comparing against the
       pre-pass revision. `tests/README.md` now records the convention for new tests.
 
+- [x] Bring every README document to 1.8 prose violations per 100 words or better. Twenty-four
+      of the 25 files now pass. Mechanical rewriting was tried and rejected: splitting
+      semicolons into sentences was safe and removed 528 violations, but a
+      possessive-to-attributive transform produced about 25 broken noun phrases and 18 dangling
+      conjunctions, all since repaired. Hand editing used three moves: split a long sentence at
+      the clause boundary already in it, name the actor instead of using a passive, and put a
+      blank line between list items so a rule list stops counting as one long paragraph.
+      Prettier and markdownlint round-trips confirm the loose-list blank lines survive both
+      formatters. The pass also removed 45 em dashes, restored five tables and two config
+      blocks that had been flattened into prose in `yolo/README.md`, and repaired three
+      documents whose content was stale or wrong.
+
+<!-- working-on: bring map/README.md to 1.8 prose violations per 100 words -->
+
+- [/] Bring `map/README.md` to 1.8 violations per 100 words or better. It is the one README
+  still over the threshold, at 2.64 across 14,592 words and 385 violations. It needs roughly
+  125 removed. The other 24 READMEs are done, from an overall 3.68 at the start of the sweep.
+  Use the same three hand moves and verify each file with `ste-lint.py --fail-over 1.8`, a
+  fact-token diff against `git show HEAD:<file>`, and a Prettier plus markdownlint round-trip.
+
+- [ ] Reformat the pasted workflow plan in `yolo/README.md`. Sections 0 through 20 came from an
+      external document. The section titles now render as headings and the `⸻` separators are
+      horizontal rules, and five flattened tables plus the class list and dataset YAML are
+      restored. The prose in those sections still reads as an outline rather than repository
+      documentation, and it duplicates parts of `map/` planning. Decide whether it belongs in
+      this README, in a separate planning document, or in the map subtree.
+
+- [ ] Decide what to do with `splat/scripts/splat_stage_set.yaml`, `splat_train.yaml`, and
+      `splat_upload_wait.yaml`. No script, template, or document reads them. They are hardcoded
+      to an early H4 block run and a pinned `20260113-1440-a4000sm86` trainer tag, and their
+      underscore `metadata.name` values are not valid Kubernetes object names, so
+      `kubectl apply` would reject them. `splat/scripts/README.md` now documents them as
+      historical reference. Either delete them or give them a maintained owner.
+
+- [x] Audit the local environment file documentation. No document named the tracked
+      `.env.example` template, and the root README described `.env` as if it held only the
+      GitLab and Coder keys, when the live file holds 39 keys across nine subsystems. The
+      README now names the template, says what it covers, and says that `GITLAB_TOKEN` is not
+      in it. Of the 39 keys, 30 are documented by the subsystem README that owns them, which
+      matches the repository's documentation boundary. `EMBEDDING_MODEL` was the one gap that
+      tracked code reads, so `mcp/README.md` now lists it beside its four `EMBEDDING_*`
+      siblings. No tracked source reads the other eight; an operator holds them to create
+      Secrets by hand. `NEXTCLOUD_SHARE` was read by no tracked source and left the template.
+      The live Nextcloud keys are `IHV_NEXTCLOUD_*`.
+
+- [x] Audit the subsystem documentation for accuracy and changelog content. Four reference
+      documents carried a dated event instead of a current-state description. Three of those
+      events were not in `CHANGELOG.md`, so they moved there, and the fourth was already
+      recorded, so the document dropped it. Four documents named a file the tree does not hold:
+      `dragino-interval-rollout.json`, two `splat/` Secret templates, and the retired
+      `scripts.k8s_failure_capture_client` module. The failure-logging guide also still called
+      the wrapper image `restart-tools`, which the repository removed. Every `make` target,
+      container image, and dotted module named in the documentation was checked against the
+      tree and the Makefile, and those were the only misses.
+      `scripts/FAILURE_LOGGING_IMPLEMENTATION.md` gave up its `Future Enhancements` section to
+      this file.
+
+- [x] Audit the repository-level documentation for accuracy. `README.md` claimed a PowerShell
+      test phase that `make test` does not run, described `tests/` as sorter coverage, named
+      ThingsBoard two ways, omitted six tracked top-level directories including the live
+      `sage/` forwarder, and pointed at a root `CHIRPSTACK.md` that now lives under
+      `dashboard/`. Every other README claim was checked against the Makefile, `package.json`,
+      `pyproject.toml`, `.gitignore`, `.vscode/settings.json`, and the two virtual
+      environments, and held. `SECURITY.md` needed no change. Seventeen Markdown links across
+      nine files did not resolve, from the moved ChirpStack runbook, the
+      `Field Capture Schedule.md` move into `GIS/_archive/`, an absolute workstation path in
+      this file, and two repository-root links inside `splat/TODO.md`. All 50 tracked Markdown
+      files now resolve every relative link.
+
 - [ ] Simplification and documentation sweep: candidates checked and rejected. Re-check after
       the code changes. No production module is over 500 lines. The maintainability audit
       reports zero exact duplicate groups. Its three same-name similarity candidates are
@@ -173,6 +291,11 @@
       ignores. Next slice: resolve the five import errors in `sensor_notebook.py` and
       `sensor_notebook_sources.py`. Check them with `mypy --explicit-package-bases` so
       namespace modules have consistent names.
+
+- [ ] Extend the S3-backed Kubernetes failure logging described in
+      `scripts/FAILURE_LOGGING_IMPLEMENTATION.md`. Add a non-email alert channel, such as Slack
+      or a dashboard webhook, beside the existing SMTP alerts. Add a log retention policy that
+      cleans up old bundles. Collect failure-rate metrics and give them a viewing surface.
 
 - [ ] we're using ConfigMaps to store runtime code, when the files should be in the container
       image; this is fine for dev/testing, but once the code is stable, we should bake it into

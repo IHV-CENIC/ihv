@@ -167,9 +167,8 @@ Helper: use `./scripts/check_job.sh <job> <ns>` for quick status/log tails.
         polluted later retries; then, after moving to a run-scoped dataset dir, the trainer
         still chose `sparse/0`, which is only the 9-image subset for this run. The current
         fixes are checked in under
-        [splat/images/splat-trainer/run_train.sh](splat/images/splat-trainer/run_train.sh) and
-        [splat/k8s/jobs/train-3dgs.job.yaml](splat/k8s/jobs/train-3dgs.job.yaml), and rebuilt
-        into
+        [splat/images/splat-trainer/run_train.sh](images/splat-trainer/run_train.sh) and
+        [splat/k8s/jobs/train-3dgs.job.yaml](k8s/jobs/train-3dgs.job.yaml), and rebuilt into
         `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260402-trainer-cache`.
         Operationally, `/work/input/20260318-ptest5/images` was remapped to a clean 193-image
         set derived from the primary sparse model while the polluted directory was preserved

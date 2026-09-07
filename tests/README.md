@@ -6,7 +6,7 @@ First-party pytest coverage for shared helpers and operational behavior.
 errors, partial sidecar staging, and GPS parser errors. Downloads use local test files.
 
 `test_monitor_delivery_validation.py` checks both monitor commands at the shared delivery
-boundary. Its explicit cases preserve each monitor's identity, diagnostic payload, and sender
+boundary. Its explicit cases preserve each monitor identity, diagnostic payload, and sender
 return code. The sender is mocked, so these tests do not send email.
 
 Default pytest discovery is scoped to this directory so vendored or upstream-only test suites
@@ -428,7 +428,7 @@ compatibility exports.
 
 Map frontend regressions are separated by deployment, private Field Capture, public-map
 interaction, and catalog-rendering ownership. Each module reads its checked-in contract
-directly; catalog coverage also keeps basemap, catalog raster, GeoJSON source, reference-layer,
+directly. Catalog coverage also keeps basemap, catalog raster, GeoJSON source, reference-layer,
 public Scout, dataset-metadata, and raster-rendering specifications in their direct owners
 while preventing the retired mixed `mapConfig.ts` and `mapCatalogDatasets.ts` modules from
 returning. There is no aggregate frontend test-support facade or mixed stack suite.
@@ -436,8 +436,8 @@ returning. There is no aggregate frontend test-support facade or mixed stack sui
 Field Capture configuration coverage composes the capture, Scout, public-media, and
 authenticated-media route registrars directly, verifies the complete stable URL/authentication
 contract, and keeps the retired mixed `api_routes` and `api_media_routes` modules absent. Each
-registrar imports the shared HTTP response contract without re-exporting another route owner;
-the playback boundary tests its shared success response plus non-enumerating 404 and incomplete
+registrar imports the shared HTTP response contract without re-exporting another route owner.
+The playback boundary tests its shared success response plus non-enumerating 404 and incomplete
 upload 409 mappings directly. The media-workflow boundary also requires both private and public
 Scout browsers to use the direct shared filter/list/media presentation owner while keeping
 authenticated and unauthenticated request orchestration outside it. Owner-scoped private/public
@@ -447,7 +447,7 @@ signing, and upload-parent authorization.
 
 Direct-ODM batch-runner regressions are separated by lifecycle, publication/operator retry, and
 owner-boundary coverage. Their focused `direct_odm_batch_runner_test_support.py` owner provides
-only the shared Kubernetes API double and ready-report builder; a boundary regression keeps the
+only the shared Kubernetes API double and ready-report builder. A boundary regression keeps the
 retired mixed suite absent, verifies that processing and publication states stay with their
 direct owners through the shared typed transition contract, and keeps every focused module
 below 500 lines.
@@ -455,7 +455,7 @@ below 500 lines.
 ThingsBoard dashboard readers tolerate missing existing-layout data, while generated-dashboard
 template extractors require complete widget, layout, datasource, and data-key payloads. Their
 focused regression imports the direct reader, template, datasource-payload, widget-shell, and
-export owners; it verifies the shared successful command adapter and prevents cross-ownership
+export owners. It verifies the shared successful command adapter and prevents cross-ownership
 exports or retired aggregate helpers from returning.
 
 Dashboard import regressions exercise pure create/update payload policy, authenticated
@@ -526,10 +526,10 @@ boundary/sensor upserts, source-record adaptation, live-loader CLI options, and
 browser-loadable STAC serialization in their direct owner suites. The boundary regression keeps
 the retired mixed live-catalog suite absent and every focused replacement below 500 lines
 without an aggregate test-support facade. The map-wide Postgres JSON suite owns the shared
-psycopg driver contract once; Field Capture and live-catalog suites no longer repeat identical
+psycopg driver contract once. Field Capture and live-catalog suites no longer repeat identical
 adapter tests. Field Capture and the map Postgres runtime also share fake psycopg module
 installation, ordered connection sequencing, exact keyword capture, and UUID-registration
-recording through `postgres_test_support.py`; their service-specific lifecycle assertions stay
+recording through `postgres_test_support.py`. Their service-specific lifecycle assertions stay
 in the owning suites.
 
 Unsorted-intake regressions keep public listing, report orchestration, and CLI behavior in the
@@ -537,7 +537,7 @@ top-level workflow suite. Path grouping, source classification, and optional per
 now have focused modules, while set-record boundaries, I360 grouping policy, and Dagster
 previews live with their established direct-owner suites. All focused files remain below 500
 lines without a new aggregate test-support facade. Existing grouping, watcher, scalar, and
-review-action tests also enforce the shared path, strict string, and operation-limit owners; no
+review-action tests also enforce the shared path, strict string, and operation-limit owners. No
 duplicate helper scenarios were added.
 
 Map-ingestion dataset and operator-note contracts remain separate direct owners. Catalog and
@@ -549,13 +549,13 @@ guards those exports and the absence of the former mixed contract module.
 
 I360 capture discovery owns canonical video keys, capture-level LRV proxy naming, and preferred
 one-video set construction. The Mini/drone/generic source owner retains shared media suffixes
-and non-I360 set construction; focused coverage checks both direct behavior and the absence of
+and non-I360 set construction. Focused coverage checks both direct behavior and the absence of
 I360 exports from that generic owner.
 
 Pre-upload reconciliation regressions are separated by report retrieval, processed-unsorted
 report planning, processed-unsorted local execution, sorted-prefix reconciliation, and
-CLI/runtime integration. The CLI suite only asserts orchestration and installed-agent wiring;
-direct owners retain their own planning, move, and fetch contracts without test-only
+CLI/runtime integration. The CLI suite only asserts orchestration and installed-agent wiring.
+Direct owners retain their own planning, move, and fetch contracts without test-only
 compatibility imports.
 
 Map-ingestion Dagster regressions are separated by module surface, optional-definition
@@ -579,7 +579,7 @@ failure-alert transitions share an isolated in-memory state store, a recording e
 factory, and the audited SMTP environment in `k8s_failure_alert_test_support.py`, while each
 test retains its expected workload identity and notification behavior. Python subprocess
 regressions share static and sequenced text-result invocation capture plus `CompletedProcess`
-construction through `subprocess_test_support.py`; this covers ExifTool, failure-wrapper,
+construction through `subprocess_test_support.py`. This covers ExifTool, failure-wrapper,
 embedded-GPS, extractor, and S3-correction suites while each test retains its exact result
 fields and argument assertions. The same owner supplies the rclone-style fixture move runner
 used by sorted-prefix and processed-unsorted pre-upload reconciliation, including complete
@@ -598,7 +598,7 @@ in the generated ConfigMap, while job/wait and controller-bundle tests retain en
 behavior.
 
 The Python-native failure-log path keeps environment, credential, and object-prefix policy in
-`failure_log_upload_settings.py`; `failure_log_upload.py` owns only direct path-style SigV4
+`failure_log_upload_settings.py`. `failure_log_upload.py` owns only direct path-style SigV4
 transport. `scripts.k8s_service_account` owns the JSON/text API client reused by failure
 capture and annotation-backed alert state, `k8s_failure_bundle_artifacts.py` owns log text and
 per-Pod logs, `scripts.json_helpers` owns stable JSON artifacts, and `k8s_failure_capture.py`
@@ -624,10 +624,10 @@ installer and manual Job trigger coverage can stay focused without duplicating m
 helper scripts.
 
 The review-table regression modules share compact report payloads through
-`test_map_ingestion_review_table_support.py`; boundary/row-summary, split-policy, rendering,
+`test_map_ingestion_review_table_support.py`. Boundary/row-summary, split-policy, rendering,
 and artifact/decision tests can therefore stay focused on their respective contracts without
 duplicating nested GPS and split candidate fixtures. A source-boundary regression keeps the
-retired mixed module absent and every focused module below the repository's 500-line hotspot
+retired mixed module absent and every focused module below the repository 500-line hotspot
 threshold.
 
 Review-action alignment coverage imports the deterministic shell renderer and executable-file
@@ -636,9 +636,9 @@ writer or approval-plan owner from forwarding that API.
 
 CVAT shim coverage imports shared contracts and focused route registrars directly, verifies
 dashboard-version defaults and overrides through one typed model environment family, verifies
-normalized backend selection through the shared environment factory while retaining each
-model's defaults and invalid-value errors, keeps the application factory free of compatibility
-exports, and verifies that both direct model image contexts stage every runtime owner.
+normalized backend selection through the shared environment factory while retaining each model
+defaults and invalid-value errors, keeps the application factory free of compatibility exports,
+and verifies that both direct model image contexts stage every runtime owner.
 
 Typed indexer entrypoint and runtime tests share their successful processed-path recorder in
 `indexing_test_support.py`. Each layer retains its own discovery, request construction, loop,
@@ -649,7 +649,7 @@ Sorted and unsorted map media report tests reuse the recording embedded-GPS load
 footprint renderer, and successful external-extractor runner in
 `map_ingestion_unsorted_report_support.py`. The helpers emit the same in-block H4 fixture
 point, ordered 33-millisecond SRT samples, and ExifTool/ffprobe/GDAL JSON while retaining
-requested object keys and extractor source paths; tests with dynamic failures or specialized
+requested object keys and extractor source paths. Tests with dynamic failures or specialized
 output assertions keep local doubles.
 
 Credential-free ChirpStack reconciliation tests use `chirpstack_reconciliation_test_support.py`

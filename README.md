@@ -5,22 +5,24 @@ Vineyard CENIC project.
 
 The main workstreams are:
 
-- an MCP-backed retrieval stack for documents, code, images, and video, built around Qdrant
-- field telemetry dashboards managed in Thingsboard and fed by InfluxDB, including the public
-  PurpleAir dashboard, tracked fleet-health exports, and live-backed inventory artifacts
+- map-first planning for a vineyard operations application
 - field-data storage infrastructure that moves local capture data through S3 into CephFS
+- field telemetry dashboards managed in ThingsBoard and fed by InfluxDB, including the public
+  PurpleAir dashboard, tracked fleet-health exports, and live-backed inventory artifacts
+- an MCP-backed retrieval stack for documents, code, images, and video, built around Qdrant
+- a Sage forwarder that republishes decoded ChirpStack LoRaWAN measurements from the H02A node
 - an in-cluster media sorter that routes unsorted field media by vineyard block
 - Kubernetes-based Gaussian splatting and nerfstudio workflows
-- map-first planning for a vineyard operations application
 
 ## Repository Layout
 
-- `dashboard/` - Thingsboard exports, ChirpStack recovery tooling, variable inventories, a
-  generated device/block mapping artifact for block-aware dashboards, plus InfluxDB API notes
-  and dashboard planning documents
+- `dashboard/` - ThingsBoard exports, ChirpStack recovery tooling, variable inventories, a
+  generated device/block mapping artifact for block-aware dashboards, shared reliability
+  monitoring and alert delivery, plus InfluxDB API notes and dashboard planning documents
 - `coder/` - NRP Coder Helm values, PostgreSQL and owner-bootstrap manifests, deployment
   automation, and runtime verification
 - `mcp/` - MCP/Qdrant services, retrieval indexers, Kubernetes manifests, and runbooks
+- `sage/` - the ChirpStack-to-Sage forwarder that runs on the H02A node
 - `storage/` - S3, CephFS, WebDAV, and macOS/Windows backup and mount resources
 - `scripts/` - shared operational helpers, including the unsorted-media sorter
 - `splat/` - Gaussian splatting pipeline configs, jobs, scripts, and docs
@@ -28,7 +30,12 @@ The main workstreams are:
 - `notebooks/` - shared JupyterHub configuration and notebook setup notes
 - `GIS/` - KML, QGIS, and block geometry assets used by map and sorter workflows
 - `map/` - planning docs, ingestion scaffolds, and PostGIS/pgSTAC resources for the map app
-- `tests/` - first-party pytest coverage for shared helpers and sorter behavior
+- `glasses/` - notes on capturing stills and video with Meta glasses for the map interface
+- `k8s/` - cluster RBAC bindings for shared dashboard and notebook access
+- `metadata/` - capture-hardware reference tables and vendor SDK archives
+- `reference/` - vendor sensor and hardware manuals, excluded from formatting and lint
+- `security/` - the credential-free evidence retained by the audits in `SECURITY.md`
+- `tests/` - first-party pytest coverage for shared helpers and operational behavior
 - `tmp/` - scratch workspace for one-off helpers and data artifacts
 
 ## Start Here
@@ -36,8 +43,11 @@ The main workstreams are:
 - Dashboard planning and access notes: [dashboard/README.md](dashboard/README.md)
 - ThingsBoard upgrade, backup, and rollback runbook:
   [dashboard/thingsboard/UPGRADE.md](dashboard/thingsboard/UPGRADE.md)
-- ChirpStack implementation and outage recovery: [CHIRPSTACK.md](CHIRPSTACK.md)
+- ChirpStack implementation and outage recovery:
+  [dashboard/CHIRPSTACK.md](dashboard/CHIRPSTACK.md)
 - MCP stack: [mcp/README.md](mcp/README.md)
+- Sage ChirpStack forwarder:
+  [sage/ihv_chirpstack_forwarder/README.md](sage/ihv_chirpstack_forwarder/README.md)
 - Field data storage and backup flow: [storage/README.md](storage/README.md)
 - Shared scripts and operational helpers: [scripts/README.md](scripts/README.md)
 - Unsorted media sorter: [scripts/ihv_sorter/README.md](scripts/ihv_sorter/README.md)
@@ -65,10 +75,10 @@ cluster instead of running notebooks locally.
 - JupyterLab is the default landing page after login.
 
 The shared field-data CephFS PVC `ihv-data-cephfs` is mounted read-only into every JupyterHub
-user pod at `/home/shared/ihv-data`; notebook workflows also receive `NOTEBOOK_DATA_ROOT`
+user pod at `/home/shared/ihv-data`. Notebook workflows also receive `NOTEBOOK_DATA_ROOT`
 pointing at that path. See [notebooks/README.md](notebooks/README.md) for login, profiles, and
-notebook storage guidance. The YOLO profile additionally mounts its maintained workflows at
-`/home/jovyan/ihv-notebooks`; rebuild that profile image after notebook changes to synchronize
+notebook storage guidance. The YOLO profile also mounts its maintained workflows at
+`/home/jovyan/ihv-notebooks`. Rebuild that profile image after notebook changes to synchronize
 the visible files with their tracked sources.
 
 ## Field Data Flow
@@ -128,39 +138,42 @@ make map-build
 ```
 
 `make all` runs formatting, all lint checks, the frontend typecheck/build, and every Python,
-JavaScript, shell, and PowerShell test in that order. Its tracked-file discovery covers
-Markdown, GitHub Actions workflows, JavaScript, Dockerfiles, PowerShell, QGIS XML,
-property-list templates, INI files, and the maintained Nginx fragment. Formatter and linter
-ignore rules exclude dependencies, vendored SDKs, reference material, generated output, and
-runtime data. macOS supplies the `xmllint` and `plutil` parsers used by these checks. The INI
-and Nginx commands bind their concrete validators and help descriptions directly to one shared
-ordered path-validation command owner.
+JavaScript, and shell test in that order. Its tracked-file discovery covers Markdown, GitHub
+Actions workflows, JavaScript, Dockerfiles, PowerShell, QGIS XML, property-list templates, INI
+files, and the maintained Nginx fragment. PowerShell has no test suite, so `make format` and
+`make lint` run the PSScriptAnalyzer formatter and analyzer over the tracked `.ps1` files
+instead. Formatter and linter ignore rules exclude dependencies, vendored SDKs, reference
+material, generated output, and runtime data. macOS supplies the `xmllint` and `plutil` parsers
+used by these checks. The INI and Nginx commands bind their concrete validators and help
+descriptions directly to one shared ordered path-validation command owner.
 
 Both development environments use the latest Python 3.14 patch. Dagster and dagster-k8s still
 use the dedicated `map/.venv` environment because their Protobuf constraint is incompatible
 with the ChirpStack API generated-code runtime required by the general environment. The
 checked-in `map/.envrc` activates that environment when working in the map subtree. `make all`
 excludes Dagster modules from the general pytest phase and runs every matching Dagster test
-once through `make test-dagster`; a missing isolated environment is a hard failure rather than
+once through `make test-dagster`. A missing isolated environment is a hard failure rather than
 a skip. `requirements-dagster.txt` pins the same four direct Dagster packages used by the
 runtime image build, so rerun its install command after that file changes.
 
 The checked-in VS Code settings discover both environments through the Python Environments
 extension and select the root venv for general Python, Ruff, and Mypy work. Mypy is installed
-from `requirements-dev.txt` and reads `mypy.ini`; reload the VS Code window after replacing an
+from `requirements-dev.txt` and reads `mypy.ini`. Reload the VS Code window after replacing an
 environment so extension processes release the old interpreter before rediscovery.
 
 Default pytest discovery is scoped to `tests/`, which keeps vendored or upstream-only suites
 out of normal validation unless you opt into them explicitly. Ruff and Prettier also exclude
 virtual environments, dependency trees, external SDK/reference material, runtime data, and
-vendored sources; ShellCheck discovers only tracked first-party shell scripts.
+vendored sources. ShellCheck discovers only tracked first-party shell scripts.
 
 ## Local Environment Files
 
-- Create `.env` with `GITLAB_URL`, `GITLAB_USER`, and `GITLAB_TOKEN` when you need to use
-  `scripts/gitlab_push_https.sh`. The same ignored file holds `CODER_USER` and `CODER_EMAIL`;
-  `make coder-deploy` generates `CODER_PASS` when that key is empty and restricts the file to
-  mode `0600`.
+- Copy `.env.example` to `.env` to start. The template covers the Qdrant, MCP, embedding,
+  S3/Ceph, and GitLab keys. One `.env` serves every subsystem, so add the SMTP, ChirpStack,
+  PurpleAir, and InfluxDB keys that each subsystem README documents when you need them.
+  `scripts/gitlab_push_https.sh` also needs `GITLAB_TOKEN`, which the template does not carry.
+  `make coder-deploy` reads `CODER_USER` and `CODER_EMAIL`, generates `CODER_PASS` when that
+  key is empty, and restricts the file to mode `0600`.
 - Create `mcp/.env` with the MCP/Qdrant settings you need when you want local MCP/Qdrant
   defaults.
 - Keep local `.env` files untracked. This repo ignores `.env`, `mcp/.env`, and
@@ -171,9 +184,9 @@ Notebook-specific package setup, `.env.notebook` usage, and S3 examples live in
 
 ## Documentation Boundaries
 
-Keep this root README focused on project orientation, repository structure, and the shortest
-common setup path. Put workflow-specific commands and troubleshooting in the README closest to
-the relevant files:
+This root README focuses on project orientation, repository structure, and the common setup
+path. Workflow-specific commands and troubleshooting are in the README closest to the relevant
+files:
 
 - MCP and retrieval operations in `mcp/README.md`
 - storage and backup operations in `storage/README.md`
@@ -181,6 +194,3 @@ the relevant files:
 - sorter behavior and run commands in `scripts/ihv_sorter/README.md`
 - map planning context in `map/README.md`
 - testing conventions in `tests/README.md`
-
-When changing a subsystem, update its local README, [CHANGELOG.md](CHANGELOG.md), and any
-project tracking in [TODO.md](TODO.md) in the same change.

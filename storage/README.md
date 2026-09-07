@@ -7,19 +7,19 @@ and macOS integration. For project-level orientation see the root [README.md](..
 
 ```text
 storage/
-  k8s/        — Kubernetes manifests (PVCs, WebDAV server, CronJobs, helper pods)
-  scripts/    — Shell/Python helpers for S3 and CephFS operations
-  macos/      — macOS LaunchAgent files and the one-time install script
-  windows/    — Windows PowerShell drive-letter mount helpers
+  k8s/        - Kubernetes manifests (PVCs, WebDAV server, CronJobs, helper pods)
+  scripts/    - Shell/Python helpers for S3 and CephFS operations
+  macos/      - macOS LaunchAgent files and the one-time install script
+  windows/    - Windows PowerShell drive-letter mount helpers
 ```
 
 ## Historical migration docs
 
 - [local-s3-cephfs-migration-plan.md](local-s3-cephfs-migration-plan.md) records the completed
-  retirement of the old Nextcloud-backed mirror flow in favor of the current direct
-  `local → S3 → CephFS` path.
+  retirement of the old Nextcloud-backed mirror flow. The current direct `local → S3 → CephFS`
+  path replaced it.
 - [local-s3-cephfs-cutover-runbook.md](local-s3-cephfs-cutover-runbook.md) keeps the operator
-  checklist that was used to validate the live cutover and retire the legacy cluster assets.
+  checklist. That checklist validated the live cutover and retired the legacy cluster assets.
 
 ---
 
@@ -38,20 +38,23 @@ Field machine (macOS)
 ```
 
 The staged backup source is `/Volumes/ihv-studio-ext/IHV-UPLOAD` on the external
-`ihv-studio-ext` volume. `upload_ihv_data.sh` verifies the mounted volume root on macOS before
-copying to S3 even when `LOCAL_DIR` points at a subdirectory within that volume. The device
-identifier check is opt-in via `EXPECTED_VOLUME_DEVICE`; the default guard is the mounted
-volume name unless `SKIP_VOLUME_CHECK=1` is set. When `S3_PREFIX` is unset or blank, the script
-preserves the raw-intake destination prefix and writes into `s3://ihv-cenic/IHV_UPLOAD/`. It
-copies the sibling `IHV/SORTED/` tree separately to `s3://ihv-cenic/IHV/SORTED/`. That tree
-retains its existing `BLOCKS/` child verbatim, so ordinary canonical media is read from
-`IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`. Reviewed non-block collections live in the
-sibling `IHV/SORTED/OFFICE/` and `IHV/SORTED/CREEK/` directories. The cluster-side
-`ihv-s3-to-cephfs-nightly` CronJob mirrors the intake `IHV_UPLOAD/` prefix into
-`/home/shared/ihv-data/IHV_UPLOAD/` on CephFS instead of walking the entire bucket.
+`ihv-studio-ext` volume. The `upload_ihv_data.sh` script verifies the mounted volume root on
+macOS before it copies to S3. That check runs even when `LOCAL_DIR` points at a subdirectory
+within the volume. The device identifier check is opt-in via `EXPECTED_VOLUME_DEVICE`. The
+default guard is the mounted volume name. Set `SKIP_VOLUME_CHECK=1` to skip it.
+
+When `S3_PREFIX` is unset or blank, the script preserves the raw-intake destination prefix and
+writes into `s3://ihv-cenic/IHV_UPLOAD/`. It copies the sibling `IHV/SORTED/` tree separately
+to `s3://ihv-cenic/IHV/SORTED/`. That tree retains its existing `BLOCKS/` child verbatim.
+Ordinary canonical media therefore lives at `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`.
+Reviewed non-block collections live in the sibling `IHV/SORTED/OFFICE/` and `IHV/SORTED/CREEK/`
+directories.
+
+The cluster-side `ihv-s3-to-cephfs-nightly` CronJob mirrors the intake `IHV_UPLOAD/` prefix
+into `/home/shared/ihv-data/IHV_UPLOAD/` on CephFS. It does not walk the entire bucket.
 
 > **Rollout gate:** This is a prepared, not-yet-deployed migration. Before deploying the backup
-> payload, rename or move the verified local sorted tree to `IHV/SORTED`, ensure the legacy
+> payload, rename or move the verified local sorted tree to `IHV/SORTED`, confirm the legacy
 > sorted directory is absent, and set `SORTED_LOCAL_DIR` only if that location differs. The
 > uploader fails before either sync if those conditions are not met, preventing a partial split
 > of raw and canonical media.
@@ -90,10 +93,10 @@ kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav.yaml
 kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml
 ```
 
-The same manifest also installs `ihv-cephfs-free-space-health`, an hourly check that mounts
-`ihv-data-cephfs` read-only and sends the configured failure alert when available space drops
-below 500 GB. Both storage CronJobs avoid `pas.hart2.net.internet2.edu`, where the health pod
-and unrelated workloads were observed remaining in `ContainerCreating` until their deadline.
+The same manifest also installs `ihv-cephfs-free-space-health`. That hourly check mounts
+`ihv-data-cephfs` read-only. It sends the configured failure alert when available space drops
+below 500 GB. Both storage CronJobs avoid `pas.hart2.net.internet2.edu`. On that node the
+health pod and unrelated workloads stayed in `ContainerCreating` until their deadline.
 
 ---
 
@@ -121,10 +124,11 @@ export AWS_SECRET_ACCESS_KEY='...'
 
 On macOS these S3 mounts now default to `/Volumes/ihv-s3` so Finder treats them like normal
 volumes. The first mount may prompt for `sudo` once so the script can provision the mountpoint
-directory under `/Volumes`; Linux keeps the existing `~/mnt/<bucket>` default. Use
+directory under `/Volumes`. Linux keeps the existing `~/mnt/<bucket>` default. Use
 `open /Volumes/ihv-s3` (or the path printed by the script) to jump to the mounted bucket. The
 macOS mount accepts Finder/`cp` metadata writes so normal drag-and-drop copies report success.
-Those copies may create AppleDouble `._*` metadata sidecars in S3; the backup, CephFS-sync, and
+
+Those copies may create AppleDouble `._*` metadata sidecars in S3. The backup, CephFS-sync, and
 map-ingestion paths filter those sidecars out. For clean script-driven uploads, use one of
 these paths:
 
@@ -142,11 +146,11 @@ rclone copy /path/to/source-dir ":s3:${S3_BUCKET}/IHV_UPLOAD/source-dir"
 `mount_s3_local.sh` is the operator-facing entrypoint. `s3_mount_paths.sh` owns the shared
 default mount path used by Make, mount, unmount, installer, and LaunchAgent wrapper paths.
 Credential/config generation, mount-point creation, and the canonical rclone command live in
-`mount_s3_rclone_runtime.sh`; its one command builder owns shared cache, macOS metadata,
+`mount_s3_rclone_runtime.sh`. Its one command builder owns shared cache, macOS metadata,
 daemon, and error-reporting flags. Root and import/export path, cache, read-only, and
 volume-label policy live in `mount_s3_rclone_modes.sh`, which consumes that runtime directly.
 The local CLI sources only the mode owner and uses the canonical `rclone` command on `PATH`,
-matching the macOS installer and LaunchAgent; install or upgrade rclone before running it
+matching the macOS installer and LaunchAgent. Install or upgrade rclone before running it
 instead of pointing the command at a private binary path.
 
 ### S3 bucket management
@@ -159,7 +163,7 @@ Synchronize them into distinct runtime-only Secrets without sourcing the dotenv 
 ./storage/scripts/sync_s3_access_secrets.sh
 ```
 
-Read consumers use `s3-readonly-credentials`; writer workloads retain a write-capable Secret.
+Read consumers use `s3-readonly-credentials`. Writer workloads retain a write-capable Secret.
 Neither credential belongs in a tracked manifest or end-user document.
 
 ```bash
@@ -175,7 +179,7 @@ Neither credential belongs in a tracked manifest or end-user document.
 
 `set_public_read_policy.sh` defaults to `IHV/PUBLISHED/` and grants anonymous list/get only for
 that prefix. Override `S3_PUBLIC_READ_PREFIX` only for another explicitly published
-data-product boundary; the wrapper rejects empty, absolute, and parent-traversing prefixes.
+data-product boundary. The wrapper rejects empty, absolute, and parent-traversing prefixes.
 Anonymous PUT and delete remain denied.
 
 ### Publish a COG for HTTP clients
@@ -193,10 +197,10 @@ export AWS_SECRET_ACCESS_KEY='...'
   IHV/PUBLISHED/COG/GIS/input.cog.tif
 ```
 
-The script opens public HTTP(S) inputs through GDAL's `/vsicurl/` reader, so Ceph RGW's
-`aws-chunked` transport encoding is handled as a range-readable raster rather than raster data.
-It prints the resulting public URL. Register that URL as the dataset's `public_asset_uri` and
-set the STAC media type to `image/tiff; application=geotiff; profile=cloud-optimized`.
+The script opens public HTTP(S) inputs through the GDAL `/vsicurl/` reader. That reader treats
+the Ceph RGW `aws-chunked` transport encoding as a range-readable raster rather than raster
+data. It prints the resulting public URL. Register that URL as the dataset `public_asset_uri`
+and set the STAC media type to `image/tiff; application=geotiff; profile=cloud-optimized`.
 
 ### Field data backup (local volume to S3)
 
@@ -208,136 +212,165 @@ set -a && source ~/.config/ihv/upload.env && set +a
 Backs up raw intake from `/Volumes/ihv-studio-ext/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/`
 and the required sibling local `IHV/SORTED` tree to `s3://ihv-cenic/IHV/SORTED/`. Set
 `S3_PREFIX`, `SORTED_LOCAL_DIR`, or `SORTED_S3_PREFIX` only when intentionally changing those
-destinations. The nightly wrapper forces `DELETE_REMOVED=0`, so it uses additive `rclone copy`
-operations and never treats a missing local path as authority to delete an S3 object. The
-shared uploader retains an explicit `DELETE_REMOVED=1` maintenance mode for supervised
-reconciliation; that mode requires live bucket versioning, uses hash-based rename tracking, and
+destinations. The nightly wrapper forces `DELETE_REMOVED=0`. It therefore uses additive
+`rclone copy` operations. A missing local path is never authority to delete an S3 object.
+
+The shared uploader retains an explicit `DELETE_REMOVED=1` maintenance mode for supervised
+reconciliation. That mode requires live bucket versioning, uses hash-based rename tracking, and
 excludes the S3-owned `_dagster_artifacts/`, `_watch/`, and `_coordination/` namespaces from
-comparison and deletion. The uploader skips transient hidden temp files that end in `.~*`,
-local sync metadata files matching `.sync_*.db*`, macOS AppleDouble sidecars matching `._*`,
-and exact Nextcloud desktop transfer parts matching
-`*-chunking-<transfer-id>-<chunk-count>-<chunk-index>`. Those Nextcloud parts are never
-uploaded as media and are not sorting-report inputs. The local external-to-NVMe bisync applies
-the same exclusion, so it does not copy an in-progress Nextcloud transfer into the second
-working tree.
+comparison and deletion.
+
+The uploader skips four kinds of file:
+
+- transient hidden temp files that end in `.~*`
+- local sync metadata files matching `.sync_*.db*`
+- macOS AppleDouble sidecars matching `._*`
+- exact Nextcloud desktop transfer parts matching
+  `*-chunking-<transfer-id>-<chunk-count>-<chunk-index>`
+
+Those Nextcloud parts are never uploaded as media and are not sorting-report inputs. The local
+external-to-NVMe bisync applies the same exclusion. It does not copy an in-progress Nextcloud
+transfer into the second working tree.
 
 Those metadata exclusions do not retroactively delete objects already written through the
-Finder-visible S3 mount. After moving a folder in Finder, an apparently empty legacy prefix may
-therefore remain visible because it contains only `.DS_Store` or `._*` keys. Audit the exact
-prefix through the S3 API before removing it; bucket versioning makes that targeted cleanup
-recoverable. The nightly uploader will not recreate those excluded metadata keys.
+Finder-visible S3 mount. After a Finder folder move, an apparently empty legacy prefix may
+remain visible. It contains only `.DS_Store` or `._*` keys. Audit the exact prefix through the
+S3 API before removing it. Bucket versioning makes that targeted cleanup recoverable. The
+nightly uploader will not recreate those excluded metadata keys.
 
 The installed nightly LaunchAgent runs `reconcile_backup_before_upload.py` before invoking
-`upload_ihv_data.sh`. That pre-upload step uses rclone's direct `:s3:` backend, not a MacFUSE
-mount, to fetch the latest `sorting-copy-report.json` from the Dagster report prefix. Any local
-`_unsorted` file whose S3 source key was already moved or copied by review actions is moved to
-the reported local `IHV/SORTED/BLOCKS/...` destination. Historical copies already in
-`/Volumes/ihv-studio-ext/IHV-UPLOAD-QUARANTINE/` are drained into canonical storage during the
-same pass, and byte-identical duplicates are removed only after comparison with that canonical
-destination. A timestamped quarantine sibling is used only for unsafe report rows or differing
-destination conflicts. If a sorted mismatch correction report is available at
-`SORTED_MISMATCH_REPORT_URI` or the default stable report path, the same pre-upload step also
-applies the existing sorted-folder prefix alignment locally with `rclone moveto`; sources whose
-canonical destination already exists are quarantined instead of overwritten. This alignment is
-rooted at the `IHV/SORTED/` parent, so corrections can move from `BLOCKS/` into sibling
-`OFFICE/` or `CREEK/` destinations. The sorted mismatch report is optional during ordinary
-nightly uploads because it is only produced when an approved direct S3 sorted-prefix correction
-has been applied. Set `PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1` when that correction
-path must be present; the nightly wrapper's `PREUPLOAD_RECONCILE_REQUIRED=1` requirement covers
-the normal sorting-copy report. Set it to `0` only for an intentional maintenance bypass. The
-`operator_sorted_mismatch_corrections_job` publishes its completed
+`upload_ihv_data.sh`. That pre-upload step fetches the latest `sorting-copy-report.json` from
+the Dagster report prefix. It uses the rclone direct `:s3:` backend, not a MacFUSE mount.
+
+Review actions may already have moved or copied the S3 source key of a local `_unsorted` file.
+The step moves that local file to the reported local `IHV/SORTED/BLOCKS/...` destination. It
+drains historical copies from `/Volumes/ihv-studio-ext/IHV-UPLOAD-QUARANTINE/` into canonical
+storage during the same pass. It removes byte-identical duplicates only after it compares them
+with that canonical destination. A timestamped quarantine sibling holds only unsafe report rows
+or differing destination conflicts.
+
+The same pre-upload step also applies the existing sorted-folder prefix alignment locally with
+`rclone moveto`. It reads a sorted mismatch correction report from `SORTED_MISMATCH_REPORT_URI`
+or the default stable report path. It quarantines a source whose canonical destination already
+exists rather than overwriting it. The alignment takes the `IHV/SORTED/` parent as its root, so
+corrections can move from `BLOCKS/` into sibling `OFFICE/` or `CREEK/` destinations.
+
+The sorted mismatch report is optional during ordinary nightly uploads. Only an approved direct
+S3 sorted-prefix correction produces one. Set `PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1`
+when that correction path must be present. The nightly wrapper `PREUPLOAD_RECONCILE_REQUIRED=1`
+requirement covers the normal sorting-copy report. Set it to `0` only for an intentional
+maintenance bypass.
+
+The `operator_sorted_mismatch_corrections_job` publishes its completed
 `sorted-media-mismatch-apply-report.json` to that default stable report path after the
-correction job finishes, allowing this direct S3 fetch without an S3 or CephFS FUSE mount. The
-report is a cumulative successful-prefix ledger, so a later correction cannot drop an earlier
-local quarantine instruction and allow that rejected prefix to return. Dagster-owned
-`_COMBINED SET` and `_SPLIT SET` lineage markers are excluded from explicit delete-enabled
-sorted-tree maintenance; the uploader therefore cannot erase a reviewed relationship written
-directly to S3. For Ceph RGW endpoints, the direct rclone owner disables rclone's AWS-specific
-response-integrity protection by default because Ceph does not return a checksum the AWS SDK
-can validate; this prevents successful report reads from emitting a warning. Set
+correction job finishes. This direct S3 fetch therefore needs no S3 or CephFS FUSE mount. The
+report is a cumulative successful-prefix ledger. A later correction cannot drop an earlier
+local quarantine instruction or allow that rejected prefix to return.
+
+Explicit delete-enabled sorted-tree maintenance excludes the Dagster-owned `_COMBINED SET` and
+`_SPLIT SET` lineage markers. The uploader therefore cannot erase a reviewed relationship
+written directly to S3.
+
+For Ceph RGW endpoints, the direct rclone owner disables the rclone AWS-specific
+response-integrity protection by default. Ceph does not return a checksum the AWS SDK can
+validate. This prevents successful report reads from emitting a warning. Set
 `RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS=true` only when the configured endpoint supports that
 AWS response-checksum behavior.
 
-The wrapper holds a macOS `caffeinate -m` assertion for its complete lifetime so the external
-backup disk does not enter idle sleep during reconciliation or upload. It logs UTC start and
-completion timestamps for the reconcile and upload stages; the reconcile CLI also timestamps
-report-directory creation, report fetches, unsorted processing, sorted alignment, and audit
-writes. Each wrapper transition is atomically published with owner-only permissions to
-`~/Library/Application Support/IHV/nightly-upload-state.json` on the internal disk. The
-existing minute-level Mac archive watchdog reads that state through the `nightly-upload` alert
-identity: an active reconcile older than 15 minutes or an explicitly failed stage sends a
-transition-aware email, and recovery sends the matching recovery email. Other active upload
-stages retain a 36-hour ceiling because checksum-first processing of large field-media trees is
-expected to run for hours. The watchdog reports overdue work but does not kill a process
-blocked in kernel disk I/O, avoiding an orphaned writer that could overlap a later LaunchAgent
-run.
+The wrapper holds a macOS `caffeinate -m` assertion for its complete lifetime. The external
+backup disk therefore does not enter idle sleep during reconciliation or upload. It logs UTC
+start and completion timestamps for the reconcile and upload stages. The reconcile CLI also
+timestamps report-directory creation, report fetches, unsorted processing, sorted alignment,
+and audit writes. Each wrapper transition is atomically published with owner-only permissions
+to `~/Library/Application Support/IHV/nightly-upload-state.json` on the internal disk.
+
+The existing minute-level Mac archive watchdog reads that state through the `nightly-upload`
+alert identity. An active reconcile older than 15 minutes sends a transition-aware email. An
+explicitly failed stage sends the same email. Recovery sends the matching recovery email.
+
+Other active upload stages retain a 36-hour ceiling. Checksum-first processing of large
+field-media trees can run for hours. The watchdog reports overdue work but does not kill a
+process blocked in kernel disk I/O. That avoids an orphaned writer that could overlap a later
+LaunchAgent run.
 
 Before reconciliation, the wrapper joins the token-specific lease queue below
 `s3://ihv-cenic/IHV_UPLOAD/_coordination/media-inventory.lock.d/`. The sorted and unsorted
-Dagster report jobs join the same queue before listing media and release their own candidate
-after final artifact publication. The earliest live candidate by S3's server timestamp owns the
-operation; unique keys avoid relying on conditional writes that Ceph RGW does not enforce. This
-makes either side wait while the other is active instead of reporting a partially synchronized
-S3 inventory. Candidate release binds the exact observed object-version identifier to the AWS
-CLI option, including Ceph identifiers that begin with a hyphen, so a completed owner cannot
-leave its lease behind through option misparsing. Candidate ordering and expiry both use the
-repository's strict timezone-aware RFC 3339 parser, so timezone-less lease timestamps are never
-interpreted as local time. The AWS CLI fallback shares endpoint-aware command construction and
-captured text execution with `scripts.s3_cli`. The boto3 and CLI stores also share
-candidate-key filtering, current-payload reads, missing-object filtering, and server-timestamp
-enrichment; pagination, token/version handling, command failures, and operation-specific errors
-remain with their backend owners. The default wait is six hours and the stale lease boundary is
-36 hours. Queue settings, ordering, expiry, acquire/release, and the installed command remain
-in `storage.scripts.s3_operation_lock`; reusable boto3/AWS CLI adapters and candidate metadata
+Dagster report jobs join the same queue before listing media. They release their own candidate
+after final artifact publication. The earliest live candidate by the S3 server timestamp owns
+the operation. Unique keys avoid relying on conditional writes that Ceph RGW does not enforce.
+This makes either side wait while the other is active instead of reporting a partially
+synchronized S3 inventory.
+
+Candidate release binds the exact observed object-version identifier to the AWS CLI option.
+That binding includes Ceph identifiers that start with a hyphen. A completed owner therefore
+cannot leave its lease behind through option misparsing. Candidate ordering and expiry both use
+the repository strict timezone-aware RFC 3339 parser. A timezone-less lease timestamp never
+becomes a local time.
+
+The AWS CLI fallback shares endpoint-aware command construction and captured text execution
+with `scripts.s3_cli`. The boto3 and CLI stores also share candidate-key filtering,
+current-payload reads, missing-object filtering, and server-timestamp enrichment. Pagination,
+token/version handling, command failures, and operation-specific errors remain with their
+backend owners.
+
+The default wait is six hours and the stale lease boundary is 36 hours. Queue settings,
+ordering, expiry, `acquire`/`release`, and the installed command remain in
+`storage.scripts.s3_operation_lock`. Reusable boto3/AWS CLI adapters and candidate metadata
 live in `storage.scripts.s3_operation_lock_stores`, which both the Dagster image and installed
-macOS payload include directly. Override the timing bounds together with
-`IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS`, `IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS`, and
-`IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS` only for a measured runtime change. The production
-Dagster launcher overrides only the lease to 13 hours, one hour beyond its 12-hour Job
-deadline, so a hard-killed report cannot strand the Mac uploader behind the general 36-hour
-boundary.
+macOS payload include directly.
+
+Override the timing bounds together with `IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS`,
+`IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS`, and `IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS` only for
+a measured runtime change. The production Dagster launcher overrides only the lease to 13
+hours. That is one hour beyond its 12-hour Job deadline. A hard-killed report therefore cannot
+strand the Mac uploader behind the general 36-hour boundary.
 
 The nightly wrapper and the 15-minute external-to-NVMe bisync wrapper also enter the same
 internal-disk advisory lock before touching `IHV-UPLOAD`. The lock descriptor survives the
-wrapper's `exec` and is released by the kernel if the process exits or is killed, so either
-operation waits instead of reading and rewriting the external tree concurrently. Configure its
-path and timing only through `IHV_LOCAL_MEDIA_OPERATION_LOCK_FILE`,
+wrapper `exec`. The kernel releases it when the process exits or when something kills it.
+Either operation therefore waits instead of reading and rewriting the external tree
+concurrently. Configure its path and timing only through `IHV_LOCAL_MEDIA_OPERATION_LOCK_FILE`,
 `IHV_LOCAL_MEDIA_OPERATION_LOCK_WAIT_SECONDS`, and
 `IHV_LOCAL_MEDIA_OPERATION_LOCK_POLL_SECONDS`.
 
 Nextcloud temporary-file health is intentionally separate from sorting. The Mac archive
-watchdog keeps a private `nextcloud-temp-audit.json` state file and performs a full local
+watchdog keeps a private `nextcloud-temp-audit.json` state file. It runs a full local
 `IHV-UPLOAD/_unsorted` scan at most every six hours. An exact temporary chunk older than 24
-hours is first an aged candidate; it is reported as orphaned under the independent
-`nextcloud-temp-files` check only after its path, byte size, and nanosecond mtime remain
-unchanged across two scans at least six hours apart. A resumed or growing Nextcloud transfer
-therefore resets confirmation. The audit records intended-file groups, bytes, age, and whether
-a complete canonical counterpart exists; it never opens files for write, moves, or deletes. A
-full audit scan is also deferred while the nightly uploader or the separate external-to-NVMe
-bisync wrapper is active. A forcibly stopped uploader's stale `running` record does not defer
-the audit forever: the watchdog verifies the recorded wrapper PID and reports the interrupted
-run separately.
+hours is first an aged candidate. The independent `nextcloud-temp-files` check reports it as
+orphaned only after its path, byte size, and nanosecond mtime remain unchanged. The two scans
+must be at least six hours apart. A resumed or growing Nextcloud transfer therefore resets
+confirmation.
 
-The processed-unsorted path keeps report interpretation separate from local mutation:
-`preupload_reconcile_unsorted_report.py` filters completed operations and validates source and
-destination paths into typed plans; `preupload_reconcile_unsorted_candidates.py` inventories
-current and historical local copies and removes only byte-identical historical duplicates; and
-`preupload_reconcile_unsorted_execution.py` applies typed plans through move, deduplication,
-quarantine, and empty-directory cleanup policy. The backup coordinator composes those direct
-owners. Generic local entry identity, byte comparison, conflict-path allocation, and empty-tree
-pruning live in `local_files.py` and are shared with the standalone sorted-alignment workflow.
-Audited local moves and duplicate removals remain in `preupload_reconcile_local.py`; ephemeral
-rclone environment, URI, S3-prefix, and subprocess policy remain in
-`preupload_reconcile_rclone.py`. All three are installed with the nightly `storage.scripts`
-payload. The workflow-specific modules do not forward the shared filesystem APIs, and the
-alignment-report and rclone adapters reuse `scripts.s3_uri` for S3 scheme, bucket, and key
-normalization before applying their own root validation or rclone syntax. No aggregate
-reconcile module sits between them.
+The audit records intended-file groups, bytes, age, and whether a complete canonical
+counterpart exists. It never opens files for write, moves, or deletes. A full audit scan is
+also deferred while the nightly uploader or the separate external-to-NVMe bisync wrapper is
+active. A stale `running` record from a forcibly stopped uploader does not defer the audit
+forever. The watchdog verifies the recorded wrapper PID and reports the interrupted run
+separately.
+
+The processed-unsorted path keeps report interpretation separate from local mutation. The
+`preupload_reconcile_unsorted_report.py` module filters completed operations and validates
+source and destination paths into typed plans. The `preupload_reconcile_unsorted_candidates.py`
+module inventories current and historical local copies and removes only byte-identical
+historical duplicates. The `preupload_reconcile_unsorted_execution.py` module applies typed
+plans through move, deduplication, quarantine, and empty-directory cleanup policy. The backup
+coordinator composes those direct owners.
+
+Generic local entry identity, byte comparison, conflict-path allocation, and empty-tree pruning
+live in `local_files.py`. The standalone sorted-alignment workflow shares them. Audited local
+moves and duplicate removals remain in `preupload_reconcile_local.py`. Ephemeral rclone
+environment, URI, S3-prefix, and subprocess policy remain in `preupload_reconcile_rclone.py`.
+All three are installed with the nightly `storage.scripts` payload.
+
+The workflow-specific modules do not forward the shared filesystem APIs. The alignment-report
+and rclone adapters reuse `scripts.s3_uri` for S3 scheme, bucket, and key normalization. They
+apply their own root validation or rclone syntax after that. No aggregate reconcile module sits
+between them.
 
 ### Mirror the source volume onto the external backup drive
 
 When replacing or refreshing the external backup, mirror the entire source volume first. The
-operator script is a no-write checksum plan by default; it requires `APPLY=1` before it copies
+operator script is a no-write checksum plan by default. It requires `APPLY=1` before it copies
 or removes data on the external drive:
 
 ```bash
@@ -347,11 +380,12 @@ APPLY=1 storage/macos/mirror_backup_volume.sh
 
 It mirrors `/Volumes/ihv-cenic-nvme/` to `/Volumes/ihv-studio-ext/`, including the `IHV`,
 `IHV-UPLOAD`, `i360studio`, and local pre-upload-reconcile trees. It deliberately excludes only
-macOS volume metadata (`.Spotlight-V100`, `.fseventsd`, `.Trashes`, `.TemporaryItems`, and
-`.DocumentRevisions-V100`) plus transient Finder metadata (`.DS_Store` and `._*`) so each
-volume retains its own system state. The source is authoritative: an apply removes
-external-only user data after copying changed files, and does not write deleted-file backups to
-the internal system disk.
+macOS volume metadata and transient Finder metadata. The volume metadata is `.Spotlight-V100`,
+`.fseventsd`, `.Trashes`, `.TemporaryItems`, and `.DocumentRevisions-V100`. The Finder metadata
+is `.DS_Store` and `._*`. Each volume therefore retains its own system state.
+
+The source is authoritative. An apply removes external-only user data after it copies changed
+files. It does not write deleted-file backups to the internal system disk.
 
 Useful reconcile overrides:
 
@@ -374,8 +408,8 @@ evidence requires different alert thresholds. Its independent Nextcloud audit ac
 `IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS` (default `21600`) and
 `IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS` (default `86400`).
 
-After a long or externally interrupted run, wait until neither the wrapper nor rclone is using
-the volume before requesting APFS verification:
+After a long or externally interrupted run, wait for the wrapper and rclone to release the
+volume. Then request APFS verification:
 
 ```bash
 pgrep -af 'com.ihv.nightly-upload|upload_ihv_data|rclone.*ihv-cenic/IHV_UPLOAD'
@@ -384,16 +418,16 @@ diskutil verifyVolume /Volumes/ihv-studio-ext
 
 Do not run `verifyVolume` concurrently with the nightly upload. Although `diskutil` invokes a
 live APFS check with no-repair flags, macOS can still apply a deferred live repair and report
-`A repair action has been taken on your disk`; treat verification as potentially mutating and
+`A repair action has been taken on your disk`. Treat verification as potentially mutating and
 retain its complete output. Do not issue an explicit repair command without a separate
 maintenance window with the upload and bisync agents stopped.
 
 ### Align local sorted folders before upload
 
-If `SORTED` was reorganized directly in S3, align the local machine's copy before the nightly
-upload so old local paths are not uploaded again as duplicates. Copy the generated move script
-to the machine that owns the local files, then run it from inside that machine's local
-`IHV/SORTED/` folder:
+A direct S3 reorganization of `SORTED` needs a matching local alignment. Align the local
+machine copy before the nightly upload, so old local paths do not upload again as duplicates.
+Copy the generated move script to the machine that owns the local files. Run it from inside the
+local `IHV/SORTED/` folder of that machine:
 
 ```bash
 cd /path/to/IHV/SORTED
@@ -407,8 +441,8 @@ DRY_RUN=0 bash /path/to/align_local_sorted_to_s3_moves-20260624T153000Z-001.sh
 ```
 
 The generated script contains one concrete `move_path` call per file from
-`folder_structure.txt` that still lived under a sorted prefix moved by the successful S3
-correction report. It removes byte-identical duplicate sources, logs conflicts to
+`folder_structure.txt`. Each such file still lived under a sorted prefix that the successful S3
+correction report moved. It removes byte-identical duplicate sources, logs conflicts to
 `local-sorted-move-conflicts.txt`, and exits nonzero if any conflicts remain. Review-action
 runs write matched plan/script artifacts with UTC timestamps and numeric collision guards, for
 example `align_local_sorted_to_s3_plan-20260624T153000Z-001.json` and
@@ -427,12 +461,13 @@ python3 -m storage.scripts.align_local_sorted_to_s3 \
   --plan-csv storage/scripts/align_local_sorted_to_s3_moves.csv
 ```
 
-Run the Python planner from the repository root so its package imports stay explicit; pass
-`--local-root /path/to/IHV/SORTED` when generating a plan from the current S3 inventory.
-Passing the legacy `.../SORTED/BLOCKS` path is accepted and resolves to its `SORTED` parent so
-sibling `OFFICE` and `CREEK` destinations remain inside the guarded root. For another machine,
-copy the complete `storage/` and `scripts/` package hierarchies without flattening them, then
-run `PYTHONPATH=/path/to/ihv python3 -m storage.scripts.align_local_sorted_to_s3 ...`. Direct
+Run the Python planner from the repository root so its package imports stay explicit. Pass
+`--local-root /path/to/IHV/SORTED` when generating a plan from the current S3 inventory. The
+planner accepts the legacy `.../SORTED/BLOCKS` path and resolves it to the `SORTED` parent.
+Sibling `OFFICE` and `CREEK` destinations therefore remain inside the guarded root. For another
+machine, copy the complete `storage/` and `scripts/` package hierarchies without flattening
+them, then run
+`PYTHONPATH=/path/to/ihv python3 -m storage.scripts.align_local_sorted_to_s3 ...`. Direct
 execution or copying of loose sibling Python files is not a supported runtime.
 
 The alignment package keeps its immutable `MovePlan` in the contracts module. Planning owns
@@ -452,10 +487,10 @@ direct owners, with the composed audit persisted through the repository JSON art
 
 Creates an ad-hoc K8s Job from the CronJob spec and prints the follow-logs command. Nightly and
 manual sync Jobs inherit a 24-hour active deadline. Completed sync pods delete the cross-run
-Lease when they exit; the 25-hour Lease duration is only the fallback for hard pod/node
+Lease when they exit. The 25-hour Lease duration is only the fallback for hard pod/node
 failures where the release sidecar cannot run. After a hard-killed or deadline-killed run,
-confirm there is no active `app=ihv-s3-to-cephfs-mirror` pod before deleting a stale
-`ihv-s3-to-cephfs-lock` Lease and triggering a manual rerun.
+confirm there is no active `app=ihv-s3-to-cephfs-mirror` pod. Then delete the stale
+`ihv-s3-to-cephfs-lock` Lease and trigger a manual rerun.
 
 ## macOS LaunchAgents (`storage/macos/`)
 
@@ -464,7 +499,7 @@ local-volume S3 backup agent.
 
 | File                               | Purpose                                                                                                        |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `install.sh`                       | Canonical CLI for all agent modes; selects agents, loads settings, and invokes installation owners             |
+| `install.sh`                       | Canonical CLI for all agent modes. Selects agents, loads settings, and invokes installation owners             |
 | `install_env_scaffolds.sh`         | Sourced by `install.sh` to create the mode-specific credential/configuration scaffold                          |
 | `install_macos_support.sh`         | Direct owner for prerequisite checks, copied payloads, launchd rendering, filesystem setup, and agent loading  |
 | `install_macos_summary.sh`         | Direct owner for the mode-specific post-install operator guidance                                              |
@@ -476,24 +511,24 @@ local-volume S3 backup agent.
 | `s3_mount_health.sh`               | Bounded local `df` probe for stale, zero-capacity, or `Device not configured` FUSE mounts                      |
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                                             |
 | `run-cephfs-mount.sh`              | Called by the cephfs-mount LaunchAgent                                                                         |
-| `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent; runs pre-upload reconcile, then `upload_ihv_data.sh`                 |
+| `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent. Runs pre-upload reconcile, then `upload_ihv_data.sh`                 |
 | `run-ihv-upload-bisync.sh`         | Backup-Mac-only two-way `IHV-UPLOAD` sync between the external staging volume and NVMe                         |
 | `volume_guards.sh`                 | Shared `diskutil` identity check both destructive volume workflows source before touching a disk               |
 
 The `run-*.sh` wrappers document their `launchctl` entrypoints, env-file contract, and failure
-modes inline so operators can debug LaunchAgent issues from the script headers without chasing
-the installed plist templates first.
+modes inline. Operators can therefore debug LaunchAgent issues from the script headers without
+chasing the installed plist templates first.
 
 The nightly uploader and `IHV-UPLOAD` bisync agent share one installed
 `storage.scripts.local_operation_lock` runtime. Both wrappers expose the installed payload root
-through `PYTHONPATH` and invoke that package owner directly; the installer stages its
+through `PYTHONPATH` and invoke that package owner directly. The installer stages its
 `scripts.time_helpers` dependency so lock metadata retains explicit `+00:00` timestamps even
 when only the bisync agent is installed.
 
 ### Keep the external and NVMe `IHV-UPLOAD` folders synchronized
 
-On the backup Mac only, install the dedicated bidirectional agent after the external staging
-tree is known-good:
+On the backup Mac only, install the dedicated bidirectional agent after you confirm the
+external staging tree:
 
 ```bash
 storage/macos/install.sh --only-upload-bisync
@@ -504,33 +539,37 @@ Initialization makes the NVMe `IHV-UPLOAD` tree match the external staging tree 
 displaced NVMe-only or changed files under
 `/Volumes/ihv-studio-ext/IHV-UPLOAD-BISYNC-QUARANTINE/`. After that one-time baseline, the
 LaunchAgent runs every 15 minutes. One-sided creates, edits, and deletions propagate in either
-direction. Normal runs track content-identical moves so the corresponding path on the other
-volume can be renamed instead of deleting and recopying the file. If the same non-identical
-file changes on both volumes between runs, the external version wins and the NVMe version is
-retained in that external quarantine. The agent protects against mass deletion
-(`IHV_UPLOAD_BISYNC_MAX_DELETE=10` by default) and uses rclone recovery state under
-`/Volumes/ihv-studio-ext/.ihv-upload-bisync-state/`. Rclone evaluates the deletion threshold
-before matching renames, so a move affecting more than the configured percentage still stops
-for operator review. The optional final history-list comparison is disabled because it takes
-hours at this tree's scale even though a direct comparison takes seconds; set
-`IHV_UPLOAD_BISYNC_CHECK_SYNC=true` for an explicitly supervised run. Pre-transfer listing,
-volume, empty-tree, max-delete, locking, resilient-recovery, and conflict safeguards remain in
-force. Files modified within the last 30 minutes are deferred until a later run so active
-camera copies are never treated as stable; set `IHV_UPLOAD_BISYNC_MIN_AGE` to another rclone
-duration only when the intake process has a different proven settling interval.
+direction. Normal runs track content-identical moves. The other volume then renames the
+corresponding path instead of deleting and recopying the file. If the same non-identical file
+changes on both volumes between runs, the external version wins. The external quarantine keeps
+the NVMe version.
 
-macOS removable-volume approval is executable-scoped for this background job. Ensure the
-installed rclone binary is readable and executable (normally mode `0755`), then enable
+The agent protects against mass deletion (`IHV_UPLOAD_BISYNC_MAX_DELETE=10` by default) and
+uses rclone recovery state under `/Volumes/ihv-studio-ext/.ihv-upload-bisync-state/`. Rclone
+evaluates the deletion threshold before it matches renames. A move affecting more than the
+configured percentage therefore still stops for operator review.
+
+The optional final history-list comparison stays off. It takes hours at this tree scale, while
+a direct comparison takes seconds. Set `IHV_UPLOAD_BISYNC_CHECK_SYNC=true` for an explicitly
+supervised run. Pre-transfer listing, volume, empty-tree, max-delete, locking,
+resilient-recovery, and conflict safeguards remain in force.
+
+A later run handles files modified within the last 30 minutes. An active camera copy is
+therefore never stable input. Set `IHV_UPLOAD_BISYNC_MIN_AGE` to another rclone duration only
+when the intake process has a different proven settling interval.
+
+macOS removable-volume approval is executable-scoped for this background job. Confirm the
+installed rclone binary is readable and executable, normally mode `0755`. Then enable
 removable-volume access for that exact binary under **Privacy & Security**. The scheduled
-wrapper deliberately creates and inspects its external support paths, inventories conflicts,
-and performs quarantine moves through rclone as well; a denied or failed operation exits
-nonzero instead of printing a false completion.
+wrapper deliberately creates and inspects its external support paths. It inventories conflicts
+and moves quarantine files through rclone as well. A denied or failed operation exits nonzero
+instead of printing a false completion.
 
-The wrappers are installed-only runtime payloads: rerun the canonical installer after changing
-them so it refreshes their adjacent helpers and package files under `~/Library/Scripts/ihv`.
-They do not fall back to a repository checkout. For a manual S3 mount or upload from a
-checkout, use `storage/scripts/mount_s3_local.sh` or `storage/scripts/upload_ihv_data.sh`
-directly.
+The wrappers are installed-only runtime payloads. Rerun the canonical installer after you
+change them. It then refreshes their adjacent helpers and package files under
+`~/Library/Scripts/ihv`. They do not fall back to a repository checkout. For a manual S3 mount
+or upload from a checkout, use `storage/scripts/mount_s3_local.sh` or
+`storage/scripts/upload_ihv_data.sh` directly.
 
 ### Install only the local S3 mount
 
@@ -543,24 +582,26 @@ launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
 
 `storage/macos/install.sh --only-s3-mount --install-rclone` is the canonical field-machine
 entrypoint when the Mac only needs the Finder-visible S3 mount. It provisions `/Volumes/ihv-s3`
-for the LaunchAgent, installs the root `com.ihv.s3-mountpoint` LaunchDaemon to recreate that
-mountpoint after restarts or sleep, may ask for `sudo` once to install that daemon under
-`/Library`, and installs `rclone` with the official upstream installer when it is missing. The
-mounted bucket defaults to rclone `--vfs-cache-mode full` with a 20G cache so Finder, `cp`, and
-cloud-file-provider sources can complete read/write flows before rclone uploads objects to S3.
-Override `RCLONE_VFS_CACHE_MODE` or `RCLONE_VFS_CACHE_MAX_SIZE` in `~/.config/ihv/upload.env`
-only when the field machine needs a different cache policy.
+for the LaunchAgent. It installs the root `com.ihv.s3-mountpoint` LaunchDaemon to recreate that
+mountpoint after restarts or sleep. It may ask for `sudo` once to install that daemon under
+`/Library`. It installs `rclone` with the official upstream installer when `rclone` is absent.
+
+The mounted bucket defaults to rclone `--vfs-cache-mode full` with a 20G cache. Finder, `cp`,
+and cloud-file-provider sources can therefore complete read/write flows before rclone uploads
+objects to S3. Override `RCLONE_VFS_CACHE_MODE` or `RCLONE_VFS_CACHE_MAX_SIZE` in
+`~/.config/ihv/upload.env` only when the field machine needs a different cache policy.
 
 The S3 mount uses two launchd jobs:
 
 - `com.ihv.s3-mountpoint` runs as root at boot and every minute to keep `/Volumes/ihv-s3`
   present and owned by the logged-in user. It starts `com.ihv.s3-mount` whenever the filesystem
-  is absent. When `mount` still lists the path but a bounded `df -kP` probe reports
-  `Device not configured`, zero capacity, invalid capacity, or a timeout, it stops
+  is absent. A bounded `df -kP` probe can report `Device not configured`, zero capacity,
+  invalid capacity, or a timeout while `mount` still lists the path. The daemon then stops
   `com.ihv.s3-mount`, force-unmounts the stale FUSE path, and starts the user agent again.
-- `com.ihv.s3-mount` runs as the user and owns the `rclone mount` process. It starts at login,
-  restarts after non-zero exits, and is kept alive when macOS reports network availability. The
-  root health probe handles mounts whose rclone process remains alive after a network failure.
+- `com.ihv.s3-mount` runs as the user and owns the `rclone mount` process. It starts at login
+  and restarts after non-zero exits. launchd keeps it alive when macOS reports network
+  availability. The root health probe handles mounts whose rclone process remains alive after a
+  network failure.
 
 If the volume disappears, rerun the S3 installer once and then restart the user agent:
 
@@ -573,7 +614,7 @@ The installer preserves an existing `~/.config/ihv/upload.env`. If you later add
 mount with `storage/macos/install.sh --only-cephfs-mount --install-rclone`, add the
 `WEBDAV_URL`, `WEBDAV_USER`, and `WEBDAV_PASS` keys to the existing env file yourself. When the
 env file already exists, the installer reports that it retained the configuration and omits the
-fresh-setup `Next steps` block; it only prints those credential-edit instructions after
+fresh-setup `Next steps` block. It only prints those credential-edit instructions after
 creating a new scaffold.
 
 ### Install only the local CephFS mount
@@ -621,18 +662,18 @@ storage/macos/install.sh --only-nightly --install-rclone
 This installs only `com.ihv.nightly-upload`, `run-nightly-upload.sh`, `upload_ihv_data.sh`, the
 required `storage.scripts` package modules, and the shared `scripts.s3_cli`, `scripts.s3_uri`,
 `scripts.s3_object_metadata`, `scripts.json_helpers`, and `scripts.time_helpers` owners. The
-launcher invokes the package reconcile and nightly-state entrypoints directly, so report
-retrieval, processed-unsorted reconciliation, sorted-prefix alignment, and watchdog state keep
-their explicit module dependencies. It creates `~/.config/ihv/upload.env` if missing, but does
-not overwrite an existing env file.
+launcher invokes the package reconcile and nightly-state entrypoints directly. Report
+retrieval, processed-unsorted reconciliation, sorted-prefix alignment, and watchdog state
+therefore keep their explicit module dependencies. It creates `~/.config/ihv/upload.env` if
+missing, but does not overwrite an existing env file.
 
 Prerequisites:
 
-- `rclone` (auto-installed when using `--install-rclone`; otherwise see
+- `rclone` (auto-installed when using `--install-rclone`. Otherwise see
   <https://rclone.org/downloads/>)
 - `awscli` (`brew install awscli`)
 - `python3` (`brew install python`)
-- `macFUSE` for the S3/CephFS mount agents only (`brew install --cask macfuse`; may require
+- `macFUSE` for the S3/CephFS mount agents only (`brew install --cask macfuse`. May require
   reboot)
 - CephFS WebDAV server deployed for the CephFS mount agent (`storage/k8s/cephfs-webdav.yaml`)
 
@@ -660,5 +701,5 @@ $env:WEBDAV_PASS = "..."
 
 `mount_s3_bucket.ps1` defaults to mounting `s3://ihv-cenic` at `S:`. The CephFS script mounts
 the WebDAV endpoint for the `ihv-data-cephfs` PVC at `Z:` and labels the drive `ihv-cephfs`.
-Both scripts run foreground `rclone mount` processes; leave the PowerShell window open while
-the drive is mounted.
+Both scripts run foreground `rclone mount` processes. Keep the PowerShell window open until you
+unmount the drive.

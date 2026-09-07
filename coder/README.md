@@ -7,7 +7,7 @@ URLs, so it does not require a wildcard ingress exception.
 ## Deploy and Verify
 
 Set `CODER_USER` and `CODER_EMAIL` in the ignored root `.env` file. Leave `CODER_PASS` empty on
-the first run; the deploy script generates a 48-character random password, stores it in `.env`,
+the first run. The deploy script generates a 48-character random password, stores it in `.env`,
 and changes that file to mode `0600`.
 
 ```bash
@@ -17,7 +17,7 @@ make coder-status
 ```
 
 When Coder will not be used, remove the Deployment object rather than merely scaling it to
-zero; the Nautilus cleanup monitor warns based on the object's age even with no replicas:
+zero. The Nautilus cleanup monitor warns based on the object age even with no replicas:
 
 ```bash
 make coder-stop
@@ -29,21 +29,21 @@ This leaves the PostgreSQL cluster and its bound persistent volumes intact. Run
 The deployment is idempotent. It performs these operations in order:
 
 1. creates or reconciles a three-instance PostgreSQL 14 cluster on 10 GiB `linstor-igrok`
-   volumes;
-2. waits for the PostgreSQL operator's `Running` state;
-3. creates the required `coder-db-url` Secret with a TLS-required database URL;
+   volumes.
+2. waits for the `Running` state of the PostgreSQL operator.
+3. creates the required `coder-db-url` Secret with a TLS-required database URL.
 4. installs Coder chart `2.35.4` with the NRP HAProxy ingress and NRP-documented control-plane
-   resources; and
-5. creates the first owner from `CODER_USER`, `CODER_EMAIL`, and `CODER_PASS` only when Coder's
-   first-user API reports an uninitialized deployment.
+   resources.
+5. creates the first owner from `CODER_USER`, `CODER_EMAIL`, and `CODER_PASS` only when the
+   Coder first-user API reports an uninitialized deployment.
 
 The initial owner credentials travel directly to Coder over TLS and are never stored in a
 Kubernetes Secret. The operator-managed PostgreSQL credentials and `coder-db-url` remain in
-Kubernetes; no credential values belong in tracked files.
+Kubernetes. No credential values belong in tracked files.
 
 The operator entrypoints share exact-key ignored-file and command validation through
 `scripts/coder_runtime.sh`. Deployment-only wildcard admission, PostgreSQL readiness, Coder
-rollout, and public-health polling live in `scripts/coder_deploy_readiness.sh`; `deploy.sh`
+rollout, and public-health polling live in `scripts/coder_deploy_readiness.sh`. `deploy.sh`
 retains release, Secret, and bootstrap orchestration, while `verify.sh` consumes only the local
 runtime owner before exercising the public API.
 
@@ -53,11 +53,11 @@ role, and revokes the resulting test session without printing the password or se
 ## NRP Exceptions and Wildcard Apps
 
 NRP currently rejects the wildcard hostname with its `block-wildcard-ingress` admission rule.
-Ask NRP support to provide all of the following for `ihv-cenic-coder`:
+Ask NRP support for all of the following for `ihv-cenic-coder`:
 
-- an ingress wildcard exception for `*.ihv-cenic-coder.nrp-nautilus.io`;
+- an ingress wildcard exception for `*.ihv-cenic-coder.nrp-nautilus.io`.
 - an `ssl-key` TLS Secret covering `ihv-cenic-coder.nrp-nautilus.io` and its wildcard child
-  domain; and
+  domain.
 - a permanent-service exception to the normal two-week Deployment cleanup policy.
 
 Describe the service as the persistent IHV CENIC Coder control plane for on-demand development

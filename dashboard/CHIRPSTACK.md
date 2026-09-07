@@ -570,7 +570,7 @@ seconds and returns interval aggregates, including a maximum wind gust plus accu
 precipitation and lightning, so the shorter LoRaWAN interval increases the temporal resolution
 of those summaries without changing the sensor's internal sampling loop. Correlated device
 acknowledgements, two post-change uplinks per target, observed intervals, and empty final
-queues are retained in `dashboard/chirpstack/reconciliation/dragino-interval-rollout.json`.
+queues confirmed the change. This rollout has no checked-in reconciliation artifact.
 
 ## EM500 Radio Reliability
 
@@ -1008,9 +1008,6 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 - `dashboard/chirpstack/reconciliation/dragino-datalog-rollout.json` preserves the confirmed
   Dragino setting evidence, status responses, `PNACKMD=1` behavior change, empty queues,
   frame-counter-aware 1,200-second cadence, and ThingsBoard delivery boundary.
-- `dashboard/chirpstack/reconciliation/dragino-interval-rollout.json` preserves the requested
-  30-second ATMOS and 300-second soil/Apogee timer commands, delivery correlation, observed
-  post-change cadence, and final queue state.
 - `dashboard/chirpstack/reconciliation/postgres-sensor-backfill.json` and
   `postgres-sensor-rollout.json` preserve the exact Influx/Postgres identity count, decoded-
   payload boundary, overlap merge, all-application HTTP integration, immutable deployment, and

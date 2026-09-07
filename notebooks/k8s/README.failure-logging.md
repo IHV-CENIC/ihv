@@ -5,44 +5,38 @@ Kubernetes job/pod/deployment/statefulset failure logs to S3.
 
 ## Overview
 
-When a Kubernetes CronJob or Job fails, it's important to capture diagnostic information
-(kubectl describe, kubectl logs, etc.) for troubleshooting. This infrastructure automatically
-captures that information and uploads it to `s3://ihv-cenic/_logs/` with a structured naming
-convention:
+A failed Kubernetes CronJob or Job needs diagnostic information for troubleshooting, such as
+`kubectl describe` and `kubectl logs` output. This infrastructure captures that information and
+uploads it to `s3://ihv-cenic/_logs/` under a structured naming convention:
 
 ```text
 s3://ihv-cenic/_logs/<resource-type>/<namespace>/<resource-name>/<timestamp>/
 ```
 
-This is now split by image family instead of assuming one universal wrapper surface:
+The wrappers are split by image family, because the stock `kubectl`,
+`python:3.14.7-alpine3.24`, and `rclone/rclone:1.75.0` images cannot all execute the same
+helper stack:
 
 - Bash-capable restart jobs use `wrap_k8s_job_with_logging.sh` with the pinned `alpine/k8s`
   helper image
 - Python jobs use `run_with_python_failure_logging.py` plus `scripts.persist_k8s_failure_logs`
 - Rclone/shell sync jobs use `run_with_rclone_failure_logging.sh`
 
-That avoids the earlier runtime mismatch where the stock `kubectl`, `python:3.14.7-alpine3.24`,
-and `rclone/rclone:1.75.0` images could not all execute the same helper stack.
-
-## Live Rollout Status
-
-All three families have been validated live in-cluster with controlled failing Jobs, and each
-uploaded bundles into `_logs/` successfully.
+## Runtime and validation surface
 
 The checked-in restart manifests share `alpine/k8s:1.34.9`, whose Bash, kubectl, Python, AWS
-CLI, curl, and jq surface replaces the old repository-built restart-tools image. The controlled
-failing restart validation Job proves the mounted failure-log wrapper can still upload its S3
-bundle. Restart CronJobs request and limit `500m` CPU / `512Mi` memory so diagnostic capture
-can complete while satisfying the cluster's request/limit ratio policy.
+CLI, curl, and jq surface serves every restart workload. Restart CronJobs request and limit
+`500m` CPU / `512Mi` memory so diagnostic capture can complete while satisfying the cluster
+request/limit ratio policy.
 
-The permanent apply helper lives at `scripts/apply_restart_failure_logging_manifests.sh`, with
-the restart validation manifest checked in at
-`notebooks/k8s/failure-log-validation-restart.job.yaml`. The reusable validation RBAC and the
-Python/rclone validation Jobs live at `notebooks/k8s/failure-log-validation.rbac.yaml` and
-`notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml` instead of under `tmp/`.
+The apply helper lives at `scripts/apply_restart_failure_logging_manifests.sh`, with the
+restart validation manifest at `notebooks/k8s/failure-log-validation-restart.job.yaml`. The
+reusable validation RBAC and the Python/rclone validation Jobs live at
+`notebooks/k8s/failure-log-validation.rbac.yaml` and
+`notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml`.
 
 SMTP alerts are transition-based. The wrappers report both failing and successful child
-commands to `scripts.send_k8s_failure_alert`; the helper sends a failure email only when the
+commands to `scripts.send_k8s_failure_alert`. The helper sends a failure email only when the
 stored workload state moves from OK/unknown to failing. Repeated failing runs update the state
 backend but do not resend mail. Set `SEND_RECOVERY_ALERTS=1` when a workload should also send a
 recovery email on failing-to-OK transitions. The default `file` backend needs a persistent
@@ -67,7 +61,7 @@ Contains the scripts needed for failure log capture:
 - `scripts.failure_log_upload_settings` - Python-native S3 environment, credential, and
   canonical object-prefix policy
 - `scripts.failure_log_upload` - Python-native direct path-style SigV4 upload transport
-- `scripts.k8s_failure_capture_client` - In-cluster authentication and read-only Kubernetes API
+- `scripts.k8s_service_account` - In-cluster authentication and read-only Kubernetes API
   transport
 - `scripts.k8s_failure_bundle_artifacts` - Stable JSON/text and per-Pod container-log artifacts
 - `scripts.k8s_failure_capture` - typed Job/controller selection, dependent-resource capture,
@@ -88,13 +82,13 @@ Contains the scripts needed for failure log capture:
   fail-soft pod-owner lookup, and the colocated Bash persistence entrypoint
 - `run_kubectl_with_retry.sh` - Bounded direct-kubectl retries with a fresh projected token on
   every in-cluster attempt
-- `wrap_k8s_job_with_logging.sh` - Bash wrapper entrypoint for restart-tools jobs; direct
-  kubectl children use the retry helper, final alerts include a uniquely captured child stderr
-  file, and exit cleanup removes that file
+- `wrap_k8s_job_with_logging.sh` - Bash wrapper entrypoint for restart jobs. Direct kubectl
+  children use the retry helper, final alerts include a uniquely captured child stderr file,
+  and exit cleanup removes that file
 - `run_with_python_failure_logging.py` - Python wrapper entrypoint for Python jobs
 - `run_with_rclone_failure_logging.sh` - Shell wrapper entrypoint for rclone/sync jobs
 
-### Restart-Tools Wrapper: `scripts/wrap_k8s_job_with_logging.sh`
+### Bash Wrapper: `scripts/wrap_k8s_job_with_logging.sh`
 
 A wrapper that can be used as the container entrypoint for restart jobs. It:
 
@@ -104,13 +98,13 @@ A wrapper that can be used as the container entrypoint for restart jobs. It:
 3. Captures kubectl describe/logs output for that target
 4. Uploads the bundle to S3
 5. Sends an SMTP alert when the optional alert Secret is mounted
-6. Exits with the original command's exit code
+6. Exits with the exit code of the original command
 
 ## Usage
 
-### Option 1: Restart Jobs via the Restart-Tools Image
+### Option 1: Restart Jobs on the `alpine/k8s` Image
 
-Add this to your CronJob container's command:
+Add this to the command of your CronJob container:
 
 ```yaml
 containers:
@@ -212,7 +206,7 @@ containers:
 
 ### Option 4: Call the Persist Script Directly
 
-In your job's error handler:
+In your job error handler:
 
 ```bash
 /scripts/persist_k8s_failure_logs.sh statefulset my-statefulset ihv-cenic --reason "Processing failed" --tail 2000
@@ -230,7 +224,7 @@ In your job's error handler:
 | `FAILURE_ALERT_STATE_FILE`            | `/tmp/ihv-k8s-failure-alert-state.json` | JSON state used for alert dedupe                |
 | `LOG_S3_BUCKET`                       | `ihv-cenic`                             | S3 bucket for log storage                       |
 | `LOG_S3_PREFIX`                       | `_logs`                                 | Prefix path within the bucket                   |
-| `LOG_S3_ENDPOINT_URL`                 | `https://s3-west.nrp-nautilus.io`       | Failure-log endpoint; map Secret key explicitly |
+| `LOG_S3_ENDPOINT_URL`                 | `https://s3-west.nrp-nautilus.io`       | Failure-log endpoint. Map Secret key explicitly |
 | `RESOURCE_TYPE`                       | `job` or `pod`                          | Target resource type override                   |
 | `RESOURCE_NAME`                       | (derived from the pod when possible)    | Target resource name override                   |
 | `ALERT_RESOURCE_TYPE`                 | `RESOURCE_TYPE`                         | Python-wrapper stable alert resource type       |
@@ -245,7 +239,7 @@ In your job's error handler:
 
 ## Required Secrets
 
-The job needs access to S3 credentials. These should be provided via a Kubernetes Secret:
+The job needs access to S3 credentials. Supply them through a Kubernetes Secret:
 
 ```yaml
 apiVersion: v1
@@ -260,9 +254,9 @@ stringData:
   S3_ENDPOINT_URL: https://s3-west.nrp-nautilus.io
 ```
 
-Map the Secret's `S3_ENDPOINT_URL` key explicitly to `LOG_S3_ENDPOINT_URL` for every
-failure-log wrapper. Credentials may still be supplied through `envFrom`; generic S3 settings
-are not failure-log configuration fallbacks.
+Map the Secret `S3_ENDPOINT_URL` key explicitly to `LOG_S3_ENDPOINT_URL` for every failure-log
+wrapper. Credentials may still be supplied through `envFrom`. Generic S3 settings are not
+failure-log configuration fallbacks.
 
 Wrapper-based CronJobs also read the optional `jhub-hub-restart-email` Secret for SMTP failure
 alerts. The live Gmail-backed secret is built from local `.env` values without committing
@@ -284,7 +278,7 @@ bundles and log that SMTP alerting was skipped.
 
 During the Prometheus dual-run migration, the shared Secret sets
 `FAILURE_ALERT_NOTIFICATIONS_ENABLED=0`. This preserves wrapper execution, S3 diagnostics, and
-transition state while preventing duplicate legacy email; the Prometheus bridge and external
+transition state while preventing duplicate legacy email. The Prometheus bridge and external
 cluster monitor explicitly enable their independent notification paths.
 
 For file-backed CronJob-to-CronJob dedupe, set `FAILURE_ALERT_STATE_FILE` to a persistent
@@ -336,7 +330,7 @@ kubectl -n ihv-cenic apply -f notebooks/k8s/failure-log-validation-python-rclone
 
 ## Viewing Failure Logs
 
-Use the provided check script:
+Use the check script:
 
 ```bash
 bash scripts/check_failure_logs_s3.sh
@@ -363,12 +357,12 @@ aws --endpoint-url https://s3-west.nrp-nautilus.io s3 ls s3://ihv-cenic/_logs/
 
 1. Check that `PERSIST_FAILURE_LOGS=1` in the job environment
 2. Verify S3 credentials are correctly loaded from the secret
-3. Check the job's stderr output for upload errors
+3. Check the job stderr output for upload errors
 4. Run `scripts/check_failure_logs_s3.sh` to verify S3 connectivity
 
 ### ConfigMap not found
 
-Ensure the ConfigMap is applied to the correct namespace:
+Check that the ConfigMap is in the correct namespace:
 
 ```bash
 kubectl -n ihv-cenic get configmap k8s-failure-logging-scripts

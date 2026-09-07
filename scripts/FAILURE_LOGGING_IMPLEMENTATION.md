@@ -2,12 +2,11 @@
 
 ## Summary
 
-Implemented a comprehensive failure logging infrastructure for Kubernetes CronJobs and Jobs
-that automatically captures diagnostic information when jobs fail, uploads it to S3 with a
-structured naming convention, and can send SMTP alerts when the optional alert Secret is
-mounted. The checked-in wrappers are split by image family so Bash/kubectl, Python-only, and
-rclone-based jobs each use the smallest runtime surface that can capture and upload
-diagnostics.
+This failure logging infrastructure serves Kubernetes CronJobs and Jobs. It captures diagnostic
+information when a job fails, uploads it to S3 under a structured naming convention, and sends
+SMTP alerts when the optional alert Secret is mounted. The checked-in wrappers are split by
+image family so Bash/kubectl, Python-only, and rclone-based jobs each use the smallest runtime
+surface that can capture and upload diagnostics.
 
 The SMTP helper now stores per-workload alert state and sends failure email only on an
 OK/unknown-to-failing transition. Wrapper success paths also call the helper so state can move
@@ -18,7 +17,7 @@ pod-local. Python-wrapped CronJobs can instead select the `kubernetes-annotation
 give alerts a stable `ALERT_RESOURCE_*` identity while retaining the concrete `RESOURCE_*`
 target for diagnostic capture.
 
-## Components Created
+## Components
 
 ### 1. Wrapper Script: `scripts/wrap_k8s_job_with_logging.sh`
 
@@ -109,18 +108,12 @@ mounts.
 
 ### 4. Documentation: `notebooks/k8s/README.failure-logging.md`
 
-Comprehensive guide covering:
+The operator guide for this infrastructure. It covers the components, usage examples, the
+environment variable reference, the required Secrets, and troubleshooting.
 
-- Overview of the failure logging infrastructure
-- Component descriptions
-- Usage examples
-- Environment variable reference
-- Required secrets
-- Troubleshooting guide
+## Covered CronJobs
 
-## CronJobs Wired Up
-
-All priority CronJobs now include failure logging:
+These CronJobs include failure logging:
 
 1. **storage/k8s/s3-to-cephfs-cronjob.yaml** - Nightly S3 to CephFS sync
 2. **notebooks/k8s/jhub-hub-restart.yaml** - Bi-daily JupyterHub hub restart
@@ -274,11 +267,3 @@ aws --endpoint-url https://s3-west.nrp-nautilus.io s3 ls s3://ihv-cenic/_logs/
 4. **Debugging Efficiency**: Complete kubectl output available for troubleshooting
 5. **Configurable**: Can be disabled per-job via environment variable
 6. **Reusable**: Wrapper script works with any CronJob/Job
-
-## Future Enhancements
-
-- Add a non-email alert channel, such as Slack or a dashboard webhook, alongside existing SMTP
-  alerts
-- Implement log retention policy (automatic cleanup of old logs)
-- Add metrics collection for failure rates
-- Create dashboard for viewing failure log metadata
