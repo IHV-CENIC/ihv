@@ -30,26 +30,65 @@ from map.ingestion.unsorted_intake_sets import SetRecordOptions
 class UnsortedSetRecordOptionsConfig(Protocol):
     """Unsorted intake option fields that affect set-record construction."""
 
-    boundary_source: str | None
-    embedded_gps_cache_root: str | None
-    embedded_gps_max_points: int
-    embedded_gps_sample_every: int
-    extractor_local_root: str | None
-    extractor_s3_temp_root: str | None
-    max_extractor_input_bytes: int
-    extractor_workers: int
-    max_embedded_gps_files_per_set: int
-    max_embedded_gps_media_bytes: int
-    max_embedded_gps_sets: int
-    max_extractor_output_bytes: int
-    max_sidecar_bytes: int
-    parse_embedded_gps_content: bool
-    parse_sidecar_content: bool
-    record_extractor_outputs: bool
-    sample_limit: int
-    skip_embedded_gps_when_sidecar_points: bool
-    sorted_prefix: str
-    endpoint_url: str | None
+    @property
+    def boundary_source(self) -> str | None: ...
+
+    @property
+    def embedded_gps_cache_root(self) -> str | None: ...
+
+    @property
+    def embedded_gps_max_points(self) -> int: ...
+
+    @property
+    def embedded_gps_sample_every(self) -> int: ...
+
+    @property
+    def extractor_local_root(self) -> str | None: ...
+
+    @property
+    def extractor_s3_temp_root(self) -> str | None: ...
+
+    @property
+    def max_extractor_input_bytes(self) -> int: ...
+
+    @property
+    def extractor_workers(self) -> int: ...
+
+    @property
+    def max_embedded_gps_files_per_set(self) -> int: ...
+
+    @property
+    def max_embedded_gps_media_bytes(self) -> int: ...
+
+    @property
+    def max_embedded_gps_sets(self) -> int: ...
+
+    @property
+    def max_extractor_output_bytes(self) -> int: ...
+
+    @property
+    def max_sidecar_bytes(self) -> int: ...
+
+    @property
+    def parse_embedded_gps_content(self) -> bool: ...
+
+    @property
+    def parse_sidecar_content(self) -> bool: ...
+
+    @property
+    def record_extractor_outputs(self) -> bool: ...
+
+    @property
+    def sample_limit(self) -> int: ...
+
+    @property
+    def skip_embedded_gps_when_sidecar_points(self) -> bool: ...
+
+    @property
+    def sorted_prefix(self) -> str: ...
+
+    @property
+    def endpoint_url(self) -> str | None: ...
 
 
 def build_unsorted_set_record_options(
@@ -160,7 +199,7 @@ def _unsorted_embedded_gps_batch_loader(
         keys: Sequence[str],
         endpoint_url: str | None,
         max_points: int,
-    ) -> dict[str, Mapping[str, Any]]:
+    ) -> Mapping[str, Mapping[str, Any]]:
         """Load a batch of objects' embedded GPS at the bound sampling interval."""
 
         return load_s3_embedded_gps_metadata_batch(

@@ -25,10 +25,17 @@ from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 class SortedMetadataReportInventoryOptions(Protocol):
     """Report option fields that define sorted-object inventory policy."""
 
-    uri: str
-    endpoint_url: str | None
-    exclude_derivative_outputs: bool
-    max_extractor_media_files: int
+    @property
+    def uri(self) -> str: ...
+
+    @property
+    def endpoint_url(self) -> str | None: ...
+
+    @property
+    def exclude_derivative_outputs(self) -> bool: ...
+
+    @property
+    def max_extractor_media_files(self) -> int: ...
 
 
 def sorted_metadata_report_source(

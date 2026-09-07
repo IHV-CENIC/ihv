@@ -25,22 +25,53 @@ UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 23
 class UnsortedSetReportCacheOptions(Protocol):
     """Subset of unsorted intake options that affects per-set cache identity."""
 
-    boundary_source: str | None
-    embedded_gps_max_points: int
-    embedded_gps_sample_every: int
-    extractor_local_root: str | None
-    max_embedded_gps_files_per_set: int
-    max_embedded_gps_media_bytes: int
-    max_embedded_gps_sets: int
-    max_extractor_output_bytes: int
-    max_sidecar_bytes: int
-    parse_embedded_gps_content: bool
-    parse_sidecar_content: bool
-    record_extractor_outputs: bool
-    sample_limit: int
-    set_report_cache_root: str | None
-    skip_embedded_gps_when_sidecar_points: bool
-    sorted_prefix: str
+    @property
+    def boundary_source(self) -> str | None: ...
+
+    @property
+    def embedded_gps_max_points(self) -> int: ...
+
+    @property
+    def embedded_gps_sample_every(self) -> int: ...
+
+    @property
+    def extractor_local_root(self) -> str | None: ...
+
+    @property
+    def max_embedded_gps_files_per_set(self) -> int: ...
+
+    @property
+    def max_embedded_gps_media_bytes(self) -> int: ...
+
+    @property
+    def max_embedded_gps_sets(self) -> int: ...
+
+    @property
+    def max_extractor_output_bytes(self) -> int: ...
+
+    @property
+    def max_sidecar_bytes(self) -> int: ...
+
+    @property
+    def parse_embedded_gps_content(self) -> bool: ...
+
+    @property
+    def parse_sidecar_content(self) -> bool: ...
+
+    @property
+    def record_extractor_outputs(self) -> bool: ...
+
+    @property
+    def sample_limit(self) -> int: ...
+
+    @property
+    def set_report_cache_root(self) -> str | None: ...
+
+    @property
+    def skip_embedded_gps_when_sidecar_points(self) -> bool: ...
+
+    @property
+    def sorted_prefix(self) -> str: ...
 
 
 def unsorted_set_report_cache_path(

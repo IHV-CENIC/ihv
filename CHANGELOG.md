@@ -2,6 +2,10 @@
 
 ## 2026-09-06
 
+- Cleared 14 Mypy errors by making report-option protocols read-only and accepting GPS batch
+  results as mappings. Runtime logic and cache keys are unchanged. The wider baseline has 145
+  errors in 70 files.
+
 - Cleared 15 Dagster health Mypy errors with a static package import and local JSON value
   narrowing. Preserved the standalone CLI import and health decisions. The CLI test now runs
   copied files outside the repository. The wider baseline has 159 errors in 75 files.

@@ -34,7 +34,7 @@ EmbeddedGpsResult = Mapping[str, Any]
 EmbeddedGpsLoader = Callable[[str, str, str | None, int], EmbeddedGpsResult]
 EmbeddedGpsBatchLoader = Callable[
     [str, Sequence[str], str | None, int],
-    dict[str, EmbeddedGpsResult],
+    Mapping[str, EmbeddedGpsResult],
 ]
 
 

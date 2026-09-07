@@ -26,27 +26,68 @@ SORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 19
 class SortedSetReportCacheOptions(Protocol):
     """Subset of metadata-report options that affects per-set cache identity."""
 
-    uri: str
-    boundary_source: str | None
-    embedded_gps_cache_root: str | None
-    embedded_gps_max_points: int
-    embedded_gps_sample_every: int
-    extractor_local_root: str | None
-    extractor_s3_temp_root: str | None
-    exclude_derivative_outputs: bool
-    max_extractor_input_bytes: int
-    extractor_workers: int
-    max_extractor_media_files: int
-    max_embedded_gps_files_per_set: int
-    max_embedded_gps_media_bytes: int
-    max_embedded_gps_sets: int
-    max_extractor_output_bytes: int
-    max_sidecar_bytes: int
-    parse_embedded_gps_content: bool
-    parse_sidecar_content: bool
-    record_extractor_outputs: bool
-    set_report_cache_root: str | None
-    skip_embedded_gps_when_sidecar_points: bool
+    @property
+    def uri(self) -> str: ...
+
+    @property
+    def boundary_source(self) -> str | None: ...
+
+    @property
+    def embedded_gps_cache_root(self) -> str | None: ...
+
+    @property
+    def embedded_gps_max_points(self) -> int: ...
+
+    @property
+    def embedded_gps_sample_every(self) -> int: ...
+
+    @property
+    def extractor_local_root(self) -> str | None: ...
+
+    @property
+    def extractor_s3_temp_root(self) -> str | None: ...
+
+    @property
+    def exclude_derivative_outputs(self) -> bool: ...
+
+    @property
+    def max_extractor_input_bytes(self) -> int: ...
+
+    @property
+    def extractor_workers(self) -> int: ...
+
+    @property
+    def max_extractor_media_files(self) -> int: ...
+
+    @property
+    def max_embedded_gps_files_per_set(self) -> int: ...
+
+    @property
+    def max_embedded_gps_media_bytes(self) -> int: ...
+
+    @property
+    def max_embedded_gps_sets(self) -> int: ...
+
+    @property
+    def max_extractor_output_bytes(self) -> int: ...
+
+    @property
+    def max_sidecar_bytes(self) -> int: ...
+
+    @property
+    def parse_embedded_gps_content(self) -> bool: ...
+
+    @property
+    def parse_sidecar_content(self) -> bool: ...
+
+    @property
+    def record_extractor_outputs(self) -> bool: ...
+
+    @property
+    def set_report_cache_root(self) -> str | None: ...
+
+    @property
+    def skip_embedded_gps_when_sidecar_points(self) -> bool: ...
 
 
 def cached_sorted_set_metadata_report(
