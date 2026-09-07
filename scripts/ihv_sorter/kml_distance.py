@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 import math
 
 from scripts.geographic_distance import haversine_distance as _haversine_distance
@@ -10,7 +11,7 @@ from scripts.geographic_distance import haversine_distance as _haversine_distanc
 def nearest_block_for_point(
     lon: float,
     lat: float,
-    block_polygons: dict[str, list[list[tuple[float, float]]]],
+    block_polygons: Mapping[str, Sequence[Sequence[tuple[float, float]]]],
 ) -> tuple[str, float] | None:
     """Return the name and distance of the closest block polygon.
 
@@ -47,8 +48,8 @@ def nearest_block_for_point(
 
 
 def nearest_block_across_points(
-    points: list[tuple[float, float]],
-    block_polygons: dict[str, list[list[tuple[float, float]]]],
+    points: Sequence[tuple[float, float]],
+    block_polygons: Mapping[str, Sequence[Sequence[tuple[float, float]]]],
 ) -> tuple[str, float] | None:
     """Return the nearest block and distance for a collection of GPS points.
 

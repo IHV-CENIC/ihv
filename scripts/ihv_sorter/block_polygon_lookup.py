@@ -7,11 +7,13 @@ storage-format independent.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+
 from GIS.kmz.kml_polygon_geometry import coordinate_bounds, point_in_polygon
 
 
 def build_block_bounds(
-    block_polygons: dict[str, list[list[tuple[float, float]]]],
+    block_polygons: Mapping[str, Sequence[Sequence[tuple[float, float]]]],
 ) -> dict[str, list[tuple[float, float, float, float]]]:
     """Pre-compute bounds for each polygon in each block.
 
@@ -31,8 +33,8 @@ def build_block_bounds(
 def blocks_for_point(
     lon: float,
     lat: float,
-    block_polygons: dict[str, list[list[tuple[float, float]]]],
-    block_bounds: dict[str, list[tuple[float, float, float, float]]] | None = None,
+    block_polygons: Mapping[str, Sequence[Sequence[tuple[float, float]]]],
+    block_bounds: Mapping[str, Sequence[tuple[float, float, float, float]]] | None = None,
 ) -> list[str]:
     """Return every block that contains a point.
 

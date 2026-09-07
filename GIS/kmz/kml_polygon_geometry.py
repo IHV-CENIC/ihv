@@ -7,7 +7,7 @@ longitude/latitude planes because these helpers operate only on individual viney
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 import math
 import xml.etree.ElementTree as ET
 
@@ -73,7 +73,7 @@ def coordinate_bounds(
     return (min(lons), min(lats), max(lons), max(lats))
 
 
-def point_in_polygon(lon: float, lat: float, polygon: list[tuple[float, float]]) -> bool:
+def point_in_polygon(lon: float, lat: float, polygon: Sequence[tuple[float, float]]) -> bool:
     """Return whether a point lies inside a polygon using ray casting.
 
     Args:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from importlib.util import find_spec
+from types import MappingProxyType
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -28,6 +29,7 @@ from GIS.kmz.polygon_interior_search import (
 )
 from scripts.ihv_sorter import block_hit_summaries, block_polygon_lookup
 from scripts.ihv_sorter.block_polygon_lookup import blocks_for_point, build_block_bounds
+from scripts.ihv_sorter.kml_distance import nearest_block_across_points
 from tests.kmz_test_support import REPO_ROOT
 
 SQUARE = [(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0)]
@@ -42,6 +44,27 @@ CONCAVE = [
     (0.0, 4.0),
     (0.0, 0.0),
 ]
+
+
+def test_block_geometry_accepts_immutable_inputs() -> None:
+    """Accept read-only polygons and bounds through containment, counts, and distance."""
+    ring = tuple(SQUARE)
+    polygons = MappingProxyType({"B": (ring,), "A": (ring,)})
+    bounds = MappingProxyType(
+        {name: tuple(values) for name, values in build_block_bounds(polygons).items()}
+    )
+    points = ((2.0, 2.0), (8.0, 8.0))
+
+    assert point_in_polygon(2.0, 2.0, ring)
+    assert blocks_for_point(2.0, 2.0, polygons, bounds) == ["A", "B"]
+    assert blocks_for_point(8.0, 8.0, polygons, bounds) == []
+    counts = block_hit_summaries.count_point_block_hits(points, polygons, bounds)
+    assert counts.block_counts == {"A": 1, "B": 1}
+    assert counts.point_blocks == ["A", "UNKNOWN"]
+    assert counts.unmatched_point_count == 1
+    assert nearest_block_across_points(((0.0, 0.0),), polygons) == ("B", 0.0)
+    assert nearest_block_across_points((), polygons) is None
+    assert nearest_block_across_points(points, MappingProxyType({})) is None
 
 
 def test_shared_polygon_owner_supports_block_lookup_and_label_math() -> None:

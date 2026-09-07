@@ -30,8 +30,8 @@ class PointBlockHits:
 
 def count_point_block_hits(
     points: Sequence[tuple[float, float]],
-    block_polygons: dict[str, list[list[tuple[float, float]]]],
-    block_bounds: dict[str, list[tuple[float, float, float, float]]] | None = None,
+    block_polygons: Mapping[str, Sequence[Sequence[tuple[float, float]]]],
+    block_bounds: Mapping[str, Sequence[tuple[float, float, float, float]]] | None = None,
     *,
     unmatched_label: str | None = UNKNOWN_BLOCK,
     block_lookup: Callable[..., list[str]] = _blocks_for_point,

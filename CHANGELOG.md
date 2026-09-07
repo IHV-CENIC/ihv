@@ -2,6 +2,11 @@
 
 ## 2026-09-06
 
+- Cleared 12 Mypy errors by accepting read-only polygon mappings and sequences in four geometry
+  owners. Runtime function bodies are unchanged. Added immutable-input coverage for polygon
+  lookup, hit counts, and nearest-block selection. The wider baseline has 120 errors in 62
+  files.
+
 - Cleared 13 Mypy errors by using the existing artifact-location type in five Dagster payload
   and output modules. Report locations can be local paths or S3 URIs. Runtime function bodies
   are unchanged. The wider baseline has 132 errors in 65 files.

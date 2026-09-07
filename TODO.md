@@ -302,13 +302,21 @@
   and 92 Dagster tests. Both review axes found no blockers. The wider baseline remains open
   below.
 
-- [ ] Resolve the wider first-party Mypy baseline: 132 errors in 65 files across 1,009 modules.
+  Cleared 12 spatial Mypy errors. Four geometry owners now accept read-only mappings and
+  sequences for polygon inputs and bounds. All 102 focused tests pass, including immutable
+  polygon lookup, hit counts, and nearest-block selection. The four owners and the updated test
+  module pass Mypy. The new test exposes 14 static errors with the original signatures.
+  Executable function bodies match the baseline. `direnv exec . make all` passed, including
+  2,903 general Python tests and 92 Dagster tests. Both review axes found no blockers. The
+  wider baseline remains open below.
+
+- [ ] Resolve the wider first-party Mypy baseline: 120 errors in 62 files across 1,009 modules.
       Reproduce with the tracked first-party paths returned by
       `scripts.dev.audit_python_maintainability._tracked_python_paths`, with tests excluded,
       passed to `./.venv/bin/python -m mypy --explicit-package-bases`. Fix errors in bounded
       subsystem slices, preserving runtime behavior. The 2026-09-06 output and exact path list
-      are in `tmp/task-mypy-artifact-locations/mypy.after` and
-      `tmp/task-mypy-artifact-locations/mypy.paths`.
+      are in `tmp/task-mypy-spatial-inputs/mypy.after` and
+      `tmp/task-mypy-spatial-inputs/mypy.paths`.
 
 - [ ] Resolve the local output assumption in `dagster_sorted_metadata_parallel.py`. The merge
       operation calls `.with_name()` on a report location that can be an S3 URI. Check the
