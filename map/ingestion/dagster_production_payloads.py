@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, Mapping
+
+from map.ingestion.dagster_artifact_io import ArtifactLocation as _ArtifactLocation
 
 import map.ingestion.asset_organizer as _asset_organizer
 import map.ingestion.catalog_backends as _catalog_backends
@@ -20,7 +21,7 @@ def spatial_classification_report_output(
     config: Mapping[str, Any],
     *,
     intake_report_path: str,
-) -> tuple[Path, dict[str, Any]]:
+) -> tuple[_ArtifactLocation, dict[str, Any]]:
     """Build and write the production spatial-classification stage report."""
 
     report = _spatial_classifier.build_spatial_classification_report(
@@ -37,7 +38,7 @@ def asset_organization_report_output(
     config: Mapping[str, Any],
     *,
     spatial_report_path: str,
-) -> tuple[Path, dict[str, Any]]:
+) -> tuple[_ArtifactLocation, dict[str, Any]]:
     """Build and write the production asset-organization stage report."""
 
     report = _asset_organizer.build_asset_organization_report(
@@ -53,7 +54,7 @@ def derivative_generation_report_output(
     config: Mapping[str, Any],
     *,
     organized_report_path: str,
-) -> tuple[Path, dict[str, Any]]:
+) -> tuple[_ArtifactLocation, dict[str, Any]]:
     """Build and write the production derivative-planning stage report."""
 
     report = _derivative_generator.build_derivative_generation_report(organized_report_path)
@@ -66,7 +67,7 @@ def storage_location_report_output(
     config: Mapping[str, Any],
     *,
     derivative_report_path: str,
-) -> tuple[Path, dict[str, Any]]:
+) -> tuple[_ArtifactLocation, dict[str, Any]]:
     """Build and write the production storage-location stage report."""
 
     report = _storage_locations.build_storage_location_report(derivative_report_path)
@@ -79,7 +80,7 @@ def stac_registration_report_output(
     config: Mapping[str, Any],
     *,
     derivative_report_path: str,
-) -> tuple[Path, dict[str, Any]]:
+) -> tuple[_ArtifactLocation, dict[str, Any]]:
     """Register production report sets and write the STAC registration report."""
 
     store = _catalog_backends.catalog_store_from_config(config, str(config["store_root"]))
@@ -97,7 +98,7 @@ def publish_report_output(
     config: Mapping[str, Any],
     *,
     registration_report: Mapping[str, Any],
-) -> tuple[Path, dict[str, Any]]:
+) -> tuple[_ArtifactLocation, dict[str, Any]]:
     """Apply the production publish decision and write the publish report."""
 
     store = _catalog_backends.catalog_store_from_config(config, str(config["store_root"]))

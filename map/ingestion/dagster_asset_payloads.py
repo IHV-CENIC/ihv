@@ -8,8 +8,9 @@ validation and standalone jobs.
 from __future__ import annotations
 
 import os
-from pathlib import Path
 from typing import Any, Mapping
+
+from map.ingestion.dagster_artifact_io import ArtifactLocation as _ArtifactLocation
 
 from map.ingestion.dagster_report_writers import (
     write_configured_report as _write_configured_report,
@@ -31,7 +32,7 @@ from scripts.numeric_values import positive_int_or_none as _positive_int_or_none
 
 def sorted_metadata_report_output(
     config: Mapping[str, Any],
-) -> tuple[Path, dict[str, Any]]:
+) -> tuple[_ArtifactLocation, dict[str, Any]]:
     """Build and write the sorted-media metadata report.
 
     Args:
@@ -50,7 +51,7 @@ def sorted_metadata_report_output(
 
 def unsorted_intake_report_output(
     config: Mapping[str, Any],
-) -> tuple[Path, dict[str, Any]]:
+) -> tuple[_ArtifactLocation, dict[str, Any]]:
     """Build and write the unsorted-media intake report.
 
     Args:

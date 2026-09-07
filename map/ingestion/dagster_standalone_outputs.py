@@ -6,8 +6,9 @@ projection remain private dependencies.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, Mapping
+
+from map.ingestion.dagster_artifact_io import ArtifactLocation as _ArtifactLocation
 
 from dagster import Output  # type: ignore[import-not-found]
 
@@ -18,14 +19,14 @@ from map.ingestion.dagster_stage_outputs import report_stage_output as _report_s
 
 
 def standalone_report_output(
-    path: Path,
+    path: _ArtifactLocation,
     report: Mapping[str, Any],
     preview_markdown: str,
 ) -> Output:
     """Return a Dagster output for a standalone file-backed report asset.
 
     Args:
-        path: Filesystem path where the report was written.
+        path: Local path or S3 URI where the report was written.
         report: JSON-serializable report payload containing an optional
             ``summary`` object.
         preview_markdown: Markdown preview attached to the materialization.

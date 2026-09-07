@@ -2,6 +2,10 @@
 
 ## 2026-09-06
 
+- Cleared 13 Mypy errors by using the existing artifact-location type in five Dagster payload
+  and output modules. Report locations can be local paths or S3 URIs. Runtime function bodies
+  are unchanged. The wider baseline has 132 errors in 65 files.
+
 - Cleared 14 Mypy errors by making report-option protocols read-only and accepting GPS batch
   results as mappings. Runtime logic and cache keys are unchanged. The wider baseline has 145
   errors in 70 files.

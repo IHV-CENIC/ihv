@@ -6,8 +6,9 @@ stage-metadata primitives remain private implementation dependencies.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, Mapping
+
+from map.ingestion.dagster_artifact_io import ArtifactLocation as _ArtifactLocation
 
 from dagster import MetadataValue, Output  # type: ignore[import-not-found]
 
@@ -62,7 +63,7 @@ def production_stage_metadata(
 
 def production_stage_output(
     asset_name: str,
-    path: Path,
+    path: _ArtifactLocation,
     report: dict[str, Any],
     *,
     output_extra: dict[str, Any] | None = None,

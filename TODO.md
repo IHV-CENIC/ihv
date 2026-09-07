@@ -295,13 +295,25 @@
   Both review axes found no blockers. Keep the four consumer protocols separate because their
   option requirements differ. The wider baseline remains open below.
 
-- [ ] Resolve the wider first-party Mypy baseline: 145 errors in 70 files across 1,009 modules.
+  Cleared 13 report-location Mypy errors. Five Dagster payload and output modules now use the
+  existing local-path-or-S3 location type. All 39 focused tests pass. Executable function
+  bodies match the baseline. Local report persistence and mocked S3 dispatch preserve their
+  locations and payloads. `direnv exec . make all` passed, including 2,902 general Python tests
+  and 92 Dagster tests. Both review axes found no blockers. The wider baseline remains open
+  below.
+
+- [ ] Resolve the wider first-party Mypy baseline: 132 errors in 65 files across 1,009 modules.
       Reproduce with the tracked first-party paths returned by
       `scripts.dev.audit_python_maintainability._tracked_python_paths`, with tests excluded,
       passed to `./.venv/bin/python -m mypy --explicit-package-bases`. Fix errors in bounded
       subsystem slices, preserving runtime behavior. The 2026-09-06 output and exact path list
-      are in `tmp/task-mypy-report-options/mypy.after` and
-      `tmp/task-mypy-report-options/mypy.paths`.
+      are in `tmp/task-mypy-artifact-locations/mypy.after` and
+      `tmp/task-mypy-artifact-locations/mypy.paths`.
+
+- [ ] Resolve the local output assumption in `dagster_sorted_metadata_parallel.py`. The merge
+      operation calls `.with_name()` on a report location that can be an S3 URI. Check the
+      supported output configuration and preserve local companion-report publication. Cover the
+      selected local and S3 behavior and clear both remaining Mypy errors.
 
 - [ ] Extend the S3-backed Kubernetes failure logging described in
       `scripts/FAILURE_LOGGING_IMPLEMENTATION.md`. Add a non-email alert channel, such as Slack

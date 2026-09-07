@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, Mapping
 
+from map.ingestion.dagster_artifact_io import ArtifactLocation as _ArtifactLocation
 
-def report_stage_output(path: Path, report: Mapping[str, Any]) -> dict[str, Any]:
+
+def report_stage_output(path: _ArtifactLocation, report: Mapping[str, Any]) -> dict[str, Any]:
     """Return the stable Dagster output payload for one report stage.
 
     Args:
-        path: Filesystem path where the stage report was written.
+        path: Local path or S3 URI where the stage report was written.
         report: JSON-serializable stage report containing an optional
             ``summary`` object.
 
