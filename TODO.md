@@ -274,13 +274,20 @@
   `direnv exec . make all` passed, including 2,902 general Python tests and 92 Dagster tests.
   Both review axes found no blockers. The wider baseline remains open below.
 
-- [ ] Resolve the wider first-party Mypy baseline: 186 errors in 84 files across 1,009 modules.
+  Added the standalone notebook directory to the Mypy import roots. All eight Nerfstudio
+  generator modules now pass, all six generator tests pass, and regeneration preserves the
+  tracked notebook bytes. The wider baseline now has 174 errors in 77 files. Adding
+  `map/scripts` to the same search path creates duplicate module names. Resolve its deployed
+  sibling-import contract separately.
+
+- [ ] Resolve the wider first-party Mypy baseline: 174 errors in 77 files across 1,009 modules.
       Reproduce with the tracked first-party paths returned by
       `scripts.dev.audit_python_maintainability._tracked_python_paths`, with tests excluded,
-      passed to `./.venv/bin/python -m mypy --explicit-package-bases`. Review notebook script
-      import roots first. Then fix errors in bounded subsystem slices, preserving runtime
-      behavior. The 2026-09-06 output and exact path list are in
-      `tmp/task-sweep-20260906/mypy.repository` and `tmp/task-sweep-20260906/mypy.paths`.
+      passed to `./.venv/bin/python -m mypy --explicit-package-bases`. Fix the Dagster health CLI
+      import identity without changing its standalone ConfigMap imports. Then fix errors in
+      bounded subsystem slices, preserving runtime behavior. The 2026-09-06 output and exact
+      path list are in `tmp/task-mypy-import-roots/mypy.repository` and
+      `tmp/task-mypy-import-roots/mypy.paths`.
 
 - [ ] Extend the S3-backed Kubernetes failure logging described in
       `scripts/FAILURE_LOGGING_IMPLEMENTATION.md`. Add a non-email alert channel, such as Slack
