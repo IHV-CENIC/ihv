@@ -82,7 +82,7 @@ spec:
                   - matchExpressions:
                       - key: kubernetes.io/hostname
                         operator: NotIn
-                        values:
+                        values: # node-exclusions: internet2-hartford
                           - pas.hart2.net.internet2.edu
           initContainers:
             - name: install-runtime-scripts
@@ -515,7 +515,7 @@ spec:
                   - matchExpressions:
                       - key: kubernetes.io/hostname
                         operator: NotIn
-                        values:
+                        values: # node-exclusions: internet2-hartford
                           - pas.hart2.net.internet2.edu
           initContainers:
             - name: install-runtime-scripts

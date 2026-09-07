@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Centralized workload node exclusions in `config/cluster-node-exclusions.json`. Added
+  generated-manifest drift checks and a weekly review CronJob with evidence and deadline
+  records. Preserved existing scheduling scopes and temporary retry overrides.
+
 - Moved the remaining InfluxDB and shared failure-logging runtime scripts into pinned container
   images. Recovered five InfluxDB deployment owners and removed seven production source
   ConfigMaps after live checks. Kept development ConfigMaps available. Fixed macOS

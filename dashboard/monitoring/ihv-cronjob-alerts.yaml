@@ -46,7 +46,7 @@ spec:
                   )
                   * on (namespace, job_name) group_left (owner_name)
                   max by (namespace, job_name, owner_name)
-                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(cephfs-webdav-restart|cvat-import-worker-autoscaler|dagster-webdav-restart|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-mcp-restart|ihv-prometheus-alert-email|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|influxdb-backup|influxdb-metadata-snapshot|influxdb-restore-drill|influxdb-standby-reconcile|influxdb-watchdog|jhub-hub-restart|jhub-proxy-restart|map-dagster-restart|map-dagster-run-pod-health|map-postgis-restart|map-stac-api-restart|qdrant-restart|thingsboard-native-postgres-backup)"})
+                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(cephfs-webdav-restart|cvat-import-worker-autoscaler|dagster-webdav-restart|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-cluster-node-review|ihv-mcp-restart|ihv-prometheus-alert-email|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|influxdb-backup|influxdb-metadata-snapshot|influxdb-restore-drill|influxdb-standby-reconcile|influxdb-watchdog|jhub-hub-restart|jhub-proxy-restart|map-dagster-restart|map-dagster-run-pod-health|map-postgis-restart|map-stac-api-restart|qdrant-restart|thingsboard-native-postgres-backup)"})
                 ),
                 "cronjob", "$1", "owner_name", "(.+)"
               )
@@ -168,12 +168,12 @@ spec:
             )
             or
             (
-              ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="influxdb-restore-drill"} > 691200
+              ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob=~"(influxdb-restore-drill|ihv-cluster-node-review)"} > 691200
               or
               (
-                ihv:cronjob_created_age_seconds:max{namespace="nrp-thingsboard", cronjob="influxdb-restore-drill"} > 691200
+                ihv:cronjob_created_age_seconds:max{namespace="nrp-thingsboard", cronjob=~"(influxdb-restore-drill|ihv-cluster-node-review)"} > 691200
                 unless on (namespace, cronjob)
-                ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="influxdb-restore-drill"}
+                ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob=~"(influxdb-restore-drill|ihv-cluster-node-review)"}
               )
             )
           for: 5m
@@ -233,7 +233,7 @@ spec:
                   )
                   * on (namespace, job_name) group_left (owner_name)
                   max by (namespace, job_name, owner_name)
-                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(cvat-import-worker-autoscaler|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|map-dagster-run-pod-health|thingsboard-native-postgres-backup)"})
+                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(cvat-import-worker-autoscaler|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-cluster-node-review|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|map-dagster-run-pod-health|thingsboard-native-postgres-backup)"})
                 ),
                 "cronjob", "$1", "owner_name", "(.+)"
               )

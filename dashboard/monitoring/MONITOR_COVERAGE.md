@@ -67,6 +67,7 @@ maximum age.
 | `ihv-cenic`       | `map-stac-api-restart`               | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics     |
 | `ihv-cenic`       | `qdrant-restart`                     | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics     |
 | `nrp-thingsboard` | `influxdb-restore-drill`             | Weekly           | 8 days                               | InfluxDB chart restore-drill path   |
+| `nrp-thingsboard` | `ihv-cluster-node-review`            | Monday 16:00 UTC | 8 days                               | Node registry review deadlines      |
 
 ## Direct metric replacements
 

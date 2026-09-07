@@ -1,0 +1,85 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ihv-cluster-node-review
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  schedule: "0 16 * * 1"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 86400
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 120
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/arch: amd64
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: monitoring
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - gpn-cisco1-nautilus.greatplains.net
+                          - gpn-cisco2-nautilus.greatplains.net
+                          - gpn-fiona-mizzou-7.rnet.missouri.edu
+                          - pas.pitt.net.internet2.edu
+                          - pas.hart2.net.internet2.edu
+                          - hcc-chase-shor-c4705.unl.edu
+                          - hcc-nrp-sec-c1109.unl.edu
+                          - hcc-nrp-shor-c5834.unl.edu
+                          - nautilus01.hsrn.nyu.edu
+                          - nautilus02.hsrn.nyu.edu
+                          - bak-hpc1.csub.edu
+                          - bak-hpc2.csub.edu
+                          - k8s-3090-01.clemson.edu
+                          - k8s-3090-01.usd.edu
+                          - ry-gpu-15.sdsc.optiputer.net
+                          - ry-gpu-16.sdsc.optiputer.net
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: review
+              image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+              command:
+                - python3
+                - -B
+                - /review/cluster_node_exclusions.py
+                - review
+                - --manifest
+                - /review/cluster-node-exclusions.json
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 64Mi
+                limits:
+                  cpu: 100m
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: review
+                  mountPath: /review
+                  readOnly: true
+          volumes:
+            - name: review
+              configMap:
+                name: ihv-cluster-node-review

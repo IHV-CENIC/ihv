@@ -119,8 +119,10 @@
       advanced for both targets after rollout. Removed all five source ConfigMaps after their
       active users stopped. Evidence is in `tmp/task-influx-runtime/`.
 
-- [ ] centralize the manifest of 'bad' cluster nodes; implement a periodic review of the list
-      and remove nodes that have been fixed
+- [x] centralize the manifest of 'bad' cluster nodes; implement a periodic review of the list
+  - Registry and review procedure: `config/README.md`. Weekly deadline check:
+    `ihv-cluster-node-review`.
+  - [ ] Complete the first evidence review by 2026-09-14 and remove nodes that have been fixed.
 
 - [ ] Improve runtime image release maintenance. Add one command to update the shared logging
       image digest across its 20 workload definitions. Preserve volume names and init order.

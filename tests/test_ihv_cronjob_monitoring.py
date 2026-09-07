@@ -28,6 +28,7 @@ EXPECTED_CRONJOBS = {
     "influxdb-backup",
     "influxdb-metadata-snapshot",
     "influxdb-restore-drill",
+    "ihv-cluster-node-review",
     "influxdb-standby-reconcile",
     "influxdb-watchdog",
     "jhub-hub-restart",

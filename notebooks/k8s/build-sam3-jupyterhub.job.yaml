@@ -32,7 +32,7 @@ spec:
               - matchExpressions:
                   - key: kubernetes.io/hostname
                     operator: NotIn
-                    values:
+                    values: # node-exclusions: ml-build
                       - k8s-chase-ci-02.calit2.optiputer.net
                       - k8s-haosu-18.sdsc.optiputer.net
                       - k8s-haosu-17.sdsc.optiputer.net

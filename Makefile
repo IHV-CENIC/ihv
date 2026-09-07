@@ -58,6 +58,9 @@ help:
 		"  test-dagster  Run Dagster tests in their isolated dependency environment." \
 		"  map-typecheck  Type-check the map frontend." \
 		"  map-build   Build the map frontend." \
+		"  cluster-nodes-sync  Regenerate workload node exclusions from the registry." \
+		"  cluster-nodes-review  Report overdue node reviews (fails when due)." \
+		"  cluster-nodes-deploy  Deploy the weekly node review CronJob." \
 		"  help        Show this target list." \
 		"  s3-mount    Mount the configured S3 bucket locally." \
 		"  s3-unmount  Unmount the configured S3 bucket." \
@@ -98,6 +101,7 @@ format:
 	$(RUFF) format .
 
 lint:
+	$(PYTHON) -m scripts.cluster_node_exclusions check
 	npm run format:check
 	@set --; \
 		for workflow_file in $$(git ls-files -- '.github/workflows/*.yml' '.github/workflows/*.yaml'); do \
@@ -214,3 +218,14 @@ thingsboard-influxdb-monitoring-email-test:
 
 ihv-external-cluster-monitor-deploy:
 	./dashboard/monitoring/deploy_external_cluster_monitor.sh
+
+.PHONY: cluster-nodes-sync cluster-nodes-review cluster-nodes-deploy
+
+cluster-nodes-sync:
+	$(PYTHON) -m scripts.cluster_node_exclusions sync
+
+cluster-nodes-review:
+	$(PYTHON) -m scripts.cluster_node_exclusions review
+
+cluster-nodes-deploy:
+	./scripts/deploy_cluster_node_review.sh

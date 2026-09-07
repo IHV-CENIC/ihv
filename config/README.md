@@ -1,0 +1,52 @@
+# Cluster node exclusions
+
+`cluster-node-exclusions.json` owns the persistent hostname exclusions for IHV workloads.
+Profiles preserve the existing workload scopes. Generated YAML remains directly usable with
+`kubectl apply`. Marker comments identify the generated lists, including Dagster environment
+values inside its ConfigMap. `make lint` rejects drift.
+
+Each node has a reason, evidence references, a review deadline, and a last-review date. The
+initial records preserve existing exclusions. They do not claim a new health check. Their first
+review is due on September 14, 2026. The owner is the IHV cluster operators.
+
+## Change an exclusion
+
+1. Edit the node record and its profile memberships in `cluster-node-exclusions.json`.
+2. Run `make cluster-nodes-sync`.
+3. Inspect the generated diff and run `make all`.
+4. Apply the affected workloads with their existing deployment commands.
+5. Run `make cluster-nodes-deploy` to refresh the scheduled review inputs.
+
+When removing a profile's final node, remove its hostname expression and marker from each
+consumer. For an environment consumer, clear its value and remove the marker. Remove the empty
+profile and any unused node record from the registry. Remove a target only when it has no
+remaining markers. Empty affinity profiles are rejected because Kubernetes requires values for
+`NotIn`.
+
+Temporary retry overrides, such as `SORT_UNSORTED_AVOID_NODES`, remain available. They are
+operator inputs and do not change the persistent registry.
+
+## Weekly review
+
+`ihv-cluster-node-review` runs each Monday at 16:00 UTC in `nrp-thingsboard`. Deploy it with
+`make cluster-nodes-deploy`. It reads a ConfigMap containing the registry and the
+standard-library review script. It needs no Kubernetes API token or cluster permissions.
+
+The job writes a JSON report to its pod log. It fails when a record is due or overdue. It does
+not remove nodes or extend deadlines. Failed runs remain visible through Kubernetes Job status
+and the existing CronJob failure monitoring. Two successful and three failed Jobs are kept. Use
+`make cluster-nodes-review` to run the same deadline check locally.
+
+The schedule checks review deadlines. It does not probe node health or prove that a failure is
+repaired. A reviewer must complete these steps for each due node:
+
+1. Inspect the recorded incident evidence, current node conditions, and recent workload
+   failures.
+2. Run a bounded workload probe for the original failure, including storage, network, or GPU
+   access as applicable.
+3. Record the result and its evidence reference in the node record.
+4. Remove the exclusion only after a successful probe, or set the next review within 30 days.
+5. Set `last_reviewed` to the review date and follow the change procedure above.
+
+A Ready node alone does not prove that workload access has recovered. Do not reset deadlines
+merely because the weekly job failed.

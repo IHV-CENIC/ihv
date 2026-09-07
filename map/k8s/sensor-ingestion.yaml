@@ -36,7 +36,7 @@ spec:
               - matchExpressions:
                   - key: kubernetes.io/hostname
                     operator: NotIn
-                    values:
+                    values: # node-exclusions: csub-storage
                       - bak-hpc2.csub.edu
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

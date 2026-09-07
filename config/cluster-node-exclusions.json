@@ -1,0 +1,412 @@
+{
+  "schema_version": 1,
+  "owner": "IHV cluster operators",
+  "review_interval_days": 30,
+  "profiles": {
+    "monitoring": [
+      "k8s-chase-ci-05.calit2.optiputer.net",
+      "gpn-cisco1-nautilus.greatplains.net",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "gpn-fiona-mizzou-7.rnet.missouri.edu",
+      "pas.pitt.net.internet2.edu",
+      "pas.hart2.net.internet2.edu",
+      "hcc-chase-shor-c4705.unl.edu",
+      "hcc-nrp-sec-c1109.unl.edu",
+      "hcc-nrp-shor-c5834.unl.edu",
+      "nautilus01.hsrn.nyu.edu",
+      "nautilus02.hsrn.nyu.edu",
+      "bak-hpc1.csub.edu",
+      "bak-hpc2.csub.edu",
+      "k8s-3090-01.clemson.edu",
+      "k8s-3090-01.usd.edu",
+      "ry-gpu-15.sdsc.optiputer.net",
+      "ry-gpu-16.sdsc.optiputer.net"
+    ],
+    "internet2-hartford": ["pas.hart2.net.internet2.edu"],
+    "csub-storage": ["bak-hpc2.csub.edu"],
+    "dagster-runs": [
+      "k8s-a100-01.suncorridor.org",
+      "k8s-chase-ci-05.calit2.optiputer.net",
+      "pas.loui.net.internet2.edu",
+      "msu-nrp.aglt2.org",
+      "nautilus-it-gpu05.fullerton.edu",
+      "nautilus-it-gpu06.fullerton.edu",
+      "hpc-nrp-g1.nmsu.edu",
+      "ren-gp-argo-01.madren.org",
+      "nrp-c17.nysernet.org",
+      "dtn-sp.testbeds.rnp.br",
+      "nrp-c11.nysernet.org",
+      "gpu-17.nrp.mghpcc.org"
+    ],
+    "dagster-health": [
+      "k8s-chase-ci-05.calit2.optiputer.net",
+      "gpn-cisco1-nautilus.greatplains.net",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "gpn-fiona-mizzou-7.rnet.missouri.edu",
+      "pas.pitt.net.internet2.edu",
+      "pas.hart2.net.internet2.edu",
+      "hcc-chase-shor-c4705.unl.edu",
+      "nautilus01.hsrn.nyu.edu",
+      "k8s-3090-01.usd.edu",
+      "ry-gpu-15.sdsc.optiputer.net",
+      "ry-gpu-16.sdsc.optiputer.net"
+    ],
+    "dagster-services": ["ren-gp-argo-01.madren.org"],
+    "dagster-steps": [
+      "k8s-a100-01.suncorridor.org",
+      "k8s-chase-ci-05.calit2.optiputer.net",
+      "pas.loui.net.internet2.edu",
+      "msu-nrp.aglt2.org",
+      "nautilus-it-gpu05.fullerton.edu",
+      "nautilus-it-gpu06.fullerton.edu",
+      "nautilus-ext-gpu01.fullerton.edu",
+      "hpc-nrp-g1.nmsu.edu",
+      "ren-gp-argo-01.madren.org",
+      "nrp-c17.nysernet.org",
+      "dtn-sp.testbeds.rnp.br",
+      "nrp-c11.nysernet.org",
+      "gpu-17.nrp.mghpcc.org"
+    ],
+    "reference-ingest": ["hcc-chase-shor-c4705.unl.edu"],
+    "nerfstudio-build": [
+      "k8s-chase-ci-02.calit2.optiputer.net",
+      "k8s-haosu-18.sdsc.optiputer.net",
+      "k8s-haosu-17.sdsc.optiputer.net",
+      "k8s-haosu-23.sdsc.optiputer.net"
+    ],
+    "ml-build": [
+      "k8s-chase-ci-02.calit2.optiputer.net",
+      "k8s-haosu-18.sdsc.optiputer.net",
+      "k8s-haosu-17.sdsc.optiputer.net",
+      "k8s-haosu-23.sdsc.optiputer.net",
+      "ucsd-nrp.cern.ch"
+    ],
+    "cvat-autoscaler": [
+      "k8s-chase-ci-05.calit2.optiputer.net",
+      "gpn-cisco1-nautilus.greatplains.net",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "gpn-fiona-mizzou-7.rnet.missouri.edu",
+      "hcc-chase-shor-c4705.unl.edu",
+      "bak-hpc2.csub.edu",
+      "k8s-3090-01.usd.edu",
+      "ry-gpu-15.sdsc.optiputer.net",
+      "ry-gpu-16.sdsc.optiputer.net"
+    ]
+  },
+  "nodes": {
+    "bak-hpc1.csub.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "bak-hpc2.csub.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml",
+        "dashboard/thingsboard/k8s/native/01-coordination.yaml",
+        "map/k8s/sensor-ingestion.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "dtn-sp.testbeds.rnp.br": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": ["map/k8s/dagster.yaml"],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "gpn-cisco1-nautilus.greatplains.net": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml",
+        "map/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "gpn-cisco2-nautilus.greatplains.net": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml",
+        "map/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "gpn-fiona-mizzou-7.rnet.missouri.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml",
+        "map/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "gpu-17.nrp.mghpcc.org": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": ["map/k8s/dagster.yaml"],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "hcc-chase-shor-c4705.unl.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml",
+        "map/k8s/dagster.yaml",
+        "mcp/k8s/reference-ingest-cronjob.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "hcc-nrp-sec-c1109.unl.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "hcc-nrp-shor-c5834.unl.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "hpc-nrp-g1.nmsu.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": ["map/k8s/dagster.yaml"],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "k8s-3090-01.clemson.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "k8s-3090-01.usd.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml",
+        "map/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "k8s-a100-01.suncorridor.org": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": ["map/k8s/dagster.yaml"],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "k8s-chase-ci-02.calit2.optiputer.net": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
+        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+        "notebooks/k8s/build-yolo-jupyterhub.job.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "k8s-chase-ci-05.calit2.optiputer.net": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml",
+        "map/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "k8s-haosu-17.sdsc.optiputer.net": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
+        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+        "notebooks/k8s/build-yolo-jupyterhub.job.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "k8s-haosu-18.sdsc.optiputer.net": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
+        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+        "notebooks/k8s/build-yolo-jupyterhub.job.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "k8s-haosu-23.sdsc.optiputer.net": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
+        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+        "notebooks/k8s/build-yolo-jupyterhub.job.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "msu-nrp.aglt2.org": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": ["map/k8s/dagster.yaml"],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "nautilus-ext-gpu01.fullerton.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": ["map/k8s/dagster.yaml"],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "nautilus-it-gpu05.fullerton.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": ["map/k8s/dagster.yaml"],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "nautilus-it-gpu06.fullerton.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": ["map/k8s/dagster.yaml"],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "nautilus01.hsrn.nyu.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml",
+        "map/k8s/dagster.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "nautilus02.hsrn.nyu.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "nrp-c11.nysernet.org": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": ["map/k8s/dagster.yaml"],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "nrp-c17.nysernet.org": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": ["map/k8s/dagster.yaml"],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "pas.hart2.net.internet2.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml",
+        "dashboard/purpleair/k8s/purpleair-sync.yaml",
+        "map/k8s/dagster.yaml",
+        "storage/k8s/s3-to-cephfs-cronjob.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "pas.loui.net.internet2.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": ["map/k8s/dagster.yaml"],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "pas.pitt.net.internet2.edu": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml",
+        "map/k8s/dagster.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "ren-gp-argo-01.madren.org": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": ["map/k8s/dagster.yaml"],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "ry-gpu-15.sdsc.optiputer.net": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml",
+        "map/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "ry-gpu-16.sdsc.optiputer.net": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+        "dashboard/monitoring/prometheus-email-bridge.yaml",
+        "map/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    },
+    "ucsd-nrp.cern.ch": {
+      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "evidence": [
+        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+        "notebooks/k8s/build-yolo-jupyterhub.job.yaml"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-14"
+    }
+  },
+  "targets": [
+    "dashboard/monitoring/chirpstack-archive-deadman.yaml",
+    "dashboard/monitoring/prometheus-email-bridge.yaml",
+    "dashboard/purpleair/k8s/purpleair-sync.yaml",
+    "dashboard/thingsboard/k8s/native/01-coordination.yaml",
+    "map/k8s/dagster.yaml",
+    "map/k8s/sensor-ingestion.yaml",
+    "mcp/k8s/reference-ingest-cronjob.yaml",
+    "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
+    "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+    "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
+    "storage/k8s/s3-to-cephfs-cronjob.yaml",
+    "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+    "dashboard/monitoring/cluster-node-review.yaml"
+  ]
+}
