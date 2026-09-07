@@ -3,8 +3,8 @@
 Planning documents for the map-first vineyard operations application.
 
 This area describes the intended product surface, available data sources, initial schema, and
-implementation backlog for a vineyard map that combines block geometry, field imagery, sensor
-readings, notes, and time-aware exploration.
+implementation backlog for a vineyard map. The map combines block geometry, field imagery,
+sensor readings, notes, and time-aware exploration.
 
 ## Quick Access
 
@@ -17,8 +17,8 @@ read-only PostGIS tunnel only while QGIS is open. Dagster reports remain availab
 authenticated WebDAV endpoint rather than through a workstation supervisor.
 
 The reports mount expects [k8s/dagster-pvc-webdav.yaml](k8s/dagster-pvc-webdav.yaml) to expose
-the Dagster PVC at `https://ihv-dagster-webdav.nrp-nautilus.io`, and a local rclone remote
-named `map-dagster-pvc` to point at that endpoint. The editable review sheet is
+the Dagster PVC at `https://ihv-dagster-webdav.nrp-nautilus.io`. It also expects a local rclone
+remote named `map-dagster-pvc` to point at that endpoint. The editable review sheet is
 `~/mnt/map-dagster-reports/unsorted-media-review-table-decisions.csv`.
 
 ## Documents
@@ -40,8 +40,8 @@ named `map-dagster-pvc` to point at that endpoint. The editable review sheet is
 
 For ad-hoc GDAL and raster inspection inside the cluster, apply
 [k8s/map-gis-import-pod.yaml](k8s/map-gis-import-pod.yaml). It starts a bounded
-single-container pod in `ihv-cenic` using the same GDAL image family the map ingestion work
-relies on for manual imports and inspection.
+single-container pod in `ihv-cenic`. This uses the same GDAL image family as map ingestion for
+manual imports and inspection.
 
 ```bash
 kubectl -n ihv-cenic apply -f map/k8s/map-gis-import-pod.yaml
@@ -51,123 +51,158 @@ kubectl -n ihv-cenic delete pod map-gis-import --ignore-not-found
 
 ## Serving Stack
 
-The map plan uses S3 as the durable media store, Dagster as the ingestion orchestrator,
-PostGIS/pgSTAC for spatial and catalog metadata, InfluxDB plus the Postgres `chirpstack` schema
-for sensor time-series, stac-fastapi for catalog search, TiTiler for raster tiles from
-S3-hosted COGs, and a MapLibre/deck.gl frontend with Pannellum for 360 inspection and Cesium
-for later 3D/digital-twin work.
+The map plan uses S3 as the durable media store and Dagster as the ingestion orchestrator.
+PostGIS/pgSTAC holds spatial and catalog metadata. InfluxDB plus the Postgres `chirpstack`
+schema holds sensor time-series. The plan uses stac-fastapi for catalog search and TiTiler for
+raster tiles from S3-hosted COGs. The MapLibre/deck.gl frontend uses Pannellum for 360
+inspection and Cesium for later 3D/digital-twin work.
 
 The serving stack now includes a live TiTiler Deployment and a React/TypeScript MapLibre
-frontend built with Vite, shadcn/ui controls, and a dependency-free native range timeline. The
-frontend loads the current typed 39-block plus 5-route-boundary layer from
-`map/frontend/public/boundaries.geojson`, searches the existing STAC API for HTTP(S) raster
-assets, sends their explicit COG URLs to the internal TiTiler Service, and renders the returned
-WebMercator tiles as toggleable raster layers. The Nginx frontend proxy keeps `/stac/` and
-`/titiler/` same-origin with the public UI, so the first slice does not require public catalog
-or tile-service hostnames or browser CORS exceptions. Catalog raster sources and the MapLibre
-camera request TiTiler tiles through zoom 24, avoiding the default zoom-22 ceiling for close
-inspection of published imagery. Map-domain parsing, metadata extraction, sorting candidates,
-classification, spatial assignment, and catalog registration remain in modular `map.ingestion`
-components. Shared workflows may import those modules when they need the same map rules. The
-standalone sorter is an operational comparison path, not the long-term owner of new map logic.
+frontend. The frontend uses Vite, shadcn/ui controls, and a dependency-free native range
+timeline. The frontend loads the current typed 39-block plus 5-route-boundary layer from
+`map/frontend/public/boundaries.geojson`. It searches the existing STAC API for HTTP(S) raster
+assets. It sends their explicit COG URLs to the internal TiTiler Service. It renders the
+returned WebMercator tiles as toggleable raster layers.
+
+The Nginx frontend proxy keeps `/stac/` and `/titiler/` same-origin with the public UI. Thus,
+the first slice does not require public catalog or tile-service hostnames or browser CORS
+exceptions. Catalog raster sources and the MapLibre camera request TiTiler tiles through
+zoom 24. This avoids the default zoom-22 ceiling for close inspection of published imagery.
+
+Map-domain parsing, metadata extraction, sorting candidates, classification, spatial
+assignment, and catalog registration remain in modular `map.ingestion` components. Shared
+workflows may import those modules when they need the same map rules. The standalone sorter is
+an operational comparison path, not the long-term owner of new map logic.
 
 ### Protected field-capture API
 
 `map/field_capture/` is a separate FastAPI service for the private field workspace. Better Auth
 accepts either a native email/password field-workspace account or a CILogon login at the same
-map origin and stores its secure session cookie there. The workspace exchanges that session for
+map origin. It stores its secure session cookie there. The workspace exchanges that session for
 a short-lived JWT before each protected `/field-capture-api/v1/` request. The FastAPI service
 verifies the JWT locally against the Better Auth JWKS, issuer, and audience. `/healthz` and the
-deliberately limited `/v1/public/scout/*` read path are unauthenticated. All writes and owner
-workspace reads require that Bearer token. The initial workspace can create an account with an
-email and an at-least-eight-character password, then sees a dedicated confirmation screen that
-explains the email-verification next step. Its callback URL retains that confirmation state, so
-an auth-page reload cannot return a newly registered user to the account form without an
+deliberately limited `/v1/public/scout/*` read path are unauthenticated.
+
+All writes and owner workspace reads require that Bearer token.
+
+Users can create an account in the initial workspace with an email and an
+at-least-eight-character password. They then see a dedicated confirmation screen that explains
+the email-verification next step. Its callback URL retains that confirmation state. Thus, an
+auth-page reload cannot return a newly registered user to the account form without an
 explanation. The verification link returns to the workspace for sign-in. Users can also recover
-a forgotten password or continue with CILogon. The workspace always presents a standalone note
-form, so a field session is not required for a note or its attachments. Users start an owned
-Scout session only when they want browser GPS tracking, route context, or browser audio/video
-capture. The API creates owned sessions, appends GPS track points, records note/scout events,
-issues server-owned S3 PUT URLs, and queues media processing only after S3 confirms the
-declared object size. The workspace submits geolocated notes or scout observations with typed
-source/severity metadata, editable transcript drafts, and photo/audio/video attachments. It
-uses current browser GPS when available, retains manual coordinate entry as a fallback, and
-gives a draggable GPS picker with only block and sensor reference layers (no catalog imagery).
-It shows each file secure-upload or processing-queue state.
+a forgotten password or continue with CILogon.
+
+The workspace always presents a standalone note form. A field session is not required for a
+note or its attachments. Users start an owned Scout session only when they want browser GPS
+tracking, route context, or browser audio/video capture. The API creates owned sessions,
+appends GPS track points, records note/scout events, and issues server-owned S3 PUT URLs. It
+queues media processing only after S3 confirms the declared object size.
+
+The workspace submits geolocated notes or scout observations with typed source/severity
+metadata, editable transcript drafts, and photo/audio/video attachments. It uses current
+browser GPS when available and retains manual coordinate entry as a fallback. Its draggable GPS
+picker shows only block and sensor reference layers (no catalog imagery). It shows each file
+secure-upload or processing-queue state.
 
 After a field session starts, Scout mode is opt-in. `hooks/useScoutMode.ts` records
-high-accuracy browser GPS points to that private session no more than once every five seconds
-and updates the note form to the latest tracked point. `hooks/useScoutMediaRecording.ts`
-separately owns the audio/video `MediaRecorder` lifecycle: it first creates a geolocated
-`scout_observation` on the same session, then captures the stream. Stopping the recorder sends
-the completed blob through the normal server-owned signed upload flow, so audio/video continue
-to the durable worker and Canary STT queue without exposing a new media endpoint or recording
-outside an owned session. Stop Scout mode before signing out so any in-flight recording can
-finish its secure upload.
+high-accuracy browser GPS points to that private session no more than once every five seconds.
+It updates the note form to the latest tracked point.
 
-The owner workspace keeps the Scout records panel scoped to the signed-in account, filtered by
+`hooks/useScoutMediaRecording.ts` separately owns the audio/video `MediaRecorder` lifecycle: it
+first creates a geolocated `scout_observation` on the same session, then captures the stream.
+Stopping the recorder sends the completed blob through the normal server-owned signed upload
+flow. Audio/video continue to the durable worker and Canary STT queue. This exposes no new
+media endpoint and records nothing outside an owned session. Stop Scout mode before signing out
+so any in-flight recording can finish its secure upload.
+
+The owner workspace scopes the Scout records panel to the signed-in account. It filters by
 date, source, event type, and severity. A selected record shows its note and finished
-transcript, gets a fresh expiring playback URL for each owned photo/audio/video item, and
-renders GPS points from 15 minutes before and after the event as compact route context. Each
-record is private by default. Its owner can make that one record public or private without
+transcript. It gets a fresh expiring playback URL for each owned photo/audio/video item. It
+renders GPS points from 15 minutes before and after the event as compact route context.
+
+Each record is private by default. Its owner can make that one record public or private without
 changing access for any other account.
 
 The public map Scout layer fetches only events whose owner marked them `public`. It filters by
-date, public user ID, source, event type, and severity, renders points colored by severity, and
-opens the note of a selected entry, processed media, and bounded route context. Making an event
-public intentionally publishes its event note, coordinates, display metadata, processed
-attachments, and the 15-minute route context. It also exposes the stable owner ID needed for
-the public user filter. The public Scout route and public-media owners independently recheck
-that event visibility before returning route points or an expiring download URL. The
-authenticated-media owner separately binds uploads, completion, and private playback to the
-verified identity. No private event, route, or media is included in the public path.
+date, public user ID, source, event type, and severity. It renders points colored by severity.
+Selecting an entry opens its note, processed media, and bounded route context.
+
+Making an event public intentionally publishes its event note, coordinates, display metadata,
+processed attachments, and the 15-minute route context. It also exposes the stable owner ID
+needed for the public user filter.
+
+The public Scout route and public-media owners independently recheck that event visibility.
+They do so before returning route points or an expiring download URL. The authenticated-media
+owner separately binds uploads, completion, and private playback to the verified identity. No
+private event, route, or media is included in the public path.
 
 The public map and its STAC/TiTiler requests remain usable with no session or with an expired
 cookie: those public source requests explicitly omit credentials, while the Nginx proxy strips
 cookies before forwarding them. A stale Better Auth session therefore returns the field
-workspace to its sign-in state without affecting catalog, imagery, boundary, or sensor loading.
+workspace to its sign-in state. Catalog, imagery, boundary, and sensor loading remain
+unaffected.
 
 The additive PostGIS schema is isolated from the public catalog in these tables:
 `gis.field_capture_sessions`, `gis.field_capture_track_points`, `gis.field_capture_events`,
 `gis.field_capture_media`, and `gis.field_capture_media_jobs`. The API does not persist the STT
 key: it records only the configured endpoint and model in the durable job record. The
-Dagster-started media worker claims those `queued` jobs, reads the private object from S3,
-calls the internal STT endpoint, and updates the media status/transcript. The aggregate
-persistence repository owns only connection recovery and schema composition. API routes use its
-connection-bound `capture_records` owner for session, track-point, and event writes,
-`scout_event_queries` for visibility-gated private/public reads, `scout_event_visibility` for
-verified-owner sharing updates, and `scout_routes` for independently authorized route windows.
+Dagster-started media worker claims those `queued` jobs and reads the private object from S3.
+It calls the internal STT endpoint and updates the media status/transcript.
+
+The aggregate persistence repository owns only connection recovery and schema composition. API
+routes use its connection-bound `capture_records` owner for session, track-point, and event
+writes, `scout_event_queries` for visibility-gated private/public reads,
+`scout_event_visibility` for verified-owner sharing updates, and `scout_routes` for
+independently authorized route windows.
+
 `scout_event_projection` supplies the display-safe record and database-value normalization
 consumed by the query owner. The media service and worker use `media_records` for upload
-identity, parent authorization, and explicit private/public playback queries, which share only
-access-scoped execution and storage-row projection. The media service shares completed-upload
-validation and signing after either query, while the separate HTTP route owners share only the
-404/409 mapping and download response from `api_http`. Their authentication and visibility
-boundaries remain independent. `media_jobs` owns queue transitions, while
-`media_job_projection` supplies the immutable claimed-job record and database-row conversion
-directly to the queue repository and worker. Business persistence methods and record APIs
-therefore do not return to the aggregate facade. `persistence` owns the shared not-found
-contract and one typed record-kind ownership predicate used by those direct owners. Session and
-event authorization retain their exact tables and identifier columns without separate helper
-surfaces. Focused tests separate photo-job completion, S3 key signing, and upload authorization
-from Scout browsing, visibility, route, playback, and source-boundary workflows.
+identity, parent authorization, and explicit private/public playback queries. These queries
+share only access-scoped execution and storage-row projection. The media service shares
+completed-upload validation and signing after either query. The separate HTTP route owners
+share only the 404/409 mapping and download response from `api_http`. Their authentication and
+visibility boundaries remain independent.
+
+`media_jobs` owns queue transitions, while `media_job_projection` supplies the immutable
+claimed-job record and database-row conversion directly to the queue repository and worker.
+Business persistence methods and record APIs therefore do not return to the aggregate facade.
+
+`persistence` owns the shared not-found contract and one typed record-kind ownership predicate
+used by those direct owners. Session and event authorization retain their exact tables and
+identifier columns without separate helper surfaces. Focused tests separate photo-job
+completion, S3 key signing, and upload authorization from Scout browsing, visibility, route,
+playback, and source-boundary workflows.
+
 `map.postgres_json` is the single psycopg JSON-adapter owner shared directly by Field Capture
-and live-catalog writers. `map.s3_client` likewise owns typed botocore configuration and boto3
-client construction. Field Capture retains explicit credential and presigning policy.
+and live-catalog writers.
+
+`map.s3_client` likewise owns typed botocore configuration and boto3 client construction. Field
+Capture retains explicit credential and presigning policy.
 
 `map.sensor_ingestion` owns the separate ChirpStack HTTP boundary, additive schema, idempotent
-event/uplink writes, and bounded Influx history reconstruction. `event_records` owns searchable
-raw-event projection, reconstructed replay payloads, and historical/live identity
-reconciliation. `influx_history_queries` owns the bounded metadata, decoded-payload, and
-independent source-count Flux contracts, while `influx_history` retains HTTP streaming, typed
-row merging, source-specific numeric conversion and diagnostics, and canonical uplink
-materialization while reusing `scripts.numeric_values` for finite-float and exact-integer
-validation. `backfill_reports` owns schema-v1 window and report construction, persisted-range
-projection, and contiguous-part validation. `backfill_windows` owns the per-window contract
-that makes a window atomic -- reuse only on an independent count match, and a re-count after
-every write -- along with the bounded Influx retry. The producer and merger CLIs retain
-database, filesystem, and command orchestration. `repository_writes` owns raw-event and
-bulk-uplink SQL persistence, source-aware conflict merging, and stored-identity reuse.
+event/uplink writes, and bounded Influx history reconstruction.
+
+`event_records` owns searchable raw-event projection, reconstructed replay payloads, and
+historical/live identity reconciliation.
+
+`influx_history_queries` owns the bounded metadata, decoded-payload, and independent
+source-count Flux contracts.
+
+`influx_history` retains HTTP streaming, typed row merging, source-specific numeric conversion
+and diagnostics, and canonical uplink materialization. It reuses `scripts.numeric_values` for
+finite-float and exact-integer validation.
+
+`backfill_reports` owns schema-v1 window and report construction, persisted-range projection,
+and contiguous-part validation.
+
+`backfill_windows` owns the per-window contract that makes a window atomic, along with the
+bounded Influx retry. This contract permits reuse only on an independent count match and
+requires a re-count after every write. The producer and merger CLIs retain database,
+filesystem, and command orchestration.
+
+`repository_writes` owns raw-event and bulk-uplink SQL persistence, source-aware conflict
+merging, and stored-identity reuse.
+
 `repository` retains connection recovery, transactions, and read queries while composing that
 direct write owner. Its historical aggregate readers share one half-open Influx-source window
 and optional device scope while retaining independent projections and result normalization.
@@ -176,16 +211,19 @@ Build its immutable image with
 dedicated runtime token Secret documented in `map/k8s/sensor-ingestion.yaml`, and deploy the
 rendered manifest. The public path accepts only the configured Bearer token. The ClusterIP-only
 `/livez` endpoint proves that the HTTP process can serve requests without touching PostgreSQL.
+
 `/readyz` performs the database check that controls Service admission. Blocking repository
-operations from asynchronous request handlers run in the application thread pool so a slow
+operations from asynchronous request handlers run in the application thread pool. Thus, a slow
 database call cannot stall the Uvicorn event loop or process liveness. Live connections default
 to a 5-second connect timeout, 10-second statement timeout, and 5-second lock timeout. Override
 them with `SENSOR_INGESTION_POSTGRES_CONNECT_TIMEOUT_SECONDS`,
 `SENSOR_INGESTION_POSTGRES_STATEMENT_TIMEOUT_MS`, and
 `SENSOR_INGESTION_POSTGRES_LOCK_TIMEOUT_MS` only when the deployment bounded-failure policy
-changes deliberately. Schema initialization refreshes planner statistics after creating query
-indexes and gives the multi-million-row event table a one-percent auto-analyze scale factor, so
-the rare watchdog lookup continues to select its partial expression index as ingestion grows.
+changes deliberately.
+
+Schema initialization refreshes planner statistics after creating query indexes. It gives the
+multi-million-row event table a one-percent auto-analyze scale factor. Thus, the rare watchdog
+lookup continues to select its partial expression index as ingestion grows.
 
 Historical backfill runs with the in-cluster sensor reconciliation image and rejects
 workstation execution before opening either database:
@@ -196,47 +234,57 @@ kubectl -n ihv-cenic apply \
 ```
 
 The command defaults to the checked-in read-only Influx route, persists a credential-free
-reconciliation report, and labels rows `thingsboard_reconciled` because the retained
-ThingsBoard fleet was replayed into Influx and identity-verified before this export. Repeating
-any completed window is safe: a non-empty window is reused only after an independent Influx
-identity count exactly matches Postgres. The sensor image includes this CLI exact Influx
-transport, notebook runtime and source-contract dependencies, and report helpers so large
-recovery ranges run beside their cluster services. Long date ranges may be run as contiguous
-Jobs. The in-cluster-only merger validates every part and rereads the full persisted range
-before writing the canonical report. Each part first passes through the repository-wide
-object-JSON loader, so arrays and scalar documents fail at the same boundary as other map and
-sensor-ingestion report consumers. Producer and merger final artifacts now share the canonical
-sorted JSON emitter with their byte-identical stdout. The producer retains flushed compact JSON
-for each completed window as distinct long-running progress output.
+reconciliation report, and labels rows `thingsboard_reconciled`. The retained ThingsBoard fleet
+was replayed into Influx and identity-verified before this export. Repeating any completed
+window is safe. The command reuses a non-empty window only after an independent Influx identity
+count exactly matches Postgres.
 
-Live HTTP delivery and Influx history use different timestamps for the same radio frame, so
-historical overlap is not defined by timestamp equality alone. Exact device/timestamp identity
-is still preferred. Otherwise one and only one existing HTTP row with the same DevEUI and frame
-counter within five seconds is reused. Ambiguous matches fail closed. The merge retains the
-richer HTTP raw event and decoded values, unions the source labels, and prevents a second
-Postgres uplink for the same physical transmission. The backfill report separately records rows
-with and without decoded payload objects. An empty object is source evidence, not proof that
-the Postgres write was lost.
+The sensor image includes the exact Influx transport for this CLI, notebook runtime and
+source-contract dependencies, and report helpers. Thus, large recovery ranges run beside their
+cluster services.
+
+Long date ranges may be run as contiguous Jobs. The in-cluster-only merger validates every part
+and rereads the full persisted range before writing the canonical report. Each part first
+passes through the repository-wide object-JSON loader. Arrays and scalar documents fail at the
+same boundary as other map and sensor-ingestion report consumers.
+
+Producer and merger final artifacts now share the canonical sorted JSON emitter with their
+byte-identical stdout. The producer retains flushed compact JSON for each completed window as
+distinct long-running progress output.
+
+Live HTTP delivery and Influx history use different timestamps for the same radio frame. Thus,
+timestamp equality alone does not define historical overlap. Exact device/timestamp identity is
+still preferred. Otherwise one and only one existing HTTP row with the same DevEUI and frame
+counter within five seconds is reused. Ambiguous matches fail closed.
+
+The merge retains the richer HTTP raw event and decoded values and unions the source labels. It
+prevents a second Postgres uplink for the same physical transmission. The backfill report
+separately records rows with and without decoded payload objects. An empty object is source
+evidence, not proof that the Postgres write was lost.
 
 Scout bytes are stored in the existing `ihv-cenic` bucket at the server-generated key
 `IHV/SCOUT/<better-auth-sub>/<session-or-event-uuid>/<media-uuid>/<safe-filename>`. The browser
-never chooses that key or receives reusable credentials. Sessions, WGS84 track points,
-note/scout event geometry and metadata, media identity, processing state, and resulting
-transcript remain in the private PostGIS `gis.field_capture_*` tables. The public Scout layer
-does not add anything to STAC. It reads a strictly visibility-filtered projection from those
-tables. The current presign and internal STT contracts cap each media object at 512 MiB.
+never chooses that key or receives reusable credentials. The private PostGIS
+`gis.field_capture_*` tables retain sessions, WGS84 track points, and note/scout event geometry
+and metadata. They also retain media identity, processing state, and the resulting transcript.
+
+The public Scout layer does not add anything to STAC. It reads a strictly visibility-filtered
+projection from those tables. The current presign and internal STT contracts cap each media
+object at 512 MiB.
 
 The private API is ClusterIP-only. The public map frontend owns the same-origin
-`/field-capture-api/` proxy, forwarding an explicit Bearer token for owner routes but never the
-browser cookie. Public Scout calls omit credentials and send no authorization header.
+`/field-capture-api/` proxy. It forwards an explicit Bearer token for owner routes but never
+the browser cookie. Public Scout calls omit credentials and send no authorization header.
+
 [k8s/better-auth.yaml](k8s/better-auth.yaml) defines the Better Auth/CILogon broker and its
-isolated Postgres `auth` schema; [k8s/field-capture.yaml](k8s/field-capture.yaml) defines the
+isolated Postgres `auth` schema. [k8s/field-capture.yaml](k8s/field-capture.yaml) defines the
 protected API and its additive `gis.field_capture_*` schema. Their init containers apply the
-respective schema before accepting traffic. Build and push only through the checked-in
-in-cluster workflow: Kaniko writes an image tarball without pushing, then the Job Skopeo
-sidecar pushes that tarball to the private registry and the package-owned
-`scripts.dev.gitlab_registry_v2_probe` command resolves its immutable digest. Do not use a
-local Docker build or the Kaniko direct registry push path.
+respective schema before accepting traffic.
+
+Build and push only through the checked-in in-cluster workflow: Kaniko writes an image tarball
+without pushing. The Job Skopeo sidecar pushes that tarball to the private registry. The
+package-owned `scripts.dev.gitlab_registry_v2_probe` command resolves its immutable digest. Do
+not use a local Docker build or the Kaniko direct registry push path.
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
@@ -260,10 +308,11 @@ manifests, and retain the existing `s3-credentials` and `map-postgis-credentials
 `BETTER_AUTH_SMTP_SECURE`, `BETTER_AUTH_SMTP_USER`, `BETTER_AUTH_SMTP_PASSWORD`, and
 `BETTER_AUTH_EMAIL_FROM`. Keep its SMTP credential outside the repository. Better Auth reads
 the CILogon client secret directly from the JupyterHub-owned `cilogon-oauth` Secret
-`client-secret` key, so do not copy it into a second Secret. Register
-`https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon` with the existing
-CILogon client. Basic-tier approved clients cannot be edited through the new-client
-registration form: ask `help@cilogon.org` to add the map callback while preserving the active
+`client-secret` key. Do not copy it into a second Secret.
+
+Register `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon` with the
+existing CILogon client. The new-client registration form cannot edit Basic-tier approved
+clients. Ask `help@cilogon.org` to add the map callback while preserving the active
 `https://ihv-cenic.nrp-nautilus.io/hub/oauth_callback` JupyterHub callback. Verify the accepted
 registration from the live Better Auth-generated authorization request:
 
@@ -272,28 +321,36 @@ python3 map/scripts/verify_cilogon_callback.py
 ```
 
 The stack deployment helper runs the same check after verifying all three immutable image
-digests and exits nonzero when CILogon returns its HTTP-200 invalid-redirect error page.
-Override `MAP_PUBLIC_URL` only when deploying an alternate HTTPS map origin. Better Auth
-requires `BETTER_AUTH_URL`, a high-entropy `BETTER_AUTH_SECRET`, the CILogon client ID, trusted
-map origin, and allowed CILogon email domains (defaulting to the existing Sonoma State, UC San
-Diego, and UC Riverside domains). Native field-workspace accounts must verify their email
-before they can sign in. The broker sends a new verification link on an unverified sign-in
-attempt, normalizes duplicate `/api/auth` action prefixes, and serves password-reset links
-through `/api/auth/` before returning the browser to `/field-capture`. Reset requests retain
-the Better Auth non-enumerating response. The field API requires
-`FIELD_CAPTURE_BETTER_AUTH_ISSUER`, `FIELD_CAPTURE_BETTER_AUTH_JWKS_URL`,
-`FIELD_CAPTURE_BETTER_AUTH_AUDIENCE`, `FIELD_CAPTURE_UPLOAD_PREFIX`, `FIELD_CAPTURE_STT_URL`,
-and `FIELD_CAPTURE_STT_MODEL`. `FIELD_CAPTURE_STT_API_KEY` is optional and is only needed when
-the configured endpoint uses API-key authentication. The service also requires its dedicated
-`FIELD_CAPTURE_S3_BUCKET`, `FIELD_CAPTURE_S3_ACCESS_KEY_ID`,
-`FIELD_CAPTURE_S3_SECRET_ACCESS_KEY`, `FIELD_CAPTURE_POSTGRES_HOST`,
-`FIELD_CAPTURE_POSTGRES_DATABASE`, `FIELD_CAPTURE_POSTGRES_USER`, and
-`FIELD_CAPTURE_POSTGRES_PASSWORD` settings. Its S3 endpoint and region are optional. The
-field-capture manifests map the existing generic keys from `s3-credentials` and
-`map-postgis-credentials` into those names, so the API and worker never inherit broad project
-S3 or Postgres configuration. Configure the S3 bucket CORS policy to permit the map origin to
-PUT and GET signed `IHV/SCOUT/` objects. Browser playback uses a short-lived signed GET URL
-after the protected API checks owner access.
+digests. It exits nonzero when CILogon returns its HTTP-200 invalid-redirect error page.
+Override `MAP_PUBLIC_URL` only when deploying an alternate HTTPS map origin.
+
+Better Auth requires `BETTER_AUTH_URL`, a high-entropy `BETTER_AUTH_SECRET`, the CILogon client
+ID, trusted map origin, and allowed CILogon email domains. These default to the existing Sonoma
+State, UC San Diego, and UC Riverside domains.
+
+Native field-workspace accounts must verify their email before they can sign in. The broker
+sends a new verification link on an unverified sign-in attempt. It normalizes duplicate
+`/api/auth` action prefixes and serves password-reset links through `/api/auth/` before
+returning the browser to `/field-capture`. Reset requests retain the Better Auth
+non-enumerating response.
+
+The field API requires `FIELD_CAPTURE_BETTER_AUTH_ISSUER`,
+`FIELD_CAPTURE_BETTER_AUTH_JWKS_URL`, `FIELD_CAPTURE_BETTER_AUTH_AUDIENCE`,
+`FIELD_CAPTURE_UPLOAD_PREFIX`, `FIELD_CAPTURE_STT_URL`, and `FIELD_CAPTURE_STT_MODEL`.
+`FIELD_CAPTURE_STT_API_KEY` is optional and is only needed when the configured endpoint uses
+API-key authentication.
+
+The service also requires its dedicated `FIELD_CAPTURE_S3_BUCKET`,
+`FIELD_CAPTURE_S3_ACCESS_KEY_ID`, `FIELD_CAPTURE_S3_SECRET_ACCESS_KEY`,
+`FIELD_CAPTURE_POSTGRES_HOST`, `FIELD_CAPTURE_POSTGRES_DATABASE`,
+`FIELD_CAPTURE_POSTGRES_USER`, and `FIELD_CAPTURE_POSTGRES_PASSWORD` settings. Its S3 endpoint
+and region are optional. The field-capture manifests map the existing generic keys from
+`s3-credentials` and `map-postgis-credentials` into those names. Thus, the API and worker never
+inherit broad project S3 or Postgres configuration.
+
+Configure the S3 bucket CORS policy to permit the map origin to PUT and GET signed `IHV/SCOUT/`
+objects. Browser playback uses a short-lived signed GET URL after the protected API checks
+owner access.
 
 Better Auth trusts the `10.0.0.0/8` internal proxy range when resolving a client address from
 the Nginx forwarded-address chain. The broker remains a ClusterIP Service, so public traffic
@@ -307,114 +364,172 @@ ClusterIP-only adapter for `nvidia/canary-qwen-2.5b`. It has no Ingress. Configu
 media worker with
 `FIELD_CAPTURE_STT_URL=http://map-field-capture-stt:8080/v1/audio/transcriptions` and
 `FIELD_CAPTURE_STT_MODEL=nvidia/canary-qwen-2.5b`. The adapter exposes the minimal
-OpenAI-compatible `/v1/audio/transcriptions` multipart shape, normalizes audio/video to 16 kHz
-mono WAV, and breaks it into 35-second segments before invoking NeMo. This keeps every segment
-inside the 40-second training duration of the model card while handling longer field
-recordings. The image pins stable NeMo Toolkit 3.0.0 and PEFT 0.20.0 on the immutable PyTorch
-2.13.0 CUDA 12.6 runtime instead of following the NeMo moving development branch. Hugging Face
-Hub is explicitly aligned with the repository-wide 1.28.0 runtime. A clean application virtual
-environment links only the base large Torch/CUDA distributions, so unrelated base development
-tools cannot constrain or contaminate the runtime dependency graph. The in-cluster
-field-capture builder gives large CUDA archive exports a two-hour wait by default.
-`WAIT_TIMEOUT` remains overrideable for operator-controlled builds.
+OpenAI-compatible `/v1/audio/transcriptions` multipart shape. It normalizes audio/video to 16
+kHz mono WAV and breaks it into 35-second segments before invoking NeMo. This keeps every
+segment inside the 40-second training duration of the model card while handling longer field
+recordings.
+
+The image pins stable NeMo Toolkit 3.0.0 and PEFT 0.20.0 on the immutable PyTorch 2.13.0 CUDA
+12.6 runtime. It does not follow the NeMo moving development branch. Hugging Face Hub is
+explicitly aligned with the repository-wide 1.28.0 runtime.
+
+A clean application virtual environment links only the base large Torch/CUDA distributions.
+Thus, unrelated base development tools cannot constrain or contaminate the runtime dependency
+graph. The in-cluster field-capture builder gives large CUDA archive exports a two-hour wait by
+default. `WAIT_TIMEOUT` remains overrideable for operator-controlled builds.
+
 `field_capture/stt_audio_preparation.py` directly owns MIME validation, bounded upload writes,
 ffprobe duration enforcement, ffmpeg normalization, and segment discovery.
+
 `field_capture/stt_runtime.py` owns bounded Canary settings, CUDA model lifecycle, and segment
 inference, while `field_capture/stt_server.py` owns only the internal HTTP adapter and error
-mapping. None of these owners forwards another owner API. `NUMBA_DISABLE_JIT=1` avoids an
-upstream `librosa` import-time cache that cannot resolve a writable locator in this read-only
-Conda runtime. CUDA inference remains enabled.
+mapping. None of these owners forwards another owner API.
+
+`NUMBA_DISABLE_JIT=1` avoids an upstream `librosa` import-time cache that cannot resolve a
+writable locator in this read-only Conda runtime. CUDA inference remains enabled.
 
 The model is public, so the local `HF_TOKEN` is not required by default. If a cluster pull is
 rate-limited or later requires authentication, create the narrowly scoped
 `map-field-capture-stt-huggingface` Secret from the existing `HF_TOKEN`. The manifest reads it
-optionally and never exposes it through the API or PostGIS. KEDA is already installed in the
-cluster, but field capture does not depend on it. The perpetual Dagster daemon
-`map_unified_upload_watcher` sensor evaluates every 15 seconds. Uploaders write one immutable
-ready marker under `IHV_UPLOAD/_watch/` only after a batch is complete. The sensor first
-records the current settled marker snapshot without processing historical objects, then
-launches the catalog-only production pipeline whenever that bounded marker snapshot changes. In
-the same sensor tick it reads `gis.field_capture_media_jobs` and uses the Kubernetes
-`deployments/scale` subresource to start the worker for `queued` or `running` work and the GPU
-Service only for audio/video work. Its daemon-only ServiceAccount can scale exactly those two
-Deployments. The webserver and launched run pods cannot. Photos drain through the worker
-without starting the GPU. Audio/video start both components, and they return to zero after five
-idle minutes. The deployed watcher has loaded and evaluated its empty marker/queue in-cluster,
-and its daemon identity has passed a real `deployments/scale` dry run. The STT image has loaded
-Canary-Qwen on the requested GPU and passed its internal health and multipart request checks. A
-real future ready marker and queued field-media job will exercise the later pipeline-launch and
-scale-up paths. Do not manufacture production work merely to test them. Canary-Qwen is English
-ASR, so the private workspace should not promise reliable transcription for other languages.
+optionally and never exposes it through the API or PostGIS.
+
+KEDA is already installed in the cluster, but field capture does not depend on it.
+
+The perpetual Dagster daemon `map_unified_upload_watcher` sensor evaluates every 15 seconds.
+Uploaders write one immutable ready marker under `IHV_UPLOAD/_watch/` only after a batch is
+complete. The sensor first records the current settled marker snapshot without processing
+historical objects. It then launches the catalog-only production pipeline whenever that bounded
+marker snapshot changes.
+
+In the same sensor tick it reads `gis.field_capture_media_jobs`. It uses the Kubernetes
+`deployments/scale` subresource to start the worker for `queued` or `running` work. It starts
+the GPU Service only for audio/video work. Its daemon-only ServiceAccount can scale exactly
+those two Deployments. The webserver and launched run pods cannot. Photos drain through the
+worker without starting the GPU. Audio/video start both components, and they return to zero
+after five idle minutes.
+
+The deployed watcher has loaded and evaluated its empty marker/queue in-cluster. Its daemon
+identity has passed a real `deployments/scale` dry run. The STT image has loaded Canary-Qwen on
+the requested GPU and passed its internal health and multipart request checks.
+
+A real future ready marker and queued field-media job will exercise the later pipeline-launch
+and scale-up paths. Do not manufacture production work merely to test them. Canary-Qwen is
+English ASR, so the private workspace should not promise reliable transcription for other
+languages.
 
 ### Frontend ownership
 
 `map/frontend/src/MapApp.tsx` is the public shell plus MapLibre/control composition boundary.
+
 `hooks/useMapAppState.ts` directly owns restored browser preferences, the catalog lifecycle,
 loaded-slice persistence, timeline correction, overlay mutations, and derived display gates.
+
 `catalog/mapCatalogRequests.ts` owns the three independent, cookie-free public-source requests.
+
 `catalog/mapCatalogRecords.ts` turns their payloads into persisted-selection-aware datasets,
 boundaries, and sensors. It privately owns compatible selection, draw-order, vegetation-index,
-and RGB-rendering restoration for those current records. `uiStateSchema.ts` validates the
-versioned browser contract, `uiStateSnapshot.ts` builds the current snapshot from loaded map
-slices, and `uiStateStorage.ts` alone reads and writes local storage. `useMapAppState.ts`
-consumes only the storage boundary. `hooks/useMapCatalogData.ts` owns only the cancellable
-React lifecycle state around the two catalog owners and is composed by the direct
-application-state hook. `hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces
-its basemap style. `hooks/useMapCatalogLayerSync.ts` owns catalog raster creation, tile
-refresh, date visibility, and draw order. `hooks/useMapReferenceLayerSync.ts` owns boundary,
-UGCS-label, and scale-aware sensor overlays. `hooks/useInitialMapFit.ts` owns the one-time
-loaded-data camera fit. `MapApp.tsx` composes those direct hooks.
+and RGB-rendering restoration for those current records.
+
+`uiStateSchema.ts` validates the versioned browser contract, `uiStateSnapshot.ts` builds the
+current snapshot from loaded map slices, and `uiStateStorage.ts` alone reads and writes local
+storage.
+
+`useMapAppState.ts` consumes only the storage boundary.
+
+`hooks/useMapCatalogData.ts` owns only the cancellable React lifecycle state around the two
+catalog owners and is composed by the direct application-state hook.
+
+`hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its basemap style.
+
+`hooks/useMapCatalogLayerSync.ts` owns catalog raster creation, tile refresh, date visibility,
+and draw order.
+
+`hooks/useMapReferenceLayerSync.ts` owns boundary, UGCS-label, and scale-aware sensor overlays.
+
+`hooks/useInitialMapFit.ts` owns the one-time loaded-data camera fit.
+
+`MapApp.tsx` composes those direct hooks.
+
 `hooks/useFieldCaptureSubmission.ts` owns record scope, form state, validation, and event
 creation. It composes `hooks/useFieldCaptureLocation.ts` for Scout-track, browser, picker, and
 manual coordinates and `hooks/useFieldCaptureUploads.ts` for attachment selection, signed
-upload, and per-file status. `hooks/useScoutMode.ts` owns continuous GPS capture and
-track-point persistence, while `hooks/useScoutMediaRecording.ts` owns browser media
-acquisition, recorder cleanup, capture-event creation, and signed upload. The stable Scout-mode
-hook composes that direct media owner. `components/ScoutRecordBrowser.tsx` owns filter fields,
-record summaries, and attachment playback shared by the authenticated and public Scout
-browsers. `scoutRecordPresentation.ts` owns their source inventory and playback view model.
+upload, and per-file status.
+
+`hooks/useScoutMode.ts` owns continuous GPS capture and track-point persistence, while
+`hooks/useScoutMediaRecording.ts` owns browser media acquisition, recorder cleanup,
+capture-event creation, and signed upload. The stable Scout-mode hook composes that direct
+media owner.
+
+`components/ScoutRecordBrowser.tsx` owns filter fields, record summaries, and attachment
+playback shared by the authenticated and public Scout browsers.
+
+`scoutRecordPresentation.ts` owns their source inventory and playback view model.
+
 `ScoutRecordsPanel.tsx` owns owner-only controls and record-detail presentation, while
 `hooks/useScoutPrivateRecords.ts` owns authenticated filtering, cancellable loading, selection,
-playback and route requests, and visibility mutations. `ScoutPublicMapControls.tsx` owns only
-public controls and record-detail presentation, while `hooks/useScoutPublicRecords.ts` owns
-credential-free loading, filtering, selection freshness, route and playback requests, and
-composition of `hooks/useScoutPublicMapLayer.ts` for the public MapLibre projection. Browser
-API contracts live in `fieldCaptureContracts.ts`. Authenticated and credential-free JSON
-mechanics live in `fieldCaptureTransport.ts`. Session, event, track, and signed-upload
+playback and route requests, and visibility mutations.
+
+`ScoutPublicMapControls.tsx` owns only public controls and record-detail presentation.
+
+`hooks/useScoutPublicRecords.ts` owns credential-free loading, filtering, selection freshness,
+and route and playback requests. It composes `hooks/useScoutPublicMapLayer.ts` for the public
+MapLibre projection.
+
+Browser API contracts live in `fieldCaptureContracts.ts`. Authenticated and credential-free
+JSON mechanics live in `fieldCaptureTransport.ts`. Session, event, track, and signed-upload
 mutations live in `fieldCaptureCaptureApi.ts`. private/public Scout listing, visibility,
 playback, and route requests live in `fieldCaptureScoutApi.ts`. Consumers import their direct
-owner. `mapPublicSources.ts` owns only same-origin endpoint paths. `mapDatasetMetadata.ts`
-turns STAC metadata into eligible raster assets, dataset groups, capture dates, stable labels,
-and rendering capabilities. `mapRasterRendering.ts` separately owns user-facing render labels
-and guidance, persisted render-mode validation, TiTiler expressions, and vegetation-scale
-policy. `mapFeatureState.ts` owns stable feature IDs, safe MapLibre layer IDs, and fit bounds,
-while `mapSensorPresentation.ts` owns sensor display/grouping rules and label-scale visibility.
+owner.
+
+`mapPublicSources.ts` owns only same-origin endpoint paths.
+
+`mapDatasetMetadata.ts` turns STAC metadata into eligible raster assets, dataset groups,
+capture dates, stable labels, and rendering capabilities.
+
+`mapRasterRendering.ts` separately owns user-facing render labels and guidance, persisted
+render-mode validation, TiTiler expressions, and vegetation-scale policy.
+
+`mapFeatureState.ts` owns stable feature IDs, safe MapLibre layer IDs, and fit bounds, while
+`mapSensorPresentation.ts` owns sensor display/grouping rules and label-scale visibility.
+
 `mapDatasetOrdering.ts` owns the persisted Active Layers reorder operation, while
 `mapDatasetBrowsing.ts` owns the imagery menu grouping and catalog sort rules. This keeps
 catalog, MapLibre, persistence, sensor, drag-control, and imagery-browser consumers from
-importing mixed utility or dataset-rendering owners. `mapBasemap.ts` owns viewport defaults and
-basemap styles. `mapCatalogRaster.ts` owns TiTiler-backed catalog specifications.
-`mapFeatureSources.ts` owns typed GeoJSON source construction. `mapReferenceLayers.ts` owns
-boundary, sensor, and above-raster draw-order specifications. `mapScoutLayers.ts` owns the
-deliberately public Scout source and layer IDs. The synchronization hooks import these owners
-directly and decide only when their established specifications are created, updated, shown, or
-reordered, while initial camera framing remains independent of source or layer mutation.
+importing mixed utility or dataset-rendering owners.
+
+`mapBasemap.ts` owns viewport defaults and basemap styles.
+
+`mapCatalogRaster.ts` owns TiTiler-backed catalog specifications.
+
+`mapFeatureSources.ts` owns typed GeoJSON source construction.
+
+`mapReferenceLayers.ts` owns boundary, sensor, and above-raster draw-order specifications.
+
+`mapScoutLayers.ts` owns the deliberately public Scout source and layer IDs.
+
+The synchronization hooks import these owners directly. They decide only when to create,
+update, show, or reorder their established specifications. Initial camera framing remains
+independent of source or layer mutation.
+
 `components/ImageryControls.tsx` composes the focused `DatasetSelectionList.tsx` catalog
 browser. `MapApp.tsx` places the `ActiveLayerStack.tsx` draw-order owner in its own movable map
-overlay. `FeatureSelectionActions.tsx` owns the shared All/None/Invert control chrome while
+overlay.
+
+`FeatureSelectionActions.tsx` owns the shared All/None/Invert control chrome while
 `BoundaryControls.tsx` and `SensorControls.tsx` retain their feature-specific state updates.
+
 `MapOverlayCard.tsx` owns bounded draggable overlay mechanics, `TimelineControl.tsx` owns the
 native date-range input, and `useMapVegetationScaleControl.ts` owns the MapLibre vegetation
 legend/help trigger. This split keeps persisted application state, catalog requests, MapLibre
-lifecycle work, and control markup isolated while preserving the single public map route and
+lifecycle work, and control markup isolated. It preserves the single public map route and
 browser-persistence contract.
 
 ### Deploy the serving stack
 
 The pinned TiTiler image is `ghcr.io/developmentseed/titiler:2.2.1`. The deployment reads the
-dedicated `s3-readonly-credentials` Secret when it needs private S3 access, while published
-HTTPS COGs work without exposing credentials to the browser. Build and push the frontend, then
-apply its immutable manifest digest with:
+dedicated `s3-readonly-credentials` Secret when it needs private S3 access. Published HTTPS
+COGs work without exposing credentials to the browser. Build and push the frontend, then apply
+its immutable manifest digest with:
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=20260718-field-capture-auth bash \
@@ -436,76 +551,102 @@ curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz
 ```
 
 The image-build helper creates a minimal context from the checked-in frontend sources and
-lockfile, runs `npm ci` and the Vite build in Kaniko, publishes the resulting archive through
-Skopeo with the namespace registry secret, then resolves the registry manifest digest. The
-deployment helper rejects mutable image tags and applies only that digest, so the bundle, Nginx
-proxy configuration, and rollout are atomic and reproducible. React, shadcn/ui, MapLibre 6.4.1,
-and all app assets are served from the image, so the map has no runtime dependency on a
-third-party JavaScript CDN. Vite resolves the MapLibre application code from the installed
-package source so Rolldown can split it at module boundaries, while the matching upstream
-worker modules remain explicit same-origin assets. The build fails when any emitted JavaScript
-file exceeds the default 500 kB Vite warning boundary. Dependency upgrades must preserve that
-limit rather than raise the warning threshold.
+lockfile. It runs `npm ci` and the Vite build in Kaniko. It publishes the resulting archive
+through Skopeo with the namespace registry secret, then resolves the registry manifest digest.
+
+The deployment helper rejects mutable image tags and applies only that digest. Thus, the
+bundle, Nginx proxy configuration, and rollout are atomic and reproducible. The image serves
+React, shadcn/ui, MapLibre 6.4.1, and all app assets. Thus, the map has no runtime dependency
+on a third-party JavaScript CDN.
+
+Vite resolves the MapLibre application code from the installed package source so Rolldown can
+split it at module boundaries. The matching upstream worker modules remain explicit same-origin
+assets. The build fails when any emitted JavaScript file exceeds the default 500 kB Vite
+warning boundary. Dependency upgrades must preserve that limit rather than raise the warning
+threshold.
 
 The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
-typed boundary export into a collapsible selector with all, none, and invert actions. Physical
-blocks have `boundary_type=vineyard_block`. Its separate `UGCS` subgroup is selected by
-`boundary_type=ugcs_route_boundary` and presents the four `Big */Still boundary` envelopes as
-`Big 1` through `Big 4` and `C High PG boundary` as `Ca`. Boundaries use stable pseudo-random
-display colors that differ from spatial neighbors. Regular blocks use solid 50% fills. The UGCS
-subgroup uses 10% sparse-stipple fills below the block layers. Big 1–4 use stable,
-feature-owned points on their own outer edges. Each label has a small fixed screen-space offset
-outward and uses the edge with the clearest separation from the other UgCS boundaries. Their
-position therefore does not change while panning or zooming. `Ca` uses a stable free-space
-point inside Big 1 while staying outside every other boundary. Frontend ownership keeps pure
-polygon predicates in `mapBoundaryGeometry.ts`, map-only names/colors/fill fields in
-`mapBoundaryPresentation.ts`, and feature-anchored UgCS label features in `mapUgcsLabels.ts`.
-Catalog loading, boundary controls, and MapLibre synchronization each import only the owner
-they need. It discovers registered raster assets through `POST /stac/search`, filters to
+typed boundary export into a collapsible selector with all, none, and invert actions.
+
+Physical blocks have `boundary_type=vineyard_block`. The separate `UGCS` subgroup in the
+boundary selector is selected by `boundary_type=ugcs_route_boundary` and presents the four
+`Big */Still boundary` envelopes as `Big 1` through `Big 4` and `C High PG boundary` as `Ca`.
+
+Boundaries use stable pseudo-random display colors that differ from spatial neighbors. Regular
+blocks use solid 50% fills. The UGCS subgroup uses 10% sparse-stipple fills below the block
+layers.
+
+Big 1–4 use stable, feature-owned points on their own outer edges. Each label has a small fixed
+screen-space offset outward. It uses the edge with the clearest separation from the other UgCS
+boundaries. Their position therefore does not change while panning or zooming. `Ca` uses a
+stable free-space point inside Big 1 while staying outside every other boundary.
+
+Frontend ownership keeps pure polygon predicates in `mapBoundaryGeometry.ts`, map-only
+names/colors/fill fields in `mapBoundaryPresentation.ts`, and feature-anchored UgCS label
+features in `mapUgcsLabels.ts`. Catalog loading, boundary controls, and MapLibre
+synchronization each import only the owner they need.
+
+The public map discovers registered raster assets through `POST /stac/search`, filters to
 explicit HTTP(S) GeoTIFF assets, and labels each layer as
 `<generation source> - <map format> - <block>` (for example, `Pix4D - Orthomosaic - All` and
 `ODM - Orthomosaic - Ca`). The source label uses published STAC provenance, the format derives
-from product metadata, and missing block IDs render as `All`. The imagery toolbar beside the
-all/none/invert actions can show no groups or group layers by type, block, or date, and can
-independently sort the catalog controls by type, block, or date. A button immediately right of
-the sort selector reverses the catalog between ascending and descending order without changing
-the Active Layers draw order. Type grouping retains RGB and multispectral categories. Static
-vegetation products remain in the multispectral group and show their index type. The public map
-omits cloud-optimized orthomosaics whose STAC footprint is smaller than 50 m in both
-dimensions, while retaining their source and catalog records. Each multispectral orthomosaic
-exposes an NDVI, NDRE, GNDVI, MSAVI, EVI, or NDWI selector that renders the matching TiTiler
-expression against the confirmed Red, Green, NIR, and RedEdge band layout. The current Pix4D
-orthomosaic has only Red, Green, Blue, and Alpha bands, so it exposes an RGB/VARI selector
-instead: VARI uses its RGB bands but it cannot produce the NIR- or RedEdge-dependent
-multispectral indices. All, none, and invert controls apply to every imagery layer while
-preserving the selected-date filter. It has a bottom timeline whose availability markers and
-slider range contain only currently enabled imagery dates. If a layer toggle removes the
-selected date, it moves to the newest remaining enabled date. Above the category selectors,
-each category checkbox enables or disables its complete RGB or multispectral group. The
-drag-enabled Active Layers floating card lists selected rasters from top to bottom and appears
-only when more than one is selected. Dropping a layer changes its MapLibre draw order while
-keeping vineyard boundaries and sensors above every raster layer. The saved UI state also
-retains this imagery order and each floating-card position across reloads. The full-width map
-is paired with a horizontal top control bar: the project text stays centered while Imagery,
-Boundaries, and Sensors align left as independently scrollable menus, so their full controls
-remain available without reserving a permanent sidebar. The map also has a compact Street,
-Topo, and Satellite basemap switcher. Its selection is persisted locally and changing it
-rehydrates the current camera and selected IHV layers. Bottom-left MapLibre controls include a
-metric distance scale plus a fixed red-to-green `RdYlGn` legend immediately to its right while
-a visible vegetation-index layer uses the `-1` to `+1` scale. Sensor `label` values appear
-beside their markers only at a visual scale below 100 m, avoiding clutter while viewing the
-whole vineyard. The layer-list date uses the unambiguous `YYYY-MM-DD` form. The reference panel
-also shows the 40 verified sensor locations from the generated inventory GeoJSON. Its
-individual selectors are grouped by their canonical vineyard block and update the static
-MapLibre source client-side. This remains a static map layer, while a live PostGIS sensor-query
-API remains Phase 4 work. Footprint inspection and metadata panels remain follow-up Phase 3
-work. The browser retains the map viewport, selected imagery date, imagery grouping, sort field
-and direction, and per-layer render choices, imagery/boundary/sensor selections, sensor
-visibility, and collapsed control groups in versioned local storage under
-`ihv-map-ui-state-v2`. The state uses stable STAC and GeoJSON feature IDs, validates every
-stored field before reuse, ignores prior schema versions, and never writes preferences back to
-the catalog or map services. Public catalog and tile requests omit browser cookies, so stale
-browser sessions cannot affect map data requests.
+from product metadata, and missing block IDs render as `All`.
+
+The imagery toolbar sits beside the all/none/invert actions. It can show no groups or group
+layers by type, block, or date. It can independently sort the catalog controls by type, block,
+or date. A button immediately right of the sort selector reverses the catalog between ascending
+and descending order. The Active Layers draw order stays unchanged.
+
+Type grouping retains RGB and multispectral categories. Static vegetation products remain in
+the multispectral group and show their index type. The public map omits cloud-optimized
+orthomosaics whose STAC footprint is smaller than 50 m in both dimensions. It retains their
+source and catalog records.
+
+Each multispectral orthomosaic exposes an NDVI, NDRE, GNDVI, MSAVI, EVI, or NDWI selector. This
+renders the matching TiTiler expression against the confirmed Red, Green, NIR, and RedEdge band
+layout.
+
+The current Pix4D orthomosaic has only Red, Green, Blue, and Alpha bands, so it exposes an
+RGB/VARI selector instead: VARI uses its RGB bands but it cannot produce the NIR- or
+RedEdge-dependent multispectral indices.
+
+All, none, and invert controls apply to every imagery layer while preserving the selected-date
+filter. The map has a bottom timeline whose availability markers and slider range contain only
+currently enabled imagery dates. If a layer toggle removes the selected date, it moves to the
+newest remaining enabled date. Above the category selectors, each category checkbox enables or
+disables its complete RGB or multispectral group.
+
+The drag-enabled Active Layers floating card lists selected rasters from top to bottom. It
+appears only when more than one is selected. Dropping a layer changes its MapLibre draw order
+while keeping vineyard boundaries and sensors above every raster layer. The saved UI state also
+retains this imagery order and each floating-card position across reloads.
+
+The full-width map has a horizontal top control bar. The project text stays centered while
+Imagery, Boundaries, and Sensors align left as independently scrollable menus. Their full
+controls remain available without reserving a permanent sidebar.
+
+The map also has a compact Street, Topo, and Satellite basemap switcher. Its selection is
+persisted locally and changing it rehydrates the current camera and selected IHV layers.
+
+Bottom-left MapLibre controls include a metric distance scale plus a fixed red-to-green
+`RdYlGn` legend immediately to its right while a visible vegetation-index layer uses the `-1`
+to `+1` scale. Sensor `label` values appear beside their markers only at a visual scale below
+100 m. This avoids clutter while viewing the whole vineyard.
+
+The layer-list date uses the unambiguous `YYYY-MM-DD` form. The reference panel also shows the
+40 verified sensor locations from the generated inventory GeoJSON. Its individual selectors are
+grouped by their canonical vineyard block and update the static MapLibre source client-side.
+
+This remains a static map layer, while a live PostGIS sensor-query API remains Phase 4 work.
+Footprint inspection and metadata panels remain follow-up Phase 3 work.
+
+The browser retains the map viewport, selected imagery date, imagery grouping, sort field and
+direction, and per-layer render choices, imagery/boundary/sensor selections, sensor visibility,
+and collapsed control groups in versioned local storage under `ihv-map-ui-state-v2`. The state
+uses stable STAC and GeoJSON feature IDs and validates every stored field before reuse. It
+ignores prior schema versions and never writes preferences back to the catalog or map services.
+Public catalog and tile requests omit browser cookies, so stale browser sessions cannot affect
+map data requests.
 
 Regenerate the static boundary layer after updating canonical PostGIS boundaries with:
 
@@ -540,25 +681,28 @@ open http://127.0.0.1:4173
 
 ## Pipeline Overview
 
-A new dataset can now be discovered, inventoried, extraction-planned, path-parsed, coarsely
-classified, registered into the local/Dagster catalog store, and represented as local STAC
-JSON. It is not yet fully ingested in the production sense: the intake report records which
-ExifTool/ffmpeg/GDAL/Rasterio extractors are required and can parse bounded GPS sidecar text.
-Remote sidecar reads reuse the repository AWS CLI byte runner while the map owner retains size
-admission and decoding. The intake can optionally record bounded extractor outputs from local
-files, but it does not execute those external extractors across full media files by default or
-automatically execute derivative processors. Injectable runner and Rasterio-reader typing lives
-in `map.ingestion.extractor_execution_contracts`. Local command and output-normalization policy
+The pipeline can now discover, inventory, plan extraction for, parse paths for, and coarsely
+classify a new dataset. It can register the dataset into the local/Dagster catalog store and
+represent it as local STAC JSON. This does not yet constitute full production ingestion. The
+intake report records which ExifTool/ffmpeg/GDAL/Rasterio extractors are required and can parse
+bounded GPS sidecar text. Remote sidecar reads reuse the repository AWS CLI byte runner while
+the map owner retains size admission and decoding. The intake can optionally record bounded
+extractor outputs from local files. It does not execute those external extractors across full
+media files by default or automatically execute derivative processors.
+
+Injectable runner and Rasterio-reader typing lives in
+`map.ingestion.extractor_execution_contracts`. Local command and output-normalization policy
 lives in `map.ingestion.extractor_execution`. Pure report aggregation lives in
 `map.ingestion.extractor_output_summary`. Immutable recording options and materializer typing
 live in `map.ingestion.extractor_recording_config`. Mounted/S3-temporary per-object recording
-lives in `map.ingestion.extractor_object_recording`. It can now write a derivative-generation
-plan for ready organized sets, and `map_ingestion_production_pipeline_job` materializes the
-production path as numbered Dagster assets in sequence: unsorted intake, spatial
-classification, asset organization, derivative planning, storage locations, STAC registration,
-publish decision, and final summary. The production job defaults to a report-local catalog and
-catalog-only publish decisions. Set `store_kind=live` and `catalog_only=false` only for an
-intentional production catalog publish.
+lives in `map.ingestion.extractor_object_recording`.
+
+The pipeline can now write a derivative-generation plan for ready organized sets. The
+`map_ingestion_production_pipeline_job` materializes the production path as numbered Dagster
+assets in sequence: unsorted intake, spatial classification, asset organization, derivative
+planning, storage locations, STAC registration, publish decision, and final summary. The
+production job defaults to a report-local catalog and catalog-only publish decisions. Set
+`store_kind=live` and `catalog_only=false` only for an intentional production catalog publish.
 
 Explicit COG publication is now proven for a production drone RGB raster: the June 1 Pix4D
 orthomosaic is available at
@@ -580,8 +724,8 @@ the intended end-to-end flow is:
    sidecars such as `.SRT`, `.MRK`, `.NAV`, and `.OBS`.
 5. The sorter/organizer proposes the canonical sorted prefix, currently
    `s3://ihv-cenic/IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`. After explicit review
-   approval, the guarded action path verifies the source ETag, copies/tags the objects,
-   verifies the destinations, and removes the unsorted source only after the complete source
+   approval, the guarded action path verifies the source ETag, copies/tags the objects, and
+   verifies the destinations. It removes the unsorted source only after the complete source
    group succeeds.
 6. Set assembler groups sorted files into logical datasets such as `drone_rgb_image`,
    `drone_rgb_video`, `drone_multispectral`, derived rasters, thumbnails, and proxies.
@@ -623,9 +767,12 @@ Current limitations:
   PostGIS block polygons for single-block assignments. Those samples also derive GeoJSON
   `capture_path`, `footprint`, and `spatial_record_candidates` payloads. The live catalog
   writer stores dataset capture paths and footprints in dedicated PostGIS tables when those
-  fields are present. `GIS.kmz.kml_polygon_geometry` owns GeoJSON-ordered coordinate bounds.
+  fields are present.
+
+  `GIS.kmz.kml_polygon_geometry` owns GeoJSON-ordered coordinate bounds.
   `scripts.ihv_sorter.block_polygon_lookup` groups those bounds for named-polygon point lookup,
   while `block_hit_summaries` owns shared hit counting, ranking, and report ordering.
+
   `spatial_footprint_geometry.py` owns segmented convex-footprint construction,
   `spatial_boundary_geometry.py` owns polygon coverage and field adjacency, and
   `spatial_boundary_fit.py` composes the stable fit report. `map.ingestion.spatial_assignment`
@@ -634,6 +781,7 @@ Current limitations:
   serialization to `spatial_assignment_contract.py`, and decision builders to
   `spatial_assignment_payload.py`. Full default media extraction and multi-block split/approval
   logic still need to be added before broad automated sorting/tagging.
+
 - Review is represented as structured JSON queue records, editable review-table decisions, and
   guarded approval/rollback action manifests. A richer user-facing review UI is still pending.
 
@@ -643,21 +791,25 @@ The first ingestion slice lives in [ingestion/](ingestion/). It has:
 
 - Dataset metadata validation against the fields in [SCHEMA.md](SCHEMA.md). Dataset
   registration and STAC code import `map.ingestion.dataset_contracts` directly.
+
   `source_normalization.py` owns capture-source path normalization, and
   `dataset_review_policy.py` owns review-queue reasons. Operator observations use the
   independent `map.ingestion.note_contracts` schema, while `contract_validation.py` owns their
   common required-field, enum, and timestamp checks and `validation.py` owns the shared error
   and clock primitives.
+
 - IHV S3 prefix helpers for canonical `IHV/SORTED/BLOCKS/BLOCK/DATE/SOURCE/set/`,
   `IHV/SORTED/BLOCKS/BLOCK/DATE/SOURCE/<processed>/`, and `IHV/UNSORTED/set/` layouts.
   Operational intake and sorted scans continue to use `IHV_UPLOAD/_unsorted/` and
   `IHV/SORTED/BLOCKS/`. Published COGs currently use the explicit `IHV/PUBLISHED/COG/` delivery
   prefix.
 - Local JSON persistence for development, split into direct dataset and related-record query
-  and write owners plus STAC and event/audit owners. `map.ingestion.store.CatalogStore`
-  composes those owners through `dataset_queries`, `dataset_writes`, `related_record_queries`,
-  `related_record_writes`, `stac`, and `audit` properties rather than forwarding an aggregate
-  save/load API.
+  and write owners plus STAC and event/audit owners.
+
+  `map.ingestion.store.CatalogStore` composes those owners through `dataset_queries`,
+  `dataset_writes`, `related_record_queries`, `related_record_writes`, `stac`, and `audit`
+  properties rather than forwarding an aggregate save/load API.
+
 - Local catalog audit history under `logs/catalog_audit.jsonl` and
   `catalog/history/<record_type>/<record_id>.jsonl`, including previous and new state for each
   record mutation.
@@ -733,8 +885,8 @@ with point geometry.
 
 The Phase 1 foundation was rechecked against the live cluster on August 4, 2026: PostGIS
 contains 44 boundaries and 41 sensor points. The July 13 pgSTAC check found 7 collections and 5
-items. The capture-path and footprint side tables are present and their writers are tested, but
-currently contain 0 rows because the registered fixtures do not yet carry those geometry
+items. The capture-path and footprint side tables are present, and tests cover their writers.
+They currently contain 0 rows because the registered fixtures do not yet carry those geometry
 payloads. The August 4, 2026 refresh populated `record.influx_device_id` on all 41 sensor rows
 from the checked-in inventory export. A bounded live InfluxDB query also confirmed current
 decoded readings for the four newly reconciled EM500 CO2 devices. The map-facing readings and
@@ -751,9 +903,11 @@ python -m map.ingestion.cli --store-kind live migrate-gis-reference \
 This one-time command stores the byte-exact archive, KML, ZIP manifest, every embedded
 resource, and normalized 3D placemark features. Normal operations read
 `gis.map_catalog_boundaries` and `gis.map_catalog_sensors`. They do not reopen the KMZ.
+
 `gis_reference_archive.py` owns binary retention, `gis_reference_kml.py` owns payload parsing
 and summary composition, `GIS.scripts.xml_namespaces` owns namespace-independent ElementTree
 local names shared with GPX parsing, and `gis_reference_kml_queries.py` owns document queries.
+
 `gis_reference_feature_records.py` owns hierarchy, feature metadata, and embedded resource
 paths, while `gis_reference_geometry.py` directly owns recursive KML geometry conversion and
 coordinate counting. These APIs are consumed from their direct owners without forwarding
@@ -797,6 +951,7 @@ python -m map.ingestion.cli scan-s3 \
 
 `map.ingestion.sorted_media_scan_contracts` owns the canonical source URI and immutable scan
 records consumed by configuration, classification, path parsing, and validation.
+
 `map.ingestion.s3_scanner` alone owns S3 listing, object filtering, grouping, and scan-result
 construction, so contract-only consumers do not import the transport stack.
 
@@ -847,6 +1002,7 @@ python -m map.ingestion.cli unsorted-intake \
 immutable extraction/cache settings shared by CLI, Dagster, spatial, and report consumers.
 `map.ingestion.unsorted_intake` uses that contract to orchestrate S3 discovery, per-set
 assembly, cache reads and writes, and report merging without re-exporting the options surface.
+
 `map.ingestion.media_inspection_options` owns the embedded-GPS, cache, and bounded-extractor
 settings inherited by both sorted and unsorted report contracts, including their shared CLI
 flags and Dagster mapping. Existing command invocations retain the same defaults. Use
@@ -856,12 +1012,12 @@ sidecar GPS points are found.
 Exact Nextcloud desktop transfer parts named
 `*-chunking-<transfer-id>-<chunk-count>-<chunk-index>` are excluded before unsorted set
 assembly. They are transport state rather than media, and their separate six-hour/24-hour
-orphan audit is owned by the Mac archive watchdog. That audit requires an aged candidate path,
-size, and nanosecond mtime to remain unchanged across two scans before declaring it orphaned.
-The standalone sorted and unsorted Dagster jobs also join the token-specific S3-server-ordered
-queue below `IHV_UPLOAD/_coordination/media-inventory.lock.d/` with the backup uploader,
-preventing either report from listing S3 while reconciliation or upload is in progress without
-relying on the Ceph unsupported conditional-create behavior.
+orphan audit is owned by the Mac archive watchdog. That audit checks an aged candidate path,
+size, and nanosecond mtime across two scans. All must remain unchanged before the audit
+declares it orphaned. The standalone sorted and unsorted Dagster jobs also join the
+token-specific S3-server-ordered queue below `IHV_UPLOAD/_coordination/media-inventory.lock.d/`
+with the backup uploader. This prevents either report from listing S3 while reconciliation or
+upload is in progress. It does not rely on the Ceph unsupported conditional-create behavior.
 
 The matching standalone Dagster asset is `operator_review_unsorted_intake`. The matching
 production stage is `map_ingestion_01_unsorted_intake`. Their cluster output paths should live
@@ -873,11 +1029,11 @@ with the shared report PVC, per-set report cache, and cluster S3 credentials. Wh
 `--boundary-source postgis://gis/map_catalog_boundaries` is enabled, typed current polygons are
 queried directly from PostGIS and intersected with parsed sidecar GPS points. Single-block
 evidence can produce a `ready` sorting candidate under that block. Missing, outside, or
-multi-block evidence remains in `_review`. Embedded GPS parsing localizes sampled media
-objects, runs ExifTool for embedded GPS, and feeds those points into the same block-assignment
-path. Keep `--max-embedded-gps-files-per-set` small for local runs or one-off bounded
-validation until runtime and network costs are clear. Use `--record-extractor-outputs` only
-when the report process can see a local or mounted copy of the scanned objects. The path in
+multi-block evidence remains in `_review`. Embedded GPS parsing localizes sampled media objects
+and runs ExifTool for embedded GPS. It feeds those points into the same block-assignment path.
+Keep `--max-embedded-gps-files-per-set` small for local runs or one-off bounded validation
+until runtime and network costs are clear. Use `--record-extractor-outputs` only when the
+report process can see a local or mounted copy of the scanned objects. The path in
 `--extractor-local-root` must mirror S3 object keys under that root, for example
 `${ROOT}/IHV_UPLOAD/_unsorted/...`. Otherwise extractor records are marked skipped. The same
 opt-in flags are available on `metadata-report`, and Dagster exposes matching fields named
@@ -902,28 +1058,28 @@ and 64 GiB, and defaults to 16 workers. Use `small` (4 CPU, 8–16 GiB, 4 worker
 `large` (32 CPU, 64–128 GiB, 32 workers) for an unusually large selected set. Configure the
 same profile on the webserver, daemon, and run launcher before launching a run. Each worker
 materializes and removes only its current source object. The Kubernetes Job releases its CPU
-and memory allocation as soon as the run exits (the completed Job record remains for the
-configured 24-hour TTL).
+and memory allocation as soon as the run exits. The completed Job record remains for the
+configured 24-hour TTL.
 
 For the explicitly approved M3M orthomosaic backlog, use `map_direct_odm_batch_job` instead of
 the selected-set planning and registration job. Its first launch writes
 `direct-odm-batch-approval.json` from the current sorted metadata report, queues every ready
 `drone_multispectral` and `drone_rgb_image` M3M set, and explicitly excludes ready
-`drone_rgb_video` source sets. The job has no operator-defined concurrency cap: it creates one
-independent source-transfer/ODM sequence per approved still-image set, and Kubernetes starts
-every Job whose requested CPU, memory, and ephemeral storage fit now while keeping the
-remainder pending. New direct-ODM work runs in `ihv-cenic` and uses the shared CephFS scratch
-claim below. Each entry first copies its selected source files with a separate low-resource
-Job. The resource-heavy ODM processor is not scheduled until that CephFS workspace is ready.
-The processor uses the approved entry source-object count and total bytes for a conservative
+`drone_rgb_video` source sets. The job has no operator-defined concurrency cap. It creates one
+independent source-transfer/ODM sequence per approved still-image set. Kubernetes starts every
+Job whose requested CPU, memory, and ephemeral storage fit now while keeping the remainder
+pending. New direct-ODM work runs in `ihv-cenic` and uses the shared CephFS scratch claim
+below. Each entry first copies its selected source files with a separate low-resource Job. The
+resource-heavy ODM processor is not scheduled until that CephFS workspace is ready. The
+processor uses the approved entry source-object count and total bytes for a conservative
 profile: compact (`<=512` objects and `<=8 GiB`) uses 8 CPU/48 GiB, balanced (`<=1200` and
 `<=16 GiB`) uses 16 CPU/96 GiB, and every larger or incomplete inventory retains the proven 32
 CPU/160 GiB profile. the ODM concurrency equals its selected CPU tier. A separate 1-CPU/2-GiB
 upload Job then copies the workspace to S3 and removes it. This prevents a full processor
 reservation from idling during transfer while preserving the full profile for large or
 uncertain sets. Each tier also caps the ODM host-visible GDAL cache at 4, 8, or 16 GiB
-respectively, so orthophoto rendering cannot overcommit its Pod from the node larger memory
-report. Create the scratch claim before submitting a new direct-ODM entry:
+respectively. Thus, orthophoto rendering cannot overcommit its Pod based on the larger memory
+report from the node. Create the scratch claim before submitting a new direct-ODM entry:
 
 ```bash
 kubectl -n ihv-cenic apply -f map/k8s/direct-odm-scratch.yaml
@@ -933,7 +1089,7 @@ Each later ten-minute Dagster tick advances a completed source-transfer Job to i
 processor, then advances the canonical workspace upload through the full-resolution COG Job,
 public HTTP range inspection, TiTiler `cog/info`, live source/derived STAC registration, and
 durable per-set plan/registration reports. The runner records the canonical Job namespace with
-each state transition. COG conversion is an init stage ahead of the uploader, so an OOM or
+each state transition. COG conversion is an init stage ahead of the uploader. An OOM or
 conversion error fails its Job instead of leaving an upload sidecar waiting for an unwritten
 status marker. COG conversion uses a bounded eight-thread GDAL profile with a 64-GiB memory
 reservation and 8-GiB GDAL cache. Its download and publication adapters reuse `scripts.s3_uri`
@@ -944,14 +1100,14 @@ failure so an operator must explicitly reapprove their retry within the durable 
 
 An operator may record `odm_resource_profile: high-memory` on a previously approved entry only
 after a confirmed orthophoto OOM with its normal tier. That recovery profile uses 16 CPU/192
-GiB, 16-way concurrency, and the same 8-GiB GDAL cache cap: it adds only the memory the
+GiB, 16-way concurrency, and the same 8-GiB GDAL cache cap. It adds only the memory the
 renderer needs, without restoring host-sized caching or the previous 32-way parallelism.
 
 The manifest is the approval boundary. Set `create_approval=true`, `submit=true`,
 `store_kind=live`, and an explicit `approved_by` value only for the initial approved launch.
 The enabled `map_direct_odm_batch_schedule` then resumes the same manifest with
 `create_approval=false` and never discovers or submits newly eligible sets on its own. This
-uses the canonical direct Job path only and does not alter the paused ScaleODM API/Argo
+uses the canonical direct Job path only. It does not alter the paused ScaleODM API/Argo
 executor, Helm release, or credentials.
 
 If an existing intake report already has `extracted_metadata.capture_geometry` but still needs
@@ -1005,11 +1161,11 @@ multispectral source sets, NDVI and other vegetation-index jobs are also mirrore
 command is still non-destructive: it plans derivative work but does not run GDAL, ffmpeg, I360
 stitching, or OpenDroneMap.
 
-To render runnable Kubernetes Jobs for planned I360 panorama derivatives, build or select an
-immutable image that contains the Insta360 Desktop MediaSDK C++ runtime and the repo-owned
-`ihv-i360-media-sdk-stitch` adapter, then write the manifest. The checked-in build helper
-stages the Linux SDK zip from the local S3 mount into the temporary Kaniko context, installs
-the packaged `libMediaSDK-dev` deb, compiles the packaged sample stitcher as
+To render runnable Kubernetes Jobs for planned I360 panorama derivatives, first build or select
+an immutable image. It must contain the Insta360 Desktop MediaSDK C++ runtime and the
+repo-owned `ihv-i360-media-sdk-stitch` adapter. Then write the manifest. The checked-in build
+helper stages the Linux SDK zip from the local S3 mount into the temporary Kaniko context,
+installs the packaged `libMediaSDK-dev` deb, compiles the packaged sample stitcher as
 `ins_mediasdk_stitcher`, stages the shared JSON helper used by attachment verification, and
 prints the immutable `MAP_I360_STITCH_IMAGE` export:
 
@@ -1032,30 +1188,30 @@ silently treating an old completed Job as a new run. The processor adapter maps 
 MediaSDK C++ APIs for `SetInputPath`, `SetOutputPath`, `SetOutputSize`, `EnableFlowState`,
 `SetStitchType`, `SetSoftwareCodecUsage`, and `EnableH265Encoder`. Ffmpeg is used only to
 concat-copy multiple stitched segments into one MP4. Processor Jobs select the MediaSDK
-software decode and encode path because Nautilus' isolated GPU allocation does not expose NVENC
+software decode and encode path. The isolated Nautilus GPU allocation does not expose NVENC
 video capabilities. The allocated GPU remains dedicated to MediaSDK stitching and rendering.
 The process script emits multiple `--input` flags for paired `_00_`/`_10_` raw tracks and asks
 the adapter to resolve a 2:1 output size from the source stream. Local SDK staging currently
 starts at `/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk`. The expected Linux source package is
 `/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip` once the
 mounted copy has nonzero content. The already-mounted iOS v1.9.2 bundle is useful API
-reference, while the production processor image should be built from the Linux Desktop MediaSDK
-package documented by Insta360Develop.
+reference. Build the production processor image from the Linux Desktop MediaSDK package
+documented by Insta360Develop.
 
 After stitching, ExifTool 13.59 expands the complete Insta360 metadata trailer from every
 source file. The processor stores that JSON as deterministic gzip+base64 in
 `metadata/stabilized.telemetry-attachment.json`, embeds the same attachment in the MP4 XMP
 description, and verifies an exact readback before publication. The validation sidecar reports
-which metadata categories were present. A source without GPS does not fabricate coordinates,
-while any available GPS, accelerometer, gyroscope, timecode, exposure, or magnetometer fields
-remain attached.
+which metadata categories were present. A source without GPS does not fabricate coordinates.
+Any available GPS, accelerometer, gyroscope, timecode, exposure, or magnetometer fields remain
+attached.
 
 The processor also calls the MediaSDK public `SetStabDataOutputPath` for every stitched segment
 and includes any resulting native stabilization payload in the attachment. MediaSDK 3.1.1
-emitted no separate stabilization payload during the live GPS proof, so the complete attached
-raw motion trailer remains the authoritative source for that output. MediaSDK exposes no public
-API or packaged CLI flag for attaching its source metadata directly to an exported MP4.
-Insta360 the Studio native metadata-writer path is private to that application.
+emitted no separate stabilization payload during the live GPS proof. Thus, the complete
+attached raw motion trailer remains the authoritative source for that output. MediaSDK exposes
+no public API or packaged CLI flag for attaching its source metadata directly to an exported
+MP4. The native metadata-writer path in Insta360 Studio is private to that application.
 
 For a deliberately bounded manual proof or retry, an I360 derivative job may include
 `source_files`, a list of relative `.insv` paths below its `source_prefix`. The download stage
@@ -1074,8 +1230,8 @@ stages.
 A `Bound` scratch claim is not proof that the next I360 Job can mount it. Before submitting a
 new batch, inspect fresh workload events. If `MountDevice` failures occur for more than one
 CephFS storage class or volume, do not create another I360 batch and do not treat a
-`--transfer-node` pin as a repair. Wait for the cluster operator to restore CSI mount health,
-then confirm a fresh mount before retrying with a new batch ID.
+`--transfer-node` pin as a repair. Wait for the cluster operator to restore CSI mount health.
+Then confirm a fresh mount before retrying with a new batch ID.
 
 Before registration or processor execution, locate the raw source files, sorted-copy
 destinations, and processed-output targets in one storage report:
@@ -1108,9 +1264,9 @@ python -m map.ingestion.cli --store-kind live stac-register \
   --output /var/lib/map-ingestion/reports/stac-registration-report.json
 ```
 
-The registrar skips non-ready sets, converts ready sets into validated dataset records, carries
-capture geometry, route IDs, and planned derivative job metadata forward, then reuses the
-selected catalog components. With `--store-kind live`, the dataset and STAC owners upsert
+The registrar skips non-ready sets and converts ready sets into validated dataset records. It
+carries capture geometry, route IDs, and planned derivative job metadata forward, then reuses
+the selected catalog components. With `--store-kind live`, the dataset and STAC owners upsert
 spatial tables, STAC collections, and STAC items through PostGIS/pgSTAC.
 
 After registration, apply the publish decision for the report. The default mode marks the
@@ -1139,15 +1295,15 @@ The publish report defaults to `registered_dataset_ids` from the registration re
 The Dagster UI can launch `operator_review_unsorted_intake` or
 `map_ingestion_01_unsorted_intake` without pasting a run-config YAML block. Both assets ship
 with defaults for every config field. The run page also shows a readable preview in
-materialization metadata, so you can inspect the summary and a few sample sets without opening
-the JSON file.
+materialization metadata. You can inspect the summary and a few sample sets without opening the
+JSON file.
 
 ### Running The Validation Reports In Dagster
 
 Use `standalone_validation_reports_job` for the current operator-facing validation path. It is
-safe to launch from the Dagster UI because it only scans S3, writes JSON reports to the Dagster
-PVC, and writes sorted validation records to a report-local catalog. It does not copy, tag,
-move, or delete S3 media.
+safe to launch from the Dagster UI. It only scans S3, writes JSON reports to the Dagster PVC,
+and writes sorted validation records to a report-local catalog. It does not copy, tag, move, or
+delete S3 media.
 
 1. Open the deployed Dagster control plane for `ihv-cenic`. No persistent workstation tunnel is
    supported.
@@ -1189,13 +1345,13 @@ review refreshes. Set that cap to `0` only for a deliberate full embedded-GPS pa
 ### Running The Cluster Smoke Job In Dagster
 
 Use `standalone_cluster_smoke_job` for a bounded, non-destructive in-cluster validation run
-before broader operator runs. The job samples unsorted uploads, writes a smoke review table,
-registers one sorted-media set into a report-local smoke catalog, and runs the production
+before broader operator runs. The job samples unsorted uploads and writes a smoke review table.
+It registers one sorted-media set into a report-local smoke catalog. It runs the production
 review-actions workflow with copy/tagging enabled in dry-run mode only. It does not execute S3
 copies, tags, moves, deletes, or live PostGIS/pgSTAC writes.
 
 Default smoke limits are intentionally bounded but deep enough to reach current ready M3M
-sorting candidates, so the copy/tagging dry-run path is exercised by default:
+sorting candidates. Thus, the job exercises the copy/tagging dry-run path by default:
 
 - `MAP_CLUSTER_SMOKE_UNSORTED_MAX_SETS=125`
 - `MAP_CLUSTER_SMOKE_SORTED_REGISTRATION_MAX_SETS=1`
@@ -1280,9 +1436,11 @@ approval workflow is intentionally separate from the scanner:
 
 `map.ingestion.sorting_approval_candidates` owns ready-candidate construction and the ordered
 approved-status selector reused by approval summaries, rollback planning, review-action copy
-requests, and local alignment. `map.ingestion.sorting_approval` owns the inert approval and
-rollback payload policy. `map.ingestion.sorting_approval_workflow` owns report loading and
-manifest filesystem writes.
+requests, and local alignment.
+
+`map.ingestion.sorting_approval` owns the inert approval and rollback payload policy.
+
+`map.ingestion.sorting_approval_workflow` owns report loading and manifest filesystem writes.
 
 ### Review Table Artifacts
 
@@ -1326,13 +1484,15 @@ times are within 15 minutes and the last GPS point of the previous segment is wi
 of the first GPS point of the next segment. This does not merge sorting records or rewrite
 sorting destinations. Each segment keeps its own `relative_set_path`, `set_id`, files, and
 `sorting_candidate`, while `i360_segment_group` adds the shared catalog group ID and member
-order for registration. I360 spatial matching is intentionally field-block only: route-boundary
-polygons are excluded before assignment, and small adjacent field-block overlap remains review
+order for registration. I360 spatial matching is intentionally field-block only. It excludes
+route-boundary polygons before assignment. Small adjacent field-block overlap remains review
 evidence rather than a Big-route match. Big-number route boundaries are only eligible for M3M
 multispectral sets when the set-level average altitude is greater than 50 m. Relative altitude
 is preferred when available. MRK `Ellh` is accepted as the fallback for current M3M route
 captures, while MSL, GPS, absolute, and generic altitude tags do not enable Big-number route
-boundaries. `spatial_boundary_labels.py` owns field/route/Big label classification, and
+boundaries.
+
+`spatial_boundary_labels.py` owns field/route/Big label classification, and
 `spatial_capture_boundary_policy.py` owns source and altitude applicability.
 
 Review decisions should usually be entered by editing
@@ -1376,27 +1536,27 @@ permissions. Neither output owner is forwarded through approval-plan assembly.
 
 Approval manifests and copy/move reports also carry the duplicate-set fields. Destination
 object tags include the duplicate set ID, index, count, same-block flag, and relation
-classification so moved duplicate sets remain auditable after source cleanup. Copy and rollback
-report paths share their stable maximum-operation selection through `s3_operation_reports`.
-Each request owner retains its own eligibility and mutation policy.
+classification. Thus, moved duplicate sets remain auditable after source cleanup. Copy and
+rollback report paths share their stable maximum-operation selection through
+`s3_operation_reports`. Each request owner retains its own eligibility and mutation policy.
 
 - `execute_rollback`: delete approved destination copies from the rollback manifest after
   source-object preflight checks. Leave this disabled unless intentionally rolling back a prior
   copy/tagging execution.
 
-Copy/tagging verifies source ETags, refuses mismatched or unsafe existing destinations, and
+Copy/tagging verifies source ETags and refuses mismatched or unsafe existing destinations. It
 moves the source only after every selected destination copy for that source succeeds. It only
 executes when both `trigger_copy_tagging` and `execute_copy_tagging` are enabled. Rollback
 verifies the original source object and ETag, verifies the destination copy exists, and only
 deletes destination copies when both `trigger_rollback` and `execute_rollback` are enabled.
 Review-action copy Jobs default to four S3 copy workers with adaptive boto3 retries and bounded
-request timeouts so large multipart-copy batches back off when Nautilus S3 returns throttling
-or temporary service errors. Override `MAP_REVIEW_ACTION_COPY_WORKERS` only for small,
-known-stable batches or after confirming the target endpoint is healthy. Mixed-block sets can
-either be kept together with `set_block` or split with `split`. Split decisions now require a
-ready route-footprint plan: media files are assigned to exactly one child, complete sidecars
-are duplicated to every child, unresolved media blocks execution, and each child receives a
-plaintext `_SPLIT SET - from set ..._.txt` marker before any source media moves.
+request timeouts. Thus, large multipart-copy batches back off when Nautilus S3 returns
+throttling or temporary service errors. Override `MAP_REVIEW_ACTION_COPY_WORKERS` only for
+small, known-stable batches or after confirming the target endpoint is healthy. Mixed-block
+sets can either be kept together with `set_block` or split with `split`. Split decisions now
+require a ready route-footprint plan: media files are assigned to exactly one child, complete
+sidecars are duplicated to every child, unresolved media blocks execution, and each child
+receives a plaintext `_SPLIT SET - from set ..._.txt` marker before any source media moves.
 
 The Dagster UI intentionally exposes a small operator surface:
 
@@ -1562,9 +1722,12 @@ independent route footprint. Its target boundary must be fully contained or its 
 coverage must be proven by a time-adjacent combination candidate. Combination-only rows live in
 `sorted-media-set-relations.*`, together with reciprocal `_COMBINED SET - continues ..._.txt`
 marker plans and exact relative-path/size duplicate classifications, rather than in
-`sorted-media-tag-mismatches.*`. `split_candidate_routes.py` owns those per-section footprint
-windows and the disconnected-contained-boundary fallback. `split_candidates.py` retains report
-eligibility and payload composition.
+`sorted-media-tag-mismatches.*`.
+
+`split_candidate_routes.py` owns those per-section footprint windows and the
+disconnected-contained-boundary fallback.
+
+`split_candidates.py` retains report eligibility and payload composition.
 
 Time-adjacent UAV fragments with at least 75% point identity to the same UgCS route are
 reported as route-continuation candidates when the end-to-start capture gap is at most 30
@@ -1572,11 +1735,14 @@ minutes and every member belongs to the same Pacific-local calendar day. Aware t
 converted to `America/Los_Angeles`. Naive camera metadata and capture-path timestamps are
 interpreted as Pacific time, while naive S3 last-modified fallbacks are interpreted as UTC
 before conversion. A set whose real capture window crosses Pacific midnight is not eligible.
+
 Known altitude references must agree and mean altitude must stay within 15 metres. Missing
 altitude caps confidence at medium, and incompatible altitude prevents the match. Ground
-imagery uses timestamp and GPS adjacency only. Continuation reports retain per-member identity
-plus combined, summed, and overlapping route coverage, allowing intentional repeated waypoints
-to make summed coverage exceed 100% without corrupting completeness.
+imagery uses timestamp and GPS adjacency only.
+
+Continuation reports retain per-member identity plus combined, summed, and overlapping route
+coverage, allowing intentional repeated waypoints to make summed coverage exceed 100% without
+corrupting completeness.
 
 Repeated sorted metadata runs avoid redundant extraction work where the sorted inventory is
 unchanged. Embedded GPS results are cached by S3 bucket/key/ETag/size under
@@ -1586,57 +1752,78 @@ partial reports are cached by set inventory signature under
 sorted and unsorted per-set report cache schemas must be bumped whenever matching or report
 semantics change, even if object inventories do not. Reusing older semantic output in a fresh
 aggregate report is not intentional. Schema-version invalidation forces those set parts to be
-rebuilt. The shared embedded-GPS cache owner delegates S3 objects to a direct transport owner
-with one reusable boto3 client, so a set no longer starts an AWS CLI process for every cache
-GET and PUT. The cache owner retains identity, metadata envelopes, local JSON persistence, and
-local/S3 dispatch. The transport owner retains URI validation, streaming reads, writes, client
-settings, and S3 error translation. It supplies its cache-specific settings to the same
-`map.s3_client` builder used by Field Capture and review actions. Requests default to 5-second
-connect and 30-second read timeouts, five adaptive retry attempts, and a 16-connection pool.
-Override those bounds with `MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT`,
-`MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT`, `MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS`,
-`MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS`, and `MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE` when
-an alternate S3 endpoint requires different settings. Live verification on
-`Ce/2025-12-15/mini/images` read all 437 cached objects in 55.714 seconds through one client.
-Cache-forced Dagster run `75eddd13-c3b9-41f6-a167-63687f896c01` then rebuilt that 437-file set
-in a 65-second extraction step and published byte-matching 1,279,083-byte partial and final
-reports. Sidecar-backed sets skip embedded GPS downloads by default. Set
+rebuilt.
+
+The shared embedded-GPS cache owner delegates S3 objects to a direct transport owner with one
+reusable boto3 client, so a set no longer starts an AWS CLI process for every cache GET and
+PUT. The cache owner retains identity, metadata envelopes, local JSON persistence, and local/S3
+dispatch. The transport owner retains URI validation, streaming reads, writes, client settings,
+and S3 error translation. It supplies its cache-specific settings to the same `map.s3_client`
+builder used by Field Capture and review actions.
+
+Requests default to 5-second connect and 30-second read timeouts, five adaptive retry attempts,
+and a 16-connection pool. Override those bounds with
+`MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT`, `MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT`,
+`MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS`, `MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS`, and
+`MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE` when an alternate S3 endpoint requires different
+settings.
+
+Live verification on `Ce/2025-12-15/mini/images` read all 437 cached objects in 55.714 seconds
+through one client. Cache-forced Dagster run `75eddd13-c3b9-41f6-a167-63687f896c01` then
+rebuilt that 437-file set in a 65-second extraction step and published byte-matching
+1,279,083-byte partial and final reports.
+
+Sidecar-backed sets skip embedded GPS downloads by default. Set
 `MAP_SORTED_MEDIA_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS=true` or pass
 `--extract-embedded-gps-with-sidecars` for an exhaustive embedded pass. M3M multispectral
 sibling bands reuse one embedded GPS extraction per capture, and still-image extraction tries a
 bounded S3 header range before falling back to a full object download. Within each sorted set,
 the selected local range/full downloads are parsed through batched ExifTool calls instead of
-one ExifTool process per media file. `map.ingestion.metadata_report` owns the full-inventory
-entrypoint, `map.ingestion.sorted_metadata_report_fanout` owns per-set discovery, cache
-routing, construction, and merging, and `map.ingestion.sorted_metadata_report_builder` owns
-shared object-to-envelope assembly. `map.ingestion.metadata_report_options` owns the immutable
-sorted-report configuration shared by the CLI, Dagster, inventory, and record assembly.
+one ExifTool process per media file.
+
+`map.ingestion.metadata_report` owns the full-inventory entrypoint,
+`map.ingestion.sorted_metadata_report_fanout` owns per-set discovery, cache routing,
+construction, and merging, and `map.ingestion.sorted_metadata_report_builder` owns shared
+object-to-envelope assembly.
+
+`map.ingestion.metadata_report_options` owns the immutable sorted-report configuration shared
+by the CLI, Dagster, inventory, and record assembly.
+
 `map.ingestion.metadata_set_validation_findings` owns all sorted-set review finding
 construction, including cross-set combination and mixed split evidence.
 `map.ingestion.spatial_set_relations` only discovers and annotates those relationships.
 `tests/test_map_ingestion_sorted_set_findings.py` guards that direct policy separately from
-full report assembly and mismatch artifact coverage. `map.ingestion.unsorted_intake_options`
-owns the corresponding unsorted source and extraction contract without importing S3
-orchestration. `map.ingestion.sorted_metadata_report_assembly` adapts sorted-report options to
-the maintained unsorted-intake assembly and preserves embedded-GPS cache status. Its output
-passes through `map.ingestion.sorted_metadata_report_adaptation` for sorted-path, sidecar, and
-coordinate evidence. `map.ingestion.metadata_file_contracts` owns shared extensions,
-sidecar-loader typing, and file role/kind policy without importing extractor execution.
+full report assembly and mismatch artifact coverage.
+
+`map.ingestion.unsorted_intake_options` owns the corresponding unsorted source and extraction
+contract without importing S3 orchestration. `map.ingestion.sorted_metadata_report_assembly`
+adapts sorted-report options to the maintained unsorted-intake assembly and preserves
+embedded-GPS cache status. Its output passes through
+`map.ingestion.sorted_metadata_report_adaptation` for sorted-path, sidecar, and coordinate
+evidence.
+
+`map.ingestion.metadata_file_contracts` owns shared extensions, sidecar-loader typing, and file
+role/kind policy without importing extractor execution.
+
 `map.ingestion.metadata_report_files` owns extractor-backed file records and sidecar relation
 payloads. The shared intake owns extraction, cache identity, sidecar-skip payloads, and M3M
-band reuse. `map.ingestion.sorted_metadata_report_merge` owns partial file/set deduplication
-and the ordered spatial-relation, combination-lineage, source-grouping, sibling-split, and
+band reuse.
+
+`map.ingestion.sorted_metadata_report_merge` owns partial file/set deduplication and the
+ordered spatial-relation, combination-lineage, source-grouping, sibling-split, and
 duplicate-lineage reconciliation pipeline. It passes final records to
 `map.ingestion.sorted_metadata_report_payload`, which owns only the versioned source envelope
-and aggregate file/set summary. `map.ingestion.report_sets` owns stable report source, set,
-path, and filename projection. Combination and duplicate-lineage owners share its explicit or
-path-derived filename contract while retaining their marker and inventory policy.
-Relative-parent normalization used by sorted report files, inventories, scanners, and unsorted
-capture grouping comes directly from `map.ingestion.path_helpers`. Focused tests mirror that
-boundary: fanout discovery, per-set assembly, wrapper deduplication, and daily i360 grouping
-stay separate from direct reconciliation and final payload-summary coverage. Fixture-free owner
-tests separately guard the report module surfaces and configured S3 text transport. Builder
-integration tests retain report assembly, extraction, CLI output, and preview behavior.
+and aggregate file/set summary.
+
+`map.ingestion.report_sets` owns stable report source, set, path, and filename projection.
+Combination and duplicate-lineage owners share its explicit or path-derived filename contract
+while retaining their marker and inventory policy. Relative-parent normalization used by sorted
+report files, inventories, scanners, and unsorted capture grouping comes directly from
+`map.ingestion.path_helpers`. Focused tests mirror that boundary: fanout discovery, per-set
+assembly, wrapper deduplication, and daily i360 grouping stay separate from direct
+reconciliation and final payload-summary coverage. Fixture-free owner tests separately guard
+the report module surfaces and configured S3 text transport. Builder integration tests retain
+report assembly, extraction, CLI output, and preview behavior.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block. The job ships with defaults for every config field, and the run page
@@ -1653,13 +1840,16 @@ That digest was published by build Job
 succeeded, 95 of 100 logical sets are ready, and the only five review findings are intentional
 route-continuation candidates. Live unsorted extraction parent
 `ac173aec-96cf-4457-85af-c48d0a552ef2` discovered 1,504 raw paths. That is 279 more than the
-preceding 1,225-path discovery—278 glasses paths and one iPhone path. The earlier 299-path
-comparison mixed the new raw count with the preceding 1,205 grouped-set count. Merge-only
-recovery `cd6eddb1-c495-401e-baee-6b0c68dc9048` reached Dagster `SUCCESS` and published the
-1,484-set report: 44 ready, 1,440 needing review, 1,197 `no_gps`, eight `tiny`, 28 combination
-candidates, 42 split candidates, and 13 continuation members across five chains. Both live
-reports have zero invalid footprints, zero `no_gps` contradictions, zero cross-capture-date
-relations, and zero cross-Pacific-day continuations.
+preceding 1,225-path discovery: 278 glasses paths and one iPhone path.
+
+The earlier 299-path comparison mixed the new raw count with the preceding 1,205 grouped-set
+count.
+
+Merge-only recovery `cd6eddb1-c495-401e-baee-6b0c68dc9048` reached Dagster `SUCCESS` and
+published the 1,484-set report: 44 ready, 1,440 needing review, 1,197 `no_gps`, eight `tiny`,
+28 combination candidates, 42 split candidates, and 13 continuation members across five chains.
+Both live reports have zero invalid footprints, zero `no_gps` contradictions, zero
+cross-capture-date relations, and zero cross-Pacific-day continuations.
 
 The May 27 Big 4 continuation contains only `M3M/DJI_202605271502_006` and
 `M3M/DJI_202605271529_007`: together they cover 55.56% of the route samples with 5.55% overlap.
@@ -1781,45 +1971,60 @@ as separate Kubernetes Jobs labeled `app=map-dagster-run`. Keep the daemon at on
 Horizontal run isolation comes from the per-run Jobs, not daemon replicas. Run-launcher Jobs
 set `backoff_limit=2` and `active_deadline_seconds=43200` so Kubernetes can retry transient
 startup failures and give large S3 review-action runs enough time to finish while still
-eventually failing a pod that never completes. The `map-dagster-run-pod-health` CronJob checks
-those `app=map-dagster-run` pods every 10 minutes for permanent image-pull, invalid-image,
-container-create, crash-loop, unknown, and concretely failed pending states. Generic capacity
-queueing and registry/network errors such as HTTP 503 or a kubelet pull request ending in
-`context canceled` remain Kubernetes retry concerns. The checker does not page while those
-conditions remain recoverable. When it finds a stuck pod, it bulk-reads current Kubernetes
-Warning events and includes the latest matching reason and message, so a scheduled Pod blocked
-before container startup reports `FailedMount` or another concrete kubelet cause instead of
-generic `Pending`. It exits nonzero through the shared failure-logging wrapper, which persists
-S3 diagnostics and sends the optional SMTP alert from `jhub-hub-restart-email`. Its pod-failure
-policy ignores exit `255` and Kubernetes `DisruptionTarget` failures so isolated node or
-container-runtime loss gets a replacement pod, while a real checker exit remains visible to the
-CronJob controller. Diagnostic capture keeps the concrete checker pod identity, but SMTP
-transition state uses the stable `cronjob/map-dagster-run-pod-health` identity and persists on
-that CronJob `ihv-cenic.org/failure-alert-state` annotation. The narrowly bound
+eventually failing a pod that never completes.
+
+The `map-dagster-run-pod-health` CronJob checks those `app=map-dagster-run` pods every 10
+minutes for permanent image-pull, invalid-image, container-create, crash-loop, unknown, and
+concretely failed pending states. Generic capacity queueing and registry/network errors such as
+HTTP 503 or a kubelet pull request ending in `context canceled` remain Kubernetes retry
+concerns. The checker does not page while those conditions remain recoverable.
+
+When it finds a stuck pod, it bulk-reads current Kubernetes Warning events and includes the
+latest matching reason and message, so a scheduled Pod blocked before container startup reports
+`FailedMount` or another concrete kubelet cause instead of generic `Pending`. It exits nonzero
+through the shared failure-logging wrapper, which persists S3 diagnostics and sends the
+optional SMTP alert from `jhub-hub-restart-email`. Its pod-failure policy ignores exit `255`
+and Kubernetes `DisruptionTarget` failures so isolated node or container-runtime loss gets a
+replacement pod, while a real checker exit remains visible to the CronJob controller.
+
+Diagnostic capture keeps the concrete checker pod identity, but SMTP transition state uses the
+stable `cronjob/map-dagster-run-pod-health` identity and persists on that CronJob
+`ihv-cenic.org/failure-alert-state` annotation. The narrowly bound
 `map-dagster-health-alert-state` Role permits only the `map-dagster` service account to get and
 patch that one CronJob. Consequently, continuing failures still produce a failed checker Job
-and fresh S3 diagnostics every ten minutes without resending the same failure email. A later
-successful check records the return to OK so a new incident can alert. The probe excludes
-terminal `Succeeded` and `Failed` pod phases before downloading pod JSON so retained Dagster
-history does not turn the health check into a large completed-pod scan.
+and fresh S3 diagnostics every ten minutes without resending the same failure email.
+
+A later successful check records the return to OK so a new incident can alert. The probe
+excludes terminal `Succeeded` and `Failed` pod phases before downloading pod JSON so retained
+Dagster history does not turn the health check into a large completed-pod scan.
+
 `check_dagster_run_pods.sh` owns service-account kubeconfig, bounded `kubectl` retries, and
-temporary payload files. `dagster_run_pod_freshness.py` owns scheduled-run and token-age
-classification plus their shared CLI dispatch lifecycle. `dagster_run_pod_health.py` owns pure
-pod/event analysis. `dagster_run_pod_health_cli.py` owns payload loading, deterministic
-diagnostics, and process status. Mount all four files from `map-dagster-health-scripts`.
+temporary payload files.
+
+`dagster_run_pod_freshness.py` owns scheduled-run and token-age classification plus their
+shared CLI dispatch lifecycle.
+
+`dagster_run_pod_health.py` owns pure pod/event analysis.
+
+`dagster_run_pod_health_cli.py` owns payload loading, deterministic diagnostics, and process
+status. Mount all four files from `map-dagster-health-scripts`.
 
 The health CronJob uses replacement concurrency, so a pod left terminating on an unreachable
 node cannot block every later ten-minute check. It excludes the Chase node already omitted by
 Dagster run pods plus both Great Plains Cisco nodes after observed kubelet, container-runtime,
-startup, and terminal-phase failures. Before configuring `kubectl`, the checker reads the
-controller-assigned Job name from the pod label and skips invocations older than its
-four-minute execution cutoff. It then decodes the projected service-account token and skips API
-access when that token is expired or more than five minutes old. The schedule guard expires
-before the Job five-minute active deadline and is the authoritative check for a delayed
-terminating pod because Kubernetes can project a newly issued token whose binding is already
-revoked. Token issue time alone cannot identify that state. Obsolete invocations are skipped
-rather than reported as RBAC failures, the next scheduled replacement performs the real check,
-and credential failures from a current invocation remain actionable.
+startup, and terminal-phase failures.
+
+Before configuring `kubectl`, the checker reads the controller-assigned Job name from the pod
+label and skips invocations older than its four-minute execution cutoff. It then decodes the
+projected service-account token and skips API access when that token is expired or more than
+five minutes old. The schedule guard expires before the Job five-minute active deadline and is
+the authoritative check for a delayed terminating pod because Kubernetes can project a newly
+issued token whose binding is already revoked. Token issue time alone cannot identify that
+state.
+
+Obsolete invocations are skipped rather than reported as RBAC failures, the next scheduled
+replacement performs the real check, and credential failures from a current invocation remain
+actionable.
 
 Dagster run monitoring polls every 60 seconds and uses a 43,500-second start timeout, slightly
 longer than the 43,200-second active deadline of the launcher Job. This reconciles a terminated
@@ -1839,20 +2044,27 @@ accepts a comma-separated list of Kubernetes node hostnames that should be added
 node-affinity rule for sorted extraction steps, and
 `MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS` sets a finite pod lifetime so a step stuck
 in startup or CephFS disk sleep can be failed by Kubernetes and retried by the Job controller.
+
 The live sorted-report launcher uses a 14400-second default to accommodate the largest current
-unsorted-intake metadata sets. Unsorted review-table extraction independently uses
-`MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY`, `MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT`,
-`MAP_UNSORTED_MEDIA_STEP_AVOID_NODES`, and
+unsorted-intake metadata sets.
+
+Unsorted review-table extraction independently uses `MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY`,
+`MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT`, `MAP_UNSORTED_MEDIA_STEP_AVOID_NODES`, and
 `MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS`. The live manifest declares the same
-values for both jobs, but operators can tune either job without an inherited configuration. The
-`dagster_parallel_report_sets.py` owner shares only dynamic set mapping, run-isolated partial
-artifact paths, persistence, and lifecycle logging. The sorted and unsorted adapters retain
-their separate config, options, discovery, report-building, merge, and publication policy. The
-executor health adapter treats only terminal Kubernetes `Failed` or `FailureTarget` Job
+values for both jobs, but operators can tune either job without an inherited configuration.
+
+The `dagster_parallel_report_sets.py` owner shares only dynamic set mapping, run-isolated
+partial artifact paths, persistence, and lifecycle logging. The sorted and unsorted adapters
+retain their separate config, options, discovery, report-building, merge, and publication
+policy.
+
+The executor health adapter treats only terminal Kubernetes `Failed` or `FailureTarget` Job
 conditions as step failure. A failed pod count by itself is not terminal because the Job
 controller may still create a replacement within `backoffLimit`. A Job that completes after one
-failed pod remains successful. Keep bad-node exclusions on both the run-worker and step
-affinity lists because Kubernetes evaluates separate `nodeSelectorTerms` as alternatives.
+failed pod remains successful.
+
+Keep bad-node exclusions on both the run-worker and step affinity lists because Kubernetes
+evaluates separate `nodeSelectorTerms` as alternatives.
 
 The `map-dagster-run-launcher` Role grants pod delete only for core `pods`, while keeping
 `pods/log` and `events` read-only. the Dagster Kubernetes step executor needs that pod delete

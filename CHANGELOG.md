@@ -2,6 +2,10 @@
 
 ## 2026-09-06
 
+- Shortened sentences and separated topics in `map/README.md`. Its prose score fell from 2.64
+  to 1.69 violations per 100 words. Commands, inline code, links, and numeric tokens remain
+  unchanged.
+
 - Audited all 1,950 legacy sorting-report operations on the backup Mac. Current canonical S3
   and local files have matching paths and sizes totaling 97,152,489,746 bytes. The old
   destination trees are absent. Multipart ETags prevent a historical byte-identity claim for

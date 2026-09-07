@@ -213,13 +213,12 @@ since=2026-09-06T09:00:05.175352+00:00
       blocks that had been flattened into prose in `yolo/README.md`, and repaired three
       documents whose content was stale or wrong.
 
-<!-- working-on: bring map/README.md to 1.8 prose violations per 100 words -->
-
-- [/] Bring `map/README.md` to 1.8 violations per 100 words or better. It is the one README
-  still over the threshold, at 2.64 across 14,592 words and 385 violations. It needs roughly
-  125 removed. The other 24 READMEs are done, from an overall 3.68 at the start of the sweep.
-  Use the same three hand moves and verify each file with `ste-lint.py --fail-over 1.8`, a
-  fact-token diff against `git show HEAD:<file>`, and a Prettier plus markdownlint round-trip.
+- [x] Bring `map/README.md` to 1.8 violations per 100 words or better. Shortened sentences and
+      separated paragraphs at topic and module boundaries. The score fell from 2.64 to 1.69,
+      with 248 violations across 14,644 words. Fenced commands, inline code, link targets, and
+      numeric tokens match `HEAD`. Prettier and markdownlint round-trip checks and repository
+      lint pass. Both review axes passed after correcting unclear pronouns and two existing
+      wording defects.
 
 - [ ] Reformat the pasted workflow plan in `yolo/README.md`. Sections 0 through 20 came from an
       external document. The section titles now render as headings and the `⸻` separators are
