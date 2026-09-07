@@ -220,12 +220,12 @@ since=2026-09-06T09:00:05.175352+00:00
       lint pass. Both review axes passed after correcting unclear pronouns and two existing
       wording defects.
 
-- [ ] Reformat the pasted workflow plan in `yolo/README.md`. Sections 0 through 20 came from an
-      external document. The section titles now render as headings and the `⸻` separators are
-      horizontal rules, and five flattened tables plus the class list and dataset YAML are
-      restored. The prose in those sections still reads as an outline rather than repository
-      documentation, and it duplicates parts of `map/` planning. Decide whether it belongs in
-      this README, in a separate planning document, or in the map subtree.
+- [x] Reformat the pasted workflow plan in `yolo/README.md`. Moved all 21 planning sections to
+      [yolo/WORKFLOW_PLAN.md](yolo/WORKFLOW_PLAN.md), separate from the unchanged deployed
+      runbook. Added links to the current YOLO contract and canonical map rules. Formatted
+      example trees, the inference command, subsection headings, and project phases. All
+      original numeric values and fenced examples remain. Markdown and relative-link checks
+      pass.
 
 - [x] Remove unused fixed-run splat Job manifests. Deleted
       `splat/scripts/splat_stage_set.yaml`, `splat_train.yaml`, and `splat_upload_wait.yaml`,

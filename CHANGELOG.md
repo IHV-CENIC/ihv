@@ -2,6 +2,10 @@
 
 ## 2026-09-06
 
+- Moved the proposed vineyard vision workflow to `yolo/WORKFLOW_PLAN.md`. The YOLO README now
+  focuses on deployed services and the maintained annotation workflow. Formatted planning
+  examples and linked the current YOLO contract and canonical map rules.
+
 - Shortened sentences and separated topics in `map/README.md`. Its prose score fell from 2.64
   to 1.69 violations per 100 words. Commands, inline code, links, and numeric tokens remain
   unchanged.
