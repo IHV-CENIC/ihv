@@ -70,3 +70,51 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
                             path
                         )
     assert count == 20
+
+
+def test_release_update_preserves_every_other_byte(tmp_path: Path) -> None:
+    """A release changes only image values and can be repeated without changes."""
+    import shutil
+
+    from scripts.update_failure_runtime_image import (
+        DIRECTORIES,
+        IMAGE_REPOSITORY,
+        update_image,
+    )
+
+    before = {}
+    for directory in DIRECTORIES:
+        shutil.copytree(ROOT / directory, tmp_path / directory)
+        for path in (tmp_path / directory).glob("*.yaml"):
+            before[path] = path.read_text()
+    image = IMAGE_REPOSITORY + "@sha256:" + "a" * 64
+    assert update_image(image, root=tmp_path, check=True) == 18
+    assert all(path.read_text() == source for path, source in before.items())
+    assert update_image(image, root=tmp_path) == 18
+    for path, source in before.items():
+        import re
+
+        expected = re.sub(re.escape(IMAGE_REPOSITORY) + r"@sha256:[0-9a-f]{64}", image, source)
+        assert path.read_text() == expected
+    assert update_image(image, root=tmp_path) == 0
+
+
+def test_release_update_rejects_invalid_or_missing_references(tmp_path: Path) -> None:
+    """Invalid release inputs and incomplete inventories fail before writes."""
+    import pytest
+
+    from scripts.update_failure_runtime_image import IMAGE_REPOSITORY, update_image
+
+    with pytest.raises(ValueError, match="full sha256"):
+        update_image(IMAGE_REPOSITORY + ":latest", root=tmp_path)
+    directory = tmp_path / "map/k8s"
+    directory.mkdir(parents=True)
+    path = directory / "one.yaml"
+    original = "image: " + IMAGE_REPOSITORY + "@sha256:" + "b" * 64 + "\n"
+    path.write_text(original)
+    with pytest.raises(ValueError, match="found 1"):
+        update_image(IMAGE_REPOSITORY + "@sha256:" + "a" * 64, root=tmp_path)
+    assert path.read_text() == original
+    path.write_text(original.replace("b" * 64, "invalid"))
+    with pytest.raises(ValueError, match="Unexpected"):
+        update_image(IMAGE_REPOSITORY + "@sha256:" + "a" * 64, root=tmp_path)

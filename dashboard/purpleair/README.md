@@ -179,7 +179,7 @@ exact `PURPLEAIR_API_KEY` assignment from `.env` and does not evaluate unrelated
 Build the shared collector image in Kubernetes:
 
 ```bash
-FIELD_CAPTURE_COMPONENT=collectors bash map/scripts/build_field_capture_image_in_k8s.sh
+FIELD_CAPTURE_COMPONENT=collectors bash scripts/build_runtime_image_in_k8s.sh
 ```
 
 Set both collector manifests to the emitted `ENVIRONMENTAL_COLLECTORS_IMAGE` digest before

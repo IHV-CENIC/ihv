@@ -21,7 +21,7 @@ RETIRED_NEXTCLOUD_CLIENT_PATHS = (
     "scripts/nextcloud_webdav_protocol.py",
 )
 BUILD_PROBE_SCRIPTS = (
-    "map/scripts/build_field_capture_image_in_k8s.sh",
+    "scripts/build_runtime_image_in_k8s.sh",
     "map/scripts/build_frontend_image_in_k8s.sh",
 )
 IMAGE_BUILD_SCRIPTS = (

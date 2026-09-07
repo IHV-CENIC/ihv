@@ -93,7 +93,7 @@ def test_build_archive_excludes_macos_metadata(tmp_path: Path) -> None:
         subprocess.run(
             ["xattr", "-w", "com.apple.metadata:test", "metadata", str(source)], check=True
         )
-    builder = (ROOT / "map/scripts/build_field_capture_image_in_k8s.sh").read_text()
+    builder = (ROOT / "scripts/build_runtime_image_in_k8s.sh").read_text()
     command = next(
         line for line in builder.splitlines() if "tar " in line and '"${archive_path}"' in line
     )
@@ -114,7 +114,7 @@ def test_builder_freezes_script_before_waiting(tmp_path: Path) -> None:
     """Edits to a waiting builder cannot change the rest of its running invocation."""
     import subprocess
 
-    source = (ROOT / "map/scripts/build_field_capture_image_in_k8s.sh").read_text()
+    source = (ROOT / "scripts/build_runtime_image_in_k8s.sh").read_text()
     prefix = source.split('here="', 1)[0]
     script = tmp_path / "builder.sh"
     script.write_text(

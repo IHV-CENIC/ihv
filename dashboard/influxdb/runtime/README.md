@@ -18,8 +18,8 @@ with the required files.
 Run from the repository root:
 
 ```bash
-FIELD_CAPTURE_COMPONENT=influx-runtime bash map/scripts/build_field_capture_image_in_k8s.sh
-FIELD_CAPTURE_COMPONENT=influx-restore bash map/scripts/build_field_capture_image_in_k8s.sh
+FIELD_CAPTURE_COMPONENT=influx-runtime bash scripts/build_runtime_image_in_k8s.sh
+FIELD_CAPTURE_COMPONENT=influx-restore bash scripts/build_runtime_image_in_k8s.sh
 ```
 
 Set the four Python workload manifests to the emitted `INFLUX_RUNTIME_IMAGE` digest. Set the

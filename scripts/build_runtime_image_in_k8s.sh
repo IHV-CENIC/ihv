@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build and push one protected field-capture image inside Kubernetes. The build context is staged
+# Build and push one runtime image inside Kubernetes. The build context is staged
 # in S3 and Kaniko runs on a native Linux node, so this workflow never depends on a local Docker
 # daemon, laptop CPU architecture, or local registry credentials.
 #
 # Usage:
-#   eval "$(FIELD_CAPTURE_COMPONENT=api TAG=20260718-field-capture bash map/scripts/build_field_capture_image_in_k8s.sh)"
-#   eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=20260718-field-capture bash map/scripts/build_field_capture_image_in_k8s.sh)"
-#   eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=20260718-field-capture bash map/scripts/build_field_capture_image_in_k8s.sh)"
-#   eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=20260820-sensor bash map/scripts/build_field_capture_image_in_k8s.sh)"
-#   eval "$(FIELD_CAPTURE_COMPONENT=sensor-reconciliation TAG=20260821-reconciliation bash map/scripts/build_field_capture_image_in_k8s.sh)"
+#   eval "$(FIELD_CAPTURE_COMPONENT=api TAG=20260718-field-capture bash scripts/build_runtime_image_in_k8s.sh)"
+#   eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=20260718-field-capture bash scripts/build_runtime_image_in_k8s.sh)"
+#   eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=20260718-field-capture bash scripts/build_runtime_image_in_k8s.sh)"
+#   eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=20260820-sensor bash scripts/build_runtime_image_in_k8s.sh)"
+#   eval "$(FIELD_CAPTURE_COMPONENT=sensor-reconciliation TAG=20260821-reconciliation bash scripts/build_runtime_image_in_k8s.sh)"
 #
 # Components:
 #   api (default)  map/k8s/Dockerfile.field-capture; also emits the worker image export.
@@ -31,13 +31,13 @@ if [[ "${IHV_IMAGE_BUILD_SNAPSHOT:-}" != "${BASH_SOURCE[0]}" ]]; then
     trap 'rm -f "${build_snapshot}"' EXIT
     cp "${BASH_SOURCE[0]}" "${build_snapshot}"
     IHV_IMAGE_BUILD_SNAPSHOT="${build_snapshot}" \
-    IHV_IMAGE_BUILD_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)" \
+    IHV_IMAGE_BUILD_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" \
         bash "${build_snapshot}" "$@"
     exit 0
 fi
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="${IHV_IMAGE_BUILD_ROOT:-$(cd "${here}/../.." && pwd)}"
+root="${IHV_IMAGE_BUILD_ROOT:-$(cd "${here}/.." && pwd)}"
 
 : "${FIELD_CAPTURE_COMPONENT:=api}"
 : "${K8S_NAMESPACE:=ihv-cenic}"
@@ -50,9 +50,9 @@ root="${IHV_IMAGE_BUILD_ROOT:-$(cd "${here}/../.." && pwd)}"
 : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
 # shellcheck disable=SC1091
-# shellcheck source=../../splat/scripts/manifest_rendering.sh
+# shellcheck source=../splat/scripts/manifest_rendering.sh
 source "${root}/splat/scripts/manifest_rendering.sh"
-# shellcheck source=../../scripts/k8s_runtime_images.sh
+# shellcheck source=k8s_runtime_images.sh
 source "${root}/scripts/k8s_runtime_images.sh"
 # shellcheck disable=SC1091
 source "${root}/scripts/k8s_image_build_common.sh"
@@ -165,19 +165,20 @@ cp "${dockerfile_path}" "${tmpdir}/context/${dockerfile_relative_path}"
 if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
     cp -R "${root}/map/better_auth" "${tmpdir}/context/map/better_auth"
     rm -rf "${tmpdir}/context/map/better_auth/node_modules"
-elif [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" ]]; then
-    # shellcheck source=../../scripts/failure_logging_asset_paths.sh
-    source "${root}/scripts/failure_logging_asset_paths.sh"
+elif [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" || -n "${sources_file:-}" ]]; then
+    source_list="${tmpdir}/sources.txt"
+    if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" ]]; then
+        # shellcheck source=failure_logging_asset_paths.sh
+        source "${root}/scripts/failure_logging_asset_paths.sh"
+        failure_logging_asset_paths >"${source_list}"
+        echo "scripts/chirpstack_archive_deadman.py" >>"${source_list}"
+    else
+        cp "${root}/${sources_file}" "${source_list}"
+    fi
     while IFS= read -r source_relative_path; do
         mkdir -p "${tmpdir}/context/$(dirname "${source_relative_path}")"
         cp "${root}/${source_relative_path}" "${tmpdir}/context/${source_relative_path}"
-    done < <(failure_logging_asset_paths)
-    cp "${root}/scripts/chirpstack_archive_deadman.py" "${tmpdir}/context/scripts/"
-elif [[ "${FIELD_CAPTURE_COMPONENT}" == "collectors" || "${FIELD_CAPTURE_COMPONENT}" == "operations" || "${FIELD_CAPTURE_COMPONENT}" == influx-* ]]; then
-    while IFS= read -r source_relative_path; do
-        mkdir -p "${tmpdir}/context/$(dirname "${source_relative_path}")"
-        cp "${root}/${source_relative_path}" "${tmpdir}/context/${source_relative_path}"
-    done < "${root}/${sources_file}"
+    done <"${source_list}"
 elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
     mkdir -p "${tmpdir}/context/dashboard/influxdb" "${tmpdir}/context/scripts"
     cp "${root}/dashboard/http_transport.py" \
@@ -290,7 +291,7 @@ if [[ -z "${image_digest}" ]]; then
 fi
 
 immutable_image="${REGISTRY_REPO}/${image_name}@${image_digest}"
-echo "Built and pushed immutable field-capture image: ${immutable_image}" >&2
+echo "Built and pushed immutable runtime image: ${immutable_image}" >&2
 echo "export ${export_name}=${immutable_image}"
 if [[ "${FIELD_CAPTURE_COMPONENT}" == "api" ]]; then
     echo "export MAP_FIELD_CAPTURE_WORKER_IMAGE=${immutable_image}"

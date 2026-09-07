@@ -15,11 +15,11 @@ set -euo pipefail
 namespace="${MAP_NAMESPACE:-ihv-cenic}"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 : "${MAP_FRONTEND_IMAGE:?Set MAP_FRONTEND_IMAGE to the digest emitted by build_frontend_image_in_k8s.sh.}"
-: "${MAP_BETTER_AUTH_IMAGE:?Set MAP_BETTER_AUTH_IMAGE to the auth image digest emitted by build_field_capture_image_in_k8s.sh.}"
-: "${MAP_FIELD_CAPTURE_IMAGE:?Set MAP_FIELD_CAPTURE_IMAGE to the API digest emitted by build_field_capture_image_in_k8s.sh.}"
-: "${MAP_FIELD_CAPTURE_STT_IMAGE:?Set MAP_FIELD_CAPTURE_STT_IMAGE to the STT digest emitted by build_field_capture_image_in_k8s.sh.}"
-: "${MAP_FIELD_CAPTURE_WORKER_IMAGE:?Set MAP_FIELD_CAPTURE_WORKER_IMAGE to the API digest emitted by build_field_capture_image_in_k8s.sh.}"
-: "${MAP_SENSOR_INGESTION_IMAGE:?Set MAP_SENSOR_INGESTION_IMAGE to the sensor digest emitted by build_field_capture_image_in_k8s.sh.}"
+: "${MAP_BETTER_AUTH_IMAGE:?Set MAP_BETTER_AUTH_IMAGE to the auth image digest emitted by build_runtime_image_in_k8s.sh.}"
+: "${MAP_FIELD_CAPTURE_IMAGE:?Set MAP_FIELD_CAPTURE_IMAGE to the API digest emitted by build_runtime_image_in_k8s.sh.}"
+: "${MAP_FIELD_CAPTURE_STT_IMAGE:?Set MAP_FIELD_CAPTURE_STT_IMAGE to the STT digest emitted by build_runtime_image_in_k8s.sh.}"
+: "${MAP_FIELD_CAPTURE_WORKER_IMAGE:?Set MAP_FIELD_CAPTURE_WORKER_IMAGE to the API digest emitted by build_runtime_image_in_k8s.sh.}"
+: "${MAP_SENSOR_INGESTION_IMAGE:?Set MAP_SENSOR_INGESTION_IMAGE to the sensor digest emitted by build_runtime_image_in_k8s.sh.}"
 
 if [[ ! "${MAP_FRONTEND_IMAGE}" =~ @sha256:[0-9a-f]{64}$ ]]; then
   echo "MAP_FRONTEND_IMAGE must be an immutable image digest, not a tag: ${MAP_FRONTEND_IMAGE}" >&2

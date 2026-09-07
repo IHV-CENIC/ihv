@@ -47,7 +47,7 @@ def test_manifest_consumers_source_only_the_direct_owners_they_need() -> None:
         "mcp/scripts/build_mcp_image_in_k8s.sh",
         "mcp/scripts/sort_unsorted_common.sh",
         "map/scripts/build_dagster_image_in_k8s.sh",
-        "map/scripts/build_field_capture_image_in_k8s.sh",
+        "scripts/build_runtime_image_in_k8s.sh",
         "map/scripts/build_frontend_image_in_k8s.sh",
         "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
         "splat/images/build_images_in_k8s.sh",
@@ -79,7 +79,7 @@ def test_shared_build_template_consumers_source_the_runtime_image_owner() -> Non
 
     for relative_path in (
         "mcp/scripts/build_mcp_image_in_k8s.sh",
-        "map/scripts/build_field_capture_image_in_k8s.sh",
+        "scripts/build_runtime_image_in_k8s.sh",
         "map/scripts/build_dagster_image_in_k8s.sh",
         "map/scripts/build_frontend_image_in_k8s.sh",
         "map/scripts/build_i360_media_sdk_image_in_k8s.sh",

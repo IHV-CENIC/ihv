@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Added one command to update all 20 shared logging image references without changing workload
+  structure. Renamed the shared runtime builder and reused its source-copy loop. Pinned eight
+  restart application references to the existing tag's registry digest.
+
 - Centralized workload node exclusions in `config/cluster-node-exclusions.json`. Added
   generated-manifest drift checks and a weekly review CronJob with evidence and deadline
   records. Preserved existing scheduling scopes and temporary retry overrides.

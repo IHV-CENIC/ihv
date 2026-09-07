@@ -385,7 +385,7 @@ The import-worker autoscaler runs from the pinned `ihv-operations` image. Its so
 Build the image after changing the autoscaler:
 
 ```bash
-FIELD_CAPTURE_COMPONENT=operations bash map/scripts/build_field_capture_image_in_k8s.sh
+FIELD_CAPTURE_COMPONENT=operations bash scripts/build_runtime_image_in_k8s.sh
 ```
 
 Set `k8s/cvat-import-worker-autoscaler.yaml` to the emitted `IHV_OPERATIONS_IMAGE` digest

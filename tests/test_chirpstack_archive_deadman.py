@@ -313,7 +313,7 @@ def test_reconciler_copies_only_heartbeat_token_and_uses_deadman_image() -> None
     source = RECONCILER.read_text(encoding="utf-8")
     asset_owner = (ROOT / "scripts/failure_logging_asset_paths.sh").read_text(encoding="utf-8")
 
-    builder = (ROOT / "map/scripts/build_field_capture_image_in_k8s.sh").read_text()
+    builder = (ROOT / "scripts/build_runtime_image_in_k8s.sh").read_text()
     assert "chirpstack_archive_deadman.py" in builder
     assert "chirpstack_archive_deadman.py" not in source
     assert "scripts/environment.py" in asset_owner

@@ -17,7 +17,7 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
 
     manifest = (REPO_ROOT / "map/k8s/sensor-ingestion.yaml").read_text()
     dockerfile = (REPO_ROOT / "map/k8s/Dockerfile.sensor-ingestion").read_text()
-    build_script = (REPO_ROOT / "map/scripts/build_field_capture_image_in_k8s.sh").read_text()
+    build_script = (REPO_ROOT / "scripts/build_runtime_image_in_k8s.sh").read_text()
     deploy_script = (REPO_ROOT / "map/scripts/deploy_map_stack.sh").read_text()
 
     assert manifest.count("image: __MAP_SENSOR_INGESTION_IMAGE__") == 2

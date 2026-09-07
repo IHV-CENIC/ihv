@@ -124,10 +124,13 @@
     `ihv-cluster-node-review`.
   - [ ] Complete the first evidence review by 2026-09-14 and remove nodes that have been fixed.
 
-- [ ] Improve runtime image release maintenance. Add one command to update the shared logging
+- [x] Improve runtime image release maintenance. Add one command to update the shared logging
       image digest across its 20 workload definitions. Preserve volume names and init order.
       Reuse the builder source-copy loop and rename the builder for its wider role. Pin the
-      existing tag-only restart application images to digests.
+      existing tag-only restart application images to digests. Completed with
+      `python3 -m scripts.update_failure_runtime_image` and
+      `scripts/build_runtime_image_in_k8s.sh`. The eight restart application references retain
+      the existing tag and now include its verified registry digest.
 
 - [ ] Review the recovered InfluxDB code after the image migration. Clarify bridge connection
       and timestamp helper names. Assess a typed organization/bucket target. Compare snapshot

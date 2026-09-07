@@ -590,13 +590,13 @@ Use the checked-in helpers rather than a local Docker build or a direct Kaniko r
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
-  map/scripts/build_field_capture_image_in_k8s.sh)"
+  scripts/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=api TAG=field-capture-api bash \
-  map/scripts/build_field_capture_image_in_k8s.sh)"
+  scripts/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=field-capture-stt bash \
-  map/scripts/build_field_capture_image_in_k8s.sh)"
+  scripts/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=sensor-ingestion bash \
-  map/scripts/build_field_capture_image_in_k8s.sh)"
+  scripts/build_runtime_image_in_k8s.sh)"
 eval "$(TAG=map-frontend bash map/scripts/build_frontend_image_in_k8s.sh)"
 MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" \
   MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \

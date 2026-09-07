@@ -351,9 +351,7 @@ def test_canary_image_installs_only_the_required_nemo_asr_extra() -> None:
 def test_field_capture_image_builder_allows_large_gpu_archives_to_publish() -> None:
     """Keep the wrapper alive beyond the generic Job wait for CUDA image exports."""
 
-    source = Path("map/scripts/build_field_capture_image_in_k8s.sh").read_text(
-        encoding="utf-8"
-    )
+    source = Path("scripts/build_runtime_image_in_k8s.sh").read_text(encoding="utf-8")
 
     assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}"' in source
     assert '"${root}/scripts/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"' in source
@@ -398,9 +396,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
 def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
     """Keep native builds on the established Kaniko-to-tar publisher path."""
 
-    builder = Path("map/scripts/build_field_capture_image_in_k8s.sh").read_text(
-        encoding="utf-8"
-    )
+    builder = Path("scripts/build_runtime_image_in_k8s.sh").read_text(encoding="utf-8")
     assert 'cp "${root}/scripts/environment.py"' in builder
     assert 'cp "${root}/map/postgres_json.py"' in builder
     assert 'cp "${root}/map/postgres_runtime.py"' in builder

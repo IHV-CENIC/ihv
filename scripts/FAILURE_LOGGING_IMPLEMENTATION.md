@@ -222,14 +222,23 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
 1. Build the shared image in the cluster:
 
    ```bash
-   FIELD_CAPTURE_COMPONENT=failure-runtime TAG=<release-tag> bash map/scripts/build_field_capture_image_in_k8s.sh
+   FIELD_CAPTURE_COMPONENT=failure-runtime TAG=<release-tag> bash scripts/build_runtime_image_in_k8s.sh
    ```
 
-2. Set each `install-runtime-scripts` image to the published digest. Apply the affected
-   workload manifests. This init container copies the package to an `emptyDir` volume before
-   other init containers and application containers start. Application mounts stay read-only.
-   To migrate an existing source volume, remove its `configMap` field when you set `emptyDir`.
-   The sorter patch includes `configMap: null` for this transition.
+2. Update all 20 workload definitions with the published image reference:
+
+   ```bash
+   python3 -m scripts.update_failure_runtime_image "$FAILURE_RUNTIME_IMAGE"
+   ```
+
+   Add `--check` to verify a release without writing files. The command preserves volume names,
+   init order, comments, and formatting. It rejects invalid digests and incomplete inventories.
+   The builder prints the `FAILURE_RUNTIME_IMAGE` export after publishing the image.
+
+   Apply the affected workload manifests. This init container copies the package to an
+   `emptyDir` volume before other init containers and application containers start. Application
+   mounts stay read-only. To migrate an existing source volume, remove its `configMap` field
+   when you set `emptyDir`. The sorter patch includes `configMap: null` for this transition.
 
 3. Check the init container logs and a completed workload. Compare the installed source hash
    with the repository file. Remove the old source ConfigMaps only after all active Pods have

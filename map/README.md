@@ -207,10 +207,10 @@ merging, and stored-identity reuse.
 direct write owner. Its historical aggregate readers share one half-open Influx-source window
 and optional device scope while retaining independent projections and result normalization.
 Build its immutable image with
-`FIELD_CAPTURE_COMPONENT=sensor map/scripts/build_field_capture_image_in_k8s.sh`, create the
-dedicated runtime token Secret documented in `map/k8s/sensor-ingestion.yaml`, and deploy the
-rendered manifest. The public path accepts only the configured Bearer token. The ClusterIP-only
-`/livez` endpoint proves that the HTTP process can serve requests without touching PostgreSQL.
+`FIELD_CAPTURE_COMPONENT=sensor scripts/build_runtime_image_in_k8s.sh`, create the dedicated
+runtime token Secret documented in `map/k8s/sensor-ingestion.yaml`, and deploy the rendered
+manifest. The public path accepts only the configured Bearer token. The ClusterIP-only `/livez`
+endpoint proves that the HTTP process can serve requests without touching PostgreSQL.
 
 `/readyz` performs the database check that controls Service admission. Blocking repository
 operations from asynchronous request handlers run in the application thread pool. Thus, a slow
@@ -288,11 +288,11 @@ not use a local Docker build or the Kaniko direct registry push path.
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
-  map/scripts/build_field_capture_image_in_k8s.sh)"
+  scripts/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=api TAG=field-capture-api bash \
-  map/scripts/build_field_capture_image_in_k8s.sh)"
+  scripts/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=sensor-ingestion bash \
-  map/scripts/build_field_capture_image_in_k8s.sh)"
+  scripts/build_runtime_image_in_k8s.sh)"
 sed "s|__MAP_BETTER_AUTH_IMAGE__|$MAP_BETTER_AUTH_IMAGE|g" \
   map/k8s/better-auth.yaml | kubectl -n ihv-cenic apply -f -
 sed "s|__MAP_FIELD_CAPTURE_IMAGE__|$MAP_FIELD_CAPTURE_IMAGE|g" \
@@ -533,13 +533,13 @@ its immutable manifest digest with:
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=20260718-field-capture-auth bash \
-  map/scripts/build_field_capture_image_in_k8s.sh)"
+  scripts/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=api TAG=20260718-field-capture-api bash \
-  map/scripts/build_field_capture_image_in_k8s.sh)"
+  scripts/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=20260718-field-capture-stt bash \
-  map/scripts/build_field_capture_image_in_k8s.sh)"
+  scripts/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=20260820-sensor bash \
-  map/scripts/build_field_capture_image_in_k8s.sh)"
+  scripts/build_runtime_image_in_k8s.sh)"
 eval "$(TAG=20260716-frontend-image bash map/scripts/build_frontend_image_in_k8s.sh)"
 MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
   MAP_FIELD_CAPTURE_STT_IMAGE="$MAP_FIELD_CAPTURE_STT_IMAGE" \
@@ -1954,7 +1954,7 @@ After the image exists, update [k8s/dagster.yaml](k8s/dagster.yaml) with its imm
 then apply the service. Build the operations image when health scripts change:
 
 ```bash
-FIELD_CAPTURE_COMPONENT=operations bash map/scripts/build_field_capture_image_in_k8s.sh
+FIELD_CAPTURE_COMPONENT=operations bash scripts/build_runtime_image_in_k8s.sh
 # Set the health CronJob image to the emitted IHV_OPERATIONS_IMAGE digest before applying.
 kubectl -n ihv-cenic apply -f map/k8s/dagster.yaml
 kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
