@@ -4,3 +4,4 @@ dashboard/influxdb/runtime/reconcile_standby.py
 dashboard/influxdb/runtime/watchdog.py
 dashboard/influxdb/runtime/requirements.txt
 dashboard/influxdb/runtime/restore_drill.sh
+dashboard/influxdb/runtime/metadata_payload.py

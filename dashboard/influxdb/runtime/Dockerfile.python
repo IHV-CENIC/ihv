@@ -9,5 +9,6 @@ RUN python -m venv "${VIRTUAL_ENV}" \
     && python -m pip install --disable-pip-version-check --no-cache-dir --requirement /tmp/requirements.txt \
     && python -m pip check
 COPY dashboard/influxdb/runtime/*.py /app/
+WORKDIR /app
 RUN python -m compileall -q /app \
     && INFLUX_TOKEN=image-build python -c "import runpy; [runpy.run_path('/app/' + name, run_name='image_check') for name in ('bridge.py', 'snapshot_metadata.py', 'reconcile_standby.py', 'watchdog.py')]"

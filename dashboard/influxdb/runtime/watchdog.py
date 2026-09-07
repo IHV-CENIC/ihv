@@ -18,7 +18,7 @@ Checks:
 Failures are reported as Kubernetes Events, a non-zero exit (so the Job shows
 as Failed), and optionally a webhook POST.
 
-Standard library only.
+Uses the runtime image's InfluxDB and PostgreSQL clients for bridge progress checks.
 """
 
 import os
@@ -30,6 +30,17 @@ import urllib.error
 import urllib.parse
 import ssl
 from datetime import datetime, timezone, timedelta
+
+from influxdb_client import InfluxDBClient
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING or __package__:
+    from . import bridge
+    from .metadata_payload import MAX_METADATA_BYTES, fetch_metadata, verify_bolt
+else:
+    import bridge
+    from metadata_payload import MAX_METADATA_BYTES, fetch_metadata, verify_bolt
 
 PRIMARY = os.getenv("PRIMARY_HOST", "http://nrp-thingsboard-influxdb-influxdb2:80")
 STANDBY = os.getenv("STANDBY_HOST", "http://influxdb-standby:80")
@@ -45,7 +56,7 @@ QUEUE_WARN_FRAC = float(os.getenv("QUEUE_WARN_FRAC", "0.5"))
 WEBHOOK = os.getenv("ALERT_WEBHOOK_URL", "").strip()
 
 NAMESPACE = os.getenv("POD_NAMESPACE", "nrp-thingsboard")
-BOLT_MAGIC = b"\xed\xda\x0c\xed"
+BRIDGE_MAX_AGE_MIN = int(os.getenv("BRIDGE_MAX_AGE_MINUTES", "30"))
 
 problems: list[str] = []
 notes: list[str] = []
@@ -105,13 +116,9 @@ def check_health():
 
 def check_bolt():
     try:
-        body = api(PRIMARY, "/api/v2/backup/metadata", raw=True, timeout=120)
-        if BOLT_MAGIC not in body:
-            fail("primary bolt: magic not found in metadata snapshot")
-        elif len(body.replace(b"\x00", b"")) < 1024:
-            fail("primary bolt: appears zeroed")
-        else:
-            ok(f"primary bolt valid ({len(body)} bytes of metadata)")
+        bolt = fetch_metadata(PRIMARY, TOKEN)["kv"]
+        verify_bolt(bolt)
+        ok(f"primary bolt payload checks passed ({len(bolt)} bytes)")
     except Exception as e:
         fail(f"could not read primary metadata: {e}")
 
@@ -167,11 +174,9 @@ def check_snapshots():
                 continue
             # actually open it, do not just trust that a file exists
             with gzip.open(os.path.join(d, newest, "kv.gz"), "rb") as fh:
-                blob = fh.read()
-            if BOLT_MAGIC not in blob or len(blob.replace(b"\x00", b"")) < 1024:
-                fail(f"{d}: snapshot {newest} is not a usable bolt")
-            else:
-                ok(f"{d}: {len(snaps)} snapshots, newest {newest} verified")
+                blob = fh.read(MAX_METADATA_BYTES + 1)
+            verify_bolt(blob)
+            ok(f"{d}: {len(snaps)} snapshots, newest {newest} verified")
         except Exception as e:
             fail(f"{d}: snapshot check failed: {e}")
 
@@ -244,6 +249,40 @@ from(bucket: "{b}")
         fail(f"ingest check failed: {e}")
 
 
+def check_bridge():
+    """Require persisted progress for every target currently discovered on primary."""
+    try:
+        with InfluxDBClient(url=PRIMARY, token=TOKEN, org=ORG, timeout=120_000) as client:
+            targets = bridge.discover_targets(client)
+        if not targets:
+            fail("bridge: no targets discovered on primary")
+            return
+        with bridge.timescale_connection() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT organization, bucket, watermark, updated_at, advanced_at "
+                f"FROM {bridge.STATE_TABLE}"
+            )
+            states = {(row[0], row[1]): row[2:] for row in cursor.fetchall()}
+        now = datetime.now(timezone.utc)
+        maximum_age = timedelta(minutes=BRIDGE_MAX_AGE_MIN)
+        for target in targets:
+            state = states.get(tuple(target))
+            if state is None:
+                fail(f"bridge {target.label}: missing watermark")
+                continue
+            watermark, updated_at, advanced_at = state
+            if any(stamp is None or stamp > now + timedelta(minutes=5) for stamp in state):
+                fail(f"bridge {target.label}: invalid progress timestamps")
+            elif now - updated_at > maximum_age or now - advanced_at > maximum_age:
+                fail(f"bridge {target.label}: watermark has stopped advancing")
+            elif now - watermark > maximum_age:
+                ok(f"bridge {target.label}: catching up with recent persisted progress")
+            else:
+                ok(f"bridge {target.label}: watermark current")
+    except Exception as error:
+        fail(f"bridge progress check failed: {error}")
+
+
 # ---------------------------------------------------------------- reporting
 
 
@@ -308,6 +347,7 @@ def main():
     check_replication()
     check_snapshots()
     check_ingest()
+    check_bridge()
 
     log(f"--- {len(notes)} ok, {len(problems)} problem(s) ---")
     if problems:

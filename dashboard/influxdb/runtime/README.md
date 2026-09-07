@@ -3,9 +3,9 @@
 This directory owns five programs recovered from the live `nrp-thingsboard` namespace on
 2026-09-07. `recovery-provenance.json` records the original ConfigMap names and source hashes.
 The provenance hashes describe the recovered source before formatting and compatibility edits.
-The Python code adds two list annotations. The watchdog accepts the existing cluster CA on
-Python 3.14 by disabling the new strict certificate flag. CA trust and hostname checks remain
-enabled. The restore script retains its original bytes.
+The initial recovery added two list annotations. The watchdog accepts the existing cluster CA
+on Python 3.14 by disabling the new strict certificate flag. CA trust and hostname checks
+remain enabled. The restore script retains its original bytes.
 
 `Dockerfile.python` contains the bridge, metadata snapshot, standby reconciliation, and
 watchdog programs. It uses the repository-approved Python base and pins the observed
@@ -54,3 +54,116 @@ The explicit patch removes the old bridge mount even when another field manager 
 the bridge logs and stored watermark after rollout. Verify successful Jobs for the other
 programs. Remove each old source ConfigMap only after all active Pods have stopped using it.
 For rollback, restore the saved source ConfigMaps before applying the saved workload manifests.
+
+## Bridge connections and targets
+
+The bridge connects directly to primary at `http://nrp-thingsboard-influxdb-influxdb2:80`.
+Discovery, forward queries, reverse counts, field-type probes, and repair writes use this
+client. A standby query can no longer trigger a repair write to a different server. The public
+read proxy retains its separate standby-first routing.
+
+`create_influx_client()` creates one client per cycle. Its context closes the client. The
+bridge uses the operator token from `nrp-thingsboard-influxdb-influxdb2-auth`.
+`timescale_connection()` opens the `timescaledb` database on `thingsboard-timescaledb`.
+Credentials come from the existing Zalando PostgreSQL Secret. TLS defaults to `require`. Each
+operation commits or rolls back its transaction, then closes the connection. The watchdog uses
+the same PostgreSQL connection settings for read-only progress queries.
+
+`INFLUXDB_ORG` supplies the client's default organization. Discovery lists all organizations
+visible to the token. `INFLUXDB_BUCKETS` filters bucket names across those organizations. An
+empty value includes every non-internal bucket. The old singular variable was unused.
+`BucketTarget` carries the organization and bucket through every operation. Its `label` is a
+log label. Database keys use separate organization and bucket columns.
+`format_flux_timestamp()` keeps UTC query boundaries at whole-second precision. Record
+timestamps retain the existing mapping.
+
+## Target-scoped storage and bootstrap
+
+The bridge creates three new PostgreSQL tables in the existing TimescaleDB database:
+
+| Table                             | Identity and purpose                                                 |
+| --------------------------------- | -------------------------------------------------------------------- |
+| `telemetry.bridge_points`         | Primary key: organization, bucket, time, device ID, measurement name |
+| `telemetry.bridge_targets`        | One watermark and progress record per organization and bucket        |
+| `telemetry.bridge_target_repairs` | Attempts and a resume cursor per organization, bucket, and hour      |
+
+The original `device_telemetry`, `bridge_state`, and `bridge_repairs` tables remain untouched.
+This additive cutover avoids assigning an organization to legacy rows that do not store one. No
+legacy watermark is copied into the new tables. The new mirror queries each target's first
+retained timestamp and replays its history in bounded windows. Empty targets start at the
+current time. Restarts use the new target's persisted watermark. Other targets cannot supply
+its bootstrap timestamp. Watermarks cannot move backward.
+
+The new points table is a PostgreSQL table with a target-and-time primary-key index. The change
+does not alter existing hypertables, indexes, retention policies, or consumers. Budget storage
+for both mirrors during the cutover. Historical replay can take many cycles. Legacy rows
+outside Influx retention remain in the old table. The new automatic repair path uses only the
+new, scoped mirror. It does not infer missing organization identities or recover points that
+were already absent from both sources.
+
+A read-only audit on 2026-09-07 confirmed the legacy primary key omitted both target columns.
+Discovery returned `Iron Horse Vineyards/ihv` and `Iron Horse Vineyards/ihv-lsn50`. The
+one-hour source sample contained 3,808 rows, all from `ihv`, with no cross-target collisions.
+This bounded sample does not rule out historical collisions or points previously dropped.
+Evidence is in `tmp/task-influx-subtasks/live-collision-audit.txt`.
+
+## Bounded reverse repair
+
+Reverse repair counts only its own organization's bucket rows. It compares those counts with
+primary and writes to primary. An hour must fall behind the forward watermark before repair.
+The loss-ratio, minimum-gap, maximum-hours, and maximum-attempts limits still apply.
+
+`REVERSE_MAX_POINTS` caps each target's repair call, including within one hour. The bridge
+sends synchronous batches of at most 1,000 points and checkpoints acknowledged writes. A capped
+pass resumes after its last row instead of repeating the start of the hour. An active pass
+continues after the count rises above the initial loss threshold.
+
+An attempt starts immediately before the first write for an hour. Deferred hours and zero-point
+work do not consume attempts. A capped continuation remains part of the same attempt. A failed
+write ends that attempt and retains the last acknowledged cursor for a bounded retry.
+Successful completion clears the cursor. Client contexts close on both success and failure.
+
+## Metadata and watchdog checks
+
+`metadata_payload.py` owns multipart parsing and the raw Bolt payload checks. Both live callers
+extract the `kv` part before validation. The watchdog also validates the bytes decompressed
+from each saved `kv.gz`. Multipart headers and SQLite bytes cannot make a zeroed Bolt payload
+pass.
+
+The parser rejects malformed multipart responses, missing or duplicate `kv` parts, nested
+parts, unsafe part names, and responses larger than 64 MiB. Raw Bolt checks require at least
+4,096 bytes, magic within the first 65,536 bytes, and at least 1,024 non-zero bytes. The same
+64 MiB limit bounds raw and decompressed input. These are payload sanity checks, not a complete
+database integrity check or a restore drill.
+
+Read-only checks on 2026-09-07 passed for primary and standby. Their extracted Bolt payloads
+were 86,016 and 61,440 bytes. No live corruption was detected by these checks. Evidence is in
+`tmp/task-influx-subtasks/live-bolt-check.txt`.
+
+The watchdog discovers expected targets on primary and checks `bridge_targets` in PostgreSQL.
+Missing target state, failed database queries, invalid timestamps, stale updates, and stalled
+watermarks fail the check. The default `BRIDGE_MAX_AGE_MINUTES` is 30. A historical watermark
+with recent persisted advancement reports catch-up rather than failure. `advanced_at` changes
+only when the watermark increases, so repeated writes of the same watermark cannot hide a
+stalled bridge. Each scheduled run now calls this check.
+
+## Validation and release
+
+Run the focused suite with PostgreSQL server tools available. Set `INFLUX_TEST_POSTGRES_BIN`
+when the server binaries are outside `PATH`:
+
+```bash
+INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . \
+  python -m pytest tests/test_influx_runtime_images.py tests/test_influx_runtime_recovery.py
+```
+
+The database tests create a private temporary PostgreSQL instance without a TCP listener. They
+verify target isolation, legacy preservation, bootstrap, repair limits, retries, and persisted
+watchdog state. They skip when server binaries are unavailable. The suite also checks multipart
+failures, Bolt boundaries, manifest routing, and standalone imports.
+
+These source changes are not deployed. The pinned manifests still reference the migration
+image. Build and release a new Python image using the procedure above. Apply the bridge before
+the watchdog so its new tables exist first. Verify progress for every discovered target. Retain
+the legacy tables throughout validation and rollback. Rolling back the image resumes the old
+mirror from its original state without deleting the new tables.

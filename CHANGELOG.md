@@ -2,6 +2,12 @@
 
 ## 2026-09-07
 
+- Hardened the recovered InfluxDB runtime. Added target-scoped telemetry, state, and repair
+  tables while preserving the legacy mirror. Each target replays its own retained history.
+  Routed bridge queries and writes to primary. Added resumable repair caps, synchronous write
+  checkpoints, shared raw Bolt validation, and persisted watchdog progress checks. Live Bolt
+  payload checks passed for primary and standby. The source changes are not deployed.
+
 - Added one command to update all 20 shared logging image references without changing workload
   structure. Renamed the shared runtime builder and reused its source-copy loop. Pinned eight
   restart application references to the existing tag's registry digest.

@@ -28,6 +28,22 @@ spec:
                     secretKeyRef:
                       key: admin-token
                       name: nrp-thingsboard-influxdb-influxdb2-auth
+                - name: POSTGRES_HOST
+                  value: thingsboard-timescaledb
+                - name: POSTGRES_DB
+                  value: timescaledb
+                - name: POSTGRES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      key: username
+                      name: timescaledbuser.thingsboard-timescaledb.credentials.postgresql.acid.zalan.do
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: password
+                      name: timescaledbuser.thingsboard-timescaledb.credentials.postgresql.acid.zalan.do
+                - name: BRIDGE_MAX_AGE_MINUTES
+                  value: "30"
                 - name: POD_NAMESPACE
                   valueFrom:
                     fieldRef:

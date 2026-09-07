@@ -40,7 +40,7 @@ spec:
             - /app/bridge.py
           env:
             - name: INFLUXDB_URL
-              value: http://influxdb-proxy:80
+              value: http://nrp-thingsboard-influxdb-influxdb2:80
             - name: INFLUXDB_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -48,8 +48,9 @@ spec:
                   name: nrp-thingsboard-influxdb-influxdb2-auth
             - name: INFLUXDB_ORG
               value: Iron Horse Vineyards
-            - name: INFLUXDB_BUCKET
-              value: ihv
+            # Empty selects every non-internal bucket in every visible organization.
+            - name: INFLUXDB_BUCKETS
+              value: ""
             - name: POSTGRES_HOST
               value: thingsboard-timescaledb
             - name: POSTGRES_DB

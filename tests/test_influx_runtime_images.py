@@ -19,6 +19,7 @@ RUNTIME = ROOT / "dashboard/influxdb/runtime"
 def runtime(monkeypatch: pytest.MonkeyPatch):
     """Import standalone programs without starting their deployed main loops."""
     monkeypatch.setenv("INFLUX_TOKEN", "test-token")
+    monkeypatch.syspath_prepend(str(RUNTIME))
     return {
         name: runpy.run_path(str(RUNTIME / f"{name}.py"), run_name="test_runtime")
         for name in ("bridge", "snapshot_metadata", "reconcile_standby", "watchdog")
@@ -38,10 +39,12 @@ def test_bridge_preserves_identity_and_values(runtime, value, number, text) -> N
         get_value=lambda: value,
         get_time=lambda: stamp,
     )
-    row = runtime["bridge"]["record_to_row"](record, "ihv")
+    row = runtime["bridge"]["record_to_row"](
+        record, runtime["bridge"]["BucketTarget"]("org-a", "ihv")
+    )
     assert row[:5] == (stamp, "sensor-a", "weather.temperature", number, text)
     assert row[5].adapted == {"device_name": "sensor-a"}
-    assert row[6] == "ihv"
+    assert row[6:] == ("ihv", "org-a")
 
 
 def test_snapshot_rejects_empty_small_and_zeroed_bolt(runtime) -> None:
@@ -136,3 +139,94 @@ def test_builder_freezes_script_before_waiting(tmp_path: Path) -> None:
     stdout, stderr = process.communicate("continue\n", timeout=10)
     assert process.returncode == 0, stderr
     assert stdout.strip() == "original"
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_timescale_connection_closes_after_transaction(runtime, monkeypatch, fails) -> None:
+    """Close each connection after transaction exit, including failed operations."""
+    from unittest.mock import MagicMock
+
+    connect = MagicMock()
+    connection = connect.return_value
+    connection.__exit__.return_value = False
+    monkeypatch.setattr(runtime["bridge"]["psycopg2"], "connect", connect)
+    if fails:
+        with pytest.raises(RuntimeError, match="query failed"):
+            with runtime["bridge"]["timescale_connection"]() as opened:
+                assert opened is connection
+                raise RuntimeError("query failed")
+    else:
+        with runtime["bridge"]["timescale_connection"]() as opened:
+            assert opened is connection
+    assert connection.__exit__.call_args.args[0] is (RuntimeError if fails else None)
+    connection.close.assert_called_once_with()
+    assert [call[0] for call in connection.mock_calls] == ["__enter__", "__exit__", "close"]
+
+
+def test_bridge_target_discovery_pages_and_filters(runtime, monkeypatch) -> None:
+    """Keep organization identity when bucket names repeat across paginated results."""
+    from unittest.mock import MagicMock
+
+    module = runtime["bridge"]
+    discover = module["discover_targets"]
+    monkeypatch.setitem(discover.__globals__, "BUCKETS", ["ihv"])
+    client = MagicMock()
+    client.organizations_api().find_organizations.return_value = [
+        SimpleNamespace(name="org-a"),
+        SimpleNamespace(name="org-b"),
+    ]
+    client.buckets_api().find_buckets.side_effect = [
+        SimpleNamespace(
+            buckets=[SimpleNamespace(name="_internal")] * 99 + [SimpleNamespace(name="ihv")]
+        ),
+        SimpleNamespace(buckets=[SimpleNamespace(name="other")]),
+        SimpleNamespace(buckets=[SimpleNamespace(name="ihv")]),
+    ]
+    targets = discover(client)
+    assert [target.label for target in targets] == ["org-a/ihv", "org-b/ihv"]
+    assert targets[0].organization == "org-a"
+    assert targets[0].bucket == "ihv"
+    assert [
+        call.kwargs["offset"] for call in client.buckets_api().find_buckets.call_args_list
+    ] == [0, 100, 0]
+    with pytest.raises(AttributeError):
+        targets[0].bucket = "changed"
+
+
+def test_bridge_flux_range_keeps_utc_second_precision(runtime) -> None:
+    from datetime import timedelta
+
+    stamp = datetime(2026, 9, 7, 10, 15, 30, 123456, tzinfo=timezone(timedelta(hours=-7)))
+    assert runtime["bridge"]["format_flux_timestamp"](stamp) == "2026-09-07T17:15:30Z"
+
+
+def test_forward_empty_window_retains_target_and_advances_watermark(
+    runtime, monkeypatch
+) -> None:
+    """A quiet target must advance its own watermark while querying its organization."""
+    from datetime import timedelta
+    from unittest.mock import MagicMock
+
+    module = runtime["bridge"]
+    sync = module["sync_forward"]
+    stamp = datetime.now(timezone.utc) - timedelta(hours=2)
+    target = module["BucketTarget"]("org-a", "bucket-a")
+    watermark = MagicMock(return_value=stamp)
+    save = MagicMock()
+    monkeypatch.setitem(sync.__globals__, "get_watermark", watermark)
+    monkeypatch.setitem(sync.__globals__, "set_watermark", save)
+    monkeypatch.setitem(sync.__globals__, "MAX_WINDOWS_PER_CYCLE", 1)
+    monkeypatch.setattr(module["psycopg2"], "connect", MagicMock())
+    client = MagicMock()
+    client.query_api().query.return_value = []
+    assert sync(client, target) == 0
+    watermark.assert_called_once_with(target)
+    query = client.query_api().query.call_args
+    assert query.kwargs == {"org": "org-a"}
+    assert 'from(bucket: "bucket-a")' in query.args[0]
+    expected_stop = (
+        stamp
+        - timedelta(seconds=module["FORWARD_OVERLAP_S"])
+        + timedelta(minutes=module["FORWARD_WINDOW_MIN"])
+    )
+    save.assert_called_once_with(target, expected_stop)

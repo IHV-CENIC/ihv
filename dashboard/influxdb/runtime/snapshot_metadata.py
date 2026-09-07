@@ -19,58 +19,23 @@ import os
 import sys
 import gzip
 import shutil
-import urllib.request
 from datetime import datetime, timezone
-from email.parser import BytesParser
-from email.policy import default as default_policy
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING or __package__:
+    from .metadata_payload import BOLT_MAGIC as BOLT_MAGIC, fetch_metadata, verify_bolt
+else:
+    from metadata_payload import BOLT_MAGIC as BOLT_MAGIC, fetch_metadata, verify_bolt
 
 HOST = os.getenv("INFLUX_HOST", "http://nrp-thingsboard-influxdb-influxdb2:80")
 TOKEN = os.environ["INFLUX_TOKEN"]
 DESTS = [d for d in os.getenv("DESTS", "/snap-cephfs,/snap-central").split(",") if d]
 RETAIN = int(os.getenv("RETAIN", "192"))  # 192 x 15min = 48h of history
-# bolt writes its 0xED0CDAED magic little-endian, at offset 16 of the file
-BOLT_MAGIC = b"\xed\xda\x0c\xed"
 
 
 def log(msg):
     print(f"{datetime.now(timezone.utc).isoformat(timespec='seconds')} {msg}", flush=True)
-
-
-def fetch_metadata():
-    req = urllib.request.Request(
-        f"{HOST}/api/v2/backup/metadata",
-        headers={"Authorization": f"Token {TOKEN}"},
-    )
-    with urllib.request.urlopen(req, timeout=120) as r:
-        ctype = r.headers.get("Content-Type", "")
-        body = r.read()
-    if "multipart" not in ctype:
-        raise RuntimeError(f"unexpected content type: {ctype}")
-    # rebuild a parseable message: the response body has no top-level headers
-    msg = BytesParser(policy=default_policy).parsebytes(
-        b"Content-Type: " + ctype.encode() + b"\r\n\r\n" + body
-    )
-    parts = {}
-    for part in msg.iter_parts():
-        name = (
-            part.get_param("name", header="content-disposition")
-            or part.get_filename()
-            or "unnamed"
-        )
-        parts[name] = part.get_payload(decode=True)
-    return parts
-
-
-def verify_bolt(data):
-    if not data:
-        raise RuntimeError("bolt payload empty")
-    if len(data) < 4096:
-        raise RuntimeError(f"bolt suspiciously small: {len(data)} bytes")
-    if BOLT_MAGIC not in data[:65536]:
-        raise RuntimeError("bolt magic not found - not a valid boltdb file")
-    if len(data.replace(b"\x00", b"")) < 1024:
-        raise RuntimeError("bolt is effectively all zeros - refusing to store")
-    return True
 
 
 def prune(root):
@@ -84,10 +49,10 @@ def prune(root):
 
 def main():
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%M%SZ")
-    parts = fetch_metadata()
+    parts = fetch_metadata(HOST, TOKEN)
     log(f"fetched parts: {sorted(parts)}")
 
-    bolt = parts.get("kv")
+    bolt = parts["kv"]
     verify_bolt(bolt)
     nonzero = len(bolt.replace(b"\x00", b""))
     log(f"bolt verified: {len(bolt)} bytes, {nonzero} non-zero")

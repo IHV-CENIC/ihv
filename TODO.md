@@ -132,7 +132,22 @@
       `scripts/build_runtime_image_in_k8s.sh`. The eight restart application references retain
       the existing tag and now include its verified registry digest.
 
-- [ ] Review the recovered InfluxDB code after the image migration. Clarify bridge connection
+- [x] Review the recovered InfluxDB code after the image migration. Clarify bridge connection
       and timestamp helper names. Assess a typed organization/bucket target. Compare snapshot
       and watchdog Bolt checks before sharing validation because their payload boundaries
       differ.
+
+  Completed the helper names, explicit connection cleanup, and immutable `BucketTarget`.
+  Finished the recovery subtasks below with additive storage and database-backed tests. Details
+  are in `dashboard/influxdb/runtime/README.md`. Source changes require an image release.
+
+  - [x] Scope telemetry identity and reverse-repair state by organization and bucket. Reviewed
+        the live legacy key and a one-hour source sample. Preserved legacy tables and added
+        target-scoped tables. Each target bootstraps from its earliest retained Influx point.
+  - [x] Parse watchdog metadata before validating `kv`. Shared raw Bolt checks now reject
+        malformed envelopes, small or zeroed payloads, and oversized input.
+  - [x] Resolve reverse-repair routing. All bridge operations now target primary directly.
+  - [x] Add the bridge-watermark check. The watchdog detects missing, stale, and stalled target
+        state while allowing historical catch-up with recent persisted progress.
+  - [x] Enforce the reverse point cap within each hour. Synchronous batches checkpoint
+        progress, resume capped work, and charge attempts only when an hour starts writing.
