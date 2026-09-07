@@ -12,8 +12,8 @@ from collections.abc import Callable as _Callable, Sequence as _Sequence
 from dataclasses import dataclass as _dataclass
 from pathlib import Path as _Path
 import sys as _sys
-from typing import Any as _Any
 from urllib.error import HTTPError as _HTTPError, URLError as _URLError
+from typing import Any as _Any, Protocol
 
 from dashboard.thingsboard.thingsboard_auth import (
     THINGSBOARD_CREDENTIALS_PATH as _THINGSBOARD_CREDENTIALS_PATH,
@@ -35,7 +35,14 @@ class DashboardCommandResult:
 
 
 _DashboardOperation = _Callable[[_argparse.Namespace], DashboardCommandResult]
-DashboardCommand = _Callable[[_Sequence[str] | None], int]
+
+
+class DashboardCommand(Protocol):
+    """Callable command with optional command-line arguments."""
+
+    def __call__(self, argv: _Sequence[str] | None = None) -> int:
+        """Run with supplied arguments or the process command line."""
+        ...
 
 
 def build_dashboard_command(

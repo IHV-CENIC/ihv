@@ -6,7 +6,7 @@ import ssl
 from pathlib import Path
 from typing import Any
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 
 
 def load_config_section(path: Path, section: str) -> dict[str, Any]:

@@ -7,7 +7,7 @@ move, or reported as a conflict.
 
 from __future__ import annotations
 
-from typing import Mapping
+from typing import Any, Mapping, cast
 
 from scripts.s3_object_metadata import normalize_s3_etag
 
@@ -26,7 +26,7 @@ def operation_size(operation: Mapping[str, object]) -> int | None:
     if value in (None, ""):
         return None
     try:
-        return int(value)
+        return int(cast(Any, value))
     except (TypeError, ValueError):
         return None
 
@@ -51,8 +51,8 @@ def destination_matches_source(
         ``True`` when size and available ETag evidence are compatible with a completed copy.
     """
 
-    source_size = int(source_payload.get("ContentLength") or -1)
-    destination_size = int(destination_payload.get("ContentLength") or -2)
+    source_size = int(cast(Any, source_payload.get("ContentLength") or -1))
+    destination_size = int(cast(Any, destination_payload.get("ContentLength") or -2))
     if source_size != destination_size:
         return False
     source_etag = normalize_s3_etag(source_payload.get("ETag"))
@@ -123,7 +123,7 @@ def _destination_matches_expected(
     """Return whether a destination matches operation metadata without a source head."""
 
     if expected_size is not None:
-        destination_size = int(destination_payload.get("ContentLength") or -1)
+        destination_size = int(cast(Any, destination_payload.get("ContentLength") or -1))
         if destination_size != expected_size:
             return False
     if expected_etag:
@@ -146,7 +146,7 @@ def _destination_size_matches(
 
     if expected_size is None:
         return False
-    return int(destination_payload.get("ContentLength") or -1) == expected_size
+    return int(cast(Any, destination_payload.get("ContentLength") or -1)) == expected_size
 
 
 def _is_multipart_etag(value: str) -> bool:

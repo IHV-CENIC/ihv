@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from collections.abc import Sequence
 
 from GIS.kmz.kml_polygon_geometry import (
     coordinate_bounds,
@@ -96,7 +97,7 @@ def collect_block_labels(
 def _labels_for_placemark(
     placemark: ET.Element,
     manual_point_overrides: dict[str, tuple[float, float]],
-) -> list[LabelEntry]:
+) -> Sequence[LabelEntry]:
     """Plan the complete label representation for one polygon placemark."""
     rings = polygon_outer_rings(placemark)
     block_name = visible_name(placemark)

@@ -3577,7 +3577,7 @@ data:
 
     from __future__ import annotations
 
-    from typing import Any
+    from typing import Any, Literal
 
     from scripts import k8s_failure_alert_audit as _audit
     from scripts import k8s_failure_alert_smtp as _smtp
@@ -3592,7 +3592,7 @@ data:
     def deliver_alert(
         context: AlertMessageContext,
         *,
-        notification_kind: str,
+        notification_kind: Literal["failure", "recovery"],
         audit_settings: _audit.AlertDeliveryAuditSettings,
         state: dict[str, Any],
         state_owner: StateOwner,
@@ -3968,14 +3968,14 @@ data:
         transition: AlertTransition,
         *,
         previous: str,
-        notification_kind: str,
+        notification_kind: str | None,
     ) -> str | None:
         """Return why this transition is not delivered, or ``None`` when it should be.
 
         Args:
             transition: Logical alert identity and current state.
             previous: Last recorded status for the same identity.
-            notification_kind: Selected notification, or an empty string when none applies.
+            notification_kind: Selected notification, or ``None`` when none applies.
 
         Returns:
             An operator-facing explanation, or ``None`` when delivery should proceed.

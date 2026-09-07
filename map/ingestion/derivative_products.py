@@ -101,7 +101,7 @@ def _build_job(
         "derivatives",
         rule.product_name,
     )
-    job = {
+    job: dict[str, Any] = {
         "destination_prefix": destination_prefix,
         "destination_uri": s3_uri(bucket, destination_prefix),
         "job_id": f"{source.set_id}::{rule.product_name}",

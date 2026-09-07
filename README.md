@@ -158,14 +158,25 @@ runtime image build, so rerun its install command after that file changes.
 
 The checked-in VS Code settings discover both environments through the Python Environments
 extension and select the root venv for general Python, Ruff, and Mypy work. Mypy is installed
-from `requirements-dev.txt` and reads `mypy.ini`. Development dependencies include the sensor
-notebook runtime libraries, pandas stubs, and gRPC stubs. Mypy follows the installed InfluxDB
-client and ChirpStack API source because those packages do not carry typing markers. These
-rules apply only to `influxdb_client` and `chirpstack_api`. Check all InfluxDB modules with:
+from `requirements-dev.txt` and reads `mypy.ini`. Run the complete Python source gate with:
 
 ```bash
-./.venv/bin/python -m mypy --explicit-package-bases dashboard/influxdb
+make mypy
 ```
+
+`make lint` and `make all` include this gate. It checks every tracked first-party Python source
+from the maintainability inventory, excluding tests, vendor code, reference material, and
+runtime data. Stage new Python files before the final gate so Git discovery includes them.
+Tests remain covered by the general and isolated Dagster pytest gates.
+
+Development dependencies supply S3, YAML, Django, pandas, protobuf, and gRPC stubs, plus the
+sensor notebook, MQTT, Waggle, and Kubernetes libraries. Mypy follows installed source for the
+untyped InfluxDB client, ChirpStack API, Waggle, and Kubernetes packages. Dagster stays in
+`map/.venv` because of its Protobuf constraint. CVAT server models and GPU inference libraries
+stay in their deployment images. Their exact imports have `import-not-found` allowances,
+following the existing Dagster convention. These allowances do not suppress first-party body
+errors or exclude any first-party modules. Runtime tests cover the adapters with injected
+clients and models. The root type gate does not verify deployment-only package APIs.
 
 Reload the VS Code window after replacing an environment so extension processes release the old
 interpreter before rediscovery.

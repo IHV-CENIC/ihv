@@ -309,14 +309,14 @@ def _delivery_skip_reason(
     transition: AlertTransition,
     *,
     previous: str,
-    notification_kind: str,
+    notification_kind: str | None,
 ) -> str | None:
     """Return why this transition is not delivered, or ``None`` when it should be.
 
     Args:
         transition: Logical alert identity and current state.
         previous: Last recorded status for the same identity.
-        notification_kind: Selected notification, or an empty string when none applies.
+        notification_kind: Selected notification, or ``None`` when none applies.
 
     Returns:
         An operator-facing explanation, or ``None`` when delivery should proceed.

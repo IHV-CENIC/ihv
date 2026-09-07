@@ -73,8 +73,8 @@ class Sam3TrackerBackend:
             if self._loaded:
                 return
 
-            import torch
-            from transformers import Sam3TrackerModel, Sam3TrackerProcessor
+            import torch  # type: ignore[import-not-found]
+            from transformers import Sam3TrackerModel, Sam3TrackerProcessor  # type: ignore[import-not-found]
 
             device = torch.device(self.device_name)
             model = Sam3TrackerModel.from_pretrained(self.model_dir)

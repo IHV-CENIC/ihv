@@ -83,7 +83,7 @@ class UltralyticsBackend:
             if not model_path.is_file():
                 raise FileNotFoundError(f"missing YOLO26 checkpoint: {model_path}")
 
-            from ultralytics import YOLO
+            from ultralytics import YOLO  # type: ignore[import-not-found]
 
             model = YOLO(str(model_path))
             expected_task = "semantic" if model_kind() == "semantic" else "segment"
@@ -187,7 +187,7 @@ class UltralyticsBackend:
         configured area floor is dropped as annotation noise.
         """
 
-        import cv2
+        import cv2  # type: ignore[import-not-found]
         import numpy as np
 
         class_map = result.semantic_mask.data

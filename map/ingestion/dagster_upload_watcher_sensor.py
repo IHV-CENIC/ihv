@@ -32,7 +32,7 @@ def build_unified_upload_watcher_sensor(job: Any) -> Any:
         Dagster sensor that updates its cursor every tick and optionally emits one run request.
     """
 
-    from dagster import DefaultSensorStatus, RunRequest, SkipReason, sensor
+    from dagster import DefaultSensorStatus, RunRequest, SkipReason, sensor  # type: ignore[import-not-found]
 
     from map.ingestion.dagster_production_run_config import (
         map_production_ingestion_run_config,

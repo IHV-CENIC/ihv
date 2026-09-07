@@ -50,7 +50,9 @@ def build_rolling_backfill_records(
         points.append((ts, value))
     points.sort()
 
-    windows = {spec.output_key: deque() for spec in ROLLING_RAINFALL_SPECS}
+    windows: dict[str, deque[tuple[int, float]]] = {
+        spec.output_key: deque() for spec in ROLLING_RAINFALL_SPECS
+    }
     totals = {spec.output_key: 0.0 for spec in ROLLING_RAINFALL_SPECS}
     records: list[dict[str, Any]] = []
     for ts, value in points:

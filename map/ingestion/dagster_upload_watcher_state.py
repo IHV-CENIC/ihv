@@ -12,7 +12,10 @@ from scripts.text_values import nonempty_string_or_none as _optional_text
 class _SnapshotState(Protocol):
     """Describe the settled-upload identity consumed by the state machine."""
 
-    fingerprint: str
+    @property
+    def fingerprint(self) -> str:
+        """Return the configured fingerprint."""
+        ...
 
 
 @dataclass(frozen=True)

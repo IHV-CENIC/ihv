@@ -16,7 +16,10 @@ import ssl
 import time
 import urllib.request
 from pathlib import Path
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from io import BufferedRWPair
 
 
 SERVICE_ACCOUNT_ROOT = Path("/var/run/secrets/kubernetes.io/serviceaccount")
@@ -41,7 +44,7 @@ def desired_replicas(*, queued: int, active: int) -> int:
     return int(queued > 0 or active > 0)
 
 
-def _redis_command(stream: BinaryIO, *parts: str) -> str | int:
+def _redis_command(stream: BinaryIO | BufferedRWPair, *parts: str) -> str | int:
     """Write one Redis RESP command and parse its scalar response."""
 
     encoded = [part.encode("utf-8") for part in parts]

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from uuid import UUID, uuid4
+from typing import Any, cast
 
 from map.field_capture.contracts import (
     CompleteUploadRequest,
@@ -105,7 +106,9 @@ class FieldCaptureMediaService:
 
         media = self.repository.media_records.media_storage(media_id, owner_id)
         if not self.presigner.object_matches_expected_size(
-            str(media["bucket"]), str(media["object_key"]), int(media["content_length"])
+            str(media["bucket"]),
+            str(media["object_key"]),
+            int(cast(Any, media["content_length"])),
         ):
             raise _UploadValidationError(
                 "uploaded object is missing or has an unexpected size"

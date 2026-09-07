@@ -2,6 +2,14 @@
 
 ## 2026-09-06
 
+- Established a clean first-party Mypy baseline and added `make mypy` to `make lint`. Corrected
+  consumer protocols, command signatures, JSON narrowing, and S3 client contracts. Added
+  development typing dependencies and documented deployment-only import allowances. The
+  parallel sorted-metadata merge now requires local output and publishes companions through
+  `final_report_root`. It rejects an S3 output path before reads or writes and releases its
+  lock. Verified with 1,010 Mypy source files, 2,904 general Python tests, and 95 Dagster
+  tests.
+
 - Cleared seven direct-ODM Mypy errors by making transition and publication protocols
   read-only. Frozen contexts and transition views now satisfy the consumer contracts. Execution
   dictionaries stay mutable, and runtime function bodies are unchanged. The wider baseline has

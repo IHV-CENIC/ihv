@@ -64,7 +64,9 @@ def read_media_queue_counts() -> _MediaQueueCounts:
                 JOIN gis.field_capture_media AS media ON media.media_id = job.media_id
                 """
             )
-            worker_jobs, stt_jobs = cursor.fetchone()
+            row = cursor.fetchone()
+            assert row is not None  # COUNT always returns one row.
+            worker_jobs, stt_jobs = row
     return _MediaQueueCounts(worker_jobs=int(worker_jobs), stt_jobs=int(stt_jobs))
 
 

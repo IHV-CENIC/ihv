@@ -101,7 +101,7 @@ def _sensor_record(
     label = _collapsed_text(row.get("Label")) or None
     description = _collapsed_text(row.get("Description")) or None
     idb_device_name = _collapsed_text(row.get("IDB Device Name")) or None
-    record = {
+    record: dict[str, Any] = {
         "sensor_id": _sensor_id(sensor_name),
         "sensor_name": sensor_name,
         "block_id": normalize_optional_text(row.get("Block")) or None,

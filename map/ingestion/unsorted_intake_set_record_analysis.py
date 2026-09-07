@@ -8,7 +8,7 @@ envelope assembly.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence, TYPE_CHECKING, cast
 
 from map.ingestion.gps_metadata_summary import gps_evidence as _gps_evidence
 from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
@@ -123,7 +123,12 @@ def analyze_set_record(
             or "ordered GPS evidence contains distinct block-route sections"
         )
         sorting_spatial_assignment["reasons"] = [
-            *[str(reason) for reason in sorting_spatial_assignment.get("reasons") or []],
+            *[
+                str(reason)
+                for reason in cast(
+                    Iterable[object], sorting_spatial_assignment.get("reasons") or []
+                )
+            ],
             split_reason,
         ]
     sorting_candidate = _build_sorting_candidate(

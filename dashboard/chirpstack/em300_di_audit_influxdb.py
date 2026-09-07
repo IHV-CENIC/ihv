@@ -34,6 +34,7 @@ def collect_influxdb(settings: ChirpStackSettings) -> dict[str, Any]:
     }
     tokens = {item.token for _, item in integrations}
     version_field = target.DESCRIPTOR.fields_by_name["version"]
+    assert version_field.enum_type is not None
     return {
         "application_count": len(integrations),
         "version": version_field.enum_type.values_by_number[target.version].name,

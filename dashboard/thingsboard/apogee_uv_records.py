@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 import math
 import re
-from typing import Any
+from typing import Any, cast
 
 from dashboard.chirpstack.apogee_uv_contract import UV_FIELD
 
@@ -56,7 +56,7 @@ def _existing_values(existing_rows: Iterable[Mapping[str, Any]]) -> dict[int, fl
     for row in existing_rows:
         timestamp = row.get("ts")
         try:
-            value = float(row.get("value"))
+            value = float(cast(Any, row.get("value")))
         except (TypeError, ValueError):
             continue
         if not isinstance(timestamp, int) or not math.isfinite(value):

@@ -19,7 +19,9 @@ from scripts.text_values import nonempty_string_or_none as _optional_text
 class S3ListClient(Protocol):
     """Describe the bounded S3 listing operation used to build upload snapshots."""
 
-    def list_objects_v2(self, **kwargs: Any) -> Mapping[str, Any]:
+    def list_objects_v2(
+        self, *, Bucket: str, Prefix: str, MaxKeys: int, ContinuationToken: str = ""
+    ) -> Mapping[str, Any]:
         """Return one S3 ListObjectsV2 response."""
 
 
@@ -33,10 +35,25 @@ class _SnapshotSettings(Protocol):
         settle_seconds: Minimum object age required for inclusion.
     """
 
-    bucket: str
-    prefix: str
-    max_objects: int
-    settle_seconds: int
+    @property
+    def bucket(self) -> str:
+        """Return the configured bucket."""
+        ...
+
+    @property
+    def prefix(self) -> str:
+        """Return the configured prefix."""
+        ...
+
+    @property
+    def max_objects(self) -> int:
+        """Return the maximum object count."""
+        ...
+
+    @property
+    def settle_seconds(self) -> int:
+        """Return the settling interval in seconds."""
+        ...
 
 
 @dataclass(frozen=True, order=True)

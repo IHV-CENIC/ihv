@@ -1685,7 +1685,10 @@ the final grouped files and grouped spatial point count. A source member without
 cannot leave a GPS-backed final group marked `no_gps`. The
 `standalone_sorted_media_metadata_report_job` writes per-set partial reports under
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/sorted-media-metadata-set-parts/<run-id>/`
-before merging the final report.
+before merging the final report. The parallel merge requires a local `output_path` so it can
+write the JSON, CSV, and Markdown companion reports beside it. Set `final_report_root` to an S3
+URI to publish the final report and all six companions. An S3 `output_path` fails before
+partial reads or report writes, and the operation releases its coordination lock.
 
 A field that is geometrically contained but supported by fewer than half of the capture points
 stays in review when a route has at least 75% identity or the footprint has multiple

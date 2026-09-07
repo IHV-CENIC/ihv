@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import argparse
 from functools import partial
-from typing import Any
 from urllib.error import URLError
 from urllib.parse import urlencode
+from typing import Any
 
 import grpc
 from chirpstack_api.api import application_pb2
@@ -100,8 +100,8 @@ def synchronize(
         for _, item in integrations
     }
     if any(status != 204 for status in preflight.values()):
-        statuses = ", ".join(str(status) for status in sorted(set(preflight.values())))
-        raise ValueError(f"Proposed token failed the InfluxDB v2 preflight: {statuses}")
+        status_text = ", ".join(str(status) for status in sorted(set(preflight.values())))
+        raise ValueError(f"Proposed token failed the InfluxDB v2 preflight: {status_text}")
 
     result: dict[str, Any] = {
         "apply": apply,

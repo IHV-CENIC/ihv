@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from datetime import datetime
 from statistics import median
-from typing import Any
+from typing import Any, cast
 
 from dashboard.chirpstack.history_recovery import format_utc_timestamp_ms
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
@@ -27,7 +27,7 @@ def _numeric_values(rows: list[dict[str, Any]], *, integer: bool) -> list[float 
     for row in rows:
         raw = row.get("value")
         try:
-            values.append(int(raw) if integer else float(raw))
+            values.append(int(cast(Any, raw)) if integer else float(cast(Any, raw)))
         except (TypeError, ValueError) as error:
             raise ValueError(f"Malformed telemetry value: {raw!r}") from error
     return values

@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 import time
-from typing import Any
+from functools import partial
 from urllib.error import HTTPError, URLError
+from typing import Any
 
 from dashboard.purpleair.api_telemetry import historical_telemetry_record
 from dashboard.purpleair.historical_cache import cache_summary
@@ -158,7 +159,8 @@ def apply_backfill(
     thingsboard_retries = 0
     for batch in iter_telemetry_batches(records, THINGSBOARD_BATCH_SIZE):
         written, retries = _retry_write(
-            lambda batch=batch: write_thingsboard(
+            partial(
+                write_thingsboard,
                 thingsboard_url=runtime["THINGSBOARD_URL"],
                 access_token=runtime["THINGSBOARD_DEVICE_TOKEN"],
                 records=batch,
@@ -175,7 +177,8 @@ def apply_backfill(
     active_influxdb_url = influxdb_url or runtime["INFLUXDB_URL"]
     for batch in iter_telemetry_batches(records, INFLUXDB_BATCH_SIZE):
         written, retries = _retry_write(
-            lambda batch=batch: write_influxdb(
+            partial(
+                write_influxdb,
                 influxdb_url=active_influxdb_url,
                 org=runtime["INFLUXDB_ORG"],
                 bucket=runtime["INFLUXDB_BUCKET"],

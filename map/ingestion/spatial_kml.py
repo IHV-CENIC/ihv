@@ -14,8 +14,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
-from typing import BinaryIO
 from zipfile import ZipFile
+from typing import BinaryIO
 
 from GIS.kmz.kml_polygon_geometry import coordinate_rings_from_element
 
@@ -136,7 +136,7 @@ def _boundaries_from_kml_source(
 
 
 def _boundaries_from_tree(
-    tree: ET.ElementTree,
+    tree: ET.ElementTree[ET.Element],
     source_path: Path,
 ) -> SpatialBoundaryPolygons:
     """Classify polygon placemarks using their KML metadata rather than their names."""
@@ -201,7 +201,7 @@ def _placemark_boundary_type(placemark: ET.Element) -> str:
     return VINEYARD_BLOCK_BOUNDARY_TYPE
 
 
-def _document_boundary_name(tree: ET.ElementTree, source_path: Path) -> str:
+def _document_boundary_name(tree: ET.ElementTree[ET.Element], source_path: Path) -> str:
     """Return the first human boundary label embedded in a KML tree."""
 
     for element in tree.iter():

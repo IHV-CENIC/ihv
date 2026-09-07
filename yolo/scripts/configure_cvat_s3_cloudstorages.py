@@ -3,9 +3,9 @@ import os
 import boto3
 from django.contrib.auth import get_user_model
 
-from cvat.apps.engine.models import CloudStorage
-from cvat.apps.engine.serializers import CloudStorageWriteSerializer
-from cvat.apps.organizations.models import Organization
+from cvat.apps.engine.models import CloudStorage  # type: ignore[import-not-found]
+from cvat.apps.engine.serializers import CloudStorageWriteSerializer  # type: ignore[import-not-found]
+from cvat.apps.organizations.models import Organization  # type: ignore[import-not-found]
 
 
 BUCKET = os.environ.get("CVAT_S3_BUCKET", "ihv-cenic")

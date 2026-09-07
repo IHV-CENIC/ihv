@@ -37,7 +37,7 @@ THINGSBOARD_BACKUP_DIR ?=
 KAFKA_TOPIC_DURABILITY_ARGS ?=
 .DEFAULT_GOAL := help
 
-.PHONY: help all format lint build test test-dagster map-typecheck map-build s3-mount s3-unmount \
+.PHONY: help all format lint mypy build test test-dagster map-typecheck map-build s3-mount s3-unmount \
 	coder-deploy coder-deploy-wildcard coder-stop coder-status \
 	coder-verify k8s-resource-ratio k8s-resource-ratio-advisory install-git-hooks \
 	thingsboard-upgrade-backup thingsboard-native-stage thingsboard-native-validate \
@@ -52,6 +52,7 @@ help:
 		"  all         Run format, lint, build, and test in that order." \
 		"  format      Format repository-owned files with Prettier, Markdownlint, and Ruff." \
 		"  lint        Run all configured format and lint checks." \
+		"  mypy        Type-check all tracked first-party Python sources." \
 		"  build       Type-check and build the map frontend." \
 		"  test        Run all first-party JavaScript, shell, and warning-strict Python tests." \
 		"  test-dagster  Run Dagster tests in their isolated dependency environment." \
@@ -124,6 +125,10 @@ lint:
 	git ls-files -z -- $(SHELLCHECK_PATHS) | \
 		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || shellcheck -x -P SCRIPTDIR --severity=warning "$$path" || exit; done' sh
 	git diff --check
+	$(MAKE) --no-print-directory mypy
+
+mypy:
+	$(PYTHON) -m scripts.dev.check_mypy
 
 build:
 	$(MAKE) --no-print-directory map-typecheck

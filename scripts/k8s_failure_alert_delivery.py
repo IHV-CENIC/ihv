@@ -16,7 +16,7 @@ substitution seam. Notification selection belongs to
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from scripts import k8s_failure_alert_audit as _audit
 from scripts import k8s_failure_alert_smtp as _smtp
@@ -31,7 +31,7 @@ from scripts.k8s_failure_alert_state_runtime import StateOwner, persist_transiti
 def deliver_alert(
     context: AlertMessageContext,
     *,
-    notification_kind: str,
+    notification_kind: Literal["failure", "recovery"],
     audit_settings: _audit.AlertDeliveryAuditSettings,
     state: dict[str, Any],
     state_owner: StateOwner,

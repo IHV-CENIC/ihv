@@ -5,10 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path, PurePath
 from uuid import UUID
+from typing import Any, Mapping, Protocol, TYPE_CHECKING
 
 from map.field_capture.settings import S3Settings
 from map.s3_client import S3ClientRuntime as _S3ClientRuntime
 from map.s3_client import build_s3_client as _build_s3_client
+
+if TYPE_CHECKING:
+    from mypy_boto3_s3 import S3Client
 
 
 class UploadValidationError(ValueError):
@@ -25,10 +29,28 @@ class PresignedUpload:
     expires_in_seconds: int
 
 
+class _MediaS3Client(Protocol):
+    """S3 operations consumed by private media storage."""
+
+    def generate_presigned_url(
+        self, ClientMethod: str, *, Params: Mapping[str, Any], ExpiresIn: int, HttpMethod: str
+    ) -> str:
+        """Return a signed URL for one S3 operation."""
+        ...
+
+    def head_object(self, *, Bucket: str, Key: str) -> Mapping[str, Any]:
+        """Return stored object metadata."""
+        ...
+
+    def download_file(self, Bucket: str, Key: str, Filename: str) -> None:
+        """Download an object to a local filename."""
+        ...
+
+
 class S3Presigner:
     """Generate constrained S3 PUT URLs; callers never choose a raw object key."""
 
-    def __init__(self, settings: S3Settings, client: object | None = None) -> None:
+    def __init__(self, settings: S3Settings, client: _MediaS3Client | None = None) -> None:
         """Bind the store to its bucket settings, building a client when none is given.
 
         Args:
@@ -37,7 +59,7 @@ class S3Presigner:
         """
 
         self._settings = settings
-        self._client = client or self._new_client()
+        self._client: _MediaS3Client = client or self._new_client()
 
     def create_upload(
         self,
@@ -106,7 +128,7 @@ class S3Presigner:
 
         self._client.download_file(bucket, object_key, str(destination))
 
-    def _new_client(self) -> object:
+    def _new_client(self) -> S3Client:
         """Build the service client through the shared map S3 transport owner."""
 
         return _build_s3_client(

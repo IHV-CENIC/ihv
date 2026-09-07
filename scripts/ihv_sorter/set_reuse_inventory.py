@@ -153,7 +153,7 @@ def relevant_inventory_paths(
             paths.add(set_rel)
         return sorted(paths)
 
-    paths: set[str] = set()
+    paths = set()
     for media_file in media_set.media_files:
         media_rel = _media_file_relative_path(media_file, unsorted_root)
         if media_rel in inventory_index.entries:

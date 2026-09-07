@@ -57,7 +57,7 @@ def _same_size_duplicate_destination_keys(
     """Return destination keys fed by multiple approved sources with matching sizes."""
 
     sizes_by_destination: dict[str, set[int]] = {}
-    counts = Counter()
+    counts: Counter[str] = Counter()
     for _, operation in operations:
         destination_key = str(operation.get("destination_key") or "")
         if not destination_key:

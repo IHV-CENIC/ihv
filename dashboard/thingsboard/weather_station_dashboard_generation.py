@@ -131,8 +131,8 @@ def _preserved_layouts(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
     if not isinstance(source_layouts, dict):
         raise ValueError("Dashboard export main widget layout is not an object")
     return {
-        widget_id: copy.deepcopy(source_layouts.get(widget_id))
-        if isinstance(source_layouts.get(widget_id), dict)
+        widget_id: copy.deepcopy(layout)
+        if isinstance(layout := source_layouts.get(widget_id), dict)
         else _layout(*default)
         for widget_id, default in _DEFAULT_PLACEMENTS.items()
     }

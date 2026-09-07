@@ -8,6 +8,7 @@ orchestration remain in :mod:`map.ingestion.spatial_assignment`.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import Any, Iterable, cast
 
 from map.ingestion.spatial_assignment_payload import (
     build_block_assignment,
@@ -288,13 +289,13 @@ def _weak_contained_field_identity_reason(
 
     if point_count <= 0 or not isinstance(best_fit, Mapping):
         return None
-    identity_ratio = float(best_fit.get("identity_ratio") or 0.0)
+    identity_ratio = float(cast(Any, best_fit.get("identity_ratio") or 0.0))
     if str(best_fit.get("block_id") or "") != block_id or identity_ratio >= 0.5:
         return None
     ranked_routes = ranked_block_counts(route_boundary_counts)
     if ranked_routes and ranked_routes[0][1] / point_count >= 0.75:
         return "while a route boundary dominates"
-    if int(boundary_fit.get("footprint_segment_count") or 1) > 1:
+    if int(cast(Any, boundary_fit.get("footprint_segment_count") or 1)) > 1:
         return "and the capture has multiple disconnected GPS segments"
     return None
 
@@ -321,7 +322,11 @@ def _strict_boundary_point_majority(
 def _boundary_ids(boundary_fit: Mapping[str, object], key: str) -> list[str]:
     """Return nonblank boundary identifiers from one fit-analysis field."""
 
-    return [str(value) for value in boundary_fit.get(key) or [] if str(value).strip()]
+    return [
+        str(value)
+        for value in cast(Iterable[object], boundary_fit.get(key) or [])
+        if str(value).strip()
+    ]
 
 
 __all__ = ["build_footprint_assignment"]

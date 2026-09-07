@@ -35,6 +35,7 @@ class ApplicationIntegrationInventory:
         kind_enum = application_pb2.IntegrationListItem.DESCRIPTOR.fields_by_name[
             "kind"
         ].enum_type
+        assert kind_enum is not None
         return tuple(
             sorted(
                 kind_enum.values_by_number[kind].name for kind in self.integration_kind_numbers

@@ -7,7 +7,7 @@ sorted/unsorted orchestration import the shared types and pure normalization hel
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any
+from typing import Any, cast
 
 from map.ingestion.altitude_samples import (
     coerce_altitude_samples as _coerce_altitude_samples,
@@ -67,7 +67,7 @@ def normalize_embedded_gps_result(result: EmbeddedGpsResult | None) -> dict[str,
         if isinstance(value, str) and value.strip():
             normalized[field] = value.strip()
     try:
-        duration = float(result.get("duration_seconds"))
+        duration = float(cast(Any, result.get("duration_seconds")))
     except (TypeError, ValueError):
         duration = -1.0
     if duration >= 0:

@@ -43,7 +43,7 @@ def _fetch_complete_history(
 ) -> dict[str, list[dict[str, Any]]]:
     """Read measurement history in safe windows without truncation."""
 
-    combined = {key: [] for key in MEASUREMENT_KEYS}
+    combined: dict[str, list[dict[str, Any]]] = {key: [] for key in MEASUREMENT_KEYS}
     for window_start, window_end in inclusive_time_ranges(start_ts, end_ts, MAX_WINDOW_MS):
         rows = fetch_timeseries_rows(
             session,

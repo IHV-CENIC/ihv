@@ -8,7 +8,7 @@ classification, and source ETag validation. Review-action mutations live in
 from __future__ import annotations
 
 import threading
-from typing import Mapping
+from typing import Mapping, TYPE_CHECKING
 
 from map.ingestion.review_action_s3_config import (
     review_action_s3_runtime as _review_action_s3_runtime,
@@ -16,11 +16,14 @@ from map.ingestion.review_action_s3_config import (
 from map.s3_client import build_s3_client as _build_s3_client
 from scripts.s3_object_metadata import normalize_s3_etag
 
+if TYPE_CHECKING:
+    from mypy_boto3_s3 import S3Client
+
 _THREAD_LOCAL = threading.local()
 _NOT_FOUND_ERROR_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
 
 
-def review_action_s3_client(endpoint_url: str | None) -> object:
+def review_action_s3_client(endpoint_url: str | None) -> S3Client:
     """Return a thread-local boto3 S3 client.
 
     Args:
@@ -42,7 +45,7 @@ def review_action_s3_client(endpoint_url: str | None) -> object:
 
 
 def head_source_or_none(
-    client: object,
+    client: S3Client,
     bucket: str,
     source_key: str,
     expected_etag: str,

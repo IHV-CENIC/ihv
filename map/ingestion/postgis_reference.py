@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping, cast
 
 from map.ingestion.geojson_polygon_geometry import outer_rings_from_geojson
 from map.ingestion.live_catalog import LiveCatalogStore
@@ -98,7 +98,9 @@ def spatial_boundary_polygons_from_records(
     for record in records:
         boundary_name = _collapsed_text(record.get("boundary_name"))
         boundary_type = _collapsed_text(record.get("boundary_type"))
-        polygons = outer_rings_from_geojson(record.get("geometry"))
+        polygons = outer_rings_from_geojson(
+            cast(str | Mapping[str, object], record.get("geometry"))
+        )
         if not boundary_name or not polygons:
             continue
         if boundary_type == VINEYARD_BLOCK_BOUNDARY_TYPE:

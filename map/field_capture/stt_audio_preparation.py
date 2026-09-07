@@ -20,9 +20,20 @@ class _AudioPreparationSettings(Protocol):
         segment_seconds: Target duration for normalized WAV segments.
     """
 
-    max_upload_bytes: int
-    max_duration_seconds: int
-    segment_seconds: int
+    @property
+    def max_upload_bytes(self) -> int:
+        """Return the maximum upload size in bytes."""
+        ...
+
+    @property
+    def max_duration_seconds(self) -> int:
+        """Return the maximum duration in seconds."""
+        ...
+
+    @property
+    def segment_seconds(self) -> int:
+        """Return the segment duration in seconds."""
+        ...
 
 
 def prepare_upload_audio(

@@ -126,8 +126,8 @@ class CanaryTranscriber:
         """
 
         try:
-            import torch
-            from nemo.collections.speechlm2.models import SALM
+            import torch  # type: ignore[import-not-found]
+            from nemo.collections.speechlm2.models import SALM  # type: ignore[import-not-found]
         except ImportError as exc:
             raise SttRuntimeError(
                 "NeMo and CUDA PyTorch must be installed in the STT image"

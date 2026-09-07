@@ -67,7 +67,7 @@ def live_records_from_timeseries(
             else:
                 value = float(raw_value)
             values_by_timestamp.setdefault(timestamp, {})[key] = value
-    records = [
+    records: list[dict[str, Any]] = [
         {"ts": timestamp, "values": values}
         for timestamp, values in values_by_timestamp.items()
     ]

@@ -76,7 +76,7 @@ def _generated_marker_rollback_operation(
         Marker-delete plan guarded by the first approved source-copy identity.
     """
 
-    first_copy = next(iter(candidate.get("copy_operations") or []), {})
+    first_copy: Mapping[str, Any] = next(iter(candidate.get("copy_operations") or []), {})
     bucket = str((candidate.get("destination") or {}).get("bucket") or "")
     destination_key = str(marker.get("destination_key") or "")
     return {

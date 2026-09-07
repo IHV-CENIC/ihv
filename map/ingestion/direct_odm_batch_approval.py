@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from map.ingestion.sorted_odm_contracts import (
     SUPPORTED_ASSET_CLASSES as _SUPPORTED_ASSET_CLASSES,
@@ -149,7 +149,7 @@ def _set_summary(set_record: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _ensure_unique_dataset_ids(candidates: list[Mapping[str, Any]]) -> None:
+def _ensure_unique_dataset_ids(candidates: Sequence[Mapping[str, Any]]) -> None:
     """Require every batch candidate to carry its own dataset ID.
 
     Two candidates sharing an ID would overwrite each other downstream, so the batch is

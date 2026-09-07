@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 import json
 import re
 import secrets
-from typing import Annotated, Any
+from typing import Annotated, Any, Mapping
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request, Response, status
 from starlette.concurrency import run_in_threadpool
@@ -285,7 +285,7 @@ async def _json_body(request: Request, maximum_bytes: int) -> dict[str, Any]:
     return payload
 
 
-def _validate_watchdog_heartbeat(payload: dict[str, Any]) -> None:
+def _validate_watchdog_heartbeat(payload: Mapping[str, Any]) -> None:
     """Require every field the heartbeat contract defines.
 
     The identifier, the failed check names, and their count are all bounded, so one

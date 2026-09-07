@@ -21,3 +21,11 @@ matplotlib>=3.11.1,<4
 influxdb-client>=1.50.0,<2
 # Type-check the ChirpStack gRPC transport imported by recovery commands.
 types-grpcio>=1.83.0.20260730
+# Type-check S3, configuration, protobuf, and controller adapters.
+boto3-stubs[s3]>=1.43.74,<2
+types-PyYAML>=6.0.12.20260906
+types-protobuf>=7.35.1.20260906
+django-stubs>=6.0.6
+paho-mqtt>=2.1.0,<3
+pywaggle>=0.56.3
+kubernetes>=35.0.0

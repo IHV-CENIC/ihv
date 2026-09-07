@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 
 from dashboard.influxdb.influxdb_authorization_permissions import has_bucket_permission
 

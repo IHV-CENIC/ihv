@@ -257,7 +257,7 @@ def batch_api() -> Any:
         kubernetes.config.ConfigException: If neither in-cluster nor local configuration loads.
     """
 
-    from kubernetes import client, config  # type: ignore[import-not-found]
+    from kubernetes import client, config
 
     try:
         config.load_incluster_config()

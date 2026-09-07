@@ -13,7 +13,7 @@ from collections.abc import Callable as _Callable, Sequence as _Sequence
 from dataclasses import dataclass as _dataclass
 import json as _json
 from pathlib import Path as _Path
-from typing import Any as _Any
+from typing import Any as _Any, Protocol
 
 from dashboard.thingsboard.thingsboard_auth import (
     THINGSBOARD_CREDENTIALS_PATH as _THINGSBOARD_CREDENTIALS_PATH,
@@ -40,7 +40,14 @@ _TestRunner = _Callable[
     [_argparse.Namespace, _ThingsBoardSession],
     dict[str, _Any] | None,
 ]
-RuleChainCommand = _Callable[[_Sequence[str] | None], None]
+
+
+class RuleChainCommand(Protocol):
+    """Callable command with optional command-line arguments."""
+
+    def __call__(self, argv: _Sequence[str] | None = None) -> None:
+        """Run with supplied arguments or the process command line."""
+        ...
 
 
 @_dataclass(frozen=True)

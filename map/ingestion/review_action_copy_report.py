@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
+
 
 _MOVE_SUCCESS_STATUSES = {"copied", "moved"}
 
@@ -64,7 +65,7 @@ def _duplicate_result_fields(candidate: Mapping[str, Any]) -> dict[str, Any]:
 def copy_move_summary(
     operations: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
     selected: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
-    results: list[Mapping[str, Any]],
+    results: Sequence[Mapping[str, Any]],
     *,
     triggered: bool,
 ) -> dict[str, int]:

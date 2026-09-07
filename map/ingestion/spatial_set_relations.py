@@ -79,7 +79,7 @@ def _annotate_pair(first: dict[str, Any], second: dict[str, Any]) -> None:
             continue
         if len(first_indexes.union(second_indexes)) != sample_count:
             continue
-        candidate = {
+        candidate: dict[str, Any] = {
             "action": "combine_time_adjacent_sets",
             "candidate": True,
             "block_id": block_id,

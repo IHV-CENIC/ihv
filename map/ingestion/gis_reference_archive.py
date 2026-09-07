@@ -11,8 +11,8 @@ from dataclasses import dataclass
 import hashlib
 import mimetypes
 from pathlib import Path
-from typing import Any
 import zipfile
+from typing import Any
 
 from map.ingestion.gis_reference_feature_records import normalize_kmz_resource_path
 from map.ingestion.gis_reference_kml import parse_gis_reference_kml
@@ -83,10 +83,11 @@ def build_gis_reference_archive(
         )
         manifest = [_entry_manifest(archive, info) for info in infos if not info.is_dir()]
 
+    archive_sha256 = _sha256(archive_payload)
     record = {
         "archive_id": archive_id,
         "source_uri": str(source_path),
-        "archive_sha256": _sha256(archive_payload),
+        "archive_sha256": archive_sha256,
         "archive_byte_size": len(archive_payload),
         "kml_entry": kml_info.filename,
         "kml_sha256": _sha256(kml_payload),
@@ -104,7 +105,7 @@ def build_gis_reference_archive(
     return GisReferenceArchive(
         archive_id=archive_id,
         source_uri=str(source_path),
-        sha256=record["archive_sha256"],
+        sha256=archive_sha256,
         archive_payload=archive_payload,
         kml_payload=kml_payload,
         record=record,

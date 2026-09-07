@@ -8,6 +8,10 @@ runtimes do not rebuild transport mechanics independently.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from mypy_boto3_s3 import S3Client
 
 
 @dataclass(frozen=True)
@@ -42,7 +46,7 @@ class S3ClientRuntime:
     secret_access_key: str | None = field(default=None, repr=False)
 
 
-def build_s3_client(runtime: S3ClientRuntime) -> object:
+def build_s3_client(runtime: S3ClientRuntime) -> S3Client:
     """Build one boto3 S3 client from resolved runtime settings.
 
     Args:
@@ -61,7 +65,7 @@ def build_s3_client(runtime: S3ClientRuntime) -> object:
     import boto3
     from botocore.config import Config
 
-    config_values: dict[str, object] = {
+    config_values: dict[str, Any] = {
         "retries": {
             "max_attempts": runtime.max_attempts,
             "mode": runtime.retry_mode,
@@ -78,7 +82,7 @@ def build_s3_client(runtime: S3ClientRuntime) -> object:
     if runtime.addressing_style is not None:
         config_values["s3"] = {"addressing_style": runtime.addressing_style}
 
-    client_values: dict[str, object] = {
+    client_values: dict[str, Any] = {
         "endpoint_url": runtime.endpoint_url,
         "region_name": runtime.region_name,
         "config": Config(**config_values),

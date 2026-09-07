@@ -53,8 +53,8 @@ def run_command(args: argparse.Namespace) -> dict[str, Any]:
         store_kind=args.store_kind,
         store_root=args.store_root,
     )
-    if handler := _CATALOG_COMMANDS.get(args.command):
-        return handler(args, store)
+    if catalog_handler := _CATALOG_COMMANDS.get(args.command):
+        return catalog_handler(args, store)
     if handler := _POST_CATALOG_COMMANDS.get(args.command):
         return handler(args)
     raise ValueError(f"unknown command: {args.command}")

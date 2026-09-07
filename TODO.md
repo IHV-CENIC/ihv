@@ -1,5 +1,3 @@
-<!-- working-on: Establish a clean repository Mypy baseline. -->
-
 # IHV - TODO Tasklist
 
 \*\*\*\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\*
@@ -266,13 +264,14 @@
       Dagster tests. Both review axes found no blockers. The repository-wide Mypy baseline is
       not yet clean; continue with the next item.
 
-- [/] Establish a clean repository Mypy baseline. The InfluxDB slice now passes Mypy for all 37
-  modules. Preserved numeric conversion behavior, narrowed canonical timestamps, and corrected
-  the shared inventory command type to accept omitted arguments. Added gRPC stubs and scoped
-  source analysis for the untyped ChirpStack API package. All 45 focused tests and both
-  inventory command help paths pass. All 588 baseline conversion results and exceptions match.
-  `direnv exec . make all` passed, including 2,902 general Python tests and 92 Dagster tests.
-  Both review axes found no blockers. The wider baseline remains open below.
+- [x] Establish a clean repository Mypy baseline. The InfluxDB slice now passes Mypy for all 37
+      modules. Preserved numeric conversion behavior, narrowed canonical timestamps, and
+      corrected the shared inventory command type to accept omitted arguments. Added gRPC stubs
+      and scoped source analysis for the untyped ChirpStack API package. All 45 focused tests
+      and both inventory command help paths pass. All 588 baseline conversion results and
+      exceptions match. `direnv exec . make all` passed, including 2,902 general Python tests
+      and 92 Dagster tests. Both review axes found no blockers. The wider baseline remains open
+      below.
 
   Added the standalone notebook directory to the Mypy import roots. All eight Nerfstudio
   generator modules now pass, all six generator tests pass, and regeneration preserves the
@@ -317,20 +316,31 @@
   `direnv exec . make all` passed, including 2,903 general Python tests and 92 Dagster tests.
   Both review axes found no blockers. The wider baseline remains open below.
 
-- [ ] Resolve the wider first-party Mypy baseline: 113 errors in 59 files across 1,009 modules.
-      Reproduce with the tracked first-party paths returned by
-      `scripts.dev.audit_python_maintainability._tracked_python_paths`, with tests excluded,
-      passed to `./.venv/bin/python -m mypy --explicit-package-bases`. Fix errors in bounded
-      subsystem slices, preserving runtime behavior. The 2026-09-06 output and exact path list
-      are in `tmp/task-mypy-odm-protocols/mypy.after` and
-      `tmp/task-mypy-odm-protocols/mypy.paths`. The focused direct-ODM check also reports
-      existing errors in `derivative_products.py` (two heterogeneous dictionary assignments)
-      and `gis_reference_archive.py` (the archive SHA-256 type). Include these in later slices.
+  Completed the remaining baseline on 2026-09-06. `make mypy` now checks all 1,010 tracked
+  first-party source files. Both `make lint` and `make all` include this gate. Corrected
+  consumer protocols, command signatures, JSON value narrowing, and S3 client contracts.
 
-- [ ] Resolve the local output assumption in `dagster_sorted_metadata_parallel.py`. The merge
-      operation calls `.with_name()` on a report location that can be an S3 URI. Check the
-      supported output configuration and preserve local companion-report publication. Cover the
-      selected local and S3 behavior and clear both remaining Mypy errors.
+  Development dependencies now include the required libraries and stubs. README documents the
+  deployment-only import allowances and the API coverage limit. The gate retains every
+  first-party source module from the original inventory. Regenerated the failure-logging
+  ConfigMap to preserve source parity.
+
+  All 798 numeric conversion results and exceptions match the baseline. All 13 byte-preview
+  edge cases also match. Real boto3 construction and local URL signing pass.
+  `direnv exec . make all` passed with 2,904 general Python tests and 95 Dagster tests.
+  Documentation checks passed. Standards and intent review found no blockers.
+
+- [x] Resolve the wider first-party Mypy baseline. Cleared the 113 errors in 59 files under the
+      documented development and deployment import policy. `make mypy` uses the tracked
+      maintainability inventory. The clean result covers 1,010 source files, including the new
+      gate command. The original diagnostics remain in `tmp/task-mypy-baseline/before.txt`. The
+      full gate log is `tmp/task-mypy-baseline/make-all-final.log`.
+
+- [x] Resolve the local output assumption in `dagster_sorted_metadata_parallel.py`. The merge
+      rejects an S3 `output_path` before partial reads or report writes. Local output keeps all
+      six companion reports. `final_report_root` publishes all seven artifacts to S3. Three
+      regression cases cover local output, S3 publication, early rejection, and lock release.
+      Both Mypy errors now pass.
 
 - [ ] Extend the S3-backed Kubernetes failure logging described in
       `scripts/FAILURE_LOGGING_IMPLEMENTATION.md`. Add a non-email alert channel, such as Slack

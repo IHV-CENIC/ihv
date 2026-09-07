@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import Any, cast
 
 Coordinate = tuple[float, float]
 TaggedCoordinate = tuple[str, Coordinate]
@@ -23,8 +24,8 @@ def valid_lon_lat_point(lon: object, lat: object) -> Coordinate | None:
         TypeError: If either value cannot be passed to ``float``.
         ValueError: If either value cannot be converted to ``float``.
     """
-    lon_value = float(lon)
-    lat_value = float(lat)
+    lon_value = float(cast(Any, lon))
+    lat_value = float(cast(Any, lat))
     if abs(lon_value) > 180 or abs(lat_value) > 90:
         return None
     return lon_value, lat_value

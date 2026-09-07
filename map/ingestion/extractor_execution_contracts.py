@@ -23,9 +23,20 @@ class ExtractorExecutionConfig(_Protocol):
         runner: Optional injectable external-command runner.
     """
 
-    max_output_bytes: int
-    rasterio_reader: RasterioReader | None
-    runner: ExtractorRunner | None
+    @property
+    def max_output_bytes(self) -> int:
+        """Return the maximum output size in bytes."""
+        ...
+
+    @property
+    def rasterio_reader(self) -> RasterioReader | None:
+        """Return the configured Rasterio reader."""
+        ...
+
+    @property
+    def runner(self) -> ExtractorRunner | None:
+        """Return the configured runner."""
+        ...
 
 
 __all__ = ["ExtractorExecutionConfig", "ExtractorRunner", "RasterioReader"]

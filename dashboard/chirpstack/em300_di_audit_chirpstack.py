@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from google.protobuf.message import Message
+from google.protobuf.timestamp_pb2 import Timestamp
+
 from chirpstack_api.api import application_pb2, device_pb2
 
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
@@ -14,7 +17,7 @@ from dashboard.chirpstack.em300_di_audit_contract import (
 )
 
 
-def _timestamp(value: object) -> str | None:
+def _timestamp(value: Timestamp) -> str | None:
     """Return a populated protobuf timestamp as RFC 3339 UTC text.
 
     Args:
@@ -46,7 +49,7 @@ def _timestamp_ms(value: object) -> int | None:
     return seconds * 1000 + nanos // 1_000_000
 
 
-def _enum_name(message: object, field_name: str, value: int) -> str:
+def _enum_name(message: Message, field_name: str, value: int) -> str:
     """Resolve one protobuf enum field without generated enum aliases.
 
     Args:
@@ -59,7 +62,9 @@ def _enum_name(message: object, field_name: str, value: int) -> str:
     """
 
     field = message.DESCRIPTOR.fields_by_name[field_name]
-    return field.enum_type.values_by_number[value].name
+    enum_type = field.enum_type
+    assert enum_type is not None
+    return enum_type.values_by_number[value].name
 
 
 class ChirpStackEm300Reader:
@@ -170,6 +175,7 @@ class ChirpStackEm300Reader:
         integration_kind = application_pb2.IntegrationListItem.DESCRIPTOR.fields_by_name[
             "kind"
         ].enum_type
+        assert integration_kind is not None
         integration_names = sorted(
             integration_kind.values_by_number[item.kind].name
             for item in self.client.integration_items(application.id)

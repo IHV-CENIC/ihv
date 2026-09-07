@@ -7,7 +7,10 @@ metadata helpers remain private dependencies of those declarations.
 from __future__ import annotations
 
 from functools import partial
+from pathlib import Path as _Path
 from typing import Any
+
+from scripts.s3_uri import is_s3_uri as _is_s3_uri
 
 from dagster import (  # type: ignore[import-not-found]
     AssetMaterialization,
@@ -148,12 +151,18 @@ def sorted_metadata_merge_sets(
 
     try:
         config = _sorted_metadata_config(context.op_config)
+        if _is_s3_uri(str(config["output_path"])):
+            raise ValueError(
+                "Sorted metadata output_path must be local. "
+                "use final_report_root for S3 publication"
+            )
         partial_reports = _read_json_reports(sorted(partial_report_paths))
         report = _merge_sorted_metadata_reports(
             partial_reports,
             _sorted_metadata_options(config),
         )
         output_path, report = _write_configured_report(config, "output_path", report)
+        assert isinstance(output_path, _Path)  # The S3 configuration was rejected above.
         tag_mismatch_paths = _write_sorted_media_tag_mismatch_reports(
             report,
             output_path.with_name("sorted-media-tag-mismatches"),

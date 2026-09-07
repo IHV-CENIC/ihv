@@ -22,12 +22,13 @@ def _human_readable_bytes(value: int) -> str:
     """Format a byte count into a compact human-readable string."""
 
     size = float(value)
-    for unit in ("B", "KiB", "MiB", "GiB", "TiB", "PiB"):
-        if size < 1024.0 or unit == "PiB":
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if size < 1024.0:
             if unit == "B":
                 return f"{int(size)} B"
             return f"{size:.1f} {unit}"
         size /= 1024.0
+    return f"{size:.1f} PiB"
 
 
 def unsorted_media_intake_preview(report: dict[str, _Any], sample_limit: int = 5) -> str:

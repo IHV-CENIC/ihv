@@ -112,11 +112,11 @@ def run_once(
             )
             blocked_count += 1
         except Exception as error:  # noqa: BLE001 - retry ledger owns transport failures.
-            status = getattr(error, "status", None)
+            error_status = getattr(error, "status", None)
             delivery_repository.mark_failed(
                 item,
                 f"{type(error).__name__}: {error}",
-                http_status=status if isinstance(status, int) else None,
+                http_status=error_status if isinstance(error_status, int) else None,
             )
             failed_count += 1
         else:
