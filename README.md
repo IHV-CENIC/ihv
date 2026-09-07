@@ -158,8 +158,18 @@ runtime image build, so rerun its install command after that file changes.
 
 The checked-in VS Code settings discover both environments through the Python Environments
 extension and select the root venv for general Python, Ruff, and Mypy work. Mypy is installed
-from `requirements-dev.txt` and reads `mypy.ini`. Reload the VS Code window after replacing an
-environment so extension processes release the old interpreter before rediscovery.
+from `requirements-dev.txt` and reads `mypy.ini`. Development dependencies include the sensor
+notebook runtime libraries and pandas stubs. Mypy follows the installed InfluxDB client source
+because that package does not carry a typing marker. This rule applies only to
+`influxdb_client`. Check the notebook modules with:
+
+```bash
+./.venv/bin/python -m mypy --explicit-package-bases \
+  dashboard/influxdb/sensor_notebook.py dashboard/influxdb/sensor_notebook_sources.py
+```
+
+Reload the VS Code window after replacing an environment so extension processes release the old
+interpreter before rediscovery.
 
 Default pytest discovery is scoped to `tests/`, which keeps vendored or upstream-only suites
 out of normal validation unless you opt into them explicitly. Ruff and Prettier also exclude

@@ -2,6 +2,11 @@
 
 ## 2026-09-06
 
+- Added sensor notebook runtime packages and pandas stubs to the development requirements.
+  Scoped Mypy source analysis to the untyped InfluxDB client package. Both notebook modules now
+  pass Mypy without suppressing missing imports. Documented the focused check and the remaining
+  InfluxDB typing work.
+
 - Moved the proposed vineyard vision workflow to `yolo/WORKFLOW_PLAN.md`. The YOLO README now
   focuses on deployed services and the maintained annotation workflow. Formatted planning
   examples and linked the current YOLO contract and canonical map rules.

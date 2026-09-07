@@ -302,11 +302,26 @@ since=2026-09-06T09:00:05.175352+00:00
       from the pre-adoption revision beside its replacement: every call builds an equal frozen
       session.
 
-- [ ] Establish a clean repository Mypy baseline: add or route optional pandas, InfluxDB
-      client, and Matplotlib typing support for the dashboard analytics modules without blanket
-      ignores. Next slice: resolve the five import errors in `sensor_notebook.py` and
-      `sensor_notebook_sources.py`. Check them with `mypy --explicit-package-bases` so
-      namespace modules have consistent names.
+- [x] Resolve the five notebook import errors in the repository Mypy baseline. Added the sensor
+      notebook runtime libraries and pandas stubs to `requirements-dev.txt`. Scoped Mypy source
+      analysis to the untyped InfluxDB client package without suppressing import errors. Both
+      notebook modules pass `mypy --explicit-package-bases`, all 15 notebook tests pass, and
+      real pandas, InfluxDB client construction, and Matplotlib rendering pass a local smoke
+      check. `direnv exec . make all` passed, including 2,902 general Python tests and 92
+      Dagster tests. Both review axes found no blockers. The repository-wide Mypy baseline is
+      not yet clean; continue with the next item.
+
+- [ ] Establish a clean repository Mypy baseline. The next InfluxDB slice has 15 errors in 11
+      files from `./.venv/bin/python -m mypy --explicit-package-bases dashboard/influxdb`.
+      Resolve `float(object)` calls in `fleet_backfill_packets.py`, `atmos41_payload_plan.py`,
+      `fleet_backfill_serialization.py`, and `dragino_numeric_planning.py`. Narrow the optional
+      timestamps in `fleet_backfill_planning.py`. Correct callable contracts in
+      `influxdb_variables.py` and `influxdb_inventory.py`, and the numeric assignment in
+      `replay_primary_device_window.py`. Add typing support for `grpc` and `chirpstack_api.api`
+      reached through `dashboard/chirpstack/client.py`, `rebuild_dragino_numeric_history.py`,
+      and `backfill_thingsboard_fleet.py`. InfluxDB filenames are relative to
+      `dashboard/influxdb/`. Preserve backfill, replay, and persisted-data behavior. Then widen
+      the first-party Mypy check beyond these 37 modules and record the remaining baseline.
 
 - [ ] Extend the S3-backed Kubernetes failure logging described in
       `scripts/FAILURE_LOGGING_IMPLEMENTATION.md`. Add a non-email alert channel, such as Slack

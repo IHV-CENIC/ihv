@@ -14,3 +14,8 @@ types-psycopg2>=2.9.21.20260724
 fastapi>=0.141.1,<1
 # Keep the operator CLI aligned with the pinned CVAT server and Helm chart.
 cvat-cli==2.73.0
+# Run and type-check the optional sensor notebook analytics dependencies.
+pandas>=3.0.5,<4
+pandas-stubs>=3.0.5.260730,<4
+matplotlib>=3.11.1,<4
+influxdb-client>=1.50.0,<2
