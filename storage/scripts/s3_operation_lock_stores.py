@@ -287,6 +287,13 @@ class AwsCliOperationLockStore:
                 detail = result.stderr.strip() or result.stdout.strip()
                 if "NoSuchKey" in detail or "404" in detail:
                     return None
+                # Some Ceph missing-key responses contain a null Error.Message.
+                # AWS CLI's error enhancer then crashes before it can expose NoSuchKey.
+                if (
+                    "argument of type 'NoneType' is not a container or iterable" in detail
+                    and self._head_confirms_missing(key)
+                ):
+                    return None
                 raise RuntimeError(f"AWS CLI lock candidate read failed: {detail[-1000:]}")
             payload = _json_payload(output_path.read_bytes())
             payload[_S3_KEY] = key
@@ -300,6 +307,25 @@ class AwsCliOperationLockStore:
             return payload
         finally:
             output_path.unlink(missing_ok=True)
+
+    def _head_confirms_missing(self, key: str) -> bool:
+        """Require an explicit HEAD 404 before ignoring an unreadable candidate."""
+
+        result = self._run(
+            [
+                "s3api",
+                "head-object",
+                "--bucket",
+                self.bucket,
+                "--key",
+                key,
+                "--no-cli-pager",
+            ]
+        )
+        detail = result.stderr.strip() or result.stdout.strip()
+        return result.returncode != 0 and (
+            "An error occurred (404) when calling the HeadObject operation" in detail
+        )
 
     def delete(self, token: str, version_id: str | None = None) -> None:
         """Delete one candidate, optionally binding its observed version.

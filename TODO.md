@@ -58,7 +58,14 @@
 
 ## Pending Tasks
 
-- [ ] some errors from mac studio backup to investigate and fix:
+- [x] some errors from mac studio backup to investigate and fix:
+
+  Fixed the AWS CLI null-message failure with a HEAD 404 confirmation fallback. Increased the
+  bisync local wait to 12 hours to cover observed nightly uploads. Installed both agents and
+  verified the installed lock against live S3. A fresh bisync run exited successfully.
+  `make all` passed, including 2,902 general Python tests and 92 Dagster tests. Both review
+  axes found no blockers. The earlier Dagster lease timeout already has a deployed 13-hour
+  lease bound. The legacy sorting-report audit remains a separate task below.
 
 ```bash
 Pre-upload reconcile report:
@@ -106,6 +113,13 @@ iterable
  local media-tree operation lock failed: nightly-upload pid=87475
 since=2026-09-06T09:00:05.175352+00:00
 ```
+
+- [ ] Audit the legacy sorting report used by the Mac Studio pre-upload reconcile. The
+      2026-09-06 run fetched 1,950 operations with destinations under
+      `IHV_UPLOAD/_sorted_data/`, outside the accepted `IHV/SORTED/BLOCKS/` prefix. All
+      produced `missing` rows with no safe destination. Compare the report with current S3
+      objects, local sorted files, and quarantine inventories before changing report inputs or
+      restoring data. Do not rewrite the prefix or infer data loss from this counter.
 
 - [x] Split `tests/test_dashboard_probe_influxdb.py` into per-owner test files. All 23
       definitions moved unchanged into `test_dashboard_probe_influxdb_transport.py` (184

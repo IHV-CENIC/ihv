@@ -346,3 +346,43 @@ def test_timeout_removes_only_callers_candidate() -> None:
     assert "earlier" in store.payloads
     assert created_token not in store.payloads
     assert store.deleted[-1] == (created_token, f"version-{created_token}")
+
+
+@pytest.mark.parametrize("head_code", [0, 403, 404, 500])
+def test_aws_cli_null_error_requires_confirmed_missing_candidate(
+    monkeypatch: pytest.MonkeyPatch, head_code: int
+) -> None:
+    """Confirm absence without hiding access failures or a still-present lease."""
+
+    store = s3_operation_lock_stores.AwsCliOperationLockStore(
+        bucket="ihv-cenic", key="locks/media"
+    )
+    calls: list[list[str]] = []
+
+    def fake_run(arguments: list[str]) -> subprocess.CompletedProcess[str]:
+        calls.append(arguments)
+        if arguments[1] == "get-object":
+            return subprocess.CompletedProcess(
+                arguments,
+                255,
+                "",
+                "argument of type 'NoneType' is not a container or iterable",
+            )
+        assert arguments[1] == "head-object"
+        assert arguments[arguments.index("--key") + 1] == "locks/media.d/departed.json"
+        return subprocess.CompletedProcess(
+            arguments,
+            0 if head_code == 0 else 255,
+            "{}",
+            ""
+            if head_code == 0
+            else f"An error occurred ({head_code}) when calling the HeadObject operation",
+        )
+
+    monkeypatch.setattr(store, "_run", fake_run)
+    if head_code == 404:
+        assert store.read("departed") is None
+    else:
+        with pytest.raises(RuntimeError, match="lock candidate read failed"):
+            store.read("departed")
+    assert len(calls) == 2

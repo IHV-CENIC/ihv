@@ -39,7 +39,7 @@ if [[ "${IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD:-0}" != "1" ]]; then
     exec python3 -m storage.scripts.local_operation_lock \
         --lock-file "${IHV_LOCAL_MEDIA_OPERATION_LOCK_FILE:-${HOME}/Library/Application Support/IHV/media-tree-operation.lock}" \
         --operation "ihv-upload-bisync" \
-        --wait-seconds "${IHV_LOCAL_MEDIA_OPERATION_LOCK_WAIT_SECONDS:-21600}" \
+        --wait-seconds "${IHV_LOCAL_MEDIA_OPERATION_LOCK_WAIT_SECONDS:-43200}" \
         --poll-seconds "${IHV_LOCAL_MEDIA_OPERATION_LOCK_POLL_SECONDS:-15}" \
         -- "$0" "$@"
 fi

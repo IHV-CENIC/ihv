@@ -64,6 +64,7 @@ def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None
     assert 'export PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}"' in script
     assert "IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD:-0" in script
     assert '--operation "ihv-upload-bisync"' in script
+    assert '--wait-seconds "${IHV_LOCAL_MEDIA_OPERATION_LOCK_WAIT_SECONDS:-43200}"' in script
 
 
 def test_bisync_launchagent_runs_on_a_bounded_interval() -> None:

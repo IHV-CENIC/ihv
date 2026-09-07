@@ -2,6 +2,10 @@
 
 ## 2026-09-06
 
+- Fixed lock-candidate reads when AWS CLI crashes on a null Ceph error message. The store
+  requires an explicit HEAD 404 before treating the candidate as absent. Increased the bisync
+  local wait to 12 hours to cover observed nightly upload durations.
+
 - Removed three unused fixed-run Job manifests from `splat/scripts/`: `splat_stage_set.yaml`,
   `splat_train.yaml`, and `splat_upload_wait.yaml`. These early H4 manifests had no tracked
   callers. Removed their reference section from `splat/scripts/README.md`. The maintained scene

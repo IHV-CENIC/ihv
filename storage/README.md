@@ -313,6 +313,10 @@ current-payload reads, missing-object filtering, and server-timestamp enrichment
 token/version handling, command failures, and operation-specific errors remain with their
 backend owners.
 
+If AWS CLI crashes on a null Ceph error message during a candidate read, the CLI store checks
+that exact key with HEAD. Only an explicit HEAD 404 counts as absent. A present candidate,
+denied access, or server error still stops acquisition.
+
 The default wait is six hours and the stale lease boundary is 36 hours. Queue settings,
 ordering, expiry, `acquire`/`release`, and the installed command remain in
 `storage.scripts.s3_operation_lock`. Reusable boto3/AWS CLI adapters and candidate metadata
@@ -331,7 +335,10 @@ wrapper `exec`. The kernel releases it when the process exits or when something 
 Either operation therefore waits instead of reading and rewriting the external tree
 concurrently. Configure its path and timing only through `IHV_LOCAL_MEDIA_OPERATION_LOCK_FILE`,
 `IHV_LOCAL_MEDIA_OPERATION_LOCK_WAIT_SECONDS`, and
-`IHV_LOCAL_MEDIA_OPERATION_LOCK_POLL_SECONDS`.
+`IHV_LOCAL_MEDIA_OPERATION_LOCK_POLL_SECONDS`. The bisync wrapper waits up to 12 hours by
+default because nightly uploads can exceed eight hours. The nightly wrapper keeps its six-hour
+local wait. An explicit wait setting overrides both defaults. A timeout leaves the other
+operation's lock intact.
 
 Nextcloud temporary-file health is intentionally separate from sorting. The Mac archive
 watchdog keeps a private `nextcloud-temp-audit.json` state file. It runs a full local
