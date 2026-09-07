@@ -67,53 +67,6 @@
   axes found no blockers. The earlier Dagster lease timeout already has a deployed 13-hour
   lease bound. The legacy sorting-report audit remains a separate task below.
 
-```bash
-Pre-upload reconcile report:
-/Volumes/ihv-studio-ext/.ihv-preupload-reconcile/reports/20260901T090009Z/preupload-reconcile-report.json
-Summary: missing=1950 === IHV nightly upload stage: pre-upload-reconcile completed at
-2026-09-01T09:02:53Z === === IHV nightly upload stage: upload started at 2026-09-01T09:02:53Z
-=== Source: /Volumes/ihv-studio-ext/IHV-UPLOAD Target: s3://ihv-cenic/IHV_UPLOAD/ Sorted
-source: /Volumes/ihv-studio-ext/IHV/SORTED Sorted target: s3://ihv-cenic/IHV/SORTED/ OK: upload
-complete === IHV nightly upload stage: upload completed at 2026-09-01T17:17:30Z === === IHV
-nightly upload: 2026-09-02T09:00:05Z === External-disk idle prevention active for nightly
-upload (pid 68659). === IHV nightly upload stage: coordination-wait started at
-2026-09-02T09:00:05Z === Traceback (most recent call last): File "<frozen runpy>", line 203,
-in_run_module_as_main File "<frozen runpy>", line 88, in_run_code File
-"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 487, in <module>
-raise SystemExit(main()) ~~~~^^ File
-"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 471, in main lease
-= acquire_operation_lock( store, ...<4 lines>... poll_seconds=args.poll_seconds, ) File
-"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 375, in
-acquire_operation_lock raise TimeoutError( ...<3 lines>... ) TimeoutError: timed out waiting
-for media operation lock held by unsorted-media-report
-owner=dagster:b1134a4a-08eb-4028-aa77-b8412f50bfad
-```
-
-```bash
- === IHV nightly upload stage: upload completed at 2026-09-04T17:32:49Z === === IHV nightly
-upload: 2026-09-05T09:00:04Z === External-disk idle prevention active for nightly upload (pid
-29851). === IHV nightly upload stage: coordination-wait started at 2026-09-05T09:00:04Z ===
-Traceback (most recent call last): File "<frozen runpy>", line 203, in _run_module_as_main File
-"<frozen runpy>", line 88, in _run_code File
-"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 487, in <module>
-raise SystemExit(main()) ~~~~^^ File
-"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 471, in main lease
-= acquire_operation_lock( store, ...<4 lines>... poll_seconds=args.poll_seconds, ) File
-"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 356, in
-acquire_operation_lock for candidate in store.list(): ~~~~~~~~~~^^ File
-"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 251, in list
-payload = self.read(token) File
-"/Users/ihv/Library/Scripts/ihv/storage/scripts/s3_operation_lock.py", line 286, in read raise
-RuntimeError(f"AWS CLI lock candidate read failed: {detail[-1000:]}") RuntimeError: AWS CLI
-lock candidate read failed: aws: [ERROR]: argument of type 'NoneType' is not a container or
-iterable
-```
-
-```bash
- local media-tree operation lock failed: nightly-upload pid=87475
-since=2026-09-06T09:00:05.175352+00:00
-```
-
 - [x] Audit the legacy sorting report used by the Mac Studio pre-upload reconcile. All 1,950
       operations have canonical S3 objects and local sorted files at the corresponding paths.
       Matching sizes total 97,152,489,746 bytes. Both legacy `_sorted_data` trees are absent.
