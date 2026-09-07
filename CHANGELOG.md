@@ -2,9 +2,13 @@
 
 ## 2026-09-06
 
+- Cleared 15 Dagster health Mypy errors with a static package import and local JSON value
+  narrowing. Preserved the standalone CLI import and health decisions. The CLI test now runs
+  copied files outside the repository. The wider baseline has 159 errors in 75 files.
+
 - Added the standalone notebook directory to the Mypy import roots. Cleared 12 import errors
-  without changing runtime imports or generated notebook bytes. All eight generator modules
-  and six tests pass. The wider baseline remains at 174 errors in 77 files.
+  without changing runtime imports or generated notebook bytes. All eight generator modules and
+  six tests pass. The wider baseline remains at 174 errors in 77 files.
 
 - Cleared the 15 InfluxDB Mypy errors across 37 modules. Preserved numeric conversion and
   timestamp behavior, corrected the shared optional-argument command type, and added gRPC

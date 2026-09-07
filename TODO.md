@@ -277,17 +277,22 @@
   Added the standalone notebook directory to the Mypy import roots. All eight Nerfstudio
   generator modules now pass, all six generator tests pass, and regeneration preserves the
   tracked notebook bytes. The wider baseline now has 174 errors in 77 files. Adding
-  `map/scripts` to the same search path creates duplicate module names. Resolve its deployed
-  sibling-import contract separately.
+  `map/scripts` to the same search path creates duplicate module names. The next slice resolved
+  its standalone import contract without extending the search path.
 
-- [ ] Resolve the wider first-party Mypy baseline: 174 errors in 77 files across 1,009 modules.
+  Cleared the 15 Dagster health Mypy errors. Static analysis now uses the package import, while
+  the CLI keeps its standalone runtime import. Local values let Mypy narrow JSON mappings
+  without changing health decisions. The CLI test now runs copied files outside the repository.
+  Both modules and all 23 focused tests pass. All 3,920 JSON payload outcomes match the
+  baseline. `direnv exec . make all` passed, including 2,902 general Python tests and 92
+  Dagster tests. The wider baseline remains open below.
+
+- [ ] Resolve the wider first-party Mypy baseline: 159 errors in 75 files across 1,009 modules.
       Reproduce with the tracked first-party paths returned by
       `scripts.dev.audit_python_maintainability._tracked_python_paths`, with tests excluded,
-      passed to `./.venv/bin/python -m mypy --explicit-package-bases`. Fix the Dagster health CLI
-      import identity without changing its standalone ConfigMap imports. Then fix errors in
-      bounded subsystem slices, preserving runtime behavior. The 2026-09-06 output and exact
-      path list are in `tmp/task-mypy-import-roots/mypy.repository` and
-      `tmp/task-mypy-import-roots/mypy.paths`.
+      passed to `./.venv/bin/python -m mypy --explicit-package-bases`. Fix errors in bounded
+      subsystem slices, preserving runtime behavior. The 2026-09-06 output and exact path list
+      are in `tmp/task-mypy-health/mypy.repository` and `tmp/task-mypy-health/mypy.paths`.
 
 - [ ] Extend the S3-backed Kubernetes failure logging described in
       `scripts/FAILURE_LOGGING_IMPLEMENTATION.md`. Add a non-email alert channel, such as Slack

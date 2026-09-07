@@ -186,6 +186,8 @@ def test_schedule_state_cli_preserves_shell_facing_output(
 
 def test_health_cli_preserves_shell_facing_diagnostics(tmp_path: Path) -> None:
     """Exercise the same flat-file import and output contract used by the ConfigMap."""
+    for source in (HEALTH_ANALYZER, HEALTH_CLI):
+        (tmp_path / source.name).write_bytes(source.read_bytes())
     pods_path = tmp_path / "pods.json"
     events_path = tmp_path / "events.json"
     pods_path.write_text(
@@ -206,7 +208,7 @@ def test_health_cli_preserves_shell_facing_diagnostics(tmp_path: Path) -> None:
     result = subprocess.run(
         [
             sys.executable,
-            str(HEALTH_CLI),
+            str(tmp_path / HEALTH_CLI.name),
             str(pods_path),
             str(events_path),
             "900",
@@ -216,6 +218,7 @@ def test_health_cli_preserves_shell_facing_diagnostics(tmp_path: Path) -> None:
         check=False,
         capture_output=True,
         text=True,
+        cwd=tmp_path,
     )
 
     assert result.returncode == 1

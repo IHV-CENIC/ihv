@@ -13,9 +13,12 @@ import sys
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from dagster_run_pod_health import health_problems
+if TYPE_CHECKING:
+    from map.scripts.dagster_run_pod_health import health_problems
+else:
+    from dagster_run_pod_health import health_problems
 
 
 def _mapping_items(path: Path) -> list[Mapping[str, Any]]:
@@ -28,7 +31,7 @@ def _mapping_items(path: Path) -> list[Mapping[str, Any]]:
         Object-shaped entries from ``items``; malformed entry shapes are ignored.
     """
     payload = json.loads(path.read_text(encoding="utf-8"))
-    items = payload.get("items") if isinstance(payload, Mapping) else []
+    items: Any = payload.get("items") if isinstance(payload, Mapping) else []
     return [item for item in items if isinstance(item, Mapping)]
 
 

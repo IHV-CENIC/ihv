@@ -84,7 +84,8 @@ def pod_age_seconds(pod: Mapping[str, Any], now: datetime) -> int:
     Returns:
         A non-negative whole-second age.
     """
-    metadata = pod.get("metadata") if isinstance(pod.get("metadata"), Mapping) else {}
+    metadata_value = pod.get("metadata")
+    metadata = metadata_value if isinstance(metadata_value, Mapping) else {}
     created = parse_timestamp(str(metadata.get("creationTimestamp") or ""))
     if created is None:
         return 0
@@ -100,7 +101,8 @@ def pod_name(pod: Mapping[str, Any]) -> str:
     Returns:
         The metadata name, or ``"unknown"`` when unavailable.
     """
-    metadata = pod.get("metadata") if isinstance(pod.get("metadata"), Mapping) else {}
+    metadata_value = pod.get("metadata")
+    metadata = metadata_value if isinstance(metadata_value, Mapping) else {}
     return str(metadata.get("name") or "unknown")
 
 
@@ -113,8 +115,10 @@ def event_timestamp(event: Mapping[str, Any]) -> str:
     Returns:
         Timestamp text in source priority order, or an empty string.
     """
-    series = event.get("series") if isinstance(event.get("series"), Mapping) else {}
-    metadata = event.get("metadata") if isinstance(event.get("metadata"), Mapping) else {}
+    series_value = event.get("series")
+    series = series_value if isinstance(series_value, Mapping) else {}
+    metadata_value = event.get("metadata")
+    metadata = metadata_value if isinstance(metadata_value, Mapping) else {}
     for value in (
         series.get("lastObservedTime"),
         event.get("eventTime"),
@@ -139,16 +143,14 @@ def latest_warning_event(
     Returns:
         A ``(reason, message)`` pair, or ``None`` when no event matches.
     """
-    metadata = pod.get("metadata") if isinstance(pod.get("metadata"), Mapping) else {}
+    metadata_value = pod.get("metadata")
+    metadata = metadata_value if isinstance(metadata_value, Mapping) else {}
     name = str(metadata.get("name") or "")
     uid = str(metadata.get("uid") or "")
     matches: list[Mapping[str, Any]] = []
     for event in events:
-        involved = (
-            event.get("involvedObject")
-            if isinstance(event.get("involvedObject"), Mapping)
-            else {}
-        )
+        involved_value = event.get("involvedObject")
+        involved = involved_value if isinstance(involved_value, Mapping) else {}
         if involved.get("kind") != "Pod" or str(involved.get("name") or "") != name:
             continue
         event_uid = str(involved.get("uid") or "")
@@ -179,16 +181,19 @@ def waiting_status_problems(
     Returns:
         Fully rendered diagnostic lines.
     """
-    status = pod.get("status") if isinstance(pod.get("status"), Mapping) else {}
+    status_value = pod.get("status")
+    status = status_value if isinstance(status_value, Mapping) else {}
     problems: list[str] = []
-    statuses = []
+    statuses: list[Mapping[str, Any]] = []
     for key in ("initContainerStatuses", "containerStatuses"):
         value = status.get(key)
         if isinstance(value, list):
             statuses.extend(item for item in value if isinstance(item, Mapping))
     for container in statuses:
-        state = container.get("state") if isinstance(container.get("state"), Mapping) else {}
-        waiting = state.get("waiting") if isinstance(state.get("waiting"), Mapping) else None
+        state_value = container.get("state")
+        state = state_value if isinstance(state_value, Mapping) else {}
+        waiting_value = state.get("waiting")
+        waiting = waiting_value if isinstance(waiting_value, Mapping) else None
         if not waiting:
             continue
         reason = str(waiting.get("reason") or "")
@@ -254,7 +259,8 @@ def pending_status_problem(
     Returns:
         A rendered diagnostic line, or ``None`` for a healthy/grace-period pod.
     """
-    status = pod.get("status") if isinstance(pod.get("status"), Mapping) else {}
+    status_value = pod.get("status")
+    status = status_value if isinstance(status_value, Mapping) else {}
     phase = str(status.get("phase") or "")
     if phase == "Unknown":
         return f"pod/{pod_name(pod)} phase=Unknown"
@@ -303,7 +309,8 @@ def health_problems(
     """
     problems: list[str] = []
     for pod in pods:
-        metadata = pod.get("metadata") if isinstance(pod.get("metadata"), Mapping) else {}
+        metadata_value = pod.get("metadata")
+        metadata = metadata_value if isinstance(metadata_value, Mapping) else {}
         if metadata.get("deletionTimestamp"):
             continue
         waiting_problems = waiting_status_problems(
