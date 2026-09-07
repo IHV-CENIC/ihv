@@ -249,6 +249,58 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
 
 ## Monitoring
 
+### Dashboard webhook alerts
+
+Set `FAILURE_ALERT_WEBHOOK_URL` to an HTTPS endpoint that accepts JSON with a 2xx response. Set
+`FAILURE_ALERT_WEBHOOK_TOKEN` when the receiver requires a bearer token.
+`FAILURE_ALERT_WEBHOOK_TIMEOUT_SECONDS` defaults to 5 and accepts values from 1 through 30.
+Redirects are rejected. Payloads contain workload identity, status, notification kind, UTC
+observation time, reason, exit code, and pod name. They omit captured stderr and credentials.
+
+The webhook keeps separate transition state under the existing persistent state backend. SMTP
+configuration and `FAILURE_ALERT_NOTIFICATIONS_ENABLED` control only email delivery.
+`SEND_RECOVERY_ALERTS` controls recovery delivery for both channels. The wrapper switch
+`SEND_FAILURE_ALERTS=0` disables the sender and thus both channels.
+
+A failed webhook request leaves its last accepted state unchanged. A later observation can
+retry while that transition still applies. Transport errors do not stop SMTP delivery. Delivery
+can repeat after an ambiguous response or a failed state write. The receiver must tolerate
+duplicates. Webhook delivery does not use the SMTP audit archive.
+
+### Retention preview and failure rates
+
+Run the maintenance command with the existing `LOG_S3_*` and AWS credential settings:
+
+```bash
+python -m scripts.failure_log_maintenance --retention-days 90 \
+  --output-dir tmp/failure-log-report
+```
+
+For a workstation, use the public `LOG_S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io`. The
+cluster Secret can contain a hostname that resolves only inside Kubernetes.
+
+Open `tmp/failure-log-report/index.html` to view captured failure bundles per day. The command
+also writes `metrics.json`, `lifecycle-before.json`, and `lifecycle-plan.json`. The default
+rate window is seven days. Use `--window-days` to change it. Multiple artifacts from one
+capture count as one bundle. Missing uploads and expired bundles are absent. This rate is not
+the percentage of failed runs. Successful runs have no bundle. The report is a snapshot. Run
+the command again to refresh it.
+
+The default command reads S3 and writes local files. It does not change retention. Review
+`lifecycle-plan.json` before adding `--apply-retention` to the command. The apply option
+replaces only the owned rule in the fetched policy and verifies the result. Other rules remain,
+including overlapping rules. Do not edit the bucket policy concurrently.
+
+The owned rule expires current objects under `_logs/` after the selected number of days. It
+also expires noncurrent versions after they spend that many days as noncurrent versions. It
+does not remove delete markers. The endpoint must support S3 lifecycle configuration. S3
+performs expiration asynchronously, including for existing objects already past the limit. See
+the
+[S3 lifecycle contract](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketLifecycleConfiguration.html).
+
+External webhook configuration and production retention activation remain pending. The 90-day
+command above is a preview example, not an approved production retention period.
+
 To check for failure logs:
 
 ```bash

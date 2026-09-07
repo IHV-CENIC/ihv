@@ -1,0 +1,13 @@
+FROM python:3.11-slim@sha256:6d98ca198cea726f2c86da2699594339a7b7ff08e49728797b4ed6e3b5c3b62a
+
+ENV VIRTUAL_ENV=/opt/influx-runtime-venv
+ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+COPY dashboard/influxdb/runtime/requirements.txt /tmp/requirements.txt
+RUN python -m venv "${VIRTUAL_ENV}" \
+    && python -m pip install --disable-pip-version-check --no-cache-dir --requirement /tmp/requirements.txt \
+    && python -m pip check
+COPY dashboard/influxdb/runtime/*.py /app/
+RUN python -m compileall -q /app \
+    && INFLUX_TOKEN=image-build python -c "import runpy; [runpy.run_path('/app/' + name, run_name='image_check') for name in ('bridge.py', 'snapshot_metadata.py', 'reconcile_standby.py', 'watchdog.py')]"

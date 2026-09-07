@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: influxdb-timescaledb-bridge
+  namespace: nrp-thingsboard
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: influxdb-timescaledb-bridge
+  strategy:
+    type: Recreate
+    rollingUpdate: null
+  template:
+    metadata:
+      labels:
+        app: influxdb-timescaledb-bridge
+    spec:
+      affinity:
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app.kubernetes.io/name
+                      operator: In
+                      values:
+                        - influxdb2
+                    - key: app.kubernetes.io/instance
+                      operator: In
+                      values:
+                        - nrp-thingsboard-influxdb
+                topologyKey: kubernetes.io/hostname
+              weight: 100
+      containers:
+        - command:
+            - python
+            - /app/bridge.py
+          env:
+            - name: INFLUXDB_URL
+              value: http://influxdb-proxy:80
+            - name: INFLUXDB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: admin-token
+                  name: nrp-thingsboard-influxdb-influxdb2-auth
+            - name: INFLUXDB_ORG
+              value: Iron Horse Vineyards
+            - name: INFLUXDB_BUCKET
+              value: ihv
+            - name: POSTGRES_HOST
+              value: thingsboard-timescaledb
+            - name: POSTGRES_DB
+              value: timescaledb
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  key: username
+                  name: timescaledbuser.thingsboard-timescaledb.credentials.postgresql.acid.zalan.do
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: password
+                  name: timescaledbuser.thingsboard-timescaledb.credentials.postgresql.acid.zalan.do
+            - name: SYNC_INTERVAL
+              value: "60"
+            - name: BATCH_SIZE
+              value: "1000"
+            - name: MAX_WINDOWS_PER_CYCLE
+              value: "40"
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:dffe0bc18fa4b3536979db0d4c2731de15600e059fa394cd872125e2efb319d4
+          imagePullPolicy: IfNotPresent
+          name: bridge
+          resources:
+            limits:
+              cpu: "1"
+              memory: 2Gi
+            requests:
+              cpu: "1"
+              memory: 2Gi
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts: []
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+      volumes: []

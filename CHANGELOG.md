@@ -9,6 +9,11 @@
 
 ## 2026-09-06
 
+- Added optional HTTPS failure webhooks with separate transition state. Added a log-retention
+  preview and apply command that preserves other S3 lifecycle rules. Its HTML and JSON reports
+  count captured failure bundles per day. External delivery and retention activation remain
+  pending destination and retention-period selection.
+
 - Established a clean first-party Mypy baseline and added `make mypy` to `make lint`. Corrected
   consumer protocols, command signatures, JSON narrowing, and S3 client contracts. Added
   development typing dependencies and documented deployment-only import allowances. The

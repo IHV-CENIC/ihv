@@ -1,0 +1,85 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: influxdb-watchdog
+  namespace: nrp-thingsboard
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata: {}
+    spec:
+      activeDeadlineSeconds: 600
+      backoffLimit: 0
+      template:
+        metadata: {}
+        spec:
+          containers:
+            - command:
+                - python
+                - /app/watchdog.py
+              env:
+                - name: PRIMARY_HOST
+                  value: http://nrp-thingsboard-influxdb-influxdb2:80
+                - name: STANDBY_HOST
+                  value: http://influxdb-standby:80
+                - name: INFLUX_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      key: admin-token
+                      name: nrp-thingsboard-influxdb-influxdb2-auth
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      apiVersion: v1
+                      fieldPath: metadata.namespace
+                - name: ALERT_WEBHOOK_URL
+                  valueFrom:
+                    secretKeyRef:
+                      key: url
+                      name: influx-alert-webhook
+                      optional: true
+                - name: INGEST_MAX_AGE_MINUTES
+                  value: "240"
+                - name: INGEST_BUCKETS
+                  value: ihv
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:dffe0bc18fa4b3536979db0d4c2731de15600e059fa394cd872125e2efb319d4
+              imagePullPolicy: IfNotPresent
+              name: watchdog
+              resources:
+                limits:
+                  cpu: 200m
+                  memory: 512Mi
+                requests:
+                  cpu: 200m
+                  memory: 512Mi
+              terminationMessagePath: /dev/termination-log
+              terminationMessagePolicy: File
+              volumeMounts:
+                - mountPath: /snap-cephfs
+                  name: cephfs
+                - mountPath: /snap-central
+                  name: central
+          dnsPolicy: ClusterFirst
+          nodeSelector:
+            kubernetes.io/hostname: nrp-c16.nysernet.org
+          restartPolicy: Never
+          schedulerName: default-scheduler
+          securityContext: {}
+          serviceAccount: influx-watchdog
+          serviceAccountName: influx-watchdog
+          terminationGracePeriodSeconds: 30
+          tolerations:
+            - effect: NoSchedule
+              key: nautilus.io/reservation
+              operator: Exists
+          volumes:
+            - name: cephfs
+              persistentVolumeClaim:
+                claimName: influx-backup
+            - name: central
+              persistentVolumeClaim:
+                claimName: influx-backup-central
+  schedule: 7,37 * * * *
+  successfulJobsHistoryLimit: 1
+  suspend: false

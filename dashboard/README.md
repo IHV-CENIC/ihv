@@ -1171,6 +1171,10 @@ and 37, after the quarter-hour metadata snapshot has finished writing its `OK` m
 standby reconcile allows three fresh-pod retries so one transient Influx API error or
 node-local startup failure does not create a terminally failed run.
 
+The [InfluxDB runtime directory](influxdb/runtime/README.md) owns the recovered bridge,
+metadata snapshot, restore drill, standby reconciliation, and watchdog programs. Their
+manifests use immutable images with installed dependencies and no source ConfigMap mounts.
+
 Run `make thingsboard-influxdb-monitoring-reconcile` to install the central Prometheus scrape
 and alert contract. It warns at 70% memory, becomes critical at 85%, detects OOM kills,
 evictions, and restarts, and monitors Influx query HTTP 5xx responses plus persistent

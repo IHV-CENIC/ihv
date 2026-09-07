@@ -1,0 +1,31 @@
+{
+  "namespace": "nrp-thingsboard",
+  "recovered_on": "2026-09-07",
+  "files": {
+    "snapshot_metadata.py": {
+      "source_configmap": "influx-metadata-snapshot",
+      "source_sha256": "aade1d378ae882ea20479070665fc5ad48c9674293f345310422b2b10d2a92dc",
+      "python_ast_sha256": "68c74f86e8a9eb25f48bb80e1ebae8900612fef1b2d813561204c0d060742ce2"
+    },
+    "bridge.py": {
+      "source_configmap": "influx-bridge-script",
+      "source_sha256": "dbd21279a2969f18690d186398ea1c90d0c7af64e97d3b2d94f06aaed96cc688",
+      "python_ast_sha256": "74d10234c62363bd3376dfcc7e6e0ad82d4499d3a06ef5aa64db0796e259bc0a"
+    },
+    "watchdog.py": {
+      "source_configmap": "influx-watchdog",
+      "source_sha256": "88f886a9be5018e6f36747b77875cb2eb2c2e197cf9aaaf5727c8df84a2425b9",
+      "python_ast_sha256": "d9c1bc0151e9285defb90af7646578d16cf68a6c7a22dc8a8c58e4457a97a63c"
+    },
+    "restore_drill.sh": {
+      "source_configmap": "influx-restore-drill",
+      "source_sha256": "26f57e48f3596ab168584806881d00062c93748a8697bd35d0c1706d6e6f0a51",
+      "python_ast_sha256": null
+    },
+    "reconcile_standby.py": {
+      "source_configmap": "influx-standby-reconcile",
+      "source_sha256": "c04d73355117316c548889a0c1707aa171f7a291b95347f59ce59c7de9f1dea7",
+      "python_ast_sha256": "037d93830a77adb10cf95a132ecaa4e19d7182a7da2360874d82402b28ca5bc1"
+    }
+  }
+}

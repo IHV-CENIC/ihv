@@ -25,6 +25,7 @@ from typing import Any
 from scripts import k8s_failure_alert_audit as _audit
 from scripts import k8s_failure_alert_smtp as _smtp
 from scripts.k8s_failure_alert_delivery import deliver_alert as _deliver_alert
+from scripts.k8s_failure_alert_webhook import notify_webhook as _notify_webhook
 from scripts.k8s_failure_alert_notification import (
     AlertMessageContext as _AlertMessageContext,
     select_notification_kind as _select_notification_kind,
@@ -251,6 +252,14 @@ def send_transition(transition: AlertTransition) -> int:
         state_owner_namespace=transition.state_owner_namespace,
         state_owner_resource_type=transition.state_owner_resource_type,
         state_owner_resource_name=transition.state_owner_resource_name,
+    )
+    _notify_webhook(
+        _message_context(
+            transition, reason=_status_reason(transition.status, transition.reason)
+        ),
+        state=state,
+        state_owner=state_owner,
+        send_recovery_alerts=_env_flag("SEND_RECOVERY_ALERTS", default=False),
     )
     audit_settings = _configured_audit_settings()
     if _flush_delivery_audit_outbox(state, audit_settings):

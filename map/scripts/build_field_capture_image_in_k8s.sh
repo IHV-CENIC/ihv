@@ -19,6 +19,8 @@ set -euo pipefail
 #   sensor         map/k8s/Dockerfile.sensor-ingestion.
 #   collectors     dashboard/k8s/Dockerfile.collectors.
 #   operations     scripts/k8s/Dockerfile.operations.
+#   influx-runtime dashboard/influxdb/runtime/Dockerfile.python.
+#   influx-restore dashboard/influxdb/runtime/Dockerfile.restore.
 #   sensor-reconciliation
 #                  dashboard/chirpstack/Dockerfile.reconciliation.
 
@@ -76,6 +78,19 @@ sensor)
     image_name="ihv-map-sensor-ingestion"
     export_name="MAP_SENSOR_INGESTION_IMAGE"
     ;;
+influx-runtime|influx-restore)
+    dockerfile_name="Dockerfile.python"
+    if [[ "${FIELD_CAPTURE_COMPONENT}" == "influx-restore" ]]; then
+        dockerfile_name="Dockerfile.restore"
+    fi
+    dockerfile_relative_path="dashboard/influxdb/runtime/${dockerfile_name}"
+    image_name="ihv-${FIELD_CAPTURE_COMPONENT}"
+    export_name="INFLUX_RUNTIME_IMAGE"
+    if [[ "${FIELD_CAPTURE_COMPONENT}" == "influx-restore" ]]; then
+        export_name="INFLUX_RESTORE_IMAGE"
+    fi
+    sources_file="dashboard/influxdb/runtime/image-sources.txt"
+    ;;
 operations)
     dockerfile_name="Dockerfile.operations"
     dockerfile_relative_path="scripts/k8s/${dockerfile_name}"
@@ -97,7 +112,7 @@ sensor-reconciliation)
     export_name="SENSOR_STORE_RECONCILIATION_IMAGE"
     ;;
 *)
-    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, collectors, operations, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
+    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, collectors, operations, influx-runtime, influx-restore, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
     exit 2
     ;;
 esac
@@ -132,7 +147,7 @@ cp "${dockerfile_path}" "${tmpdir}/context/${dockerfile_relative_path}"
 if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
     cp -R "${root}/map/better_auth" "${tmpdir}/context/map/better_auth"
     rm -rf "${tmpdir}/context/map/better_auth/node_modules"
-elif [[ "${FIELD_CAPTURE_COMPONENT}" == "collectors" || "${FIELD_CAPTURE_COMPONENT}" == "operations" ]]; then
+elif [[ "${FIELD_CAPTURE_COMPONENT}" == "collectors" || "${FIELD_CAPTURE_COMPONENT}" == "operations" || "${FIELD_CAPTURE_COMPONENT}" == influx-* ]]; then
     while IFS= read -r source_relative_path; do
         mkdir -p "${tmpdir}/context/$(dirname "${source_relative_path}")"
         cp "${root}/${source_relative_path}" "${tmpdir}/context/${source_relative_path}"
@@ -191,7 +206,7 @@ fi
 find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
 
 archive_path="${tmpdir}/${image_name}-context.tgz"
-tar -czf "${archive_path}" -C "${tmpdir}/context" .
+COPYFILE_DISABLE=1 tar --exclude='._*' -czf "${archive_path}" -C "${tmpdir}/context" .
 
 ARCHIVE_PATH="${archive_path}" \
 K8S_NAMESPACE="${K8S_NAMESPACE}" \
