@@ -114,12 +114,15 @@ iterable
 since=2026-09-06T09:00:05.175352+00:00
 ```
 
-- [ ] Audit the legacy sorting report used by the Mac Studio pre-upload reconcile. The
-      2026-09-06 run fetched 1,950 operations with destinations under
-      `IHV_UPLOAD/_sorted_data/`, outside the accepted `IHV/SORTED/BLOCKS/` prefix. All
-      produced `missing` rows with no safe destination. Compare the report with current S3
-      objects, local sorted files, and quarantine inventories before changing report inputs or
-      restoring data. Do not rewrite the prefix or infer data loss from this counter.
+- [x] Audit the legacy sorting report used by the Mac Studio pre-upload reconcile. All 1,950
+      operations have canonical S3 objects and local sorted files at the corresponding paths.
+      Matching sizes total 97,152,489,746 bytes. Both legacy `_sorted_data` trees are absent.
+      The scanned local quarantine trees contain no matching filenames.
+
+  Only 77 current ETags match the historical report. The other 1,873 objects use multipart
+  ETags, so this audit does not prove historical byte identity. The `missing` counter reflects
+  rejected legacy report destinations. All current canonical files exist. The audit retained
+  the report and changed no data or report inputs.
 
 - [x] Split `tests/test_dashboard_probe_influxdb.py` into per-owner test files. All 23
       definitions moved unchanged into `test_dashboard_probe_influxdb_transport.py` (184

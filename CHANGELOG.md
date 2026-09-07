@@ -2,6 +2,11 @@
 
 ## 2026-09-06
 
+- Audited all 1,950 legacy sorting-report operations on the backup Mac. Current canonical S3
+  and local files have matching paths and sizes totaling 97,152,489,746 bytes. The old
+  destination trees are absent. Multipart ETags prevent a historical byte-identity claim for
+  1,873 objects. Retained the report and changed no backup data or report inputs.
+
 - Fixed lock-candidate reads when AWS CLI crashes on a null Ceph error message. The store
   requires an explicit HEAD 404 before treating the candidate as absent. Increased the bisync
   local wait to 12 hours to cover observed nightly upload durations.
