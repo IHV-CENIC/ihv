@@ -6,7 +6,7 @@ from typing import Any
 
 from scripts.numeric_values import finite_number as _finite_number
 from scripts.text_values import nonempty_string_or_none as _nonempty_string_or_none
-from dashboard.purpleair.source import parse_sensor_timestamp
+from dashboard.purpleair.telemetry_values import parse_sensor_timestamp
 
 
 _STRING_FIELDS = {

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Move PurpleAir timestamp validation to the shared value owner.
+
 - [x] Share Weather.gov request policy.
 
 - [x] Consolidate Weather.gov measurement projection.

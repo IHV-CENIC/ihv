@@ -83,9 +83,9 @@ def _api_sample() -> dict[str, object]:
 def test_source_accepts_deployed_and_iso_utc_timestamps() -> None:
     """Preserve source time across both documented and deployed firmware syntax."""
 
-    slash = source.parse_sensor_timestamp("2026/08/03T12:34:56z")
-    iso = source.parse_sensor_timestamp("2026-08-03T12:34:56Z")
-    offset = source.parse_sensor_timestamp("2026-08-03T05:34:56-07:00")
+    slash = telemetry_values.parse_sensor_timestamp("2026/08/03T12:34:56z")
+    iso = telemetry_values.parse_sensor_timestamp("2026-08-03T12:34:56Z")
+    offset = telemetry_values.parse_sensor_timestamp("2026-08-03T05:34:56-07:00")
 
     assert slash == iso == offset
     assert slash.tzinfo == timezone.utc
@@ -98,7 +98,7 @@ def test_source_retains_its_timezone_diagnostic() -> None:
         ValueError,
         match="^PurpleAir DateTime must include a timezone$",
     ):
-        source.parse_sensor_timestamp("2026-08-03T12:34:56")
+        telemetry_values.parse_sensor_timestamp("2026-08-03T12:34:56")
 
 
 @pytest.mark.parametrize(
@@ -315,7 +315,9 @@ def test_local_and_api_telemetry_owners_do_not_forward_each_other() -> None:
         "api_telemetry_record",
         "historical_telemetry_record",
     ]
+    assert "parse_sensor_timestamp" not in source.__dict__
     assert telemetry_values.__all__ == [
+        "parse_sensor_timestamp",
         "required_nonnegative_integer",
     ]
     assert not hasattr(telemetry_values, "finite_number")

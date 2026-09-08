@@ -322,7 +322,7 @@ def test_timezone_qualified_runtime_parsing_has_one_shared_owner() -> None:
     """Keep packaged evidence readers on the strict shared RFC 3339 parser."""
 
     consumers = (
-        "dashboard/purpleair/source.py",
+        "dashboard/purpleair/telemetry_values.py",
         "dashboard/influxdb/dragino_numeric_mutation.py",
         "dashboard/chirpstack/device_event_capture.py",
         "dashboard/chirpstack/em500_rf_extension_audit.py",

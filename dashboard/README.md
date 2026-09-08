@@ -331,6 +331,10 @@ credentials.
   reuse its sibling object/list validator. The collector image contains that shared JSON owner,
   and each source retains its exact diagnostics.
 
+- `dashboard/purpleair/telemetry_values.py`: shared source timestamp and strict integer
+  validation. Local collection and telemetry adaptation use the firmware timestamp parser
+  directly, without a telemetry dependency on the HTTP source owner.
+
 - `dashboard/purpleair/atmos41_comparison_series.py`: ThingsBoard comparison-row adaptation
   over repository-wide finite-float coercion, PurpleAir corrections, and ATMOS temperature
   conversion

@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Moved PurpleAir firmware timestamp parsing to the existing shared value owner. Local
+  collection and telemetry now use that owner directly. Removed the source export and the
+  telemetry dependency on the HTTP source module; preserved timestamp formats and errors.
+
 - Shared Weather.gov source request policy between station discovery and observation pages.
   Moved URL and header constants to the direct client owner, removed private imports from
   pagination, and included the client in collector image sources. Verified default request

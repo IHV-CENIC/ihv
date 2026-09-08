@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
 from typing import Any
 
 from dashboard.http_transport import get_json as _http_get_json
@@ -12,7 +11,6 @@ from scripts.json_helpers import (
     required_json_container as _required_json_container,
     required_json_text as _required_json_text,
 )
-from scripts.time_helpers import parse_aware_rfc3339_utc
 
 
 DEFAULT_SENSOR_URL = "http://192.168.1.32/json"
@@ -75,38 +73,6 @@ def _api_request_headers(api_key: str) -> dict[str, str]:
     }
 
 
-def parse_sensor_timestamp(value: object) -> datetime:
-    """Parse the UTC timestamp emitted by supported PurpleAir firmware.
-
-    PurpleAir documents ``DateTime`` as ISO-8601 UTC. Deployed firmware has also emitted the
-    same timestamp with slash-separated dates and a lowercase ``z``, so both representations
-    are accepted without inventing a collection time.
-
-    Args:
-        value: Candidate PurpleAir ``DateTime`` value.
-
-    Returns:
-        Parsed timestamp normalized to UTC.
-
-    Raises:
-        ValueError: If the value is empty, malformed, or timezone-naive.
-    """
-
-    normalized = _required_json_text(
-        value,
-        "DateTime",
-        error_message="PurpleAir payload requires a non-empty DateTime",
-    ).replace("/", "-")
-    if normalized.endswith(("Z", "z")):
-        normalized = f"{normalized[:-1]}+00:00"
-    try:
-        return parse_aware_rfc3339_utc(normalized)
-    except ValueError as error:
-        if str(error) == "timestamps must include a timezone":
-            raise ValueError("PurpleAir DateTime must include a timezone") from error
-        raise
-
-
 def fetch_local_sample(
     url: str = DEFAULT_SENSOR_URL,
     *,
@@ -146,7 +112,7 @@ def fetch_local_sample(
         "SensorId",
         error_message="PurpleAir payload requires a non-empty SensorId",
     )
-    parse_sensor_timestamp(payload.get("DateTime"))
+    _telemetry_values.parse_sensor_timestamp(payload.get("DateTime"))
     return payload
 
 
@@ -227,5 +193,4 @@ __all__ = [
     "api_sensor_url",
     "fetch_api_sample",
     "fetch_local_sample",
-    "parse_sensor_timestamp",
 ]
