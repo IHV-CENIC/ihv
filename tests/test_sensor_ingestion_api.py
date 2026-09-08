@@ -23,6 +23,7 @@ class _FakeRepository:
     def __init__(self) -> None:
         self.uplinks: list[Any] = []
         self.events: list[tuple[str, dict[str, Any]]] = []
+        self.event_sources: list[str] = []
         self.pings = 0
         self.closed = False
         self.heartbeat: WatchdogHeartbeatStatus | None = None
@@ -41,6 +42,7 @@ class _FakeRepository:
         source: str = "chirpstack_http",
     ) -> UUID:
         self.events.append((event, payload))
+        self.event_sources.append(source)
         return UUID("5ef64cc4-30de-4e1f-96c2-1abc333c61b3")
 
     def latest_watchdog_heartbeat(self, watchdog_id: str) -> WatchdogHeartbeatStatus | None:
@@ -177,6 +179,7 @@ def test_watchdog_heartbeat_is_authenticated_persisted_and_read_by_server_age() 
     assert unauthorized.status_code == 401
     assert accepted.status_code == 204
     assert repository.events == [("watchdog_heartbeat", payload)]
+    assert repository.event_sources == ["mac_studio_watchdog"]
     assert status_response.status_code == 200
     assert status_response.json() == {
         "watchdogId": "chirpstack-archive",
@@ -232,3 +235,59 @@ def test_watchdog_heartbeat_rejects_invalid_contract(payload: dict[str, Any]) ->
 
     assert response.status_code == 422
     assert repository.events == []
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/chirpstack-integration?event=up", "/chirpstack-integration/watchdog-heartbeat"],
+    ids=["uplink", "watchdog"],
+)
+@pytest.mark.parametrize(
+    "body,headers,expected_status,detail",
+    [
+        (b"{", {"Authorization": "wrong"}, 401, "valid integration bearer token required"),
+        (b"{}", {"Content-Length": "invalid"}, 400, "invalid content length"),
+        (b"{}", {"Content-Length": "999999999"}, 413, "event body is too large"),
+        (b" " * 1_048_577, {"Content-Length": "1"}, 413, "event body is too large"),
+        (b"{", {}, 400, "event body must be JSON"),
+        (b"[]", {}, 400, "event body must be an object"),
+    ],
+    ids=["auth-first", "invalid-length", "announced-limit", "actual-limit", "json", "object"],
+)
+def test_write_routes_share_authorization_and_body_limits(
+    path: str,
+    body: bytes,
+    headers: dict[str, str],
+    expected_status: int,
+    detail: str,
+) -> None:
+    """Reject unusable writes before either route can call its repository owner."""
+
+    repository = _FakeRepository()
+    app = create_app(ingestion_settings(), cast(SensorRepository, repository))
+    with TestClient(app) as client:
+        response = client.post(
+            path,
+            content=body,
+            headers={"Authorization": "Bearer integration-secret", **headers},
+        )
+    assert response.status_code == expected_status
+    assert response.json() == {"detail": detail}
+    assert repository.uplinks == []
+    assert repository.events == []
+    assert repository.closed is True
+
+
+def test_sensor_api_preserves_route_order_and_disabled_schema() -> None:
+    """Keep the complete HTTP surface in order while hiding API documentation."""
+
+    app = create_app(ingestion_settings(), cast(SensorRepository, _FakeRepository()))
+    assert [(route.path, route.methods) for route in app.routes] == [
+        ("/livez", {"GET"}),
+        ("/readyz", {"GET"}),
+        ("/chirpstack-integration", {"POST"}),
+        ("/chirpstack-integration/watchdog-heartbeat", {"POST"}),
+        ("/chirpstack-integration/watchdog-heartbeat", {"GET"}),
+        ("/chirpstack-integration", {"GET"}),
+    ]
+    assert all(route.include_in_schema is False for route in app.routes)

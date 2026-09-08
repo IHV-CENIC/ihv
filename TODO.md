@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Separate sensor watchdog API ownership.
+
 - [x] Simplify runtime provenance environment capture.
 
 - [x] Separate metric-dashboard regression cases.

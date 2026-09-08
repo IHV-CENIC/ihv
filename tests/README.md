@@ -709,3 +709,6 @@ the tests that use them unless a shared fixture removes meaningful duplication.
 
 Runtime provenance keeps explicit environment key lists in the COLMAP and Nerfstudio output
 helpers. Changes must retain missing values as JSON null and preserve the recorded field set.
+
+Sensor API tests cover the composed integration and watchdog routes, including route order,
+authorization before body parsing, declared and actual body limits, and the watchdog source.

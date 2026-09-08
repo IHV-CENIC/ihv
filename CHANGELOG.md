@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Separated sensor watchdog heartbeat routes and validation from application lifecycle and
+  uplink ingestion. Shared authorization and bounded JSON parsing through one request owner.
+  Preserved the complete route order, response contracts, thread-pool calls, and watchdog
+  source. Added HTTP boundary checks that also pass against the original application factory.
+
 - Simplified COLMAP and Nerfstudio provenance environment capture with explicit key lists.
   Removed repeated key/lookup pairs while preserving all 32 recorded fields and absent values.
   Verified identical complete manifests for empty, populated, and partial environments with

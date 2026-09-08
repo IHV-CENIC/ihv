@@ -212,6 +212,10 @@ runtime token Secret documented in `map/k8s/sensor-ingestion.yaml`, and deploy t
 manifest. The public path accepts only the configured Bearer token. The ClusterIP-only `/livez`
 endpoint proves that the HTTP process can serve requests without touching PostgreSQL.
 
+`sensor_ingestion.api` owns application lifecycle and integration routes. `api_watchdog` owns
+heartbeat writes, status reads, and heartbeat validation. Both use `api_requests` for the same
+authorization and bounded JSON-body rules.
+
 `/readyz` performs the database check that controls Service admission. Blocking repository
 operations from asynchronous request handlers run in the application thread pool. Thus, a slow
 database call cannot stall the Uvicorn event loop or process liveness. Live connections default
