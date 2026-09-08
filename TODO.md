@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Reuse review-table candidate normalization.
+
 - [x] Stream stitched I360 output hashing.
 
 - [x] Share hierarchical paper chunk metadata.

@@ -708,6 +708,9 @@ The generated I360 validator test forbids whole-file byte reads and checks the c
 manifest for an output larger than one hashing chunk. Metadata decoding is stubbed; file
 hashing and generated validation execute directly.
 
+Review-table candidate ID cells use the shared sorted nonempty-string rule. Empty strings are
+omitted, whitespace-only IDs are retained, and coverage uses the common percentage formatter.
+
 ## Running Tests
 
 ```bash

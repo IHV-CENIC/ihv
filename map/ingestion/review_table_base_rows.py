@@ -9,6 +9,10 @@ from __future__ import annotations
 
 from typing import Any as _Any, Mapping as _Mapping, cast as _cast
 
+from scripts.text_values import (
+    sorted_unique_nonempty_strings as _sorted_unique_nonempty_strings,
+)
+
 from map.ingestion.filename_metadata import (
     filename_metadata_timestamp as _filename_metadata_timestamp,
 )
@@ -110,7 +114,7 @@ def build_base_review_row(
         "best_fit_identity_confidence": str(best_fit.get("identity_confidence") or ""),
         "best_fit_identity": _percent_cell(best_fit.get("identity_percent")),
         "best_fit_coverage_completeness": str(best_fit.get("coverage_completeness") or ""),
-        "best_fit_coverage": _best_fit_coverage_cell(best_fit),
+        "best_fit_coverage": _percent_cell(best_fit.get("coverage_percent")),
         "assignment_confidence": str(spatial.get("assignment_confidence") or ""),
         "block_counts": _compact_json_cell(spatial.get("block_counts") or {}),
         "route_boundary_counts": _compact_json_cell(
@@ -123,12 +127,8 @@ def build_base_review_row(
             boundary_fit.get("contained_route_boundaries") or []
         ),
         "combination_candidate_blocks": _compact_json_cell(
-            sorted(
-                {
-                    str(candidate.get("block_id") or "")
-                    for candidate in combination_candidates
-                    if str(candidate.get("block_id") or "")
-                }
+            _sorted_unique_nonempty_strings(
+                str(candidate.get("block_id") or "") for candidate in combination_candidates
             )
         ),
         "combination_candidate_sets": _compact_json_cell(
@@ -148,12 +148,9 @@ def build_base_review_row(
             )
         ),
         "route_continuation_boundary": _compact_json_cell(
-            sorted(
-                {
-                    str(candidate.get("route_boundary_id") or "")
-                    for candidate in route_continuations
-                    if str(candidate.get("route_boundary_id") or "")
-                }
+            _sorted_unique_nonempty_strings(
+                str(candidate.get("route_boundary_id") or "")
+                for candidate in route_continuations
             )
         ),
         "route_continuation_sets": _compact_json_cell(
@@ -206,12 +203,6 @@ def _source_cell(item: _Mapping[str, _Any], metadata: _Mapping[str, _Any]) -> st
         return source
     relative_path = _report_relative_set_path(item).strip("/")
     return relative_path.split("/", 1)[0].lower() if relative_path else ""
-
-
-def _best_fit_coverage_cell(best_fit: _Mapping[str, _Any]) -> str:
-    """Return a percentage-formatted best-fit coverage value when it is present."""
-
-    return _percent_cell(best_fit.get("coverage_percent"))
 
 
 def _percent_cell(value: object) -> str:

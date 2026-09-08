@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Reused the shared sorted nonempty-string helper for review-table combination and route IDs.
+  Removed the one-use best-fit coverage wrapper. Verified 729 complete row comparisons,
+  preserving false-like values, whitespace-only IDs, duplicate removal, and coverage
+  formatting.
+
 - Reused the streaming SHA-256 helper in generated I360 stitched-output validation. The
   validator no longer loads the complete MP4 to hash it; the helper is already included in the
   runtime image. Added a generated-validator regression that rejects whole-file reads and
