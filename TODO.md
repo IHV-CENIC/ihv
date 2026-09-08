@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Unpack runtime op configuration directly.
+
 - [x] Derive ready-row totals from review counts.
 
 - [x] Share the review source frequency index.

@@ -45,8 +45,8 @@ def runtime_config_from_defaults(
 ) -> dict[str, Any]:
     """Merge one asset's defaults, Dagster op config, and explicit final overrides.
 
-    The input mappings are copied. Dagster-supplied values replace source defaults, and
-    explicit keyword overrides replace both when a downstream stage propagates durable values.
+    The result is a new dictionary with shared value references. Op values replace defaults.
+    Explicit keyword overrides replace both when a downstream stage propagates durable values.
 
     Args:
         defaults: Complete source defaults for the asset or operation.
@@ -59,7 +59,7 @@ def runtime_config_from_defaults(
 
     return {
         **defaults,
-        **dict(op_config),
+        **op_config,
         **final_overrides,
     }
 

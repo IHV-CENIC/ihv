@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Unpack runtime op configuration directly into the result. Removed the intermediate dictionary
+  copy. Preserved override precedence, field order, and shared value references across 256
+  configurations with mutable and read-only mappings.
+
 - Derive ready-row totals from the review count. Removed one status scan. Source-set counts
   remain independent because a source can have both ready and review rows. Verified 11,111
   complete summaries with mixed and non-ready statuses.
