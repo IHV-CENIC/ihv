@@ -58,7 +58,10 @@ _NUMERIC_FIELDS = {
 
 
 def canonical_values(payload: dict[str, Any]) -> dict[str, int | float | str]:
-    """Select documented PurpleAir fields and give them stable sink-safe names."""
+    """Select documented PurpleAir fields and give them stable sink-safe names.
+
+    String metadata alone is insufficient. At least one supported numeric field is required.
+    """
 
     values: dict[str, int | float | str] = {}
     for source_key, target_key in _STRING_FIELDS.items():
@@ -71,12 +74,7 @@ def canonical_values(payload: dict[str, Any]) -> dict[str, int | float | str]:
             values[target_key] = value
     if "sensorId" not in values:
         raise ValueError("PurpleAir payload requires a non-empty SensorId")
-    measurement_keys = set(values) - {
-        "firmwareVersion",
-        "hardwareVersion",
-        "sensorId",
-        "sensorPlacement",
-    }
+    measurement_keys = set(values).difference(_STRING_FIELDS.values())
     if not measurement_keys:
         raise ValueError("PurpleAir payload contains no supported measurements")
     return values

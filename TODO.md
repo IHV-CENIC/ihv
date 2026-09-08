@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Derive PurpleAir metadata exclusions from field mappings.
+
 - [x] Reuse strict string normalization in PurpleAir telemetry.
 
 - [x] Share PurpleAir replay batch accounting.

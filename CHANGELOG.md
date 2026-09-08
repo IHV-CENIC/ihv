@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Derived PurpleAir local metadata exclusions from the string-field mapping instead of a
+  duplicate name list. Documented that string metadata does not satisfy the measurement
+  requirement. Verified 1,824 complete telemetry results and errors across all numeric fields.
+
 - Reused the shared strict-string normalizer in local and API PurpleAir telemetry. Preserved
   separate field mappings while removing repeated type checks and trimming. Verified 22,464
   complete telemetry result/error comparisons across decoded JSON value types. Added the text
