@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share hierarchical paper chunk metadata.
+
 - [x] Separate sensor-store frame readers.
 
 - [x] Share point-assignment review evidence.

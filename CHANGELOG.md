@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Bound shared page and document metadata once for child and parent paper chunks. Preserved
+  level-specific token windows, chunk ID namespaces, and upsert order. Added eight focused
+  cases that pass against both implementations, covering parent enablement, title fallback,
+  complete chunk arguments, and batch-state propagation.
+
 - Moved sensor-store frame reads into a direct ThingsBoard/PostgreSQL reader module. Parity
   auditing, mismatch classification, and both payload reconcilers now use that owner. Preserved
   both reader functions, including SQL, parameter order, decoding, and exceptions, and removed

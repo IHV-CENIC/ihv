@@ -700,6 +700,10 @@ Spatial regressions preserve method labels, reasons, suggestions, and complete r
 Sensor-store frame reads live in `sensor_store_frame_reads.py`. Parity and payload-repair
 consumers import the readers directly; parity auditing does not export those functions.
 
+Paper indexing tests keep child and parent metadata aligned while checking independent token
+windows and chunk ID namespaces. Mocked upserts verify parent-before-child ordering and shared
+batch state, including runs with parent chunking disabled.
+
 ## Running Tests
 
 ```bash
