@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Split spatial-assignment regressions by policy.
+
 - [x] Share map dataset processing-state updates.
 
 - [x] Separate bridge PostgreSQL storage from synchronization.

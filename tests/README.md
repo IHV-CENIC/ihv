@@ -196,7 +196,10 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_stac_items.py`                        | collection ownership and browser-loadable items            |
 | `test_map_ingestion_spatial_boundary_fit.py`              | capture, record, and fit geometry owner boundaries         |
 | `test_map_ingestion_spatial_route_boundaries.py`          | boundary-label and capture-policy owners                   |
-| `test_map_ingestion_spatial_assignment.py`                | point-to-block assignment and review policy                |
+| `test_map_ingestion_spatial_assignment.py`                | point majority, multi-block review, nearest blocks         |
+| `test_map_ingestion_spatial_assignment_routes.py`         | route eligibility and competing field identity             |
+| `test_map_ingestion_spatial_assignment_footprints.py`     | footprint containment, coverage, and point identity        |
+| `test_map_ingestion_spatial_assignment_outliers.py`       | launch/landing tails and assignment effects                |
 | `test_map_ingestion_spatial_assignment_owners.py`         | direct assignment API and record-owner boundaries          |
 | `test_map_ingestion_spatial_boundary_source.py`           | direct typed PostGIS runtime and KMZ exclusion             |
 | `test_map_ingestion_spatial_kml.py`                       | shared KML/KMZ parsing and boundary-loading contracts      |

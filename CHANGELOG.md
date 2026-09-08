@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Split spatial-assignment regressions into point-majority, route, and footprint suites. Moved
+  launch/landing assignment checks beside the existing outlier tests. Shared only repeated
+  capture contexts and boundary construction, preserving every test and assertion.
+
 - Shared map dataset state updates between processing and publication. Kept matching
   timestamps, validation, catalog writes, and STAC refresh in one helper. Preserved product
   creation and publication audit order, including partial-write failures.
