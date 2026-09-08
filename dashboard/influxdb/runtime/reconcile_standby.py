@@ -38,6 +38,18 @@ drift = 0
 
 
 def org_id(host):
+    """Return the identifier of ``ORG_NAME`` on one server.
+
+    Args:
+        host: Scheme and authority of the InfluxDB server.
+
+    Returns:
+        The organization identifier.
+
+    Raises:
+        RuntimeError: If that server has no organization with this name.
+    """
+
     for o in api(host, "/api/v2/orgs", TOKEN)["orgs"]:
         if o["name"] == ORG_NAME:
             return o["id"]
@@ -45,6 +57,19 @@ def org_id(host):
 
 
 def buckets(host, oid):
+    """Return the user buckets of one organization, keyed by name.
+
+    Names that start with an underscore are internal to InfluxDB and are left out,
+    because they are never replicated.
+
+    Args:
+        host: Scheme and authority of the InfluxDB server.
+        oid: Organization identifier to list.
+
+    Returns:
+        Each bucket payload, keyed by bucket name.
+    """
+
     out = {}
     for b in api(host, f"/api/v2/buckets?orgID={oid}&limit=100", TOKEN)["buckets"]:
         if not b["name"].startswith("_"):
@@ -53,6 +78,17 @@ def buckets(host, oid):
 
 
 def main():
+    """Reconcile the standby with the primary and report the drift that remains.
+
+    Creates a missing bucket on the standby, then a missing replication stream for
+    it. Users and tokens are only reported, because their secrets cannot be read
+    back and are recoverable only from a metadata snapshot. ``DRY_RUN`` reports
+    every difference without writing.
+
+    Returns:
+        Nothing. The process exits with status 1 when the remote is not configured.
+    """
+
     global drift
     p_oid, s_oid = org_id(PRIMARY), org_id(STANDBY)
     p_buckets, s_buckets = buckets(PRIMARY, p_oid), buckets(STANDBY, s_oid)

@@ -37,6 +37,23 @@ def parse_metadata(content_type: str, body: bytes) -> dict[str, bytes]:
 
 
 def fetch_metadata(host: str, token: str) -> dict[str, bytes]:
+    """Download and split the primary's live metadata backup.
+
+    The read stops one byte past ``MAX_METADATA_BYTES`` so an oversized response is
+    rejected by the parser rather than held in memory.
+
+    Args:
+        host: Scheme and authority of the InfluxDB server.
+        token: InfluxDB API token with backup permission.
+
+    Returns:
+        Each multipart section keyed by name, including the ``kv`` Bolt payload.
+
+    Raises:
+        RuntimeError: If the response is not valid multipart, or is too large.
+        urllib.error.URLError: If the server is unreachable.
+    """
+
     request = urllib.request.Request(
         f"{host}/api/v2/backup/metadata", headers={"Authorization": f"Token {token}"}
     )

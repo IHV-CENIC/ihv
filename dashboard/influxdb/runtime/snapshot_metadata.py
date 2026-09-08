@@ -37,6 +37,15 @@ RETAIN = int(os.getenv("RETAIN", "192"))  # 192 x 15min = 48h of history
 
 
 def prune(root):
+    """Delete the oldest snapshots beyond ``RETAIN`` and return how many remain.
+
+    Args:
+        root: Directory holding one pool's timestamped snapshot subtrees.
+
+    Returns:
+        The number of snapshots kept.
+    """
+
     snaps = sorted(
         d for d in os.listdir(root) if d.endswith("Z") and os.path.isdir(os.path.join(root, d))
     )
@@ -46,6 +55,16 @@ def prune(root):
 
 
 def main():
+    """Store one verified metadata snapshot in every destination pool.
+
+    The Bolt payload is verified before anything is written, and the ``OK`` marker
+    is written last, so a partial snapshot is never read back as a good one. One
+    unavailable pool does not lose the snapshot on the others.
+
+    Returns:
+        Nothing. The process exits with status 1 when no pool accepted the snapshot.
+    """
+
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%M%SZ")
     parts = fetch_metadata(HOST, TOKEN)
     log(f"fetched parts: {sorted(parts)}")

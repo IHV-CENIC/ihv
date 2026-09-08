@@ -65,16 +65,44 @@ notes: list[str] = []
 
 
 def fail(m):
+    """Record one problem and print it, so the run ends non-zero and reports why.
+
+    Args:
+        m: Operator text describing what failed.
+    """
+
     problems.append(m)
     log(f"PROBLEM: {m}")
 
 
 def ok(m):
+    """Record one passing check for the closing summary.
+
+    Args:
+        m: Operator text describing what passed.
+    """
+
     notes.append(m)
     log(f"ok: {m}")
 
 
 def flux(host, query):
+    """Run one Flux query and return the raw CSV response.
+
+    This stays separate from ``runtime_support.api``. Flux posts
+    ``application/vnd.flux``, accepts CSV, and waits longer than a metadata call.
+
+    Args:
+        host: Scheme and authority of the InfluxDB server.
+        query: Flux program to run against ``ORG``.
+
+    Returns:
+        The decoded CSV response body.
+
+    Raises:
+        urllib.error.URLError: If the server is unreachable or rejects the query.
+    """
+
     req = urllib.request.Request(
         f"{host}/api/v2/query?org={urllib.parse.quote(ORG)}",
         method="POST",
@@ -93,6 +121,11 @@ def flux(host, query):
 
 
 def check_health():
+    """Require a passing health report from both the primary and the standby.
+
+    The endpoint needs no token. A failure records the server that did not answer.
+    """
+
     for name, host in (("primary", PRIMARY), ("standby", STANDBY)):
         try:
             h = api(host, "/health", token=None)
@@ -105,6 +138,12 @@ def check_health():
 
 
 def check_bolt():
+    """Require the primary's live metadata payload to pass the Bolt checks.
+
+    The 2026-07-24 outage presented as a zeroed Bolt file, so this reads the real
+    payload rather than trusting that the server answers at all.
+    """
+
     try:
         bolt = fetch_metadata(PRIMARY, TOKEN)["kv"]
         verify_bolt(bolt)
@@ -114,6 +153,12 @@ def check_bolt():
 
 
 def check_replication():
+    """Require replication streams that exist, answer well, and are not near their cap.
+
+    A full queue drops writes silently, so a queue past ``QUEUE_WARN_FRAC`` fails
+    the run while it is still recoverable.
+    """
+
     try:
         orgs = api(PRIMARY, "/api/v2/orgs", TOKEN)["orgs"]
         oid = next(o["id"] for o in orgs if o["name"] == ORG)
@@ -145,6 +190,14 @@ def check_replication():
 
 
 def check_snapshots():
+    """Require a recent, verified metadata snapshot in every configured pool.
+
+    Each newest snapshot must carry its ``OK`` marker, sit within
+    ``SNAP_MAX_AGE_MIN``, and hold Bolt bytes that still pass verification. The
+    stored bytes are decompressed and checked, because an existing file proves
+    nothing about its contents.
+    """
+
     now = datetime.now(timezone.utc)
     for d in SNAP_DIRS:
         try:
@@ -311,6 +364,12 @@ def emit_event(reason, message, etype):
 
 
 def post_webhook(text):
+    """Send one alert to the optional webhook, and never fail the run for it.
+
+    Args:
+        text: Alert body to deliver.
+    """
+
     if not WEBHOOK:
         return
     try:
@@ -327,6 +386,15 @@ def post_webhook(text):
 
 
 def main():
+    """Run every check, report the result, and exit non-zero on any problem.
+
+    A failing run emits a Kubernetes Event and an optional webhook alert, so the
+    Job shows as Failed and the problem surfaces outside the pod log.
+
+    Returns:
+        Nothing. The process exits with status 1 when any check failed.
+    """
+
     check_health()
     check_bolt()
     check_replication()

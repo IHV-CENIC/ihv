@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Document the InfluxDB runtime programs. Sixteen functions across `watchdog.py`,
+  `reconcile_standby.py`, `snapshot_metadata.py`, `bridge.py`, and `metadata_payload.py` had no
+  docstring. Each one now states its caller-visible contract, including the exit status of
+  every program entry point. Behavior did not change.
+
 - Parametrize two duplicated test pairs. `test_wrap_k8s_job_with_logging.py` repeated one
   14-statement body for each removed environment alias, and `test_k8s_failure_alert_audit.py`
   repeated an 8-statement body for each audit-required setting. Each merged test names its

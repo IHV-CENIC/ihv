@@ -57,20 +57,16 @@
 
 ## Pending Tasks
 
-- [x] Parametrize two duplicated test pairs.
+- [x] Document the InfluxDB runtime programs.
 
-  `test_wrap_k8s_job_with_logging.py` repeated a 14-statement body for each removed environment
-  alias. `test_k8s_failure_alert_audit.py` repeated an 8-statement body for each audit-required
-  setting. Both merged bodies name their cases, so a failure still reports which rule broke.
-  The two files drop 22 statements and 30 lines together.
+  Added docstrings to the sixteen functions that had none, across `watchdog.py` (nine),
+  `reconcile_standby.py` (three), `snapshot_metadata.py` (two), `bridge.py`, and
+  `metadata_payload.py`. Each one states the caller-visible contract, including the exit status
+  of every program entry point and the reason `watchdog.flux()` stays separate from the shared
+  client.
 
-  A mutation check confirmed the merged cases stay independent. Changing the expected namespace
-  failed only the `namespace` case.
-
-- [ ] Rebuild and push the InfluxDB runtime image, then update the pinned digest in the five
-      `dashboard/influxdb/runtime/influxdb-*.yaml` manifests. The image now needs
-      `runtime_support.py`, which the shared support consolidation added. The cluster keeps
-      running the previous image until this happens, so the consolidated code is not live yet.
+  No user-facing documentation was inaccurate, so `README.md` files were left alone.
+  `restore_drill.sh` already carried its purpose header.
 
 - [ ] Consider a bound InfluxDB server object for the runtime client. `host` and `token` travel
       together at every callsite, so binding them once would remove the threaded `TOKEN`. The

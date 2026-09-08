@@ -365,6 +365,18 @@ def repair_hour(
 
 
 def main():
+    """Run the bridge cycle forever, mirroring every discovered target.
+
+    Schema creation retries for five minutes, because the Deployment can start
+    before TimescaleDB accepts connections. Each cycle rediscovers targets, so a
+    bucket added later is picked up with no configuration change. One failing
+    target does not stop the others, and the loop survives an unreachable server.
+
+    Returns:
+        Nothing. The process exits with status 1 on missing credentials, or when
+        the schema never became available.
+    """
+
     if not INFLUX_TOKEN or not bridge_store.PG_PASS:
         log.error("missing INFLUXDB_TOKEN or POSTGRES_PASSWORD")
         sys.exit(1)
