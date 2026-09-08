@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Removed the intake grouping wrapper. The batch calls the shared helper directly. Grouping
+  policy and batch logic stay the same. Verified the expanded syntax tree. Documented the order
+  of capture paths.
+
 - Discover metadata set paths directly in a set. Removed unused per-directory object lists and
   their grouping dependency. Preserved sorted unique paths and root-level exclusion across
   4,681 complete discovery comparisons.

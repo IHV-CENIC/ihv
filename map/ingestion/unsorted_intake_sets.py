@@ -8,7 +8,7 @@ lives in :mod:`map.ingestion.unsorted_intake_set_records`.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping
+from typing import Any, Mapping
 
 from map.ingestion.grouping_helpers import (
     group_items_by_key as _group_items_by_key,
@@ -88,10 +88,11 @@ def build_set_records(
         options: Shared construction settings and bounded processing limits.
 
     Returns:
-        Complete independently analyzed set records. Report-level grouping later
+        Complete independently analyzed set records in lexical capture-path order.
+        Report-level grouping later
         combines loose single-block source media across partial reports.
     """
-    groups = _group_objects(objects)
+    groups = _group_items_by_key(objects, lambda item: _group_path(item.relative_path))
     if options.max_sets is not None:
         groups = groups[: options.max_sets]
     records: list[dict[str, Any]] = []
@@ -117,20 +118,6 @@ def build_set_records(
             embedded_sets_used += 1
         records.append(record)
     return records
-
-
-def _group_objects(
-    objects: Iterable[_S3MediaObject],
-) -> list[tuple[str, list[_S3MediaObject]]]:
-    """Group unsorted objects into logical capture sets keyed by relative path.
-
-    Args:
-        objects: Unsorted S3 objects with paths relative to the intake prefix.
-
-    Returns:
-        Deterministically grouped relative paths and their member objects.
-    """
-    return _group_items_by_key(objects, lambda item: _group_path(item.relative_path))
 
 
 def is_intake_object(payload: Mapping[str, Any]) -> bool:

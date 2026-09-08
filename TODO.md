@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Call shared grouping directly from intake batch assembly.
+
 - [x] Discover metadata set paths without grouping objects.
 
 - [x] Select capped media keys without a full sort.
