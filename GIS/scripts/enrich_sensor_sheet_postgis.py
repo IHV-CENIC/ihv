@@ -111,6 +111,18 @@ def load_postgis_reference() -> PostGISReference:
         store.close()
 
 
+def _record_sheet_fields(record: dict[str, Any]) -> dict[str, str]:
+    """Project canonical metadata used by both renamed and newly appended sensor rows."""
+
+    return {
+        "Label": _collapsed_text(record.get("label")),
+        "Description": _collapsed_text(record.get("description")),
+        "Slope": _collapsed_text(record.get("slope")),
+        "Fix": _collapsed_text(record.get("fix")),
+        "IDB Device Name": _collapsed_text(record.get("idb_device_name")),
+    }
+
+
 def merge_rows_with_postgis(
     rows: list[dict[str, str]],
     *,
@@ -138,11 +150,7 @@ def merge_rows_with_postgis(
                 row.update(
                     {
                         "Device Name": canonical["device_name"],
-                        "Label": _collapsed_text(record.get("label")),
-                        "Description": _collapsed_text(record.get("description")),
-                        "Slope": _collapsed_text(record.get("slope")),
-                        "Fix": _collapsed_text(record.get("fix")),
-                        "IDB Device Name": _collapsed_text(record.get("idb_device_name")),
+                        **_record_sheet_fields(record),
                     }
                 )
         merged.append(row)
@@ -156,11 +164,7 @@ def merge_rows_with_postgis(
             {
                 "Device Name": sensor["device_name"],
                 "Block": sensor["block"],
-                "Label": _collapsed_text(record.get("label")),
-                "Description": _collapsed_text(record.get("description")),
-                "Slope": _collapsed_text(record.get("slope")),
-                "Fix": _collapsed_text(record.get("fix")),
-                "IDB Device Name": _collapsed_text(record.get("idb_device_name")),
+                **_record_sheet_fields(record),
                 "euid": sensor["dev_eui"],
             }
         )

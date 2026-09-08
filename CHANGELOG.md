@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Shared the five-field PostGIS metadata projection used for renamed and newly appended sensor
+  rows. Both merge paths now use one normalization policy. Verified 216 complete merged-row
+  comparisons, including key order, shared EUIs, duplicate rows, and unchanged inputs.
+
 - Reused one placeholder-name decision for inventory EUI hints and description updates.
   Documented when an existing description is preserved. Verified 270 complete overlay results
   across deployed identities, placeholder names, whitespace, and missing descriptions.

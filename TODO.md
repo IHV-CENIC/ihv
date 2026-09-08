@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share PostGIS sensor metadata projection.
+
 - [x] Reuse the inventory placeholder decision.
 
 - [x] Make block inference read PostGIS coordinates directly.
