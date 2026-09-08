@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from dashboard.chirpstack.payload_scalars import is_scalar_value
+from dashboard.chirpstack.payload_scalars import ScalarValue, is_scalar_value
 from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
@@ -42,27 +41,24 @@ def postgres_authoritative_keys(device_report: Mapping[str, Any]) -> list[str]:
 def missing_thingsboard_values(
     matches: Sequence[tuple[FrameIdentity, FrameIdentity]],
     *,
-    postgres_objects: Mapping[int, Mapping[str, Any]],
-    keys: Sequence[str],
+    postgres_values: Mapping[int, object],
+    key: str,
 ) -> list[dict[str, Any]]:
-    """Project scalars onto matched ThingsBoard frames already selected as missing the keys.
+    """Project one scalar key onto matched ThingsBoard frames already missing that key.
 
     The caller excludes existing key values during frame selection. Preserve matched sink
     timestamps, skip absent or structured source values, and order records by timestamp.
+    Repeated source timestamps retain the caller's last selected value.
     """
 
-    records: dict[int, dict[str, Any]] = defaultdict(dict)
+    values: dict[int, ScalarValue] = {}
     for thingsboard_frame, postgres_frame in matches:
-        object_payload = postgres_objects.get(postgres_frame.timestamp_ms, {})
-        for key in keys:
-            object_key = key.removeprefix("data_")
-            if object_key not in object_payload:
-                continue
-            postgres_value = object_payload[object_key]
-            if not is_scalar_value(postgres_value):
-                continue
-            records[thingsboard_frame.timestamp_ms][key] = postgres_value
-    return [{"ts": timestamp, "values": records[timestamp]} for timestamp in sorted(records)]
+        value = postgres_values.get(postgres_frame.timestamp_ms)
+        if is_scalar_value(value):
+            values[thingsboard_frame.timestamp_ms] = value
+    return [
+        {"ts": timestamp, "values": {key: values[timestamp]}} for timestamp in sorted(values)
+    ]
 
 
 __all__ = ["missing_thingsboard_values", "postgres_authoritative_keys"]

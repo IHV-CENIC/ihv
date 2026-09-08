@@ -54,8 +54,8 @@ def test_missing_thingsboard_values_uses_matched_sink_timestamp() -> None:
                 FrameIdentity(980, 42),
             )
         ],
-        postgres_objects={980: {"temperature": 21.5, "battery": 3.4}},
-        keys=["data_temperature"],
+        postgres_values={980: 21.5},
+        key="data_temperature",
     )
 
     assert records == [{"ts": 1_000, "values": {"data_temperature": 21.5}}]
@@ -148,7 +148,7 @@ def test_postgres_scalar_query_does_not_transfer_full_payload_objects() -> None:
         end_ms=200,
     )
 
-    assert rows == [(1_000, 42, {"temperature": 21.5})]
+    assert rows == [(1_000, 42, 21.5)]
     assert "object -> %s" in connection.cursor_instance.query
     assert connection.cursor_instance.params == (
         "temperature",

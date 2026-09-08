@@ -105,12 +105,7 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     monkeypatch.setattr(
         reconciler,
         "_read_scalar_postgres_rows",
-        lambda _c, **kwargs: [
-            (timestamp_ms, counter, {kwargs["object_key"]: value})
-            for timestamp_ms, counter, value in state["postgres_rows"].get(
-                kwargs["object_key"], []
-            )
-        ],
+        lambda _c, **kwargs: list(state["postgres_rows"].get(kwargs["object_key"], [])),
     )
     monkeypatch.setattr(reconciler, "load_authenticated_session", lambda _p: "session")
 

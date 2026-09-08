@@ -32,7 +32,7 @@ def _read_scalar_postgres_rows(
     object_key: str,
     start_ms: int,
     end_ms: int,
-) -> list[tuple[int, int, Mapping[str, Any]]]:
+) -> list[tuple[int, int, object]]:
     """Read only frames whose decoded object retains a repairable scalar key."""
 
     with connection.cursor() as cursor:
@@ -55,7 +55,7 @@ def _read_scalar_postgres_rows(
             ),
         )
         return [
-            (int(timestamp_ms), int(frame_counter), {object_key: scalar_value})
+            (int(timestamp_ms), int(frame_counter), scalar_value)
             for timestamp_ms, frame_counter, scalar_value in cursor
         ]
 
@@ -241,7 +241,7 @@ def _plan_device(
 def _key_records(
     key: str,
     *,
-    postgres_rows: Sequence[tuple[int, int, Mapping[str, Any]]],
+    postgres_rows: Sequence[tuple[int, int, object]],
     source: Mapping[str, Any],
     frame_counter_key: int,
     thingsboard_connection: Any,
@@ -276,11 +276,10 @@ def _key_records(
     )
     postgres_frames = [
         FrameIdentity(timestamp_ms, frame_counter)
-        for timestamp_ms, frame_counter, _object_payload in postgres_rows
+        for timestamp_ms, frame_counter, _value in postgres_rows
     ]
-    postgres_objects = {
-        timestamp_ms: object_payload
-        for timestamp_ms, _frame_counter, object_payload in postgres_rows
+    postgres_values = {
+        timestamp_ms: value for timestamp_ms, _frame_counter, value in postgres_rows
     }
     matches, _missing_postgres, _missing_thingsboard = match_frame_identities(
         thingsboard_frames,
@@ -288,8 +287,8 @@ def _key_records(
     )
     return repair_plan.missing_thingsboard_values(
         matches,
-        postgres_objects=postgres_objects,
-        keys=[key],
+        postgres_values=postgres_values,
+        key=key,
     )
 
 

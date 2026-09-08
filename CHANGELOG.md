@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Removed the one-key payload wrappers from missing-key repairs. Queries now pass scalar values
+  directly to the planner. The planner adds the selected key to each output record. Scalar
+  filtering, duplicate handling, and record order stay the same.
+
 - Removed unreachable conflict planning from PostgreSQL-to-ThingsBoard missing-key repairs. The
   sole caller already selects frames missing the key and supplied an empty value map. The
   planner now returns records directly; removed the unused map, conflict result, and diagnostic
