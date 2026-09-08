@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Normalize altitude tags and references once with the shared text helper. Kept blank handling,
+  explicit-reference precedence, and tag inference. Verified 486 complete altitude samples
+  across valid and invalid values, tags, and references.
+
 - Share the valid-sample append step across altitude input forms. Kept mapping and tuple
   parsing, invalid-value omission, and existing sample objects. Verified 1,464 normalized
   sample lists with mixed input forms.

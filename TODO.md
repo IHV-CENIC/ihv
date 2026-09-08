@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Normalize altitude provenance text once with the shared helper.
+
 - [x] Share the valid-sample append step across altitude input forms.
 
 - [x] Check single altitude references without temporary sets or count summation.

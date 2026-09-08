@@ -14,6 +14,7 @@ from typing import Any
 
 from scripts.numeric_values import finite_float
 from scripts.text_values import ascii_alphanumeric_key as _ascii_alphanumeric_key
+from scripts.text_values import optional_stripped_text as _optional_stripped_text
 
 _NUMBER_RE = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)")
 
@@ -91,7 +92,7 @@ def altitude_sample(
 
     Args:
         value: Numeric value or text containing a numeric altitude.
-        tag: Optional source-specific field name.
+        tag: Optional source-specific field name; blank tags become ``None``.
         reference: Optional explicit height reference that overrides tag inference.
 
     Returns:
@@ -100,12 +101,14 @@ def altitude_sample(
     altitude = coerce_altitude_m(value)
     if altitude is None:
         return None
+    normalized_tag = _optional_stripped_text(tag)
+    normalized_reference = _optional_stripped_text(reference)
     return AltitudeSample(
         altitude_m=altitude,
-        tag=str(tag).strip() if tag is not None and str(tag).strip() else None,
+        tag=normalized_tag,
         reference=(
-            str(reference).strip().lower()
-            if reference is not None and str(reference).strip()
+            normalized_reference.lower()
+            if normalized_reference
             else altitude_reference_for_tag(tag)
         ),
     )
