@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Validate required dataset fields from ordered pairs instead of a temporary dictionary. Kept
+  missing-field messages and validation order. Verified 243 complete metadata results and
+  missing-field messages.
+
 - Assemble dataset enrichment directly from its four ordered sections. Removed the empty
   dictionary and repeated updates. Kept field order and shared geometry values. Verified 120
   complete enrichment payloads.

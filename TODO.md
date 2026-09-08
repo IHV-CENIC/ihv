@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Validate required dataset fields without a temporary dictionary.
+
 - [x] Assemble dataset enrichment sections directly in order.
 
 - [x] Share STAC asset-row construction across primary, attached, and derived assets.

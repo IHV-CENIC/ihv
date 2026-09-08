@@ -37,7 +37,7 @@ def build_dataset_metadata(
 
     Returns:
         A ``(metadata, reason)`` pair. ``metadata`` is ``None`` when the set is not ready or
-        lacks required dataset fields, and ``reason`` contains the skip explanation.
+        lacks required dataset fields. Missing-field explanations follow validation order.
     """
 
     candidate = ready_sorting_candidate(item)
@@ -57,13 +57,13 @@ def build_dataset_metadata(
     storage_uri = _storage_uri(candidate, bucket)
     missing = [
         name
-        for name, value in {
-            "asset_class": asset_class,
-            "capture_date": capture_date,
-            "modality": modality,
-            "source": source,
-            "storage_uri": storage_uri,
-        }.items()
+        for name, value in (
+            ("asset_class", asset_class),
+            ("capture_date", capture_date),
+            ("modality", modality),
+            ("source", source),
+            ("storage_uri", storage_uri),
+        )
         if not value
     ]
     if missing:
