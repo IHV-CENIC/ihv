@@ -39,7 +39,7 @@ s3://ihv-cenic/IHV_UPLOAD/_unsorted/
 ```
 
 The boundary source in the cluster is the typed live PostGIS `gis.map_catalog_boundaries`
-table. The intake candidate prefix defaults to `IHV/SORTED/BLOCKS`; the asset-organization
+table. The intake candidate prefix defaults to `IHV/SORTED/BLOCKS`. The asset-organization
 stage rewrites ready candidates to the canonical
 `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` layout before approval planning.
 
@@ -49,13 +49,12 @@ For every unsorted upload, the workflow performs these steps in order.
 
 ### 1. Inventory and discard placeholders
 
-The S3 scanner lists objects below the configured unsorted prefix. Empty keys, known ignored
-placeholder names, and exact Nextcloud desktop temporary parts named
-`*-chunking-<transfer-id>-<chunk-count>-<chunk-index>` are discarded. Nextcloud orphan health
-belongs to the Mac archive watchdog's separate `nextcloud-temp-files` audit, not this report.
-Each remaining object keeps its bucket, key, relative path, size, `LastModified`, and ETag. A
-configured processed-copy report can also exclude objects already accounted for by a previous
-sorted copy.
+The S3 scanner lists objects below the configured unsorted prefix. The scanner discards empty
+keys, known ignored placeholder names, and exact Nextcloud desktop temporary parts named
+`*-chunking-<transfer-id>-<chunk-count>-<chunk-index>`. Nextcloud orphan health belongs to the
+Mac archive watchdog's separate `nextcloud-temp-files` audit, not this report. Each remaining
+object keeps its bucket, key, relative path, size, `LastModified`, and ETag. A configured
+processed-copy report can also exclude objects already accounted for by a previous sorted copy.
 
 The scanner does not infer a block from the S3 prefix. At this point the path is only evidence
 for grouping and source detection.
@@ -74,27 +73,27 @@ its safety margin without blocking the next nightly upload for the queue's 36-ho
 
 - `i360` objects are grouped by the `VID_YYYYMMDD_HHMMSS_XX_NNN` capture token or canonical
   `LRV_YYYYMMDD_HHMMSS_01_NNN.lrv` proxy name. The two-digit video camera token is not part of
-  the set key, so the resulting group is based on date, time, and sequence. A suffix-preserving
-  LRV filename is rejected instead of being treated as a compatible proxy.
+  the set key, so the resulting group is based on date, time, and sequence. The grouper rejects
+  a suffix-preserving LRV filename instead of treating it as a compatible proxy.
 - `a7cr`, `iphone`, `phone`, and `glasses` folders are intake containers rather than set
-  boundaries. Each video or still stem is analyzed independently so its own capture date and
-  GPS block are known before grouping. Matching A7CR `.ARW` and `.HIF` files share their stem
-  and remain one logical still capture. Sony A7CR labels, device-labelled iPhone folders,
+  boundaries. The grouper analyzes each video or still stem independently. It determines the
+  capture date and GPS block before grouping. Matching A7CR `.ARW` and `.HIF` files share their
+  stem and remain one logical still capture. Sony A7CR labels, device-labelled iPhone folders,
   Android phone aliases, and supported Meta/Ray-Ban glasses labels normalize to their stable
   source token.
 - `mini` objects use a `DJI_YYYYMMDDHHMMSS[_NNN]` key when the file extension participates in
-  Mini grouping: `.jpg`, `.jpeg`, `.lrf`, `.mp4`, or `.srt`. A Mini object without a supported
-  DJI timestamp/index key is rejected; there is no folder-grouping fallback.
+  Mini grouping: `.jpg`, `.jpeg`, `.lrf`, `.mp4`, or `.srt`. The grouper rejects a Mini object
+  without a supported DJI timestamp/index key. There is no folder-grouping fallback.
 - `m3m` objects use the first DJI capture-folder match in the path and otherwise fall back to a
   `DCIM` child folder or the parent path.
-- Other paths use their parent directory. The first path segment is normalized to the source
-  token `a7cr`, `glasses`, `i360`, `iphone`, `m3m`, `mini`, `phone`, or `unknown`.
+- Other paths use their parent directory. The grouper normalizes the first path segment to the
+  source token `a7cr`, `glasses`, `i360`, `iphone`, `m3m`, `mini`, `phone`, or `unknown`.
 
 Drone path groups are the unit of classification, date inference, GPS matching, review, and
 eventual approval. A7CR, I360, phone, and glasses media starts as one independently analyzed
-capture or file stem. After assignment, ready members are merged into exactly one action set
-for each `<source>/<capture-date>/<field-block>` tuple. There is no folder-boundary or
-timestamp-gap merge rule. The resulting set has one review/approval/move identity and one
+capture or file stem. After assignment, the grouper merges ready members into exactly one
+action set for each `<source>/<capture-date>/<field-block>` tuple. There is no folder-boundary
+or timestamp-gap merge rule. The resulting set has one review/approval/move identity and one
 sorted destination, while retaining every member source file and original member path as audit
 evidence. Media is never merged across sources, days, or blocks.
 
@@ -104,7 +103,7 @@ Each file record includes its extension, media/sidecar role, media kind, filenam
 tokens, multispectral band token, camera suffix, S3 metadata, and required extractor tools.
 When enabled, the report can also include bounded ExifTool, ffprobe, GDAL, and Rasterio output.
 
-GPS evidence is collected from two possible sources:
+The intake collects GPS evidence from two possible sources:
 
 1. Parseable text sidecars are `.csv`, `.gpx`, `.mrk`, and `.srt`. `.nav` and `.obs` are
    recognized GPS-sidecar extensions but are not currently parsed into points by the sidecar
@@ -116,13 +115,13 @@ GPS evidence is collected from two possible sources:
 
 For the normal review configuration, embedded extraction is attempted only when the set has no
 parsed sidecar points. `MAP_UNSORTED_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS=true` opts into
-extracting both. Spatial assignment combines available sidecar and embedded points;
-split-candidate sectioning uses sidecar evidence when any sidecar points exist and otherwise
+extracting both. Spatial assignment combines available sidecar and embedded points.
+Split-candidate sectioning uses sidecar evidence when any sidecar points exist and otherwise
 uses embedded evidence.
 
 ### 4. Infer the capture date
 
-The date used in a destination is selected from these sources, in order:
+The intake selects the destination date from these sources, in order:
 
 1. A `YYYY-MM-DD`, `YYYY_MM_DD`, or `YYYY-MM-DD`-like dated path segment.
 2. A filename date token matching `YYYYMMDD`, using the first normalized date in sorted order.
@@ -153,7 +152,7 @@ this order:
 For unsorted intake, RGB image/video results are `medium` confidence for the known `a7cr`,
 `glasses`, `iphone`, `m3m`, `mini`, and `phone` source tokens. Device-labelled folders such as
 `iphone16` normalize to the `iphone` source, while `Sony A7CR` normalizes to `a7cr`. The same
-suffixes under an unknown source receive `needs_review`. Classification reasons are carried
+suffixes under an unknown source receive `needs_review`. The classifier carries its reasons
 into the sorting candidate and review queue. Classification does not by itself select a block.
 
 ## How GPS points become a block match
@@ -162,7 +161,7 @@ into the sorting candidate and review queue. Classification does not by itself s
 
 Before point-in-polygon matching, the workflow reads typed PostGIS rows into two explicit
 namespaces: physical `vineyard_blocks` and UgCS `ugcs_route_boundaries`. The persisted
-`boundary_type` supplies the category; a display name ending in `boundary` does not. The
+`boundary_type` supplies the category. A display name ending in `boundary` does not. The
 workflow then creates a `SpatialCaptureContext` containing the source, asset class, modality,
 and set-level altitude summary. That context filters the already typed route namespace while
 retaining the physical-block namespace:
@@ -176,13 +175,13 @@ retaining the physical-block namespace:
   sorting block.
 
 Within the UgCS route namespace, Big-number routes are labels matching
-`Big <number>... boundary`. The name pattern only controls this capture-policy gate; it never
+`Big <number>... boundary`. The name pattern only controls this capture-policy gate. It never
 classifies a polygon as a route. Big routes are eligible only when all of the following are
 true:
 
-- the source is exactly `m3m`;
-- classification identifies `drone_multispectral` or modality `multispectral`;
-- the set-level average altitude is strictly greater than `50.0 m`; and
+- the source is exactly `m3m`.
+- classification identifies `drone_multispectral` or modality `multispectral`.
+- the set-level average altitude is strictly greater than `50.0 m`.
 - altitude provenance is exclusively relative-height evidence or exclusively ellipsoid-height
   evidence.
 
@@ -193,9 +192,9 @@ I360 altitude is intentionally not used for this gate.
 
 ### 7. Match the GPS footprint to contained boundaries
 
-Invalid coordinates and `(0, 0)` placeholders are removed. If no valid points exist, boundaries
-are missing, or the source-specific filter leaves no applicable polygons, assignment is
-`needs_review`.
+The matcher removes invalid coordinates and `(0, 0)` placeholders. If no valid points exist,
+boundaries are missing, or the source-specific filter leaves no applicable polygons, assignment
+is `needs_review`.
 
 For drone sets, the matcher first segments the ordered GPS sequence at jumps greater than both
 100 metres and eight times the median step distance. It drops up to five points in a detached
@@ -205,7 +204,7 @@ equal display names cannot collapse distinct evidence. The matcher separately tr
 contiguous H2/H4/I endpoint points when another field is represented. Raw GPS points remain in
 the point-count evidence and capture path. Each retained substantive segment gets its own
 convex hull, so disconnected flights do not create an artificial hull bridge. A single hull is
-serialized as a GeoJSON `Polygon`; multiple independent hulls use a `GeometryCollection` of
+serialized as a GeoJSON `Polygon`. Multiple independent hulls use a `GeometryCollection` of
 Polygons. This is intentional: legitimate time-segmented hulls can overlap or nest, which is
 invalid as one GeoJSON `MultiPolygon` even though each hull is valid. Dropping additional GPS
 points until the hulls stop overlapping would discard real capture evidence and is not the
@@ -217,7 +216,7 @@ fit. `boundary_fit.point_filter` records the threshold, discontinuities, retaine
 excluded endpoint ranges used for the decision. `boundary_fit` schema version 4 serializes the
 categories independently as `field_blocks` and `ugcs_route_boundaries`. Best-fit evidence uses
 `block_id` for a physical field or `route_boundary_id` for a mission envelope alongside a
-canonical `boundary_type`; consumers do not recover either category from its name.
+canonical `boundary_type`. Consumers do not recover either category from its name.
 `identity_confidence` and `identity_percent` measure the share of capture points supporting
 that identity. `coverage_completeness` independently records whether the capture footprint
 covers the complete boundary, so a high-confidence route fragment can correctly remain
@@ -229,25 +228,25 @@ The assignment branches are:
   fields: `gps_footprint_contains_field_block`, with high or medium identity confidence. If
   fewer than half of the points support that field while either a route contains at least 75%
   or the footprint has multiple disconnected GPS segments, the result is instead
-  `contained_field_low_identity` and remains in review. It does not suggest the weak field; a
-  separately typed route is suggested only when it has a strict GPS-point majority;
+  `contained_field_low_identity` and remains in review. It does not suggest the weak field. A
+  separately typed route is suggested only when it has a strict GPS-point majority.
 - multiple fully contained fields: `multi_block_boundary_containment`, review, with the
-  smallest applicable field or a containing UgCS route retained as best-fit evidence;
+  smallest applicable field or a containing UgCS route retained as best-fit evidence.
 - one or more fully contained route boundaries but no contained field:
-  `gps_footprint_contains_route_boundary`; the result remains `needs_review`, uses
-  `route_boundary_id`/`suggested_route_boundary_id`, and never populates `block_id`;
+  `gps_footprint_contains_route_boundary`. The result remains `needs_review`, uses
+  `route_boundary_id`/`suggested_route_boundary_id`, and never populates `block_id`.
 - some boundary coverage but no fully contained boundary: `partial_boundary_coverage`, review.
   A strict majority of all GPS points supplies the incomplete-flight suggestion. If no route
-  has a strict majority, the top physical-field point identity supplies best-fit reporting;
-  partial boundary percentages with different sample denominators never choose the identity;
-- fewer than three non-collinear coordinates: `insufficient_gps_footprint`, review;
+  has a strict majority, the top physical-field point identity supplies best-fit reporting.
+  Partial boundary percentages with different sample denominators never choose the identity.
+- fewer than three non-collinear coordinates: `insufficient_gps_footprint`, review.
 - no intersection or footprint relationship: `nearest_block_review`, review, with a nearest
   field suggestion when available.
 
 Point-intersection counts remain in the payload as supporting evidence and for single-block
-sources. `block_counts` contains only physical fields; overlapping mission-envelope hits use
+sources. `block_counts` contains only physical fields. Overlapping mission-envelope hits use
 `route_boundary_counts`. For I360, iPhone, phone, and glasses, one field wins directly when it
-is the only hit; when several fields have hits, a strict majority of all valid points may
+is the only hit. When several fields have hits, a strict majority of all valid points may
 select exactly one field. A tie or no-majority result stays in review. These sources never
 receive a route match or a multi-block destination.
 
@@ -262,21 +261,21 @@ are therefore block-level, composable decisions rather than mutually exclusive s
 The same adjacency pass detects UAV battery-change continuations when consecutive sets have at
 least 75% of their points in the same UgCS route, belong to the same Pacific-local calendar
 day, and have at most 30 minutes between the earlier set's last media timestamp and the later
-set's first. Aware timestamps are converted to `America/Los_Angeles`; naive camera/path values
-are Pacific, while naive S3 last-modified fallbacks are UTC before conversion. A set spanning
-Pacific midnight is not eligible. UAV altitude is a compatibility gate: known references must
-agree and average altitude may differ by at most 15 metres. Missing altitude produces at most
-medium confidence, while incompatible altitude prevents a match. Ground imagery never uses
-altitude. A chain is high confidence only when every member has at least 95% route identity and
-all altitude comparisons are known-compatible. Its evidence separately reports member identity,
-combined boundary coverage, summed coverage, and overlap; summed coverage may exceed 100% when
-the resumed flight intentionally repeats waypoints.
+set's first. The adjacency pass converts aware timestamps to `America/Los_Angeles`. Naive
+camera/path values are Pacific, while naive S3 last-modified fallbacks are UTC before
+conversion. A set spanning Pacific midnight is not eligible. UAV altitude is a compatibility
+gate: known references must agree and average altitude may differ by at most 15 metres. Missing
+altitude produces at most medium confidence, while incompatible altitude prevents a match.
+Ground imagery never uses altitude. A chain is high confidence only when every member has at
+least 95% route identity and all altitude comparisons are known-compatible. Its evidence
+separately reports member identity, combined boundary coverage, summed coverage, and overlap.
+Summed coverage may exceed 100% when the resumed flight intentionally repeats waypoints.
 
 Set-level `set_flags` keep capture quality separate from spatial identity:
 
 - `route_continuation` identifies members of one detected route chain and keeps them in review
-  for combined handling;
-- `no_gps` explicitly identifies sets with no valid GPS metadata;
+  for combined handling.
+- `no_gps` explicitly identifies sets with no valid GPS metadata.
 - `tiny` identifies a UAV still set with no more than two primary capture groups and two GPS
   points, or any video with a parsed duration under 60 seconds. When video duration is missing,
   one UAV video with at most 60 GPS samples is a conservative fallback. Route-continuation
@@ -308,21 +307,21 @@ The later asset-organization stage rewrites only ready candidates to the canonic
 IHV/SORTED/BLOCKS/<field-block>/<YYYY-MM-DD>/<source>/<set>/
 ```
 
-No candidate status means that S3 writes are authorized. Approval is a separate gate.
+No candidate status authorizes S3 writes. Approval is a separate gate.
 
 ## Source-specific outcomes
 
 | Source                                 | What it can match automatically                                                                  | What forces review                                                                                             | Split behavior                                                               |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| A7CR / I360 / iPhone / phone / glasses | Exactly one field, including a strict majority of valid point hits, with a reliable capture date | No GPS, a tied/no-majority result, missing date, or classification issue                                       | Never creates split rows; ready media groups by source, day, and block       |
+| A7CR / I360 / iPhone / phone / glasses | Exactly one field, including a strict majority of valid point hits, with a reliable capture date | No GPS, a tied/no-majority result, missing date, or classification issue                                       | Never creates split rows. Ready media groups by source, day, and block       |
 | M3M multispectral                      | One smallest field fully contained by the capture footprint                                      | Partial/multiple fields, route-only evidence, failed Big-route altitude gate, missing date/GPS, or class issue | Nonadjacent contained fields or qualified ordered evidence can create splits |
-| M3M RGB/video                          | One smallest field fully contained by the capture footprint                                      | Big routes are filtered; partial, route, and multiple-field fits remain review evidence                        | May create boundary or ordered-evidence splits and combination candidates    |
-| Mini RGB/image/video                   | One smallest field fully contained by the capture footprint                                      | Big routes are filtered; partial, route, and multiple-field fits remain review evidence                        | May create boundary or ordered-evidence splits and combination candidates    |
+| M3M RGB/video                          | One smallest field fully contained by the capture footprint                                      | Big routes are filtered. Partial, route, and multiple-field fits remain review evidence                        | May create boundary or ordered-evidence splits and combination candidates    |
+| Mini RGB/image/video                   | One smallest field fully contained by the capture footprint                                      | Big routes are filtered. Partial, route, and multiple-field fits remain review evidence                        | May create boundary or ordered-evidence splits and combination candidates    |
 | Unknown/other                          | A contained field only when no remaining source/classification reason blocks it                  | Unknown source, unsupported classification, missing date/GPS, route evidence, or ambiguous footprint relations | Generic combination and split policy applies                                 |
 
 The review queue is intentionally more conservative than the candidate status: it records an
 `unknown_source_type` item whenever the extracted source is unknown or classification is
-`needs_review`. The queue does not perform the final S3 write; the operator approval manifest
+`needs_review`. The queue does not perform the final S3 write. The operator approval manifest
 is the final authorization check.
 
 ## Split-candidate rules
@@ -340,7 +339,7 @@ The ordered field-section rules are:
    evidence.
 3. Treat small `H2`, `H4`, or `I` runs as context using the split policy's minimum of three
    points or `2%` of candidate points. Context media must still resolve to one child before a
-   plan can execute; it is never silently duplicated across children.
+   plan can execute. It is never silently duplicated across children.
 4. Require at least two field blocks, at least two points per block, and at least two ordered
    contiguous sections.
 5. Build a separate GPS footprint for each ordered route section. A section is executable only
@@ -379,9 +378,9 @@ rollback manifest. Focused tests keep form and editable-sheet parsing plus retir
 rejection separate from candidate mutation, safe splitting, artifact writing, and workflow
 recursion guards. Copy/tagging requires:
 
-1. an explicit approved decision;
-2. source keys and ETags that still match the report;
-3. destinations that are absent or pass the guarded existing-destination check; and
+1. an explicit approved decision.
+2. source keys and ETags that still match the report.
+3. destinations that are absent or pass the guarded existing-destination check.
 4. both copy/tagging trigger and execution settings enabled.
 
 Normal copy/tagging verifies the destination copy before deleting the source object and records
@@ -403,15 +402,15 @@ The sorted-media metadata job applies the same GPS evidence and source-specific 
 to the existing `IHV/SORTED/BLOCKS` tree. It additionally parses the path as
 `<block>/<date>/<source>/<set>` and compares the path block with the GPS assignment:
 
-- a different field block produces a `spatial_discrepancy` finding;
+- a different field block produces a `spatial_discrepancy` finding.
 - a route-boundary assignment or route-boundary suggestion does not by itself produce a move
-  finding, because routes are not canonical blocks;
+  finding, because routes are not canonical blocks.
 - a split candidate produces a `split_candidate` finding and takes precedence over a spatial
-  discrepancy for that set;
+  discrepancy for that set.
 - time-adjacent partial footprints that jointly cover one boundary produce a
   `combination_candidate` finding in the general validation and dedicated set-relation report,
-  including mixed combination/split evidence when applicable; combination-only findings are
-  excluded from the tag-mismatch artifact;
+  including mixed combination/split evidence when applicable. The tag-mismatch artifact
+  excludes combination-only findings.
 - sorted siblings with the same capture date, source, and set name can suppress a duplicate
   split finding when their existing path blocks already cover every split block.
 
@@ -419,30 +418,30 @@ The mismatch CSV/Markdown artifacts contain actual path/classification/spatial/s
 `sorted-media-set-relations.{json,csv,md}` separately lists reciprocal combination-marker plans
 and classifies repeated capture identities as tracked splits, tracked combinations, untracked
 legacy split candidates, unverified duplicates, or true duplicates with exact relative-path and
-byte-size inventories. Both Markdown derivatives share the same map-ingestion cell serializer:
-false-like values stay empty, surrounding whitespace is removed, line breaks are flattened, and
-backslashes and table separators are escaped. Multipart S3 copies may have different ETags
-despite identical content, so cross-path duplicate classification does not treat the multipart
-layout suffix as a content difference. At sorted-report merge time, a combination becomes
-`tracked_combination` only when every reciprocal marker named by its plan exists under the
-corresponding set path. Fully marked members are ready and emit `review_action: none`; missing
-or one-sided markers remain `tracked_combination_pending_marker` and retain their review
-finding. `operator_sorted_mismatch_corrections_job` only moves or deletes sorted objects when
-explicitly executed from an approved correction plan; its dry-run mode remains the default. An
-approved `duplicate_cleanup` row may retire a rejected prefix without overwriting the retained
-prefix, but only after exact full-prefix count, byte-total, and suffix/size inventory hashes
-still match the review evidence. Non-derived source objects must be a byte-size subset of the
-retained set. A size exception requires explicit SHA-256 evidence that the decoded source
-frames are an exact prefix of a longer retained video. Execution re-lists both prefixes,
-requires live bucket versioning, verifies the retained evidence again, and only then
-version-deletes the rejected source. After the job finishes, it publishes
+byte-size inventories. Both Markdown derivatives share the same map-ingestion cell serializer.
+False-like values stay empty. The serializer removes surrounding whitespace, flattens line
+breaks, and escapes backslashes and table separators. Multipart S3 copies may have different
+ETags despite identical content, so cross-path duplicate classification does not treat the
+multipart layout suffix as a content difference. At sorted-report merge time, a combination
+becomes `tracked_combination` only when every reciprocal marker named by its plan exists under
+the corresponding set path. Fully marked members are ready and emit `review_action: none`.
+Missing or one-sided markers remain `tracked_combination_pending_marker` and retain their
+review finding. `operator_sorted_mismatch_corrections_job` only moves or deletes sorted objects
+when explicitly executed from an approved correction plan. Its dry-run mode remains the
+default. An approved `duplicate_cleanup` row may retire a rejected prefix without overwriting
+the retained prefix, but only after exact full-prefix count, byte-total, and suffix/size
+inventory hashes still match the review evidence. Non-derived source objects must be a
+byte-size subset of the retained set. A size exception requires explicit SHA-256 evidence that
+the decoded source frames are an exact prefix of a longer retained video. Execution re-lists
+both prefixes, requires live bucket versioning, verifies the retained evidence again, and only
+then version-deletes the rejected source. After the job finishes, it publishes
 `sorted-media-mismatch-apply-report.json` to the configured Dagster S3 report root so the
 backup-machine pre-upload reconcile can pull the apply report directly. That stable report
 retains the cumulative successful prefix ledger across later correction batches and dry runs.
 
 ## Code ownership map
 
-The behavior in this document is distributed across these focused owners:
+These focused owners implement the behavior in this document:
 
 - `dagster_unsorted_intake_parallel.py` - dynamic unsorted review job and report artifacts.
 - `dagster_parallel_report_sets.py` - dynamic set mapping and run-isolated partial-report

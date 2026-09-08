@@ -63,31 +63,15 @@
   - [ ] remove em-dashes from all repo files, not just markdown, unless actually necessary.
         Note any exceptions here.
 
-  The 2026-09-08 audit covered 53 tracked Markdown files outside vendor and archive paths.
-  Nineteen scored above 2.5, and ten contained em dashes. The earlier score of 4.73 belonged to
-  `splat/TODO.md`, not this file.
+  - [x] Bring all 53 tracked first-party Markdown files outside vendor and archive paths to the
+        `make prose` threshold of 2.5 or below. The initial audit found nineteen above that
+        threshold. Preserve commands, identifiers, links, numbers, and task states.
 
-  This slice revised `SECURITY.md`, `map/SCALEODM.md`, and `map/CLASSIFICATION.md`. All three
-  now score below 2.5. Commands, identifiers, and operational requirements remain intact. A
-  follow-up revised `yolo/TODO.md` from 4.37 to 2.47 and
-  `dashboard/monitoring/MONITOR_COVERAGE.md` from 3.10 to 0.63. Task states, commands, resource
-  limits, and alert conditions remain intact. The ThingsBoard upgrade runbook now scores 1.91,
-  down from 4.04. Its strict score is 2.06, so it still has debt against the strict 1.5 target.
-  Commands, numeric limits, backup requirements, and rollback conditions remain intact.
-  Thirteen files still exceed 2.5. The next highest scores are `splat/TODO.md` at 4.73,
-  `dashboard/CHIRPSTACK.md` at 4.22, and `map/TODO.md` at 3.93.
-
-  Removed all 135 em dashes from those ten Markdown files, including the documented PurpleAir
-  dashboard name. Code comments now use a hyphen too. No executable command changed. Score a
-  file with `python3 scripts/dev/_vendor/asd_ste100/ste-lint.py <file>`. Baseline and slice
-  evidence are in `tmp/task-prose-debt/`. Follow-up baseline and validation evidence are in
-  `tmp/task-prose-followup/`.
-
-  The wider scan still finds em dashes in runtime labels, generated notebooks, shell text,
-  manifests, an old QGIS project, and binary references. Review each text use and regenerate
-  notebooks from their source modules. Keep third-party binaries intact. Preserve vendor source
-  bytes and historical reference data where exact source fidelity is necessary. Record the
-  final exception paths and reasons here before closing the subtask.
+  Removed all 135 em dashes from the ten affected Markdown files. The repository-wide text scan
+  also covers literal and JSON-escaped em dashes. Source labels, shell text, manifests, and
+  notebooks remain in the next slice. Preserve vendor bytes, binary reference files, and
+  historical evidence where source fidelity is necessary. Record the exact exceptions before
+  closing this task. Validation evidence is in `tmp/task-prose-complete/`.
 
 - [ ] Consider a bound InfluxDB server object for the runtime client. `host` and `token` travel
       together at every callsite, so binding them once would remove the threaded `TOKEN`. The

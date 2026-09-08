@@ -19,7 +19,7 @@ database.
         <https://docs.influxdata.com/influxdb/v2/api/authentication/#basic-authentication-scheme>
   - [x] ThingsBoard REST auth reference: <https://thingsboard.io/docs/reference/rest-api/>
   - [x] Confirmed that username/password login through `/api/auth/login` is enough for REST
-        inspection; Swagger does not mint the API key for you
+        inspection. Swagger does not mint the API key for you
 
 - [/] Review InfluxDB data schema and existing ThingsBoard dashboards to understand what
   metrics are currently being collected and visualized, and identify any gaps or areas for
@@ -45,14 +45,14 @@ database.
         lightning distance. Selected-window rainfall accumulates converted interval values.
   - [x] Added the public `Growing Degree Days` dashboard with a 2020–2026 year dropdown and a
         January 1–September 30 visible range that excludes October 1. Historical years without
-        vineyard telemetry show KSTS alone; 2026 compares corrected ATMOS against independent
+        vineyard telemetry show KSTS alone. 2026 compares corrected ATMOS against independent
         KSTS, with cumulative lines and daily bars for both sources. The live dashboard is
         `7268efb0-8b6a-11f1-8f07-39f8212df08f`.
   - [x] Added an independent multi-year cumulative GDD comparison card. It overlays solid KSTS
         lines for every 2020–2026 season and dashed corrected ATMOS where in-season vineyard
         data exists, currently 2026, without changing when the dashboard year dropdown changes.
   - [x] Added KSTS Weather.gov comparison data to `Growing Degree Days`. The nearest-station
-        lookup resolves the vineyard to the ASOS station 5.429 miles away; a dedicated
+        lookup resolves the vineyard to the ASOS station 5.429 miles away. A dedicated
         ThingsBoard device and hourly Kubernetes collector preserve temperature and humidity
         from the API's rolling recent window. Official NOAA daily archives provide temperature,
         humidity, and rainfall from 2020, while explicitly confirming that KSTS has no UV
@@ -93,7 +93,7 @@ database.
           with eight widgets total (`B North`, `F`, `Ca-Cc`, and `P`, each split into `upslope`
           and `downslope`)
     - [x] Remove CO2 series from `dashboard/thingsboard/soil_matric_co2_by_block_slope.json` so
-          the grouped block/slope widgets stay on the soil/matric scale; CO2 will move to a
+          the grouped block/slope widgets stay on the soil/matric scale. CO2 will move to a
           separate dashboard later
     - [x] Import `dashboard/thingsboard/soil_sensors_by_block.json` into the live tenant as
           `Soil Sensors by Block` (`0f2c97f0-5981-11f1-8f07-39f8212df08f`) and verify the live
@@ -129,7 +129,7 @@ database.
       **ThingsBoard (easiest, highest value now):**
       1. **Extend the existing attribute-sync pipeline** _(implemented)_ -
          `generate_device_block_map.py` now reads `Label` and `Slope` and includes them in
-         `dashboard/device_block_map.json`; `sync_thingsboard_device_blocks.py` now writes
+         `dashboard/device_block_map.json`. `sync_thingsboard_device_blocks.py` now writes
          `slope` as a `SERVER_SCOPE` attribute alongside `block` and the canonical location
          fields, removes omitted managed keys when the mapping no longer supplies them, and
          updates the device entity `label`. Regenerate the map (requires live ThingsBoard) then
@@ -143,7 +143,7 @@ database.
       `label`, and `slope`. Dashboard Flux queries do `join()` on `dev_eui` / `device_name` at
       runtime to annotate any time-series with those labels. Script:
       `tmp/write_influxdb_device_meta.py` (to be created). Works immediately on all historical
-      data; no ingestion pipeline changes. 4. **Add tags to the ingestion pipeline**
+      data. No ingestion pipeline changes. 4. **Add tags to the ingestion pipeline**
       _(forward-only, higher value long-term)_ - Push `block`, `label`, and `slope` as InfluxDB
       line-protocol tags at the ingest boundary (ChirpStack/TTN → Telegraf). Future writes
       carry the labels natively and Flux `filter(fn: (r) => r.block == "P")` works without a

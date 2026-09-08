@@ -9,7 +9,7 @@ open. There is no persistent LaunchAgent or multi-service tunnel supervisor.
 
 PostGIS and pgSTAC share one PostgreSQL database. PostGIS supplies spatial types and tables,
 while pgSTAC stores the STAC catalog in the `pgstac` schema. The `map-stac-api` service is a
-separate stac-fastapi HTTP layer over that same database; it is not another database or another
+separate stac-fastapi HTTP layer over that same database. It is not another database or another
 set of credentials.
 
 | QGIS target | Endpoint                                      | Backing service    | Use it for                          |
@@ -44,10 +44,10 @@ foreground tunnel exited or the Kubernetes context cannot reach `ihv-cenic`.
 3. Set **Host** to `127.0.0.1`, **Port** to `15432`, and **Database** to `ihv-cenic`.
 4. Set **Authentication** to a QGIS encrypted Basic authentication configuration. Use username
    `ihv_map_readonly` and obtain the password through the approved Kubernetes Secret workflow.
-   Store the credentials in QGIS's authentication storage; do not put the password in a project
+   Store the credentials in QGIS's authentication storage. Do not put the password in a project
    file, shell script, or repository documentation. The Kubernetes source is the
    `map-postgis-readonly-credentials` Secret in namespace `ihv-cenic`. This role has `SELECT`
-   access to the `gis` schema and defaults every transaction to read-only; application writers
+   access to the `gis` schema and defaults every transaction to read-only. Application writers
    continue to use the separate owner credential.
 5. Select **Test Connection**. A successful connection should expose the `gis`, `pgstac`, and
    `tiger` schemas.
@@ -63,21 +63,21 @@ vector layers use the encrypted `IHV cluster PostGIS` connection through `127.0.
 They retain the previous fine-grained presentation as filtered PostGIS layer instances:
 
 - 39 individually toggleable, alphabetically ordered vineyard blocks with their established
-  colors;
-- five UGCS planning boundaries in the bottom `UGCS` subgroup, below the vineyard blocks;
+  colors.
+- five UGCS planning boundaries in the bottom `UGCS` subgroup, below the vineyard blocks.
 - 41 individually toggleable sensor layers nested under seven block groups, retaining a
-  distinct color for each block;
-- the existing marker and photo groups, filtered from `gis.map_catalog_gis_features`; and
+  distinct color for each block.
+- the existing marker and photo groups, filtered from `gis.map_catalog_gis_features`.
 - capture paths and dataset geometries in a separate, disabled-by-default catalog group.
 
-Vineyard and UGCS polygons label from `boundary_name`; sensor points label from the friendly
+Vineyard and UGCS polygons label from `boundary_name`. Sensor points label from the friendly
 `label` value in each canonical PostGIS sensor record rather than from the device-oriented
 `sensor_name`. Both use a light buffer so the text remains readable over satellite imagery.
 
 ### Shared label styles
 
 Label styling is parameterized at the project level. Open **Project > Properties > Variables**
-to change a value; every label layer in that profile updates without editing the layers one at
+to change a value. Every label layer in that profile updates without editing the layers one at
 a time.
 
 | Profile | Project-variable prefix | Applies to                        |
@@ -91,7 +91,7 @@ example, changing `ihv_sensor_label_font_size` changes all sensor labels while l
 and UGCS labels alone. Colors use QGIS RGBA strings such as `50,50,50,255`. Save the project
 after changing variables to persist the shared style.
 
-These instances do not copy geometry; each applies a server-side filter to a canonical PostGIS
+These instances do not copy geometry. Each applies a server-side filter to a canonical PostGIS
 table. A single rule-based layer can also expose checkable legend categories and uses fewer
 provider instances, but separate filtered layers are intentional here because they preserve the
 nested work groups and make cross-layer drawing order explicit. Use QGIS map themes to save
@@ -102,13 +102,13 @@ memory-layer, absolute-path, or embedded-password data source.
 
 The GeoPackages under `GIS/qgis/` remain import, refactoring, and historical presentation
 artifacts. Opening the main project does not read them. If this workstation's tunnel port or
-QGIS authentication configuration changes, update the project layer sources together; keep the
+QGIS authentication configuration changes, update the project layer sources together. Keep the
 database password only in QGIS authentication storage.
 
 The application-owned PostGIS tables are the `gis.map_catalog_*` tables, including
 `map_catalog_boundaries` and `map_catalog_sensors`. The `pgstac` schema is managed by pgSTAC,
-`public` contains Dagster run metadata, and `tiger`/`topology` are PostGIS extension schemas;
-these schemas are expected and must not be removed as QGIS cleanup.
+`public` contains Dagster run metadata, and `tiger`/`topology` are PostGIS extension schemas.
+These schemas are expected and must not be removed as QGIS cleanup.
 
 The obsolete `gis.ihv_2026_03_25_features` import from the older `GIS/IHV 2026-03-25.kmz` was
 removed from the live database on July 12, 2026. Do not recreate it. Canonical spatial rows now
@@ -141,7 +141,7 @@ The older fixture items still use `s3://...` or `influxdb://...` references and 
 intentionally not advertised as QGIS-loadable layers. New browser-loadable records carry an
 explicit `public_asset_uri` using `http://` or `https://` and, for rasters, the STAC media type
 `image/tiff; application=geotiff; profile=cloud-optimized`. The
-`storage/scripts/publish_cog.sh` helper writes COGs under the published prefix; the bucket's
+`storage/scripts/publish_cog.sh` helper writes COGs under the published prefix. The bucket's
 public-read policy must already cover that prefix.
 
 ## Troubleshooting
@@ -165,7 +165,7 @@ kubectl -n ihv-cenic get statefulset map-postgis deployment map-stac-api
 
 First confirm that the public STAC root and `/collections` request succeed with `curl`. If they
 do, inspect the asset hrefs. The current `s3://` and `influxdb://` assets are catalog metadata,
-not directly loadable QGIS URLs; use the PostGIS connection for spatial tables or publish
+not directly loadable QGIS URLs. Use the PostGIS connection for spatial tables or publish
 HTTP/HTTPS assets for QGIS layer loading.
 
 ### Stop access when finished

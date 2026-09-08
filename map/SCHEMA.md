@@ -3,9 +3,8 @@
 This is the planning schema for cataloging IHV map assets. The map application is the canonical
 home for asset parsing, metadata extraction, sorting/copy decisions, classification, GPS and
 GIS assignment, review routing, and catalog registration. Those pieces should live as modular
-`map.ingestion` components that can be reused by other repo workflows when appropriate. The
-older standalone sorter remains an operational bridge until the enhanced map workflow replaces
-it.
+`map.ingestion` components that other repo workflows can reuse when appropriate. The older
+standalone sorter remains an operational bridge until the enhanced map workflow replaces it.
 
 ## Backend Mapping
 
@@ -17,7 +16,7 @@ The schema is split across the planned stack instead of one monolithic database:
 - PostGIS stores spatial source-of-truth entities and relationship geometry, including blocks,
   sensor locations, capture paths, footprints, routes, and anchors.
 - InfluxDB stores live sensor readings. The Postgres `chirpstack` schema stores the independent
-  live and historical copy; map records retain the identity fields needed to use either source.
+  live and historical copy. Map records retain the identity fields needed to use either source.
 - Dagster ingestion jobs should write to S3, PostGIS, and pgSTAC as separate explicit steps so
   failed processing, catalog registration, and review-queue states can be retried
   independently.
@@ -38,13 +37,13 @@ Capture, and Better Auth.
 
 Notebook reads use `dev_eui` or `application_name` with an `observed_at` range and extract
 decoded values with `object ->> '<field>'`. GIN indexes support decoded-object containment and
-source-provenance membership; device, application, and global-time B-tree indexes keep bounded
+source-provenance membership. Device, application, and global-time B-tree indexes keep bounded
 time-series and replay-resume queries indexed.
 
 ## Pipeline Ownership
 
-New ingestion behavior should be added under `map/`, not split between map-specific docs and
-shared sorter scripts. The intended ownership model is:
+Add new ingestion behavior under `map/`, not split between map-specific docs and shared sorter
+scripts. The intended ownership model is:
 
 - `map.ingestion` owns source discovery, path parsing, set assembly, metadata extraction, media
   classification, spatial assignment, sorting candidate generation, review records, catalog
@@ -61,8 +60,7 @@ shared sorter scripts. The intended ownership model is:
 
 ## Core Dataset Record
 
-Every map-visible asset should have a dataset record that can be queried by space, time, and
-modality.
+Every map-visible asset should have a dataset record for queries by space, time, and modality.
 
 Required fields:
 
@@ -72,7 +70,7 @@ Required fields:
   `multispectral`, `vegetation_index`, `sensor`, or `3d`.
 - `source`: Capture platform or system, such as `I360`, `M3M`, `mini`, `iphone`, `a7cr`,
   `influxdb`, or `derived`. Device-labelled iPhone folders such as `iphone16` normalize to
-  `iphone`; Sony A7CR labels normalize to `a7cr`.
+  `iphone`. Sony A7CR labels normalize to `a7cr`.
 - `capture_start`: ISO-8601 timestamp when the capture or sensor query window starts.
 - `capture_end`: ISO-8601 timestamp when the capture or sensor query window ends.
 - `bbox`: Spatial bounding box when known.
@@ -106,7 +104,7 @@ Recommended fields:
   `image/tiff; application=geotiff; profile=cloud-optimized` for a COG.
 
 STAC item serialization in `map.ingestion.stac_items` prefers `public_asset_uri` only when it
-uses HTTP(S); it never guesses a public URL from an internal `s3://` or `influxdb://`
+uses HTTP(S). It never guesses a public URL from an internal `s3://` or `influxdb://`
 reference. This keeps catalog-only records honest while allowing QGIS and other clients to open
 published assets directly.
 
@@ -132,13 +130,13 @@ history with update-only rows.
 
 ## Boundary Record
 
-Live physical blocks and UgCS mission envelopes are stored in `gis.map_catalog_boundaries`.
-These PostGIS rows are the operational reference; the original KMZ was a one-time migration
-source. `boundary_type=vineyard_block` identifies physical blocks used by nearest-block,
-planning, and sorting logic. `boundary_type=ugcs_route_boundary` identifies capture envelopes
-such as Big 1–4 that span several blocks and can only be route evidence. Each row stores a
-stable `boundary_id`, human `boundary_name`, source URI, bbox, original JSON record, and
-PostGIS geometry. Boundary upserts append `boundary_loaded` or `boundary_updated` rows to
+`gis.map_catalog_boundaries` stores live physical blocks and UgCS mission envelopes. These
+PostGIS rows are the operational reference. The original KMZ was a one-time migration source.
+`boundary_type=vineyard_block` identifies physical blocks used by nearest-block, planning, and
+sorting logic. `boundary_type=ugcs_route_boundary` identifies capture envelopes such as Big 1–4
+that span several blocks and can only be route evidence. Each row stores a stable
+`boundary_id`, human `boundary_name`, source URI, bbox, original JSON record, and PostGIS
+geometry. Boundary upserts append `boundary_loaded` or `boundary_updated` rows to
 `gis.map_catalog_audit`.
 
 ## Complete GIS Reference Archive
@@ -160,7 +158,7 @@ boundary and sensor projection tables rather than reopening the archive.
 
 Spatial asset records describe PostGIS-backed geometry linked to a dataset. Live dataset
 capture paths are stored in `gis.map_catalog_capture_paths` as `LineString` geometries keyed by
-`dataset_id`; live dataset footprints are stored in `gis.map_catalog_dataset_footprints` as
+`dataset_id`. Live dataset footprints are stored in `gis.map_catalog_dataset_footprints` as
 footprint geometries keyed by `dataset_id`. Each upsert stores the source URI, block ID, bbox,
 original JSON geometry record, and a matching audit row in `gis.map_catalog_audit`.
 
@@ -186,8 +184,8 @@ Recommended fields:
 
 ## Note / Observation Record
 
-Notes are first-class map records for field observations, operator corrections, and contextual
-events that need to be rediscovered by space, time, and text search.
+Notes are map records for field observations, operator corrections, and contextual events that
+need to be rediscovered by space, time, and text search.
 
 Required fields:
 
@@ -213,7 +211,7 @@ Search and attachment fields:
 - `media_uris`: Optional list of photo, video, audio, or document attachment URIs.
 - `category`: Optional operational category such as `irrigation`, `disease`, `canopy`,
   `equipment`, `weather`, or `operator_review`.
-- `severity`: `info`, `low`, `medium`, `high`, or `critical`; defaults to `info`.
+- `severity`: `info`, `low`, `medium`, `high`, or `critical`. Defaults to `info`.
 - `tags`: Optional labels for filtering.
 - `search_text`: Normalized searchable text derived from note text, category, author, and
   optional tags.
@@ -236,28 +234,28 @@ presigned URL.
   supplied, processing state, and an eventual editable transcript. The client never chooses the
   stored key.
 - `gis.field_capture_media_jobs`: Durable `process_media` work records. The job metadata keeps
-  the selected STT endpoint and model but never its API key; a worker reads any endpoint
+  the selected STT endpoint and model but never its API key. A worker reads any endpoint
   credential only from its environment. The initial internal Canary endpoint does not require
   an application API key. KEDA polls queued/running records to scale the worker and the GPU
-  adapter from zero; an expired worker lease is returned to `queued` for safe retry.
+  adapter from zero. An expired worker lease is returned to `queued` for safe retry.
 
 Media begins as `awaiting_upload`, becomes `processing_queued` only after S3 `HeadObject`
 confirms its declared size, and eventually moves to `processed` or `failed`. These records are
-private operational data; no public STAC, TiTiler, or MapLibre endpoint may expose them without
+private operational data. No public STAC, TiTiler, or MapLibre endpoint may expose them without
 an explicitly authorized private-workspace query layer.
 
 ## Sensor Record
 
-Sensor records join PostGIS physical deployment references with InfluxDB identity. Live sensor
-locations are stored in `gis.map_catalog_sensors`; the enriched `GIS/IHV Sensors.csv` sheet
-reads its `PostGIS coords` and `Altitude ASL (m, NAVD88)` from those canonical rows. The CSV
-loader accepts only `PostGIS coords`, stores a PostGIS point geometry, links matching rows to
-the `metadata/influxdb device query.csv` `device_name` tag export, and appends `sensor_loaded`
-or `sensor_updated` audit rows to `gis.map_catalog_audit`. The August 4, 2026 refresh populated
-`record.influx_device_id` on all 41 of the live catalog's 41 spatial rows. The other-location
-`RS485-LS-US915` and `WT201-915M` identities are excluded before ingestion by both name and
-DevEUI. The four newly reconciled EM500 CO2 devices are keyed by their matching `device_name`
-and `dev_eui` tags; the map-facing readings query remains Phase 4 work.
+Sensor records join PostGIS physical deployment references with InfluxDB identity.
+`gis.map_catalog_sensors` stores live sensor locations. The enriched `GIS/IHV Sensors.csv`
+sheet reads its `PostGIS coords` and `Altitude ASL (m, NAVD88)` from those canonical rows. The
+CSV loader accepts only `PostGIS coords`, stores a PostGIS point geometry, links matching rows
+to the `metadata/influxdb device query.csv` `device_name` tag export, and appends
+`sensor_loaded` or `sensor_updated` audit rows to `gis.map_catalog_audit`. The August 4, 2026
+refresh populated `record.influx_device_id` on all 41 of the live catalog's 41 spatial rows.
+The other-location `RS485-LS-US915` and `WT201-915M` identities are excluded before ingestion
+by both name and DevEUI. The four newly reconciled EM500 CO2 devices are keyed by their
+matching `device_name` and `dev_eui` tags. The map-facing readings query remains Phase 4 work.
 
 Required fields:
 
@@ -265,8 +263,8 @@ Required fields:
 - `serial_number`: Field sensor serial number when available.
 - `altitude_asl_m`: Orthometric altitude above sea level in meters, referenced to NAVD88.
 - `altitude_vertical_datum`: `NAVD88` whenever `altitude_asl_m` is present. Migrated records
-  also retain `source_gps_ellipsoid_height_m`, `geoid_height_m`, and `altitude_geoid_model`;
-  reference-derived records instead retain `altitude_status` and
+  also retain `source_gps_ellipsoid_height_m`, `geoid_height_m`, and `altitude_geoid_model`.
+  Reference-derived records instead retain `altitude_status` and
   `altitude_reference_sensor_id`.
 - `influx_device_id`: InfluxDB `device_name` tag value for display and dashboard parity.
 - `location`: Point geometry for the sensor.
@@ -324,11 +322,11 @@ The first catalog structure maps each allowed map asset class to one STAC collec
 ## Allowed Asset Classes
 
 - `i360_row_video`: Insta360 row-drive captures, usually `.insv` or exported video.
-- `drone_rgb_image`: RGB still imagery or image folders intended for visual context. The
-  historical class name is retained for compatibility; `source` identifies whether the media
-  came from a drone, iPhone, or another camera.
-- `drone_rgb_video`: RGB video captures, including iPhone video and time-lapse media. The
-  historical class name is retained for compatibility; iPhone time-lapse sets use
+- `drone_rgb_image`: RGB still imagery or image folders intended for visual context. The class
+  keeps its historical name for compatibility. `source` identifies whether the media came from
+  a drone, iPhone, or another camera.
+- `drone_rgb_video`: RGB video captures, including iPhone video and time-lapse media. The class
+  keeps its historical name for compatibility. IPhone time-lapse sets use
   `modality: "timelapse"`.
 - `drone_multispectral`: Multispectral drone source data.
 - `sensor_timeseries`: InfluxDB-backed sensor readings or query references.
@@ -457,11 +455,11 @@ The first catalog structure maps each allowed map asset class to one STAC collec
   embedded in the MP4 XMP description, and read back before the validation sidecar confirms
   equirectangular shape, source identity, attachment integrity, and available GPS/motion
   metadata categories. A bounded operator proof or retry may add `source_files`, containing
-  `.insv` paths relative to `source_prefix`; this limits the download Job to those exact raw
+  `.insv` paths relative to `source_prefix`. This limits the download Job to those exact raw
   objects.
 - iPhone exports may contain `.MOV` videos, `.HEIC`/`.HEIF`/`.JPG`/`.PNG` stills, and
   time-lapse videos. Time-lapse is a modality only when the source path or filename contains an
-  explicit `timelapse`, `time-lapse`, or `time lapse` marker; an otherwise identical `.MOV`
+  explicit `timelapse`, `time-lapse`, or `time lapse` marker. An otherwise identical `.MOV`
   remains ordinary `video`.
 - Some captures may have timestamps but no usable GPS.
 - Some GPS samples may fall outside known block polygons.
@@ -470,5 +468,5 @@ The first catalog structure maps each allowed map asset class to one STAC collec
   block.
 - Sensor serial numbers, deployment labels, and InfluxDB tag values may not use the same
   identifier.
-- Multispectral source data and derived vegetation-index products remain separate assets;
-  source records carry `vegetation_index_products` links when derivative jobs are known.
+- Multispectral source data and derived vegetation-index products remain separate assets.
+  Source records carry `vegetation_index_products` links when derivative jobs are known.

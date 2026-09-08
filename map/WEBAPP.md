@@ -59,7 +59,7 @@ names a source that could not be loaded without suppressing the other available 
 
 Use the **Selection** actions to enable all layers, disable all layers, or invert the current
 selection. The browser can group the layers by type, block, or date, and sort them by type,
-block, or date in either direction. A group checkbox changes every layer in that group; an
+block, or date in either direction. A group checkbox changes every layer in that group. An
 individual checkbox changes only that capture.
 
 Enabled imagery renders fully opaque. To compare captures, use the capture timeline or change
@@ -70,9 +70,9 @@ appropriate to the product:
 
 | Product                             | Available presentation                                | How to use it                                                                                                                   |
 | ----------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| RGB imagery                         | RGB; VARI when the registered orthomosaic supports it | Use RGB to inspect visible canopy and ground detail. Use VARI to emphasize visible-band vegetation variation in an RGB product. |
+| RGB imagery                         | RGB. VARI when the registered orthomosaic supports it | Use RGB to inspect visible canopy and ground detail. Use VARI to emphasize visible-band vegetation variation in an RGB product. |
 | Multispectral imagery               | NDVI, NDRE, GNDVI, MSAVI, EVI, or NDWI                | Pick an index to render the corresponding source bands on demand. NDVI is the initial selection for a multispectral capture.    |
-| Registered vegetation-index product | Its registered index                                  | View the cataloged product directly; its type is inferred from its catalog metadata.                                            |
+| Registered vegetation-index product | Its registered index                                  | View the cataloged product directly. Its type is inferred from its catalog metadata.                                            |
 
 Use the round **?** in the **Vegetation index** legend beside the map scale to open the
 vegetation-index guide. It lists each available multispectral and visible-band index with its
@@ -93,7 +93,7 @@ imagery so they stay legible during a comparison.
 
 The **Capture timeline** appears when enabled imagery has a known capture date. It contains the
 dates represented by the enabled layers and selects the latest valid date initially. Choosing a
-date shows only enabled imagery from that date; choose another marked date to compare it. The
+date shows only enabled imagery from that date. Choose another marked date to compare it. The
 selected date is shown beside the timeline control.
 
 ### Boundaries and sensors
@@ -105,7 +105,7 @@ Boundary labels and outlines stay visible above imagery.
 
 Open **Sensors** to select individual sensor locations, organized by block. Use **Show selected
 sensors** to hide or show the selected locations without losing the selection. Sensor labels
-are shown only at a useful close map scale to avoid a dense, unreadable map; their points
+are shown only at a useful close map scale to avoid a dense, unreadable map. Their points
 remain visible while the sensor layer is enabled.
 
 The current public map exposes sensor locations and inventory labels, not live readings or
@@ -129,11 +129,11 @@ Turn **Show public Scout points** on or off to control the severity-colored map 
 a record from the list or its point on the map to inspect its note, coordinate, source,
 severity, public owner-ID fragment, and available route context. A record can offer a photo,
 audio, or video player and a completed transcript. Each playback request uses a fresh,
-short-lived URL; media that is still awaiting upload cannot be played.
+short-lived URL. Media that is still awaiting upload cannot be played.
 
 Making a record public is meaningful: it shares its note, exact location, display metadata,
 processed attachments, and bounded nearby route context with anyone who can open the map. The
-public owner ID exists so users can filter shared observations; it is not presented as a
+public owner ID exists so users can filter shared observations. It is not presented as a
 person's display name.
 
 ## Field workspace
@@ -166,7 +166,7 @@ To create a note:
 6. Optionally attach one or more photos, audio files, or video files, then save the record.
 
 For each attachment, the form shows whether it is ready, uploading, queued for processing, or
-failed. The browser uploads to a server-issued, short-lived destination; it never selects an S3
+failed. The browser uploads to a server-issued, short-lived destination. It never selects an S3
 object key or receives reusable storage credentials. Photos, audio, and video are the supported
 attachment classes.
 
@@ -176,7 +176,7 @@ the note, location, attachments, and bounded nearby route available on the publi
 ### Scout sessions, GPS, and recording
 
 A Scout session owns optional continuous field capture. Starting the session alone creates its
-private session; it does not begin GPS collection. Start **Scout mode** to request browser GPS.
+private session. It does not begin GPS collection. Start **Scout mode** to request browser GPS.
 After the first high-accuracy position, the workspace saves a private track point no more than
 once every five seconds and uses the most recent point for session-scoped form records.
 
@@ -198,7 +198,7 @@ signed-in account. Select a record to inspect its note, transcript, coordinate, 
 and, when the record belongs to a session, its saved route context.
 
 Use a record's visibility control to publish or withdraw that one record. Withdrawing it
-removes the record from the public Scout path; it does not affect any other account's records.
+removes the record from the public Scout path. It does not affect any other account's records.
 Private playback URLs are obtained only after the workspace verifies that the signed-in owner
 is entitled to the media.
 

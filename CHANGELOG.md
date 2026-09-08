@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Clear the remaining legacy Markdown prose debt. All 53 maintained Markdown files now score at
+  or below 2.5. Split long sentences and clarify actors in thirteen documents. Preserve
+  commands, identifiers, links, numeric values, and task states. The wider em-dash cleanup
+  remains open.
+
 - Split long instructions in the ThingsBoard upgrade runbook. Preserve commands, numeric
   limits, backup requirements, and rollback conditions. Its prose score falls from 4.04 to
   1.91. Thirteen audited Markdown files still exceed 2.5.

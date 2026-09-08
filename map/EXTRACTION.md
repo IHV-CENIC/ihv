@@ -13,8 +13,8 @@ optionally record bounded ExifTool, ffprobe, GDAL, and Rasterio output for local
 objects, link parsed I360 embedded GPS summaries to the `metadata/I360_EMBEDDED.csv` field
 catalog, and pass parsed GPS points into block assignment when KML boundaries are configured.
 The Dagster runtime image now packages ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio for live
-cluster runs. Embedded-GPS extraction invokes the packaged PATH-resolved `exiftool` command;
-there is no map-specific environment override. Ready intake candidates can be rewritten into
+cluster runs. Embedded-GPS extraction invokes the packaged PATH-resolved `exiftool` command.
+There is no map-specific environment override. Ready intake candidates can be rewritten into
 the canonical `IHV/SORTED/BLOCKS/...` layout for approval planning, and ready organized reports
 can produce non-destructive derivative-generation plans. Ready report sets can also be
 explicitly registered through the local catalog or live PostGIS/pgSTAC store, then
@@ -30,7 +30,7 @@ rather than inheriting the generic report-job cap: `throughput` requests 16 CPU 
 16 workers, and the pod releases that allocation immediately after the run completes. In
 Dagster, the production job exposes each report step as a numbered stage asset so operators can
 see the sequence before and after a run. `dagster_production_workflow` owns sequential
-execution for the standalone report-chain helper; `dagster_production_results` separately
+execution for the standalone report-chain helper. `dagster_production_results` separately
 shapes the already-materialized stage outputs used by the final asset without invoking report
 builders.
 
@@ -55,7 +55,7 @@ requirement/report-first, not a full external-tool execution over every object.
   owns typed extraction limits, cache coordination, and single/batch loader dispatch without
   forwarding that record policy.
 - `map.ingestion.unsorted_intake_set_record_analysis` owns derived capture, classification,
-  altitude, spatial, split, and sorting evidence; `..._set_records` assembles those direct
+  altitude, spatial, split, and sorting evidence. `..._set_records` assembles those direct
   payloads into the stable report envelope.
 - `map.ingestion.extractor_requirements.extraction_requirements` enumerates the planned
   toolchain for each file type:
@@ -79,7 +79,7 @@ requirement/report-first, not a full external-tool execution over every object.
 - `map.ingestion.unsorted_intake_metadata._sidecar_gps_metadata` loads bounded sidecar text and
   summarizes GPS points plus DJI altitude samples when parsing is enabled.
 - `map.ingestion.altitude_samples` owns finite-value coercion, source tags, and
-  altitude-reference classification; `map.ingestion.altitude_summaries` owns report-facing and
+  altitude-reference classification. `map.ingestion.altitude_summaries` owns report-facing and
   weighted set-level aggregation. Sidecar, ExifTool, embedded-GPS, and spatial consumers import
   their direct owner.
 - `map.ingestion.embedded_gps` can localize bounded media samples and parse ExifTool
@@ -90,7 +90,7 @@ requirement/report-first, not a full external-tool execution over every object.
   block polygons, collects shared point/footprint evidence, and delegates stable decisions to
   `map.ingestion.spatial_footprint_assignment` or `map.ingestion.spatial_point_assignment`.
   `map.ingestion.spatial_assignment_contract` owns the immutable decision and optional-field
-  report serialization; `map.ingestion.spatial_assignment_payload` owns review, block, and
+  report serialization. `map.ingestion.spatial_assignment_payload` owns review, block, and
   route-boundary decision builders without re-exporting the contract.
 - `map.ingestion.spatial_footprint_points` separates implausible GPS jumps and short
   launch/landing endpoints before hull construction. `map.ingestion.spatial_footprint_geometry`
@@ -113,9 +113,9 @@ requirement/report-first, not a full external-tool execution over every object.
 - `map.ingestion.derivative_planning` builds planned COG, NDVI COG, thumbnail, frame-sample,
   proxy-video, panorama, and OpenDroneMap product jobs for ready organized sets, while
   `map.ingestion.derivative_generator` owns JSON report loading and writing.
-- `map.ingestion.kubernetes_job_identity` owns bounded names, slugs, and stage labels;
+- `map.ingestion.kubernetes_job_identity` owns bounded names, slugs, and stage labels.
   `map.ingestion.kubernetes_job_manifest` owns the shared `batch/v1` Job envelope, resource
-  requirements, and volume mounts; and `map.ingestion.kubernetes_rclone_container` owns the
+  requirements, and volume mounts, and `map.ingestion.kubernetes_rclone_container` owns the
   transfer image, secret, S3 bootstrap, generated configuration volume, and common 12-hour
   one-container transfer Job assembly. Direct-ODM and I360 transfer renderers share that
   assembly while retaining pipeline-specific names, labels, containers, resource-profile
@@ -140,7 +140,7 @@ requirement/report-first, not a full external-tool execution over every object.
   assembly. `map.ingestion.i360_media_sdk_adapter` retains environment defaults, source
   probing, subprocess execution, and CLI behavior without forwarding that policy.
   `map.ingestion.i360_metadata_attachment_contracts` owns typed inputs, schema markers, source
-  validation, and telemetry summaries; direct encoder and decoder modules own deterministic
+  validation, and telemetry summaries. Direct encoder and decoder modules own deterministic
   payload construction and complete integrity/readback validation, respectively.
   `map.ingestion.i360_metadata_attachment` retains build and verify command orchestration while
   consuming the repository file-digest and JSON document owners. The generated script imports
@@ -149,41 +149,41 @@ requirement/report-first, not a full external-tool execution over every object.
   this active contract. Together they wrap Insta360's Desktop MediaSDK C++ APIs for `.insv` to
   2:1 MP4 export, flow-state stabilization, AI stitching, H.265 encoding, and source-bitrate
   preservation. Processor Jobs select MediaSDK's software codec path because Nautilus' isolated
-  GPU device contract does not expose NVENC video capabilities; the GPU remains reserved for
+  GPU device contract does not expose NVENC video capabilities. The GPU remains reserved for
   MediaSDK stitching and rendering. The script groups common dual-lens `_00_`/`_10_` raw tracks
-  as one MediaSDK segment; ffmpeg is only used for concat-copying multiple stitched segments.
+  as one MediaSDK segment. Ffmpeg is only used for concat-copying multiple stitched segments.
   ExifTool 13.59 expands every source's Insta360 trailer, the processor packages the complete
   JSON as deterministic gzip+base64, and ExifTool embeds that verifiable attachment into the
   final MP4's XMP description. GPS, accelerometer, gyroscope, and other source fields are
-  retained when present; validation compares an MP4 readback with the attachment before
+  retained when present. Validation compares an MP4 readback with the attachment before
   publication. The processor image also wires MediaSDK's public `SetStabDataOutputPath` API to
   each segment and includes any native stabilization payload it emits in the same attachment.
   MediaSDK 3.1.1 emitted no separate payload for the live proof, so the complete attached raw
-  motion trailer remains authoritative; the public Linux API does not expose Studio's private
+  motion trailer remains authoritative. The public Linux API does not expose Studio's private
   metadata writer.
 - `map.ingestion.storage_locations` writes a non-destructive manifest of raw source objects,
   sorted-copy destinations, and planned processed-output locations.
 - `map.ingestion.stac_dataset_metadata` owns dataset readiness, required identity, and base
-  source metadata; `map.ingestion.stac_dataset_enrichment` owns optional geometry, spatial,
-  I360, derivative-job, and vegetation-index fields; and `map.ingestion.stac_registrar` owns
+  source metadata. `map.ingestion.stac_dataset_enrichment` owns optional geometry, spatial,
+  I360, derivative-job, and vegetation-index fields, and `map.ingestion.stac_registrar` owns
   catalog writes, skip reporting, and local STAC or live pgSTAC registration.
-- `map.ingestion.stac_query` owns the normalized STAC-style query contract and query payload;
-  `map.ingestion.stac_collections` owns collection definitions and stable IDs;
-  `map.ingestion.stac_items` owns dataset item/asset serialization; and `map.ingestion.stac`
+- `map.ingestion.stac_query` owns the normalized STAC-style query contract and query payload.
+  `map.ingestion.stac_collections` owns collection definitions and stable IDs.
+  `map.ingestion.stac_items` owns dataset item/asset serialization, and `map.ingestion.stac`
   owns local FeatureCollection assembly and dataset-record matching.
-- `map.ingestion.live_catalog_dataset_queries` owns validated dataset reads;
+- `map.ingestion.live_catalog_dataset_queries` owns validated dataset reads.
   `map.ingestion.live_catalog_dataset_writes` owns audited dataset, geometry, and review
-  upserts; `map.ingestion.live_catalog_related_record_queries` owns live asset/product reads;
-  and `map.ingestion.live_catalog_related_record_writes` owns their audited upserts.
+  upserts. `map.ingestion.live_catalog_related_record_queries` owns live asset/product reads.
+  And `map.ingestion.live_catalog_related_record_writes` owns their audited upserts.
   `map.ingestion.live_catalog_sql_params` owns pure JSON/GeoJSON and SQL-parameter
-  serialization; `map.ingestion.live_catalog_record_queries` owns current-record reads;
-  `map.ingestion.live_catalog_audit` owns shared audit writes; and
+  serialization. `map.ingestion.live_catalog_record_queries` owns current-record reads.
+  `map.ingestion.live_catalog_audit` owns shared audit writes.
   `map.ingestion.live_catalog_spatial` owns boundary/sensor persistence and taxonomy repair.
 - `map.ingestion.publish_service` applies registration-report publish decisions, either
   promoting selected datasets to `published` or recording catalog-only audit events while
   preserving current dataset state.
 - `map.ingestion.sorted_media_registration` scans, classifies, de-duplicates, and
-  batch-registers sorted S3 media sets; `map.ingestion.pipeline` remains the dataset lifecycle
+  batch-registers sorted S3 media sets. `map.ingestion.pipeline` remains the dataset lifecycle
   owner.
 - `map.ingestion.dagster_defs.map_ingestion_production_pipeline_job` materializes the ordered
   report chain as numbered Dagster assets: unsorted intake, spatial classification, asset
@@ -194,10 +194,10 @@ requirement/report-first, not a full external-tool execution over every object.
   independently processable set discovery for full reports, selected-set extraction, and
   Dagster fan-out.
 - `map.ingestion.metadata_report.build_sorted_media_metadata_report` owns the full-inventory
-  sorted-report entrypoint; `sorted_metadata_report_fanout` owns per-set discovery, cache
-  routing, construction, and merging; `sorted_metadata_report_builder` owns shared
+  sorted-report entrypoint. `sorted_metadata_report_fanout` owns per-set discovery, cache
+  routing, construction, and merging. `sorted_metadata_report_builder` owns shared
   object-to-envelope assembly. `metadata_file_contracts` owns extensions, sidecar-loader
-  typing, and file role/kind policy; `metadata_report_files` owns extractor-backed file records
+  typing, and file role/kind policy. `metadata_report_files` owns extractor-backed file records
   and sidecar relation payloads.
 - `map.ingestion.metadata_set_validation` groups sorted files, classifies each set, and builds
   validation summary counts.
@@ -208,7 +208,7 @@ requirement/report-first, not a full external-tool execution over every object.
 - `map.ingestion.sorted_metadata_report_adaptation` adds sorted-path metadata, sidecar links,
   sidecar content evidence, and coordinate summaries to those set records.
 - `map/k8s/Dockerfile.dagster` packages the cluster runtime tools, product Python packages, and
-  immutable fixtures used by extractor-capable Dagster jobs; run pods do not overlay source
+  immutable fixtures used by extractor-capable Dagster jobs. Run pods do not overlay source
   from ConfigMaps.
 - `map/k8s/Dockerfile.i360-media-sdk` and `map/scripts/build_i360_media_sdk_image_in_k8s.sh`
   package the Linux Insta360 MediaSDK runtime, compile the packaged sample stitcher, and
@@ -252,7 +252,7 @@ requirement/report-first, not a full external-tool execution over every object.
 - First-class `review_queue` records for unresolved timestamp, GPS, source-type, and block
   assignment decisions.
 - Approval and rollback payloads composed by `map.ingestion.sorting_approval`, with report
-  loading and manifest writes owned by `sorting_approval_workflow`;
+  loading and manifest writes owned by `sorting_approval_workflow`.
   `sorting_approval_candidates` owns forward candidate and copy plans, while
   `sorting_rollback_operations` owns approved-candidate selection and guarded destination
   deletes. These manifests are inert and do not copy, tag, move, or delete S3 objects.
@@ -261,14 +261,14 @@ requirement/report-first, not a full external-tool execution over every object.
   confidence still need review.
 - Sorted I360, iPhone, phone, and glasses validation rows grouped into exactly one action
   record per canonical source, capture date, and field block. Grouped file rows retain the same
-  virtual parent and original membership evidence; folder boundaries and timestamp gaps do not
+  virtual parent and original membership evidence. Folder boundaries and timestamp gaps do not
   define these sets.
 
 ## What is still pending
 
 - Running the full extractor stack over every full media file by default in normal scheduled
   runs. Use `map_sorted_extractor_job` for an explicitly selected set with
-  `apply_extraction=true`; it remains opt-in, defaults to no selected set, and applies the
+  `apply_extraction=true`. It remains opt-in, defaults to no selected set, and applies the
   configured per-file input limit before downloading from S3.
 - Live execution of approved copy/tagging decisions after operator review.
 - Automatic state advancement for planned derivative jobs with GDAL, ffmpeg, I360 stitching, or

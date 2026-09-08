@@ -2,50 +2,52 @@
 
 IHV uses ChirpStack as the LoRaWAN network and application layer between field devices and a
 durable local PostgreSQL/MQTT archive. The archive-owned replay worker now delivers each
-application uplink to ThingsBoard, InfluxDB v2, and the Postgres-backed HTTPS sensor sink; the
+application uplink to ThingsBoard, InfluxDB v2, and the Postgres-backed HTTPS sensor sink. The
 server-owned global MQTT transport also retains the application and pre-deduplication gateway
 streams locally. The repository does not store credentials. Local operator commands read
 `CHIRPSTACK_API_URL`, `CHIRPSTACK_API_KEY`, and `CHIRPSTACK_TENANT_ID` from `.env`, with
 process environment values taking precedence.
 
-The Python client is installed through unbounded `chirpstack-api` in `requirements.txt`; the
+The Python client is installed through unbounded `chirpstack-api` in `requirements.txt`. The
 repository does not impose extra lower bounds on its generated-stub runtime dependencies.
 
 ## Server Deployment
 
 The live server runs ChirpStack Docker Compose on the Mac Studio. Both archive deployers
-default to the last-working UniFi VPN alias `ihv-mac-studio`; do not probe the stale
+default to the last-working UniFi VPN alias `ihv-mac-studio`. Do not probe the stale
 `.localdomain` name. If another VPN owns the broad route while UniFi Teleport is connected, set
 `IHV_CHIRPSTACK_SSH_BIND_ADDRESS` to the local address on the UniFi tunnel. On 2026-08-04, the
-main service was upgraded from ChirpStack 4.13.0 to 4.19.0 and its schema migration completed
+main service moved from ChirpStack 4.13.0 to 4.19.0. Its schema migration completed
 successfully. All seven containers, Docker Desktop, the Docker socket and disk, the Compose
-checkout, and every bind mount now run under the admin account `ihv`; none of the live
+checkout, and every bind mount now run under the admin account `ihv`. None of the live
 container paths depend on `johngraham`. The main image is pinned to
-`chirpstack/chirpstack:4.19.0`; related major-version image pins were left unchanged.
+`chirpstack/chirpstack:4.19.0`. Related major-version image pins were left unchanged.
 
 The full archive deployer also refreshes the complete shared failure-alert package used by the
-bundled watchdog. This keeps `watchdog.py` and its transition API in one deployment closure;
-deploying new archive code cannot leave an older alert sender behind for the minute
+bundled watchdog. This keeps `watchdog.py` and its transition API in one deployment closure.
+Deploying new archive code cannot leave an older alert sender behind for the minute
 LaunchAgent.
 
 Docker Desktop has `AutoStart=true`, the Compose services retain `unless-stopped`, and macOS
 automatic login is configured for `ihv`. FileVault is off, as macOS requires for automatic
-login. This deliberately weakens physical-login security; the configuration has been read back
-but has not been reboot-tested. The migrated rollback bundle is owned by `ihv` at
+login. This deliberately weakens physical-login security. Configuration readback passed. A
+reboot test remains pending. `ihv` owns the migrated rollback bundle at
 `/Users/ihv/chirpstack-backups/20260804T025600Z`, with mode `0700` on its directories and
-`0600` on its files. The previous 4.13.0 image remains locally tagged for rollback. See
+`0600` on its files.
+
+The previous 4.13.0 image remains locally tagged for rollback. See
 `dashboard/chirpstack/reconciliation/chirpstack-upgrade.json` for credential-free verification
 details.
 
 The Postgres copy uses the authenticated JSON HTTP boundary because the existing `map-postgis`
 Service is intentionally ClusterIP-only. Exposing PostgreSQL to the Mac Studio would create a
 broader credential and network boundary. The archive replay worker calls the narrow public
-endpoint at `https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration`; its Bearer token
+endpoint at `https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration`. Its Bearer token
 exists only in the `map-sensor-ingestion-runtime` Kubernetes Secret and the owner-only local
 archive environment.
 
-The following synchronization command is retained for provisioning or rollback of the former
-direct integration path. Do not apply it while archive replay owns delivery. After the service
+Use the following synchronization command for provisioning or rollback of the former direct
+integration path. Do not apply it while archive replay owns delivery. After the service
 preflight returns HTTP 204, it synchronizes and rereads all applications:
 
 ```bash
@@ -61,7 +63,7 @@ mutation failures. Reports never contain the token.
 
 ## Sage H02A Forwarder (Deployed)
 
-H02A can consume the existing ChirpStack application stream directly; no ChirpStack
+H02A can consume the existing ChirpStack application stream directly. No ChirpStack
 integration, codec, or Mosquitto bridge change is required. Read-only checks from H02A on
 2026-09-01 verified that `ihv-mac-studio.localdomain` resolves to `192.168.1.200`, the address
 is reachable over the site LAN, port 1883 accepts connections, and a bounded MQTT subscriber
@@ -72,16 +74,17 @@ The canonical app is maintained in the standalone
 [`ihv-cenic1/sage-lorawan`](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan) repository,
 with the public [`ordingj/sage-lorawan`](https://github.com/ordingj/sage-lorawan) mirror used
 by Sage ECR. The earlier `sage/ihv_chirpstack_forwarder/` tree in this repository is the
-superseded staging copy and must not be used for publication. The standalone app adapts
-IHV-CENIC's existing decoded-object shape to Sage measurements, preserves the source nanosecond
-timestamp and LoRa device identity, subscribes with a fixed persistent QoS-1 session, and
-acknowledges each MQTT delivery only after every scalar has been accepted by PyWaggle. The
-stock Sage LoRaWAN Listener expects `object.measurements[]`, while the IHV-CENIC codecs
-intentionally emit named fields directly under `object`; the adapter keeps that difference at
+superseded staging copy and must not be used for publication. The standalone app adapts the
+existing IHV-CENIC decoded-object shape to Sage measurements. It preserves the source
+nanosecond timestamp and LoRa device identity. It subscribes with a fixed persistent QoS-1
+session. It acknowledges each MQTT delivery only after PyWaggle accepts every scalar.
+
+The stock Sage LoRaWAN Listener expects `object.measurements[]`, while the IHV-CENIC codecs
+intentionally emit named fields directly under `object`. The adapter keeps that difference at
 the Sage boundary instead of changing every live codec and downstream sink.
 
 Production job `5792` is the sole forwarder on Sage ECR version `0.2.5` with MQTT client ID
-`ihv-sage-h02a`; previous production job `5789` is suspended. Jenkins build `8` published the
+`ihv-sage-h02a`. Previous production job `5789` is suspended. Jenkins build `8` published the
 AMD64/ARM64 manifest list at digest
 `sha256:587d318403966ad82010378fbda6cae81c37094982a37e0bd2e51c0d05c6f498`. Canary `5791` ran
 for 10 minutes 50 seconds with 53 decoded uplinks and zero invalid sentinel measurements,
@@ -120,19 +123,21 @@ Apply or audit the complete four-profile transaction from the repository root:
   --report dashboard/chirpstack/reconciliation/dragino-codec-safety-rollout.json
 ```
 
-The synchronizer validates fixed live-derived samples before mutation, requires the exact 14
-device assignments and empty downlink queues, snapshots complete protobuf profiles, rereads
-every updated script, and rolls back all prior writes if any step fails. The 2026-09-03 rollout
-updated all four profiles. Its subsequent 86-event boundary contained no FPort 6 event,
+The synchronizer validates fixed live-derived samples before mutation. It requires the exact 14
+device assignments and empty downlink queues. It snapshots complete protobuf profiles and
+rereads every updated script. If any step fails, it rolls back all prior writes. The 2026-09-03
+rollout updated all four profiles. Its subsequent 86-event boundary contained no FPort 6 event,
 `BatV == 7.2`, or `temp_DS18B20 == 327.6` value and did contain 23 explicit unavailable-probe
 flags.
 
 `dashboard.chirpstack.sensor_telemetry_safety` applies the broader documented sentinel policy
 at the archive replay boundary before ThingsBoard, InfluxDB, and Postgres HTTP rendering. It
 also covers disconnected Dragino soil probes, TEROS-22 errors, and Milesight EM500 CO2 and
-pressure errors. The raw PostgreSQL archive remains byte-for-byte and object-for-object exact;
-only external-sink delivery is sanitized. The code-only rollout recreated only the archive and
-replay containers. Both became healthy, QoS counters did not regress, receipt and delivery
+pressure errors.
+
+The raw PostgreSQL archive remains byte-for-byte and object-for-object exact. Only
+external-sink delivery receives sanitization. The code-only rollout recreated only the archive
+and replay containers. Both became healthy, QoS counters did not regress, receipt and delivery
 counters advanced, and every replay batch reported zero failures.
 
 ## Durable Local Archive (Live)
@@ -168,10 +173,10 @@ The repository implementation has three complementary layers:
 
 Both brokers use disk persistence and named data volumes. The primary broker upgrades delivery
 to its fixed, persistent archive bridge and queues QoS-0 source messages while that bridge is
-disconnected; the private broker delivers to the fixed archive subscriber at QoS 1. The unused
+disconnected. The private broker delivers to the fixed archive subscriber at QoS 1. The unused
 Compose Gateway Bridge publishers are also configured for QoS 1 if either becomes the active
 gateway path later. This protects messages accepted by the primary broker. It does not cover a
-gateway that cannot reach the Mac Studio or a stopped Mac; those cases still require gateway-
+gateway that cannot reach the Mac Studio or a stopped Mac. Those cases still require gateway-
 or device-side storage.
 
 Deploy from the repository root with:
@@ -183,26 +188,29 @@ dashboard/chirpstack/deploy_local_archive.sh
 The installer creates an owner-only `.env.local-archive`, a timestamped rollback bundle, the
 separate database and least-privilege core-database grants, and the Compose overlay. It stops
 the old publishers before subscribing the archive, then requires a new QoS-1 application event
-and gateway frame within 60 seconds. A successful credential-free result is copied to
-`dashboard/chirpstack/reconciliation/local-archive-rollout.json`.
+and gateway frame within 60 seconds. The installer copies a successful credential-free result
+to `dashboard/chirpstack/reconciliation/local-archive-rollout.json`.
+
 `dashboard.chirpstack.local_archive.installation_config` owns the installation path contract,
 environment rendering, and least-privilege PostgreSQL setup shared by the installer and
 cutover. `installation_runtime` owns checked Compose and PostgreSQL execution, effective
 gateway MQTT configuration validation, credential-free status reads, and bounded live rollout
-waits; installer and cutover consume it directly, while `install` retains filesystem
+waits. Installer and cutover consume it directly, while `install` retains filesystem
 validation, backup, mutation, rollback, and CLI ownership. Installer dry runs, completed
 installs, and cutovers use the repository JSON emitter for sorted stdout and optional artifacts
 while preserving their existing report-parent requirement.
+
 `dashboard.chirpstack.local_archive.delivery_contracts` owns leased replay items, device sink
 configuration, and pure database-row normalization shared by persistence, replay, and payload
 renderers. `delivery_sinks` owns ThingsBoard, InfluxDB, and PostgreSQL HTTP configuration
 validation, payloads, URLs, and accepted-status policy while `dashboard.http_transport` owns
-bounded request execution and complete success/HTTP-error response evidence; `replay` retains
+bounded request execution and complete success/HTTP-error response evidence. `replay` retains
 settings, integration caching, lease outcomes, and loop timing. `postgres_connection` owns
 bounded UUID-aware connections for both local databases, while `schema` owns additive database
-initialization. `receipt_repository` owns exact application and gateway MQTT commits;
+initialization. `receipt_repository` owns exact application and gateway MQTT commits.
+
 `delivery_repository` owns replay leases, attempts, outcomes, frozen-boundary verification, and
-credential-free status reads; and `integration_repository` owns credential snapshots plus
+credential-free status reads, and `integration_repository` owns credential snapshots plus
 guarded direct-integration backup, deletion, and rollback. MQTT, replay, cutover, and status
 compose only their direct owners without aggregate-repository or command-module compatibility
 surfaces. Failed sink deliveries use exponential backoff capped at 300 seconds, matching the
@@ -212,41 +220,46 @@ rows delayed for another hour.
 ### Mac Studio Archive Watchdog
 
 `com.ihv.chirpstack-archive-watchdog` runs once a minute as the `ihv` user's LaunchAgent. It
-checks the primary and private Mosquitto containers, archive consumer, replay worker, retained
-`$SYS/broker/connection/ihv-archive-bridge/state`, application and gateway receipt age, QoS-0
-rows after the durable-handoff cutoff, delivery backlog count/age and blocked rows, increases
-in container restart counts or container replacements, the host filesystem, and both broker
-plus PostgreSQL data filesystems. Current thresholds are 180 seconds for receipt freshness, 300
-rows or 300 seconds for outstanding delivery work, any blocked delivery, and 85% disk
-utilization. A restart-count increase or container replacement alerts once and recovers on the
-next steady observation; persistent failures remain failing until fixed.
+checks the primary and private Mosquitto containers, archive consumer, replay worker, and
+retained `$SYS/broker/connection/ihv-archive-bridge/state`. It checks application and gateway
+receipt age and QoS-0 rows after the durable-handoff cutoff. It checks delivery backlog
+count/age, blocked rows, and increases in container restart counts or container replacements.
+It also checks the host filesystem and both broker plus PostgreSQL data filesystems. Current
+thresholds are 180 seconds for receipt freshness and 300 rows or 300 seconds for outstanding
+delivery work. Any blocked delivery or 85% disk use also triggers an alert. A restart-count
+increase or container replacement alerts once and recovers on the next steady observation.
+Persistent failures remain failing until fixed.
 
 `dashboard.chirpstack.local_archive.watchdog_contracts` owns the shared typed result,
 configuration, and command-runner contracts. `watchdog_compose_checks` owns Compose service and
-bridge capture plus database receipt, QoS, and backlog evaluation; `watchdog_checks` owns host
+bridge capture plus database receipt, QoS, and backlog evaluation. `watchdog_checks` owns host
 disk, restart, and nightly-upload state checks, stable collection order, and
 restart-observation persistence. The smaller `watchdog` module owns environment configuration,
 the bounded subprocess adapter, transition alerts, external heartbeat publication, and the
 command-line entry point. Its QoS cutoff reuses the repository's strict aware timestamp parser
-while retaining the `IHV_ARCHIVE_QOS_CUTOFF` diagnostic. The watchdog deployer ships that
-complete module closure as one runtime bundle.
+while retaining the `IHV_ARCHIVE_QOS_CUTOFF` diagnostic.
+
+The watchdog deployer ships that complete module closure as one runtime bundle.
 
 Every check has independent state in
 `~/Library/Application Support/IHV/chirpstack-watchdog-alerts.json` and uses the shared
-transition-aware sender. Direct local SMTP is suppressed during the Prometheus migration; state
-still advances for dual-run comparison. SMTP values remain available for explicit delivery
-validation and are copied without logging them from the existing
-`nrp-thingsboard/ihv-prometheus-email-smtp` Secret into the owner-only
+transition-aware sender. Direct local SMTP is suppressed during the Prometheus migration. State
+still advances for dual-run comparison.
+
+SMTP values remain available for explicit delivery validation and are copied without logging
+them from the existing `nrp-thingsboard/ihv-prometheus-email-smtp` Secret into the owner-only
 `~/.config/ihv/chirpstack-watchdog.env`. Observation state used for restart deltas is separate
 and is atomically persisted with owner-only directory and file modes through the shared JSON
 state writer. Output is credential-free JSON in
 `~/Library/Logs/ihv/chirpstack-archive-watchdog.log`.
 
-After those local transitions are evaluated, every run posts an authenticated heartbeat to
+After evaluating those local transitions, every run posts an authenticated heartbeat to
 `/chirpstack-integration/watchdog-heartbeat`. The sensor-ingestion service persists it as a
 `watchdog_heartbeat` raw event and returns the latest database receipt time and server-computed
-age. The local payload includes overall health and failed check names for diagnosis. The
-cluster dead-man fails on either stale receipt age or aggregate `healthy=false`, making its
+age.
+
+The local payload includes overall health and failed check names for diagnosis. The cluster
+dead-man fails on either stale receipt age or aggregate `healthy=false`, making its
 last-success timestamp the Prometheus-owned signal while retaining failed-check detail in Job
 and local logs.
 
@@ -254,7 +267,7 @@ The independent `nrp-thingsboard/ihv-chirpstack-archive-deadman` CronJob reads t
 status once a minute through the in-cluster sensor-ingestion Service. It retries transient
 transport failures three times and fails when every read fails, the latest database receipt is
 older than 180 seconds, or the fresh heartbeat reports an unhealthy local check. Prometheus
-alerts when the dead-man's last success is older than 180 seconds; direct dead-man SMTP is
+alerts when the dead-man's last success is older than 180 seconds. Direct dead-man SMTP is
 suppressed. Its ServiceAccount can read and patch only that CronJob, and its Secret contains
 only the sensor-ingestion token. This detects a stopped LaunchAgent, unreachable Mac, failed
 heartbeat publisher, unavailable public heartbeat ingress, and unavailable heartbeat API
@@ -277,82 +290,87 @@ IHV_CHIRPSTACK_SSH_BIND_ADDRESS="$unifi_address" \
 ```
 
 Set `IHV_WATCHDOG_VALIDATE_EMAIL=true` for an explicit, isolated failure/recovery delivery
-pair. Normal deployment performs a healthy preflight before loading the LaunchAgent. On the
-2026-08-21 rollout, the first unattended minute exited 0 with bridge state 1, fresh application
-and gateway receipts, no post-cutoff QoS-0 rows, no blocked or old deliveries, no restart-count
-increase, 38% host utilization, 1% use on each checked container filesystem, and an accepted
-HTTP 204 heartbeat. The external evaluator then completed on its minute schedule; a controlled
-stale transition persisted `failing`, and the next normal scheduled evaluation sent recovery
-mail and restored `ok` from a 54.2-second heartbeat. Its active deadline is 120 seconds so a
-cold image pull plus SMTP delivery cannot consume the entire Job lifetime.
+pair. Normal deployment runs a healthy preflight before loading the LaunchAgent. On the
+2026-08-21 rollout, the first unattended minute exited 0 with bridge state 1 and fresh
+application and gateway receipts. It found no post-cutoff QoS-0 rows, blocked or old
+deliveries, or restart-count increase. Host disk use was 38%, with 1% use on each checked
+container filesystem. The heartbeat received HTTP 204. The external evaluator then completed on
+its minute schedule. A controlled stale transition persisted `failing`, and the next normal
+scheduled evaluation sent recovery mail and restored `ok` from a 54.2-second heartbeat. Its
+active deadline is 120 seconds so a cold image pull plus SMTP delivery cannot consume the
+entire Job lifetime.
 
 The resumed 2026-08-20 rollout identified the apparent gateway QoS mismatch at its real source:
 the Kona's direct MQTT Forwarder connection, not either local Gateway Bridge. The local broker
 handoff resolved it without changing gateway credentials. The guarded deployment received new
 application and gateway rows at QoS 1, while retaining the eight earlier QoS-0 diagnostic rows
-as historical evidence. A controlled subscriber outage advanced gateway rows from 16 to 19 on
-reconnect; a second outage plus private-broker restart advanced them from 22 to 25, proving
-both the persistent session and disk-backed queue. Native `event_up` ingestion was live, all 11
-ThingsBoard, InfluxDB, and HTTP application integrations were present during archive-only
-validation, all 27 sink configuration snapshots existed, and the replay ledger had zero
-delivery attempts. The credential-free deployment and durability evidence is retained in
-`dashboard/chirpstack/reconciliation/local-archive-rollout.json`.
+as historical evidence.
 
-The delivery-owner cutover is complete. ChirpStack was stopped at the exact
-`2026-08-21T06:04:45.742949Z` boundary while all 335 archived application uplinks were compared
-by DevEUI/frame counter and decoded fields against ThingsBoard and both InfluxDB replicas, and
-by exact deduplication UUID, nanosecond timestamp, metadata, and decoded object against
-external Postgres. The audit found zero missing packet identities, payload conflicts, or
-duplicates in ThingsBoard or either Influx replica. It found six direct-HTTP delivery misses in
-Postgres; all six exact source events were replayed and an exact reread reached 335 of 335 with
-zero payload conflicts. The old direct integration had no durable delivery-success ledger, so
-the specific transient HTTP failure is no longer reconstructable. This isolated the historical
-disparity to that delivery path rather than decoding or source-volume differences.
+A controlled subscriber outage advanced gateway rows from 16 to 19 on reconnect. A second
+outage plus private-broker restart advanced them from 22 to 25, proving both the persistent
+session and disk-backed queue. Native `event_up` ingestion was live, all 11 ThingsBoard,
+InfluxDB, and HTTP application integrations were present during archive-only validation, all 27
+sink configuration snapshots existed, and the replay ledger had zero delivery attempts.
+`dashboard/chirpstack/reconciliation/local-archive-rollout.json` retains the credential-free
+deployment and durability evidence.
+
+The delivery-owner cutover is complete. Stopped ChirpStack at the exact
+`2026-08-21T06:04:45.742949Z` boundary. Compared all 335 archived application uplinks by
+DevEUI/frame counter and decoded fields against ThingsBoard and both InfluxDB replicas.
+Compared them by exact deduplication UUID, nanosecond timestamp, metadata, and decoded object
+against external Postgres. The audit found zero missing packet identities, payload conflicts,
+or duplicates in ThingsBoard or either Influx replica. It found six direct-HTTP delivery misses
+in Postgres. Replayed all six exact source events. An exact reread reached 335 of 335 with zero
+payload conflicts.
+
+The old direct integration had no durable delivery-success ledger, so the specific transient
+HTTP failure is no longer reconstructable. This isolated the historical disparity to that
+delivery path rather than decoding or source-volume differences.
 
 One controlled pre-cutover pilot created a second timestamp beside the native direct delivery,
-confirming that simultaneous owners were unsafe. Its ten ThingsBoard values and its exact point
-on both Influx replicas were deleted, while the native records were reread and retained. The
-audit also treats documented representations as intentional: ThingsBoard withholds Dragino's
-327.6 C unavailable sentinel, Influx line protocol normalizes carriage-return/newline
-whitespace in `data_sum`, and the Apogee DevEUI has different deliberate display names across
-ChirpStack and ThingsBoard.
+confirming that simultaneous owners were unsafe. Deleted its ten ThingsBoard values and its
+exact point on both Influx replicas. Reread and retained the native records. The audit also
+treats documented representations as intentional: ThingsBoard withholds Dragino's 327.6 C
+unavailable sentinel, Influx line protocol normalizes carriage-return/newline whitespace in
+`data_sum`, and the Apogee DevEUI has different deliberate display names across ChirpStack and
+ThingsBoard.
 
 The 33 direct integrations (11 per sink kind) are now stored only in the local credential-
 bearing rollback table under cutover ID `aba7543a-1c01-47cc-892e-eaabe1c55741` and are absent
-from ChirpStack. `ARCHIVE_REPLAY_ENABLED=true`; the 1,005 pre-cutover delivery rows are marked
-`direct_verified`, and all later rows are retried and recorded by the replay worker. A live
+from ChirpStack. `ARCHIVE_REPLAY_ENABLED=true`. The 1,005 pre-cutover delivery rows are marked
+`direct_verified`, and the replay worker retries and records all later rows. A live
 post-cutover SE01 FPort 3 event, UUID `3d7f6368-6563-47c8-8155-6ace46c48f38`, was reread at its
 original timestamp and with its decoded `DATALOG`, `PNACKMD`, and `Node_type` object in all
-three sinks. All 25 active devices then produced post-cutover traffic; the final SenseCAP's
-30-minute slot reached all three delivery ledgers, and a stable 143-event boundary contained
-429 delivered rows with none pending, blocked, or failed. Missing RSSI, SNR, or frequency
-metadata is now omitted instead of blocking an otherwise valid decoded payload. Exact proof is
-retained in `dashboard/chirpstack/reconciliation/local-archive-sink-parity.json`.
+three sinks. All 25 active devices then produced post-cutover traffic.
 
-Rollback is an operator-controlled emergency path. Stop ChirpStack and the replay worker,
-temporarily grant the archive role only the required DML on `public.application_integration`,
-invoke `local_archive.cutover --database-only --rollback` with the recorded cutover UUID, set
-replay false, revoke that temporary DML, then restart ChirpStack and reread all 33 restored
-rows. Never restore direct integrations while replay is running.
+The final SenseCAP 30-minute slot reached all three delivery ledgers, and a stable 143-event
+boundary contained 429 delivered rows with none pending, blocked, or failed. Missing RSSI, SNR,
+or frequency metadata is now omitted instead of blocking an otherwise valid decoded payload.
+`dashboard/chirpstack/reconciliation/local-archive-sink-parity.json` retains exact proof.
+
+Rollback is an operator-controlled emergency path. Stop ChirpStack and the replay worker.
+Temporarily grant the archive role only the required DML on `public.application_integration`.
+Invoke `local_archive.cutover --database-only --rollback` with the recorded cutover UUID. Set
+replay false. Revoke that temporary DML. Restart ChirpStack. Reread all 33 restored rows. Never
+restore direct integrations while replay is running.
 
 ## Live Fleet
 
-The tenant contained 27 registered devices on 2026-08-03, including the legacy `EM300-DI`,
-which is not part of the IHV project and will be removed in a future retirement. Of the 26
-project-scope registrations, 25 were actively uplinking and the prototype seismic sensor had
-never joined. EM300-DI later resumed decoded ThingsBoard delivery through an alternate
-ChirpStack application, but no further routing reconciliation is planned for this out-of-scope
-device.
+The tenant contained 27 registered devices on 2026-08-03, including the legacy `EM300-DI`. This
+device is outside the IHV project and awaits future retirement. Of the 26 project-scope
+registrations, 25 were actively uplinking and the prototype seismic sensor had never joined.
+EM300-DI later resumed decoded ThingsBoard delivery through an alternate ChirpStack
+application, but no further routing reconciliation is planned for this out-of-scope device.
 
 | Application or family          | Devices | Current state                                                            | Stored-history recovery                                                                                                                                  |
 | ------------------------------ | ------: | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Milesight EM500-CO2            |       8 | Active at an observed ten-minute cadence; firmware reports v1.7 or v1.17 | Data Storage, Data Retransmission, and Rejoin Mode are enabled; earlier confirmed point and 20-minute range probes returned documented no-data responses |
-| Milesight EM500-PP             |       1 | Active; firmware version is not in current telemetry                     | Data Storage, Data Retransmission, and Rejoin Mode are enabled; earlier confirmed point and range probes returned documented no-data responses           |
-| Dragino SDI-12-LS              |       6 | Active; units 1–3 report 1.2.0, units 4–6 report 1.3.2                   | Units 4–6 have synchronized datalog and `PNACKMD=1` enabled and behaviorally verified; units 1–3 are below the documented firmware 1.3.0 minimum         |
-| Dragino SE01-LS                |       4 | Active; all report 1.3.2                                                 | All four have synchronized datalog and `PNACKMD=1` enabled and behaviorally verified; the current codec still does not preserve replay timestamps        |
-| Dragino SE0X-LS                |       4 | Active; all report 1.0.0                                                 | No datalog or history-query contract is documented for the deployed family                                                                               |
+| Milesight EM500-CO2            |       8 | Active at an observed ten-minute cadence. Firmware reports v1.7 or v1.17 | Data Storage, Data Retransmission, and Rejoin Mode are enabled. Earlier confirmed point and 20-minute range probes returned documented no-data responses |
+| Milesight EM500-PP             |       1 | Active. Firmware version is not in current telemetry                     | Data Storage, Data Retransmission, and Rejoin Mode are enabled. Earlier confirmed point and range probes returned documented no-data responses           |
+| Dragino SDI-12-LS              |       6 | Active. Units 1–3 report 1.2.0, units 4–6 report 1.3.2                   | Units 4–6 have synchronized datalog and `PNACKMD=1` enabled and behaviorally verified. Units 1–3 are below the documented firmware 1.3.0 minimum         |
+| Dragino SE01-LS                |       4 | Active. All report 1.3.2                                                 | All four have synchronized datalog and `PNACKMD=1` enabled and behaviorally verified. The current codec still does not preserve replay timestamps        |
+| Dragino SE0X-LS                |       4 | Active. All report 1.0.0                                                 | No datalog or history-query contract is documented for the deployed family                                                                               |
 | SenseCAP S2103                 |       2 | Active                                                                   | Storage cannot be claimed: the guide's offline `0x7f` examples are S2107-specific, while S210X downlinks document only interval changes and reboot       |
-| Milesight EM300-DI             |       1 | Legacy, outside project scope; scheduled for future removal              | Historical audit evidence is retained; no further source reconciliation or recovery work is planned                                                      |
+| Milesight EM300-DI             |       1 | Legacy, outside project scope. Scheduled for future removal              | Historical audit evidence is retained. No further source reconciliation or recovery work is planned                                                      |
 | RAK WisBlock seismic prototype |       1 | Never seen                                                               | No source telemetry exists to recover                                                                                                                    |
 
 The sixth SDI-12 device is the Apogee UV profile. Its status response confirmed firmware 1.3.2,
@@ -380,11 +398,11 @@ and complete pre-apply rollback profile are retained in
 `dashboard/chirpstack/reconciliation/em500-pp-profile-before.json`.
 
 No historical rewrite is required. The legacy and current decoders produce identical battery
-and pressure values for all 14 raw payloads in ChirpStack's retained window, while neither
+and pressure values for all 14 raw payloads in the retained ChirpStack window. Neither
 ThingsBoard nor InfluxDB retains the application payload needed to derive newly supported
 metadata/status fields from older events. Rewriting the existing measurement series would add
 no information and could duplicate timestamps. The first post-update uplink, frame 4626,
-decoded pressure 224 at `2026-08-09T20:27:28.398482054Z`; ThingsBoard and InfluxDB retained the
+decoded pressure 224 at `2026-08-09T20:27:28.398482054Z`. ThingsBoard and InfluxDB retained the
 same frame and value within 87 ms. The credential-free evidence and explicit no-backfill
 decision are in `dashboard/chirpstack/reconciliation/em500-pp-runtime-audit.json`.
 
@@ -396,18 +414,18 @@ for it. Its existing audit tooling and credential-redacted evidence remain avail
 explain the historical state until the device and its integration and inventory entries are
 removed.
 
-The retained result is in `dashboard/chirpstack/reconciliation/em300-di-audit.json`. The
-configured server contract was healthy when audited: the device was enabled, its US915 LoRaWAN
-1.0.3 profile supported OTAA, its keys existed, its ThingsBoard token was unique across all 27
-registered devices, its queue was empty, and its application had the expected InfluxDB, MQTT,
-and ThingsBoard integrations. The historical profile apply and rollback state are in
+The retained result is in `dashboard/chirpstack/reconciliation/em300-di-audit.json`. The audit
+found a healthy server contract. The device was enabled and its US915 LoRaWAN 1.0.3 profile
+supported OTAA. Its keys existed. Its ThingsBoard token was unique across all 27 registered
+devices. Its queue was empty. Its application had the expected InfluxDB, MQTT, and ThingsBoard
+integrations. The historical profile apply and rollback state are in
 `dashboard/chirpstack/reconciliation/em300-di-profile-rollout.json` and
 `dashboard/chirpstack/reconciliation/em300-di-profile-before.json`.
 
 The field node is transmitting again. ThingsBoard retained a frame-counter reset and decoded
 frames 1-22 through `2026-08-09T17:14:51.873Z` at the expected ten-minute cadence. Frame 22
 reported 76% battery, DR3, -104 dBm RSSI, and 9 dB SNR. However, the ThingsBoard device retains
-application ID `2f81b6fd-c77d-433b-b33f-27abbd28effc`; the EM300-DI application in the Iron
+application ID `2f81b6fd-c77d-433b-b33f-27abbd28effc`. The EM300-DI application in the Iron
 Horse tenant is `384349c9-7ae9-4520-90d6-8332c7fe0dd9` and remains last seen on
 `2025-12-20T00:44:32.020145Z`. The Iron Horse application therefore receives no active traffic,
 so its corrected decoder and healthy InfluxDB integration cannot establish live EM300 delivery.
@@ -415,10 +433,9 @@ so its corrected decoder and healthy InfluxDB integration cannot establish live 
 Authenticated global-admin readback proved that the configured server had only the Iron Horse
 tenant, resolved the DevEUI only to the canonical application, and returned
 `Object does not exist` for legacy application `2f81b6fd-c77d-433b-b33f-27abbd28effc`. The live
-route therefore originated from a second ChirpStack server. That unresolved split is accepted
-because the device is outside project scope; future work is removal, not reconciliation. The
-evidence is retained in
-`dashboard/chirpstack/reconciliation/em300-di-source-admin-verification.json`.
+route therefore originated from a second ChirpStack server. The project accepts that unresolved
+split because the device is outside its scope. Future work is removal, not reconciliation. The
+`dashboard/chirpstack/reconciliation/em300-di-source-admin-verification.json` retains evidence.
 
 ## Apogee SU-221 UV-A
 
@@ -433,10 +450,10 @@ The Dragino uplink prepends two non-text control bytes before that response. The
 profile-local branch incorrectly inspected byte 3 as if it were the address, so it never
 emitted its attempted UV field. The corrected codec filters those control bytes, preserves
 `data_sum`, removes the one-character SDI-12 address, and emits one canonical
-`uv_a_irradiance_w_m2` number. Small negative nighttime readings remain unmodified; a malformed
+`uv_a_irradiance_w_m2` number. Small negative nighttime readings remain unmodified. A malformed
 response omits the canonical field instead of inventing zero.
 
-The guarded codec rollout is complete; its assignment, retained-payload decode, hashes, and
+The guarded codec rollout is complete. Its assignment, retained-payload decode, hashes, and
 live readback remain in `dashboard/chirpstack/reconciliation/apogee-uv-codec-rollout.json`.
 Correlate the newest ChirpStack object with ThingsBoard through the current runtime audit:
 
@@ -448,19 +465,19 @@ The audit uses the shared `dashboard.chirpstack.retained_uplinks` selector with 
 whole-millisecond ordering contract, then retains its Apogee-specific missing-evidence
 diagnostic at the command boundary.
 
-ThingsBoard stores the value as `data_uv_a_irradiance_w_m2`; ChirpStack's InfluxDB integration
+ThingsBoard stores the value as `data_uv_a_irradiance_w_m2`. ChirpStack's InfluxDB integration
 maps it to `device_frmpayload_data_uv_a_irradiance_w_m2`. The repaired integration delivered
-frame 76673 to InfluxDB at `2026-08-09T15:43:17.406847815Z`; ThingsBoard retained the same
+frame 76673 to InfluxDB at `2026-08-09T15:43:17.406847815Z`. ThingsBoard retained the same
 18.5823 W/m² value and frame counter 20 ms later.
 
 ThingsBoard retained 150,239 raw rows from `2026-05-28T21:08:49.769Z` through the live codec
-repair. The missing-only replay wrote 150,210 canonical values at their exact raw timestamps;
-one post-repair value already existed, and a complete reread found zero remaining decodable
+repair. The missing-only replay wrote 150,210 canonical values at their exact raw timestamps.
+One post-repair value already existed, and a complete reread found zero remaining decodable
 rows. The 28 omitted rows are address-only `0<cr><lf>` service responses, not measurements. Run
 `PYTHONPATH=. .venv/bin/python -m dashboard.thingsboard.backfill_apogee_uv` to preview the same
-idempotent plan; apply mode requires `--apply --report PATH` and persists per-chunk
+idempotent plan. Apply mode requires `--apply --report PATH` and persists per-chunk
 checkpoints. `apogee_uv_records.py` owns pure decoding, conflict rejection, and missing-record
-projection; `apogee_uv_backfill.py` owns typed chunk/write policy, bounded ThingsBoard replay,
+projection. `apogee_uv_backfill.py` owns typed chunk/write policy, bounded ThingsBoard replay,
 retry accounting, and checkpoint state behind that command.
 
 There is no earlier ThingsBoard source to replay. The entity now named `Apogee SU-221 UV` was
@@ -484,7 +501,7 @@ downlink.
 
 A controlled repeat targeted the device's known ThingsBoard observation at
 `2026-08-04T00:05:57Z` and required confirmation. Gateway transmission of queue item
-`1d075de3-c56c-4ad7-a102-7486bb2224c9` occurred at `00:15:59.276239634Z`; the device returned
+`1d075de3-c56c-4ad7-a102-7486bb2224c9` occurred at `00:15:59.276239634Z`. The device returned
 both `acknowledged=true` and the Milesight application response `fc6b02` at `00:16:01Z`.
 Milesight defines `fc6b02` as no data at the requested time. This proves that the repeated
 query reached the device and that it had no stored record for a periodic observation that
@@ -502,8 +519,7 @@ observation, an inclusive window containing no more than three ten-minute record
 range queue items have a matching gateway `txack`, `acknowledged=true`, and `fc6c02` response,
 and all nine queues are empty. This rules out a seconds-level timestamp mismatch for those
 probes, while retaining the older-outage and whole-buffer limits above. The redacted correlated
-evidence is retained in
-`dashboard/chirpstack/reconciliation/milesight-fleet-history-proof.json`.
+`dashboard/chirpstack/reconciliation/milesight-fleet-history-proof.json` retains evidence.
 
 On 2026-08-04, all nine active EM500 devices received confirmed enable commands for Data
 Storage and Data Retransmission and returned the exact device-side responses `fe6801` and
@@ -511,9 +527,10 @@ Storage and Data Retransmission and returned the exact device-side responses `fe
 `7e850600007e`. Each command has a correlated gateway transmission, confirmed device ACK, exact
 application response, and empty final queue. No fresh ChirpStack join event or frame-counter
 reset followed the Rejoin Mode reply, so this proves the device accepted the setting but does
-not claim that an immediate OTAA rejoin occurred. This protects future outages; it cannot
-retroactively create May/June records. Redacted evidence is retained in
-`dashboard/chirpstack/reconciliation/milesight-reliability-rollout.json`.
+not claim that an immediate OTAA rejoin occurred. This protects future outages. It cannot
+retroactively create May/June records.
+`dashboard/chirpstack/reconciliation/milesight-reliability-rollout.json` retains redacted
+evidence.
 
 A separate live status readback tested whether the deployed EM500-CO2 firmware exposes its
 current CO2 calibration configuration. All eight confirmed `ff28ff` requests have correlated
@@ -521,12 +538,12 @@ gateway transmissions, device acknowledgements, application responses, and empty
 but every response contains only current measurements. None contains the manual calibration or
 seven-day automatic background-calibration setting. Units 2 and 8 needed approximately 35 and
 21 minutes respectively to complete even this small confirmed exchange, which is additional
-weak-link evidence. The correlated negative readback is retained in
-`dashboard/chirpstack/reconciliation/em500-co2-status-readback.json`.
+weak-link evidence. `dashboard/chirpstack/reconciliation/em500-co2-status-readback.json`
+retains the correlated negative readback.
 
 The physical follow-up is complete. Milesight ToolBox NFC screenshots captured on 2026-08-05
 identify all eight DevEUIs and show the same configuration on every unit: CO2 and barometric
-pressure compensation enabled; Auto Background Calibration, Numerical Calibration, and the
+pressure compensation enabled. Auto Background Calibration, Numerical Calibration, and the
 barometric-pressure/temperature/humidity numerical-calibration channels disabled. Manual and
 factory calibration are action buttons, so the screenshots do not expose or imply whether
 either action ran previously. No physical or OTA calibration write was approved or applied, and
@@ -536,16 +553,15 @@ and reviewed configuration are retained in
 
 The retained ThingsBoard measurement audit found 181,113 EM500-CO2 observation timestamps
 across all eight devices. At every timestamp, CO2, pressure, temperature, and humidity have
-exact timestamp-set parity; there are zero partial bundles and zero duplicate timestamps per
+exact timestamp-set parity. There are zero partial bundles and zero duplicate timestamps per
 key. All eight also have current `data_history_enable=enable` and
 `data_retransmit_enable=enable` echoes. A bounded device-local history query then returned a
-recent `20ce` record with identical values for each unit; the embedded device clocks were
+recent `20ce` record with identical values for each unit. The embedded device clocks were
 approximately 20-24 seconds ahead of ThingsBoard arrival timestamps. These checks prove the
 integrity of data ThingsBoard retained and current post-enable device storage. They do not
 restore packets lost over RF, the known sitewide gaps, or records from before storage was
-enabled. Evidence is retained in
-`dashboard/chirpstack/reconciliation/em500-co2-history-integrity.json` and
-`dashboard/chirpstack/reconciliation/em500-co2-local-history-verification.json`.
+enabled. `dashboard/chirpstack/reconciliation/em500-co2-history-integrity.json` retains
+evidence and `dashboard/chirpstack/reconciliation/em500-co2-local-history-verification.json`.
 
 The same future-outage protection was applied where Dragino documents it. SDI-12 units 4–6 and
 all four SE01 units received confirmed `SYNCMOD=1`, status activation, and `PNACKMD=1`
@@ -555,12 +571,12 @@ behavioral readback of the otherwise write-only setting. SDI-12 units 1–3 were
 datalog commands because their firmware 1.2.0 is below the documented 1.3.0 minimum. All 14
 active Dragino nodes received the documented 1,200-second timer command. Thirteen acknowledged
 it at the first natural uplink roughly 20 minutes later. `SE0X-LS-2`'s first slot was lost over
-RF; its next uplink arrived after two slots with `f_cnt` advancing by two, proving a missed
+RF. Its next uplink arrived after two slots with `f_cnt` advancing by two, proving a missed
 20-minute uplink rather than a 40-minute setting. Its timer is therefore verified behaviorally
 rather than by a positive device ACK. All 14 queues are empty and ThingsBoard received the
 correlated timer-boundary uplinks within 0.190 seconds of ChirpStack. No `0x31` history request
-was sent. Correlated evidence is retained in
-`dashboard/chirpstack/reconciliation/dragino-datalog-rollout.json`.
+was sent. `dashboard/chirpstack/reconciliation/dragino-datalog-rollout.json` retains correlated
+evidence.
 
 On 2026-08-20 the reporting policy was deliberately revised: the ATMOS 41 node
 `SDI-12-LS-US915-3` now transmits every 30 seconds, while the four matric-potential SDI nodes,
@@ -576,7 +592,7 @@ queues confirmed the change. This rollout has no checked-in reconciliation artif
 
 The apparent 20-60 minute arrival gaps are missing ten-minute uplinks, not longer configured
 report intervals. In a 12-hour ThingsBoard audit, every gap advanced the LoRaWAN frame counter
-by exactly the number of absent ten-minute slots. Units 1 and 4 lost none; units 2, 3, 5, 6, 7,
+by exactly the number of absent ten-minute slots. Units 1 and 4 lost none. Units 2, 3, 5, 6, 7,
 and 8 lost 5, 1, 11, 11, 4, and 17 respectively. The loss pattern follows link quality: median
 RSSI/SNR was -95 dBm/9 dB for unit 1 and -97 dBm/8.5 dB for unit 4, versus about -110 dBm and
 near-zero or negative SNR for units 5, 6, and 8. Batteries remained 97.6-98.8 percent.
@@ -593,7 +609,7 @@ DR0-DR2 supported-rate override did not constrain ChirpStack's default ADR: the 
 acknowledged a server request for DR3 at `2026-08-04T03:49:02Z`. The server was therefore given
 a registered `default_dr2_cap` plugin, copied from the v4.19 default algorithm with only its
 maximum output clamped to DR2, and the pilot profile was updated to use it at `03:53:43Z`. The
-misleading supported-rate override was then removed; that field is inherited unchanged from the
+misleading supported-rate override was then removed. That field is inherited unchanged from the
 shared profile, leaving the selected ADR algorithm as the sole DR2 constraint. At
 `2026-08-04T04:19:07.843Z`, ThingsBoard read back unit 5's frame-counter 3789 uplink at DR2,
 correlated with ChirpStack's LinkADRReq acknowledgement. Use that timestamp as the start of the
@@ -601,21 +617,21 @@ correlated with ChirpStack's LinkADRReq acknowledgement. Use that timestamp as t
 a 147-uplink counter span at DR3 (17.01%) to 13 out of 149 at DR2 (8.72%). Across the full
 38.4-hour DR2 span it lost 20 of 235 (8.51%). Median RSSI stayed at -111 dBm while SNR moved
 from -1.2 to -2.0 dB, so the improvement comes from DR2 link budget rather than a better
-physical path. The reproducible result is retained in
-`dashboard/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json`.
+physical path. `dashboard/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json` retains the
+reproducible result.
 
 That completed gate authorized the weak-node extension. Before assigning another device, the
 guarded command transactionally synchronized the isolated profile with the current shared
 measurement map, adding the five `history_1_*` declarations and generalizing its description.
 Exact readback passed and unit 5's assignment did not change. A second clean preflight then
-assigned the same profile only to units 6 and 8 at `2026-08-05T18:39:49Z`; every Milesight
+assigned the same profile only to units 6 and 8 at `2026-08-05T18:39:49Z`. Every Milesight
 queue remained empty. Unit 8's frame 4038 reached ChirpStack at DR2 at `18:50:06.011Z` and
 ThingsBoard 59 ms later. Unit 6's frame 4038 reached ChirpStack at DR2 at `18:52:39.036Z` and
-ThingsBoard 75 ms later. Their independent 24-hour windows therefore begin at the ThingsBoard
+ThingsBoard 75 ms later. Their independent 24-hour windows therefore start at the ThingsBoard
 timestamps `18:50:06.070Z` and `18:52:39.112Z`. Both completed windows improved: unit 6 moved
 from 21/148 missing uplinks (14.19%) at DR3 to 15/143 (10.49%) at DR2, and unit 8 moved from
 25/148 (16.89%) to 20/142 (14.08%). Their median RSSI remained about -111 dBm and median SNR
-worsened to roughly -3 dB; the improvement is link-budget evidence, not a better physical path.
+worsened to roughly -3 dB. The improvement is link-budget evidence, not a better physical path.
 A higher region-wide ADR installation margin remains a less surgical option because it affects
 every device. A nearer or better-sited second gateway is still the strongest physical fix.
 
@@ -623,7 +639,7 @@ A 72-hour whole-fleet audit on 2026-08-09 classified 13 devices healthy, five ma
 weak, and the never-joined seismic node inactive. The weak set is EM300-DI, EM500-CO2 units 2,
 5, 6, and 8, SDI-12 unit 4, and SE0X units 2 and 4. The online Kona gateway received 6,201
 packets across all eight US915 uplink frequencies, with per-frequency totals from 671 to 819.
-That balanced channel use and the continued health of strong-link nodes provide no fleet-wide
+That balanced channel use and the continued health of strong-link nodes give no fleet-wide
 interference signature, though they are not a spectrum scan. Every assigned profile has an ADR
 algorithm. Actual device output power is not carried by LoRaWAN uplinks or retained ThingsBoard
 telemetry, so exact conducted/radiated power still requires vendor ToolBox readback or physical
@@ -632,7 +648,7 @@ family-specific transition plan.
 
 The plugin is version-coupled by design. On every ChirpStack upgrade, diff it against that
 release's upstream default ADR implementation and re-run its execution tests before starting
-the upgraded service; the only intentional behavioral difference is the DR2 ceiling.
+the upgraded service. The only intentional behavioral difference is the DR2 ceiling.
 
 ChirpStack's tenant gRPC event stream replayed a bounded recent event window, which was enough
 to recover correlated range responses after the first concurrent capture saturated. It is not a
@@ -643,7 +659,7 @@ the missing payload or its observation timestamp.
 
 ## Safe Milesight Workflow
 
-The committed command is dry-run only unless `--enqueue` is explicit. Always begin with one
+The committed command is dry-run only unless `--enqueue` is explicit. Always start with one
 time point on one idle device:
 
 ```bash
@@ -681,7 +697,7 @@ PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.probe_milesight_history \
 
 The probe refuses to alter a non-empty device queue and never flushes unrelated downlinks. It
 captures raw bytes so reconciliation does not trust a derived codec object. Add `--confirmed`
-when delivery proof is required; the report records matching gateway `txack` and device `ack`
+when delivery proof is required. The report records matching gateway `txack` and device `ack`
 events without treating a gateway transmission as device receipt.
 
 Plan a ThingsBoard replay before applying it:
@@ -697,8 +713,8 @@ PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.reconcile_milesight_histor
 Review the source and planned record counts, then repeat with `--apply`. The reconciler
 re-decodes only raw `20ce` payloads, preserves each embedded device timestamp, writes only
 missing key/timestamp pairs, rejects conflicting duplicate values, and verifies that the
-post-write missing set is empty. This prevents recovered observations from being logged at the
-replay time or duplicating existing live data.
+post-write missing set is empty. This prevents logging recovered observations at the replay
+time or duplicating existing live data.
 
 The reliability command is also dry-run-first. It operates only on the exact nine-device
 allowlist, refuses non-empty queues, and verifies confirmed delivery plus the expected
@@ -714,8 +730,8 @@ PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.milesight_reliability dr2-
 Use `--target` to retry one named device without touching the rest of the fleet. The DR pilot
 requires the registered `default_dr2_cap` algorithm, creates or transactionally reconciles a
 dedicated profile, and rolls the profile or assignment back if post-update verification fails.
-Only the pre-approved weak-link candidates, units 5, 6, and 8, are accepted. Preview selected
-targets together before applying them:
+The command accepts only the pre-approved weak-link candidates, units 5, 6, and 8. Preview
+selected targets together before applying them:
 
 ```bash
 PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.milesight_reliability dr2-pilot \
@@ -734,7 +750,7 @@ of the operator login. The 2026-08-09 rotation passed the exact-contract preflig
 Apogee rows then matched the ThingsBoard value and frame counter. Never copy an operator
 password into the integrations as a guess.
 
-When the replacement bucket-write token is available, provide it only through the dedicated
+When the replacement bucket-write token is available, supply it only through the dedicated
 environment variable. First run the credential preflight, then apply the same validated change
 across all applications:
 
@@ -745,10 +761,10 @@ PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.sync_influxdb_integration_
 unset CHIRPSTACK_INFLUXDB_TOKEN
 ```
 
-The command never prints the token. It requires HTTP 204 from an authenticated empty-body v2
-write request on each unique endpoint/organization/bucket contract before mutation, changes
-only the token field, rolls back already-updated applications if a later gRPC update fails, and
-re-reads and probes every integration after apply.
+The command never prints the token. Before mutation, it requires HTTP 204 from an authenticated
+empty-body v2 write request on each unique endpoint/organization/bucket contract. It changes
+only the token field. If a later gRPC update fails, it rolls back already-updated applications.
+After apply, it re-reads and probes every integration.
 
 The earlier password-backed attempt could not mint the token: on 2026-08-04 it resolved the
 exact `ihv` bucket and listed the authorization surface, but `POST /api/v2/authorizations`
@@ -757,7 +773,7 @@ bucket-write-only: its empty and real writes return HTTP 204 while Flux queries 
 HTTP 401. Readback now uses the separate `IHV repository operator readback` authorization: it
 has one read permission on the `ihv` bucket, uses the primary-backed authenticated query path,
 and rejected an empty write with HTTP 403. Its credential remains only in the ignored
-mode-`0600` operator file; the archive write token was not changed.
+mode-`0600` operator file. The archive write token was not changed.
 
 The ATMOS authentication gap was bounded from Influx frame 66094 at `2026-07-31T16:07:43.804Z`
 to recovered frame 76680 at `2026-08-09T15:42:38.38351118Z`. ThingsBoard retained 10,486
@@ -782,25 +798,25 @@ The live SE01-LS and SE0X-LS decoders previously used JavaScript `toFixed()`, wh
 string, for sensor values that ThingsBoard stores in `dbl_v` or `long_v`. A standby seed had
 materialized those same measurements as Influx floats, so native replication stopped on field
 type conflicts. The canonical contract is now unambiguous: the decoder emits JavaScript
-numbers, ThingsBoard stores numeric values, and Influx stores floats. The live SE01 and SE0X
-profile hashes are recorded with the rebuild evidence, and all current fixed-point calculations
-perform an explicit `Number` or `parseFloat` conversion.
+numbers, ThingsBoard stores numeric values, and Influx stores floats. The rebuild evidence
+records The live SE01 and SE0X profile hashes, and all current fixed-point calculations perform
+an explicit `Number` or `parseFloat` conversion.
 
 After backup job `influxdb-backup-manual-163550` completed and verified, the repair deleted
 only the 12 affected soil measurements from both replicas and restored 14,212,738 points from
 ThingsBoard numeric columns. Both nodes now have identical per-measurement counts and report
 every rebuilt measurement as a float. The fleet pass replayed 895,613 retained payload points
-across all 27 matched sources; a second canonical-primary replay restored 859,576 device
+across all 27 matched sources. A second canonical-primary replay restored 859,576 device
 payload, uplink, and status fields that ThingsBoard could not reproduce. The affected window
-has exact primary/standby parity across 72 measurement/field series, direct replication reports
-zero remaining bytes, and the temporary type-normalization proxy has been removed.
+has exact primary/standby parity across 72 measurement/field series. Direct replication reports
+zero remaining bytes. The temporary type-normalization proxy is no longer present.
 
 The fleet timestamp rule remains conservative: use the exact existing Influx event timestamp
 when a device/frame-counter match exists, otherwise use the retained ThingsBoard timestamp
-unchanged. No synthetic sink delta is applied. A current comparison of all 49 actively emitted
-payload keys found zero ThingsBoard/Influx type mismatches. EM300-DI remains routed through an
-alternate source, so its two resumed packets at 18:54 and 19:04 UTC required the final bounded
-ThingsBoard reconciliation; both Influx nodes now contain the 19:04 packet. See
+unchanged. The replay applies no synthetic sink delta. A current comparison of all 49 actively
+emitted payload keys found zero ThingsBoard/Influx type mismatches. EM300-DI remains routed
+through an alternate source, so its two resumed packets at 18:54 and 19:04 UTC required the
+final bounded ThingsBoard reconciliation. Both Influx nodes now contain the 19:04 packet. See
 `dashboard/chirpstack/reconciliation/dragino-numeric-influx-rebuild.json`,
 `dashboard/chirpstack/reconciliation/thingsboard-fleet-influx-backfill.json`, and
 `dashboard/chirpstack/reconciliation/influx-device-replica-replay.json`.
@@ -823,14 +839,13 @@ timestamps before a bulk request is safe. Future storage remains enabled and beh
 verified on SDI-12 units 4–6 and SE01 units 1–4. Bulk retransmission before the replay boundary
 is complete could still create duplicated or incorrectly timed data.
 
-Do not prompt SenseCAP S2103 devices for history. The current S210X guide's `0x7f`
-offline-packet examples are scoped to S2107, and its LoRaWAN downlink section documents only
-interval changes and reboot. The current official S210X decoder also has no `0x7f` branch.
-There is therefore no documented S2103 storage setting, readback, or replay contract to enable
-or verify.
+Do not prompt SenseCAP S2103 devices for history. The current S210X guide limits its `0x7f`
+offline-packet examples to S2107. Its LoRaWAN downlink section documents only interval changes
+and reboot. The current official S210X decoder also has no `0x7f` branch. There is therefore no
+documented S2103 storage setting, readback, or replay contract to enable or verify.
 
 ChirpStack 4.19 evaluates JavaScript codecs in strict mode. The live SE0X codec previously
-assigned `type`, `i`, `j`, and `k` without declarations and failed with `ReferenceError`; the
+assigned `type`, `i`, `j`, and `k` without declarations and failed with `ReferenceError`. The
 SE01 FPort 3 branch likewise assigned `data_sum` implicitly and returned an empty object. The
 guarded repairs added declarations without changing successful decoded output, applied each
 patch, and re-read it from the server. Strict local evaluation of the three retained SE01
@@ -842,7 +857,7 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 - `dashboard/chirpstack/client.py` owns authenticated gRPC channel plus layered application,
   device, and tenant service construction shared by integration, management, and audit clients.
   It also owns tenant application/integration-kind inventory traversal while preserving server
-  order; protocol clients retain detail reads, presentation sorting, and mutation policy. The
+  order. Protocol clients retain detail reads, presentation sorting, and mutation policy. The
   recovery client adds only bounded live-event operations and its queue/downlink policy.
 - `dashboard/chirpstack/device_management.py` owns complete ChirpStack device/profile reads and
   writes atop the shared authenticated transport, including tenant identity, exact profile
@@ -920,7 +935,7 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 - `dashboard/chirpstack/application_integration_command.py` owns the synchronizers' shared
   dry-run arguments, fresh command-specific parser construction, authenticated client
   construction, handled operator errors, and canonical JSON reporting. Exact secret lookup uses
-  the repository-wide `scripts.environment` owner; both protocol commands bind their parser and
+  the repository-wide `scripts.environment` owner. Both protocol commands bind their parser and
   synchronization policy directly to this lifecycle without local command wrappers.
 - `dashboard/chirpstack/sync_influxdb_integration_token.py` owns preflighted, all-application
   InfluxDB v2 token replacement, post-apply authentication checks, and rollback policy.
@@ -948,7 +963,7 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   timestamps.
 - `dashboard/influxdb/atmos41_payload_plan.py` owns the bounded ATMOS source contract,
   timestamp-parity admission, typed payload rendering, exclusions, and credential-free report
-  schema; `backfill_atmos41_influx.py` retains live ThingsBoard and ChirpStack discovery,
+  schema. `backfill_atmos41_influx.py` retains live ThingsBoard and ChirpStack discovery,
   guarded Influx writes, report persistence, and CLI diagnostics.
 - `dashboard/http_transport.py` owns shared GET/POST request construction and bounded response
   opening plus environmental decoding and complete success/HTTP-error response capture.
@@ -964,7 +979,7 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   packet-correlation field validation, and complete source-packet projection while reusing
   `scripts.numeric_values` for finite exact-integer normalization.
 - `dashboard/influxdb/fleet_backfill_planning.py` owns safe frame-counter timestamp correlation
-  and missing-point selection; `fleet_backfill_serialization.py` owns canonical field typing,
+  and missing-point selection. `fleet_backfill_serialization.py` owns canonical field typing,
   tags, and Influx line rendering over the same exact-integer primitive. All three remain free
   of live service dependencies.
 - `dashboard/influxdb/fleet_backfill_sources.py` owns ChirpStack target discovery, ThingsBoard
@@ -972,9 +987,9 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 - `dashboard/influxdb/fleet_backfill_influx.py` owns canonical frame/payload presence queries,
   counter-reset-aware frame-index merging, bounded writes, and shared direct-recovery defaults.
 - `dashboard/influxdb/fleet_backfill_contracts.py` owns immutable execution settings plus
-  timestamp-window and replay admission; `fleet_backfill_execution.py` owns the ThingsBoard
+  timestamp-window and replay admission. `fleet_backfill_execution.py` owns the ThingsBoard
   connection lifecycle, target/source orchestration, full-history exception, planning, optional
-  writes, and exact identity verification; and `fleet_backfill_reporting.py` owns measurement
+  writes, and exact identity verification, and `fleet_backfill_reporting.py` owns measurement
   selection and credential-free report assembly while reusing `scripts.summary_values` for
   deterministic counts. `backfill_thingsboard_fleet.py` retains only CLI defaults and
   arguments, environment credentials, report persistence, and diagnostics.
@@ -982,14 +997,14 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   selection, packet planning, and fleet serialization.
 - `dashboard/influxdb/dragino_numeric_planning.py` owns numeric value validation,
   frame-correlated timestamp admission, and typed packet-line planning without live service
-  dependencies; `dragino_numeric_sources.py` owns numeric key lookup and merged server-side
+  dependencies. `dragino_numeric_sources.py` owns numeric key lookup and merged server-side
   ThingsBoard cursors.
 - `dashboard/influxdb/dragino_numeric_materialization.py` owns read-only eight-device
   discovery, concurrent target materialization, gzip assembly, count invariants, artifact
   hashing, and credential-free reporting.
 - `dashboard/influxdb/dragino_numeric_mutation.py` owns applied-state and artifact-hash
   admission, exact primary/standby measurement deletion, primary artifact writes, and repaired
-  direct-replication replay; `rebuild_dragino_numeric_history.py` only parses and dispatches
+  direct-replication replay. `rebuild_dragino_numeric_history.py` only parses and dispatches
   the three public modes.
 - `dashboard/chirpstack/reconciliation/em500-co2-1-history-proof.json` preserves the redacted,
   correlated original transmission and confirmed no-data repeat evidence.

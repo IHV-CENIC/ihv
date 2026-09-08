@@ -1,8 +1,8 @@
 # Map Asset Sources
 
-This file records the source-of-truth inputs the map application should use while it is being
-built. Map-domain parsing, sorting, classification, GPS/GIS assignment, metadata extraction,
-and catalog registration should consolidate under `map/` as modular `map.ingestion` components.
+This file records the source-of-truth inputs the map application should use during development.
+Map-domain parsing, sorting, classification, GPS/GIS assignment, metadata extraction, and
+catalog registration should consolidate under `map/` as modular `map.ingestion` components.
 Other repo workflows can reuse those modules when they need the same map rules.
 
 ## Boundary Source of Truth
@@ -19,12 +19,12 @@ rings.
 
 The table has two non-interchangeable geometry types: `vineyard_block` is a physical block and
 `ugcs_route_boundary` is a mission/capture envelope spanning several blocks. Nearest-block,
-field planning, and sorter queries use only `vineyard_block`; route envelopes remain available
+field planning, and sorter queries use only `vineyard_block`. Route envelopes remain available
 only as explicit route evidence and frontend overlays.
 
-The complete June 24 snapshot is retained in `gis.map_catalog_gis_archives`, its 228 placemarks
-are queryable in `gis.map_catalog_gis_features`, and every embedded resource is stored in
-`gis.map_catalog_gis_resources`. No operational consumer should read the checked-in archive.
+`gis.map_catalog_gis_archives` retains the complete June 24 snapshot. Query its 228 placemarks
+in `gis.map_catalog_gis_features`. `gis.map_catalog_gis_resources` stores every embedded
+resource. No operational consumer should read the checked-in archive.
 
 ## Sensor Source of Truth
 
@@ -41,26 +41,26 @@ Use the existing sensor references as the starting point for map sensor identity
   water, soil temperature, soil conductivity, ambient, battery, and uplink-quality measurements
   for map-facing sensor layers.
 
-The map app should not maintain a separate manual sensor registry unless it is backed by an
-import from those files and the InfluxDB tag model. Prefer `dashboard/device_block_map.json`
-when you need a ready-made join from block labels to telemetry identities, and preserve both
-the physical deployment fields and the InfluxDB identity fields so readings can be linked back
-to vineyard blocks and nearby capture sessions.
+The map app should not maintain a separate manual sensor registry without an import from those
+files and the InfluxDB tag model. Prefer `dashboard/device_block_map.json` when you need a
+ready-made join from block labels to telemetry identities, and preserve both the physical
+deployment fields and the InfluxDB identity fields so readings can be linked back to vineyard
+blocks and nearby capture sessions.
 
 Use the live InfluxDB `dev_eui` tag as the primary telemetry join key and `device_name` as the
 human-facing Influx device label. The current checked-in GIS sheet produces 41
 coordinate-bearing sensor records, all with `dev_eui` values. The checked-in Influx inventory
 export now matches all 41 rows to 25 unique `device_name` values. The current
-`map.ingestion.sensors` loader consumes the GIS sheet plus the checked-in inventory export; it
+`map.ingestion.sensors` loader consumes the GIS sheet plus the checked-in inventory export. It
 does not import the dashboard map automatically.
 
 The live PostGIS catalog contains 41 operational sensor rows. Thirty-eight nonzero GPS
-ellipsoid heights were converted to `altitude_asl_m` in NAVD88 with NOAA GEOID18; the sensor
+ellipsoid heights were converted to `altitude_asl_m` in NAVD88 with NOAA GEOID18. The sensor
 records retain the raw height, geoid correction, model, and datum. The co-mounted Apogee sensor
 derives its coordinates and 62.264 m NAVD88 ASL altitude from ATMOS 41. `EM500-PP-4842` and
 `SenseCAP-S2103-CO2-1`, whose source heights were zero placeholders, derive 60.537 m from the
 nearby `SenseCAP-S2103-CO2-2` Office reference. All 41 spatial rows therefore have explicit ASL
-altitude; the two inventory-only operational devices use `unknown` in the 43-row CSV. The
+altitude. The two inventory-only operational devices use `unknown` in the 43-row CSV. The
 source-workbook-only `RS485-LS-US915` and `WT201-915M` devices are deployed elsewhere and are
 excluded from every operational GIS/map adapter by shared name-and-DevEUI policy. Phase 4 still
 owns the map-facing readings query and time-window UI.
@@ -70,8 +70,8 @@ owns the map-facing readings query and time-window UI.
 Use existing I360 metadata and map-owned grouping rules for row-video captures:
 
 - Raw Insta360 captures remain in their original storage location and format.
-- `.insv` files should be preferred over duplicate exported video when both represent the same
-  canonical `VID_YYYYMMDD_HHMMSS_00_NNN` capture.
+- `.insv` files should take precedence over duplicate exported video when both represent the
+  same canonical `VID_YYYYMMDD_HHMMSS_00_NNN` capture.
 - `metadata/I360_EMBEDDED.csv` is the starting table for embedded GPS, timestamps, and camera
   metadata.
 - `map.ingestion.unsorted_intake_sets` contains the map-owned I360 video-set grouping rules:
@@ -85,10 +85,10 @@ panorama, frame sample, or 360 viewer asset.
 
 ## iPhone Source of Truth
 
-Treat iPhone exports as a first-class RGB capture source:
+Treat iPhone exports as an RGB capture source:
 
 - Device-labelled upload folders such as `iphone16` normalize to the catalog source `iphone`.
-- `.MOV`/`.MP4`/`.M4V` files are phone videos; `.HEIC`/`.HEIF`/`.JPG`/`.PNG` files are phone
+- `.MOV`/`.MP4`/`.M4V` files are phone videos. `.HEIC`/`.HEIF`/`.JPG`/`.PNG` files are phone
   stills.
 - A phone video is assigned the `timelapse` modality only when its path or filename explicitly
   contains `timelapse`, `time-lapse`, or `time lapse`.
@@ -97,13 +97,13 @@ Treat iPhone exports as a first-class RGB capture source:
 
 ## Sony A7CR Source of Truth
 
-Treat Sony A7CR stills as a first-class RGB capture source:
+Treat Sony A7CR stills as an RGB capture source:
 
 - `a7cr` and `Sony A7CR` upload labels normalize to the catalog source `a7cr`.
 - A matching `.ARW` and `.HIF` filename stem is one logical still capture and remains bundled
   through review and sorting.
 - ExifTool supplies embedded GPS, `DateTimeOriginal`/`CreateDate`, camera make, and camera
-  model; capture time is preferred over the S3 upload date when the filename has no date token.
+  model. Capture time is preferred over the S3 upload date when the filename has no date token.
 - Ready A7CR captures follow the same single-field, source/day/block grouping policy as iPhone
   and glasses media and never create multi-block split rows.
 
@@ -160,16 +160,16 @@ proven. Each ingestion step should have a clear write target:
   validate and intersect sidecar or embedded GPS points with PostGIS-derived polygons. Direct
   footprint and point-policy owners emit the assignment confidence and review evidence.
 - Direct GPU OpenDroneMap Jobs are the canonical cluster-backed photogrammetry path for
-  orthomosaics, DEMs, and point clouds. Multispectral Jobs request radiometric calibration;
+  orthomosaics, DEMs, and point clouds. Multispectral Jobs request radiometric calibration.
   NDVI and other vegetation-index rasters remain downstream GDAL products derived from the
   calibrated orthophoto. Historical ScaleODM manifests remain operational evidence, not an
   ingestion API or submission route.
 - PostGIS receives geometry: block boundaries, sensor points, capture paths, footprints,
   routes, and 3D anchors.
 - pgSTAC receives STAC collections/items that point back to S3 assets and PostGIS geometry.
-- InfluxDB remains the sensor reading store; ingestion only registers map-facing sensor
+- InfluxDB remains the sensor reading store. Ingestion only registers map-facing sensor
   identity and query metadata.
-- TiTiler serves registered HTTP(S) COGs directly from S3; broader raster ingestion and
+- TiTiler serves registered HTTP(S) COGs directly from S3. Broader raster ingestion and
   derivative execution remain open in Phase 3.
 
 ## Existing Operational Inputs
@@ -201,7 +201,7 @@ Map datasets should store the boundary evidence used for each assignment:
 - `boundary_revision`: deterministic fingerprint used to invalidate per-set report caches when
   typed PostGIS rows change.
 - `block_id`: normalized PostGIS vineyard-block label, such as `B North`, `Ca`, or `H4`.
-- `route_boundary_id`: optional UgCS mission-envelope evidence; never a sorting `block_id`.
+- `route_boundary_id`: optional UgCS mission-envelope evidence. Never a sorting `block_id`.
 - `assignment_method`: direct polygon hit, dominant GPS sample, nearest block, manual review,
   or imported sorter result.
 - `assignment_confidence`: high, medium, low, or needs review.
@@ -219,7 +219,7 @@ file, route, image, or derived product was assigned there.
 3. Assign capture assets to blocks from parsed sidecar or embedded GPS point sequences.
 4. Mark assets as `needs_review` when GPS is missing, points land outside known polygons, known
    blocks are tied, or `UNKNOWN` samples are at least as common as the strongest known block.
-5. Store the boundary source and assignment evidence with the registered dataset; use the
+5. Store the boundary source and assignment evidence with the registered dataset. Use the
    revision fingerprint in report-cache identity.
 
 ## Open Follow-Ups

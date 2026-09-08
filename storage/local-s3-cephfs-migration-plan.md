@@ -20,8 +20,8 @@ Field device
 **Benefits over old flow:**
 
 - S3 remains the authoritative existing bucket and first backup target.
-- CephFS is refreshed from S3 for in-cluster access and operator WebDAV access.
-- The old Nextcloud mirror has been retired from both the cluster and the repo.
+- S3 refreshes CephFS for in-cluster access and operator WebDAV access.
+- The cluster and repo no longer contain the old Nextcloud mirror.
 
 ---
 
@@ -71,7 +71,7 @@ kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav.yaml
 - `upload_ihv_data.sh` backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to
   `s3://ihv-cenic/IHV_UPLOAD/` by default.
 - On macOS, the script verifies `EXPECTED_VOLUME_NAME=ihv-cenic-nvme` with `diskutil` unless
-  `SKIP_VOLUME_CHECK=1`; `EXPECTED_VOLUME_DEVICE` remains optional.
+  `SKIP_VOLUME_CHECK=1`. `EXPECTED_VOLUME_DEVICE` remains optional.
 - The LaunchAgent `com.ihv.nightly-upload` runs the backup at 02:00 local time.
 - The nightly wrapper forces `DELETE_REMOVED=0` and performs additive copy-only backups, so
   locally absent paths cannot delete S3 objects. Explicit supervised delete mode remains
@@ -156,7 +156,7 @@ trigger or K8s manifests for that path.
    verify objects in `s3://ihv-cenic/`.
 7. **Deploy S3→CephFS CronJob**:
    `kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml`
-8. **Test S3→CephFS sync**: trigger `storage/scripts/trigger_s3_to_cephfs_now.sh`; verify data
+8. **Test S3→CephFS sync**: trigger `storage/scripts/trigger_s3_to_cephfs_now.sh`. Verify data
    in CephFS via pod mount or WebDAV. The earlier manual validation run
    `ihv-s3-to-cephfs-nightly-manual-lowmem2` completed successfully on 2026-05-26.
 9. **Retire legacy path after cutover**: delete the live `ihv-nextcloud-mirror-nightly` CronJob
