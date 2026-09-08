@@ -103,12 +103,11 @@ def report_sorted_copy_suffix(relative_set_path: str, item: Mapping[str, Any]) -
 
     Returns:
         The path below the set root when the file is nested there, otherwise the file basename.
+        An exact match with the set root also uses the basename.
     """
 
     relative_path = report_file_relative_path(item)
     set_path = relative_set_path.strip("/")
-    if set_path and relative_path == set_path:
-        return Path(relative_path).name
     prefix = f"{set_path}/" if set_path else ""
     if prefix and relative_path.startswith(prefix):
         return relative_path[len(prefix) :]

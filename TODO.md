@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Remove the redundant exact-path suffix branch.
+
 - [x] Share optional review bullet formatting.
 
 - [x] Share review-row cell rendering.

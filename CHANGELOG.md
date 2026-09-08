@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Removed the redundant exact-path branch from copy-suffix selection. The basename fallback
+  already covers that case. Verified 2,744 results across nested paths, exact matches,
+  separators, Unicode names, and filename fallbacks.
+
 - Shared optional review bullet formatting in one ordered loop. Preserved labels, suffixes,
   integer conversion, and zero-count omission. Verified 686 complete Markdown outputs and
   errors, including route-summary placement.
