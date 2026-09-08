@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Derive PurpleAir retries from the attempt index.
+
 - [x] Consolidate PurpleAir dry-run credential guards.
 
 - [x] Simplify maintainability audit classification.

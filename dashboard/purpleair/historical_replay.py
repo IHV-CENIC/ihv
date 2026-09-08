@@ -84,7 +84,7 @@ def _retry_write(
         sleep: Delay implementation used between attempts.
 
     Returns:
-        Accepted record count and number of retries used.
+        Accepted record count and zero-based successful attempt index (retries used).
 
     Raises:
         HTTPError: If the sink exhausts retries with an HTTP failure.
@@ -93,7 +93,6 @@ def _retry_write(
         ValueError: If the sink repeatedly accepts a partial batch.
     """
 
-    retries = 0
     for attempt in range(MAX_WRITE_ATTEMPTS):
         try:
             written = operation()
@@ -101,11 +100,10 @@ def _retry_write(
                 raise ValueError(
                     f"PurpleAir sink accepted {written} records, expected {expected_count}"
                 )
-            return written, retries
+            return written, attempt
         except (OSError, ValueError):
             if attempt + 1 == MAX_WRITE_ATTEMPTS:
                 raise
-            retries += 1
             sleep(WRITE_RETRY_DELAY_SECONDS * (attempt + 1))
     raise AssertionError("unreachable PurpleAir write retry state")
 

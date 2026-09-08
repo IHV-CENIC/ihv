@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Derived PurpleAir replay retry counts from the successful attempt index instead of a second
+  counter. Documented the accounting rule and verified 2,592 complete result/error and write/
+  delay traces, including partial batches, transport failures, and failed delays.
+
 - Consolidated six PurpleAir dry-run credential guards into the environment reader. Disabled
   sink settings still return empty without reading credentials, while required values retain
   their original whitespace and errors. Verified 256 complete CLI, environment-read, and
