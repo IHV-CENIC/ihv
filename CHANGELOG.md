@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Reused the streaming SHA-256 helper in generated I360 stitched-output validation. The
+  validator no longer loads the complete MP4 to hash it; the helper is already included in the
+  runtime image. Added a generated-validator regression that rejects whole-file reads and
+  verifies the complete manifest and digest across multiple read chunks.
+
 - Bound shared page and document metadata once for child and parent paper chunks. Preserved
   level-specific token windows, chunk ID namespaces, and upsert order. Added eight focused
   cases that pass against both implementations, covering parent enablement, title fallback,

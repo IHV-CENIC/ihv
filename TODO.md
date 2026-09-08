@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Stream stitched I360 output hashing.
+
 - [x] Share hierarchical paper chunk metadata.
 
 - [x] Separate sensor-store frame readers.

@@ -704,6 +704,10 @@ Paper indexing tests keep child and parent metadata aligned while checking indep
 windows and chunk ID namespaces. Mocked upserts verify parent-before-child ordering and shared
 batch state, including runs with parent chunking disabled.
 
+The generated I360 validator test forbids whole-file byte reads and checks the complete
+manifest for an output larger than one hashing chunk. Metadata decoding is stubbed; file
+hashing and generated validation execute directly.
+
 ## Running Tests
 
 ```bash
