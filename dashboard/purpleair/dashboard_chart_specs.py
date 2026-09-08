@@ -76,7 +76,7 @@ _CHANNEL_B = "#26A69A"
 CHART_SPECS = (
     ChartSpec(
         "pm2-5",
-        "PM2.5 — atmospheric estimate",
+        "PM2.5 - atmospheric estimate",
         "µg/m³",
         1,
         24,
@@ -90,7 +90,7 @@ CHART_SPECS = (
     ),
     ChartSpec(
         "pm1-0",
-        "PM1.0 — atmospheric estimate",
+        "PM1.0 - atmospheric estimate",
         "µg/m³",
         1,
         12,
@@ -104,7 +104,7 @@ CHART_SPECS = (
     ),
     ChartSpec(
         "pm10-0",
-        "PM10 — atmospheric estimate",
+        "PM10 - atmospheric estimate",
         "µg/m³",
         1,
         12,
@@ -118,7 +118,7 @@ CHART_SPECS = (
     ),
     ChartSpec(
         "temperature",
-        "Temperature — PurpleAir vs ATMOS 41",
+        "Temperature - PurpleAir vs ATMOS 41",
         "°F",
         1,
         12,
@@ -144,7 +144,7 @@ CHART_SPECS = (
     ),
     ChartSpec(
         "humidity",
-        "Relative humidity — PurpleAir vs ATMOS 41",
+        "Relative humidity - PurpleAir vs ATMOS 41",
         "% RH",
         1,
         12,

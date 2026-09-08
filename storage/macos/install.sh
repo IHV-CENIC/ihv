@@ -2,10 +2,10 @@
 # Install IHV macOS LaunchAgents on the field upload machine.
 #
 # Default mode installs all three agents:
-#   com.ihv.s3-mount      — mounts the configured S3 bucket at /Volumes/ihv-s3 on login
-#   com.ihv.s3-mountpoint — root helper that recreates /Volumes/ihv-s3 after reboot/sleep
-#   com.ihv.cephfs-mount  — mounts CephFS WebDAV at ~/mnt/ihv-cephfs on login
-#   com.ihv.nightly-upload — backs up /Volumes/ihv-studio-ext/IHV-UPLOAD to S3 at 02:00
+#   com.ihv.s3-mount      - mounts the configured S3 bucket at /Volumes/ihv-s3 on login
+#   com.ihv.s3-mountpoint - root helper that recreates /Volumes/ihv-s3 after reboot/sleep
+#   com.ihv.cephfs-mount  - mounts CephFS WebDAV at ~/mnt/ihv-cephfs on login
+#   com.ihv.nightly-upload - backs up /Volumes/ihv-studio-ext/IHV-UPLOAD to S3 at 02:00
 #
 # Purpose: Select the requested agent mode, load environment settings, and coordinate direct
 #          macOS installation and summary owners.

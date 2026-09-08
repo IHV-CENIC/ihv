@@ -69,7 +69,7 @@ def _gdd_widget(template: _ChartWidgetTemplateParts) -> dict[str, Any]:
         row=0,
         col=0,
     )
-    parts.config["title"] = "Growing Degree Days — base 50 °F (Jan 1–Sep 30)"
+    parts.config["title"] = "Growing Degree Days - base 50 °F (Jan 1–Sep 30)"
     parts.config["useDashboardTimewindow"] = True
     corrected_atmos = _build_gdd_data_key(
         template.datakey,

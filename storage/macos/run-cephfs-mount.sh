@@ -13,12 +13,12 @@
 #   1: rclone is missing, required WebDAV credentials are unset, or the mount command fails.
 #
 # Env vars read from ~/.config/ihv/upload.env:
-#   WEBDAV_URL    — full HTTPS base URL of the WebDAV server
+#   WEBDAV_URL    - full HTTPS base URL of the WebDAV server
 #                   (default: https://cephfs-ihv-cenic.nrp-nautilus.io)
-#   WEBDAV_USER   — HTTP Basic auth username (required)
-#   WEBDAV_PASS   — HTTP Basic auth password, plain-text (required)
+#   WEBDAV_USER   - HTTP Basic auth username (required)
+#   WEBDAV_PASS   - HTTP Basic auth password, plain-text (required)
 #                   rclone obscures it at runtime; never stored in rclone.conf
-#   CEPHFS_MOUNT_POINT — local mount directory (default: ~/mnt/ihv-cephfs)
+#   CEPHFS_MOUNT_POINT - local mount directory (default: ~/mnt/ihv-cephfs)
 #
 # Prerequisites: macFUSE (https://osxfuse.github.io) and rclone (brew install rclone).
 
@@ -60,7 +60,7 @@ mkdir -p "${MOUNT_POINT}"
 # to the underlying APFS volume, which prevents it from unmounting zombie FUSE
 # mounts.  Use 'umount -f' directly on the path, with sudo as the escalated retry for
 # zombie mounts where the FUSE daemon has already died.  Never use
-# 'launchctl kickstart -k' to restart this agent — use 'launchctl stop' first
+# 'launchctl kickstart -k' to restart this agent - use 'launchctl stop' first
 # to let rclone exit cleanly, then 'launchctl start'.
 if mount | grep -qF " ${MOUNT_POINT} "; then
     echo "Unmounting stale mount at ${MOUNT_POINT}" >&2

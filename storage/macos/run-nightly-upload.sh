@@ -15,27 +15,27 @@
 #   1: The shared uploader cannot be found or the delegated upload exits non-zero.
 #
 # Env vars read from ~/.config/ihv/upload.env:
-#   LOCAL_DIR                — directory to upload (default: /Volumes/ihv-studio-ext/IHV-UPLOAD)
-#   S3_BUCKET                — bucket name (default: ihv-cenic)
-#   S3_ENDPOINT_URL          — Ceph endpoint (default: https://s3-west.nrp-nautilus.io)
-#   AWS_ACCESS_KEY_ID        — S3 access key (required)
-#   AWS_SECRET_ACCESS_KEY    — S3 secret key (required)
-#   S3_PREFIX                — optional destination prefix inside the bucket
+#   LOCAL_DIR                - directory to upload (default: /Volumes/ihv-studio-ext/IHV-UPLOAD)
+#   S3_BUCKET                - bucket name (default: ihv-cenic)
+#   S3_ENDPOINT_URL          - Ceph endpoint (default: https://s3-west.nrp-nautilus.io)
+#   AWS_ACCESS_KEY_ID        - S3 access key (required)
+#   AWS_SECRET_ACCESS_KEY    - S3 secret key (required)
+#   S3_PREFIX                - optional destination prefix inside the bucket
 #                              (default: IHV_UPLOAD)
-#   SORTED_LOCAL_DIR          — canonical sorted source
+#   SORTED_LOCAL_DIR          - canonical sorted source
 #                               (default: /Volumes/ihv-studio-ext/IHV/SORTED)
-#   SORTED_S3_PREFIX          — canonical sorted destination (default: IHV/SORTED)
-#   PREUPLOAD_RECONCILE      — set to 0 to skip the local quarantine/alignment pass
-#   PREUPLOAD_RECONCILE_REQUIRED — set to 0 only to allow upload when the sorting-copy report
+#   SORTED_S3_PREFIX          - canonical sorted destination (default: IHV/SORTED)
+#   PREUPLOAD_RECONCILE      - set to 0 to skip the local quarantine/alignment pass
+#   PREUPLOAD_RECONCILE_REQUIRED - set to 0 only to allow upload when the sorting-copy report
 #                                  is unavailable (default: 1 for this nightly wrapper)
-#   IHV_PYTHON               — Python interpreter for the reconcile module (must be Python 3.11+)
-#   NIGHTLY_UPLOAD_STATE_FILE — internal-disk state read by the minute-level Mac watchdog
+#   IHV_PYTHON               - Python interpreter for the reconcile module (must be Python 3.11+)
+#   NIGHTLY_UPLOAD_STATE_FILE - internal-disk state read by the minute-level Mac watchdog
 #                               (default: ~/Library/Application Support/IHV/nightly-upload-state.json)
-#   NIGHTLY_UPLOAD_DISABLE_CAFFEINATE — set to 1 only for isolated tests; normal runs prevent
+#   NIGHTLY_UPLOAD_DISABLE_CAFFEINATE - set to 1 only for isolated tests; normal runs prevent
 #                                       external-disk idle for the wrapper's complete lifetime
-#   IHV_MEDIA_OPERATION_LOCK_* — shared S3 lock location and timing; reports use the same values
-#   IHV_LOCAL_MEDIA_OPERATION_LOCK_* — local external-tree lock shared with the bisync wrapper
-#   DELETE_REMOVED           — forced to 0; nightly backups never delete S3 objects
+#   IHV_MEDIA_OPERATION_LOCK_* - shared S3 lock location and timing; reports use the same values
+#   IHV_LOCAL_MEDIA_OPERATION_LOCK_* - local external-tree lock shared with the bisync wrapper
+#   DELETE_REMOVED           - forced to 0; nightly backups never delete S3 objects
 
 set -euo pipefail
 

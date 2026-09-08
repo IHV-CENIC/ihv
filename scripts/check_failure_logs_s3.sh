@@ -101,7 +101,7 @@ if [[ -z "${aws_output}" ]]; then
 	echo "Possible reasons:" >&2
 	echo "  1. No job failures have occurred since the logging infrastructure was deployed." >&2
 	echo "  2. AWS credentials were absent when a failure occurred so the upload was skipped." >&2
-	echo "     (This is the most likely cause — see persist_k8s_failure_logs.sh CHANGELOG.)" >&2
+	echo "     (This is the most likely cause - see persist_k8s_failure_logs.sh CHANGELOG.)" >&2
 	echo "  3. scripts/check_job.sh / scripts/wait_job.sh was not run against the failed job." >&2
 	exit 0
 fi

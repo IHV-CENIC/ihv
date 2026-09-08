@@ -32,8 +32,8 @@ EOF
 Installation complete.
 
 Agent installed:
-    com.ihv.s3-mountpoint — recreates ${s3_mount_point} after boot/sleep cleanup
-    com.ihv.s3-mount — mounts s3://${S3_BUCKET} → ${s3_mount_point} at login
+    com.ihv.s3-mountpoint - recreates ${s3_mount_point} after boot/sleep cleanup
+    com.ihv.s3-mount - mounts s3://${S3_BUCKET} → ${s3_mount_point} at login
 
 Next steps:
   1. Edit S3 credentials or mount overrides:
@@ -54,7 +54,7 @@ EOF
 Installation complete.
 
 Agent installed:
-    com.ihv.cephfs-mount — mounts CephFS WebDAV → ${cephfs_mount_point} at login
+    com.ihv.cephfs-mount - mounts CephFS WebDAV → ${cephfs_mount_point} at login
 
 Next steps:
   1. Edit CephFS WebDAV credentials or mount overrides:
@@ -73,7 +73,7 @@ EOF
 Installation complete.
 
 Agent installed:
-    com.ihv.nightly-upload — backs up ${local_dir} → s3://${S3_BUCKET}/${s3_prefix}/ nightly
+    com.ihv.nightly-upload - backs up ${local_dir} → s3://${S3_BUCKET}/${s3_prefix}/ nightly
 
 No S3 or CephFS mount agents were installed, and no macFUSE-dependent setup was performed.
 
@@ -94,7 +94,7 @@ EOF
 Installation complete.
 
 Agent installed:
-    com.ihv.ihv-upload-bisync — synchronizes IHV-UPLOAD between the external and NVMe volumes
+    com.ihv.ihv-upload-bisync - synchronizes IHV-UPLOAD between the external and NVMe volumes
 
 The agent waits for its one-time baseline before making changes. On the backup Mac, run:
     INITIALIZE=1 ${MACOS_INSTALL_SCRIPTS_DIR}/run-ihv-upload-bisync.sh
@@ -112,10 +112,10 @@ EOF
 Installation complete.
 
 Agents installed:
-    com.ihv.s3-mountpoint — recreates ${s3_mount_point} after boot/sleep cleanup
-    com.ihv.s3-mount     — mounts s3://${S3_BUCKET} → ${s3_mount_point} at login
-    com.ihv.cephfs-mount — mounts CephFS WebDAV → ${cephfs_mount_point} at login
-    com.ihv.nightly-upload — backs up ${local_dir} → s3://${S3_BUCKET}/${s3_prefix}/ nightly
+    com.ihv.s3-mountpoint - recreates ${s3_mount_point} after boot/sleep cleanup
+    com.ihv.s3-mount     - mounts s3://${S3_BUCKET} → ${s3_mount_point} at login
+    com.ihv.cephfs-mount - mounts CephFS WebDAV → ${cephfs_mount_point} at login
+    com.ihv.nightly-upload - backs up ${local_dir} → s3://${S3_BUCKET}/${s3_prefix}/ nightly
 
 Next steps:
   1. Edit credentials and paths:

@@ -205,7 +205,7 @@ def test_gdd_dashboard_has_two_cumulative_lines_and_two_daily_bars() -> None:
     payload = load_json_object(GDD_DASHBOARD_PATH)
     gdd_widget = dashboard_widget_by_id(payload, GDD_WIDGET_ID)
     config = gdd_widget["config"]
-    assert config["title"] == "Growing Degree Days — base 50 °F (Jan 1–Sep 30)"
+    assert config["title"] == "Growing Degree Days - base 50 °F (Jan 1–Sep 30)"
     datasource = config["datasources"][0]
     assert datasource["deviceId"] == ATMOS41_DEVICE_ID
     assert len(datasource["dataKeys"]) == 2

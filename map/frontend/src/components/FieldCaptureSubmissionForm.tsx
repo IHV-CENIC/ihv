@@ -107,8 +107,8 @@ export function FieldCaptureSubmissionForm({
             onChange={(event) => setVisibility(event.target.value as ScoutVisibility)}
             value={visibility}
           >
-            <option value="private">Private — only you can view it</option>
-            <option value="public">Public — share it on the map</option>
+            <option value="private">Private - only you can view it</option>
+            <option value="public">Public - share it on the map</option>
           </select>
         </label>
       </div>

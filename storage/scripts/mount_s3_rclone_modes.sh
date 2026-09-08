@@ -125,8 +125,8 @@ mount_root_with_rclone() {
 }
 
 # mount_with_rclone dispatches to the appropriate rclone mount helper based on mode:
-#   import-export — separate read-only import and read-write export mounts
-#   root          — full bucket mount at MOUNT_POINT
+#   import-export - separate read-only import and read-write export mounts
+#   root          - full bucket mount at MOUNT_POINT
 # Args:
 #   $1: Supported mount mode string.
 #

@@ -12,7 +12,7 @@
 
 write_s3_only_env_scaffold() {
     cat >"${MACOS_INSTALL_ENV_FILE}" <<'EOF'
-# IHV S3 mount credentials — edit before first use.
+# IHV S3 mount credentials - edit before first use.
 # Keep this file private (chmod 600).
 #
 # Required for the local S3 LaunchAgent mount:
@@ -74,7 +74,7 @@ EOF
 
 write_full_env_scaffold() {
     cat >"${MACOS_INSTALL_ENV_FILE}" <<'EOF'
-# IHV upload machine credentials — edit before first use.
+# IHV upload machine credentials - edit before first use.
 # Keep this file private (chmod 600).
 #
 # Required for S3 upload and mount:

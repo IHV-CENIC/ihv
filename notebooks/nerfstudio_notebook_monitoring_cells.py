@@ -41,7 +41,7 @@ def build_monitoring_cells() -> list[NotebookCell]:
             "import time\n"
             "\n"
             "if not JOB_NAME:\n"
-            '    raise ValueError("JOB_NAME is empty — run the job name cell '
+            '    raise ValueError("JOB_NAME is empty - run the job name cell '
             'above first.")\n'
             "\n"
             "\n"
@@ -92,13 +92,13 @@ def build_monitoring_cells() -> list[NotebookCell]:
             '        print("Job completed successfully.")\n'
             "        break\n"
             '    if _status["failed"] > 0:\n'
-            '        print("Job failed — check logs:")\n'
+            '        print("Job failed - check logs:")\n'
             '        print(f"  kubectl -n {K8S_NAMESPACE} logs job/{JOB_NAME} '
             '--all-containers --tail=100")\n'
             "        break\n"
             "    time.sleep(_poll_interval)\n"
             "else:\n"
-            '    print("Max poll time reached — check job status manually.")'
+            '    print("Max poll time reached - check job status manually.")'
         ),
     ]
 

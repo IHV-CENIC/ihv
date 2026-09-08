@@ -140,7 +140,7 @@ def test_environment_charts_add_estimates_and_the_proximal_atmos41_reference() -
     widgets = payload["configuration"]["widgets"].values()
     by_title = {widget["config"]["title"]: widget for widget in widgets}
 
-    temperature = by_title["Temperature — PurpleAir vs ATMOS 41"]["config"]["datasources"]
+    temperature = by_title["Temperature - PurpleAir vs ATMOS 41"]["config"]["datasources"]
     assert [source["deviceId"] for source in temperature] == [DEVICE_ID, ATMOS41_DEVICE_ID]
     operating_temp, estimated_temp = temperature[0]["dataKeys"]
     atmos_temp = temperature[1]["dataKeys"][0]
@@ -150,7 +150,7 @@ def test_environment_charts_add_estimates_and_the_proximal_atmos41_reference() -
     assert atmos_temp["name"] == "airTemperature"
     assert atmos_temp["label"] == "ATMOS 41 reference"
 
-    humidity = by_title["Relative humidity — PurpleAir vs ATMOS 41"]["config"]["datasources"]
+    humidity = by_title["Relative humidity - PurpleAir vs ATMOS 41"]["config"]["datasources"]
     operating_humidity, estimated_humidity = humidity[0]["dataKeys"]
     atmos_humidity = humidity[1]["dataKeys"][0]
     assert operating_humidity["usePostProcessing"] is False

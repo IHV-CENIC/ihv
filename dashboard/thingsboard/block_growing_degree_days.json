@@ -2525,7 +2525,7 @@
             "tooltipHideZeroValues": null,
             "tooltipStackedShowTotal": false
           },
-          "title": "B North \u2014 Corrected Air and Soil GDD",
+          "title": "B North - Corrected Air and Soil GDD",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": null,
@@ -3323,7 +3323,7 @@
             "tooltipHideZeroValues": null,
             "tooltipStackedShowTotal": false
           },
-          "title": "F \u2014 Corrected Air and Soil GDD",
+          "title": "F - Corrected Air and Soil GDD",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": null,
@@ -4121,7 +4121,7 @@
             "tooltipHideZeroValues": null,
             "tooltipStackedShowTotal": false
           },
-          "title": "Ca-Cc \u2014 Corrected Air and Soil GDD",
+          "title": "Ca-Cc - Corrected Air and Soil GDD",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": null,
@@ -4919,7 +4919,7 @@
             "tooltipHideZeroValues": null,
             "tooltipStackedShowTotal": false
           },
-          "title": "P \u2014 Corrected Air and Soil GDD",
+          "title": "P - Corrected Air and Soil GDD",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": null,

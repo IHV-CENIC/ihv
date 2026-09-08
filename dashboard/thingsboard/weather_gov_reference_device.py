@@ -14,7 +14,7 @@ from dashboard.thingsboard.weather_gov_station import (
 
 DEVICE_PROFILE = ReferenceDeviceProfile(
     name="NWS KSTS Reference",
-    label="KSTS — Santa Rosa/Sonoma County Airport",
+    label="KSTS - Santa Rosa/Sonoma County Airport",
     device_type="default",
     description=(
         "Hourly archive of api.weather.gov KSTS observations for vineyard comparison "

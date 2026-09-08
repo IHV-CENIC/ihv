@@ -1,5 +1,5 @@
 fastapi>=0.141.1
 uvicorn[standard]>=0.52.3
 filelock>=3.32.3
-# Pillow, NumPy, OpenCV, torch, and ultralytics==8.4.121 are inherited from
-# the staged, smoke-validated yolo-jupyterhub GPU base image.
+# The staged, smoke-validated yolo-jupyterhub GPU base image supplies
+# Pillow, NumPy, OpenCV, torch, and ultralytics==8.4.121.

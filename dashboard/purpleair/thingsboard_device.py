@@ -10,7 +10,7 @@ from dashboard.thingsboard.thingsboard_reference_device import ReferenceDevicePr
 SENSOR_INDEX = "286076"
 DEVICE_PROFILE = ReferenceDeviceProfile(
     name="PurpleAir IHV",
-    label="PurpleAir — Iron Horse Vineyards",
+    label="PurpleAir - Iron Horse Vineyards",
     device_type="air-quality",
     description=(
         "PurpleAir cloud samples collected every ten minutes and mirrored "

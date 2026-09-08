@@ -1,7 +1,7 @@
 # Bi-daily restart for the map-postgis StatefulSet.
 #
 # Rolls the PostGIS/pgSTAC database pod on the same schedule as the other
-# long-running service restart CronJobs (every two days, offset to 06:00 UTC —
+# long-running service restart CronJobs (every two days, offset to 06:00 UTC  -
 # after all Deployment restarts have completed).
 #
 # Apply:

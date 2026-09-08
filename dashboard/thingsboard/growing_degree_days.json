@@ -1282,7 +1282,7 @@
             "tooltipHideZeroValues": null,
             "tooltipStackedShowTotal": false
           },
-          "title": "Growing Degree Days \u2014 base 50 \u00b0F (Jan 1\u2013Sep 30)",
+          "title": "Growing Degree Days - base 50 \u00b0F (Jan 1\u2013Sep 30)",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": null,

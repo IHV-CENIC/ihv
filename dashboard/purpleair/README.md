@@ -15,14 +15,14 @@ collector still attempts the other and the next bounded CronJob run resumes coll
 
 ## Public ThingsBoard dashboard
 
-`PurpleAir - Iron Horse Vineyards` is a public, read-only ThingsBoard dashboard backed directly
-by the dedicated `PurpleAir IHV` device and the proximal ATMOS 41 reference station. Its seven
-charts show PM1.0, PM2.5, and PM10 atmospheric estimates with independent A/B channels. They
-also show raw and estimated-ambient temperature and humidity beside the ATMOS 41 readings,
-pressure, and current sensor confidence. The derived PurpleAir lines apply the vendor
-generalized simple corrections of `temperatureF - 8°F` and `humidityPct + 4` percentage points,
-capped at 100%. The default view averages into 30-minute intervals over the last seven days.
-That default keeps the anonymous page responsive and retains the time-window control.
+The PurpleAir dashboard is a public, read-only ThingsBoard dashboard backed directly by the
+dedicated `PurpleAir IHV` device and the proximal ATMOS 41 reference station. Its seven charts
+show PM1.0, PM2.5, and PM10 atmospheric estimates with independent A/B channels. They also show
+raw and estimated-ambient temperature and humidity beside the ATMOS 41 readings, pressure, and
+current sensor confidence. The derived PurpleAir lines apply the vendor generalized simple
+corrections of `temperatureF - 8°F` and `humidityPct + 4` percentage points, capped at 100%.
+The default view averages into 30-minute intervals over the last seven days. That default keeps
+the anonymous page responsive and retains the time-window control.
 
 The provisioner is idempotent. Each run does four things:
 

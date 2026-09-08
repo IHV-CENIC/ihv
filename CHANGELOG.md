@@ -2,6 +2,12 @@
 
 ## 2026-09-08
 
+- Complete the repository-wide em-dash cleanup in display labels, comments, shell text,
+  manifests, QGIS labels, and notebook prose. Regenerate the Nerfstudio notebook from its
+  source modules. Keep the exact PurpleAir dashboard lookup title to prevent duplicate
+  provisioning. Record the historical-evidence and binary exceptions in `TODO.md`. Preserve
+  runtime logic, dependency versions, resource limits, and unrelated working-tree changes.
+
 - Clear the remaining legacy Markdown prose debt. All 53 maintained Markdown files now score at
   or below 2.5. Split long sentences and clarify actors in thirteen documents. Preserve
   commands, identifiers, links, numeric values, and task states. The wider em-dash cleanup

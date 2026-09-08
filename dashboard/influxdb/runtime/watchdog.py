@@ -260,7 +260,7 @@ from(bucket: "{b}")
                     break  # query succeeded, use these results
                 except Exception as e:
                     if window_h == 168:
-                        # Both windows failed — log and skip this bucket
+                        # Both windows failed - log and skip this bucket
                         fail(f"ingest {b}: query failed ({e})")
                         csv = None
                         break

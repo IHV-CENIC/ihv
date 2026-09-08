@@ -1,5 +1,3 @@
-<!-- working-on: Reduce the legacy prose debt that `make prose` measures. -->
-
 # IHV - TODO Tasklist
 
 \*\*\*\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\*
@@ -59,19 +57,47 @@
 
 ## Pending Tasks
 
-- [/] Reduce the legacy prose debt that `make prose` measures.
-  - [ ] remove em-dashes from all repo files, not just markdown, unless actually necessary.
-        Note any exceptions here.
+- [x] Reduce the legacy prose debt that `make prose` measures.
+  - [x] Remove unnecessary em dashes from all tracked repository text, including escaped JSON
+        strings. Preserve the necessary exceptions below.
 
   - [x] Bring all 53 tracked first-party Markdown files outside vendor and archive paths to the
         `make prose` threshold of 2.5 or below. The initial audit found nineteen above that
         threshold. Preserve commands, identifiers, links, numbers, and task states.
 
-  Removed all 135 em dashes from the ten affected Markdown files. The repository-wide text scan
-  also covers literal and JSON-escaped em dashes. Source labels, shell text, manifests, and
-  notebooks remain in the next slice. Preserve vendor bytes, binary reference files, and
-  historical evidence where source fidelity is necessary. Record the exact exceptions before
-  closing this task. Validation evidence is in `tmp/task-prose-complete/`.
+  Removed all 135 em dashes from the ten affected Markdown files. The final scan also covers
+  source labels, shell text, manifests, QGIS labels, notebooks, and escaped JSON strings.
+  Regenerated the Nerfstudio notebook from its source modules. Dependency and image-source
+  lists are machine inputs, not prose. Their versions, paths, and runtime settings stay intact.
+
+  Necessary text exceptions:
+
+  - `dashboard/purpleair/dashboard_chart_specs.py`: keep `DASHBOARD_TITLE` as the exact live
+    lookup key. Changing it would make provisioning create a duplicate dashboard.
+  - `dashboard/thingsboard/purpleair.json`: keep the matching dashboard title and names. Widget
+    display titles now use hyphens.
+  - `dashboard/purpleair/reconciliation/public_dashboard.json` and
+    `dashboard/thingsboard/reconciliation/growing_degree_days_live.json`: preserve observed
+    values in historical live-verification records.
+  - `dashboard/thingsboard/VARIABLES`, `dashboard/thingsboard/thingsboard_inventory.json`, and
+    `dashboard/thingsboard/thingsboard_variables.json`: preserve titles recorded by the live
+    inventory audit.
+  - `CHANGELOG.md.bak`: preserve historical release text and the unrelated archive rotation.
+
+  Binary exceptions retain their original bytes. A matching byte sequence is not editable
+  prose:
+
+  - `GIS/ihv-map.pdf`: binary map artifact.
+  - `reference/METERModbusUtility-v1.0.2.exe`: third-party executable.
+  - `reference/RAK12027 WisBlock Earthquake Sensor/How to Make Your Own WisBlock Sensor Board - RAKwireless Learn.pdf`:
+    third-party reference PDF.
+  - `reference/SDI-12-LS Lorawan converter/Firmware/SDI12-LB_v1.3.zip`: firmware archive.
+  - `reference/SDI-12-LS Lorawan converter/SDI-12-LB_LS -- SDI-12 to LoRaWAN Converter User Manual - DRAGINO.pdf`:
+    third-party reference PDF.
+
+  All other tracked text is free of literal and JSON-escaped em dashes. Validation and the
+  complete score audit are in `tmp/task-prose-complete/`. This is a repository-text cleanup,
+  not a live deployment or a new audit of external services.
 
 - [ ] Consider a bound InfluxDB server object for the runtime client. `host` and `token` travel
       together at every callsite, so binding them once would remove the threaded `TOKEN`. The

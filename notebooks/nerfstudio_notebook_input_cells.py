@@ -24,7 +24,7 @@ def build_input_cells() -> list[NotebookCell]:
             "script to a\n"
             "  timestamped run ID.\n"
             "\n"
-            'Optional overrides — any variable left as `""` falls back to the script '
+            'Optional overrides - any variable left as `""` falls back to the script '
             "default:\n"
             '- `NS_INPUT_KIND`: `"images"` (default) or `"video"`\n'
             "- `NS_METHOD`: Nerfstudio method name (default: `nerfacto`)\n"
@@ -75,7 +75,7 @@ def build_input_cells() -> list[NotebookCell]:
             '# Input kind: "images" (default) or "video"\n'
             'NS_INPUT_KIND = "images"\n'
             "\n"
-            '# Optional overrides — leave as "" to use the script default\n'
+            '# Optional overrides - leave as "" to use the script default\n'
             'NS_METHOD = ""  # default: nerfacto\n'
             'NS_PROCESS_ARGS = ""  # default: --num-downscales 2\n'
             'NS_TRAIN_ARGS = ""  # default: empty (uses script default)\n'
@@ -85,7 +85,7 @@ def build_input_cells() -> list[NotebookCell]:
             "--pipeline.model.max-gs-num 500000\n"
             'S3_SYNC_INCLUDE = ""  # default: *.JPG,*.jpg,*.JPEG,*.jpeg\n'
             "\n"
-            '# Resource overrides — leave as "" to use script defaults\n'
+            '# Resource overrides - leave as "" to use script defaults\n'
             'NERFSTUDIO_GPU_COUNT = ""  # default: 1\n'
             'NERFSTUDIO_CPU_REQUEST = ""  # default: 8\n'
             'NERFSTUDIO_CPU_LIMIT = ""  # default: 9.6\n'
@@ -206,13 +206,13 @@ def build_input_cells() -> list[NotebookCell]:
             'print(f"  JPEG: {len(jpeg_keys)},  MP4: {len(mp4_keys)}")\n'
             "\n"
             'if NS_INPUT_KIND == "images" and not jpeg_keys:\n'
-            '    print("WARNING: no JPEG files found — verify S3_PREFIX_IN and '
+            '    print("WARNING: no JPEG files found - verify S3_PREFIX_IN and '
             'NS_INPUT_KIND")\n'
             'elif NS_INPUT_KIND == "video" and not mp4_keys:\n'
-            '    print("WARNING: no MP4 files found — verify S3_PREFIX_IN and '
+            '    print("WARNING: no MP4 files found - verify S3_PREFIX_IN and '
             'NS_INPUT_KIND")\n'
             "else:\n"
-            '    print("Input looks correct — proceed to job submission.")\n'
+            '    print("Input looks correct - proceed to job submission.")\n'
             "\n"
             'print("Sample keys:")\n'
             "for key in input_keys[:10]:\n"

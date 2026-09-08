@@ -79,7 +79,7 @@ def build_block_widget(
         widget_size=(12, 12),
         y_axis_label="Cumulative GDD (°F-day)",
     )
-    parts.config["title"] = f"{block.block} — Corrected Air and Soil GDD"
+    parts.config["title"] = f"{block.block} - Corrected Air and Soil GDD"
     parts.config["useDashboardTimewindow"] = True
     parts.config["datasources"] = [
         _retarget_datasource(

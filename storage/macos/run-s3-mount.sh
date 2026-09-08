@@ -20,13 +20,13 @@
 #   1: rclone is missing, the mountpoint cannot be prepared, or the mount command fails.
 #
 # Env vars read from ~/.config/ihv/upload.env (all optional with sensible defaults):
-#   AWS_ACCESS_KEY_ID        — S3 access key (required for auth)
-#   AWS_SECRET_ACCESS_KEY    — S3 secret key (required for auth)
-#   S3_BUCKET                — bucket name (default: ihv-s3)
-#   S3_ENDPOINT_URL          — Ceph endpoint (default: https://s3-west.nrp-nautilus.io)
-#   IHV_MOUNT_POINT          — local mount directory (default: /Volumes/ihv-s3)
-#   RCLONE_VFS_CACHE_MODE    — rclone VFS cache mode (default: full)
-#   RCLONE_VFS_CACHE_MAX_SIZE — maximum local VFS cache size (default: 20G)
+#   AWS_ACCESS_KEY_ID        - S3 access key (required for auth)
+#   AWS_SECRET_ACCESS_KEY    - S3 secret key (required for auth)
+#   S3_BUCKET                - bucket name (default: ihv-s3)
+#   S3_ENDPOINT_URL          - Ceph endpoint (default: https://s3-west.nrp-nautilus.io)
+#   IHV_MOUNT_POINT          - local mount directory (default: /Volumes/ihv-s3)
+#   RCLONE_VFS_CACHE_MODE    - rclone VFS cache mode (default: full)
+#   RCLONE_VFS_CACHE_MAX_SIZE - maximum local VFS cache size (default: 20G)
 #
 # Prerequisites: macFUSE (https://osxfuse.github.io) and rclone (brew install rclone).
 
@@ -89,7 +89,7 @@ fi
 # the fresh rclone mount can take over.
 #
 # NOTE: 'diskutil unmount force' resolves paths through FUSE mounts to the
-# underlying APFS volume — wrong for FUSE cleanup.  Use 'umount -f' directly.
+# underlying APFS volume - wrong for FUSE cleanup.  Use 'umount -f' directly.
 if mount | grep -qF " ${MOUNT_POINT} "; then
     echo "Unmounting stale mount at ${MOUNT_POINT}" >&2
     if ! umount -f "${MOUNT_POINT}" 2>/dev/null; then

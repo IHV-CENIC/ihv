@@ -10,28 +10,28 @@ set -euo pipefail
 # synced separately to S3 so newly organized media never returns to the operational intake tree.
 #
 # Required env vars:
-#   S3_BUCKET              — target bucket (e.g. ihv-cenic)
+#   S3_BUCKET              - target bucket (e.g. ihv-cenic)
 #   AWS_ACCESS_KEY_ID
 #   AWS_SECRET_ACCESS_KEY
 #
 # Optional env vars:
-#   S3_ENDPOINT_URL        — override endpoint (recommended for laptop uploads;
+#   S3_ENDPOINT_URL        - override endpoint (recommended for laptop uploads;
 #                            e.g. https://s3-west.nrp-nautilus.io)
-#   LOCAL_DIR              — source directory (default: /Volumes/ihv-studio-ext/IHV-UPLOAD)
-#   S3_PREFIX              — optional destination prefix inside the bucket
+#   LOCAL_DIR              - source directory (default: /Volumes/ihv-studio-ext/IHV-UPLOAD)
+#   S3_PREFIX              - optional destination prefix inside the bucket
 #                            (default: IHV_UPLOAD)
-#   SORTED_LOCAL_DIR        — canonical sorted directory
+#   SORTED_LOCAL_DIR        - canonical sorted directory
 #                            (default: /Volumes/ihv-studio-ext/IHV/SORTED)
-#   SORTED_S3_PREFIX        — canonical sorted destination (default: IHV/SORTED)
-#   DELETE_REMOVED         — set to 1 to version-delete S3 objects missing locally (default: 0);
+#   SORTED_S3_PREFIX        - canonical sorted destination (default: IHV/SORTED)
+#   DELETE_REMOVED         - set to 1 to version-delete S3 objects missing locally (default: 0);
 #                            the command fails unless bucket versioning is enabled
-#   DRY_RUN                — set to 1 to print the rclone command without executing it
-#   EXPECTED_VOLUME_DEVICE — macOS disk identifier to verify when diskutil exists;
-#                            optional — omit to skip the device check (disk identifiers
+#   DRY_RUN                - set to 1 to print the rclone command without executing it
+#   EXPECTED_VOLUME_DEVICE - macOS disk identifier to verify when diskutil exists;
+#                            optional - omit to skip the device check (disk identifiers
 #                            can change between reconnects; volume name is the primary guard)
-#   EXPECTED_VOLUME_NAME   — macOS volume name to verify when diskutil exists
+#   EXPECTED_VOLUME_NAME   - macOS volume name to verify when diskutil exists
 #                            (default: ihv-studio-ext)
-#   SKIP_VOLUME_CHECK      — set to 1 to skip diskutil device/name verification
+#   SKIP_VOLUME_CHECK      - set to 1 to skip diskutil device/name verification
 #
 # Example:
 #   S3_BUCKET=ihv-cenic \

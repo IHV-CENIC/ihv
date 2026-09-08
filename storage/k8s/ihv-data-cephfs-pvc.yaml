@@ -1,8 +1,8 @@
 # 10 TiB CephFS PVC for primary IHV field-data storage.
 #
 # Mounted r/w in:
-#   - storage/k8s/cephfs-webdav.yaml   — rclone WebDAV server (exposes PVC to macOS field machine)
-#   - storage/k8s/s3-to-cephfs-cronjob.yaml — nightly S3→CephFS sync
+#   - storage/k8s/cephfs-webdav.yaml   - rclone WebDAV server (exposes PVC to macOS field machine)
+#   - storage/k8s/s3-to-cephfs-cronjob.yaml - nightly S3→CephFS sync
 #
 # accessModes: ReadWriteMany allows simultaneous mount by WebDAV pod and CronJob pod.
 #

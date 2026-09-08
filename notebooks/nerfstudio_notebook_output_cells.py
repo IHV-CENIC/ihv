@@ -25,9 +25,9 @@ def build_output_cells() -> list[NotebookCell]:
             "samples for local inspection.\n"
             "\n"
             "The job syncs three directories to the output prefix:\n"
-            "- `<prefix>/` — trained model checkpoint files and `config.yml`\n"
-            "- `<prefix>/dataset/` — the processed COLMAP / nerfstudio dataset\n"
-            "- `<prefix>/logs/` — timing JSON and per-step log files"
+            "- `<prefix>/` - trained model checkpoint files and `config.yml`\n"
+            "- `<prefix>/dataset/` - the processed COLMAP / nerfstudio dataset\n"
+            "- `<prefix>/logs/` - timing JSON and per-step log files"
         ),
         code_cell(
             "# List output runs under the parent prefix.\n"

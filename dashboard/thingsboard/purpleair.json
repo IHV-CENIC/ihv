@@ -473,7 +473,7 @@
             "tooltipHideZeroValues": null,
             "tooltipStackedShowTotal": false
           },
-          "title": "PM2.5 \u2014 atmospheric estimate",
+          "title": "PM2.5 - atmospheric estimate",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": null,
@@ -993,7 +993,7 @@
             "tooltipHideZeroValues": null,
             "tooltipStackedShowTotal": false
           },
-          "title": "PM1.0 \u2014 atmospheric estimate",
+          "title": "PM1.0 - atmospheric estimate",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": null,
@@ -1513,7 +1513,7 @@
             "tooltipHideZeroValues": null,
             "tooltipStackedShowTotal": false
           },
-          "title": "PM10 \u2014 atmospheric estimate",
+          "title": "PM10 - atmospheric estimate",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": null,
@@ -2124,7 +2124,7 @@
             "tooltipHideZeroValues": null,
             "tooltipStackedShowTotal": false
           },
-          "title": "Temperature \u2014 PurpleAir vs ATMOS 41",
+          "title": "Temperature - PurpleAir vs ATMOS 41",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": null,
@@ -2734,7 +2734,7 @@
             "tooltipHideZeroValues": null,
             "tooltipStackedShowTotal": false
           },
-          "title": "Relative humidity \u2014 PurpleAir vs ATMOS 41",
+          "title": "Relative humidity - PurpleAir vs ATMOS 41",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": null,
