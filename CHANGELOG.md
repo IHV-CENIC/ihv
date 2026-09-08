@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Derive ready-row totals from the review count. Removed one status scan. Source-set counts
+  remain independent because a source can have both ready and review rows. Verified 11,111
+  complete summaries with mixed and non-ready statuses.
+
 - Share one review source frequency index for total and multi-row counts. Removed the separate
   unique-key set. Empty source IDs remain excluded. Verified 1,555 complete summaries with
   repeated and missing source IDs.

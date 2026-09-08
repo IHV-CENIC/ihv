@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Derive ready-row totals from review counts.
+
 - [x] Share the review source frequency index.
 
 - [x] Reuse indexed big-route source sets for totals.

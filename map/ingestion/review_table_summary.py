@@ -52,6 +52,7 @@ def summarize_review_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         Summary counters for total, ready, review, split, and route-boundary rows and source
         sets. Total and multi-row source counts share one frequency index.
         The global big-route source count deduplicates the per-block sets.
+        Ready and review rows partition the table; their source sets can overlap.
     """
 
     row_list = list(rows)
@@ -66,16 +67,17 @@ def summarize_review_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         big_route_rows_by_block[route_boundary_id] += 1
         if source_key:
             big_route_sets_by_block[route_boundary_id].add(source_key)
+    review_row_count = sum(1 for item in row_list if item["sorting_status"] != "ready")
     return {
         "row_count": len(row_list),
         "source_set_count": len(source_counts),
-        "review_row_count": sum(1 for item in row_list if item["sorting_status"] != "ready"),
+        "review_row_count": review_row_count,
         "review_source_set_count": _source_set_count(
             row_list,
             source_set_keys,
             lambda item: item["sorting_status"] != "ready",
         ),
-        "ready_row_count": sum(1 for item in row_list if item["sorting_status"] == "ready"),
+        "ready_row_count": len(row_list) - review_row_count,
         "ready_source_set_count": _source_set_count(
             row_list,
             source_set_keys,
