@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Separated PostgreSQL payload-repair writes from ThingsBoard reconciliation orchestration.
+  Preserved transaction handling, guarded SQL, batch serialization, and approval checks. Added
+  batch-boundary and later-batch failure coverage that also passes against the original writer.
+  Removed an unused reconciliation-source constant.
+
 - Reused verified duplicate-cleanup inventory counts, sizes, and digests in saved plan
   evidence. Reduced successful inventory hashes from five to two per verification. Preserved
   complete evidence and error messages, and confirmed that later inventory changes still fail

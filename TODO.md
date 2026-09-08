@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Separate PostgreSQL payload-repair writes.
+
 - [x] Reuse verified duplicate-cleanup inventories.
 
 - [x] Simplify I360 build-context staging.

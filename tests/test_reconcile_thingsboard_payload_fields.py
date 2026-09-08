@@ -8,6 +8,7 @@ import pytest
 
 import dashboard.chirpstack.reconcile_thingsboard_payload_fields as repair
 import dashboard.chirpstack.thingsboard_payload_repair_plan as repair_plan
+import dashboard.chirpstack.thingsboard_payload_repair_writes as repair_writes
 from dashboard.chirpstack.thingsboard_payload_repair_plan import (
     PostgresPayloadRepairCandidate,
     PostgresPayloadRow,
@@ -166,6 +167,8 @@ def test_planning_contract_is_not_reexported_by_reconciler() -> None:
     assert not hasattr(repair, "PostgresPayloadRow")
     assert not hasattr(repair, "plan_postgres_payload_repairs")
     assert not hasattr(repair, "_plan_sha256")
+    assert not hasattr(repair, "_apply_postgres_payload_repairs")
+    assert not hasattr(repair, "execute_values")
 
 
 class _Cursor:
@@ -181,9 +184,11 @@ class _Connection:
 
     def __init__(self) -> None:
         self.cursor_instance = _Cursor()
+        self.transaction_entries = 0
         self.exit_error: type[BaseException] | None = None
 
     def __enter__(self) -> "_Connection":
+        self.transaction_entries += 1
         return self
 
     def __exit__(
@@ -215,9 +220,9 @@ def test_apply_uses_identity_guards_and_refuses_overwrites(
         call.update(cursor=cursor, query=query, rows=rows, kwargs=kwargs)
         return [("00000000-0000-0000-0000-000000000042",)]
 
-    monkeypatch.setattr(repair, "execute_values", fake_execute_values)
+    monkeypatch.setattr(repair_writes, "execute_values", fake_execute_values)
 
-    assert repair._apply_postgres_payload_repairs(connection, [_candidate()]) == 1
+    assert repair_writes.apply_postgres_payload_repairs(connection, [_candidate()]) == 1
     assert "uplink.deduplication_id = repairs.deduplication_id" in call["query"]
     assert "uplink.observed_at_ns = repairs.observed_at_ns" in call["query"]
     assert "uplink.f_cnt = repairs.frame_counter" in call["query"]
@@ -233,10 +238,10 @@ def test_apply_rolls_back_when_any_approved_row_is_not_updated(
     """Roll back the transaction when the write count differs from the approved count."""
 
     connection = _Connection()
-    monkeypatch.setattr(repair, "execute_values", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(repair_writes, "execute_values", lambda *_args, **_kwargs: [])
 
     with pytest.raises(ValueError, match="expected 1 updates, wrote 0"):
-        repair._apply_postgres_payload_repairs(connection, [_candidate()])
+        repair_writes.apply_postgres_payload_repairs(connection, [_candidate()])
 
     assert connection.exit_error is ValueError
 
@@ -317,8 +322,8 @@ def test_reconcile_applies_and_replans_for_post_write_proof(
     )
     monkeypatch.setattr(repair, "_plan_selected_repairs", lambda **_kwargs: next(plans))
     monkeypatch.setattr(
-        repair,
-        "_apply_postgres_payload_repairs",
+        repair_writes,
+        "apply_postgres_payload_repairs",
         lambda _connection, candidates: len(candidates),
     )
 
@@ -341,3 +346,58 @@ def test_reconcile_applies_and_replans_for_post_write_proof(
     assert report["remaining_candidate_value_count"] == 0
     assert report["post_write_conflicting_value_count"] == 0
     assert report["post_write_verified"] is True
+
+
+@pytest.mark.parametrize("count", [0, 2_000, 2_001])
+def test_apply_batches_share_one_transaction(
+    monkeypatch: pytest.MonkeyPatch, count: int
+) -> None:
+    """Preserve candidate order and one transaction across empty and full batches."""
+
+    connection = _Connection()
+    batches: list[list[tuple[Any, ...]]] = []
+
+    def execute_values(
+        cursor: object, _query: str, rows: list[tuple[Any, ...]], **kwargs: Any
+    ) -> list[tuple[str]]:
+        assert cursor is connection.cursor_instance
+        assert kwargs["page_size"] == 2_000
+        batches.append(rows)
+        return [(str(row[0]),) for row in rows]
+
+    monkeypatch.setattr(repair_writes, "execute_values", execute_values)
+    candidates = [_candidate(float(index)) for index in range(count)]
+
+    assert repair_writes.apply_postgres_payload_repairs(connection, candidates) == count
+    assert [len(batch) for batch in batches] == ([2_000] * (count // 2_000)) + (
+        [count % 2_000] if count % 2_000 else []
+    )
+    assert [row[4].adapted for batch in batches for row in batch] == [
+        item.value for item in candidates
+    ]
+    assert connection.transaction_entries == 1
+    assert connection.exit_error is None
+
+
+def test_apply_later_batch_failure_closes_whole_transaction(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Propagate a short second write through the transaction and skip later batches."""
+
+    connection = _Connection()
+    batch_sizes: list[int] = []
+
+    def execute_values(
+        _cursor: object, _query: str, rows: list[tuple[Any, ...]], **_kwargs: Any
+    ) -> list[tuple[str]]:
+        batch_sizes.append(len(rows))
+        return [(str(row[0]),) for row in rows] if len(batch_sizes) == 1 else []
+
+    monkeypatch.setattr(repair_writes, "execute_values", execute_values)
+
+    with pytest.raises(ValueError, match="expected 2000 updates, wrote 0"):
+        repair_writes.apply_postgres_payload_repairs(connection, [_candidate()] * 4_001)
+
+    assert batch_sizes == [2_000, 2_000]
+    assert connection.transaction_entries == 1
+    assert connection.exit_error is ValueError
