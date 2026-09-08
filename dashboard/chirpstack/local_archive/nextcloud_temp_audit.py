@@ -61,6 +61,7 @@ def audit_nextcloud_temp_files(
 
     Returns:
         Aggregate and sampled orphan evidence suitable for watchdog state and alerts.
+        Byte totals include all confirmed orphan records before sample truncation.
 
     Raises:
         FileNotFoundError: If the expected unsorted root is unavailable.
@@ -102,7 +103,7 @@ def audit_nextcloud_temp_files(
         orphan_file_count=len(scan.orphan_records),
         orphan_group_count=len(scan.orphan_groups),
         active_file_count=scan.active_count,
-        orphan_bytes=scan.orphan_bytes,
+        orphan_bytes=sum(record["size"] for record in scan.orphan_records),
         complete_counterpart_group_count=complete_groups,
         missing_counterpart_group_count=len(scan.orphan_groups) - complete_groups,
         candidate_observations=tuple(scan.candidate_records),
@@ -118,7 +119,6 @@ class _TempFileScan:
         temporary_count: Every Nextcloud temporary chunk seen.
         active_count: Chunks younger than the age threshold, which a transfer may
             still be writing.
-        orphan_bytes: Total size of the confirmed orphans.
         candidate_records: Aged chunk records, one per file.
         candidate_groups: Transfer groups holding at least one aged chunk.
         orphan_records: Aged chunk records that also stayed unchanged long enough.
@@ -128,7 +128,6 @@ class _TempFileScan:
 
     temporary_count: int = 0
     active_count: int = 0
-    orphan_bytes: int = 0
     candidate_records: list[dict[str, Any]] = field(default_factory=list)
     candidate_groups: set[tuple[str, str]] = field(default_factory=set)
     orphan_records: list[dict[str, Any]] = field(default_factory=list)
@@ -191,7 +190,6 @@ def _scan_temporary_files(
         if float(record["stable_seconds"]) < confirmation_seconds:
             continue
         scan.orphan_groups[transfer_group] = bool(record["complete_counterpart_present"])
-        scan.orphan_bytes += stat.st_size
         scan.orphan_records.append(record)
     return scan
 

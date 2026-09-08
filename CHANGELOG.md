@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Derived Nextcloud orphan byte totals from retained orphan records. Removed the parallel
+  mutable counter. Totals still include every confirmed orphan before sample truncation.
+  Verified 192 complete filesystem audits across age, confirmation, and prior-state cases.
+
 - Reused each parsed prior restart count in the watchdog increase report. Removed the second
   lookup and conversion. Preserved baseline, replacement, and error behavior across 1,260
   complete check and state comparisons.

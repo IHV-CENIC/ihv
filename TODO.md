@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Derive orphan byte totals from retained audit records.
+
 - [x] Reuse parsed watchdog restart counts.
 
 - [x] Share variable-inventory data-key rendering.
