@@ -2,16 +2,11 @@
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
-from dashboard.chirpstack.em300_di_audit_contract import DEVICE_NAME, DEV_EUI
 from dashboard.chirpstack.milesight_profile_decoder import load_pinned_decoder
 from dashboard.chirpstack.sync_em300_di_profile import (
     PROFILE_CONTRACT,
     validate_decoder,
 )
-from tests.chirpstack_reconciliation_test_support import assert_no_nested_keys
 
 
 def test_pinned_official_decoder_matches_hash_and_samples() -> None:
@@ -41,42 +36,3 @@ def test_pinned_official_decoder_matches_hash_and_samples() -> None:
         "reset_event": "reset",
         "device_status": "on",
     }
-
-
-def test_live_rollout_preserves_exact_isolated_profile_evidence() -> None:
-    """Keep the reviewed live mutation and rollback boundary durable."""
-
-    report = json.loads(
-        Path("dashboard/chirpstack/reconciliation/em300-di-profile-rollout.json").read_text(
-            encoding="utf-8"
-        )
-    )
-    snapshot = json.loads(
-        Path("dashboard/chirpstack/reconciliation/em300-di-profile-before.json").read_text(
-            encoding="utf-8"
-        )
-    )
-
-    assert report["operation"] == PROFILE_CONTRACT.operation
-    assert report["apply"] is True
-    assert report["updated"] is True
-    assert report["downlink_queue_count"] == 0
-    assert report["assigned_devices"] == [
-        {
-            "application_name": PROFILE_CONTRACT.application_name,
-            "device_name": DEVICE_NAME,
-            "dev_eui": DEV_EUI,
-        }
-    ]
-    assert report["tenant"] == {
-        "id": "68523723-483d-484e-a36b-8ae3ddc3fcd3",
-        "name": "Iron Horse Vineyards",
-    }
-    assert report["official_source"]["sha256"] == PROFILE_CONTRACT.decoder_sha256
-    assert report["profile"]["uplink_interval_before_seconds"] == 3600
-    assert report["profile"]["uplink_interval_after_seconds"] == 600
-    assert snapshot["device_profile"]["id"] == report["profile"]["id"]
-    assert snapshot["device_profile"]["uplink_interval"] == 3600
-
-    assert_no_nested_keys(report, {"token", "app_key", "nwk_key"})
-    assert_no_nested_keys(snapshot, {"token", "app_key", "nwk_key"})

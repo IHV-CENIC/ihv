@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Combined retained EM300-DI and EM500-PP profile-rollout evidence checks into explicit
+  parametrized cases. Preserved device assignments, decoder hashes, cadence changes, rollback
+  identity, and secret-key exclusions. Kept decoder and runtime-equivalence tests local to each
+  device suite.
+
 - Separated Dagster run-pod health policy tests from authentication and stale-invocation
   regressions. Shared the existing fake-kubectl runner and preserved all 14 tests, including
   current credential failures and suppression of obsolete invocations.
