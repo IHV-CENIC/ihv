@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Split long instructions in the ThingsBoard upgrade runbook. Preserve commands, numeric
+  limits, backup requirements, and rollback conditions. Its prose score falls from 4.04 to
+  1.91. Thirteen audited Markdown files still exceed 2.5.
+
 - Reduce prose debt in the YOLO tasklist and monitoring coverage runbook. Their scores fall
   from 4.37 to 2.47 and from 3.10 to 0.63. Preserve task states, commands, resource limits, and
   alert conditions. Fourteen audited Markdown files still exceed 2.5.

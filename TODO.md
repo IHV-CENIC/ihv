@@ -71,9 +71,11 @@
   now score below 2.5. Commands, identifiers, and operational requirements remain intact. A
   follow-up revised `yolo/TODO.md` from 4.37 to 2.47 and
   `dashboard/monitoring/MONITOR_COVERAGE.md` from 3.10 to 0.63. Task states, commands, resource
-  limits, and alert conditions remain intact. Fourteen files still exceed 2.5. The next highest
-  scores are `splat/TODO.md` at 4.73, `dashboard/CHIRPSTACK.md` at 4.22, and
-  `dashboard/thingsboard/UPGRADE.md` at 4.04.
+  limits, and alert conditions remain intact. The ThingsBoard upgrade runbook now scores 1.91,
+  down from 4.04. Its strict score is 2.06, so it still has debt against the strict 1.5 target.
+  Commands, numeric limits, backup requirements, and rollback conditions remain intact.
+  Thirteen files still exceed 2.5. The next highest scores are `splat/TODO.md` at 4.73,
+  `dashboard/CHIRPSTACK.md` at 4.22, and `map/TODO.md` at 3.93.
 
   Removed all 135 em dashes from those ten Markdown files, including the documented PurpleAir
   dashboard name. Code comments now use a hyphen too. No executable command changed. Score a
