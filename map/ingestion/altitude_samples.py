@@ -118,31 +118,27 @@ def coerce_altitude_samples(samples: Sequence[Any] | None) -> list[AltitudeSampl
         samples: Values, mappings, tuples, or existing ``AltitudeSample`` objects.
 
     Returns:
-        Valid samples in the supplied order, omitting invalid values.
+        Valid samples in the supplied order, omitting invalid values and retaining existing
+        sample objects.
     """
     parsed: list[AltitudeSample] = []
     for sample in samples or []:
+        item: AltitudeSample | None
         if isinstance(sample, AltitudeSample):
-            parsed.append(sample)
-            continue
-        if isinstance(sample, Mapping):
+            item = sample
+        elif isinstance(sample, Mapping):
             item = altitude_sample(
                 sample.get("altitude_m", sample.get("value", sample.get("altitude"))),
                 tag=sample.get("tag") or sample.get("altitude_tag"),
                 reference=sample.get("reference") or sample.get("altitude_reference"),
             )
-            if item is not None:
-                parsed.append(item)
-            continue
-        if isinstance(sample, Sequence) and not isinstance(sample, (str, bytes)):
+        elif isinstance(sample, Sequence) and not isinstance(sample, (str, bytes)):
             value = sample[0] if len(sample) > 0 else None
             tag = sample[1] if len(sample) > 1 else None
             reference = sample[2] if len(sample) > 2 else None
             item = altitude_sample(value, tag=tag, reference=reference)
-            if item is not None:
-                parsed.append(item)
-            continue
-        item = altitude_sample(sample)
+        else:
+            item = altitude_sample(sample)
         if item is not None:
             parsed.append(item)
     return parsed

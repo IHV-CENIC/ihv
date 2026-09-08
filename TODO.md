@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share the valid-sample append step across altitude input forms.
+
 - [x] Check single altitude references without temporary sets or count summation.
 
 - [x] Select GPS summary endpoints without building point lists.
