@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Removed the scanner parent-key adapter. The grouping call now uses the shared path helper
+  directly. Preserved parent normalization, object order, totals, and sample slicing across
+  1,036 complete sorted-media scans.
+
 - Order split capture groups directly by cached values. Removed temporary key/value pairs from
   sorting. Preserved first-file ordering, stable ties, and duplicate-path behavior across 4,681
   complete file inventories.

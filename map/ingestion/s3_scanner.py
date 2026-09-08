@@ -91,11 +91,14 @@ def _group_objects(
         sample_limit: Number of sample keys to retain per grouped set.
 
     Returns:
-        Aggregated set summaries sorted by relative parent path.
+        Aggregated set summaries sorted by normalized relative parent path.
+        Root-level objects share the empty parent path.
     """
 
     sets = []
-    for relative_parent, members in _group_items_by_key(objects, _relative_parent_group_key):
+    for relative_parent, members in _group_items_by_key(
+        objects, lambda item: _relative_parent_path(item.relative_path)
+    ):
         members.sort(key=lambda item: item.key)
         latest_modified = _latest_timestamp(members, lambda item: item.last_modified)
         set_prefix = "/".join(
@@ -113,12 +116,6 @@ def _group_objects(
             )
         )
     return sets
-
-
-def _relative_parent_group_key(item: _S3MediaObject) -> str:
-    """Return the normalized parent-path grouping key for one sorted media object."""
-
-    return _relative_parent_path(item.relative_path)
 
 
 __all__ = ["scan_sorted_media"]

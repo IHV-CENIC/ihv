@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Remove the scanner parent-key adapter.
+
 - [x] Order capture groups directly by cached values.
 
 - [x] Reuse destination counts for assignment membership.
