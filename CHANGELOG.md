@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Shared optional review bullet formatting in one ordered loop. Preserved labels, suffixes,
+  integer conversion, and zero-count omission. Verified 686 complete Markdown outputs and
+  errors, including route-summary placement.
+
 - Apply review-row cell escaping in one place. Kept column order, duplicate labels, route
   fallback, and preview limits. Verified 720 complete Markdown outputs with empty values,
   pipes, line breaks, and varied row limits.
