@@ -103,18 +103,18 @@ def sorting_candidate_review_payload(item: Mapping[str, Any]) -> dict[str, Any]:
         item: Report set or set-like mapping that may contain ``sorting_candidate``.
 
     Returns:
-        Candidate fields shown in review queue and preview payloads. Missing values remain
-        ``None`` so serialized report schemas keep their existing field names.
+        A new mapping of candidate fields shown in review queues and previews. Values remain
+        shared with the candidate; missing fields stay ``None``.
     """
 
-    candidate = sorting_candidate(item)
+    candidate = _mapping(item.get("sorting_candidate"))
     return {field: candidate.get(field) for field in SORTING_CANDIDATE_REVIEW_FIELDS}
 
 
 def is_ready_sorting_candidate(item: Mapping[str, Any]) -> bool:
     """Return whether an item has the canonical ready sorting-candidate status."""
 
-    return sorting_candidate(item).get("status") == SORTING_STATUS_READY
+    return _mapping(item.get("sorting_candidate")).get("status") == SORTING_STATUS_READY
 
 
 def ready_sorting_candidate(item: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -127,8 +127,8 @@ def ready_sorting_candidate(item: Mapping[str, Any]) -> dict[str, Any] | None:
         A mutable candidate copy when ``status`` is ``"ready"``; otherwise ``None``.
     """
 
-    candidate = sorting_candidate(item)
-    return candidate if candidate.get("status") == SORTING_STATUS_READY else None
+    candidate = _mapping(item.get("sorting_candidate"))
+    return dict(candidate) if candidate.get("status") == SORTING_STATUS_READY else None
 
 
 __all__ = [

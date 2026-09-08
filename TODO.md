@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Remove intermediate copies from candidate projection and readiness helpers.
+
 - [x] Read candidate fields without copying the payload.
 
 - [x] Remove the redundant exact-path suffix branch.

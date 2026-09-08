@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Removed intermediate copies from candidate review projection and readiness checks. Ready
+  candidates still return as new mutable dictionaries. Review fields keep their order and
+  shared values. Verified 225 outcomes with mutable, read-only, and malformed payloads.
+
 - Read candidate status and reasons without copying the full payload. The reasons accessor
   still returns a new list. Kept malformed-payload defaults and the mutable-copy accessor.
   Verified 309 read outcomes with mutable and read-only mappings.
