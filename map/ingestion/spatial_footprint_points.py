@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from statistics import median
+from itertools import pairwise
 from typing import Any
 
 from GIS.kmz.kml_polygon_geometry import point_in_polygon
@@ -157,7 +158,7 @@ def _sequence_discontinuities(
             second[1][0],
             unit="m",
         )
-        for first, second in zip(indexed, indexed[1:])
+        for first, second in pairwise(indexed)
     ]
     positive_distances = [distance for distance in distances if distance > 0.0]
     median_step_m = float(median(positive_distances)) if positive_distances else 0.0

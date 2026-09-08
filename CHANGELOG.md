@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Replaced slice-based pair iteration with standard iterators in spatial reports. Adjacent
+  samples, neighboring sets, and GPS block transitions use `pairwise`. Route altitude checks
+  use `combinations`. Preserved pair identity, order, and report behavior without repeated list
+  slicing.
+
 - Separated PostgreSQL payload-repair writes from ThingsBoard reconciliation orchestration.
   Preserved transaction handling, guarded SQL, batch serialization, and approval checks. Added
   batch-boundary and later-batch failure coverage that also passes against the original writer.

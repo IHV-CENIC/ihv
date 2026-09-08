@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 import re
+from itertools import pairwise
 from typing import Any
 
 from map.ingestion.filename_metadata import filename_metadata_timestamp
@@ -49,7 +50,7 @@ def annotate_spatial_set_relations(
         groups.setdefault((source, capture_date), []).append(record)
     for members in groups.values():
         ordered = sorted(members, key=_capture_order_key)
-        for first, second in zip(ordered, ordered[1:]):
+        for first, second in pairwise(ordered):
             _annotate_pair(first, second)
         annotate_route_continuations(ordered)
     return sorted(records, key=lambda item: str(item.get("relative_set_path") or ""))

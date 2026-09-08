@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 import re
+from itertools import combinations, pairwise
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -140,13 +141,11 @@ def _flush_chain(chain: Sequence[tuple[dict[str, Any], _RouteEvidence]]) -> None
     records = [item[0] for item in chain]
     evidence = [item[1] for item in chain]
     altitude_checks = [
-        _altitude_compatibility(first, second)
-        for index, first in enumerate(records)
-        for second in records[index + 1 :]
+        _altitude_compatibility(first, second) for first, second in combinations(records, 2)
     ]
     gaps = [
         gap
-        for first, second in zip(records, records[1:])
+        for first, second in pairwise(records)
         if (gap := _capture_gap_seconds(first, second)) is not None
     ]
     candidate = {

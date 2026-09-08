@@ -8,6 +8,7 @@ blocks inside one folder set. Timestamp/GPS boundary measurement lives in
 from __future__ import annotations
 
 from pathlib import Path
+from itertools import pairwise
 from typing import Any
 
 import scripts.ihv_sorter.set_report_seam_analysis as _set_report_seam_analysis
@@ -64,7 +65,7 @@ def build_folder_gps_seam_summary(
         return None
 
     for index, (before_block, after_block) in enumerate(
-        zip(block_sequence, block_sequence[1:]),
+        pairwise(block_sequence),
         start=1,
     ):
         before_index = block_order.get(before_block)

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Simplify spatial report pair iteration.
+
 - [x] Separate PostgreSQL payload-repair writes.
 
 - [x] Reuse verified duplicate-cleanup inventories.
