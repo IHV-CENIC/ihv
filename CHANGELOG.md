@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Read candidate status and reasons without copying the full payload. The reasons accessor
+  still returns a new list. Kept malformed-payload defaults and the mutable-copy accessor.
+  Verified 309 read outcomes with mutable and read-only mappings.
+
 - Removed the redundant exact-path branch from copy-suffix selection. The basename fallback
   already covers that case. Verified 2,744 results across nested paths, exact matches,
   separators, Unicode names, and filename fallbacks.

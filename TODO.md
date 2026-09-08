@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Read candidate fields without copying the payload.
+
 - [x] Remove the redundant exact-path suffix branch.
 
 - [x] Share optional review bullet formatting.

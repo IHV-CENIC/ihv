@@ -85,15 +85,15 @@ def require_sorting_review(item: dict[str, Any], reason: str) -> None:
 
 
 def sorting_candidate_status(item: Mapping[str, Any]) -> str:
-    """Return the normalized status string for one report item's sorting candidate."""
+    """Read the normalized status without copying the candidate payload."""
 
-    return str(sorting_candidate(item).get("status") or "")
+    return str(_mapping(item.get("sorting_candidate")).get("status") or "")
 
 
 def sorting_candidate_reasons(item: Mapping[str, Any]) -> list[Any]:
-    """Return the candidate review reasons as a list for report serialization."""
+    """Return an independent reasons list without copying the whole candidate."""
 
-    return list(sorting_candidate(item).get("reasons") or [])
+    return list(_mapping(item.get("sorting_candidate")).get("reasons") or [])
 
 
 def sorting_candidate_review_payload(item: Mapping[str, Any]) -> dict[str, Any]:
