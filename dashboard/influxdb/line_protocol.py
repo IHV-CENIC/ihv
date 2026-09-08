@@ -1,4 +1,4 @@
-"""Render shared InfluxDB line-protocol series components.
+"""Render shared InfluxDB line-protocol components and complete scalar records.
 
 Recovery and replay commands use this module to apply one escaping contract to measurement
 names, tag keys, and tag values before adding their command-specific fields and timestamps.
@@ -80,4 +80,42 @@ def render_field_value(value: object) -> str:
     raise ValueError(f"Unsupported InfluxDB field type: {type(value).__name__}")
 
 
-__all__ = ["escape_measurement", "escape_tag", "render_field_value", "render_tags"]
+def render_line(
+    measurement: str,
+    tags: Mapping[str, str],
+    fields: Mapping[str, object],
+    timestamp: int,
+) -> str:
+    """Render one record with sorted tags and fields and escaped names.
+
+    Args:
+        measurement: Unescaped measurement name.
+        tags: Series identity tags, sorted by key for stable output.
+        fields: Scalar fields, sorted by key for stable output.
+        timestamp: Observation time in the write endpoint's precision. No conversion
+            is applied, so callers retain millisecond or nanosecond timestamps.
+
+    Returns:
+        One line without a trailing newline.
+
+    Raises:
+        ValueError: If a field value is unsupported or a float is non-finite.
+    """
+
+    series = escape_measurement(measurement)
+    if tags:
+        series += "," + render_tags(dict(sorted(tags.items())))
+    rendered_fields = ",".join(
+        f"{escape_tag(key)}={render_field_value(value)}"
+        for key, value in sorted(fields.items())
+    )
+    return f"{series} {rendered_fields} {timestamp}"
+
+
+__all__ = [
+    "escape_measurement",
+    "escape_tag",
+    "render_field_value",
+    "render_line",
+    "render_tags",
+]

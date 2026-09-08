@@ -4,12 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from dashboard.influxdb.line_protocol import (
-    escape_measurement,
-    escape_tag,
-    render_field_value,
-    render_tags,
-)
+from dashboard.influxdb.line_protocol import render_line
 from dashboard.http_transport import HttpResponse
 from dashboard.influxdb.write_transport import bucket_write_endpoint, post_line_protocol
 import dashboard.purpleair.telemetry_values as _telemetry_values
@@ -55,11 +50,12 @@ def line_protocol(record: dict[str, Any]) -> str:
     }
     if not fields:
         raise ValueError("PurpleAir telemetry record requires at least one InfluxDB field")
-    tags = render_tags({"device_name": DEVICE_NAME, "sensor_index": sensor_identity})
-    rendered_fields = ",".join(
-        f"{escape_tag(key)}={render_field_value(fields[key])}" for key in sorted(fields)
+    return render_line(
+        MEASUREMENT_NAME,
+        {"device_name": DEVICE_NAME, "sensor_index": sensor_identity},
+        fields,
+        timestamp,
     )
-    return f"{escape_measurement(MEASUREMENT_NAME)},{tags} {rendered_fields} {timestamp}"
 
 
 def write_telemetry(

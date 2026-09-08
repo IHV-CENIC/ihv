@@ -2,6 +2,9 @@
 
 ## 2026-09-07
 
+- Shared complete InfluxDB line rendering between PurpleAir and ChirpStack archive payloads.
+  Preserved sorted tags and fields, scalar types, and each caller's timestamp precision.
+
 - Moved InfluxDB per-hour repair into one helper. Added PostgreSQL tests for point budgets
   across hours, with existing retry and checkpoint tests retained.
 

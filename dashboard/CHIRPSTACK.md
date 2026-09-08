@@ -943,7 +943,9 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   `chirpstack` Postgres schema.
 - `dashboard/influxdb/line_protocol.py` owns measurement/tag escaping, ordered tag rendering,
   and typed scalar-field rendering shared by the ATMOS gap backfill, fleet backfill, PurpleAir
-  sink, Dragino numeric rebuild, and primary-replica replay commands.
+  sink, Dragino numeric rebuild, and primary-replica replay commands. Its complete record
+  renderer sorts tags and fields for PurpleAir and archive payloads without converting
+  timestamps.
 - `dashboard/influxdb/atmos41_payload_plan.py` owns the bounded ATMOS source contract,
   timestamp-parity admission, typed payload rendering, exclusions, and credential-free report
   schema; `backfill_atmos41_influx.py` retains live ThingsBoard and ChirpStack discovery,

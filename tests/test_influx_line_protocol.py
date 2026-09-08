@@ -6,6 +6,7 @@ from dashboard.influxdb.line_protocol import (
     escape_measurement,
     escape_tag,
     render_field_value,
+    render_line,
     render_tags,
 )
 
@@ -58,3 +59,31 @@ def test_render_field_value_rejects_unsupported_objects() -> None:
 
     with pytest.raises(ValueError, match="Unsupported InfluxDB field type: list"):
         render_field_value([])
+
+
+@pytest.mark.parametrize("timestamp", [1234, 1787205662123456789])
+def test_render_line_sorts_and_escapes_without_converting_time(timestamp: int) -> None:
+    """Keep exact timestamp integers and scalar types in deterministic escaped records."""
+
+    assert (
+        render_line(
+            "soil temp",
+            {"z": "two words", "a": "one=two"},
+            {"z": True, "count": 12, "air temp": 4.25},
+            timestamp,
+        )
+        == rf"soil\ temp,a=one\=two,z=two\ words air\ temp=4.25,count=12i,z=true {timestamp}"
+    )
+
+
+def test_render_line_without_tags_omits_series_separator() -> None:
+    """Render a tagless series without an empty tag assignment."""
+
+    assert render_line("sensor", {}, {"value": "ok"}, 0) == 'sensor value="ok" 0'
+
+
+def test_render_line_propagates_invalid_field_errors() -> None:
+    """Reject invalid scalar values before a caller can send the record."""
+
+    with pytest.raises(ValueError, match="fields must be finite"):
+        render_line("sensor", {"device": "one"}, {"value": float("nan")}, 0)

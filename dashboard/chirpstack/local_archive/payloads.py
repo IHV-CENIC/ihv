@@ -6,11 +6,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from dashboard.chirpstack.local_archive.delivery_contracts import ReplayItem
-from dashboard.influxdb.line_protocol import (
-    escape_measurement,
-    render_field_value,
-    render_tags,
-)
+from dashboard.influxdb.line_protocol import render_line
 from scripts.numeric_values import finite_number as _finite_number
 
 
@@ -65,7 +61,7 @@ def influx_line_protocol(item: ReplayItem) -> bytes:
         metadata_fields["rssi"] = int(rssi)
     if snr is not None:
         metadata_fields["snr"] = float(snr)
-    lines = [_line("device_uplink", metadata_tags, metadata_fields, item.event_time_ns)]
+    lines = [render_line("device_uplink", metadata_tags, metadata_fields, item.event_time_ns)]
     payload_tags = dict(base_tags)
     payload_tags["f_port"] = str(item.f_port)
     lines.extend(
@@ -148,7 +144,7 @@ def _influx_measurements(
             lat = float(latitude)
             lon = float(longitude)
             lines.append(
-                _line(
+                render_line(
                     f"{prefix}_location",
                     tags,
                     {
@@ -170,34 +166,13 @@ def _influx_measurements(
             lines.extend(_influx_measurements(tags, f"{prefix}_{index}", nested, timestamp_ns))
         return lines
     if isinstance(value, bool | str):
-        return [_line(prefix, tags, {"value": value}, timestamp_ns)]
+        return [render_line(prefix, tags, {"value": value}, timestamp_ns)]
     if isinstance(value, int | float):
         number = _finite_number(value)
         if number is None:
             raise ValueError(f"non-finite decoded telemetry at {prefix}")
-        return [_line(prefix, tags, {"value": float(number)}, timestamp_ns)]
+        return [render_line(prefix, tags, {"value": float(number)}, timestamp_ns)]
     raise ValueError(f"unsupported decoded telemetry type at {prefix}: {type(value).__name__}")
-
-
-def _line(
-    measurement: str,
-    tags: Mapping[str, str],
-    fields: Mapping[str, object],
-    timestamp_ns: int,
-) -> str:
-    """Render one line-protocol line with tags and fields in sorted order.
-
-    Sorting both makes the rendered line depend only on its content, so the same
-    observation always produces the same bytes.
-    """
-
-    rendered_tags = render_tags(dict(sorted(tags.items())))
-    rendered_fields = ",".join(
-        f"{key}={render_field_value(value)}" for key, value in sorted(fields.items())
-    )
-    return (
-        f"{escape_measurement(measurement)},{rendered_tags} {rendered_fields} {timestamp_ns}"
-    )
 
 
 def _best_rx_value(
