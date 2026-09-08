@@ -17,9 +17,12 @@ from dashboard.thingsboard.thingsboard_device_telemetry import (
 from scripts.json_helpers import emit_json_report
 
 
-def _required_environment(name: str, value: str) -> str:
-    """Return one required environment-derived value or raise a safe error."""
+def _environment_value(name: str, *, enabled: bool = True) -> str:
+    """Read a required value unchanged, or return empty without reading when disabled."""
 
+    if not enabled:
+        return ""
+    value = os.environ.get(name, "")
     if value.strip():
         return value
     raise ValueError(f"{name} is required")
@@ -95,49 +98,16 @@ def main() -> int:
     args = parser.parse_args()
     try:
         report = sync_sample(
-            api_key=_required_environment(
-                "PURPLEAIR_API_KEY", os.environ.get("PURPLEAIR_API_KEY", "")
-            ),
+            api_key=_environment_value("PURPLEAIR_API_KEY"),
             sensor_index=args.sensor_index,
-            thingsboard_url=(
-                ""
-                if args.dry_run
-                else _required_environment(
-                    "THINGSBOARD_URL", os.environ.get("THINGSBOARD_URL", "")
-                )
+            thingsboard_url=_environment_value("THINGSBOARD_URL", enabled=not args.dry_run),
+            thingsboard_token=_environment_value(
+                "THINGSBOARD_DEVICE_TOKEN", enabled=not args.dry_run
             ),
-            thingsboard_token=(
-                ""
-                if args.dry_run
-                else _required_environment(
-                    "THINGSBOARD_DEVICE_TOKEN",
-                    os.environ.get("THINGSBOARD_DEVICE_TOKEN", ""),
-                )
-            ),
-            influxdb_url=(
-                ""
-                if args.dry_run
-                else _required_environment("INFLUXDB_URL", os.environ.get("INFLUXDB_URL", ""))
-            ),
-            influxdb_org=(
-                ""
-                if args.dry_run
-                else _required_environment("INFLUXDB_ORG", os.environ.get("INFLUXDB_ORG", ""))
-            ),
-            influxdb_bucket=(
-                ""
-                if args.dry_run
-                else _required_environment(
-                    "INFLUXDB_BUCKET", os.environ.get("INFLUXDB_BUCKET", "")
-                )
-            ),
-            influxdb_token=(
-                ""
-                if args.dry_run
-                else _required_environment(
-                    "INFLUXDB_TOKEN", os.environ.get("INFLUXDB_TOKEN", "")
-                )
-            ),
+            influxdb_url=_environment_value("INFLUXDB_URL", enabled=not args.dry_run),
+            influxdb_org=_environment_value("INFLUXDB_ORG", enabled=not args.dry_run),
+            influxdb_bucket=_environment_value("INFLUXDB_BUCKET", enabled=not args.dry_run),
+            influxdb_token=_environment_value("INFLUXDB_TOKEN", enabled=not args.dry_run),
             dry_run=args.dry_run,
         )
     except (OSError, RuntimeError, ValueError) as error:

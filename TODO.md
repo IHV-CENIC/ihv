@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Consolidate PurpleAir dry-run credential guards.
+
 - [x] Simplify maintainability audit classification.
 
 - [x] Remove redundant network exception subclasses.
