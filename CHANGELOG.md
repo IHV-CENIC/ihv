@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Apply review-row cell escaping in one place. Kept column order, duplicate labels, route
+  fallback, and preview limits. Verified 720 complete Markdown outputs with empty values,
+  pipes, line breaks, and varied row limits.
+
 - Reuse route IDs for big-route classification and grouping. Removed the single-use wrapper and
   repeated ID conversion. Kept route-type and naming checks. Verified 11,111 complete review
   summaries.

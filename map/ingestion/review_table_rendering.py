@@ -36,6 +36,7 @@ def render_review_table_markdown(
 
     Returns:
         Markdown containing summary counts and compact review rows.
+        Every cell uses the same escaping rule in the declared column order.
     """
 
     rows = list(table.get("rows") or [])
@@ -67,34 +68,27 @@ def render_review_table_markdown(
         ),
     ]
     for item in visible_rows:
-        lines.append(
-            "| "
-            + " | ".join(
-                [
-                    markdown_table_cell(item["priority"]),
-                    markdown_table_cell(item["relative_set_path"]),
-                    markdown_table_cell(_duplicate_markdown_cell(item)),
-                    markdown_table_cell(item["source"]),
-                    markdown_table_cell(item["type"]),
-                    markdown_table_cell(item["first_timestamp"]),
-                    markdown_table_cell(item["last_timestamp"]),
-                    markdown_table_cell(item["asset_class"]),
-                    markdown_table_cell(item["sorting_status"]),
-                    markdown_table_cell(item["review_categories"]),
-                    markdown_table_cell(item["block_id"]),
-                    markdown_table_cell(item["suggested_block_id"]),
-                    markdown_table_cell(item["gps_point_count"]),
-                    markdown_table_cell(
-                        item["route_boundary_id"] or item["suggested_route_boundary_id"]
-                    ),
-                    markdown_table_cell(item["average_altitude_m"]),
-                    markdown_table_cell(item["capture_geometry"]),
-                    markdown_table_cell(item["destination_uri"]),
-                    markdown_table_cell(item["reasons"]),
-                ]
-            )
-            + " |"
+        values = (
+            item["priority"],
+            item["relative_set_path"],
+            _duplicate_markdown_cell(item),
+            item["source"],
+            item["type"],
+            item["first_timestamp"],
+            item["last_timestamp"],
+            item["asset_class"],
+            item["sorting_status"],
+            item["review_categories"],
+            item["block_id"],
+            item["suggested_block_id"],
+            item["gps_point_count"],
+            item["route_boundary_id"] or item["suggested_route_boundary_id"],
+            item["average_altitude_m"],
+            item["capture_geometry"],
+            item["destination_uri"],
+            item["reasons"],
         )
+        lines.append("| " + " | ".join(markdown_table_cell(value) for value in values) + " |")
     if row_limit is not None and len(rows) > row_limit:
         lines.extend(["", f"_Showing {row_limit} of {len(rows):,} rows._"])
     return "\n".join(lines) + "\n"

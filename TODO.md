@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share review-row cell rendering.
+
 - [x] Reuse route IDs during big-route classification.
 
 - [x] Unpack runtime op configuration directly.
