@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Iterate GPS percent checkpoints without a temporary list.
+
 - [x] Deduplicate sampled GPS indices with ordered dictionary keys.
 
 - [x] Use the shared GPS coordinate validator directly in ExifTool parsing.

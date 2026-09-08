@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Iterate GPS percent checkpoints directly from a range. Removed the temporary list and
+  clarified the final checkpoint rule. Verified 1,111 complete samples with empty inputs,
+  nonpositive intervals, and intervals that do not divide 100.
+
 - Deduplicate sampled GPS indices with ordered dictionary keys. Removed the intermediate index
   list and manual seen-set loop. Kept rounding, order, and limit handling. Verified 10,920
   complete index lists, including large sequence lengths.

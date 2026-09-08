@@ -29,14 +29,14 @@ def sample_points_at_percent_intervals(
     points: list[tuple[float, float]],
     interval_percent: int = 10,
 ) -> list[tuple[float, float]]:
-    """Return points sampled at fixed percent checkpoints from start to end.
+    """Return points sampled at fixed percent checkpoints up to 100 percent.
 
     Args:
         points: Input point sequence.
         interval_percent: Percent spacing between checkpoints.
 
     Returns:
-        Sampled points at regular percent intervals.
+        Sampled points through the last interval at or below 100 percent.
     """
 
     if not points:
@@ -44,7 +44,7 @@ def sample_points_at_percent_intervals(
     if len(points) == 1:
         return [points[0]]
 
-    checkpoints = list(range(0, 101, max(1, interval_percent)))
+    checkpoints = range(0, 101, max(1, interval_percent))
     last_idx = len(points) - 1
     indices = {round((pct / 100.0) * last_idx) for pct in checkpoints}
     return [points[idx] for idx in sorted(indices)]
