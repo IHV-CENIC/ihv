@@ -39,7 +39,7 @@ def test_bridge_preserves_identity_and_values(runtime, value, number, text) -> N
         get_value=lambda: value,
         get_time=lambda: stamp,
     )
-    row = runtime["bridge"]["record_to_row"](
+    row = runtime["bridge"]["bridge_mapping"].record_to_row(
         record, runtime["bridge"]["bridge_store"].BucketTarget("org-a", "ihv")
     )
     assert row[:5] == (stamp, "sensor-a", "weather.temperature", number, text)

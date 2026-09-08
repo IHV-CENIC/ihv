@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Separated Influx bridge field conversion from sync orchestration and included the mapping
+  module in the runtime image source list. Preserved both conversion bodies and tag policy.
+  Verified 198 row, line-protocol, and error comparisons, real PostgreSQL recovery tests, and
+  standalone image-layout imports.
+
 - Reused validated quorum evidence and normalized broker policy in Kafka plan reports. Removed
   duplicate parsing and sorting while preserving validation order and approval hashes. Verified
   108 complete plan/error comparisons across valid and rejected cluster states.

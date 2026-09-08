@@ -57,11 +57,13 @@ For rollback, restore the saved source ConfigMaps before applying the saved work
 
 ## Bridge connections and targets
 
-`bridge.py` owns Influx queries, field mapping, synchronization limits, and batch commit
-timing. `bridge_store.py` owns PostgreSQL settings, schema, row queries, watermarks, and repair
-checkpoints. The watchdog reads stored progress through `bridge_store.progress_states()`. Batch
-writes and repair pages use the caller's cursor. Other storage operations open and close their
-own transaction. The bridge still checkpoints only acknowledged Influx writes.
+`bridge.py` owns Influx queries, synchronization limits, and batch commit timing.
+`bridge_mapping.py` converts Influx fields to mirrored rows and reconstructs repair points
+using the primary's current field types. `bridge_store.py` owns PostgreSQL settings, schema,
+row queries, watermarks, and repair checkpoints. The watchdog reads stored progress through
+`bridge_store.progress_states()`. Batch writes and repair pages use the caller's cursor. Other
+storage operations open and close their own transaction. The bridge still checkpoints only
+acknowledged Influx writes.
 
 The bridge connects directly to primary at `http://nrp-thingsboard-influxdb-influxdb2:80`.
 Discovery, forward queries, reverse counts, field-type probes, and repair writes use this

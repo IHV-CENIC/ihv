@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Separate Influx bridge value mapping.
+
 - [x] Reuse validated Kafka plan evidence.
 
 - [x] Separate Kafka durability state parsing.

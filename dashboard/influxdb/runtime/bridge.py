@@ -3,8 +3,8 @@
 
 Forward sync mirrors new points in bounded windows. Reverse sync repairs missing
 hours with capped attempts and resumable writes. ``bridge_store`` owns database
-queries and state. This module owns Influx queries, field mapping, batch commits,
-and the order of acknowledged writes and checkpoints.
+queries and state. ``bridge_mapping`` owns field conversion. This module owns
+Influx queries, batch commits, and the order of acknowledged writes and checkpoints.
 
 Rows retain device_name (or dev_eui) and <_measurement>.<_field> identities, scoped
 by organization and bucket. Legacy telemetry and recovery tables stay unchanged.
@@ -18,13 +18,13 @@ import json
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from psycopg2.extras import Json
-from influxdb_client import InfluxDBClient, Point
+from influxdb_client import InfluxDBClient
 from influxdb_client.client.write_api import SYNCHRONOUS
 
 if TYPE_CHECKING or __package__:
-    from . import bridge_store
+    from . import bridge_mapping, bridge_store
 else:
+    import bridge_mapping
     import bridge_store
 
 # ---------------------------------------------------------------- config
@@ -123,45 +123,6 @@ def bootstrap_watermark(client, target: bridge_store.BucketTarget):
     return start
 
 
-# ---------------------------------------------------------------- mapping
-
-SKIP_TAGS = {"result", "table", "_start", "_stop", "_time", "_measurement", "_field", "_value"}
-
-
-def record_to_row(rec, target: bridge_store.BucketTarget):
-    """Influx record -> Timescale row tuple, preserving device identity."""
-    tags = {
-        k: v for k, v in rec.values.items() if k not in SKIP_TAGS and not k.startswith("_")
-    }
-    device = tags.get("device_name") or tags.get("dev_eui") or "unknown"
-    measurement = f"{rec.get_measurement()}.{rec.get_field()}"
-
-    raw = rec.get_value()
-    num, txt = None, None
-    if isinstance(raw, bool):
-        num = 1.0 if raw else 0.0
-    elif isinstance(raw, (int, float)):
-        num = float(raw)
-    else:
-        txt = str(raw)
-        try:
-            num = float(txt)
-            txt = None
-        except (TypeError, ValueError):
-            pass
-
-    return (
-        rec.get_time(),
-        device,
-        measurement,
-        num,
-        txt,
-        Json(tags),
-        target.bucket,
-        target.organization,
-    )
-
-
 # ---------------------------------------------------------------- forward
 
 
@@ -199,7 +160,7 @@ def sync_forward(client, target: bridge_store.BucketTarget):
         with bridge_store.timescale_connection() as c, c.cursor() as cur:
             for table in client.query_api().query(q, org=org):
                 for rec in table.records:
-                    row = record_to_row(rec, target)
+                    row = bridge_mapping.record_to_row(rec, target)
                     rows.append(row)
                     if row[0] and row[0] > newest:
                         newest = row[0]
@@ -389,7 +350,7 @@ def repair_hour(
                 if started or state.in_progress:
                     bridge_store.checkpoint_repair(target, hour, None, in_progress=False)
                 break
-            points = [repair_point(row, ftypes) for row in rows]
+            points = [bridge_mapping.repair_point(row, ftypes) for row in rows]
             if not started:
                 bridge_store.start_repair(target, hour)
                 started = True
@@ -405,32 +366,6 @@ def repair_hour(
             bridge_store.checkpoint_repair(target, hour, cursor, in_progress=False)
         raise
     return written
-
-
-def repair_point(row, field_types):
-    """Reconstruct one mirrored field using the primary's current field type."""
-    stamp, device, measurement_name, value, value_text, tags = row
-    measurement, field = measurement_name.rsplit(".", 1)
-    point = Point(measurement)
-    for key, value_tag in (tags or {}).items():
-        if key not in SKIP_TAGS and value_tag is not None:
-            point = point.tag(key, str(value_tag))
-    point = point.tag("device_name", device)
-    output = value if value is not None else (value_text or "")
-    want = field_types.get((measurement, field))
-    if want is bool:
-        output = (
-            bool(output)
-            if not isinstance(output, str)
-            else output.lower() in ("1", "true", "t")
-        )
-    elif want is int and isinstance(output, float):
-        output = int(output)
-    elif want is float and isinstance(output, int):
-        output = float(output)
-    elif want is str:
-        output = str(output)
-    return point.field(field, output).time(stamp)
 
 
 # ---------------------------------------------------------------- main

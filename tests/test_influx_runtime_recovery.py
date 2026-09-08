@@ -14,7 +14,7 @@ from unittest.mock import MagicMock
 import psycopg2
 import pytest
 
-from dashboard.influxdb.runtime import bridge, bridge_store
+from dashboard.influxdb.runtime import bridge, bridge_mapping, bridge_store
 from tests.influx_runtime_test_support import watchdog as watchdog
 
 
@@ -108,7 +108,7 @@ def record(stamp, value=12):
 def put_rows(target, stamps):
     with bridge_store.timescale_connection() as connection, connection.cursor() as cursor:
         bridge_store.flush(
-            cursor, [bridge.record_to_row(record(stamp), target) for stamp in stamps]
+            cursor, [bridge_mapping.record_to_row(record(stamp), target) for stamp in stamps]
         )
 
 
@@ -191,7 +191,7 @@ def test_repair_pages_keep_hour_identity_filters_and_cursor_order(database):
         (hour - timedelta(seconds=1), "a", "weather.temperature"),
         (hour + timedelta(hours=1), "a", "weather.temperature"),
     ):
-        row = bridge.record_to_row(record(stamp), target)
+        row = bridge_mapping.record_to_row(record(stamp), target)
         rows.append((stamp, device, measurement, *row[3:]))
     put_rows(bridge_store.BucketTarget("org-b", "ihv"), [hour])
     put_rows(bridge_store.BucketTarget("org-a", "other"), [hour])
