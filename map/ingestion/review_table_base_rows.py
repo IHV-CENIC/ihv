@@ -254,15 +254,15 @@ def _set_timestamp_cells(
         primary filename exposes a valid date.
     """
 
-    timestamps = sorted(
+    timestamps = [
         timestamp
         for file_record in item.get("files") or []
         if isinstance(file_record, _Mapping) and _is_primary_media_file(file_record)
         for timestamp in [_filename_metadata_timestamp(file_record.get("filename_metadata"))]
         if timestamp
-    )
+    ]
     if timestamps:
-        return timestamps[0], timestamps[-1]
+        return min(timestamps), max(timestamps)
     capture_date = str(metadata.get("capture_date") or "")
     return capture_date, capture_date
 

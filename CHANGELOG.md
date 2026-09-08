@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Selected filename timestamp bounds directly for set ordering and review-table cells. Removed
+  full timestamp sorts while preserving each consumer's date filters and fallback rules.
+  Verified 1,640 ordering-key and complete review-row comparisons without input mutation.
+
 - Replaced slice-based pair iteration with standard iterators in spatial reports. Adjacent
   samples, neighboring sets, and GPS block transitions use `pairwise`. Route altitude checks
   use `combinations`. Preserved pair identity, order, and report behavior without repeated list

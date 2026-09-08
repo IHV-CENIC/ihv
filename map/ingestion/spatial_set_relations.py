@@ -245,15 +245,18 @@ def _capture_order_key(record: Mapping[str, Any]) -> tuple[str, str]:
         Capture timestamp and relative path for deterministic ordering.
     """
 
-    timestamps = sorted(
-        timestamp
-        for item in record.get("files") or []
-        if isinstance(item, Mapping)
-        for timestamp in [filename_metadata_timestamp(item.get("filename_metadata"))]
-        if "T" in timestamp
+    timestamp = min(
+        (
+            timestamp
+            for item in record.get("files") or []
+            if isinstance(item, Mapping)
+            for timestamp in [filename_metadata_timestamp(item.get("filename_metadata"))]
+            if "T" in timestamp
+        ),
+        default=None,
     )
-    if timestamps:
-        return timestamps[0], str(record.get("relative_set_path") or "")
+    if timestamp is not None:
+        return timestamp, str(record.get("relative_set_path") or "")
     path = str(record.get("relative_set_path") or "")
     match = _PATH_TIMESTAMP_RE.search(path)
     if match:

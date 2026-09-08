@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Select capture timestamp bounds directly.
+
 - [x] Simplify spatial report pair iteration.
 
 - [x] Separate PostgreSQL payload-repair writes.
