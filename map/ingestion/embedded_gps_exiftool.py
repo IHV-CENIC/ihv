@@ -10,7 +10,6 @@ from typing import Any
 
 from map.ingestion.altitude_samples import (
     AltitudeSample as _AltitudeSample,
-    altitude_reference_for_tag as _altitude_reference_for_tag,
     altitude_sample as _altitude_sample,
 )
 from scripts.ihv_sorter.gps_coordinates import (
@@ -87,13 +86,15 @@ def _row_gps_point(row: Mapping[str, Any]) -> tuple[float, float] | None:
 
 
 def _row_altitude_sample(row: Mapping[str, Any]) -> _AltitudeSample | None:
-    """Return the preferred altitude sample from an ExifTool CSV row."""
+    """Select relative, GPS, then absolute altitude.
+
+    The sample constructor infers the reference from the selected tag.
+    """
 
     for key in ("RelativeAltitude", "GPSAltitude", "AbsoluteAltitude"):
         sample = _altitude_sample(
             row.get(key),
             tag=key,
-            reference=_altitude_reference_for_tag(key),
         )
         if sample is not None:
             return sample

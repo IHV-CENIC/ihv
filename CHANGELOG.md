@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Let the altitude sample constructor infer ExifTool references. Removed the duplicate call
+  while preserving relative, GPS, then absolute altitude preference. Verified 500 complete
+  metadata results with varied values and sampling limits.
+
 - Let the altitude sample constructor infer sidecar references from raw tags. Removed duplicate
   inference calls from GPX and labeled-field parsing. Verified 320 complete sample lists across
   CSV, SRT, MRK, and GPX inputs with valid and invalid values.

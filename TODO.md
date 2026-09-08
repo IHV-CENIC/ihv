@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Let the altitude sample constructor infer ExifTool references.
+
 - [x] Let the altitude sample constructor infer sidecar references.
 
 - [x] Stream altitude sample values into summary validation.
