@@ -66,17 +66,6 @@
       rejects new debt. Score one file with
       `python3 scripts/dev/_vendor/asd_ste100/ste-lint.py <file>`.
 
-- [x] Document the InfluxDB runtime programs.
-
-  Added docstrings to the sixteen functions that had none, across `watchdog.py` (nine),
-  `reconcile_standby.py` (three), `snapshot_metadata.py` (two), `bridge.py`, and
-  `metadata_payload.py`. Each one states the caller-visible contract, including the exit status
-  of every program entry point and the reason `watchdog.flux()` stays separate from the shared
-  client.
-
-  No user-facing documentation was inaccurate, so `README.md` files were left alone.
-  `restore_drill.sh` already carried its purpose header.
-
 - [ ] Consider a bound InfluxDB server object for the runtime client. `host` and `token` travel
       together at every callsite, so binding them once would remove the threaded `TOKEN`. The
       names `api` and `runtime_support` also do not say InfluxDB, and both kept their earlier
@@ -85,26 +74,6 @@
   Keep `watchdog.flux()` separate. It posts `application/vnd.flux`, accepts CSV, waits 120
   seconds, and returns decoded text. `api()` sends and decodes JSON with a 60-second wait.
   Merging them needs four more parameters and makes the shared client shallower.
-
-- [x] Consolidate the InfluxDB runtime programs onto one shared support module.
-
-  Added `dashboard/influxdb/runtime/runtime_support.py` with the operator log line, the
-  whole-second UTC stamp, and one InfluxDB HTTP API client. Removed three copies of the log
-  line and both earlier clients. `bridge.py` used a `logging` logger, not the print line.
-  Registered the new file in `image-sources.txt`.
-
-  Dropped the `raw` and `timeout` options. `check_health()` passed `raw=True` and then decoded
-  the bytes itself, so it now takes the decoded mapping. No caller ever set `timeout`.
-
-  Fixed an unclosed `HTTPError` response inherited from `reconcile_standby.py`. It leaked a
-  file object whose `ResourceWarning` failed an unrelated test under `pytest -W error`.
-
-  The two earlier clients disagreed about `Content-Type`, so no single client can preserve
-  both. The shared client sends it only with a request body, which keeps the watchdog behavior
-  and changes six standby reconciliation GETs.
-
-  `direnv exec . make all` passed with 3,107 general Python tests and 95 Dagster tests. Local
-  PostgreSQL is absent, so 17 recovery tests skipped, as they did before this change.
 
 - [x] Audit the subsystem documentation for accuracy.
 
