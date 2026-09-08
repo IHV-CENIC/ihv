@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share PurpleAir replay batch accounting.
+
 - [x] Derive PurpleAir retries from the attempt index.
 
 - [x] Consolidate PurpleAir dry-run credential guards.

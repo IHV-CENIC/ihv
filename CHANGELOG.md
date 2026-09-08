@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Shared PurpleAir replay batch iteration and retry totals between both telemetry sinks.
+  Preserved sink-specific sizes and arguments, ThingsBoard-first execution, and fixed arguments
+  within each batch's retries. Verified 225 complete replay reports and writer/delay traces
+  across batch boundaries, partial writes, failures, and runtime-value changes during retries.
+
 - Derived PurpleAir replay retry counts from the successful attempt index instead of a second
   counter. Documented the accounting rule and verified 2,592 complete result/error and write/
   delay traces, including partial batches, transport failures, and failed delays.

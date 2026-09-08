@@ -108,6 +108,31 @@ def _retry_write(
     raise AssertionError("unreachable PurpleAir write retry state")
 
 
+def _write_batches(
+    records: list[dict[str, Any]],
+    *,
+    batch_size: int,
+    prepare_batch: Callable[[list[dict[str, Any]]], Callable[[], int]],
+    sleep: Sleeper,
+) -> tuple[int, int]:
+    """Bind each batch once, then accumulate accepted records and retries for one sink.
+
+    Retries reuse the prepared operation so sink arguments stay fixed within each batch.
+    """
+
+    total_written = 0
+    total_retries = 0
+    for batch in iter_telemetry_batches(records, batch_size):
+        written, retries = _retry_write(
+            prepare_batch(batch),
+            expected_count=len(batch),
+            sleep=sleep,
+        )
+        total_written += written
+        total_retries += retries
+    return total_written, total_retries
+
+
 def apply_backfill(
     *,
     cache: dict[str, Any],
@@ -152,41 +177,33 @@ def apply_backfill(
     if not records:
         raise ValueError("PurpleAir history cache contains no telemetry records")
 
-    thingsboard_written = 0
-    thingsboard_retries = 0
-    for batch in iter_telemetry_batches(records, THINGSBOARD_BATCH_SIZE):
-        written, retries = _retry_write(
-            partial(
-                write_thingsboard,
-                thingsboard_url=runtime["THINGSBOARD_URL"],
-                access_token=runtime["THINGSBOARD_DEVICE_TOKEN"],
-                records=batch,
-                batch_size=len(batch),
-            ),
-            expected_count=len(batch),
-            sleep=sleep,
-        )
-        thingsboard_written += written
-        thingsboard_retries += retries
+    thingsboard_written, thingsboard_retries = _write_batches(
+        records,
+        batch_size=THINGSBOARD_BATCH_SIZE,
+        prepare_batch=lambda batch: partial(
+            write_thingsboard,
+            thingsboard_url=runtime["THINGSBOARD_URL"],
+            access_token=runtime["THINGSBOARD_DEVICE_TOKEN"],
+            records=batch,
+            batch_size=len(batch),
+        ),
+        sleep=sleep,
+    )
 
-    influxdb_written = 0
-    influxdb_retries = 0
     active_influxdb_url = influxdb_url or runtime["INFLUXDB_URL"]
-    for batch in iter_telemetry_batches(records, INFLUXDB_BATCH_SIZE):
-        written, retries = _retry_write(
-            partial(
-                write_influxdb,
-                influxdb_url=active_influxdb_url,
-                org=runtime["INFLUXDB_ORG"],
-                bucket=runtime["INFLUXDB_BUCKET"],
-                token=runtime["INFLUXDB_TOKEN"],
-                records=batch,
-            ),
-            expected_count=len(batch),
-            sleep=sleep,
-        )
-        influxdb_written += written
-        influxdb_retries += retries
+    influxdb_written, influxdb_retries = _write_batches(
+        records,
+        batch_size=INFLUXDB_BATCH_SIZE,
+        prepare_batch=lambda batch: partial(
+            write_influxdb,
+            influxdb_url=active_influxdb_url,
+            org=runtime["INFLUXDB_ORG"],
+            bucket=runtime["INFLUXDB_BUCKET"],
+            token=runtime["INFLUXDB_TOKEN"],
+            records=batch,
+        ),
+        sleep=sleep,
+    )
 
     return {
         **cache_summary(cache),
