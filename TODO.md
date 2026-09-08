@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Extract I360 manifest labels once for summary counts.
+
 - [x] Stream filtered merged findings into shared counters.
 
 - [x] Stream validation values to the shared count owner.

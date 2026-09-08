@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Extract I360 job labels once for stage and dataset counts. Removed the temporary stage list
+  and repeated metadata copies. Preserved empty-value handling and job counts across 1,807
+  complete manifest summaries.
+
 - Stream filtered merged findings into the shared counter. Removed temporary lists and
   duplicate string conversions. Kept malformed-entry and empty-value filters. Verified 1,755
   complete summaries, unchanged inputs, and cloned output rows.

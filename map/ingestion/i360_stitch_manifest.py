@@ -101,21 +101,19 @@ def summarize_i360_stitch_kubernetes_list(
 
     Returns:
         Job, dataset, and per-stage counts suitable for CLI JSON output.
+        Labels are extracted once per job. Empty dataset IDs do not count.
     """
 
-    items = [item for item in manifest.get("items", []) if isinstance(item, Mapping)]
-    stages = [
-        str(dict(item.get("metadata") or {}).get("labels", {}).get("ihv.cenic/stage") or "")
-        for item in items
+    labels = [
+        dict(item.get("metadata") or {}).get("labels", {})
+        for item in manifest.get("items", [])
+        if isinstance(item, Mapping)
     ]
-    datasets = {
-        str(dict(item.get("metadata") or {}).get("labels", {}).get("ihv.cenic/dataset") or "")
-        for item in items
-    }
+    datasets = {str(item.get("ihv.cenic/dataset") or "") for item in labels}
     return {
-        "by_stage": sorted_string_counts(stages),
+        "by_stage": sorted_string_counts(item.get("ihv.cenic/stage") or "" for item in labels),
         "dataset_count": len({item for item in datasets if item}),
-        "job_count": len(items),
+        "job_count": len(labels),
     }
 
 
