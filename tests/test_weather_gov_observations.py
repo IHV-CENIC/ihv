@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 import pytest
 
+from dashboard.thingsboard import weather_gov_client as client
 from dashboard.thingsboard import weather_gov_observation_pages as observation_pages
 from dashboard.thingsboard import weather_gov_observations as observations
 from dashboard.thingsboard import weather_gov_station as station_policy
@@ -16,7 +17,7 @@ def test_nearest_station_is_ranked_by_vineyard_distance() -> None:
     """Do not rely on Weather.gov collection order when selecting the station."""
 
     point_url = (
-        f"{observations.WEATHER_GOV_BASE_URL}/points/"
+        f"{client.WEATHER_GOV_BASE_URL}/points/"
         f"{station_policy.VINEYARD_LATITUDE:.4f},{station_policy.VINEYARD_LONGITUDE:.4f}"
     )
     stations_url = "https://api.weather.gov/gridpoints/MTR/74,139/stations"

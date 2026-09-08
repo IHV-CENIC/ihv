@@ -1,19 +1,21 @@
 """Read bounded Weather.gov station observations.
 
-This owner contains the public-source HTTP, observation-window URL, pagination, and
-deduplication contracts. Station discovery and telemetry adaptation remain in their direct
-owners.
+This owner contains observation-window URLs, pagination, and deduplication contracts.
+The source client owns Weather.gov request policy. Station discovery and telemetry
+adaptation remain in their direct owners.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime, timezone
-from types import MappingProxyType
 from typing import Any
 from urllib.parse import quote, urlencode
 
-from dashboard.http_transport import get_json as _http_get_json
+from dashboard.thingsboard.weather_gov_client import (
+    WEATHER_GOV_BASE_URL as _WEATHER_GOV_BASE_URL,
+    fetch_json as _fetch_json,
+)
 from dashboard.thingsboard.weather_gov_observation_pages import (
     decode_observation_page as _decode_observation_page,
 )
@@ -21,15 +23,6 @@ from scripts.time_helpers import format_aware_rfc3339 as _format_aware_rfc3339
 from scripts.time_helpers import parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc
 
 
-WEATHER_GOV_BASE_URL = "https://api.weather.gov"
-WEATHER_GOV_USER_AGENT = "IHV vineyard weather comparison (https://ihv.ucdavis.edu)"
-_WEATHER_GOV_REQUEST_HEADERS = MappingProxyType(
-    {
-        "Accept": "application/geo+json, application/json",
-        "User-Agent": WEATHER_GOV_USER_AGENT,
-    }
-)
-_WEATHER_GOV_TIMEOUT_SECONDS = 30
 MAX_PAGE_COUNT = 100
 
 _JsonFetcher = Callable[[str], object]
@@ -77,7 +70,9 @@ def station_observations_url(
             "limit": 500,
         }
     )
-    return f"{WEATHER_GOV_BASE_URL}/stations/{quote(station_id, safe='')}/observations?{query}"
+    return (
+        f"{_WEATHER_GOV_BASE_URL}/stations/{quote(station_id, safe='')}/observations?{query}"
+    )
 
 
 def fetch_station_observations(
@@ -119,16 +114,7 @@ def fetch_station_observations(
         if url in seen_urls:
             raise ValueError("Weather.gov observation pagination repeated a URL")
         seen_urls.add(url)
-        payload = (
-            fetch_json(url)
-            if fetch_json is not None
-            else _http_get_json(
-                url,
-                headers=_WEATHER_GOV_REQUEST_HEADERS,
-                timeout_seconds=_WEATHER_GOV_TIMEOUT_SECONDS,
-                allow_empty=True,
-            )
-        )
+        payload = fetch_json(url) if fetch_json is not None else _fetch_json(url)
         page = _decode_observation_page(payload)
         for properties in page.observations:
             timestamp = properties["timestamp"]
@@ -148,8 +134,6 @@ def fetch_station_observations(
 
 __all__ = [
     "MAX_PAGE_COUNT",
-    "WEATHER_GOV_BASE_URL",
-    "WEATHER_GOV_USER_AGENT",
     "fetch_station_observations",
     "format_utc_timestamp",
     "station_observations_url",

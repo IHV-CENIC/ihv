@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share Weather.gov request policy.
+
 - [x] Consolidate Weather.gov measurement projection.
 
 - [x] Derive PurpleAir metadata exclusions from field mappings.

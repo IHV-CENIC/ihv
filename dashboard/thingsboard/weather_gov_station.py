@@ -1,8 +1,7 @@
 """Resolve and distance-rank Weather.gov stations for the vineyard.
 
 This owner contains station identity, GeoJSON adaptation, and geographic ranking. The
-Weather.gov HTTP client and observation pagination remain in
-:mod:`dashboard.thingsboard.weather_gov_observations`.
+Weather.gov client owns request policy; the observations owner retains pagination.
 """
 
 from __future__ import annotations
@@ -11,11 +10,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 import math
 
-from dashboard.http_transport import get_json as _http_get_json
-from dashboard.thingsboard.weather_gov_observations import (
+from dashboard.thingsboard.weather_gov_client import (
     WEATHER_GOV_BASE_URL as _WEATHER_GOV_BASE_URL,
-    _WEATHER_GOV_REQUEST_HEADERS,
-    _WEATHER_GOV_TIMEOUT_SECONDS,
+    fetch_json as _fetch_json,
 )
 from scripts.geographic_distance import haversine_distance as _haversine_distance
 
@@ -125,16 +122,7 @@ def resolve_nearest_station(
     """
 
     point_url = f"{_WEATHER_GOV_BASE_URL}/points/{latitude:.4f},{longitude:.4f}"
-    point_payload = (
-        fetch_json(point_url)
-        if fetch_json is not None
-        else _http_get_json(
-            point_url,
-            headers=_WEATHER_GOV_REQUEST_HEADERS,
-            timeout_seconds=_WEATHER_GOV_TIMEOUT_SECONDS,
-            allow_empty=True,
-        )
-    )
+    point_payload = fetch_json(point_url) if fetch_json is not None else _fetch_json(point_url)
     if not isinstance(point_payload, dict):
         raise ValueError("Weather.gov point lookup did not return an object")
     properties = point_payload.get("properties")
@@ -146,12 +134,7 @@ def resolve_nearest_station(
     collection = (
         fetch_json(station_collection_url)
         if fetch_json is not None
-        else _http_get_json(
-            station_collection_url,
-            headers=_WEATHER_GOV_REQUEST_HEADERS,
-            timeout_seconds=_WEATHER_GOV_TIMEOUT_SECONDS,
-            allow_empty=True,
-        )
+        else _fetch_json(station_collection_url)
     )
     if not isinstance(collection, dict):
         raise ValueError("Weather.gov station lookup did not return an object")

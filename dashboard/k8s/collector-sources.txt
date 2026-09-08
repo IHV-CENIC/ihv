@@ -10,6 +10,7 @@ dashboard/purpleair/telemetry_values.py
 dashboard/thingsboard/thingsboard_device_telemetry.py
 dashboard/thingsboard/thingsboard_telemetry_batches.py
 dashboard/thingsboard/thingsboard_transport.py
+dashboard/thingsboard/weather_gov_client.py
 dashboard/thingsboard/weather_gov_observation_pages.py
 dashboard/thingsboard/weather_gov_observation_sync.py
 dashboard/thingsboard/weather_gov_observations.py

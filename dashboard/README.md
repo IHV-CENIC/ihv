@@ -279,9 +279,11 @@ credentials.
 - `dashboard/thingsboard/weather_gov_observation_pages.py`: Weather.gov observation feature,
   timestamp, and next-page adaptation with explicit response-shape validation
 
-- `dashboard/thingsboard/weather_gov_observations.py`: Weather.gov request policy,
-  observation-window, bounded pagination, and timestamp-deduplication ownership over the
-  repository aware-RFC3339 parser and renderer
+- `dashboard/thingsboard/weather_gov_client.py`: shared Weather.gov base URL, request headers,
+  timeout, and empty-response policy for station and observation requests
+
+- `dashboard/thingsboard/weather_gov_observations.py`: observation-window, bounded pagination,
+  and timestamp-deduplication ownership over the repository aware-RFC3339 parser and renderer
 
 - `dashboard/thingsboard/weather_gov_telemetry.py`: the source-object temperature/humidity
   bounds and ThingsBoard telemetry-record adaptation owner using the repository strict
@@ -1944,10 +1946,10 @@ range. The dedicated collector therefore re-fetches the last eight days hourly a
 timestamped batches through the scoped HTTP token of the reference device. Its verification Job
 archived 2,166 observations with valid Celsius temperature and relative humidity. The hourly
 IHV archive preserves that rolling window forward. `weather_gov_observation_pages` owns
-response-shape and pagination-link adaptation, while `weather_gov_observations` owns source
-request policy, the bounded page loop, and timestamp deduplication. Shared GET/JSON mechanics
-live in `http_transport`, without a compatibility export from the source owner.
-`weather_gov_telemetry` owns source-object shape and physical bounds, while
+response-shape and pagination-link adaptation, while `weather_gov_observations` owns the
+bounded page loop and timestamp deduplication. `weather_gov_client` owns shared source request
+policy. Shared GET/JSON mechanics live in `http_transport`, without a compatibility export from
+the source owner. `weather_gov_telemetry` owns source-object shape and physical bounds, while
 `scripts.numeric_values` owns repository-wide non-boolean finite-float coercion.
 `scripts.time_helpers` owns strict timezone-qualified parsing, UTC query rendering, and exact
 Unix-millisecond conversion. Weather.gov owners retain malformed-row skipping, source-window

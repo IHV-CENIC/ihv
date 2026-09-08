@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Shared Weather.gov source request policy between station discovery and observation pages.
+  Moved URL and header constants to the direct client owner, removed private imports from
+  pagination, and included the client in collector image sources. Verified default request
+  order, headers, and timeout through the shared transport.
+
 - Consolidated Weather.gov temperature and humidity projection into ordered field/bound
   entries. Preserved inclusive limits and output field order. Verified 2,000 complete telemetry
   results across valid boundaries, invalid timestamps, nonfinite values, and malformed fields.

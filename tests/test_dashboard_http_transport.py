@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from io import BytesIO
 import json
 from urllib.error import HTTPError
@@ -11,7 +12,7 @@ import pytest
 
 from dashboard import http_transport
 from dashboard.purpleair import source as purpleair_source
-from dashboard.thingsboard import weather_gov_observations
+from dashboard.thingsboard import weather_gov_observations, weather_gov_station
 
 
 class _Response(BytesIO):
@@ -181,3 +182,53 @@ def test_source_domains_do_not_expose_transport_compatibility_surfaces() -> None
     assert "ApiJsonFetcher" not in purpleair_source.__dict__
     assert "get_json" not in weather_gov_observations.__dict__
     assert "JsonFetcher" not in weather_gov_observations.__dict__
+
+
+def test_weather_gov_discovery_and_pages_share_request_policy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Exercise default source requests through the shared transport without network access."""
+
+    calls: list[tuple[Request, int]] = []
+    bodies = iter(
+        [
+            {"properties": {"observationStations": "https://api.weather.gov/stations"}},
+            {
+                "features": [
+                    {
+                        "geometry": {"coordinates": [-122.8, 38.5]},
+                        "properties": {"stationIdentifier": "KSTS", "name": "Station"},
+                    }
+                ]
+            },
+            {"features": [], "pagination": {"next": "https://api.weather.gov/next"}},
+            {"features": []},
+        ]
+    )
+
+    def open_request(request: Request, *, timeout: int) -> _Response:
+        calls.append((request, timeout))
+        return _Response(json.dumps(next(bodies)).encode())
+
+    monkeypatch.setattr(http_transport, "urlopen", open_request)
+    station = weather_gov_station.resolve_nearest_station()
+    moment = datetime(2026, 9, 8, tzinfo=timezone.utc)
+    assert (
+        weather_gov_observations.fetch_station_observations(
+            station.station_id, start=moment, end=moment
+        )
+        == []
+    )
+    assert [request.full_url for request, _ in calls] == [
+        "https://api.weather.gov/points/38.4553,-122.8992",
+        "https://api.weather.gov/stations",
+        weather_gov_observations.station_observations_url("KSTS", start=moment, end=moment),
+        "https://api.weather.gov/next",
+    ]
+    for request, timeout in calls:
+        assert request.get_method() == "GET"
+        assert request.get_header("Accept") == "application/geo+json, application/json"
+        assert request.get_header("User-agent") == (
+            "IHV vineyard weather comparison (https://ihv.ucdavis.edu)"
+        )
+        assert timeout == 30
