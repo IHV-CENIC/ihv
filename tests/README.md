@@ -320,6 +320,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_submit_scene_execution.py`                          | direct scene submission lifecycle owners and order         |
 | `test_scene_gpu_preflight.py`                             | preflight manifest/execution owners and valid YAML         |
 | `test_k8s_image_build_common.py`                          | image context, manifest, and sequencing owners             |
+| `test_image_registry_digest.py`                           | registry probe arguments, digests, and failure behavior    |
 | `test_yolo_cvat_seed_task_client.py`                      | typed CVAT seed lifecycle and lazy source owner            |
 | `test_failure_log_upload.py`                              | shared service-account API and failure-log owners          |
 | `test_job_failure_logging_common.py`                      | bounded target lookup and shared shell helpers             |

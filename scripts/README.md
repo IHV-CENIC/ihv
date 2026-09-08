@@ -20,6 +20,11 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   archive publisher reused by short-lived Kubernetes operator checks and rendered image-build
   jobs. Callers can override them explicitly for controlled tests.
 
+- `k8s_image_build_common.sh`: validates build inputs, normalizes names and tags, and resolves
+  published registry digests. The runtime, Dagster, frontend, I360, MCP, and CVAT builders
+  share its package-based probe, digest validation, and failure handling while retaining their
+  own build sequences and image exports.
+
 - `install_exiftool.sh`: installs one checksum-verified upstream ExifTool source release for
   service-image builds. The Dagster and unsorted-media sorter images share this owner.
 

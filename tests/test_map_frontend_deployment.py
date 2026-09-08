@@ -196,10 +196,9 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
     assert "map/frontend/nginx.conf /etc/nginx/conf.d/default.conf" in dockerfile
     assert "map/frontend/node_modules" in image_build
     assert "map/frontend/dist" in image_build
-    assert "python3 -m scripts.dev.gitlab_registry_v2_probe" in image_build
+    assert "k8s_image_registry_digest" in image_build
     assert "REGISTRY_PROBE" not in image_build
     assert "gitlab_registry_v2_probe.py" not in image_build
-    assert "length($3) == 71" in image_build
     assert "export MAP_FRONTEND_IMAGE=${immutable_image}" in image_build
     assert "MAP_FRONTEND_IMAGE must be an immutable image digest" in deploy
     assert "__MAP_FRONTEND_IMAGE__" in deploy

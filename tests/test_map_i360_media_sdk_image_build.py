@@ -55,5 +55,5 @@ def test_i360_mediasdk_build_script_uses_cluster_image_build_contract() -> None:
     assert "i360_metadata_attachment_codec.py" not in source
     assert "upload_buildctx_from_archive.sh" in source
     assert "render_kaniko_job_template" in source
-    assert "scripts.dev.gitlab_registry_v2_probe" in source
+    assert "k8s_image_registry_digest" in source
     assert "export MAP_I360_STITCH_IMAGE=${immutable_image}" in source

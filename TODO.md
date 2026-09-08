@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share image-builder registry digest resolution.
+
 - [x] Consolidate GPS sidecar format regressions.
 
 - [x] Share Qdrant chunk-level count queries.

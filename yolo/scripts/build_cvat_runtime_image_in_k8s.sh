@@ -153,22 +153,8 @@ kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
 WAIT_TIMEOUT="${WAIT_TIMEOUT:-60m}" \
     "${root}/scripts/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
 
-registry_repo="${REGISTRY_REPO#*/}"
-probe_output="$(
-    PYTHONPATH="${root}:${root}/mcp/src${PYTHONPATH:+:${PYTHONPATH}}" python3 -m scripts.dev.gitlab_registry_v2_probe \
-        --registry-host "${REGISTRY_REPO%%/*}" \
-        --registry-repo "${registry_repo}/${image_name}" \
-        --tag "${TAG}" \
-        --secret-namespace "${K8S_NAMESPACE}" \
-        --secret-name "${REGISTRY_SECRET_NAME}" \
-        --layer-limit 0
-)"
-image_digest="$(awk '$1 == "MANIFEST_GET" && $3 ~ /^sha256:[0-9a-f]+$/ && length($3) == 71 { print $3; exit }' <<<"${probe_output}")"
-if [[ -z "${image_digest}" ]]; then
-    echo "Registry probe did not return a digest for ${destination_image}." >&2
-    echo "${probe_output}" >&2
-    exit 1
-fi
+image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
+    "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}" "digest")"
 
 immutable_image="${REGISTRY_REPO}/${image_name}@${image_digest}"
 echo "Built and pushed immutable CVAT image: ${immutable_image}" >&2

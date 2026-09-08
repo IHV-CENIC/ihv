@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Shared registry digest resolution across six runtime, Dagster, frontend, I360, MCP, and CVAT
+  image builders. Kept probe arguments, package paths, digest validation, error wording, and
+  probe failure statuses in the existing image-build helper. Preserved each builder's build
+  sequence and exports, with local equivalence checks against the original code.
+
 - Consolidated five GPS sidecar-format regressions into named parameter cases. Preserved
   fixture contents and filename casing while checking complete point lists, including the
   second lowercase-SRT point. Removed repeated media-file setup and parser calls.

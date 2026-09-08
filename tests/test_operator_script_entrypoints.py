@@ -64,10 +64,13 @@ def test_build_probe_scripts_declare_operator_package_paths() -> None:
     """Keep image builders on the registry probe's package-owned module command."""
 
     expected_path = 'PYTHONPATH="${root}:${root}/mcp/src${PYTHONPATH:+:${PYTHONPATH}}"'
+    common = (REPO_ROOT / "scripts/k8s_image_build_common.sh").read_text(encoding="utf-8")
+    assert expected_path in common
+    assert "python3 -m scripts.dev.gitlab_registry_v2_probe" in common
+    assert "gitlab_registry_v2_probe.py" not in common
     for relative_path in BUILD_PROBE_SCRIPTS:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert expected_path in source
-        assert "python3 -m scripts.dev.gitlab_registry_v2_probe" in source
+        assert "k8s_image_registry_digest" in source
         assert "REGISTRY_PROBE" not in source
         assert "gitlab_registry_v2_probe.py" not in source
 
