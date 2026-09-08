@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Call the shared GPS coordinate validator directly from ExifTool parsing. Removed the
+  forwarding row helper. Verified 196 complete metadata results with invalid, zero, boundary,
+  and nonfinite coordinates under varied sampling limits.
+
 - Normalize accepted ExifTool camera values once. Reuse stripped make and model text when
   adding metadata. Kept existing-field precedence and blank-value filtering. Verified 196
   complete results across consecutive rows.

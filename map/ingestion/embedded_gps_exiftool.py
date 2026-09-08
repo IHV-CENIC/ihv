@@ -70,19 +70,13 @@ def update_exiftool_gps_metadata_results(
             result_payload.setdefault("altitude_samples", []).append(altitude)
         _update_capture_metadata(result_payload, row)
         points = result_payload.setdefault("points", [])
-        point = _row_gps_point(row)
+        point = _coerce_nonzero_gps_point(row.get("GPSLongitude"), row.get("GPSLatitude"))
         if point is not None:
             points.append(point)
     for result_payload in results.values():
         points = result_payload.get("points")
         if isinstance(points, list):
             result_payload["points"] = _sample_gps_points(points, max_points)
-
-
-def _row_gps_point(row: Mapping[str, Any]) -> tuple[float, float] | None:
-    """Return one valid ``(lon, lat)`` point from an ExifTool CSV row."""
-
-    return _coerce_nonzero_gps_point(row.get("GPSLongitude"), row.get("GPSLatitude"))
 
 
 def _row_altitude_sample(row: Mapping[str, Any]) -> _AltitudeSample | None:

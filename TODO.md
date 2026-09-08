@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Use the shared GPS coordinate validator directly in ExifTool parsing.
+
 - [x] Normalize accepted ExifTool camera values once.
 
 - [x] Let the altitude sample constructor infer ExifTool references.
