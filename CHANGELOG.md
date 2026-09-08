@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Reuse indexed big-route source sets for the global review count. Removed the second row scan
+  and boundary classification. Preserved cross-block deduplication and empty-source exclusion
+  across 1,555 complete summaries.
+
 - Removed the intermediate decision-row copy. Generated mappings now unpack directly into fresh
   sheet rows. Preserved column order, generated-field precedence, and stale ignore rows across
   510 complete decision sheets.

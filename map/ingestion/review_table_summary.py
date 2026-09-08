@@ -50,7 +50,7 @@ def summarize_review_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
     Returns:
         Summary counters for total, ready, review, split, and route-boundary rows and source
-        sets.
+        sets. The global big-route source count deduplicates the per-block sets.
     """
 
     row_list = list(rows)
@@ -117,11 +117,7 @@ def summarize_review_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         ),
         "big_route_boundary_best_fit_row_count": sum(big_route_rows_by_block.values()),
         "big_route_boundary_best_fit_source_set_count": len(
-            {
-                source_key
-                for item, source_key in zip(row_list, source_set_keys, strict=True)
-                if source_key and _is_big_route_boundary_best_fit(item)
-            }
+            set().union(*big_route_sets_by_block.values())
         ),
         "big_route_boundary_best_fit_rows_by_block": dict(
             sorted(big_route_rows_by_block.items())

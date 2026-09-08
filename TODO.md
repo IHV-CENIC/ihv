@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Reuse indexed big-route source sets for totals.
+
 - [x] Remove the intermediate decision-row copy.
 
 - [x] Share final intake payload assembly.
