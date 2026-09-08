@@ -97,7 +97,7 @@ def reconcile_postgres_payload_fields(
 
     Raises:
         ValueError: If parity is incomplete, the report is malformed, a device has no
-            ThingsBoard source, or an existing ThingsBoard value conflicts.
+            ThingsBoard source.
     """
 
     if not parity_report.get("all_counter_bearing_frames_match"):
@@ -118,7 +118,6 @@ def reconcile_postgres_payload_fields(
         source = sources.match(dev_eui=dev_eui, device_name=device_name)
         plan = _plan_device(
             keys,
-            device_name=device_name,
             dev_eui=dev_eui,
             source=source,
             frame_counter_key=frame_counter_key,
@@ -174,7 +173,6 @@ def _parity_devices(parity_report: Mapping[str, Any]) -> Iterator[Mapping[str, A
 def _plan_device(
     keys: Sequence[str],
     *,
-    device_name: str,
     dev_eui: str,
     source: Mapping[str, Any],
     frame_counter_key: int,
@@ -190,7 +188,6 @@ def _plan_device(
 
     Args:
         keys: Postgres-authoritative keys for this device.
-        device_name: Device name used in diagnostics.
         dev_eui: Lowercase DevEUI used for the Postgres read.
         source: Matched ThingsBoard device record.
         frame_counter_key: Telemetry key ID storing the LoRaWAN frame counter.
@@ -202,8 +199,6 @@ def _plan_device(
     Returns:
         The merged records and the repaired and skipped key lists.
 
-    Raises:
-        ValueError: If an existing ThingsBoard value conflicts with the plan.
     """
 
     key_ids = _telemetry_key_ids(thingsboard_connection, keys)
@@ -224,7 +219,6 @@ def _plan_device(
         repairable_keys.append(key)
         for record in _key_records(
             key,
-            device_name=device_name,
             postgres_rows=postgres_rows,
             source=source,
             frame_counter_key=frame_counter_key,
@@ -247,7 +241,6 @@ def _plan_device(
 def _key_records(
     key: str,
     *,
-    device_name: str,
     postgres_rows: Sequence[tuple[int, int, Mapping[str, Any]]],
     source: Mapping[str, Any],
     frame_counter_key: int,
@@ -260,7 +253,6 @@ def _key_records(
 
     Args:
         key: Canonical telemetry key being repaired.
-        device_name: Device name used in the conflict message.
         postgres_rows: Retained Postgres scalars for the key, ordered by time.
         source: Matched ThingsBoard device record.
         frame_counter_key: Telemetry key ID storing the LoRaWAN frame counter.
@@ -272,8 +264,6 @@ def _key_records(
     Returns:
         Timestamped value records planned for this key.
 
-    Raises:
-        ValueError: If an existing ThingsBoard value conflicts with the plan.
     """
 
     thingsboard_frames = read_thingsboard_frames(
@@ -296,17 +286,11 @@ def _key_records(
         thingsboard_frames,
         postgres_frames,
     )
-    key_records, conflicts = repair_plan.missing_thingsboard_values(
+    return repair_plan.missing_thingsboard_values(
         matches,
         postgres_objects=postgres_objects,
-        thingsboard_values={},
         keys=[key],
     )
-    if conflicts:
-        raise ValueError(
-            f"existing ThingsBoard payload conflicts for {device_name}: {conflicts[:3]}"
-        )
-    return key_records
 
 
 def _telemetry_key_ids(connection: Any, keys: Sequence[str]) -> dict[str, int]:

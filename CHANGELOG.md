@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Removed unreachable conflict planning from PostgreSQL-to-ThingsBoard missing-key repairs. The
+  sole caller already selects frames missing the key and supplied an empty value map. The
+  planner now returns records directly; removed the unused map, conflict result, and diagnostic
+  arguments. Preserved scalar filtering, timestamp alignment, and query policy.
+
 - Separated payload-repair SQL and scalar read validation from reconciliation. The direct read
   owner preserves cursor lifetime, query parameters, packet identity, and diagnostics; the
   coordinator retains planning, approval, and post-write verification. Added read-boundary

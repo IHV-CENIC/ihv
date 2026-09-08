@@ -1266,13 +1266,14 @@ packet readback, cursor lifetime, and scalar validation. `thingsboard_payload_re
 owns transactional no-overwrite writes. `reconcile_thingsboard_payload_fields` coordinates
 readers, planning, approval checks, writes, and post-write re-planning.
 `postgres_payload_repair_plan` owns count-based authoritative-key selection and matched scalar
-additions in the reverse direction. `reconcile_postgres_payload_fields` retains source reads,
-batched ThingsBoard writes, and retry policy. Neither reconciler re-exports its planning
-surface. `reconcile_thingsboard_only_frames` keeps its two drift guards named and separately
-tested: `reported_frame_identities` rejects malformed or duplicate parity entries, and
-`recovered_packets` refuses to plan when the recovered identities no longer match the frozen
-report. It reads telemetry key IDs through `fleet_backfill_sources.telemetry_key_ids` and takes
-its Influx destination as one `InfluxWriteTarget`.
+additions in the reverse direction for frames already selected as missing the target key.
+Existing keys are excluded by the frame query. `reconcile_postgres_payload_fields` retains
+source reads, batched ThingsBoard writes, and retry policy. Neither reconciler re-exports its
+planning surface. `reconcile_thingsboard_only_frames` keeps its two drift guards named and
+separately tested: `reported_frame_identities` rejects malformed or duplicate parity entries,
+and `recovered_packets` refuses to plan when the recovered identities no longer match the
+frozen report. It reads telemetry key IDs through `fleet_backfill_sources.telemetry_key_ids`
+and takes its Influx destination as one `InfluxWriteTarget`.
 
 The default `payload-mismatch-classification` action rechecks every mismatch from the frozen
 parity report against complete packet pairs. Value lookup is keyed by both timestamp and frame

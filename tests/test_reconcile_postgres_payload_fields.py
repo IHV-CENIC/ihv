@@ -47,7 +47,7 @@ class _Connection:
 def test_missing_thingsboard_values_uses_matched_sink_timestamp() -> None:
     """Write a missing value at the matched ThingsBoard timestamp, not the Postgres one."""
 
-    records, conflicts = missing_thingsboard_values(
+    records = missing_thingsboard_values(
         [
             (
                 FrameIdentity(1_000, 42),
@@ -55,34 +55,10 @@ def test_missing_thingsboard_values_uses_matched_sink_timestamp() -> None:
             )
         ],
         postgres_objects={980: {"temperature": 21.5, "battery": 3.4}},
-        thingsboard_values={(1_000, "data_battery"): 3.4},
-        keys=["data_battery", "data_temperature"],
-    )
-
-    assert records == [{"ts": 1_000, "values": {"data_temperature": 21.5}}]
-    assert conflicts == []
-
-
-def test_missing_thingsboard_values_rejects_existing_conflict() -> None:
-    """Report a conflict and write nothing when ThingsBoard already holds a value."""
-
-    records, conflicts = missing_thingsboard_values(
-        [(FrameIdentity(1_000, 42), FrameIdentity(980, 42))],
-        postgres_objects={980: {"temperature": 21.5}},
-        thingsboard_values={(1_000, "data_temperature"): 22.0},
         keys=["data_temperature"],
     )
 
-    assert records == []
-    assert conflicts == [
-        {
-            "timestamp_ms": 1_000,
-            "frame_counter": 42,
-            "key": "data_temperature",
-            "postgres_value": 21.5,
-            "thingsboard_value": 22.0,
-        }
-    ]
+    assert records == [{"ts": 1_000, "values": {"data_temperature": 21.5}}]
 
 
 def test_postgres_authoritative_keys_require_a_strict_value_count_advantage() -> None:

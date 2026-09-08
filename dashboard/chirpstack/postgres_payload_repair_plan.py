@@ -6,7 +6,7 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from dashboard.chirpstack.payload_scalars import is_scalar_value, scalar_values_equal
+from dashboard.chirpstack.payload_scalars import is_scalar_value
 from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
@@ -43,13 +43,15 @@ def missing_thingsboard_values(
     matches: Sequence[tuple[FrameIdentity, FrameIdentity]],
     *,
     postgres_objects: Mapping[int, Mapping[str, Any]],
-    thingsboard_values: Mapping[tuple[int, str], Any],
     keys: Sequence[str],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Plan missing scalar values at the matched ThingsBoard frame timestamp."""
+) -> list[dict[str, Any]]:
+    """Project scalars onto matched ThingsBoard frames already selected as missing the keys.
+
+    The caller excludes existing key values during frame selection. Preserve matched sink
+    timestamps, skip absent or structured source values, and order records by timestamp.
+    """
 
     records: dict[int, dict[str, Any]] = defaultdict(dict)
-    conflicts: list[dict[str, Any]] = []
     for thingsboard_frame, postgres_frame in matches:
         object_payload = postgres_objects.get(postgres_frame.timestamp_ms, {})
         for key in keys:
@@ -59,25 +61,8 @@ def missing_thingsboard_values(
             postgres_value = object_payload[object_key]
             if not is_scalar_value(postgres_value):
                 continue
-            identity = (thingsboard_frame.timestamp_ms, key)
-            if identity not in thingsboard_values:
-                records[thingsboard_frame.timestamp_ms][key] = postgres_value
-                continue
-            thingsboard_value = thingsboard_values[identity]
-            if not scalar_values_equal(postgres_value, thingsboard_value):
-                conflicts.append(
-                    {
-                        "timestamp_ms": thingsboard_frame.timestamp_ms,
-                        "frame_counter": thingsboard_frame.frame_counter,
-                        "key": key,
-                        "postgres_value": postgres_value,
-                        "thingsboard_value": thingsboard_value,
-                    }
-                )
-    return (
-        [{"ts": timestamp, "values": records[timestamp]} for timestamp in sorted(records)],
-        conflicts,
-    )
+            records[thingsboard_frame.timestamp_ms][key] = postgres_value
+    return [{"ts": timestamp, "values": records[timestamp]} for timestamp in sorted(records)]
 
 
 __all__ = ["missing_thingsboard_values", "postgres_authoritative_keys"]

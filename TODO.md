@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Remove unreachable conflict planning from missing-key repairs.
+
 - [x] Separate payload-repair reads from reconciliation.
 
 - [x] Remove unused ordering from repair coverage checks.
