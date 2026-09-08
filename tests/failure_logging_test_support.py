@@ -77,61 +77,6 @@ def alert_module_call(args: list[str]) -> str:
     return " ".join(["-m", "scripts.send_k8s_failure_alert", *args])
 
 
-def wrapped_command_failure_log_args(
-    resource_type: str,
-    resource_name: str,
-    namespace: str,
-    exit_code: int,
-) -> list[str]:
-    """Return the standard persistence helper argv for a failed wrapped command.
-
-    Args:
-        resource_type: Kubernetes resource type passed to the log persistence helper.
-        resource_name: Kubernetes resource name passed to the log persistence helper.
-        namespace: Kubernetes namespace passed to the log persistence helper.
-        exit_code: Wrapped command exit status included in the failure reason.
-
-    Returns:
-        Persistence helper arguments through ``--tail`` in stable order.
-    """
-    return [
-        resource_type,
-        resource_name,
-        namespace,
-        "--reason",
-        f"wrapped command failed with exit code {exit_code}",
-        "--tail",
-        "2000",
-    ]
-
-
-def wrapped_command_failure_log_shell_args(
-    resource_type: str,
-    resource_name: str,
-    namespace: str,
-    exit_code: int,
-) -> str:
-    """Return shell-logger text for standard wrapped-command persistence helper argv.
-
-    Args:
-        resource_type: Kubernetes resource type passed to the log persistence helper.
-        resource_name: Kubernetes resource name passed to the log persistence helper.
-        namespace: Kubernetes namespace passed to the log persistence helper.
-        exit_code: Wrapped command exit status included in the failure reason.
-
-    Returns:
-        Single line recorded by the shell argv logger.
-    """
-    return " ".join(
-        wrapped_command_failure_log_args(
-            resource_type,
-            resource_name,
-            namespace,
-            exit_code,
-        )
-    )
-
-
 @dataclass(frozen=True)
 class LoggedCommandHarness:
     """Generated command double plus the log and environment needed to invoke it.

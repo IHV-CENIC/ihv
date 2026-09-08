@@ -2,6 +2,12 @@
 
 ## 2026-09-08
 
+- Remove two dead failure-logging test helpers. `wrapped_command_failure_log_shell_args()` had
+  no caller, and it was the only caller of `wrapped_command_failure_log_args()`. Both built
+  persistence-helper argv that no test asserts on now. `tests/failure_logging_test_support.py`
+  drops from 260 to 205 lines, and `tests/README.md` no longer claims the module holds
+  persistence-helper expectations.
+
 - Share one support module across the InfluxDB runtime programs. Added
   `dashboard/influxdb/runtime/runtime_support.py` with the operator log line, the whole-second
   UTC stamp, and one InfluxDB HTTP API client. Removed three copies of the log line and both
