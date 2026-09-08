@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Compare catalog query keys directly against the allowed-field tuple. Removed a temporary set.
+  Kept lexical ordering of unknown-field errors. Verified 4,096 query outcomes across supported
+  and unknown field subsets.
+
 - Use the shared skipped-set helper directly in STAC registration. Removed the forwarding
   wrapper. Verified 540 full reports with skipped, invalid, and registered sets using a fake
   registrar, including selection limits and normalized identities.

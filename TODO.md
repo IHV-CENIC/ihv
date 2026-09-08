@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Avoid rebuilding the allowed-field set during catalog query validation.
+
 - [x] Use the shared skipped-set helper directly in STAC registration.
 
 - [x] Validate required dataset fields without a temporary dictionary.

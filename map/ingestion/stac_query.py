@@ -62,9 +62,10 @@ class CatalogSearchQuery:
 
         Raises:
             ValidationError: If the payload includes unknown fields or invalid values.
+                Unknown field names are listed in lexical order.
         """
 
-        unknown = set(payload) - set(CATALOG_SEARCH_FIELDS)
+        unknown = set(payload).difference(CATALOG_SEARCH_FIELDS)
         if unknown:
             unknown_fields = ", ".join(sorted(unknown))
             raise ValidationError(f"unknown catalog search fields: {unknown_fields}")
