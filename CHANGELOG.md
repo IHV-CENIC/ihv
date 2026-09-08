@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Bound common point-assignment review evidence once to the existing payload builder. Kept each
+  branch's method, reason, and suggestions explicit. Verified 1,134 complete payload
+  comparisons across all seven assignment methods, including unchanged input evidence.
+
 - Separated sensor watchdog heartbeat routes and validation from application lifecycle and
   uplink ingestion. Shared authorization and bounded JSON parsing through one request owner.
   Preserved the complete route order, response contracts, thread-pool calls, and watchdog

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share point-assignment review evidence.
+
 - [x] Separate sensor watchdog API ownership.
 
 - [x] Simplify runtime provenance environment capture.

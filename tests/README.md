@@ -688,6 +688,15 @@ to scan nested JSON keys and report any forbidden credential fields consistently
 test still owns the exact forbidden-key set for its artifact, and the support regression covers
 nested mapping/list detection plus clean scalar values.
 
+Runtime provenance keeps explicit environment key lists in the COLMAP and Nerfstudio output
+helpers. Changes must retain missing values as JSON null and preserve the recorded field set.
+
+Sensor API tests cover the composed integration and watchdog routes, including route order,
+authorization before body parsing, declared and actual body limits, and the watchdog source.
+
+Point-assignment review branches bind their common evidence once to the payload builder.
+Spatial regressions preserve method labels, reasons, suggestions, and complete report evidence.
+
 ## Running Tests
 
 ```bash
@@ -706,9 +715,3 @@ make test-dagster
 
 Pair test changes with the code or documentation changes they validate. Keep fixtures local to
 the tests that use them unless a shared fixture removes meaningful duplication.
-
-Runtime provenance keeps explicit environment key lists in the COLMAP and Nerfstudio output
-helpers. Changes must retain missing values as JSON null and preserve the recorded field set.
-
-Sensor API tests cover the composed integration and watchdog routes, including route order,
-authorization before body parsing, declared and actual body limits, and the watchdog source.

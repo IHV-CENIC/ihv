@@ -8,6 +8,7 @@ block. Drone footprint-containment decisions live in
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import partial
 
 from map.ingestion.spatial_assignment_payload import (
     build_block_assignment,
@@ -50,53 +51,40 @@ def build_point_assignment(
     """
 
     best_fit = build_best_fit_analysis(block_counts, route_boundary_counts, point_count)
+    review_assignment = partial(
+        build_review_assignment,
+        point_count=point_count,
+        unmatched_point_count=unmatched_point_count,
+        boundary_source=boundary_source,
+        block_counts=block_counts,
+        route_boundary_counts=route_boundary_counts,
+        ignored_block_counts=ignored_block_counts,
+        best_fit=best_fit,
+        boundary_fit=boundary_fit,
+    )
     ranked = ranked_block_counts(block_counts)
     if not ranked:
         route_ranked = ranked_block_counts(route_boundary_counts)
         top_route = route_ranked[0][0]
-        return build_review_assignment(
+        return review_assignment(
             assignment_method="route_boundary_gps_intersection",
-            point_count=point_count,
-            unmatched_point_count=unmatched_point_count,
-            boundary_source=boundary_source,
             reason="UgCS route boundary spans multiple vineyard blocks",
-            block_counts=block_counts,
-            route_boundary_counts=route_boundary_counts,
-            ignored_block_counts=ignored_block_counts,
             suggested_route_boundary_id=top_route,
-            best_fit=best_fit,
-            boundary_fit=boundary_fit,
         )
     top_block, top_count = ranked[0]
     suggested_block = best_fit_block_suggestion(best_fit, top_block)
     if best_fit and best_fit.get("route_boundary_id"):
-        return build_review_assignment(
+        return review_assignment(
             assignment_method="route_boundary_dominates_field_hits",
-            point_count=point_count,
-            unmatched_point_count=unmatched_point_count,
-            boundary_source=boundary_source,
             reason="UgCS route evidence dominates sparse vineyard-block hits",
-            block_counts=block_counts,
-            route_boundary_counts=route_boundary_counts,
-            ignored_block_counts=ignored_block_counts,
             suggested_block_id=suggested_block,
             suggested_route_boundary_id=str(best_fit.get("route_boundary_id") or ""),
-            best_fit=best_fit,
-            boundary_fit=boundary_fit,
         )
     if len(ranked) > 1 and ranked[1][1] == top_count:
-        return build_review_assignment(
+        return review_assignment(
             assignment_method="tied_gps_block_counts",
-            point_count=point_count,
-            unmatched_point_count=unmatched_point_count,
-            boundary_source=boundary_source,
             reason="GPS points tie across multiple block assignments",
-            block_counts=block_counts,
-            route_boundary_counts=route_boundary_counts,
-            ignored_block_counts=ignored_block_counts,
             suggested_block_id=suggested_block,
-            best_fit=best_fit,
-            boundary_fit=boundary_fit,
         )
     if (
         len(ranked) > 1
@@ -116,18 +104,10 @@ def build_point_assignment(
             assignment_method=_single_block_majority_method(capture_context),
         )
     if len(ranked) > 1:
-        return build_review_assignment(
+        return review_assignment(
             assignment_method="multi_block_gps_intersection",
-            point_count=point_count,
-            unmatched_point_count=unmatched_point_count,
-            boundary_source=boundary_source,
             reason="GPS points intersect multiple blocks",
-            block_counts=block_counts,
-            route_boundary_counts=route_boundary_counts,
-            ignored_block_counts=ignored_block_counts,
             suggested_block_id=suggested_block,
-            best_fit=best_fit,
-            boundary_fit=boundary_fit,
         )
     return build_block_assignment(
         block_id=top_block,
