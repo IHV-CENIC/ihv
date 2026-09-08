@@ -51,7 +51,7 @@ def clean_value(value: Any) -> Any:
     """Return a compact JSON-safe scalar value."""
 
     if isinstance(value, float):
-        return decimal_text(value)
+        return format_decimal(value)
     if isinstance(value, (str, int, bool)) or value is None:
         return value
     return str(value)
@@ -92,14 +92,8 @@ def scalar_cell(value: Any) -> str:
     if value is None:
         return ""
     if isinstance(value, float):
-        return decimal_text(value)
+        return format_decimal(value)
     return str(value)
-
-
-def decimal_text(value: float) -> str:
-    """Render a compact decimal string."""
-
-    return format_decimal(value)
 
 
 def _float_or_none(value: Any) -> float | None:
@@ -115,7 +109,6 @@ __all__ = [
     "clean_actions",
     "clean_mapping",
     "clean_value",
-    "decimal_text",
     "joined_counts",
     "joined_unique",
     "json_cell",

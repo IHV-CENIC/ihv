@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Use the shared UgCS decimal formatter directly.
+
 - [x] Clarify monitor confirmation counts.
 
 - [x] Select unsorted intake date minima directly.

@@ -11,11 +11,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from GIS.scripts.coordinate_parsing import format_decimal
 from GIS.scripts.ugcs_route_points import COORDINATE_UNITS, coerce_route_point
 from GIS.scripts.ugcs_route_summary_values import (
     clean_actions,
     clean_mapping,
-    decimal_text,
     scalar_cell,
 )
 from scripts.text_values import stripped_text as _stripped_text
@@ -150,8 +150,8 @@ def _waypoint_record(
     longitude, latitude = route_point.lon_lat
     return {
         "segment_index": segment_index,
-        "longitude": decimal_text(longitude),
-        "latitude": decimal_text(latitude),
+        "longitude": format_decimal(longitude),
+        "latitude": format_decimal(latitude),
         "altitude": scalar_cell(point.get("altitude")),
         "altitude_type": _stripped_text(point.get("altitudeType")),
         "actions": actions,

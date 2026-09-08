@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Removed the UgCS `decimal_text` forwarding API. Summary cells and segment coordinates now
+  call the shared decimal formatter directly. Documented its owner and verified 4,016 exact
+  cell comparisons, with all retained function bodies unchanged apart from the formatter name.
+
 - Made external-monitor confirmation counts use explicit validation and one saved-count read.
   Documented that invalid counts restart at one. Verified 1,080 complete result and saved-state
   comparisons across prior statuses, malformed candidates, booleans, and thresholds.

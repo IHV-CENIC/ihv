@@ -211,6 +211,8 @@ For CSV summaries:
 
 Shared repository owners support both route commands:
 
+- `coordinate_parsing.py` owns compact decimal formatting for coordinates and summary cells.
+
 - `scripts.s3_cli` owns AWS command construction, response validation, and paginated raw-object
   listing.
 - `scripts.numeric_values` owns finite-float conversion.
