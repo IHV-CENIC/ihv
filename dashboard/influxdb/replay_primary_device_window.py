@@ -13,7 +13,6 @@ import math
 from pathlib import Path
 import sys
 from typing import Any
-from urllib.error import HTTPError, URLError
 
 from dashboard.influxdb.fleet_backfill_influx import DEFAULT_BUCKET, DEFAULT_ORG
 from dashboard.influxdb.line_protocol import escape_measurement, escape_tag
@@ -347,7 +346,7 @@ def main() -> int:
         counts, statuses = _replay_window(settings)
         emit_json_report(_replay_report(settings, counts, statuses), output_path=args.report)
         return 0
-    except (HTTPError, URLError, OSError, ValueError) as error:
+    except (OSError, ValueError) as error:
         print(f"Influx device-window replay failed: {error}", file=sys.stderr)
         return 1
 

@@ -12,7 +12,7 @@ from collections.abc import Callable as _Callable, Sequence as _Sequence
 from dataclasses import dataclass as _dataclass
 from pathlib import Path as _Path
 import sys as _sys
-from urllib.error import HTTPError as _HTTPError, URLError as _URLError
+from urllib.error import HTTPError as _HTTPError
 from typing import Any as _Any, Protocol
 
 from dashboard.thingsboard.thingsboard_auth import (
@@ -112,7 +112,7 @@ def build_dashboard_command(
                 file=_sys.stderr,
             )
             return 1
-        except (_URLError, OSError, ValueError) as error:
+        except (OSError, ValueError) as error:
             print(f"{failure_label} failed: {error}", file=_sys.stderr)
             return 1
 

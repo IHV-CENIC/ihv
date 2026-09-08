@@ -9,7 +9,6 @@ import os
 from pathlib import Path
 import sys
 from typing import Any
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 
 from dashboard.influxdb.influxdb_api import (
@@ -280,7 +279,7 @@ def main() -> int:
             bucket_name=args.bucket,
             apply=args.apply,
         )
-    except (HTTPError, URLError, OSError, ValueError) as error:
+    except (OSError, ValueError) as error:
         print(f"InfluxDB operator-read token rotation failed: {error}", file=sys.stderr)
         return 1
     emit_json_report(report, output_path=args.report)

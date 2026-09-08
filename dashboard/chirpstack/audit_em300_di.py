@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import sys
-from urllib.error import HTTPError, URLError
 
 import grpc
 
@@ -55,7 +54,7 @@ def main() -> int:
             influxdb=collect_influxdb(settings),
             recorded_at=recorded_at,
         )
-    except (grpc.RpcError, HTTPError, URLError, OSError, ValueError) as error:
+    except (grpc.RpcError, OSError, ValueError) as error:
         print(f"EM300-DI audit failed: {error}", file=sys.stderr)
         return 1
     write_json(args.report, report, create_parents=True, sort_keys=True)

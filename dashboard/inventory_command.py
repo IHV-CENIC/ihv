@@ -12,7 +12,6 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 import sys
 from typing import Any, Protocol
-from urllib.error import HTTPError, URLError
 
 from scripts.json_helpers import write_json
 
@@ -69,7 +68,7 @@ def _collect_inventory(
     args = parser.parse_args(argv)
     try:
         inventory = collector(args)
-    except (HTTPError, URLError, OSError, ValueError) as error:
+    except (OSError, ValueError) as error:
         print(f"{failure_label} failed: {error}", file=sys.stderr)
         return None
     return args, inventory

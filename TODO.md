@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Remove redundant network exception subclasses.
+
 - [x] Consolidate nearest-block column projection.
 
 - [x] Share PostGIS sensor metadata projection.

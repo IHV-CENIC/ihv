@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import sys
-from urllib.error import HTTPError, URLError
 
 import grpc
 
@@ -124,7 +123,7 @@ def main() -> int:
         )
         _emit_json_report(report, output_path=args.report)
         return 0
-    except (grpc.RpcError, HTTPError, URLError, OSError, ValueError) as error:
+    except (grpc.RpcError, OSError, ValueError) as error:
         print(f"Fleet InfluxDB backfill failed: {error}", file=sys.stderr)
         return 1
 

@@ -7,7 +7,6 @@ import argparse
 import sys
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError, URLError
 
 from scripts.json_helpers import write_json
 from dashboard.thingsboard.thingsboard_auth import (
@@ -47,7 +46,7 @@ def main() -> int:
 
     try:
         payload = export_dashboard(args.config, args.dashboard_id)
-    except (HTTPError, URLError, OSError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"ThingsBoard dashboard export failed: {exc}", file=sys.stderr)
         return 1
 

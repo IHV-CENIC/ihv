@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
-from urllib.error import HTTPError, URLError
 
 from scripts.json_helpers import load_json_object
 import dashboard.thingsboard.thingsboard_device_block_sync_inventory as _sync_inventory
@@ -65,7 +64,7 @@ def main() -> int:
             mapping,
             live_devices,
         )
-    except (HTTPError, URLError, OSError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"ThingsBoard block sync failed: {exc}", file=sys.stderr)
         return 1
 
@@ -76,7 +75,7 @@ def main() -> int:
 
     try:
         apply_device_block_updates(session, updates)
-    except (HTTPError, URLError, OSError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"ThingsBoard block sync write failed: {exc}", file=sys.stderr)
         return 1
 

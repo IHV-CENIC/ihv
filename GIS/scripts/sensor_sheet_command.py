@@ -11,7 +11,6 @@ import argparse
 from collections.abc import Callable, Sequence
 from pathlib import Path
 import sys
-from urllib.error import HTTPError, URLError
 from typing import Protocol
 
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
@@ -32,7 +31,7 @@ class SensorSheetCommand(Protocol):
         ...
 
 
-_SENSOR_SHEET_COMMAND_ERRORS = (HTTPError, URLError, OSError, ValueError)
+_SENSOR_SHEET_COMMAND_ERRORS = (OSError, ValueError)
 
 
 def build_sensor_sheet_command(

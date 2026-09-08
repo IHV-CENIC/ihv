@@ -6,7 +6,6 @@ import argparse
 import os
 import sys
 from typing import Any
-from urllib.error import HTTPError, URLError
 
 from dashboard.purpleair.api_telemetry import api_telemetry_record as _telemetry_record
 from dashboard.purpleair.influxdb_sink import write_telemetry as _write_influxdb
@@ -62,7 +61,7 @@ def sync_sample(
             access_token=thingsboard_token,
             records=[record],
         )
-    except (HTTPError, URLError, OSError, ValueError) as error:
+    except (OSError, ValueError) as error:
         failures.append(f"ThingsBoard: {error}")
     try:
         report["influxdbWritten"] = _write_influxdb(
@@ -72,7 +71,7 @@ def sync_sample(
             token=influxdb_token,
             records=[record],
         )
-    except (HTTPError, URLError, OSError, ValueError) as error:
+    except (OSError, ValueError) as error:
         failures.append(f"InfluxDB: {error}")
     if failures:
         raise RuntimeError("; ".join(failures))
@@ -141,7 +140,7 @@ def main() -> int:
             ),
             dry_run=args.dry_run,
         )
-    except (HTTPError, URLError, OSError, RuntimeError, ValueError) as error:
+    except (OSError, RuntimeError, ValueError) as error:
         print(f"PurpleAir sync failed: {error}", file=sys.stderr)
         return 1
     emit_json_report(report, sort_keys=False)

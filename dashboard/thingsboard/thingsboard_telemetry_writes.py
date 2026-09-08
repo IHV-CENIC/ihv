@@ -9,7 +9,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from typing import Any
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 
 from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
@@ -51,7 +51,7 @@ def write_batch_with_retries(
     for attempt in range(1, max_attempts + 1):
         try:
             _session_request(session, path=path, method="POST", payload=batch)
-        except (HTTPError, URLError, OSError) as error:
+        except OSError as error:
             if isinstance(error, HTTPError):
                 error.close()
             if attempt == max_attempts:

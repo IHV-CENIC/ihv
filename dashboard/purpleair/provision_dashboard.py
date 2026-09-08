@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import sys
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 
 from dashboard.purpleair.dashboard_chart_specs import DASHBOARD_TITLE
 from dashboard.purpleair.dashboard_provisioning import provision_public_dashboard
@@ -76,7 +76,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    except (URLError, OSError, ValueError) as error:
+    except (OSError, ValueError) as error:
         print(f"PurpleAir dashboard provisioning failed: {error}", file=sys.stderr)
         return 1
 

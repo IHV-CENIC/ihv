@@ -10,7 +10,6 @@ from __future__ import annotations
 from collections.abc import Callable
 import time
 from functools import partial
-from urllib.error import HTTPError, URLError
 from typing import Any
 
 from dashboard.purpleair.api_telemetry import historical_telemetry_record
@@ -103,7 +102,7 @@ def _retry_write(
                     f"PurpleAir sink accepted {written} records, expected {expected_count}"
                 )
             return written, retries
-        except (HTTPError, URLError, OSError, ValueError):
+        except (OSError, ValueError):
             if attempt + 1 == MAX_WRITE_ATTEMPTS:
                 raise
             retries += 1

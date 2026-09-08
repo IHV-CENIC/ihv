@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Removed redundant HTTP/URL exception subclasses from 19 catch policies in 16 GIS, dashboard,
+  and ingestion modules. `OSError` already covers both classes. Removed unused imports while
+  retaining narrower HTTP-specific branches. Verified unchanged module ASTs apart from catch
+  entries and imports, plus 89 focused tests.
+
 - Consolidated nearest-block suggestion updates into ordered column/coordinate-field pairs.
   Preserved existing-column guards and final block inference. Verified 32 complete row and
   call-trace comparisons, including missing columns, inference results, and failure stops.

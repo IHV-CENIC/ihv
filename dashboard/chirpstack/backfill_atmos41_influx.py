@@ -21,7 +21,6 @@ import argparse
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 
 import grpc
@@ -169,7 +168,7 @@ def main() -> int:
         run_backfill,
         output_path=args.report,
         failure_prefix="ATMOS InfluxDB backfill failed",
-        handled_errors=(grpc.RpcError, HTTPError, URLError, OSError, ValueError),
+        handled_errors=(grpc.RpcError, OSError, ValueError),
     )
 
 

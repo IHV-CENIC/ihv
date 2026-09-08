@@ -14,7 +14,6 @@ from datetime import datetime
 import sys
 import time
 from typing import TypeVar
-from urllib.error import HTTPError, URLError
 
 from map.sensor_ingestion import backfill_reports
 from map.sensor_ingestion.contracts import SensorUplink
@@ -341,7 +340,7 @@ def with_influx_retry(
     for attempt in range(1, attempts + 1):
         try:
             return operation()
-        except (HTTPError, URLError, OSError) as exc:
+        except OSError as exc:
             if attempt == attempts:
                 raise
             delay = 2 ** (attempt - 1)
