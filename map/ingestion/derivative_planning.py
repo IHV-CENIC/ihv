@@ -162,22 +162,18 @@ def _derivative_summary(
     events: Sequence[Mapping[str, Any]],
     jobs: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Summarize planned derivative jobs and skipped media sets."""
+    """Count planned events directly and summarize jobs and skipped media sets."""
 
-    planned = [event for event in events if event.get("status") == "planned"]
+    planned_count = sum(event.get("status") == "planned" for event in events)
     skipped = [event for event in events if event.get("status") == "skipped"]
     return {
-        "by_product_type": sorted_string_counts(
-            str(job.get("product_type") or "") for job in jobs
-        ),
+        "by_product_type": sorted_string_counts(job.get("product_type") or "" for job in jobs),
         "by_required_tool": sorted_string_counts(
-            str(job.get("required_tool") or "") for job in jobs
+            job.get("required_tool") or "" for job in jobs
         ),
-        "by_skip_reason": sorted_string_counts(
-            str(event.get("reason") or "") for event in skipped
-        ),
+        "by_skip_reason": sorted_string_counts(event.get("reason") or "" for event in skipped),
         "planned_product_count": len(jobs),
-        "planned_set_count": len(planned),
+        "planned_set_count": planned_count,
         "set_count": len(events),
         "skipped_set_count": len(skipped),
     }

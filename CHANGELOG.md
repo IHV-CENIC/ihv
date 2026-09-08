@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Count planned derivative events without building a temporary list. Let the shared counter
+  handle string conversion. Kept empty-value defaults and summary field order. Verified 3,457
+  complete summaries with varied event states and values.
+
 - Build I360 output rows with one constructor call over the ordered file policy. Kept paths,
   roles, content types, and publication order. Verified 225 complete derivative job lists
   across source classes, prefixes, buckets, and set IDs.

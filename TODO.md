@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Remove redundant derivative summary collections and string conversions.
+
 - [x] Share I360 output-row construction across the ordered file policy.
 
 - [x] Reuse prepared review category order when rendering suggested actions.
