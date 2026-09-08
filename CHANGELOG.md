@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Discover metadata set paths directly in a set. Removed unused per-directory object lists and
+  their grouping dependency. Preserved sorted unique paths and root-level exclusion across
+  4,681 complete discovery comparisons.
+
 - Select capped metadata-extractor media keys without a full sort. Preserved lexical key
   selection, listing order, duplicate objects, sidecars, and derivative filtering. Verified 700
   complete ordered inventories across bounded and unlimited configurations.

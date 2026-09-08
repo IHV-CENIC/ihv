@@ -11,7 +11,6 @@ import heapq
 from pathlib import Path
 from typing import Protocol
 
-from map.ingestion.grouping_helpers import group_items_by_key as _group_items_by_key
 from map.ingestion.metadata_file_contracts import MEDIA_EXTENSIONS as _MEDIA_EXTENSIONS
 from map.ingestion.path_helpers import relative_parent_path as _relative_parent
 from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
@@ -114,17 +113,12 @@ def discover_sorted_metadata_set_paths(
         objects: Listed objects relative to the configured sorted prefix.
 
     Returns:
-        Parent paths in stable lexical order, excluding root-level objects.
+        Unique parent paths in stable lexical order, excluding root-level objects.
     """
 
-    return [
-        parent
-        for parent, _members in _group_items_by_key(
-            objects,
-            lambda item: _relative_parent(item.relative_path),
-        )
-        if parent
-    ]
+    return sorted(
+        {parent for item in objects if (parent := _relative_parent(item.relative_path))}
+    )
 
 
 def list_sorted_metadata_set_objects(

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Discover metadata set paths without grouping objects.
+
 - [x] Select capped media keys without a full sort.
 
 - [x] Select bounded orphan samples without sorting all records.
