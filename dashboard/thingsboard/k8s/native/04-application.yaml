@@ -148,6 +148,7 @@ metadata:
     app.kubernetes.io/part-of: thingsboard-native
 spec:
   replicas: 2
+  minReadySeconds: 30
   strategy:
     rollingUpdate:
       maxUnavailable: 0
@@ -196,11 +197,15 @@ spec:
                   fieldPath: metadata.name
             - name: TB_SERVICE_TYPE
               value: tb-rule-engine
+            # Zero removes the retry cap for recoverable actor initialization failures.
+            # Kafka recovery must not leave script rules disabled after ten attempts.
+            - name: ACTORS_SYSTEM_MAX_ACTOR_INIT_ATTEMPTS
+              value: "0"
             - name: JAVA_HEAP_OPTS
               value: -Xms2g -Xmx3g
           readinessProbe:
-            exec:
-              command: [sh, -c, "test -r /proc/1/status"]
+            tcpSocket:
+              port: 8080
             periodSeconds: 10
           resources:
             requests:

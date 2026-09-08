@@ -60,8 +60,6 @@
 
 ## Pending Tasks
 
-- [x] Bring `map/README.md` to 1.8 violations per 100 words or better.
-
 - [x] Audit the subsystem documentation for accuracy.
 
 - [x] Audit the repository-level documentation for accuracy.
@@ -85,70 +83,3 @@
   verify the stored policy and later expiration. The report is an on-demand snapshot of
   captured failures, not a failed-run percentage. Local evidence is in
   `tmp/task-failure-logging/`.
-
-- [x] we're using ConfigMaps to store runtime code, when the files should be in the container
-      image; this is fine for dev/testing, but once the code is stable, we should bake it into
-      the image and remove the ConfigMaps
-
-  Migrated the PurpleAir and Weather.gov collectors to a shared, digest-pinned image. Their
-  read-only production Jobs passed. The migration removed their old source ConfigMaps. The CVAT
-  autoscaler and Dagster health CronJobs now use the operations image. Their read-only checks
-  passed. The migration removed their two source ConfigMaps. Build and runtime evidence is in
-  `tmp/task-runtime-images/`.
-
-  `direnv exec . make all` passed with 2,922 general tests and 95 Dagster tests. Both review
-  axes found no slice blockers. Build-tooling follow-ups: rename the shared field-capture
-  builder to match its wider role, and add one command to update paired image digests.
-
-  Completed the shared failure-logging and monitoring migration after the feature commit.
-  Fifteen live CronJobs now copy scripts from the pinned failure runtime image before their
-  application starts. Six read-only image checks passed across the deployed image families.
-  Scheduled alert and deadman runs passed. Removed both shared source ConfigMaps after checking
-  that no active workload used them. Development ConfigMaps and chart-owned bootstrap scripts
-  remain supported. Evidence is in `tmp/task-logging-runtime/`.
-
-  The final `direnv exec . make all` gate passed 2,930 general tests and 95 Dagster tests. It
-  also passed formatting, lint, type, and build checks.
-
-- [x] Recover source and deployment owners for the live `nrp-thingsboard` ConfigMaps
-      `influx-bridge-script`, `influx-metadata-snapshot`, `influx-restore-drill`,
-      `influx-standby-reconcile`, and `influx-watchdog`. Recovered the source and five
-      deployment manifests under `dashboard/influxdb/runtime/`, with original source hashes and
-      rollback exports. Built and deployed pinned Python and restore images. Read-only checks
-      passed for all five programs. Both backup pools restored successfully. Bridge watermarks
-      advanced for both targets after rollout. Removed all five source ConfigMaps after their
-      active users stopped. Evidence is in `tmp/task-influx-runtime/`.
-
-- [x] centralize the manifest of 'bad' cluster nodes; implement a periodic review of the list
-  - Registry and review procedure: `config/README.md`. Weekly deadline check:
-    `ihv-cluster-node-review`.
-  - [ ] Complete the first evidence review by 2026-09-14 and remove nodes that have been fixed.
-
-- [x] Improve runtime image release maintenance. Add one command to update the shared logging
-      image digest across its 20 workload definitions. Preserve volume names and init order.
-      Reuse the builder source-copy loop and rename the builder for its wider role. Pin the
-      existing tag-only restart application images to digests. Completed with
-      `python3 -m scripts.update_failure_runtime_image` and
-      `scripts/build_runtime_image_in_k8s.sh`. The eight restart application references retain
-      the existing tag and now include its verified registry digest.
-
-- [x] Review the recovered InfluxDB code after the image migration. Clarify bridge connection
-      and timestamp helper names. Assess a typed organization/bucket target. Compare snapshot
-      and watchdog Bolt checks before sharing validation because their payload boundaries
-      differ.
-
-  Completed the helper names, explicit connection cleanup, and immutable `BucketTarget`.
-  Finished the recovery subtasks below with additive storage and database-backed tests. Details
-  are in `dashboard/influxdb/runtime/README.md`. Deployed on 2026-09-07. Both targets are
-  advancing through historical replay, and all ten live watchdog checks passed.
-
-  - [x] Scope telemetry identity and reverse-repair state by organization and bucket. Reviewed
-        the live legacy key and a one-hour source sample. Preserved legacy tables and added
-        target-scoped tables. Each target bootstraps from its earliest retained Influx point.
-  - [x] Parse watchdog metadata before validating `kv`. Shared raw Bolt checks now reject
-        malformed envelopes, small or zeroed payloads, and oversized input.
-  - [x] Resolve reverse-repair routing. All bridge operations now target primary directly.
-  - [x] Add the bridge-watermark check. The watchdog detects missing, stale, and stalled target
-        state while allowing historical catch-up with recent persisted progress.
-  - [x] Enforce the reverse point cap within each hour. Synchronous batches checkpoint
-        progress, resume capped work, and charge attempts only when an hour starts writing.

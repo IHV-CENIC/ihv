@@ -1,0 +1,58 @@
+# Native ThingsBoard runtime
+
+## Recovery after a dependency outage
+
+The rule-engine deployment sets `ACTORS_SYSTEM_MAX_ACTOR_INIT_ATTEMPTS=0`. In ThingsBoard
+4.3.1.3, zero removes the attempt limit for recoverable actor startup failures. The actor keeps
+the upstream retry delay, which increases with each attempt. Errors that ThingsBoard classifies
+as unrecoverable still stop the actor. This setting does not make an unavailable Kafka service
+healthy; it allows the rules to recover when their dependency does.
+
+The readiness probe waits for the application to listen on port 8080. The deployment then
+requires 30 seconds of readiness before retiring another replica. This replaces a process-only
+probe that could mark the pod ready before application startup. TCP readiness does not prove
+that every rule works; verify stored telemetry after changes.
+
+### September 6, 2026 incident
+
+All times below are UTC. Historical Prometheus metrics and retained service logs show:
+
+- The JavaScript service reported Kafka timeouts from 13:22:14.
+- Kafka host `hcc-nrp-shor-c5825.unl.edu` rebooted at 13:23:38. Its kernel changed from
+  `6.8.0-137-generic` to `6.8.0-139-generic`.
+- Rule-engine host `hcc-nrp-shor-c5934.unl.edu` rebooted at 13:25:32. Its kernel changed from
+  `6.8.0-136-generic` to `6.8.0-139-generic`.
+- Four script rules each failed ten initialization attempts between 13:30:48 and 13:36:50.
+  Every recorded failure was a script-engine timeout.
+- The JavaScript service still reported refused Kafka connections after 13:38. The worker had
+  already reached the default ten-attempt limit and stopped those rule actors.
+- The process-only readiness check stayed green while messages failed before storage.
+
+The kernel transitions establish that the hosts rebooted into newer kernels. Host maintenance
+is the likely trigger; the metrics do not identify who scheduled it or the host-level reboot
+command. The application failure path is established independently by its persisted errors and
+the versioned actor implementation.
+
+Replacing the failed worker restored processing. The recovery then restored 3,935 LoRa frames
+and 54,979 values. All 25 active sensors passed fresh measurement checks. Weather.gov history
+was recovered separately. Source/storage checks distinguished escaped line endings from changed
+measurements.
+
+### Validation and operational checks
+
+A fault test ran against the libraries inside the exact deployed `thingsboard/tb-node:4.3.1.3`
+image. A test actor's dependency failed eleven times, then recovered. With the default limit of
+ten, the actor stopped and discarded its queued message. With zero, attempt twelve succeeded
+and processed the message. The test shortened retry delays; it did not modify the actor-system
+implementation or connect to production Kafka, databases, or devices.
+
+The implementation is pinned in
+[TbActorMailbox.java at v4.3.1.3](https://github.com/thingsboard/thingsboard/blob/v4.3.1.3/common/actor/src/main/java/org/thingsboard/server/actors/TbActorMailbox.java).
+The associated retry delay is in
+[TbActor.java](https://github.com/thingsboard/thingsboard/blob/v4.3.1.3/common/actor/src/main/java/org/thingsboard/server/actors/TbActor.java).
+Recheck these semantics before changing the ThingsBoard version.
+
+After a rollout, check each worker's initialization errors and queue statistics, then compare
+new sensor timestamps, frame counters, and measurement values against retained ChirpStack
+receipts. A successful HTTP upload or a ready pod is not storage proof. The existing native
+stack validator also checks PostgreSQL replication, Kafka durability, routing, and resources.
