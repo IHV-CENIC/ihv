@@ -123,6 +123,10 @@ work do not consume attempts. A capped continuation remains part of the same att
 write ends that attempt and retains the last acknowledged cursor for a bounded retry.
 Successful completion clears the cursor. Client contexts close on both success and failure.
 
+`sync_reverse` selects gap hours and owns the database and synchronous writer contexts.
+`repair_hour` handles one hour's paging, attempt state, and acknowledged cursor. It receives
+the remaining target budget and returns the number of acknowledged writes.
+
 ## Metadata and watchdog checks
 
 `metadata_payload.py` owns multipart parsing and the raw Bolt payload checks. Both live callers

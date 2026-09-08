@@ -246,6 +246,25 @@ def test_reverse_defers_later_hour_without_an_attempt(database, monkeypatch):
     assert read_repair_state(target, later)[0] == 0
 
 
+@pytest.mark.parametrize("first_hour_points", [1, 3])
+def test_reverse_shares_point_budget_across_hours(database, monkeypatch, first_hour_points):
+    """A later hour receives only the target's remaining write budget."""
+    target, hour, client, writer = prepare_repair(monkeypatch, points=first_hour_points)
+    later = hour + timedelta(hours=1)
+    put_rows(target, [later + timedelta(seconds=index) for index in range(5)])
+    monkeypatch.setattr(bridge, "REVERSE_MAX_POINTS", 4)
+
+    assert bridge.sync_reverse(client, target) == 4
+    assert [len(call.kwargs["record"]) for call in writer.write.call_args_list] == [
+        first_hour_points,
+        4 - first_hour_points,
+    ]
+    assert read_repair_state(target, hour) == bridge.RepairState(1, False, None)
+    state = read_repair_state(target, later)
+    assert state[:2] == (1, True)
+    assert state.cursor.time == later + timedelta(seconds=3 - first_hour_points)
+
+
 def envelope(parts, closed=True):
     body = b""
     for name, payload in parts:

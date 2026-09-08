@@ -544,51 +544,67 @@ def sync_reverse(client, target: BucketTarget):
             for hour in gaps:
                 if written >= REVERSE_MAX_POINTS:
                     break
-                state = states[hour]
-                cursor = state.cursor
-                started = False
-                try:
-                    while written < REVERSE_MAX_POINTS:
-                        limit = min(1000, REVERSE_MAX_POINTS - written)
-                        after = (
-                            "AND (time, device_id, measurement_name) > (%s,%s,%s)"
-                            if cursor
-                            else ""
-                        )
-                        cur.execute(
-                            f"""SELECT time, device_id, measurement_name,
-                                   value, value_text, tags
-                            FROM {TABLE}
-                            WHERE organization=%s AND bucket=%s AND time >= %s AND time < %s
-                              AND device_id <> 'unknown'
-                              AND position('.' in measurement_name) > 0
-                              {after}
-                            ORDER BY time, device_id, measurement_name LIMIT %s""",
-                            (*target, hour, hour + timedelta(hours=1), *(cursor or ()), limit),
-                        )
-                        rows = cur.fetchall()
-                        if not rows:
-                            if started or state.in_progress:
-                                checkpoint_repair(target, hour, None, in_progress=False)
-                            break
-                        points = [repair_point(row, ftypes) for row in rows]
-                        if not started:
-                            start_repair(target, hour)
-                            started = True
-                        wapi.write(bucket=bucket, org=org, record=points)
-                        written += len(points)
-                        cursor = RepairCursor(*rows[-1][:3])
-                        checkpoint_repair(target, hour, cursor)
-                        if len(rows) < limit:
-                            checkpoint_repair(target, hour, None, in_progress=False)
-                            break
-                except Exception:
-                    if started:
-                        checkpoint_repair(target, hour, cursor, in_progress=False)
-                    raise
+                written += repair_hour(
+                    cur,
+                    wapi,
+                    target,
+                    hour,
+                    states[hour],
+                    ftypes,
+                    point_budget=REVERSE_MAX_POINTS - written,
+                )
     log.warning(
         "reverse  %-28s wrote %d point(s) back into Influx", f"{org}/{bucket}", written
     )
+    return written
+
+
+def repair_hour(
+    cur, wapi, target: BucketTarget, hour, state: RepairState, ftypes, *, point_budget: int
+):
+    """Repair one hour within a point budget and return its acknowledged write count.
+
+    The caller owns both clients. Attempts start at the first write. Checkpoints
+    retain only acknowledged rows, including when a later batch fails.
+    """
+    written = 0
+    cursor = state.cursor
+    started = False
+    try:
+        while written < point_budget:
+            limit = min(1000, point_budget - written)
+            after = "AND (time, device_id, measurement_name) > (%s,%s,%s)" if cursor else ""
+            cur.execute(
+                f"""SELECT time, device_id, measurement_name,
+                       value, value_text, tags
+                FROM {TABLE}
+                WHERE organization=%s AND bucket=%s AND time >= %s AND time < %s
+                  AND device_id <> 'unknown'
+                  AND position('.' in measurement_name) > 0
+                  {after}
+                ORDER BY time, device_id, measurement_name LIMIT %s""",
+                (*target, hour, hour + timedelta(hours=1), *(cursor or ()), limit),
+            )
+            rows = cur.fetchall()
+            if not rows:
+                if started or state.in_progress:
+                    checkpoint_repair(target, hour, None, in_progress=False)
+                break
+            points = [repair_point(row, ftypes) for row in rows]
+            if not started:
+                start_repair(target, hour)
+                started = True
+            wapi.write(bucket=target.bucket, org=target.organization, record=points)
+            written += len(points)
+            cursor = RepairCursor(*rows[-1][:3])
+            checkpoint_repair(target, hour, cursor)
+            if len(rows) < limit:
+                checkpoint_repair(target, hour, None, in_progress=False)
+                break
+    except Exception:
+        if started:
+            checkpoint_repair(target, hour, cursor, in_progress=False)
+        raise
     return written
 
 

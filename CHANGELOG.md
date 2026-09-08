@@ -2,6 +2,9 @@
 
 ## 2026-09-07
 
+- Moved InfluxDB per-hour repair into one helper. Added PostgreSQL tests for point budgets
+  across hours, with existing retry and checkpoint tests retained.
+
 - Removed the rule-engine actor initialization retry cap so temporary Kafka outages do not
   permanently disable ThingsBoard script rules. Replaced process-only readiness with an
   application-port check and a 30-second rollout stability window. Reproduced the failure and

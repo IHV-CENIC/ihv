@@ -60,6 +60,9 @@
 
 ## Pending Tasks
 
+- [x] Simplify the InfluxDB bridge repair loop. Separated per-hour execution from gap
+      selection. Added PostgreSQL coverage for point budgets shared across hours.
+
 - [x] Audit the subsystem documentation for accuracy.
 
 - [x] Audit the repository-level documentation for accuracy.
