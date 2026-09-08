@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Simplify runtime provenance environment capture.
+
 - [x] Separate metric-dashboard regression cases.
 
 - [x] Share persisted UI-state record validation.

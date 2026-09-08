@@ -116,15 +116,18 @@ data = {
   "torch": _safe_import_torch(),
   "nerfstudio": _safe_import_nerfstudio(),
   "env": {
-    "TRAIN_IMAGE": os.environ.get("TRAIN_IMAGE"),
-    "K8S_POD_NAME": os.environ.get("K8S_POD_NAME"),
-    "K8S_NAMESPACE": os.environ.get("K8S_NAMESPACE"),
-    "NS_DATASET_DIR": os.environ.get("NS_DATASET_DIR"),
-    "NS_OUTPUT_ROOT": os.environ.get("NS_OUTPUT_ROOT"),
-    "NS_OUTPUT_DIR": os.environ.get("NS_OUTPUT_DIR"),
-    "NS_PROCESS_ARGS": os.environ.get("NS_PROCESS_ARGS"),
-    "NS_TRAIN_ARGS": os.environ.get("NS_TRAIN_ARGS"),
-    "TRAIN_S3_CHECKPOINT_EVERY_SECONDS": os.environ.get("TRAIN_S3_CHECKPOINT_EVERY_SECONDS"),
+    key: os.environ.get(key)
+    for key in (
+      "TRAIN_IMAGE",
+      "K8S_POD_NAME",
+      "K8S_NAMESPACE",
+      "NS_DATASET_DIR",
+      "NS_OUTPUT_ROOT",
+      "NS_OUTPUT_DIR",
+      "NS_PROCESS_ARGS",
+      "NS_TRAIN_ARGS",
+      "TRAIN_S3_CHECKPOINT_EVERY_SECONDS",
+    )
   },
 }
 

@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Simplified COLMAP and Nerfstudio provenance environment capture with explicit key lists.
+  Removed repeated key/lookup pairs while preserving all 32 recorded fields and absent values.
+  Verified identical complete manifests for empty, populated, and partial environments with
+  deterministic dependency probes.
+
 - Separated soil, matric, and CO2 dashboard generation checks into independent pytest cases.
   Preserved all input payloads and assertions, with fresh setup for each metric. A failure in
   one metric no longer prevents the other two cases from running.

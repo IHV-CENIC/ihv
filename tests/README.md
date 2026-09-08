@@ -706,3 +706,6 @@ make test-dagster
 
 Pair test changes with the code or documentation changes they validate. Keep fixtures local to
 the tests that use them unless a shared fixture removes meaningful duplication.
+
+Runtime provenance keeps explicit environment key lists in the COLMAP and Nerfstudio output
+helpers. Changes must retain missing values as JSON null and preserve the recorded field set.
