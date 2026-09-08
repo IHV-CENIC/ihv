@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Derive extractor output totals from status counts. Removed the separate running counter. Kept
+  malformed-row filtering and tool summaries. Verified 2,801 complete summaries with repeated
+  outputs, missing fields, and mixed tools and statuses.
+
 - Let the shared JSON loader handle missing dataset directories. Removed the repeated
   filesystem check from catalog listing. Verified 11 listing outcomes with absent and empty
   directories, fixture records, and malformed files.

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Derive extractor output totals from status counts.
+
 - [x] Let the shared JSON loader handle missing dataset directories.
 
 - [x] Remove temporary dictionaries from catalog query matching.
