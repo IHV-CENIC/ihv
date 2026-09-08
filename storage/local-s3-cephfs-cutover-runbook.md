@@ -1,4 +1,4 @@
-# IHV Storage Cutover Runbook — local → S3 → CephFS
+# IHV Storage Cutover Runbook - local → S3 → CephFS
 
 **Date:** 2026-05-22  
 **Goal:** Switch the active backup flow from `local → Nextcloud → S3` to
@@ -23,7 +23,7 @@ Read the full design context in
 
 ---
 
-## Phase 1 — Verify new K8s components are live
+## Phase 1 - Verify new K8s components are live
 
 Run these from any machine with `kubectl` access to the `ihv-cenic` namespace.
 
@@ -84,7 +84,7 @@ kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml
 
 ---
 
-## Phase 2 — Verify macOS LaunchAgents on macOS
+## Phase 2 - Verify macOS LaunchAgents on macOS
 
 Run the full install **on the backup Mac** (the machine with
 `/Volumes/ihv-studio-ext/IHV-UPLOAD`). Run the mount-only installers on any operator Mac that
@@ -136,7 +136,7 @@ S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 AWS_ACCESS_KEY_ID=<your-key>
 AWS_SECRET_ACCESS_KEY=<your-secret>
 
-# Optional — CephFS WebDAV mount
+# Optional - CephFS WebDAV mount
 WEBDAV_URL=https://cephfs-ihv-cenic.nrp-nautilus.io
 WEBDAV_USER=<user>
 WEBDAV_PASS=<pass>
@@ -180,7 +180,7 @@ diskutil info /Volumes/ihv-studio-ext
 
 ---
 
-## Phase 3 — Test local → S3 upload (dry run first)
+## Phase 3 - Test local → S3 upload (dry run first)
 
 Run **on the backup Mac** only when `com.ihv.nightly-upload` is installed:
 
@@ -188,7 +188,7 @@ Run **on the backup Mac** only when `com.ihv.nightly-upload` is installed:
 # Export the upload env file so the manual shell run matches the LaunchAgent.
 set -a && source ~/.config/ihv/upload.env && set +a
 
-# Dry run — verifies versioning and prints the move-aware rclone commands without executing them.
+# Dry run - verifies versioning and prints the move-aware rclone commands without executing them.
 DRY_RUN=1 storage/scripts/upload_ihv_data.sh
 ```
 
@@ -208,7 +208,7 @@ aws s3 ls s3://ihv-cenic/IHV_UPLOAD/ \
 
 ---
 
-## Phase 4 — Test S3 → CephFS sync (manual trigger)
+## Phase 4 - Test S3 → CephFS sync (manual trigger)
 
 Run from a machine with `kubectl` access:
 
@@ -236,7 +236,7 @@ ls ~/mnt/ihv-cephfs/
 
 ---
 
-## Phase 5 — Completed legacy mirror retirement
+## Phase 5 - Completed legacy mirror retirement
 
 After verifying the direct local → S3 uploads and a successful manual S3 → CephFS validation
 run (`ihv-s3-to-cephfs-nightly-manual-lowmem2`), the old `ihv-nextcloud-mirror-nightly` CronJob

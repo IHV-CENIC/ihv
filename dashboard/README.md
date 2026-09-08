@@ -983,7 +983,7 @@ Those dashboards are now live in the current ThingsBoard tenant as:
   widgets for `B North`, `F`, and `P`
 - `CO2 by Block` (`810be3b0-59ec-11f1-8f07-39f8212df08f`) - created with grouped widgets for
   `B North`, `F`, `Ca-Cc`, and `P`
-- `PurpleAir — Iron Horse Vineyards` (`09f51bc0-8f75-11f1-8f07-39f8212df08f`) - public,
+- `PurpleAir - Iron Horse Vineyards` (`09f51bc0-8f75-11f1-8f07-39f8212df08f`) - public,
   read-only seven-chart view of sensor `286076`, with the PurpleAir device separately assigned
   to the Public customer so anonymous viewers receive telemetry
 
@@ -1555,7 +1555,7 @@ dashboard inventory was refreshed on 2026-08-17:
 
 ### Live Dashboards
 
-- `PurpleAir — Iron Horse Vineyards`
+- `PurpleAir - Iron Horse Vineyards`
 - `Soil Sensors by Block`
 - `Soil Sensors by Block/Slope`
 - `Water Sensors`

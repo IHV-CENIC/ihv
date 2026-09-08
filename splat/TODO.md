@@ -1,4 +1,4 @@
-# TODO — Gaussian Splatting on Nautilus (COLMAP → 3DGS)
+# TODO - Gaussian Splatting on Nautilus (COLMAP → 3DGS)
 
 \***\*DO NOT RUN CONSOLE COMMANDS >1024 BYTES OR PTY HOST WILL CRASH\*\***
 

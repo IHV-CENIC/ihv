@@ -10,35 +10,38 @@ outside their Kubernetes failure domain.
 
 | Path                         | Detection             | Notification state                                    | Retained purpose                                                     |
 | ---------------------------- | --------------------- | ----------------------------------------------------- | -------------------------------------------------------------------- |
-| Prometheus rules             | Authoritative         | Email bridge plus central Alertmanager                | State, severity, dedupe, recovery; bridge self-health stays external |
+| Prometheus rules             | Authoritative         | Email bridge plus central Alertmanager                | State, severity, dedupe, recovery. Bridge self-health stays external |
 | Kubernetes failure wrappers  | Dual-run diagnostics  | Suppressed by `FAILURE_ALERT_NOTIFICATIONS_ENABLED=0` | S3 failure bundles and local transition state                        |
 | Mac archive watchdog         | Dual-run local checks | Direct SMTP suppressed                                | Local collection and authenticated aggregate heartbeat               |
 | Mac external cluster monitor | Independent           | Direct SMTP enabled                                   | Prometheus, Alertmanager, rule evaluation, and email-bridge health   |
 
 The SMTP Secret carries the legacy suppression flag so every wrapper retains the same behavior.
 The Prometheus email bridge and external monitor explicitly override it to `1` because they are
-notification owners. Both owners also require the authenticated PostgreSQL delivery-audit path;
-every SMTP message is archived under its UUID/`Message-ID` as `prepared` and then
+notification owners. Both owners also require the authenticated PostgreSQL delivery-audit path.
+That path archives every SMTP message under its UUID/`Message-ID` as `prepared` and then
 `smtp-accepted`.
 
 ## Kubernetes CronJobs
 
-Every listed CronJob is covered by `IHVCronJobRunFailed` when its newest failed Job started
-after its last successful run and that condition persists for two minutes. Last-success
-recording retains five minutes of observed kube-state-metrics samples, so short scrape gaps do
-not erase success and create false stale or run-failure transitions. Retained failures that
-have already been followed by success do not keep warning. A five-minute range over the latest
-terminal-failure recording preserves the pending/firing series across short kube-state-metrics
-scrape gaps, preventing one unchanged failure from rearming its email. The recording requires
-Kubernetes' terminal `Failed=True` Job condition, so a failed Pod followed by an active or
-successful retry does not alert. Jobs with `activeDeadlineSeconds` are also covered by
-`IHVCronJobRunNearDeadline` after consuming 80 percent of their deadline, aggregated by CronJob
-rather than ephemeral Job name. The email bridge is excluded from that warning because its
-independent freshness monitor owns stalled execution. Near-deadline warnings remain Prometheus
-diagnostics but are excluded from bridge email; latest-run failures and last-success outages
-retain notification ownership. `IHVCronJobLastSuccessStale` is authoritative for
-scheduled-service outages and includes a never-succeeded grace window equal to the listed
-maximum age.
+`IHVCronJobRunFailed` covers every listed CronJob. It fires when the newest failed Job started
+after the last successful run and that condition persists for two minutes. Last-success
+recording retains five minutes of observed kube-state-metrics samples. Short scrape gaps
+therefore do not erase success or create false stale or run-failure transitions. A later
+success clears the warning for a retained failure.
+
+A five-minute range over the latest terminal-failure recording preserves the pending/firing
+series across short kube-state-metrics scrape gaps. This prevents one unchanged failure from
+rearming its email. The recording requires Kubernetes' terminal `Failed=True` Job condition. A
+failed Pod followed by an active or successful retry does not alert.
+
+`IHVCronJobRunNearDeadline` also covers Jobs with `activeDeadlineSeconds` after they consume 80
+percent of their deadline. It aggregates by CronJob rather than ephemeral Job name. This
+warning excludes the email bridge because its independent freshness monitor owns stalled
+execution. Near-deadline warnings remain Prometheus diagnostics and do not trigger bridge
+email. Latest-run failures and last-success outages retain notification ownership.
+
+`IHVCronJobLastSuccessStale` is authoritative for scheduled-service outages. Its grace window
+for a CronJob that has never succeeded equals the listed maximum age.
 
 | Namespace         | CronJob                              | Schedule         | Maximum last-success age             | Prior/custom monitor                |
 | ----------------- | ------------------------------------ | ---------------- | ------------------------------------ | ----------------------------------- |
@@ -73,7 +76,7 @@ maximum age.
 
 | Existing monitor                                  | Prometheus rule                                  | Source metric                                          | Cutover state                     |
 | ------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------ | --------------------------------- |
-| CephFS hourly `statvfs` threshold at 500 GB       | `IHVCephFSFreeSpaceLow`                          | `kubelet_volume_stats_available_bytes`                 | Dual-run; wrapper mail suppressed |
+| CephFS hourly `statvfs` threshold at 500 GB       | `IHVCephFSFreeSpaceLow`                          | `kubelet_volume_stats_available_bytes`                 | Dual-run. Wrapper mail suppressed |
 | Missing CephFS capacity observation               | `IHVCephFSFreeSpaceMetricsMissing`               | `absent(kubelet_volume_stats_available_bytes)`         | Prometheus authoritative          |
 | ThingsBoard/InfluxDB workload and database alerts | Existing `IHVWorkload*` and `IHVInfluxDB*` rules | kube-state-metrics, cAdvisor, InfluxDB ServiceMonitors | Prometheus authoritative          |
 
@@ -96,21 +99,20 @@ Compose, local PostgreSQL, filesystem, or internal state access:
 - `nextcloud-temp-files`
 - `nightly-upload`
 
-Their aggregate `healthy` state and failed-check names are persisted in the cluster heartbeat.
-The cluster dead-man now fails when that aggregate is unhealthy as well as when the heartbeat
-is stale. `IHVChirpStackArchiveDeadmanStale` therefore becomes the Prometheus-owned outage
-signal; the failed-check list remains available in the dead-man Job details and local watchdog
-output.
+The cluster heartbeat stores their aggregate `healthy` state and failed-check names. The
+cluster dead-man now fails when that aggregate is unhealthy as well as when the heartbeat is
+stale. `IHVChirpStackArchiveDeadmanStale` therefore becomes the Prometheus-owned outage signal.
+The failed-check list remains available in the dead-man Job details and local watchdog output.
 
 ## External failure-domain checks
 
 `com.ihv.external-cluster-monitor` runs every minute on the Mac Studio and sends
 transition-based SMTP notifications directly for:
 
-- public Prometheus health;
-- public Alertmanager health;
-- maximum IHV rule-group evaluation age;
-- IHV rule evaluation failures in the last five minutes; and
+- public Prometheus health.
+- public Alertmanager health.
+- maximum IHV rule-group evaluation age.
+- IHV rule evaluation failures in the last five minutes.
 - `ihv-prometheus-alert-email` last-success age as observed by Prometheus.
 
 This path deliberately remains outside Prometheus. It is the independent detector for a total
@@ -120,9 +122,8 @@ last-success samples so a short kube-state-metrics scrape gap does not look like
 CronJob.
 
 Failure delivery requires two consecutive bad observations, and recovery requires three
-consecutive healthy observations. This keeps the external failure-domain owner sensitive to a
-sustained outage without rearming an email pair when a minute-level bridge Job briefly crosses
-the 420-second freshness boundary.
+consecutive healthy observations. This detects sustained outages. It prevents a new email pair
+when a minute-level bridge Job briefly crosses the 420-second freshness boundary.
 
 ## Verification
 
@@ -138,13 +139,13 @@ Deploy the independent monitor:
 make ihv-external-cluster-monitor-deploy
 ```
 
-The deployer normally uses `ihv-mac-studio.localdomain`. When UniFi Teleport is connected but
-another VPN prevents macOS from resolving that name, query the Studio address through UniFi DNS
-and set `IHV_EXTERNAL_MONITOR_SSH_HOST` to that address. Also set
-`IHV_EXTERNAL_MONITOR_SSH_BIND_ADDRESS` to the local IPv4 address on the UniFi tunnel so SSH
-and rsync cannot take the other VPN route.
+The deployer normally uses `ihv-mac-studio.localdomain`. Another VPN can prevent macOS from
+resolving that name while UniFi Teleport is connected. In that case, query the Studio address
+through UniFi DNS. Set `IHV_EXTERNAL_MONITOR_SSH_HOST` to that address. Set
+`IHV_EXTERNAL_MONITOR_SSH_BIND_ADDRESS` to the local IPv4 address on the UniFi tunnel. This
+prevents SSH and rsync from taking the other VPN route.
 
-For a controlled rule test, create a short-lived fixture CronJob or temporarily evaluate the
-rule expression against a fixture metric. Do not suspend or delay a production CronJob merely
-to manufacture staleness. Confirm both the firing series and its later recovery through the
-public Prometheus API, then confirm the corresponding email transition.
+For a controlled rule test, create a short-lived fixture CronJob. Alternatively, temporarily
+evaluate the rule expression against a fixture metric. Do not suspend or delay a production
+CronJob merely to manufacture staleness. Confirm both the firing series and its later recovery
+through the public Prometheus API. Confirm the corresponding email transition.

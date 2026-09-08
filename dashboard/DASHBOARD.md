@@ -127,7 +127,7 @@ database.
     - Options analysis:
 
       **ThingsBoard (easiest, highest value now):**
-      1. **Extend the existing attribute-sync pipeline** _(implemented)_ —
+      1. **Extend the existing attribute-sync pipeline** _(implemented)_ -
          `generate_device_block_map.py` now reads `Label` and `Slope` and includes them in
          `dashboard/device_block_map.json`; `sync_thingsboard_device_blocks.py` now writes
          `slope` as a `SERVER_SCOPE` attribute alongside `block` and the canonical location
@@ -138,18 +138,18 @@ database.
          `POST /api/device` with the full device entity payload.
 
       **InfluxDB (choose one or combine):** 3. **Static `device_meta` bucket with Flux join**
-      _(recommended for immediate value)_ — Write a one-time `device_meta` measurement to
+      _(recommended for immediate value)_ - Write a one-time `device_meta` measurement to
       InfluxDB with one record per device, tagged by `dev_eui`, and field values for `block`,
       `label`, and `slope`. Dashboard Flux queries do `join()` on `dev_eui` / `device_name` at
       runtime to annotate any time-series with those labels. Script:
       `tmp/write_influxdb_device_meta.py` (to be created). Works immediately on all historical
       data; no ingestion pipeline changes. 4. **Add tags to the ingestion pipeline**
-      _(forward-only, higher value long-term)_ — Push `block`, `label`, and `slope` as InfluxDB
+      _(forward-only, higher value long-term)_ - Push `block`, `label`, and `slope` as InfluxDB
       line-protocol tags at the ingest boundary (ChirpStack/TTN → Telegraf). Future writes
       carry the labels natively and Flux `filter(fn: (r) => r.block == "P")` works without a
       join. Historical data does not gain these tags without a read/delete/re-write cycle
       (non-trivial with InfluxDB OSS v2). Requires locating the ingestion-side config and
-      re-deploying it. 5. **Hardcoded Flux map/CSV lookup** _(not recommended)_ — Embed the
+      re-deploying it. 5. **Hardcoded Flux map/CSV lookup** _(not recommended)_ - Embed the
       mapping as a Flux `dict`/`csv.from()` inside each query. Works with no infrastructure
       changes but duplicates the mapping in every query, creates ongoing maintenance burden,
       and does not scale.

@@ -31,7 +31,7 @@ Field device
 
 **File:** `storage/k8s/ihv-data-cephfs-pvc.yaml`
 
-- 5 TiB PVC, `rook-cephfs-pacific` StorageClass, `ReadWriteMany` — shared between WebDAV pod
+- 5 TiB PVC, `rook-cephfs-pacific` StorageClass, `ReadWriteMany` - shared between WebDAV pod
   and nightly S3 mirror CronJob.
 
 Apply:
@@ -87,7 +87,7 @@ S3_BUCKET=ihv-cenic ./storage/scripts/upload_ihv_data.sh
 
 **File:** `storage/k8s/s3-to-cephfs-cronjob.yaml`
 
-- CronJob `ihv-s3-to-cephfs-nightly` — daily at 02:00 UTC.
+- CronJob `ihv-s3-to-cephfs-nightly` - daily at 02:00 UTC.
 - Mounts `ihv-data-cephfs` at `/data` and runs `rclone sync s3src:ihv-cenic/IHV_UPLOAD/`
   `/data/IHV_UPLOAD/`.
 - Owns its ServiceAccount and Lease-lock RBAC (`ihv-s3-to-cephfs-sync` and lease
@@ -167,16 +167,16 @@ trigger or K8s manifests for that path.
 
 ## Files Summary
 
-- `storage/k8s/ihv-data-cephfs-pvc.yaml` — created
-- `storage/k8s/cephfs-webdav-credentials.yaml.example` — created
-- `storage/k8s/cephfs-webdav.yaml` — created
-- `storage/k8s/s3-to-cephfs-cronjob.yaml` — created and owns its RBAC
-- `storage/scripts/trigger_s3_to_cephfs_now.sh` — created
-- `storage/macos/run-cephfs-mount.sh` — created
-- `storage/macos/com.ihv.cephfs-mount.plist.tpl` — created
-- `storage/macos/install.sh` — updated for the local S3 backup and mount-only install modes
-- `mcp/k8s/nextcloud-mirror-cronjob.yaml` — deleted after cutover
-- `mcp/k8s/nextcloud-mirror-rbac.yaml` — deleted after cutover
-- `storage/scripts/trigger_nextcloud_mirror_now.sh` — deleted after cutover
-- `storage/macos/com.ihv.nightly-upload.plist.tpl` — retained during cutover
-- `storage/macos/run-nightly-upload.sh` — retained during cutover
+- `storage/k8s/ihv-data-cephfs-pvc.yaml` - created
+- `storage/k8s/cephfs-webdav-credentials.yaml.example` - created
+- `storage/k8s/cephfs-webdav.yaml` - created
+- `storage/k8s/s3-to-cephfs-cronjob.yaml` - created and owns its RBAC
+- `storage/scripts/trigger_s3_to_cephfs_now.sh` - created
+- `storage/macos/run-cephfs-mount.sh` - created
+- `storage/macos/com.ihv.cephfs-mount.plist.tpl` - created
+- `storage/macos/install.sh` - updated for the local S3 backup and mount-only install modes
+- `mcp/k8s/nextcloud-mirror-cronjob.yaml` - deleted after cutover
+- `mcp/k8s/nextcloud-mirror-rbac.yaml` - deleted after cutover
+- `storage/scripts/trigger_nextcloud_mirror_now.sh` - deleted after cutover
+- `storage/macos/com.ihv.nightly-upload.plist.tpl` - retained during cutover
+- `storage/macos/run-nightly-upload.sh` - retained during cutover

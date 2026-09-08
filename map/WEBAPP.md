@@ -195,7 +195,7 @@ coordinate entry and the draggable GPS picker for ordinary field notes.
 The **Scout records** panel shows only the signed-in user's records. It supports the same date,
 source, event-type, and severity filters as the public panel, with the user fixed to the
 signed-in account. Select a record to inspect its note, transcript, coordinate, attachments,
-and—when the record belongs to a session—its saved route context.
+and, when the record belongs to a session, its saved route context.
 
 Use a record's visibility control to publish or withdraw that one record. Withdrawing it
 removes the record from the public Scout path; it does not affect any other account's records.

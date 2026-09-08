@@ -5,43 +5,45 @@ pipeline.
 
 ## Current status
 
-The pipeline is implemented locally and has opt-in live PostGIS/pgSTAC writers. It can classify
-sorted media sets, generate sorting candidates for unsorted uploads, assign blocks from parsed
-sidecar or embedded GPS points and typed PostGIS polygons, derive report-local capture path and
-footprint geometry, register datasets into the local or live catalog store, and emit STAC
-snapshots. Structured review queues plus approval/rollback action paths are implemented; the
-remaining gaps are broad default extractor execution, complete multi-block media splitting, and
-a richer user-facing review surface.
+The local pipeline has opt-in live PostGIS/pgSTAC writers. It classifies sorted media sets and
+generates sorting candidates for unsorted uploads. It assigns blocks from parsed sidecar or
+embedded GPS points and typed PostGIS polygons. It derives report-local capture path and
+footprint geometry. It registers datasets in the local or live catalog store and emits STAC
+snapshots.
+
+The pipeline also has structured review queues and approval/rollback action paths. Remaining
+gaps are broad default extractor execution, complete multi-block media splitting, and a richer
+user-facing review surface.
 
 ## Current classification rules
 
-The classification logic is intentionally coarse and source-driven:
+The classifier applies coarse rules based on the source:
 
-- `i360_row_video` is selected when the source is `i360` or the set contains `.insv` / `.lrv`
-  files.
-- `derived_3d_asset` is selected when the set contains 3D asset extensions such as `.ply`,
-  `.las`, `.laz`, `.splat`, or `.ksplat`, or when a sorted set path looks like a COLMAP
-  `sparse/*` model folder with `.bin`, `.db`, or `.ini` model files.
-- `drone_multispectral` is selected when the set looks like `m3m` multispectral capture data
-  and includes raster files plus multispectral filename tokens.
-- `drone_rgb_video` is selected for video suffixes such as `.mp4`, `.m4v`, `.mov`, and DJI
-  `.lrf` low-resolution video files. The source remains `iphone` for iPhone exports.
-- `drone_rgb_image` is selected for image and raster suffixes such as `.arw`, `.dng`, `.heic`,
-  `.heif`, `.hif`, `.jpg`, `.jpeg`, `.png`, `.tif`, and `.tiff`. Sony A7CR `.ARW`/`.HIF` pairs
-  are retained as one capture and classified under the normalized `a7cr` source.
-- An iPhone video whose path or filename contains `timelapse`, `time-lapse`, or `time lapse` is
-  assigned `modality: timelapse`; other iPhone videos use `modality: video` and iPhone stills
-  use `modality: rgb`.
+- The classifier selects `i360_row_video` when the source is `i360` or the set contains `.insv`
+  / `.lrv` files.
+- The classifier selects `derived_3d_asset` when the set contains 3D asset extensions such as
+  `.ply`, `.las`, `.laz`, `.splat`, or `.ksplat`. It also selects this class for a sorted set
+  path resembling a COLMAP `sparse/*` model folder with `.bin`, `.db`, or `.ini` model files.
+- The classifier selects `drone_multispectral` when the set looks like `m3m` multispectral
+  capture data and includes raster files plus multispectral filename tokens.
+- The classifier selects `drone_rgb_video` for video suffixes such as `.mp4`, `.m4v`, `.mov`,
+  and DJI `.lrf` low-resolution video files. The source remains `iphone` for iPhone exports.
+- The classifier selects `drone_rgb_image` for image and raster suffixes such as `.arw`,
+  `.dng`, `.heic`, `.heif`, `.hif`, `.jpg`, `.jpeg`, `.png`, `.tif`, and `.tiff`. It keeps Sony
+  A7CR `.ARW`/`.HIF` pairs as one capture under the normalized `a7cr` source.
+- For an iPhone video with `timelapse`, `time-lapse`, or `time lapse` in its path or filename,
+  the classifier assigns `modality: timelapse`. Other iPhone videos use `modality: video`.
+  iPhone stills use `modality: rgb`.
 
-Confidence is expressed as `high`, `medium`, or `needs_review`. Unknown or low-trust cases
-carry review reasons forward so they can be routed into the review queue.
+The classifier reports confidence as `high`, `medium`, or `needs_review`. Unknown or low-trust
+cases carry review reasons forward for routing into the review queue.
 
 ## How unsorted intake uses the classifier
 
 - `map.ingestion.unsorted_intake_grouping.group_path` groups objects into logical upload sets.
-  I360 captures use their video capture token, Mini files with DJI timestamp/index names use
-  that capture token inside a DCIM folder, and M3M/DCIM fallbacks still use the camera folder
-  when no explicit DJI set folder is present.
+  I360 captures use their video capture token. Mini files with DJI timestamp/index names use
+  that capture token inside a DCIM folder. M3M/DCIM fallbacks still use the camera folder when
+  no explicit DJI set folder is present.
 - `map.ingestion.unsorted_intake_sets.build_set_records` owns grouped iteration and bounded
   embedded-GPS budgets. Its direct `unsorted_intake_set_records` owner constructs each
   reviewable set record, inferring capture dates from folders, filename metadata, embedded
@@ -59,26 +61,26 @@ carry review reasons forward so they can be routed into the review queue.
 - `map.ingestion.unsorted_intake.build_unsorted_media_intake_report` writes those candidates
   into the unsorted intake report.
 
-The current intake report is designed to help operators decide what would be copied into the
-canonical sorted layout before any destructive action happens.
+The intake report helps operators decide what to copy into the canonical sorted layout before
+any destructive action happens.
 
 ## Approval gate before copy/tagging
 
 `ready` means the extraction and classification evidence is sufficient to propose a sorted
-destination. It does not mean the set is approved for S3 writes. The operator approval step is
-handled by `map.ingestion.sorting_approval` and the `sorting-approval-plan` CLI command, which
-builds two inert JSON artifacts from the unsorted-intake report:
+destination. It does not approve S3 writes. `map.ingestion.sorting_approval` and the
+`sorting-approval-plan` CLI command handle operator approval. The command builds two inert JSON
+artifacts from the unsorted-intake report:
 
 - an approval manifest listing ready candidates, exact source objects, proposed destination
-  objects, preflight checks, and an `approval.status` that defaults to `pending`;
+  objects, preflight checks, and an `approval.status` that defaults to `pending`.
 - a rollback manifest for explicitly approved candidates that deletes destination copies only
   and keeps the original unsorted source objects intact.
 
 The production copy/tagging command consumes the approval manifest, rejects non-approved
 candidates, verifies source keys and ETags against the report, and refuses existing
 destinations. The review-actions Dagster job can also execute the rollback manifest as an
-explicit rollback request; rollback verifies the original source object and ETag, verifies the
-destination copy exists, and deletes destination copies only.
+explicit rollback request. Rollback verifies the original source object and ETag. It verifies
+that the destination copy exists and deletes destination copies only.
 
 For mixed-block captures, operators can keep the set together by assigning one reviewed block,
 or use a split review action with multiple block IDs. Split actions generate one ready
@@ -94,12 +96,14 @@ source, GPS sidecar summary, extensions, required tools, and sample keys.
 
 The current queue categories are:
 
-- `missing_timestamp`: no reliable capture date has been extracted.
-- `missing_gps`: no GPS sidecar or embedded media points were parsed for the set.
+- `missing_timestamp`: extraction found no reliable capture date.
+- `missing_gps`: parsing found no GPS sidecar or embedded media points for the set.
 - `block_assignment_pending`: block assignment still requires GPS/GIS classification or manual
   input.
-- `ambiguous_block_assignment`: block evidence is tied, multi-block, or otherwise ambiguous.
-- `unknown_source_type`: source platform or asset class cannot be classified confidently.
+- `ambiguous_block_assignment`: block evidence has a tie, spans multiple blocks, or is
+  otherwise ambiguous.
+- `unknown_source_type`: the classifier cannot confidently identify the source platform or
+  asset class.
 
 ## How sorted registration uses the classifier
 

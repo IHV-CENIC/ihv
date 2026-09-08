@@ -2,6 +2,15 @@
 
 ## 2026-09-08
 
+- Reduce prose debt in the YOLO tasklist and monitoring coverage runbook. Their scores fall
+  from 4.37 to 2.47 and from 3.10 to 0.63. Preserve task states, commands, resource limits, and
+  alert conditions. Fourteen audited Markdown files still exceed 2.5.
+
+- Reduce legacy prose debt in the security audit, ScaleODM reference, and map classification
+  guide. All three now score below 2.5. Remove 135 em dashes from ten Markdown files, including
+  the documented PurpleAir dashboard name. Keep executable commands and operational
+  requirements intact. Correct the TODO audit scope and retain the remaining score debt.
+
 - Add prose scoring to the lint gate. `make prose` scores the prose that changed against
   `PROSE_BASE`, which defaults to `HEAD`, and rejects an em dash. A new file must score at or
   below 2.5. An existing file may keep its legacy score, but that score must not get worse.

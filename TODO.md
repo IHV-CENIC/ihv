@@ -1,3 +1,5 @@
+<!-- working-on: Reduce the legacy prose debt that `make prose` measures. -->
+
 # IHV - TODO Tasklist
 
 \*\*\*\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\*
@@ -57,14 +59,33 @@
 
 ## Pending Tasks
 
-- [ ] Reduce the legacy prose debt that `make prose` now measures. Fifteen of thirty-six
-      tracked Markdown files score above 2.5, and eight hold em dashes that this repository
-      prohibits. The worst files are `map/SCALEODM.md` at 4.77, `TODO.md` at 4.73,
-      `dashboard/CHIRPSTACK.md` at 4.22, and `dashboard/thingsboard/UPGRADE.md` at 4.04.
-      `map/SORTING.md` holds 61 em dashes and `mcp/IHV Background Research Overview.md`
-      holds 39. The gate compares against a base, so it accepts this debt today and only
-      rejects new debt. Score one file with
-      `python3 scripts/dev/_vendor/asd_ste100/ste-lint.py <file>`.
+- [/] Reduce the legacy prose debt that `make prose` measures.
+  - [ ] remove em-dashes from all repo files, not just markdown, unless actually necessary.
+        Note any exceptions here.
+
+  The 2026-09-08 audit covered 53 tracked Markdown files outside vendor and archive paths.
+  Nineteen scored above 2.5, and ten contained em dashes. The earlier score of 4.73 belonged to
+  `splat/TODO.md`, not this file.
+
+  This slice revised `SECURITY.md`, `map/SCALEODM.md`, and `map/CLASSIFICATION.md`. All three
+  now score below 2.5. Commands, identifiers, and operational requirements remain intact. A
+  follow-up revised `yolo/TODO.md` from 4.37 to 2.47 and
+  `dashboard/monitoring/MONITOR_COVERAGE.md` from 3.10 to 0.63. Task states, commands, resource
+  limits, and alert conditions remain intact. Fourteen files still exceed 2.5. The next highest
+  scores are `splat/TODO.md` at 4.73, `dashboard/CHIRPSTACK.md` at 4.22, and
+  `dashboard/thingsboard/UPGRADE.md` at 4.04.
+
+  Removed all 135 em dashes from those ten Markdown files, including the documented PurpleAir
+  dashboard name. Code comments now use a hyphen too. No executable command changed. Score a
+  file with `python3 scripts/dev/_vendor/asd_ste100/ste-lint.py <file>`. Baseline and slice
+  evidence are in `tmp/task-prose-debt/`. Follow-up baseline and validation evidence are in
+  `tmp/task-prose-followup/`.
+
+  The wider scan still finds em dashes in runtime labels, generated notebooks, shell text,
+  manifests, an old QGIS project, and binary references. Review each text use and regenerate
+  notebooks from their source modules. Keep third-party binaries intact. Preserve vendor source
+  bytes and historical reference data where exact source fidelity is necessary. Record the
+  final exception paths and reasons here before closing the subtask.
 
 - [ ] Consider a bound InfluxDB server object for the runtime client. `host` and `token` travel
       together at every callsite, so binding them once would remove the threaded `TOKEN`. The

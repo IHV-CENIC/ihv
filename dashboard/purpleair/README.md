@@ -15,7 +15,7 @@ collector still attempts the other and the next bounded CronJob run resumes coll
 
 ## Public ThingsBoard dashboard
 
-`PurpleAir — Iron Horse Vineyards` is a public, read-only ThingsBoard dashboard backed directly
+`PurpleAir - Iron Horse Vineyards` is a public, read-only ThingsBoard dashboard backed directly
 by the dedicated `PurpleAir IHV` device and the proximal ATMOS 41 reference station. Its seven
 charts show PM1.0, PM2.5, and PM10 atmospheric estimates with independent A/B channels. They
 also show raw and estimated-ambient temperature and humidity beside the ATMOS 41 readings,

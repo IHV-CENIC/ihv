@@ -444,145 +444,145 @@ retains the cumulative successful prefix ledger across later correction batches 
 
 The behavior in this document is distributed across these focused owners:
 
-- `dagster_unsorted_intake_parallel.py` — dynamic unsorted review job and report artifacts.
-- `dagster_parallel_report_sets.py` — dynamic set mapping and run-isolated partial-report
+- `dagster_unsorted_intake_parallel.py` - dynamic unsorted review job and report artifacts.
+- `dagster_parallel_report_sets.py` - dynamic set mapping and run-isolated partial-report
   persistence shared by sorted and unsorted media jobs.
-- `dagster_schema.py` — direct default/type-to-Dagster-Field conversion shared by specialized
+- `dagster_schema.py` - direct default/type-to-Dagster-Field conversion shared by specialized
   asset decorators without changing their local configuration keys.
-- `sorted_media_scan_contracts.py` — canonical sorted source plus immutable set and scan
+- `sorted_media_scan_contracts.py` - canonical sorted source plus immutable set and scan
   records shared without importing S3 execution.
-- `s3_scanner.py` — S3 listing, object filtering, parent-prefix grouping, and scan
+- `s3_scanner.py` - S3 listing, object filtering, parent-prefix grouping, and scan
   construction.
-- `metadata_file_contracts.py` — extension sets, sidecar-loader typing, and shared file
+- `metadata_file_contracts.py` - extension sets, sidecar-loader typing, and shared file
   role/kind policy without extractor dependencies, including the primary-media-kind set and the
   sidecar-excluding predicate used by capture counts, capture windows, and split evidence.
-- `metadata_report_files.py` — extractor-backed common file records plus sidecar pairing and
+- `metadata_report_files.py` - extractor-backed common file records plus sidecar pairing and
   bounded text-summary payloads.
-- `report_sets.py` — stable report source, set, path, and filename accessors shared by
+- `report_sets.py` - stable report source, set, path, and filename accessors shared by
   downstream report stages and lineage reconciliation, including the normalized capture source
   resolved across extracted, path, and candidate projections and the set reference used to name
   cross-set candidate members.
-- `extractor_execution_contracts.py` — injectable runner, Rasterio-reader, and execution-config
+- `extractor_execution_contracts.py` - injectable runner, Rasterio-reader, and execution-config
   typing without runtime execution policy.
-- `extractor_execution.py` — local command execution, Rasterio reads, bounded output decoding,
+- `extractor_execution.py` - local command execution, Rasterio reads, bounded output decoding,
   and normalized result records.
-- `extractor_output_summary.py` — pure per-report status and tool aggregation.
-- `extractor_recording_config.py` — immutable recording options, materializer typing, and
+- `extractor_output_summary.py` - pure per-report status and tool aggregation.
+- `extractor_recording_config.py` - immutable recording options, materializer typing, and
   config construction without temporary-download effects.
-- `extractor_object_recording.py` — mounted or temporary-S3 input selection and normalized
+- `extractor_object_recording.py` - mounted or temporary-S3 input selection and normalized
   per-object outcomes.
-- `extractor_recording.py` — threaded output attachment to report file collections.
-- `metadata_report.py` — full-inventory sorted-report entrypoint.
-- `sorted_metadata_report_fanout.py` — per-set discovery, cache routing, construction, and
+- `extractor_recording.py` - threaded output attachment to report file collections.
+- `metadata_report.py` - full-inventory sorted-report entrypoint.
+- `sorted_metadata_report_fanout.py` - per-set discovery, cache routing, construction, and
   merge entrypoints for parallel and selected-set workflows.
-- `sorted_metadata_report_builder.py` — shared object-to-envelope assembly and path-specific
+- `sorted_metadata_report_builder.py` - shared object-to-envelope assembly and path-specific
   validation handoff.
-- `dagster_production_assets.py` — ordered production stages.
-- `unsorted_intake_options.py` — unsorted source defaults and immutable discovery, extraction,
+- `dagster_production_assets.py` - ordered production stages.
+- `unsorted_intake_options.py` - unsorted source defaults and immutable discovery, extraction,
   cache, and report settings shared without importing S3 orchestration.
-- `unsorted_intake.py` — S3 discovery, set assembly, per-set caching, and report merging.
-- `unsorted_intake_paths.py` — grouping, source, date, and placeholder destination fields.
-- `unsorted_intake_metadata.py` and `classifier.py` — file evidence and classification.
-- `single_block_source_grouping_policy.py` and `single_block_source_grouping.py` — canonical
+- `unsorted_intake.py` - S3 discovery, set assembly, per-set caching, and report merging.
+- `unsorted_intake_paths.py` - grouping, source, date, and placeholder destination fields.
+- `unsorted_intake_metadata.py` and `classifier.py` - file evidence and classification.
+- `single_block_source_grouping_policy.py` and `single_block_source_grouping.py` - canonical
   readiness, typed sorted/unsorted identity projection, lineage, and assignment policy plus
   source/day/block record projection for I360, iPhone, phone, and glasses.
-- `unsorted_intake_sets.py` and `sorted_metadata_report_assembly.py` — current-intake set
+- `unsorted_intake_sets.py` and `sorted_metadata_report_assembly.py` - current-intake set
   assembly plus embedded-GPS cache-status preservation for sorted reports.
-- `unsorted_embedded_gps_records.py` — eligible unsorted file selection plus extracted,
+- `unsorted_embedded_gps_records.py` - eligible unsorted file selection plus extracted,
   oversized, and sidecar-satisfied record metadata.
-- `unsorted_embedded_gps.py` — typed extraction limits, cache coordination, and single/batch
+- `unsorted_embedded_gps.py` - typed extraction limits, cache coordination, and single/batch
   loader dispatch without record-policy exports.
-- `unsorted_embedded_gps_cache.py` — shared cache identity, metadata envelopes, local JSON
+- `unsorted_embedded_gps_cache.py` - shared cache identity, metadata envelopes, local JSON
   persistence, and local/S3 dispatch for sorted and unsorted extraction.
-- `embedded_gps_cache_s3.py` — reusable bounded boto3 client, cache-URI validation, streaming
+- `embedded_gps_cache_s3.py` - reusable bounded boto3 client, cache-URI validation, streaming
   GET cleanup, PUT serialization, and direct-S3 error translation.
-- `sorted_metadata_report_adaptation.py` — sorted-path, sidecar, and coordinate adaptation for
+- `sorted_metadata_report_adaptation.py` - sorted-path, sidecar, and coordinate adaptation for
   sorted reports.
-- `metadata_set_validation.py` and `metadata_set_validation_findings.py` — sorted-set grouping
+- `metadata_set_validation.py` and `metadata_set_validation_findings.py` - sorted-set grouping
   and classification plus path, classifier, split, and spatial review-finding policy.
-- `spatial_boundary_source.py` and `postgis_reference.py` — typed current boundary loading and
+- `spatial_boundary_source.py` and `postgis_reference.py` - typed current boundary loading and
   revision ownership directly from PostGIS.
-- `spatial_kml.py` — typed physical-block and UgCS-route parsing for explicit KML/KMZ archive
+- `spatial_kml.py` - typed physical-block and UgCS-route parsing for explicit KML/KMZ archive
   import and parser tests.
-- `spatial_boundary_labels.py` — Big-route naming policy within the already typed UgCS route
+- `spatial_boundary_labels.py` - Big-route naming policy within the already typed UgCS route
   namespace.
-- `spatial_capture_context.py` and `spatial_capture_boundary_policy.py` — source- and
+- `spatial_capture_context.py` and `spatial_capture_boundary_policy.py` - source- and
   altitude-specific polygon scope.
-- `spatial_footprint_points.py` and `spatial_footprint_geometry.py` — endpoint/home-point
+- `spatial_footprint_points.py` and `spatial_footprint_geometry.py` - endpoint/home-point
   filtering plus discontinuity-safe segmented convex-footprint construction and serialization.
-- `spatial_boundary_geometry.py` and `spatial_boundary_fit.py` — direct polygon coverage and
+- `spatial_boundary_geometry.py` and `spatial_boundary_fit.py` - direct polygon coverage and
   field-adjacency measurement plus report-facing smallest contained-boundary ranking.
 - `spatial_assignment.py`, `spatial_footprint_assignment.py`, `spatial_point_assignment.py`,
-  and `spatial_best_fit.py` — shared evidence composition, containment and point-vote
+  and `spatial_best_fit.py` - shared evidence composition, containment and point-vote
   decisions, confidence, and suggestions.
-- `spatial_assignment_contract.py` and `spatial_assignment_payload.py` — immutable assignment
+- `spatial_assignment_contract.py` and `spatial_assignment_payload.py` - immutable assignment
   data plus stable optional-field serialization, separated from review/block/route payload
   builders.
-- `spatial_set_relations.py` — time-adjacent combination candidates and composable mixed
+- `spatial_set_relations.py` - time-adjacent combination candidates and composable mixed
   combination/split annotations.
-- `set_relation_candidates.py` — the idempotent append shared by every cross-set relation
+- `set_relation_candidates.py` - the idempotent append shared by every cross-set relation
   collection, so rebuilt reports never stack an equivalent candidate twice.
-- `spatial_route_continuations.py` — time, route-identity, and UAV-altitude-compatible
+- `spatial_route_continuations.py` - time, route-identity, and UAV-altitude-compatible
   battery-change continuation chains.
-- `set_quality_flags.py` — explicit no-GPS, tiny-capture, and continuation flags kept separate
+- `set_quality_flags.py` - explicit no-GPS, tiny-capture, and continuation flags kept separate
   from spatial match identity.
-- `sorted_combination_lineage.py` and `sorted_set_duplicate_lineage.py` — reciprocal marker
+- `sorted_combination_lineage.py` and `sorted_set_duplicate_lineage.py` - reciprocal marker
   indexing, per-record combination state, and duplicate classification over the shared report
   filename contract.
-- `unsorted_sorting_candidate.py` and `sorting_candidates.py` — ready/review status and
+- `unsorted_sorting_candidate.py` and `sorting_candidates.py` - ready/review status and
   payload, including the single owner of the needs-review transition that continuation, mixed
   split, and tiny-capture detection all use to withhold automatic sorting.
-- `split_candidate_evidence.py` and `split_candidate_analysis.py` — ordered GPS/capture
+- `split_candidate_evidence.py` and `split_candidate_analysis.py` - ordered GPS/capture
   evidence plus preferred-boundary matching, route/context filtering, and policy selection.
 - `split_candidate_sections.py`, `split_candidate_routes.py`, `split_candidates.py`, and
-  `split_candidate_policy.py` — contiguous section details, independent route-footprint and
+  `split_candidate_policy.py` - contiguous section details, independent route-footprint and
   disconnected-boundary evidence, report eligibility/payload assembly, and tunable thresholds.
-- `filename_metadata.py` — capture-token parsing, date/timestamp rendering, and stable
+- `filename_metadata.py` - capture-token parsing, date/timestamp rendering, and stable
   report-file ordering shared by sorted and unsorted scans, review tables, and split planning.
-- `scripts.text_values` — present optional-value stripping, lowercase ASCII alphanumeric keys,
+- `scripts.text_values` - present optional-value stripping, lowercase ASCII alphanumeric keys,
   false-like report text, identifier slugs, and Markdown report-cell escaping shared by map
   report/catalog fields, UgCS CSV cells, GPS headers, altitude tags/labels, capture-source
   aliases, source/day/block grouping, dataset identity, lineage, and mismatch artifacts without
   absorbing their field, format, classification, fallback, or length policy.
-- `scripts.numeric_values` — loose non-negative and zero-clamping positive integer coercion
+- `scripts.numeric_values` - loose non-negative and zero-clamping positive integer coercion
   plus guarded one-decimal percentages shared by direct-ODM inventory tiers, split planning,
   mismatch rows, and spatial analysis while those modules retain resource, availability, and
   report policy.
-- `sorted_media_tag_mismatch_rows.py` and `sorted_media_tag_mismatch_values.py` — flattened
+- `sorted_media_tag_mismatch_rows.py` and `sorted_media_tag_mismatch_values.py` - flattened
   sorted-path mismatch rows plus domain-specific percentage, block-count, and split-section
   formatting.
-- `sorted_mismatch_contracts.py` and `sorted_mismatch_generated_objects.py` — shared S3
+- `sorted_mismatch_contracts.py` and `sorted_mismatch_generated_objects.py` - shared S3
   identity and mutable plan-state contracts plus collision-safe generated text objects.
 - `sorted_mismatch_plan_builder.py`, `sorted_mismatch_plan_split.py`, and
-  `sorted_mismatch_plan_lineage.py` — ordinary move coordination, per-child split object
+  `sorted_mismatch_plan_lineage.py` - ordinary move coordination, per-child split object
   routing, and approved combination-marker planning.
 - `sorted_mismatch_s3_transport.py`, `sorted_mismatch_s3_verification.py`,
   `sorted_mismatch_execution_context.py`, `sorted_mismatch_destination_preflight.py`,
-  `sorted_mismatch_execution.py`, and `sorted_mismatch_corrections.py` — operation-specific AWS
+  `sorted_mismatch_execution.py`, and `sorted_mismatch_corrections.py` - operation-specific AWS
   object mutation, destination verification, shared execution context, conflict-backup
   preflight, guarded copy/write/delete execution, and report-lifecycle coordination for those
   plans. Raw listing and pagination come from repository-wide `scripts.s3_cli` with the
   correction runtime's bounded CLI timeout options.
-- `review_queue.py`, `review_table_base_rows.py`, and `review_table_rows.py` — operator-facing
+- `review_queue.py`, `review_table_base_rows.py`, and `review_table_rows.py` - operator-facing
   review routing, base evidence cells, and duplicate/sort/count row orchestration.
-- `review_table_split_rows.py` — split-row eligibility, identity, and destination decisions.
-- `review_table_split_cells.py` — split-candidate review-table columns, blank cells, and
+- `review_table_split_rows.py` - split-row eligibility, identity, and destination decisions.
+- `review_table_split_cells.py` - split-candidate review-table columns, blank cells, and
   section evidence serialization.
-- `review_decisions.py`, `review_sheet_decisions.py`, and `review_action_inputs.py` — direct
+- `review_decisions.py`, `review_sheet_decisions.py`, and `review_action_inputs.py` - direct
   form normalization, typed editable-sheet action policy, and workflow-input merging.
 - `review_action_candidate_updates.py`, `review_action_split_sets.py`, and
-  `review_action_updates.py` — reviewed block destination mutation, safe split-child
+  `review_action_updates.py` - reviewed block destination mutation, safe split-child
   materialization, and top-level decision routing.
 - `asset_organizer.py`, `sorting_approval_candidates.py`, `sorting_rollback_operations.py`,
-  `sorting_approval.py`, and `sorting_approval_workflow.py` — canonical destinations, forward
+  `sorting_approval.py`, and `sorting_approval_workflow.py` - canonical destinations, forward
   copy plans, guarded rollback deletes, composed approval payloads, and manifest filesystem
   writes.
 - `review_action_copy_requests.py`, `review_action_copy_report.py`, and
-  `review_action_copy_execution.py` — approved-operation selection, copy report envelopes,
+  `review_action_copy_execution.py` - approved-operation selection, copy report envelopes,
   result payloads, and grouped marker/copy/delete execution.
 - `review_action_rollback_requests.py`, `review_action_execution_reports.py`,
   `review_action_s3_operations.py`, `review_action_s3_transport.py`, and
-  `review_action_s3_config.py` — rollback report execution, workflow artifact composition,
+  `review_action_s3_config.py` - rollback report execution, workflow artifact composition,
   guarded mutations, source/client transport, and bounded client configuration.
 
 When behavior changes, update this document together with the owning module's tests and

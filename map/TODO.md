@@ -345,7 +345,7 @@
     Jobs for it plus `Cd/2025-12-17/m3m/DJI_202512171218_012` and
     `H5/2025-12-16/m3m/DJI_202512161645_010` were all admitted and completed. The remaining
     `H4/2025-12-16/m3m/DJI_202512161333_007` processor had been OOM-killed despite its
-    32-CPU/160-GiB reservation because ODM used half of the host's visible memory—471 GiB—as
+    32-CPU/160-GiB reservation because ODM used half of the host's visible memory (471 GiB) as
     its GDAL cache while rendering the orthophoto. At `2026-07-21T03:14Z`, its already
     materialized 859-file/8.03-GiB CephFS workspace was retried without another source transfer
     at the inventory-selected 16 CPU/96 GiB profile, 16-way concurrency, and an 8-GiB GDAL
