@@ -40,6 +40,7 @@ def build_sorted_set_validation(
 
     Returns:
         Set records and summary counts partitioned by review findings and priority.
+        The shared counter converts values to strings and sorts the count keys.
     """
 
     metadata_by_parent = set_metadata_by_parent or {}
@@ -56,24 +57,18 @@ def build_sorted_set_validation(
         )
     ]
     review_sets = [item for item in sets if item["status"] == "needs_review"]
-    categories = [
-        str(finding["category"])
-        for item in review_sets
-        for finding in item.get("findings", [])
-    ]
-    priorities = [
-        str(finding["priority"])
-        for item in review_sets
-        for finding in item.get("findings", [])
-    ]
     return {
         "set_count": len(sets),
         "ready_set_count": len(sets) - len(review_sets),
         "review_needed_set_count": len(review_sets),
-        "by_finding_category": _sorted_string_counts(categories),
-        "by_priority": _sorted_string_counts(priorities),
+        "by_finding_category": _sorted_string_counts(
+            finding["category"] for item in review_sets for finding in item.get("findings", [])
+        ),
+        "by_priority": _sorted_string_counts(
+            finding["priority"] for item in review_sets for finding in item.get("findings", [])
+        ),
         "by_set_flag": _sorted_string_counts(
-            str(flag) for item in sets for flag in item.get("set_flags") or []
+            flag for item in sets for flag in item.get("set_flags") or []
         ),
         "sets": sets,
     }
@@ -126,7 +121,7 @@ def _validate_sorted_set(
         "classification_confidence": classification.confidence,
         "file_count": len(members),
         "total_size": media_set.total_size,
-        "by_role": _sorted_string_counts(str(item["role"]) for item in members),
+        "by_role": _sorted_string_counts(item["role"] for item in members),
         "path_metadata": path_metadata,
         "findings": findings,
     }

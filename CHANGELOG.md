@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Stream metadata validation values into the shared counter. Removed temporary category and
+  priority lists and duplicate string conversions. Verified 500 complete reports with varied
+  roles, findings, paths, and metadata.
+
 - Removed the intake grouping wrapper. The batch calls the shared helper directly. Grouping
   policy and batch logic stay the same. Verified the expanded syntax tree. Documented the order
   of capture paths.

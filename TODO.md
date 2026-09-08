@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Stream validation values to the shared count owner.
+
 - [x] Call shared grouping directly from intake batch assembly.
 
 - [x] Discover metadata set paths without grouping objects.
