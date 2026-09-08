@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Reuse normalized identities to order merged records. Removed the second identity lookup and
+  conversion. Preserved first-record precedence, copied rows, and unkeyed input order across
+  22,621 complete results.
+
 - Extract I360 job labels once for stage and dataset counts. Removed the temporary stage list
   and repeated metadata copies. Preserved empty-value handling and job counts across 1,807
   complete manifest summaries.

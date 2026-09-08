@@ -198,7 +198,8 @@ def _unique_records_by_string_key(
         key_name: Field containing the stable identity.
 
     Returns:
-        Keyed records in identity order followed by unkeyed records in input order.
+        Keyed records in normalized identity order, retaining the first record per key.
+        Unkeyed records follow in input order. All returned rows are copies.
     """
 
     by_key: dict[str, dict[str, Any]] = {}
@@ -210,9 +211,7 @@ def _unique_records_by_string_key(
             missing_key.append(item)
             continue
         by_key.setdefault(key, item)
-    return (
-        sorted(by_key.values(), key=lambda item: str(item.get(key_name) or "")) + missing_key
-    )
+    return [by_key[key] for key in sorted(by_key)] + missing_key
 
 
 def _merged_set_validation(

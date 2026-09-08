@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Reuse normalized identities when ordering merged records.
+
 - [x] Extract I360 manifest labels once for summary counts.
 
 - [x] Stream filtered merged findings into shared counters.
