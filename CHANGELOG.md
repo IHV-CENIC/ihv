@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Remove redundant missing-value checks from altitude provenance counting. The existing
+  truthiness filter omits both missing and empty strings. Verified 626 complete summaries,
+  including mixed references and whitespace tags.
+
 - Normalize altitude tags and references once with the shared text helper. Kept blank handling,
   explicit-reference precedence, and tag inference. Verified 486 complete altitude samples
   across valid and invalid values, tags, and references.

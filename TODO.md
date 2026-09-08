@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Remove redundant missing-value guards from altitude provenance counts.
+
 - [x] Normalize altitude provenance text once with the shared helper.
 
 - [x] Share the valid-sample append step across altitude input forms.

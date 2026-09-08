@@ -184,15 +184,9 @@ def _altitude_or_default(value: Any, default: float) -> float:
 
 
 def _altitude_provenance_summary(samples: Sequence[_AltitudeSample]) -> dict[str, Any]:
-    """Count non-empty source tags and references from parsed altitude samples."""
-    tag_counts = Counter(
-        sample.tag for sample in samples if sample.tag is not None and sample.tag
-    )
-    reference_counts = Counter(
-        sample.reference
-        for sample in samples
-        if sample.reference is not None and sample.reference
-    )
+    """Count populated source tags and references, omitting missing and empty strings."""
+    tag_counts = Counter(sample.tag for sample in samples if sample.tag)
+    reference_counts = Counter(sample.reference for sample in samples if sample.reference)
     return _altitude_counts_summary(tag_counts, reference_counts)
 
 
