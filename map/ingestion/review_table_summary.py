@@ -52,6 +52,7 @@ def summarize_review_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         Summary counters for total, ready, review, split, and route-boundary rows and source
         sets. Total and multi-row source counts share one frequency index.
         The global big-route source count deduplicates the per-block sets.
+        Big-route IDs are read once for classification and grouping.
         Ready and review rows partition the table; their source sets can overlap.
     """
 
@@ -61,9 +62,11 @@ def summarize_review_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     big_route_rows_by_block: Counter[str] = Counter()
     big_route_sets_by_block: dict[str, set[str]] = defaultdict(set)
     for item, source_key in zip(row_list, source_set_keys, strict=True):
-        if not _is_big_route_boundary_best_fit(item):
-            continue
         route_boundary_id = str(item.get("best_fit_route_boundary_id") or "")
+        if not (
+            _is_route_boundary_best_fit(item) and is_big_route_boundary(route_boundary_id)
+        ):
+            continue
         big_route_rows_by_block[route_boundary_id] += 1
         if source_key:
             big_route_sets_by_block[route_boundary_id].add(source_key)
@@ -165,13 +168,6 @@ def _is_route_boundary_best_fit(item: Mapping[str, Any]) -> bool:
     """Return whether the row's best fit is a route boundary."""
 
     return str(item.get("best_fit_boundary_type") or "") == UGCS_ROUTE_BOUNDARY_TYPE
-
-
-def _is_big_route_boundary_best_fit(item: Mapping[str, Any]) -> bool:
-    """Return whether the row's best fit is a Big-number route boundary."""
-
-    route_boundary_id = str(item.get("best_fit_route_boundary_id") or "")
-    return _is_route_boundary_best_fit(item) and is_big_route_boundary(route_boundary_id)
 
 
 __all__ = ["annotate_source_set_row_counts", "summarize_review_rows"]

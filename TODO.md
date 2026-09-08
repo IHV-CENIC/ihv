@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Reuse route IDs during big-route classification.
+
 - [x] Unpack runtime op configuration directly.
 
 - [x] Derive ready-row totals from review counts.

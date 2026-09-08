@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Reuse route IDs for big-route classification and grouping. Removed the single-use wrapper and
+  repeated ID conversion. Kept route-type and naming checks. Verified 11,111 complete review
+  summaries.
+
 - Unpack runtime op configuration directly into the result. Removed the intermediate dictionary
   copy. Preserved override precedence, field order, and shared value references across 256
   configurations with mutable and read-only mappings.
