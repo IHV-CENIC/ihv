@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Collect authoritative repair keys in a set. Removed the duplicate list and final set
+  conversion. The selector still validates every entry in report order and returns sorted keys.
+  Verified 2,955 complete results and errors, including repeated and malformed entries.
+
 - Removed the one-key payload wrappers from missing-key repairs. Queries now pass scalar values
   directly to the planner. The planner adds the selected key to each output record. Scalar
   filtering, duplicate handling, and record order stay the same.

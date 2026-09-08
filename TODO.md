@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Collect authoritative repair keys uniquely.
+
 - [x] Keep missing-key repair values scalar end to end.
 
 - [x] Remove unreachable conflict planning from missing-key repairs.

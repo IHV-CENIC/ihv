@@ -13,12 +13,15 @@ _RAW_ALIAS_KEYS = frozenset({"data_data_sum", "data_datas_sum", "data_sum"})
 
 
 def postgres_authoritative_keys(device_report: Mapping[str, Any]) -> list[str]:
-    """Return scalar payload keys whose PostgreSQL value count is authoritative."""
+    """Return sorted unique keys whose PostgreSQL value count is authoritative.
+
+    Validate every mismatch in report order, including entries for keys already selected.
+    """
 
     mismatches = device_report.get("decoded_payload_mismatches", [])
     if not isinstance(mismatches, list):
         raise ValueError("device payload mismatches must be a list")
-    keys: list[str] = []
+    keys: set[str] = set()
     for mismatch in mismatches:
         if not isinstance(mismatch, Mapping):
             raise ValueError("payload mismatch must be an object")
@@ -34,8 +37,8 @@ def postgres_authoritative_keys(device_report: Mapping[str, Any]) -> list[str]:
             int(thingsboard.get("value_count", 0)) if isinstance(thingsboard, Mapping) else 0
         )
         if postgres_count > thingsboard_count:
-            keys.append(key)
-    return sorted(set(keys))
+            keys.add(key)
+    return sorted(keys)
 
 
 def missing_thingsboard_values(
