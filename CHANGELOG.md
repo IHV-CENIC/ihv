@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Reuse the prepared review category order for suggested actions. Removed repeated sorting and
+  deduplication in the action renderer. Verified 512 complete review queues across all category
+  combinations.
+
 - Sum review GPS points in one loop across sidecar, embedded, and capture geometry metadata.
   Removed the repeated geometry branch. Kept section order, defaults, and integer conversion.
   Verified 1,331 complete review queues and conversion errors.

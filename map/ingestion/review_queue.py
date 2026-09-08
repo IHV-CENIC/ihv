@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from map.ingestion.report_sets import (
@@ -160,8 +160,8 @@ def _review_categories(
     return categories
 
 
-def _suggested_actions(categories: Iterable[str]) -> list[str]:
-    """Return operator actions for review categories."""
+def _suggested_actions(categories: Sequence[str]) -> list[str]:
+    """Return operator actions in the prepared, unique category order."""
 
     actions_by_category = {
         "ambiguous_block_assignment": (
@@ -193,7 +193,7 @@ def _suggested_actions(categories: Iterable[str]) -> list[str]:
     }
     return [
         actions_by_category[category]
-        for category in sorted(set(categories))
+        for category in categories
         if category in actions_by_category
     ]
 

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Reuse prepared review category order when rendering suggested actions.
+
 - [x] Share GPS point aggregation across all review metadata sections.
 
 - [x] Prepare storage file mappings once for raw and sorted locations.
