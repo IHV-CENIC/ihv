@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Consolidated the maintainability auditor's forwarding-statement check and removed a Unicode
+  exception already covered by `ValueError`. Documented the call-statement rule. Complete
+  reports remain identical across 4,134 production functions, 22 statement cases, and three
+  source-read or parse failures.
+
 - Removed redundant HTTP/URL exception subclasses from 19 catch policies in 16 GIS, dashboard,
   and ingestion modules. `OSError` already covers both classes. Removed unused imports while
   retaining narrower HTTP-specific branches. Verified unchanged module ASTs apart from catch

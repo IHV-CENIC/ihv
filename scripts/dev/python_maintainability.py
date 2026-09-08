@@ -124,7 +124,7 @@ def _parse_modules(
     for path in sorted(set(paths)):
         try:
             parsed_modules.append(_parse_module(root, path))
-        except (OSError, SyntaxError, UnicodeDecodeError, ValueError) as error:
+        except (OSError, SyntaxError, ValueError) as error:
             parse_failures.append((_relative_path(root, path), str(error)))
     return parsed_modules, parse_failures
 
@@ -343,7 +343,10 @@ def _function_record(
     path: Path,
     node: ast.FunctionDef | ast.AsyncFunctionDef,
 ) -> FunctionRecord:
-    """Build one normalized function record without its leading docstring."""
+    """Build one normalized function record without its leading docstring.
+
+    A forwarder has one call statement, either returned or used as an expression.
+    """
 
     body = list(node.body)
     if (
@@ -354,11 +357,8 @@ def _function_record(
     ):
         body = body[1:]
     statement = body[0] if len(body) == 1 else None
-    is_forwarder = bool(
-        isinstance(statement, ast.Return)
-        and isinstance(statement.value, ast.Call)
-        or isinstance(statement, ast.Expr)
-        and isinstance(statement.value, ast.Call)
+    is_forwarder = isinstance(statement, (ast.Return, ast.Expr)) and isinstance(
+        statement.value, ast.Call
     )
     body_module = ast.Module(body=body, type_ignores=[])
     body_source = ast.unparse(body_module)
