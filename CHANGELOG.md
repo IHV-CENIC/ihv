@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Expressed UgCS source selection as two valid branches and one shared error path. Removed the
+  redundant macOS-sidecar prefix check and documented the dot-prefix exclusion. Verified 108
+  complete dispatch/error traces and 1,365 source-name decisions against the original.
+
 - Removed the UgCS `decimal_text` forwarding API. Summary cells and segment coordinates now
   call the shared decimal formatter directly. Documented its owner and verified 4,016 exact
   cell comparisons, with all retained function bodies unchanged apart from the formatter name.

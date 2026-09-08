@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Simplify UgCS source selection guards.
+
 - [x] Use the shared UgCS decimal formatter directly.
 
 - [x] Clarify monitor confirmation counts.

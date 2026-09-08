@@ -114,17 +114,15 @@ def load_sources(
         ValueError: If both source kinds or neither source kind are configured.
     """
 
-    if (input_path is None) == (s3_uri is None):
-        raise ValueError("Exactly one of input_path or s3_uri is required")
-    if input_path is not None:
+    if input_path is not None and s3_uri is None:
         return load_local_sources(input_path)
-    if s3_uri is None:
-        raise ValueError("Exactly one of input_path or s3_uri is required")
-    return load_s3_sources(
-        s3_uri,
-        endpoint_url=endpoint_url,
-        aws_cli=aws_cli,
-    )
+    if input_path is None and s3_uri is not None:
+        return load_s3_sources(
+            s3_uri,
+            endpoint_url=endpoint_url,
+            aws_cli=aws_cli,
+        )
+    raise ValueError("Exactly one of input_path or s3_uri is required")
 
 
 def _list_s3_json_keys(
@@ -168,8 +166,8 @@ def _read_s3_json(
 
 
 def _should_ignore_source_name(name: str) -> bool:
-    """Return whether a source filename is an ignored system sidecar."""
-    return name.startswith(".") or name.startswith("._")
+    """Ignore every dot-prefixed source name, including macOS resource sidecars."""
+    return name.startswith(".")
 
 
 __all__ = [
