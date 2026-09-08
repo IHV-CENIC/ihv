@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Removed the intermediate decision-row copy. Generated mappings now unpack directly into fresh
+  sheet rows. Preserved column order, generated-field precedence, and stale ignore rows across
+  510 complete decision sheets.
+
 - Shared final intake payload assembly. Fresh and merged reports keep their own preparation
   steps and use one source, summary, and review-queue layout. Verified 1,170 complete
   serialized payloads, including duplicate set paths and review states.

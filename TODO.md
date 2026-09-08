@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Remove the intermediate decision-row copy.
+
 - [x] Share final intake payload assembly.
 
 - [x] Apply report update mappings directly.

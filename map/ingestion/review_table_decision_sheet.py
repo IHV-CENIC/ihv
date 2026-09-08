@@ -70,6 +70,7 @@ def review_sheet_rows(
         Rows for the editable decision CSV with decision columns first and generated review
         evidence after them. Stale ignore rows are preserved by review-row id so operators can
         keep suppressing rows that are no longer in the current generated table.
+        Each result is a new row; generated fields override preserved decision values.
     """
 
     review_rows = []
@@ -82,7 +83,7 @@ def review_sheet_rows(
         review_rows.append(
             {
                 **{column: decisions.get(column, "") for column in REVIEW_DECISION_COLUMNS},
-                **dict(item),
+                **item,
             }
         )
     for key, item in existing.items():
