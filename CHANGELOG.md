@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Separated payload-repair SQL and scalar read validation from reconciliation. The direct read
+  owner preserves cursor lifetime, query parameters, packet identity, and diagnostics; the
+  coordinator retains planning, approval, and post-write verification. Added read-boundary
+  coverage and verified unchanged function bodies plus complete result and cursor traces.
+
 - Removed two unused sorts from PostgreSQL payload-repair coverage checks. Unmatched frame sets
   are only counted in diagnostics. Preserved candidate order, conflict samples, and
   complete-coverage rejection; verified 4,096 complete planner results and errors.

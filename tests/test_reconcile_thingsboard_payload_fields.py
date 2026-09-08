@@ -169,6 +169,9 @@ def test_planning_contract_is_not_reexported_by_reconciler() -> None:
     assert not hasattr(repair, "_plan_sha256")
     assert not hasattr(repair, "_apply_postgres_payload_repairs")
     assert not hasattr(repair, "execute_values")
+    assert not hasattr(repair, "_read_postgres_payload_rows")
+    assert not hasattr(repair, "_read_thingsboard_scalar_values")
+    assert not hasattr(repair, "_validated_scalar")
 
 
 class _Cursor:

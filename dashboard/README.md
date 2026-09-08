@@ -1261,8 +1261,10 @@ frame-keyed detailed values, cross-store key aliases, and typed canonical scalar
 and repair decisions. `classify_sensor_store_payload_mismatches` retains live source discovery,
 reads, parity-drift rejection, and report assembly. `thingsboard_payload_repair_plan` owns pure
 repair records, selected report scope, missing/equal/conflict classification, value-bound
-hashing, and redacted samples. `reconcile_thingsboard_payload_fields` owns bounded reads,
-transactional no-overwrite writes, approval checks, and post-write re-planning.
+hashing, and redacted samples. `thingsboard_payload_repair_reads` owns bounded SQL, exact
+packet readback, cursor lifetime, and scalar validation. `thingsboard_payload_repair_writes`
+owns transactional no-overwrite writes. `reconcile_thingsboard_payload_fields` coordinates
+readers, planning, approval checks, writes, and post-write re-planning.
 `postgres_payload_repair_plan` owns count-based authoritative-key selection and matched scalar
 additions in the reverse direction. `reconcile_postgres_payload_fields` retains source reads,
 batched ThingsBoard writes, and retry policy. Neither reconciler re-exports its planning

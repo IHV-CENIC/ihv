@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Separate payload-repair reads from reconciliation.
+
 - [x] Remove unused ordering from repair coverage checks.
 
 - [x] Share sensor-store payload row collection.
