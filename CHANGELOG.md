@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Stream unlabeled GPS coordinate matches during sidecar parsing. Removed the intermediate
+  regex result list. Kept pair order, coordinate bounds, and reversed-pair preference. Verified
+  392 complete parsed point lists with mixed labels and separators.
+
 - Iterate GPS percent checkpoints directly from a range. Removed the temporary list and
   clarified the final checkpoint rule. Verified 1,111 complete samples with empty inputs,
   nonpositive intervals, and intervals that do not divide 100.

@@ -157,11 +157,11 @@ def _points_from_decimal_pairs(
     *,
     allow_reversed_pairs: bool,
 ) -> list[tuple[float, float]]:
-    """Parse unlabeled decimal coordinate pairs from one line of text."""
+    """Parse unlabeled pairs in match order without collecting intermediate matches."""
     points: list[tuple[float, float]] = []
-    for first, second in DECIMAL_PAIR_RE.findall(line):
-        left = float(first)
-        right = float(second)
+    for match in DECIMAL_PAIR_RE.finditer(line):
+        left = float(match.group(1))
+        right = float(match.group(2))
         if abs(left) <= 90 and abs(right) <= 180:
             points.append((right, left))
         elif allow_reversed_pairs and abs(left) <= 180 and abs(right) <= 90:

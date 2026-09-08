@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Stream unlabeled GPS coordinate matches during sidecar parsing.
+
 - [x] Iterate GPS percent checkpoints without a temporary list.
 
 - [x] Deduplicate sampled GPS indices with ordered dictionary keys.
