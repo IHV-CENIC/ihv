@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from dashboard.chirpstack.payload_scalars import is_scalar_value
 from dashboard.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
 from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session,
@@ -23,7 +24,11 @@ def thingsboard_values_from_uplink(
     dr: int | None,
     object_payload: Mapping[str, Any],
 ) -> tuple[dict[str, Any], list[str]]:
-    """Project one canonical uplink into scalar ThingsBoard telemetry values."""
+    """Project one canonical uplink into scalar ThingsBoard telemetry values.
+
+    Use the shared repair scalar policy. Ignore nulls and report nested values as skipped;
+    retain the projection's existing conflict checks for normalized keys.
+    """
 
     values: dict[str, Any] = {"f_cnt": frame_counter}
     if f_port is not None:
@@ -35,7 +40,7 @@ def thingsboard_values_from_uplink(
         target_key = key if key.startswith("data_") else f"data_{key}"
         if value is None:
             continue
-        if not isinstance(value, (bool, int, float, str)):
+        if not is_scalar_value(value):
             skipped.append(target_key)
             continue
         existing = values.get(target_key)

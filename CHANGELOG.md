@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Reused the shared repair scalar classifier in sensor-store parity projection. Removed the
+  duplicate type tuple while preserving null skipping, nested-value reporting, key order, and
+  conflict checks.
+
 - Removed the PurpleAir history-cache write wrapper. The historical command now uses the shared
   atomic JSON writer for both cache and report files. Kept cache validation in its direct owner
   and verified the download command persists a private, reusable cache.
