@@ -1,4 +1,9 @@
-"""Register, process, and publish map datasets."""
+"""Register, process, and publish map datasets.
+
+Processing and publication share timestamp, validation, catalog-write, and STAC
+refresh policy. Products are saved before the dataset becomes derived. Publication
+audit events follow the STAC refresh and retain the original dataset state.
+"""
 
 from __future__ import annotations
 
@@ -117,29 +122,19 @@ def process_dataset(
         "created_at": utc_now_iso(timespec="seconds"),
     }
     store.related_record_writes.save(dataset_id, product, kind="product")
-    updated = dict(record.to_dict())
-    updated["processing_state"] = "derived"
-    processed_at = utc_now_iso(timespec="seconds")
-    updated["updated_at"] = processed_at
-    updated["processed_date"] = processed_at
-    updated_record = validate_dataset_record(updated)
-    store.dataset_writes.update(updated_record)
-    _write_stac_snapshot(store, updated_record)
+    _update_processing_state(store, record, "derived")
     return product
 
 
 def publish_dataset(store: CatalogBackend, dataset_id: str) -> DatasetRecord:
-    """Mark a registered dataset as published for frontend discovery."""
+    """Publish a dataset, refresh its STAC snapshot, and audit the previous state.
+
+    Catalog and snapshot failures propagate before the publication audit event.
+    Writes that completed before a failure are not rolled back.
+    """
 
     record = store.dataset_queries.load(dataset_id)
-    updated = dict(record.to_dict())
-    updated["processing_state"] = "published"
-    processed_at = utc_now_iso(timespec="seconds")
-    updated["updated_at"] = processed_at
-    updated["processed_date"] = processed_at
-    published = validate_dataset_record(updated)
-    store.dataset_writes.update(published)
-    _write_stac_snapshot(store, published)
+    published = _update_processing_state(store, record, "published")
     store.audit.write_event(
         "dataset_published",
         dataset_id,
@@ -149,6 +144,27 @@ def publish_dataset(store: CatalogBackend, dataset_id: str) -> DatasetRecord:
         record_id=dataset_id,
     )
     return published
+
+
+def _update_processing_state(
+    store: CatalogBackend, record: DatasetRecord, state: str
+) -> DatasetRecord:
+    """Save a validated state change and refresh its STAC snapshot.
+
+    Both timestamps use the same UTC value. The input record stays unchanged,
+    so callers can retain it as the previous state for audit events. Storage
+    and snapshot errors propagate before the caller performs any later work.
+    """
+
+    updated = record.to_dict()
+    updated["processing_state"] = state
+    processed_at = utc_now_iso(timespec="seconds")
+    updated["updated_at"] = processed_at
+    updated["processed_date"] = processed_at
+    updated_record = validate_dataset_record(updated)
+    store.dataset_writes.update(updated_record)
+    _write_stac_snapshot(store, updated_record)
+    return updated_record
 
 
 def search_datasets(

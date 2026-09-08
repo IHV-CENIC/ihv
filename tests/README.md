@@ -175,6 +175,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_catalog_boundaries.py`                | catalog composition and persistence boundaries             |
 | `test_map_ingestion_catalog_contracts.py`                 | dataset, note, and storage-prefix contracts                |
 | `test_map_ingestion_catalog_store.py`                     | composed local persistence, STAC, and search               |
+| `test_map_ingestion_pipeline_states.py`                   | dataset transitions, timestamps, STAC, and audit order     |
 | `test_map_ingestion_catalog_cli.py`                       | catalog commands and live-loader options                   |
 | `test_map_ingestion_cli_owners.py`                        | shared report parser, dispatch, and registry ownership     |
 | `test_map_ingestion_media_inspection_options.py`          | shared report inspection CLI and config ownership          |

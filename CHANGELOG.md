@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Shared map dataset state updates between processing and publication. Kept matching
+  timestamps, validation, catalog writes, and STAC refresh in one helper. Preserved product
+  creation and publication audit order, including partial-write failures.
+
 - Moved bridge PostgreSQL queries, watermarks, and repair checkpoints into `bridge_store.py`.
   The bridge keeps synchronization and commit timing. The watchdog reads stored progress from
   the storage module. Split metadata tests from bridge recovery tests and verified ordered
