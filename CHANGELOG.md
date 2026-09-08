@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Moved inline I360 output validation into a packaged runtime module and updated the generated
+  command, build context, and Dockerfile. Preserved the validation body and manifest bytes.
+  Verified the isolated packaged CLI with real attachment decoding and added rejection checks
+  for missing video, invalid projection, and source-count mismatch.
+
 - Replaced repeated direct-ODM dataset-ID scans with one counting pass and reused the
   already-normalized asset class during candidate selection. Preserved sorted, unique duplicate
   error details, including normalized source-name collisions, with tests against both versions.

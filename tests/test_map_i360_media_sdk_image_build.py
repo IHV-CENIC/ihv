@@ -31,6 +31,7 @@ def test_i360_mediasdk_dockerfile_packages_sdk_adapter_and_models() -> None:
     assert "i360_metadata_attachment_contracts.py" in source
     assert "i360_metadata_attachment_decoder.py" in source
     assert "i360_metadata_attachment_encoder.py" in source
+    assert "i360_stitch_validation.py" in source
     assert "i360_metadata_attachment_codec.py" not in source
     assert "EXIFTOOL_VERSION=13.59" in source
     assert "I360_MEDIASDK_MODEL_ROOT=/opt/insta360/mediasdk/models" in source
@@ -52,6 +53,7 @@ def test_i360_mediasdk_build_script_uses_cluster_image_build_contract() -> None:
     assert "i360_metadata_attachment_contracts.py" in source
     assert "i360_metadata_attachment_decoder.py" in source
     assert "i360_metadata_attachment_encoder.py" in source
+    assert "i360_stitch_validation.py" in source
     assert "i360_metadata_attachment_codec.py" not in source
     assert "upload_buildctx_from_archive.sh" in source
     assert "render_kaniko_job_template" in source

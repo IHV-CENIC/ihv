@@ -97,6 +97,7 @@ cp "${root}/map/ingestion/i360_metadata_attachment.py" "${tmpdir}/context/map/in
 cp "${root}/map/ingestion/i360_metadata_attachment_contracts.py" "${tmpdir}/context/map/ingestion/i360_metadata_attachment_contracts.py"
 cp "${root}/map/ingestion/i360_metadata_attachment_decoder.py" "${tmpdir}/context/map/ingestion/i360_metadata_attachment_decoder.py"
 cp "${root}/map/ingestion/i360_metadata_attachment_encoder.py" "${tmpdir}/context/map/ingestion/i360_metadata_attachment_encoder.py"
+cp "${root}/map/ingestion/i360_stitch_validation.py" "${tmpdir}/context/map/ingestion/i360_stitch_validation.py"
 cp "${I360_SDK_ZIP_PATH}" "${tmpdir}/context/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip"
 find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
 

@@ -44,6 +44,7 @@ COPY map/ingestion/i360_metadata_attachment.py /opt/ihv/map/ingestion/i360_metad
 COPY map/ingestion/i360_metadata_attachment_contracts.py /opt/ihv/map/ingestion/i360_metadata_attachment_contracts.py
 COPY map/ingestion/i360_metadata_attachment_decoder.py /opt/ihv/map/ingestion/i360_metadata_attachment_decoder.py
 COPY map/ingestion/i360_metadata_attachment_encoder.py /opt/ihv/map/ingestion/i360_metadata_attachment_encoder.py
+COPY map/ingestion/i360_stitch_validation.py /opt/ihv/map/ingestion/i360_stitch_validation.py
 
 RUN set -eux; \
     mkdir -p /opt/insta360/sdk /opt/insta360/mediasdk; \

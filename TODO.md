@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Give I360 output validation a runtime owner.
+
 - [x] Simplify direct ODM candidate validation.
 
 - [x] Reuse review-table candidate normalization.

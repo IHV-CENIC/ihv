@@ -1210,6 +1210,11 @@ which metadata categories were present. A source without GPS does not fabricate 
 Any available GPS, accelerometer, gyroscope, timecode, exposure, or magnetometer fields remain
 attached.
 
+The final validation command is `python3 -m map.ingestion.i360_stitch_validation`. It checks
+video geometry and attachment source counts, streams the output hash, and writes the validation
+manifest. The processor image must include this module; rebuild it before deploying generated
+Jobs that use the command.
+
 The processor also calls the MediaSDK public `SetStabDataOutputPath` for every stitched segment
 and includes any resulting native stabilization payload in the attachment. MediaSDK 3.1.1
 emitted no separate stabilization payload during the live GPS proof. Thus, the complete

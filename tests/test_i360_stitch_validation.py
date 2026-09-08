@@ -1,4 +1,4 @@
-"""Exercise the generated I360 output validator with bounded file hashing."""
+"""Exercise the packaged I360 output validator with bounded file hashing."""
 
 import hashlib
 import json
@@ -7,11 +7,10 @@ import sys
 
 import pytest
 
-from map.ingestion import i360_metadata_attachment_decoder
-from map.ingestion.i360_stitch_process_scripts import build_stitch_process_script
+from map.ingestion import i360_stitch_validation
 
 
-def test_generated_stitch_validator_streams_output_digest(
+def test_stitch_validator_streams_output_digest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Hash a multi-chunk output without a whole-file read and retain its manifest fields."""
@@ -31,7 +30,7 @@ def test_generated_stitch_validator_streams_output_digest(
         "segment-001\t/source/lens_00.insv\t/source/lens_10.insv\n", encoding="utf-8"
     )
     monkeypatch.setattr(
-        i360_metadata_attachment_decoder,
+        i360_stitch_validation,
         "decode_i360_metadata_attachment",
         lambda value: [{}, {}] if value == attachment else [],
     )
@@ -52,9 +51,7 @@ def test_generated_stitch_validator_streams_output_digest(
             "/source/lens_10.insv",
         ],
     )
-    script = build_stitch_process_script({}, job_id="job", workdir="/work")
-    validator = script.rsplit("<<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
-    exec(compile(validator, "<generated I360 validator>", "exec"), {})
+    i360_stitch_validation.main()
     manifest = json.loads((tmp_path / "stabilized.validation.json").read_text())
     assert manifest == {
         "dataset_id": "dataset",
@@ -73,3 +70,49 @@ def test_generated_stitch_validator_streams_output_digest(
         "status": "validated",
         "video_size": [3840, 1920],
     }
+
+
+@pytest.mark.parametrize(
+    "streams,source_count,message",
+    [
+        ([], 2, "stitched output has no video stream"),
+        (
+            [{"codec_type": "video", "width": 0, "height": 1920}],
+            2,
+            "stitched output is not equirectangular-like: 0x1920",
+        ),
+        (
+            [{"codec_type": "video", "width": 1920, "height": 1920}],
+            2,
+            "stitched output is not equirectangular-like: 1920x1920",
+        ),
+        (
+            [{"codec_type": "video", "width": 3840, "height": 1920}],
+            1,
+            "I360 metadata attachment source count does not match inputs",
+        ),
+    ],
+    ids=["no-video", "zero-width", "projection", "source-count"],
+)
+def test_stitch_validator_rejects_invalid_evidence_before_manifest(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    streams: list[dict[str, object]],
+    source_count: int,
+    message: str,
+) -> None:
+    """Reject invalid video or attachment evidence before publishing a validation manifest."""
+
+    (tmp_path / "stabilized.ffprobe.json").write_text(json.dumps({"streams": streams}))
+    (tmp_path / "stabilized.telemetry-attachment.json").write_text("{}")
+    monkeypatch.setattr(
+        i360_stitch_validation,
+        "decode_i360_metadata_attachment",
+        lambda _attachment: [{} for _ in range(source_count)],
+    )
+    with pytest.raises(SystemExit) as error:
+        i360_stitch_validation.validate_stitched_output(
+            tmp_path, tmp_path / "absent.mp4", "dataset", ["one.insv", "two.insv"]
+        )
+    assert str(error.value) == message
+    assert not (tmp_path / "stabilized.validation.json").exists()
