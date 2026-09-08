@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Separate metric-dashboard regression cases.
+
 - [x] Share persisted UI-state record validation.
 
 - [x] Share dataset-selection state updates.

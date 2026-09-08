@@ -480,6 +480,9 @@ retired mixed suite absent, verifies that processing and publication states stay
 direct owners through the shared typed transition contract, and keeps every focused module
 below 500 lines.
 
+Metric-dashboard generation runs soil, matric, and CO2 as independent pytest cases, with fresh
+input payloads for each case. The suite retains layout, datasource, key, and label assertions.
+
 ThingsBoard dashboard readers tolerate missing existing-layout data, while generated-dashboard
 template extractors require complete widget, layout, datasource, and data-key payloads. Their
 focused regression imports the direct reader, template, datasource-payload, widget-shell, and

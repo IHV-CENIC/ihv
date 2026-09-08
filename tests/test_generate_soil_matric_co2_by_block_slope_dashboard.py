@@ -135,7 +135,65 @@ def test_metric_dashboard_command_resolves_metric_output_and_layout_defaults(
     assert output.read_text(encoding="utf-8") == '{\n  "metric": "co2"\n}\n'
 
 
-def test_generate_dashboard_groups_sensors_by_metric_and_layout() -> None:
+@pytest.mark.parametrize(
+    (
+        "metric,layout_kind,expected_title,expected_description,"
+        "expected_titles,expected_positions,expected_datasources,expected_keys"
+    ),
+    [
+        (
+            "soil",
+            "soil",
+            "Soil Sensors by Block/Slope",
+            "One soil sensor widget per vineyard block group and slope.",
+            {
+                "Ca-Cc / upslope",
+                "Ca-Cc / downslope",
+                "P / upslope",
+                "P / downslope",
+            },
+            {
+                "Ca-Cc / upslope": (0, 0),
+                "Ca-Cc / downslope": (10, 0),
+                "P / upslope": (0, 14),
+                "P / downslope": (10, 14),
+            },
+            ["Soil Sensor (Quad)", "Soil Sensor"],
+            ["data_water_SOIL1", "data_water_SOIL2", "data_water_SOIL"],
+        ),
+        (
+            "matric",
+            "block",
+            "Matric Sensors by Block",
+            "One matric sensor widget per vineyard block group.",
+            {"Ca-Cc", "P"},
+            {"Ca-Cc": (0, 14), "P": (10, 14)},
+            ["Soil Matric Sensor"],
+            ["matric_potential"],
+        ),
+        (
+            "co2",
+            "block",
+            "CO2 by Block",
+            "One CO2 widget per vineyard block group.",
+            {"Ca-Cc", "P"},
+            {"Ca-Cc": (0, 14), "P": (10, 14)},
+            ["CO2 Sensor"],
+            ["data_co2"],
+        ),
+    ],
+    ids=["soil", "matric", "co2"],
+)
+def test_generate_dashboard_groups_sensors_by_metric_and_layout(
+    metric,
+    layout_kind,
+    expected_title,
+    expected_description,
+    expected_titles,
+    expected_positions,
+    expected_datasources,
+    expected_keys,
+) -> None:
     """Group generated widgets by metric while preserving the template layout shell."""
     template = {
         "title": "Soil Sensors",
@@ -357,107 +415,57 @@ def test_generate_dashboard_groups_sensors_by_metric_and_layout() -> None:
         }
     }
 
-    for (
-        metric,
-        layout_dashboard,
-        expected_title,
-        expected_description,
-        expected_titles,
-        expected_positions,
-        expected_datasources,
-        expected_keys,
-    ) in [
-        (
-            "soil",
-            soil_layout_dashboard,
-            "Soil Sensors by Block/Slope",
-            "One soil sensor widget per vineyard block group and slope.",
-            {
-                "Ca-Cc / upslope",
-                "Ca-Cc / downslope",
-                "P / upslope",
-                "P / downslope",
-            },
-            {
-                "Ca-Cc / upslope": (0, 0),
-                "Ca-Cc / downslope": (10, 0),
-                "P / upslope": (0, 14),
-                "P / downslope": (10, 14),
-            },
-            ["Soil Sensor (Quad)", "Soil Sensor"],
-            ["data_water_SOIL1", "data_water_SOIL2", "data_water_SOIL"],
-        ),
-        (
-            "matric",
-            block_layout_dashboard,
-            "Matric Sensors by Block",
-            "One matric sensor widget per vineyard block group.",
-            {"Ca-Cc", "P"},
-            {"Ca-Cc": (0, 14), "P": (10, 14)},
-            ["Soil Matric Sensor"],
-            ["matric_potential"],
-        ),
-        (
-            "co2",
-            block_layout_dashboard,
-            "CO2 by Block",
-            "One CO2 widget per vineyard block group.",
-            {"Ca-Cc", "P"},
-            {"Ca-Cc": (0, 14), "P": (10, 14)},
-            ["CO2 Sensor"],
-            ["data_co2"],
-        ),
-    ]:
-        generated = generate_dashboard(
-            template,
-            telemetry_inventory,
-            mapping,
-            layout_dashboard=layout_dashboard,
-            metric_filter=metric,
-        )
-        widgets = list(generated["configuration"]["widgets"].values())
+    layout_dashboard = (
+        soil_layout_dashboard if layout_kind == "soil" else block_layout_dashboard
+    )
+    generated = generate_dashboard(
+        template,
+        telemetry_inventory,
+        mapping,
+        layout_dashboard=layout_dashboard,
+        metric_filter=metric,
+    )
+    widgets = list(generated["configuration"]["widgets"].values())
 
-        assert generated["title"] == expected_title
-        assert generated["name"] == expected_title
-        assert generated["configuration"]["description"] == expected_description
-        assert generated["configuration"]["settings"]["showEntitiesSelect"] is False
-        assert generated["configuration"]["states"]["default"]["name"] == expected_title
+    assert generated["title"] == expected_title
+    assert generated["name"] == expected_title
+    assert generated["configuration"]["description"] == expected_description
+    assert generated["configuration"]["settings"]["showEntitiesSelect"] is False
+    assert generated["configuration"]["states"]["default"]["name"] == expected_title
 
-        actual_titles = {widget["config"]["title"] for widget in widgets}
-        assert actual_titles == expected_titles
+    actual_titles = {widget["config"]["title"] for widget in widgets}
+    assert actual_titles == expected_titles
 
-        for widget in widgets:
-            ds_names = [ds["name"] for ds in widget["config"]["datasources"]]
-            for name in ds_names:
-                assert name in expected_datasources
-            for ds in widget["config"]["datasources"]:
-                for key in ds["dataKeys"]:
-                    assert key["name"] in expected_keys
-                    if (
-                        key["name"].startswith("data_water_SOIL")
-                        and key["name"] != "data_water_SOIL"
-                    ):
-                        assert "Depth" not in key["label"]
-                        assert "Lateral position" in key["label"]
+    for widget in widgets:
+        ds_names = [ds["name"] for ds in widget["config"]["datasources"]]
+        for name in ds_names:
+            assert name in expected_datasources
+        for ds in widget["config"]["datasources"]:
+            for key in ds["dataKeys"]:
+                assert key["name"] in expected_keys
+                if (
+                    key["name"].startswith("data_water_SOIL")
+                    and key["name"] != "data_water_SOIL"
+                ):
+                    assert "Depth" not in key["label"]
+                    assert "Lateral position" in key["label"]
 
-        layout = generated["configuration"]["states"]["default"]["layouts"]["main"]["widgets"]
-        for widget in widgets:
-            title = widget["config"]["title"]
-            if " / " in title:
-                block, slope = title.split(" / ")
-                widget_id = widget_id_for_group(block, slope)
-            else:
-                widget_id = widget_id_for_group(title)
-            assert widget_id in layout
-            cell = layout[widget_id]
-            assert cell["sizeX"] == 14
-            assert cell["sizeY"] == 10
-            assert (cell["row"], cell["col"]) == expected_positions[title]
+    layout = generated["configuration"]["states"]["default"]["layouts"]["main"]["widgets"]
+    for widget in widgets:
+        title = widget["config"]["title"]
+        if " / " in title:
+            block, slope = title.split(" / ")
+            widget_id = widget_id_for_group(block, slope)
+        else:
+            widget_id = widget_id_for_group(title)
+        assert widget_id in layout
+        cell = layout[widget_id]
+        assert cell["sizeX"] == 14
+        assert cell["sizeY"] == 10
+        assert (cell["row"], cell["col"]) == expected_positions[title]
 
-        if metric == "matric":
-            cc_widget = next(
-                widget for widget in widgets if widget["config"]["title"] == "Ca-Cc"
-            )
-            assert [
-                datasource["deviceId"] for datasource in cc_widget["config"]["datasources"]
-            ] == ["matric-cc"]
+    if metric == "matric":
+        cc_widget = next(widget for widget in widgets if widget["config"]["title"] == "Ca-Cc")
+        assert [
+            datasource["deviceId"] for datasource in cc_widget["config"]["datasources"]
+        ] == ["matric-cc"]

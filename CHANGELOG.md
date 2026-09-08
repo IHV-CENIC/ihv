@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Separated soil, matric, and CO2 dashboard generation checks into independent pytest cases.
+  Preserved all input payloads and assertions, with fresh setup for each metric. A failure in
+  one metric no longer prevents the other two cases from running.
+
 - Shared persisted UI-state record validation across disclosure flags, vegetation indices, and
   RGB rendering choices. Kept each domain predicate explicit and retained valid record objects.
   Verified 99 decoder comparisons against the original implementation with real predicates,
