@@ -146,46 +146,32 @@ def test_alert_sender_archives_prepared_and_smtp_accepted_records(
     assert audit.AUDIT_OUTBOX_KEY not in state
 
 
-def test_required_audit_configuration_blocks_smtp_before_delivery(
+@pytest.mark.parametrize(
+    "required_flag,expected_error",
+    [
+        pytest.param("1", "FAILURE_ALERT_AUDIT_URL", id="audit-required"),
+        pytest.param(None, "required before SMTP delivery", id="audit-not-required"),
+    ],
+)
+def test_unconfigured_audit_blocks_smtp_delivery(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    required_flag: str | None,
+    expected_error: str,
 ) -> None:
-    """Refuse to send mail when the audit is required but not configured."""
+    """Refuse to send mail without a configured audit, whatever the required flag says."""
 
     _smtp_environment(monkeypatch)
-    monkeypatch.setenv("FAILURE_ALERT_AUDIT_REQUIRED", "1")
+    if required_flag is None:
+        monkeypatch.delenv("FAILURE_ALERT_AUDIT_REQUIRED", raising=False)
+    else:
+        monkeypatch.setenv("FAILURE_ALERT_AUDIT_REQUIRED", required_flag)
     monkeypatch.delenv("FAILURE_ALERT_AUDIT_URL", raising=False)
     monkeypatch.delenv("FAILURE_ALERT_AUDIT_TOKEN", raising=False)
     messages: list[EmailMessage] = []
     monkeypatch.setattr(smtp, "send_message", lambda message, _: messages.append(message))
 
-    with pytest.raises(ValueError, match="FAILURE_ALERT_AUDIT_URL"):
-        sender.send_transition(
-            sender.AlertTransition(
-                resource_type="job",
-                resource_name="demo",
-                namespace="demo",
-                state_file=str(tmp_path / "state.json"),
-            )
-        )
-
-    assert messages == []
-
-
-def test_every_smtp_delivery_requires_audit_even_without_required_flag(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Require an audit before every send, whatever the required flag says."""
-
-    _smtp_environment(monkeypatch)
-    monkeypatch.delenv("FAILURE_ALERT_AUDIT_REQUIRED", raising=False)
-    monkeypatch.delenv("FAILURE_ALERT_AUDIT_URL", raising=False)
-    monkeypatch.delenv("FAILURE_ALERT_AUDIT_TOKEN", raising=False)
-    messages: list[EmailMessage] = []
-    monkeypatch.setattr(smtp, "send_message", lambda message, _: messages.append(message))
-
-    with pytest.raises(ValueError, match="required before SMTP delivery"):
+    with pytest.raises(ValueError, match=expected_error):
         sender.send_transition(
             sender.AlertTransition(
                 resource_type="job",

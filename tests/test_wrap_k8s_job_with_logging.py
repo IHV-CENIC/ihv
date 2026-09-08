@@ -7,6 +7,8 @@ import shlex
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from failure_logging_test_support import (
     alert_module_call,
     setup_alert_module_python_harness,
@@ -191,21 +193,43 @@ def test_wrap_k8s_job_with_logging_records_ok_status_on_success(tmp_path: Path) 
     ]
 
 
-def test_wrap_k8s_job_with_logging_ignores_removed_job_name_alias(
+@pytest.mark.parametrize(
+    "alias_environment,namespace,request_timeout",
+    [
+        pytest.param(
+            {
+                "FAILURE_LOG_TARGET_REQUEST_TIMEOUT": "2s",
+                "K8S_NAMESPACE": "demo-ns",
+                "JOB_NAME": "removed-alias",
+            },
+            "demo-ns",
+            "2s",
+            id="job-name",
+        ),
+        pytest.param({"NAMESPACE": "removed-alias"}, "ihv-cenic", "5s", id="namespace"),
+    ],
+)
+def test_wrap_k8s_job_with_logging_ignores_removed_aliases(
     tmp_path: Path,
+    alias_environment: dict[str, str],
+    namespace: str,
+    request_timeout: str,
 ) -> None:
-    """Do not treat JOB_NAME as a compatibility alias for RESOURCE_NAME."""
+    """Ignore each removed compatibility alias and keep the canonical variable.
+
+    The ``job-name`` case proves ``JOB_NAME`` never stands in for ``RESOURCE_NAME``.
+    The ``namespace`` case proves a lone ``NAMESPACE`` leaves the canonical default.
+    """
+
     wrapper = REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh"
     alert_harness = setup_alert_module_python_harness(tmp_path)
     kubectl_log = tmp_path / "kubectl.log"
     write_failing_target_lookup_kubectl_fake(alert_harness.executable.parent / "kubectl")
     env = alert_harness.env_with(
-        FAILURE_LOG_TARGET_REQUEST_TIMEOUT="2s",
-        K8S_NAMESPACE="demo-ns",
         KUBECTL_LOG=kubectl_log,
-        JOB_NAME="removed-alias",
         PERSIST_FAILURE_LOGS="0",
         POD_NAME="demo-pod",
+        **alias_environment,
     )
 
     proc = subprocess.run(
@@ -220,7 +244,7 @@ def test_wrap_k8s_job_with_logging_ignores_removed_job_name_alias(
     assert "Failure log capture disabled (PERSIST_FAILURE_LOGS=0)" in proc.stdout
     alert_call = alert_harness.recorded_args()
     expected_prefix = alert_module_call(
-        wrapped_command_failure_alert_args("pod", "demo-pod", "demo-ns", 5)
+        wrapped_command_failure_alert_args("pod", "demo-pod", namespace, 5)
     )
     assert len(alert_call) == 1
     assert alert_call[0].startswith(f"{expected_prefix} --details-file ")
@@ -228,47 +252,7 @@ def test_wrap_k8s_job_with_logging_ignores_removed_job_name_alias(
     assert (
         kubectl_log.read_text(encoding="utf-8")
         .strip()
-        .startswith("--request-timeout=2s -n demo-ns get pod/demo-pod")
-    )
-
-
-def test_wrap_k8s_job_with_logging_ignores_removed_namespace_alias(
-    tmp_path: Path,
-) -> None:
-    """Use the canonical default when only the removed ``NAMESPACE`` alias is set."""
-
-    wrapper = REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh"
-    alert_harness = setup_alert_module_python_harness(tmp_path)
-    kubectl_log = tmp_path / "kubectl.log"
-    write_failing_target_lookup_kubectl_fake(alert_harness.executable.parent / "kubectl")
-    env = alert_harness.env_with(
-        KUBECTL_LOG=kubectl_log,
-        NAMESPACE="removed-alias",
-        PERSIST_FAILURE_LOGS="0",
-        POD_NAME="demo-pod",
-    )
-
-    proc = subprocess.run(
-        ["bash", str(wrapper), "bash", "-lc", "exit 5"],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
-
-    assert proc.returncode == 5
-    assert "Failure log capture disabled (PERSIST_FAILURE_LOGS=0)" in proc.stdout
-    alert_call = alert_harness.recorded_args()
-    expected_prefix = alert_module_call(
-        wrapped_command_failure_alert_args("pod", "demo-pod", "ihv-cenic", 5)
-    )
-    assert len(alert_call) == 1
-    assert alert_call[0].startswith(f"{expected_prefix} --details-file ")
-    _assert_unique_cleaned_stderr_path(alert_call[0])
-    assert (
-        kubectl_log.read_text(encoding="utf-8")
-        .strip()
-        .startswith("--request-timeout=5s -n ihv-cenic get pod/demo-pod")
+        .startswith(f"--request-timeout={request_timeout} -n {namespace} get pod/demo-pod")
     )
 
 

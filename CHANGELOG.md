@@ -2,6 +2,12 @@
 
 ## 2026-09-08
 
+- Parametrize two duplicated test pairs. `test_wrap_k8s_job_with_logging.py` repeated one
+  14-statement body for each removed environment alias, and `test_k8s_failure_alert_audit.py`
+  repeated an 8-statement body for each audit-required setting. Each merged test names its
+  cases, so a failure still reports which rule broke. The two files drop 22 statements and 30
+  lines, and every case still runs.
+
 - Remove two dead failure-logging test helpers. `wrapped_command_failure_log_shell_args()` had
   no caller, and it was the only caller of `wrapped_command_failure_log_args()`. Both built
   persistence-helper argv that no test asserts on now. `tests/failure_logging_test_support.py`

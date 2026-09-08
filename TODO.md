@@ -57,16 +57,29 @@
 
 ## Pending Tasks
 
+- [x] Parametrize two duplicated test pairs.
+
+  `test_wrap_k8s_job_with_logging.py` repeated a 14-statement body for each removed environment
+  alias. `test_k8s_failure_alert_audit.py` repeated an 8-statement body for each audit-required
+  setting. Both merged bodies name their cases, so a failure still reports which rule broke.
+  The two files drop 22 statements and 30 lines together.
+
+  A mutation check confirmed the merged cases stay independent. Changing the expected namespace
+  failed only the `namespace` case.
+
 - [ ] Rebuild and push the InfluxDB runtime image, then update the pinned digest in the five
       `dashboard/influxdb/runtime/influxdb-*.yaml` manifests. The image now needs
       `runtime_support.py`, which the shared support consolidation added. The cluster keeps
       running the previous image until this happens, so the consolidated code is not live yet.
 
-- [ ] Finish the InfluxDB runtime client consolidation with three recorded follow-ups.
-      `watchdog.flux()` still builds its own authenticated request, because it posts Flux and
-      accepts CSV rather than JSON. `host` and `token` travel together at every client
-      callsite, so a bound server object would remove the threaded `TOKEN`. The names `api` and
-      `runtime_support` do not say InfluxDB, and both kept their earlier callers' vocabulary.
+- [ ] Consider a bound InfluxDB server object for the runtime client. `host` and `token` travel
+      together at every callsite, so binding them once would remove the threaded `TOKEN`. The
+      names `api` and `runtime_support` also do not say InfluxDB, and both kept their earlier
+      callers' vocabulary.
+
+  Keep `watchdog.flux()` separate. It posts `application/vnd.flux`, accepts CSV, waits 120
+  seconds, and returns decoded text. `api()` sends and decodes JSON with a 60-second wait.
+  Merging them needs four more parameters and makes the shared client shallower.
 
 - [x] Consolidate the InfluxDB runtime programs onto one shared support module.
 
