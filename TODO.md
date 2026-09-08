@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Consolidate GPS sidecar format regressions.
+
 - [x] Share Qdrant chunk-level count queries.
 
 - [x] Share retained Milesight profile evidence checks.

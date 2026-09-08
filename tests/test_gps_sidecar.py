@@ -5,6 +5,8 @@ from __future__ import annotations
 from importlib.util import find_spec
 from pathlib import Path
 
+import pytest
+
 from GIS.scripts.xml_namespaces import local_name
 from scripts.ihv_sorter import (
     gps_coordinates,
@@ -38,75 +40,59 @@ def test_dead_sidecar_truncation_predicate_stays_absent() -> None:
     assert "has_sidecar_truncation_warning" not in gps_sidecar.__all__
 
 
-def test_extract_sidecar_points_parses_srt_sidecar(tmp_path: Path) -> None:
-    """Parse GPS points from a lowercase `.srt` sidecar next to a media file."""
-    srt = tmp_path / "DJI_20260325121532_0001_D_point0.srt"
-    srt.write_text(
-        "1\n00:00:00,000 --> 00:00:00,033\n"
-        "[latitude: 38.5001] [longitude: -122.4001]\n\n"
-        "2\n00:00:00,033 --> 00:00:00,066\n"
-        "[latitude: 38.5002] [longitude: -122.4002]\n\n"
-    )
-    video = tmp_path / "DJI_20260325121532_0001_D_point0.MP4"
+@pytest.mark.parametrize(
+    ("extension", "contents", "expected_points"),
+    [
+        pytest.param(
+            ".srt",
+            "1\n00:00:00,000 --> 00:00:00,033\n"
+            "[latitude: 38.5001] [longitude: -122.4001]\n\n"
+            "2\n00:00:00,033 --> 00:00:00,066\n"
+            "[latitude: 38.5002] [longitude: -122.4002]\n\n",
+            [(-122.4001, 38.5001), (-122.4002, 38.5002)],
+            id="lowercase-srt",
+        ),
+        pytest.param(
+            ".SRT",
+            "1\n00:00:00,000 --> 00:00:00,033\n[latitude: 38.5001] [longitude: -122.4001]\n\n",
+            [(-122.4001, 38.5001)],
+            id="uppercase-srt",
+        ),
+        pytest.param(
+            ".srt",
+            "1\n00:00:00,000 --> 00:00:00,033\n[lat: 38.5001] [lon: -122.4001]\n",
+            [(-122.4001, 38.5001)],
+            id="short-srt-labels",
+        ),
+        pytest.param(
+            ".csv",
+            "time,lat,lon\n0,38.5001,-122.4001\n",
+            [(-122.4001, 38.5001)],
+            id="short-csv-headers",
+        ),
+        pytest.param(
+            ".gpx",
+            '<gpx><trk><trkseg><trkpt lat="38.5001" lon="-122.4001" /></trkseg></trk></gpx>',
+            [(-122.4001, 38.5001)],
+            id="gpx",
+        ),
+    ],
+)
+def test_extract_sidecar_points_parses_supported_formats(
+    tmp_path: Path,
+    extension: str,
+    contents: str,
+    expected_points: list[tuple[float, float]],
+) -> None:
+    """Parse each supported sidecar variant and preserve every GPS point in order."""
+
+    stem = "DJI_20260325121532_0001_D_point0"
+    sidecar = tmp_path / f"{stem}{extension}"
+    sidecar.write_text(contents)
+    video = tmp_path / f"{stem}.MP4"
     video.write_bytes(b"")
 
-    points = gps_sidecar.extract_sidecar_points(video)
-
-    assert len(points) == 2
-    assert points[0] == (-122.4001, 38.5001)
-
-
-def test_extract_sidecar_points_parses_uppercase_srt_sidecar(tmp_path: Path) -> None:
-    """Accept uppercase `.SRT` sidecars when extracting GPS points."""
-    srt = tmp_path / "DJI_20260325121532_0001_D_point0.SRT"
-    srt.write_text(
-        "1\n00:00:00,000 --> 00:00:00,033\n[latitude: 38.5001] [longitude: -122.4001]\n\n"
-    )
-    video = tmp_path / "DJI_20260325121532_0001_D_point0.MP4"
-    video.write_bytes(b"")
-
-    points = gps_sidecar.extract_sidecar_points(video)
-
-    assert len(points) == 1
-    assert points[0] == (-122.4001, 38.5001)
-
-
-def test_extract_sidecar_points_parses_short_label_srt_sidecar(tmp_path: Path) -> None:
-    """Keep the sorter-sidecar parser's short `lat` and `lon` labels supported."""
-    srt = tmp_path / "DJI_20260325121532_0001_D_point0.srt"
-    srt.write_text("1\n00:00:00,000 --> 00:00:00,033\n[lat: 38.5001] [lon: -122.4001]\n")
-    video = tmp_path / "DJI_20260325121532_0001_D_point0.MP4"
-    video.write_bytes(b"")
-
-    points = gps_sidecar.extract_sidecar_points(video)
-
-    assert points == [(-122.4001, 38.5001)]
-
-
-def test_extract_sidecar_points_parses_short_key_csv_sidecar(tmp_path: Path) -> None:
-    """Keep the sorter-sidecar parser's short `lat` and `lon` CSV headers supported."""
-    csv_sidecar = tmp_path / "DJI_20260325121532_0001_D_point0.csv"
-    csv_sidecar.write_text("time,lat,lon\n0,38.5001,-122.4001\n")
-    video = tmp_path / "DJI_20260325121532_0001_D_point0.MP4"
-    video.write_bytes(b"")
-
-    points = gps_sidecar.extract_sidecar_points(video)
-
-    assert points == [(-122.4001, 38.5001)]
-
-
-def test_extract_sidecar_points_parses_gpx_sidecar(tmp_path: Path) -> None:
-    """Parse GPS points from a GPX sidecar next to a media file."""
-    gpx = tmp_path / "DJI_20260325121532_0001_D_point0.gpx"
-    gpx.write_text(
-        '<gpx><trk><trkseg><trkpt lat="38.5001" lon="-122.4001" /></trkseg></trk></gpx>'
-    )
-    video = tmp_path / "DJI_20260325121532_0001_D_point0.MP4"
-    video.write_bytes(b"")
-
-    points = gps_sidecar.extract_sidecar_points(video)
-
-    assert points == [(-122.4001, 38.5001)]
+    assert gps_sidecar.extract_sidecar_points(video) == expected_points
 
 
 def test_ensure_s3_media_local_downloads_uppercase_srt_sidecar(

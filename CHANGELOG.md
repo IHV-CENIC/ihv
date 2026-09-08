@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Consolidated five GPS sidecar-format regressions into named parameter cases. Preserved
+  fixture contents and filename casing while checking complete point lists, including the
+  second lowercase-SRT point. Removed repeated media-file setup and parser calls.
+
 - Shared Qdrant child/parent count query construction in one loop. Preserved exact filters,
   query order, startup retries, total-count fallback, and printed output. Added focused checks
   that pass against both the original and simplified command.
