@@ -120,7 +120,7 @@ def _sidecar_quality_warnings(
     sidecar_path: Path,
     points: list[tuple[float, float]],
 ) -> list[str]:
-    """Return quality warnings for parsed sidecar GPS evidence."""
+    """Check truncation and count unique coordinates only for sufficiently long tracks."""
     warnings: list[str] = []
     try:
         size = sidecar_path.stat().st_size
@@ -136,8 +136,7 @@ def _sidecar_quality_warnings(
             f"GPS sidecar {sidecar_path.name} is exactly {size} bytes; it may be truncated"
         )
 
-    unique_points = set(points)
-    if len(points) >= STATIC_SIDECAR_MIN_POINTS and len(unique_points) <= 1:
+    if len(points) >= STATIC_SIDECAR_MIN_POINTS and len(unique_points := set(points)) <= 1:
         warnings.append(
             f"GPS sidecar {sidecar_path.name} has {len(points)} rows but only "
             f"{len(unique_points)} unique coordinate; recording may be stationary "

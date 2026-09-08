@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Count unique sidecar coordinates only after the stationary-warning threshold. Avoided set
+  construction for short tracks. Verified 216 complete warning lists across threshold lengths,
+  coordinate counts, missing files, and truncation-boundary sizes.
+
 - Share sidecar file loading before configured text parsing. Removed three read-and-parse
   wrappers. Kept CSV aliases, SRT pair policy, and unreadable-file handling. Verified 116
   complete file results, including malformed text and invalid UTF-8.

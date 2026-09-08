@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Count unique sidecar coordinates only after the stationary-warning threshold.
+
 - [x] Share sidecar file loading before configured text parsing.
 
 - [x] Stream unlabeled GPS coordinate matches during sidecar parsing.
