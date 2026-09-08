@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Consolidated Weather.gov temperature and humidity projection into ordered field/bound
+  entries. Preserved inclusive limits and output field order. Verified 2,000 complete telemetry
+  results across valid boundaries, invalid timestamps, nonfinite values, and malformed fields.
+
 - Derived PurpleAir local metadata exclusions from the string-field mapping instead of a
   duplicate name list. Documented that string metadata does not satisfy the measurement
   requirement. Verified 1,824 complete telemetry results and errors across all numeric fields.

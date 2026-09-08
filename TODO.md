@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Consolidate Weather.gov measurement projection.
+
 - [x] Derive PurpleAir metadata exclusions from field mappings.
 
 - [x] Reuse strict string normalization in PurpleAir telemetry.

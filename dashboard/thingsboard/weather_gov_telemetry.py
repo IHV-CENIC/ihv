@@ -49,6 +49,8 @@ def observation_telemetry_records(
 ) -> list[dict[str, Any]]:
     """Convert finite Weather.gov temperature and humidity to telemetry records.
 
+    Temperature precedes humidity when both fields pass their inclusive bounds.
+
     Args:
         observations: Weather.gov observation property dictionaries.
 
@@ -66,20 +68,17 @@ def observation_telemetry_records(
         except ValueError:
             continue
         values: dict[str, float] = {}
-        temperature = _finite_measurement(
-            observation.get("temperature"),
-            minimum=-80,
-            maximum=60,
-        )
-        if temperature is not None:
-            values[TEMPERATURE_KEY] = temperature
-        humidity = _finite_measurement(
-            observation.get("relativeHumidity"),
-            minimum=0,
-            maximum=100,
-        )
-        if humidity is not None:
-            values[HUMIDITY_KEY] = humidity
+        for source_key, target_key, minimum, maximum in (
+            ("temperature", TEMPERATURE_KEY, -80, 60),
+            ("relativeHumidity", HUMIDITY_KEY, 0, 100),
+        ):
+            measurement = _finite_measurement(
+                observation.get(source_key),
+                minimum=minimum,
+                maximum=maximum,
+            )
+            if measurement is not None:
+                values[target_key] = measurement
         if values:
             records.append(
                 {
