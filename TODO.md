@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Select bounded orphan samples without sorting all records.
+
 - [x] Use the optional-state loader directly for Nextcloud audits.
 
 - [x] Share validation-pair alert dispatch.

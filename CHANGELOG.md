@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Select bounded Nextcloud orphan samples without sorting every confirmed record. Preserved
+  descending age and relative-path order, complete totals, and candidate observations. Verified
+  384 complete filesystem audits, including tied ages and sample limits above and below the
+  record count.
+
 - Removed the duplicate Nextcloud audit-state existence check. The optional-state loader
   already handles missing and corrupt files. Verified 42 complete audit results, persisted
   state contents, and file modes across fresh, stale, and invalid cache states.

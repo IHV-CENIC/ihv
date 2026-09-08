@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+import heapq
 import os
 from pathlib import Path
 from typing import Any, Mapping
@@ -61,7 +62,8 @@ def audit_nextcloud_temp_files(
 
     Returns:
         Aggregate and sampled orphan evidence suitable for watchdog state and alerts.
-        Byte totals include all confirmed orphan records before sample truncation.
+        Byte totals include all confirmed orphan records. Only the bounded sample is
+        ordered by descending age and then relative path.
 
     Raises:
         FileNotFoundError: If the expected unsorted root is unavailable.
@@ -87,9 +89,6 @@ def audit_nextcloud_temp_files(
         previous_by_path=_previous_observations(previous_payload),
     )
     scan.candidate_records.sort(key=lambda item: item["relative_path"])
-    scan.orphan_records.sort(
-        key=lambda item: (-float(item["age_seconds"]), item["relative_path"])
-    )
     complete_groups = sum(scan.orphan_groups.values())
     return NextcloudTempAudit(
         checked_at=observed_at.astimezone(timezone.utc).isoformat(),
@@ -107,7 +106,13 @@ def audit_nextcloud_temp_files(
         complete_counterpart_group_count=complete_groups,
         missing_counterpart_group_count=len(scan.orphan_groups) - complete_groups,
         candidate_observations=tuple(scan.candidate_records),
-        orphan_samples=tuple(scan.orphan_records[:sample_limit]),
+        orphan_samples=tuple(
+            heapq.nsmallest(
+                sample_limit,
+                scan.orphan_records,
+                key=lambda item: (-float(item["age_seconds"]), item["relative_path"]),
+            )
+        ),
     )
 
 
