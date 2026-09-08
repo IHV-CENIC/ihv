@@ -411,44 +411,35 @@ def collect_checks(
     snapshot = watchdog_compose_checks.database_snapshot(config, runner)
     restart_check, restart_counts, container_ids = _restart_check(services, previous)
     checks = [
-        watchdog_compose_checks.service_check(
-            services,
-            "mosquitto",
-            "primary-broker-process",
-        ),
-        watchdog_compose_checks.service_check(
-            services,
-            "mosquitto-archive",
-            "private-broker-process",
-        ),
-        watchdog_compose_checks.service_check(
-            services,
-            "chirpstack-local-archive",
-            "archive-consumer-process",
-        ),
-        watchdog_compose_checks.service_check(
-            services,
-            "chirpstack-local-replay",
-            "replay-worker-process",
-        ),
-        watchdog_compose_checks.bridge_check(config, runner),
-        watchdog_compose_checks.receipt_check(
-            snapshot,
-            "application",
-            config.receipt_max_age_seconds,
-        ),
-        watchdog_compose_checks.receipt_check(
-            snapshot,
-            "gateway",
-            config.receipt_max_age_seconds,
-        ),
-        watchdog_compose_checks.qos_check(snapshot, config.qos_cutoff),
-        watchdog_compose_checks.backlog_check(snapshot, config),
-        restart_check,
-        _disk_check(config, runner),
-        _nextcloud_temp_file_check(config),
-        _nightly_upload_check(config),
+        watchdog_compose_checks.service_check(services, service, name)
+        for service, name in (
+            ("mosquitto", "primary-broker-process"),
+            ("mosquitto-archive", "private-broker-process"),
+            ("chirpstack-local-archive", "archive-consumer-process"),
+            ("chirpstack-local-replay", "replay-worker-process"),
+        )
     ]
+    checks.extend(
+        [
+            watchdog_compose_checks.bridge_check(config, runner),
+            watchdog_compose_checks.receipt_check(
+                snapshot,
+                "application",
+                config.receipt_max_age_seconds,
+            ),
+            watchdog_compose_checks.receipt_check(
+                snapshot,
+                "gateway",
+                config.receipt_max_age_seconds,
+            ),
+            watchdog_compose_checks.qos_check(snapshot, config.qos_cutoff),
+            watchdog_compose_checks.backlog_check(snapshot, config),
+            restart_check,
+            _disk_check(config, runner),
+            _nextcloud_temp_file_check(config),
+            _nightly_upload_check(config),
+        ]
+    )
     _write_json_object_atomically(
         config.observation_state_file,
         {

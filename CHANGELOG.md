@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Consolidated four watchdog service checks into ordered service/name pairs. Preserved the
+  remaining check sequence and observation writes. Verified 21 complete result and call-trace
+  comparisons, including failure stopping points, state payloads, and file modes.
+
 - Made watchdog restart summaries use three explicit branches. Corrected the docstring to
   describe independent count-increase and container-replacement evidence. Added a combined
   replacement/increase assertion and verified 192 complete check/state comparisons.

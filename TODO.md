@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Consolidate watchdog service-check assembly.
+
 - [x] Clarify watchdog restart evidence.
 
 - [x] Remove redundant exception subclasses.
