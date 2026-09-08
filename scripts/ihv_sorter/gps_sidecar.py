@@ -71,7 +71,7 @@ def first_parsed_sidecar_points(
 
 
 def folder_sidecar_candidates(folder: Path) -> list[Path]:
-    """Collect supported sidecar files for a media folder.
+    """Collect sidecars in extension order, preserving each glob's file order.
 
     Args:
         folder: Folder to scan for sidecars.
@@ -79,10 +79,7 @@ def folder_sidecar_candidates(folder: Path) -> list[Path]:
     Returns:
         Candidate sidecar paths for the folder.
     """
-    candidates: list[Path] = []
-    for suffix in SIDECAR_POINT_EXTS:
-        candidates.extend(folder.glob(f"*{suffix}"))
-    return candidates
+    return [path for suffix in SIDECAR_POINT_EXTS for path in folder.glob(f"*{suffix}")]
 
 
 def parse_folder_sidecar_points(

@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Collect folder sidecars with one comprehension. Kept extension order and each glob's file
+  order. Verified 129 complete candidate lists, including empty and missing folders, uppercase
+  extensions, unrelated files, and matching directory names.
+
 - Count unique sidecar coordinates only after the stationary-warning threshold. Avoided set
   construction for short tracks. Verified 216 complete warning lists across threshold lengths,
   coordinate counts, missing files, and truncation-boundary sizes.

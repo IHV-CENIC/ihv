@@ -58,6 +58,9 @@
 
 ## Pending Tasks
 
+- [x] Simplify folder sidecar collection while preserving extension and glob order. Verified
+      129 complete candidate lists and 14 focused tests.
+
 - [x] Count unique sidecar coordinates only after the stationary-warning threshold.
 
 - [x] Share sidecar file loading before configured text parsing.
