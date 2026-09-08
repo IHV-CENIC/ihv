@@ -1214,6 +1214,8 @@ Fleet recovery splits across direct owners:
 - `fleet_backfill_packets.py` owns typed source-packet projection.
 - `fleet_backfill_planning.py` owns safe frame-counter correlation and missing-point selection.
 - `scripts.time_helpers` owns direct shared RFC 3339 and Unix-millisecond rendering.
+- `sensor_store_payload_reads.py` shares frame conversion and payload grouping across both
+  stores. Readers retain their key mappings; only ThingsBoard skips null encoded values.
 - `payload_scalars.py` owns shared repair-safe scalar semantics, including scalar admission for
   sensor-store parity projection. The projection retains null skipping and key-conflict checks.
 - `fleet_backfill_source_planning.py` owns matched ThingsBoard composition.

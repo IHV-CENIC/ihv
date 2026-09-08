@@ -68,6 +68,7 @@ def test_thingsboard_payload_values_use_selected_keys_and_frame_identity() -> No
             [(1, "data_sum"), (2, "data_temp"), (3, "data_unused")],
             [
                 (1_000, 42, "data_sum", "s:3:abc"),
+                (1_000, 42, "data_sum", "s:3:abc"),
                 (1_000, 42, "data_temp", "n:21.5"),
                 (1_001, 43, "data_temp", None),
             ],
@@ -84,7 +85,7 @@ def test_thingsboard_payload_values_use_selected_keys_and_frame_identity() -> No
     )
 
     assert values == {
-        "data_data_sum": {(1_000, 42): ["s:3:abc"]},
+        "data_data_sum": {(1_000, 42): ["s:3:abc", "s:3:abc"]},
         "data_temp": {(1_000, 42): ["n:21.5"]},
     }
     assert connection.cursor_value.executions[-1][1] == (
@@ -103,8 +104,10 @@ def test_postgres_payload_values_expand_aliases_and_keep_frame_identity() -> Non
         [
             [
                 (1_000, 42, "sum", "s:3:abc"),
+                (1_000, 42, "data_sum", "s:3:abc"),
                 (1_000, 42, "temp", "n:21.5"),
                 (1_001, 43, "data_sum", "s:3:def"),
+                (1_001, 43, "temp", None),
             ]
         ]
     )
@@ -119,10 +122,10 @@ def test_postgres_payload_values_expand_aliases_and_keep_frame_identity() -> Non
 
     assert values == {
         "data_data_sum": {
-            (1_000, 42): ["s:3:abc"],
+            (1_000, 42): ["s:3:abc", "s:3:abc"],
             (1_001, 43): ["s:3:def"],
         },
-        "data_temp": {(1_000, 42): ["n:21.5"]},
+        "data_temp": {(1_000, 42): ["n:21.5"], (1_001, 43): ["None"]},
     }
     assert connection.cursor_value.executions[-1][1] == (
         "01020304",

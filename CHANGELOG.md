@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Shared sensor-store payload row collection between ThingsBoard and PostgreSQL readers. Kept
+  each key mapping and null policy explicit while removing duplicate frame conversion and
+  grouping. Preserved query text, parameters, row order, and repeated values.
+
 - Reused the shared repair scalar classifier in sensor-store parity projection. Removed the
   duplicate type tuple while preserving null skipping, nested-value reporting, key order, and
   conflict checks.

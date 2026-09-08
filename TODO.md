@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share sensor-store payload row collection.
+
 - [x] Reuse scalar classification in sensor-store parity repair.
 
 - [x] Use the shared atomic writer directly for PurpleAir history caches.

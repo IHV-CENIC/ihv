@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 
@@ -294,7 +294,11 @@ def read_thingsboard_payload_values(
             _CANONICAL_VALUE_STATEMENT,
             (frame_counter_key, device_id, start_ms, end_ms, key_ids),
         )
-        return _collected_payload_values(cursor)
+        return _collected_payload_values(
+            cursor,
+            canonical_key=canonical_thingsboard_payload_key,
+            skip_null=True,
+        )
 
 
 def _selected_payload_key_ids(cursor: Any, canonical_keys: set[str]) -> list[int]:
@@ -319,14 +323,21 @@ def _selected_payload_key_ids(cursor: Any, canonical_keys: set[str]) -> list[int
     ]
 
 
-def _collected_payload_values(cursor: Any) -> PayloadValuesByKey:
+def _collected_payload_values(
+    cursor: Any,
+    *,
+    canonical_key: Callable[[str], str],
+    skip_null: bool,
+) -> PayloadValuesByKey:
     """Collect the encoded rows into canonical values keyed by report key and frame.
 
-    A row whose value encoded to nothing is skipped, because the statement returns null
-    for a telemetry row carrying no value column at all.
+    ThingsBoard skips rows with no encoded value. PostgreSQL retains every selected row.
+    Each reader supplies its raw-key mapping; grouping preserves row order and duplicates.
 
     Args:
         cursor: Cursor holding the executed canonical-value query.
+        canonical_key: Store-specific mapping from raw key to report key.
+        skip_null: Whether to omit rows whose encoded value is null.
 
     Returns:
         Canonical values keyed by report key and then by frame identity.
@@ -334,12 +345,10 @@ def _collected_payload_values(cursor: Any) -> PayloadValuesByKey:
 
     values: PayloadValuesByKey = defaultdict(lambda: defaultdict(list))
     for timestamp_ms, frame_counter, raw_key, canonical_value in cursor:
-        if canonical_value is None:
+        if skip_null and canonical_value is None:
             continue
         frame_key = (int(timestamp_ms), int(frame_counter))
-        values[canonical_thingsboard_payload_key(str(raw_key))][frame_key].append(
-            str(canonical_value)
-        )
+        values[canonical_key(str(raw_key))][frame_key].append(str(canonical_value))
     return {key: dict(by_timestamp) for key, by_timestamp in values.items()}
 
 
@@ -406,13 +415,11 @@ def read_postgres_payload_values(
             """,
             (dev_eui, start_ms * 1_000_000, end_ms * 1_000_000, raw_keys),
         )
-        values: PayloadValuesByKey = defaultdict(lambda: defaultdict(list))
-        for timestamp_ms, frame_counter, raw_key, canonical_value in cursor:
-            frame_key = (int(timestamp_ms), int(frame_counter))
-            values[canonical_postgres_payload_key(str(raw_key))][frame_key].append(
-                str(canonical_value)
-            )
-        return {key: dict(by_timestamp) for key, by_timestamp in values.items()}
+        return _collected_payload_values(
+            cursor,
+            canonical_key=canonical_postgres_payload_key,
+            skip_null=False,
+        )
 
 
 __all__ = [
