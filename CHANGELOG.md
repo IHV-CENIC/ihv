@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Share sidecar file loading before configured text parsing. Removed three read-and-parse
+  wrappers. Kept CSV aliases, SRT pair policy, and unreadable-file handling. Verified 116
+  complete file results, including malformed text and invalid UTF-8.
+
 - Stream unlabeled GPS coordinate matches during sidecar parsing. Removed the intermediate
   regex result list. Kept pair order, coordinate bounds, and reversed-pair preference. Verified
   392 complete parsed point lists with mixed labels and separators.

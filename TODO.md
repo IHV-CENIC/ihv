@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share sidecar file loading before configured text parsing.
+
 - [x] Stream unlabeled GPS coordinate matches during sidecar parsing.
 
 - [x] Iterate GPS percent checkpoints without a temporary list.

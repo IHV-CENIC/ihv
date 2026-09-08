@@ -8,6 +8,8 @@ ranking live in :mod:`scripts.ihv_sorter.gps_sidecar`; coordinate validation liv
 from __future__ import annotations
 
 import csv
+from collections.abc import Callable
+from functools import partial
 import io
 from pathlib import Path
 import re
@@ -131,7 +133,7 @@ def parse_labeled_or_pair_points(
 
 
 def parse_points_file(path: Path) -> list[tuple[float, float]]:
-    """Parse a supported GPS sidecar file based on its suffix.
+    """Read a supported sidecar once and dispatch to its configured text parser.
 
     Args:
         path: CSV, GPX, or SRT sidecar path.
@@ -143,7 +145,8 @@ def parse_points_file(path: Path) -> list[tuple[float, float]]:
     parser = _GPS_POINT_PARSERS.get(path.suffix.lower())
     if parser is None:
         return []
-    return parser(path)
+    text = _read_sidecar(path)
+    return [] if text is None else parser(text)
 
 
 def _label_pattern(labels: tuple[str, ...]) -> re.Pattern[str]:
@@ -177,41 +180,19 @@ def _read_sidecar(path: Path) -> str | None:
         return None
 
 
-def _parse_gpx_points(path: Path) -> list[tuple[float, float]]:
-    """Read and parse one GPX sidecar."""
-    text = _read_sidecar(path)
-    return [] if text is None else parse_gpx_points_text(text)
-
-
-def _parse_csv_points(path: Path) -> list[tuple[float, float]]:
-    """Read and parse one CSV sidecar with long or short coordinate headers."""
-    text = _read_sidecar(path)
-    if text is None:
-        return []
-    return parse_csv_points_text(
-        text,
+_GPS_POINT_PARSERS: dict[str, Callable[[str], list[tuple[float, float]]]] = {
+    ".csv": partial(
+        parse_csv_points_text,
         lat_keys=("latitude", "lat"),
         lon_keys=("longitude", "lon"),
-    )
-
-
-def _parse_srt_points(path: Path) -> list[tuple[float, float]]:
-    """Read and parse one DJI-style SRT sidecar."""
-    text = _read_sidecar(path)
-    if text is None:
-        return []
-    return parse_labeled_or_pair_points(
-        text,
+    ),
+    ".gpx": parse_gpx_points_text,
+    ".srt": partial(
+        parse_labeled_or_pair_points,
         lat_labels=("latitude", "lat"),
         lon_labels=("longitude", "lon"),
         allow_reversed_pairs=False,
-    )
-
-
-_GPS_POINT_PARSERS = {
-    ".csv": _parse_csv_points,
-    ".gpx": _parse_gpx_points,
-    ".srt": _parse_srt_points,
+    ),
 }
 
 __all__ = [
