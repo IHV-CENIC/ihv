@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share persisted UI-state record validation.
+
 - [x] Share dataset-selection state updates.
 
 - [x] Centralize Field Capture account-mode copy.

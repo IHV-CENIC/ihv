@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Shared persisted UI-state record validation across disclosure flags, vegetation indices, and
+  RGB rendering choices. Kept each domain predicate explicit and retained valid record objects.
+  Verified 99 decoder comparisons against the original implementation with real predicates,
+  including malformed records, empty records, and inherited keys.
+
 - Shared the dataset selector's immutable state traversal for visibility and rendering changes.
   Preserved current-state updates, rendering arguments, group selection, and the identity of
   untouched datasets. Verified 24 event and state combinations against the original handlers

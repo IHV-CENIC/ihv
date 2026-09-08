@@ -141,7 +141,8 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "localStorage" in state_storage
     assert "decodeUiState" in state_schema
     assert "stringArray" in state_schema
-    assert "vegetationIndexRecord" in state_schema
+    assert "const vegetationIndices = validatedRecord(" in state_schema
+    assert "isVegetationIndex," in state_schema
     assert "knownDatasetIds" in state_schema
     assert "knownBoundaryIds" in state_schema
     assert "knownSensorIds" in state_schema

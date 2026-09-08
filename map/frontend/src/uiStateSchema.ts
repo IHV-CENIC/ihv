@@ -9,8 +9,6 @@ import type {
   DatasetSortDirection,
   OverlayCardPositions,
   PersistedUiState,
-  RgbRendering,
-  VegetationIndex,
   Viewport,
 } from "./types";
 
@@ -31,11 +29,12 @@ function stringArray(value: unknown): string[] | undefined {
     : undefined;
 }
 
-function booleanRecord(value: unknown): Record<string, boolean> | undefined {
-  if (!record(value) || !Object.values(value).every((item) => typeof item === "boolean")) {
-    return undefined;
-  }
-  return value as Record<string, boolean>;
+function validatedRecord<T>(
+  value: unknown,
+  isValue: (item: unknown) => item is T,
+): Record<string, T> | undefined {
+  if (!record(value) || !Object.values(value).every(isValue)) return undefined;
+  return value as Record<string, T>;
 }
 
 function basemap(value: unknown): Basemap | undefined {
@@ -54,16 +53,6 @@ function datasetSort(value: unknown): DatasetSort | undefined {
 
 function datasetSortDirection(value: unknown): DatasetSortDirection | undefined {
   return value === "ascending" || value === "descending" ? value : undefined;
-}
-
-function vegetationIndexRecord(value: unknown): Record<string, VegetationIndex> | undefined {
-  if (!record(value) || !Object.values(value).every(isVegetationIndex)) return undefined;
-  return value as Record<string, VegetationIndex>;
-}
-
-function rgbRenderingRecord(value: unknown): Record<string, RgbRendering> | undefined {
-  if (!record(value) || !Object.values(value).every(isRgbRendering)) return undefined;
-  return value as Record<string, RgbRendering>;
 }
 
 function viewport(value: unknown): Viewport | undefined {
@@ -105,7 +94,10 @@ function overlayCardPositions(value: unknown): OverlayCardPositions | undefined 
 export function decodeUiState(value: unknown): PersistedUiState {
   if (!record(value) || value.version !== UI_STATE_VERSION) return emptyUiState();
   const next = emptyUiState();
-  const disclosures = booleanRecord(value.disclosures);
+  const disclosures = validatedRecord(
+    value.disclosures,
+    (item): item is boolean => typeof item === "boolean",
+  );
   const savedBasemap = basemap(value.basemap);
   const savedImageryGrouping = datasetGrouping(value.imageryGrouping);
   const savedImagerySort = datasetSort(value.imagerySort);
@@ -118,8 +110,11 @@ export function decodeUiState(value: unknown): PersistedUiState {
   const knownSensorIds = stringArray(value.knownSensorIds);
   const positions = overlayCardPositions(value.overlayCardPositions);
   const orderedDatasetIds = stringArray(value.orderedDatasetIds);
-  const rgbRenderings = rgbRenderingRecord(value.rgbRenderingByDatasetId);
-  const vegetationIndices = vegetationIndexRecord(value.vegetationIndexByDatasetId);
+  const rgbRenderings = validatedRecord(value.rgbRenderingByDatasetId, isRgbRendering);
+  const vegetationIndices = validatedRecord(
+    value.vegetationIndexByDatasetId,
+    isVegetationIndex,
+  );
   const savedViewport = viewport(value.viewport);
   if (savedBasemap) next.basemap = savedBasemap;
   if (savedImageryGrouping) next.imageryGrouping = savedImageryGrouping;
