@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Select GPS summary endpoints directly from parsed records. Removed the temporary start and
+  end point lists. Kept truthiness filtering and endpoint references. Verified 5,602 complete
+  sidecar and embedded summaries.
+
 - Derive extractor output totals from status counts. Removed the separate running counter. Kept
   malformed-row filtering and tool summaries. Verified 2,801 complete summaries with repeated
   outputs, missing fields, and mixed tools and statuses.

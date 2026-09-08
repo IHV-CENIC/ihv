@@ -139,20 +139,27 @@ def _gps_summary(
         altitude_summary: Precomputed set-level altitude evidence for the selected source.
 
     Returns:
-        Set-level counts, bounding points, and altitude evidence for that source.
+        Set-level counts, first and last populated parsed endpoints, and altitude evidence.
     """
 
     parsed_records = [item for item in gps_records if item.get("parsed")]
-    first_points = [
-        item.get("first_point") for item in parsed_records if item.get("first_point")
-    ]
-    last_points = [item.get("last_point") for item in parsed_records if item.get("last_point")]
+    first_point = next(
+        (item.get("first_point") for item in parsed_records if item.get("first_point")), None
+    )
+    last_point = next(
+        (
+            item.get("last_point")
+            for item in reversed(parsed_records)
+            if item.get("last_point")
+        ),
+        None,
+    )
     summary = {
         kind.file_count_key: len(gps_records),
         kind.parsed_file_count_key: len(parsed_records),
         "point_count": sum(int(item.get("point_count") or 0) for item in gps_records),
-        "first_point": first_points[0] if first_points else None,
-        "last_point": last_points[-1] if last_points else None,
+        "first_point": first_point,
+        "last_point": last_point,
     }
     altitude = dict(altitude_summary)
     altitude.pop("altitude_source", None)

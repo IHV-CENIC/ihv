@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Select GPS summary endpoints without building point lists.
+
 - [x] Derive extractor output totals from status counts.
 
 - [x] Let the shared JSON loader handle missing dataset directories.
