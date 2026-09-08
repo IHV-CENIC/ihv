@@ -85,8 +85,9 @@ def _restart_check(
 ) -> tuple[watchdog_contracts.CheckResult, dict[str, int], dict[str, str]]:
     """Report the services that restarted since the previous check.
 
-    Restart counts reset when a container is replaced, so the container IDs are
-    carried alongside them and a changed ID is not read as a restart.
+    Count increases and container-ID changes are recorded independently. A
+    replacement can reset its count or also report an increase. Missing prior
+    counts select the baseline summary.
 
     Args:
         services: Current container state keyed by service name.
@@ -116,18 +117,15 @@ def _restart_check(
         if previous_ids.get(service) and container_id != previous_ids[service]
     }
     baseline = not bool(previous_counts)
-    summary = (
-        "restart-count baseline recorded"
-        if baseline
-        else (
-            "no container restarts or replacements"
-            if not increases and not replacements
-            else (
-                f"restart increases={json.dumps(increases, sort_keys=True)}, "
-                f"replacements={json.dumps(replacements, sort_keys=True)}"
-            )
+    if baseline:
+        summary = "restart-count baseline recorded"
+    elif not increases and not replacements:
+        summary = "no container restarts or replacements"
+    else:
+        summary = (
+            f"restart increases={json.dumps(increases, sort_keys=True)}, "
+            f"replacements={json.dumps(replacements, sort_keys=True)}"
         )
-    )
     return (
         watchdog_contracts.CheckResult(
             name="container-restarts",

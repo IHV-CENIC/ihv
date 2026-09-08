@@ -46,6 +46,14 @@ def test_restart_check_records_baseline_then_detects_only_increases() -> None:
         "current": "primary-b",
     }
 
+    replaced_and_restarted, _, _ = watchdog_checks._restart_check(
+        {**services, "mosquitto": {"Id": "primary-b", "RestartCount": 3}},
+        previous,
+    )
+    assert not replaced_and_restarted.ok
+    assert replaced_and_restarted.details["increases"] == restarted.details["increases"]
+    assert replaced_and_restarted.details["replacements"] == replaced.details["replacements"]
+
 
 def test_disk_check_covers_host_broker_and_postgres_storage(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

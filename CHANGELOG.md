@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Made watchdog restart summaries use three explicit branches. Corrected the docstring to
+  describe independent count-increase and container-replacement evidence. Added a combined
+  replacement/increase assertion and verified 192 complete check/state comparisons.
+
 - Removed redundant exception subclasses from six runtime handlers and dropped two unused
   imports. Verified that retained base classes cover the same exceptions, with unchanged
   bindings and handler bodies. Focused checks preserve watchdog, installation, backup,

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Clarify watchdog restart evidence.
+
 - [x] Remove redundant exception subclasses.
 
 - [x] Remove redundant internal-bucket exclusions.
