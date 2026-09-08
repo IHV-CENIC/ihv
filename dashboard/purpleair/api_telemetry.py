@@ -1,4 +1,8 @@
-"""Normalize real-time and historical PurpleAir API telemetry records."""
+"""Normalize real-time and historical PurpleAir API telemetry records.
+
+Field mappings stay source-specific. Shared text helpers reject non-string values and trim
+accepted strings for both local and API telemetry.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +10,7 @@ from typing import Any
 
 import dashboard.purpleair.telemetry_values as _telemetry_values
 from scripts.numeric_values import finite_number as _finite_number
+from scripts.text_values import nonempty_string_or_none as _nonempty_string_or_none
 
 
 _STRING_FIELDS = {
@@ -123,9 +128,9 @@ def _string_values(payload: dict[str, Any]) -> dict[str, str]:
 
     values: dict[str, str] = {}
     for source_key, target_key in _STRING_FIELDS.items():
-        value = payload.get(source_key)
-        if isinstance(value, str) and value.strip():
-            values[target_key] = value.strip()
+        text = _nonempty_string_or_none(payload.get(source_key))
+        if text is not None:
+            values[target_key] = text
     return values
 
 

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Reuse strict string normalization in PurpleAir telemetry.
+
 - [x] Share PurpleAir replay batch accounting.
 
 - [x] Derive PurpleAir retries from the attempt index.

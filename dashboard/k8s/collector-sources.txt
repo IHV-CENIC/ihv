@@ -19,4 +19,5 @@ scripts/__init__.py
 scripts/geographic_distance.py
 scripts/json_helpers.py
 scripts/numeric_values.py
+scripts/text_values.py
 scripts/time_helpers.py

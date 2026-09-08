@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Reused the shared strict-string normalizer in local and API PurpleAir telemetry. Preserved
+  separate field mappings while removing repeated type checks and trimming. Verified 22,464
+  complete telemetry result/error comparisons across decoded JSON value types. Added the text
+  helper to collector image sources and verified isolated command imports.
+
 - Shared PurpleAir replay batch iteration and retry totals between both telemetry sinks.
   Preserved sink-specific sizes and arguments, ThingsBoard-first execution, and fixed arguments
   within each batch's retries. Verified 225 complete replay reports and writer/delay traces
