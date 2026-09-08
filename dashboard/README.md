@@ -212,9 +212,11 @@ credentials.
 - `dashboard/thingsboard/UPGRADE.md`: the active 4.2.1-to-4.3.1.3 topology, staging gates,
   production cutover sequence, and database-aware rollback runbook
 
-- `dashboard/thingsboard/kafka_topic_durability_plan.py`: pure Kafka topic/config/quorum
-  parsing, fail-closed three-broker validation, and deterministic complete-inventory plan
-  hashing
+- `dashboard/thingsboard/kafka_topic_durability_state.py`: pure Kafka topic/config/quorum
+  parsing and the topic-state record
+
+- `dashboard/thingsboard/kafka_topic_durability_plan.py`: fail-closed three-broker validation
+  and deterministic complete-inventory plan hashing
 
 - `dashboard/thingsboard/kafka_topic_durability_kubernetes.py`: checked live StatefulSet,
   broker, quorum, and topic capture plus bounded Kafka topic-config mutations

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-09-08
+
+- Separated Kafka command-output parsing and topic-state records from durability policy and
+  approval hashing. Updated direct callers and ownership documentation. Preserved parser
+  bodies, complete plan/error results, and generated mutation-script bytes.
+
 ## 2026-09-07
 
 - Consolidated Dragino soil-profile dispatch around paired source anchors and target objects.

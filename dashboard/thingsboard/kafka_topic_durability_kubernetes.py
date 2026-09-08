@@ -1,9 +1,9 @@
 """Capture and mutate Kafka topic durability state through Kubernetes.
 
 This module owns the checked kubectl/Kafka administrative commands used by the reconciliation
-workflow. It delegates pure output parsing and plan construction to
-:mod:`dashboard.thingsboard.kafka_topic_durability_plan` and performs no report persistence or
-CLI orchestration.
+workflow. Output parsing belongs to :mod:`dashboard.thingsboard.kafka_topic_durability_state`
+and plan construction to :mod:`dashboard.thingsboard.kafka_topic_durability_plan`. This module
+performs no report persistence or CLI orchestration.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from typing import Any
 
 from dashboard import kubectl_transport
 from dashboard.thingsboard import kafka_topic_durability_plan as durability_plan
+from dashboard.thingsboard import kafka_topic_durability_state as durability_state
 
 
 DEFAULT_NAMESPACE = "nrp-thingsboard"
@@ -66,7 +67,7 @@ def capture_plan(
             ]
         )
     )
-    broker_properties = durability_plan.parse_broker_properties(
+    broker_properties = durability_state.parse_broker_properties(
         _run_kubectl(
             [
                 "-n",
@@ -131,9 +132,9 @@ def capture_plan(
             "--describe",
         ]
     )
-    topics = durability_plan.parse_topic_descriptions(
+    topics = durability_state.parse_topic_descriptions(
         topic_output,
-        min_isr_overrides=durability_plan.parse_topic_config_overrides(topic_config_output),
+        min_isr_overrides=durability_state.parse_topic_config_overrides(topic_config_output),
     )
     plan = durability_plan.build_plan(
         context=context,
@@ -166,12 +167,12 @@ while IFS='\t' read -r operation topic value; do
     add)
       "$config_command" --bootstrap-server 127.0.0.1:9092 \
         --entity-type topics --entity-name "$topic" --alter \
-        --add-config "{durability_plan.TOPIC_CONFIG_KEY}=$value" >/dev/null
+        --add-config "{durability_state.TOPIC_CONFIG_KEY}=$value" >/dev/null
       ;;
     delete)
       "$config_command" --bootstrap-server 127.0.0.1:9092 \
         --entity-type topics --entity-name "$topic" --alter \
-        --delete-config "{durability_plan.TOPIC_CONFIG_KEY}" >/dev/null
+        --delete-config "{durability_state.TOPIC_CONFIG_KEY}" >/dev/null
       ;;
     *) echo "unsupported Kafka config operation: $operation" >&2; exit 2 ;;
   esac

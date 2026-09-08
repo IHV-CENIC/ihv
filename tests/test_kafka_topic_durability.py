@@ -16,8 +16,9 @@ from dashboard.thingsboard.kafka_topic_durability_kubernetes import (
     KAFKA_ADMIN_HEAP_OPTS,
     _MUTATION_SCRIPT,
 )
-from dashboard.thingsboard.kafka_topic_durability_plan import (
-    build_plan,
+from dashboard.thingsboard.kafka_topic_durability_plan import build_plan
+from dashboard.thingsboard import kafka_topic_durability_plan as durability_plan
+from dashboard.thingsboard.kafka_topic_durability_state import (
     parse_broker_properties,
     parse_topic_config_overrides,
     parse_topic_descriptions,
@@ -186,7 +187,7 @@ def test_mutation_admin_process_uses_a_bounded_heap() -> None:
 
 
 def test_direct_owners_are_not_exported_from_runtime() -> None:
-    """Keep pure policy and Kubernetes effects on their direct module surfaces."""
+    """Keep parsing, policy, and Kubernetes effects on their direct module surfaces."""
 
     for name in (
         "TopicState",
@@ -199,6 +200,15 @@ def test_direct_owners_are_not_exported_from_runtime() -> None:
         "parse_topic_descriptions",
     ):
         assert not hasattr(durability_runtime, name)
+    for name in (
+        "TopicState",
+        "TOPIC_CONFIG_KEY",
+        "parse_broker_properties",
+        "parse_quorum_status",
+        "parse_topic_config_overrides",
+        "parse_topic_descriptions",
+    ):
+        assert not hasattr(durability_plan, name)
 
 
 def test_plan_hash_covers_the_complete_topic_inventory() -> None:

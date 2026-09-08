@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Separate Kafka durability state parsing.
+
 - [x] Consolidate Dragino soil-profile dispatch.
 
 - [x] Select capture timestamp bounds directly.

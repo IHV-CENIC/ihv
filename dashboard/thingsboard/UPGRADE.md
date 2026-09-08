@@ -226,11 +226,12 @@ The planner accepts only the `nrp-ordingj` operator context or the namespace-sco
 operator context and refuses anything else. It also refuses anything other than three desired,
 Ready, and updated Kafka replicas, broker durability drift, a missing KRaft voter or leader,
 excessive metadata follower lag, replication factor other than 3, and any offline or under-
-replicated partition. `kafka_topic_durability_plan.py` owns those pure parsing, validation, and
-deterministic hashing contracts; `kafka_topic_durability_kubernetes.py` owns checked live
-capture and bounded topic mutations; `kafka_topic_durability.py` retains durable reports and
-CLI sequencing. The plan SHA-256 covers the complete topic inventory, not only the proposed
-changes. Apply only the current reviewed hash to a durable repository reconciliation report:
+replicated partition. `kafka_topic_durability_state.py` owns output parsing and topic-state
+records. `kafka_topic_durability_plan.py` owns validation and deterministic hashing.
+`kafka_topic_durability_kubernetes.py` owns checked live capture and bounded topic mutations.
+`kafka_topic_durability.py` retains durable reports and CLI sequencing. The plan SHA-256 covers
+the complete topic inventory, not only the proposed changes. Apply only the current reviewed
+hash to a durable repository reconciliation report:
 
 ```bash
 make thingsboard-kafka-topic-durability \
