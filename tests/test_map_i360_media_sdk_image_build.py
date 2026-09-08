@@ -45,9 +45,9 @@ def test_i360_mediasdk_build_script_uses_cluster_image_build_contract() -> None:
     assert "I360_SDK_ZIP_PATH:=/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/" in source
     assert 'unzip -t "${I360_SDK_ZIP_PATH}"' in source
     assert "Dockerfile.i360-media-sdk" in source
-    assert "context/scripts/__init__.py" in source
-    assert "context/scripts/file_hashes.py" in source
-    assert "context/scripts/json_helpers.py" in source
+    assert "scripts/__init__.py" in source
+    assert "scripts/file_hashes.py" in source
+    assert "scripts/json_helpers.py" in source
     assert "i360_media_sdk_command.py" in source
     assert "i360_metadata_attachment.py" in source
     assert "i360_metadata_attachment_contracts.py" in source
@@ -55,6 +55,7 @@ def test_i360_mediasdk_build_script_uses_cluster_image_build_contract() -> None:
     assert "i360_metadata_attachment_encoder.py" in source
     assert "i360_stitch_validation.py" in source
     assert "i360_metadata_attachment_codec.py" not in source
+    assert 'cp "${root}/${source_path}" "${tmpdir}/context/${source_path}"' in source
     assert "upload_buildctx_from_archive.sh" in source
     assert "render_kaniko_job_template" in source
     assert "k8s_image_registry_digest" in source

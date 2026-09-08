@@ -86,20 +86,22 @@ mkdir -p \
   "${tmpdir}/context/scripts" \
   "${tmpdir}/context/sdk"
 cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/Dockerfile.i360-media-sdk"
-cp "${root}/scripts/__init__.py" "${tmpdir}/context/scripts/__init__.py"
-cp "${root}/scripts/file_hashes.py" "${tmpdir}/context/scripts/file_hashes.py"
-cp "${root}/scripts/json_helpers.py" "${tmpdir}/context/scripts/json_helpers.py"
-cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
-cp "${root}/map/ingestion/__init__.py" "${tmpdir}/context/map/ingestion/__init__.py"
-cp "${root}/map/ingestion/i360_media_sdk_adapter.py" "${tmpdir}/context/map/ingestion/i360_media_sdk_adapter.py"
-cp "${root}/map/ingestion/i360_media_sdk_command.py" "${tmpdir}/context/map/ingestion/i360_media_sdk_command.py"
-cp "${root}/map/ingestion/i360_metadata_attachment.py" "${tmpdir}/context/map/ingestion/i360_metadata_attachment.py"
-cp "${root}/map/ingestion/i360_metadata_attachment_contracts.py" "${tmpdir}/context/map/ingestion/i360_metadata_attachment_contracts.py"
-cp "${root}/map/ingestion/i360_metadata_attachment_decoder.py" "${tmpdir}/context/map/ingestion/i360_metadata_attachment_decoder.py"
-cp "${root}/map/ingestion/i360_metadata_attachment_encoder.py" "${tmpdir}/context/map/ingestion/i360_metadata_attachment_encoder.py"
-cp "${root}/map/ingestion/i360_stitch_validation.py" "${tmpdir}/context/map/ingestion/i360_stitch_validation.py"
+for source_path in \
+  scripts/__init__.py \
+  scripts/file_hashes.py \
+  scripts/json_helpers.py \
+  map/__init__.py \
+  map/ingestion/__init__.py \
+  map/ingestion/i360_media_sdk_adapter.py \
+  map/ingestion/i360_media_sdk_command.py \
+  map/ingestion/i360_metadata_attachment.py \
+  map/ingestion/i360_metadata_attachment_contracts.py \
+  map/ingestion/i360_metadata_attachment_decoder.py \
+  map/ingestion/i360_metadata_attachment_encoder.py \
+  map/ingestion/i360_stitch_validation.py; do
+  cp "${root}/${source_path}" "${tmpdir}/context/${source_path}"
+done
 cp "${I360_SDK_ZIP_PATH}" "${tmpdir}/context/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip"
-find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
 
 archive_path="${tmpdir}/${IMAGE_NAME}-context.tgz"
 tar -czf "${archive_path}" -C "${tmpdir}/context" .

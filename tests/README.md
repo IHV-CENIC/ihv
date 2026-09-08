@@ -707,7 +707,9 @@ batch state, including runs with parent chunking disabled.
 The packaged I360 validator tests forbid whole-file byte reads and check the complete manifest
 for an output larger than one hashing chunk. Metadata decoding is stubbed; file hashing and
 runtime validation execute directly. Rejection cases cover video geometry and attachment source
-counts. Job and image checks verify the module invocation and packaging.
+counts. Job and image checks verify the module invocation and packaging. I360 build staging
+uses an explicit relative-path list and retains the same source and context paths for every
+Python file.
 
 Review-table candidate ID cells use the shared sorted nonempty-string rule. Empty strings are
 omitted, whitespace-only IDs are retained, and coverage uses the common percentage formatter.

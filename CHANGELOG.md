@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Consolidated I360 Python build-context copies into one explicit relative-path list. Removed
+  cache cleanup that cannot apply to a fresh context containing only explicit copies. Verified
+  identical staged paths, file bytes, modes, and missing-source failure behavior.
+
 - Moved inline I360 output validation into a packaged runtime module and updated the generated
   command, build context, and Dockerfile. Preserved the validation body and manifest bytes.
   Verified the isolated packaged CLI with real attachment decoding and added rejection checks
