@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Consolidated nearest-block suggestion updates into ordered column/coordinate-field pairs.
+  Preserved existing-column guards and final block inference. Verified 32 complete row and
+  call-trace comparisons, including missing columns, inference results, and failure stops.
+
 - Shared the five-field PostGIS metadata projection used for renamed and newly appended sensor
   rows. Both merge paths now use one normalization policy. Verified 216 complete merged-row
   comparisons, including key order, shared EUIs, duplicate rows, and unchanged inputs.

@@ -161,22 +161,19 @@ def _apply_block_evidence(
     *,
     reference: SensorSheetEnrichmentReference,
 ) -> None:
-    """Project nearest-block suggestions and inferred canonical block into one row."""
+    """Update existing suggestion columns, then infer the canonical block."""
 
-    if "Nearest block (thingsboard)" in enriched:
-        enriched["Nearest block (thingsboard)"] = nearest_block_for_field(
-            enriched,
-            field="Thingsboard coords",
-            block_polygons=reference.block_polygons,
-            block_bounds=reference.block_bounds,
-        )
-    if "Nearest block (postgis)" in enriched:
-        enriched["Nearest block (postgis)"] = nearest_block_for_field(
-            enriched,
-            field="PostGIS coords",
-            block_polygons=reference.block_polygons,
-            block_bounds=reference.block_bounds,
-        )
+    for column, coordinate_field in (
+        ("Nearest block (thingsboard)", "Thingsboard coords"),
+        ("Nearest block (postgis)", "PostGIS coords"),
+    ):
+        if column in enriched:
+            enriched[column] = nearest_block_for_field(
+                enriched,
+                field=coordinate_field,
+                block_polygons=reference.block_polygons,
+                block_bounds=reference.block_bounds,
+            )
     inferred_block = infer_block_from_coords(
         enriched,
         block_polygons=reference.block_polygons,
