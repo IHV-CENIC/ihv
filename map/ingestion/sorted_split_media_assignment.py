@@ -105,6 +105,7 @@ def _index_split_files(files: Sequence[Mapping[str, Any]]) -> _SplitMediaInvento
 
     Returns:
         Immutable path collections plus direct lookup and ordered capture groups.
+        Groups use their first file order key, with stable ties.
     """
 
     media_paths: set[str] = set()
@@ -138,8 +139,7 @@ def _index_split_files(files: Sequence[Mapping[str, Any]]) -> _SplitMediaInvento
         group_order.setdefault(group_key, _filename_file_order_key(item))
 
     ordered_groups = tuple(
-        tuple(sorted(grouped[key]))
-        for key, _order in sorted(group_order.items(), key=lambda item: item[1])
+        tuple(sorted(grouped[key])) for key in sorted(group_order, key=group_order.__getitem__)
     )
     return _SplitMediaInventory(
         media_paths=tuple(sorted(media_paths)),

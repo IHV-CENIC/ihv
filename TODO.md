@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Order capture groups directly by cached values.
+
 - [x] Reuse destination counts for assignment membership.
 
 - [x] Reuse prepared route sections in split verification.

@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Order split capture groups directly by cached values. Removed temporary key/value pairs from
+  sorting. Preserved first-file ordering, stable ties, and duplicate-path behavior across 4,681
+  complete file inventories.
+
 - Reuse destination counts to find unassigned split media. Removed the duplicate path union and
   its traversal. Preserved overlap detection and output order across 3,905 complete assignments
   with repeated sections and destination blocks.
