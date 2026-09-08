@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Removed the duplicate Nextcloud audit-state existence check. The optional-state loader
+  already handles missing and corrupt files. Verified 42 complete audit results, persisted
+  state contents, and file modes across fresh, stale, and invalid cache states.
+
 - Shared delivery-validation dispatch for failure and recovery alerts. Both transitions still
   use isolated state and run in order. Covered optional details, exit-code selection, and
   cleanup after sender errors. Regenerated the development failure-logging ConfigMap.

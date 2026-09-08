@@ -295,7 +295,7 @@ def _nextcloud_temp_file_check(
     *,
     now: datetime | None = None,
 ) -> watchdog_contracts.CheckResult:
-    """Return a cached periodic audit of aged Nextcloud transfer chunks."""
+    """Return a cached audit, treating missing or corrupt state as an empty cache."""
 
     observed_at = now or datetime.now(timezone.utc)
     upload_state = _load_json_object(config.nightly_upload_state_file)
@@ -320,7 +320,7 @@ def _nextcloud_temp_file_check(
             details={"deferred": True, "reason": "upload-bisync-active"},
         )
     state_path = config.nextcloud_temp_audit_state_file
-    payload = _load_json_object(state_path) if state_path.exists() else {}
+    payload = _load_json_object(state_path)
     cached = False
     checked_at = str(payload.get("checked_at", ""))
     try:

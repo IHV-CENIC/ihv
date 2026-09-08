@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Use the optional-state loader directly for Nextcloud audits.
+
 - [x] Share validation-pair alert dispatch.
 
 - [x] Derive orphan byte totals from retained audit records.
