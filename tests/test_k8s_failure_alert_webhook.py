@@ -40,6 +40,7 @@ class Receiver:
 @pytest.fixture
 def receiver(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Receiver:
     """Configure an isolated webhook channel without SMTP settings."""
+    monkeypatch.delenv("SLACK_WEBHOOK_URL", raising=False)
     monkeypatch.setenv("FAILURE_ALERT_WEBHOOK_URL", "https://receiver.example.test/alerts")
     monkeypatch.setenv("FAILURE_ALERT_WEBHOOK_TOKEN", "secret-token")
     monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "file")
@@ -120,3 +121,43 @@ def test_redirect_handler_rejects_redirects() -> None:
         )
         is None
     )
+
+
+def test_slack_payload_and_independent_transitions(
+    receiver: Receiver, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Slack accepts plain text without inheriting generic bearer credentials."""
+    monkeypatch.setenv("SEND_RECOVERY_ALERTS", "1")
+    failure = AlertTransition("cronjob", "example", "test", reason="<@U123> & failure")
+    send_transition(failure)
+    monkeypatch.setenv("SLACK_WEBHOOK_URL", "https://hooks.slack.com/services/test")
+    send_transition(failure)
+    send_transition(failure)
+    send_transition(AlertTransition("cronjob", "example", "test", status="ok"))
+    requests = [
+        r for r in receiver.requests if r.full_url.startswith("https://hooks.slack.com/")
+    ]
+    assert len(requests) == 2
+    payloads = [json.loads(r.data) for r in requests]
+    assert "FAILURE" in payloads[0]["text"]
+    assert "RECOVERY" in payloads[1]["text"]
+    assert "test/cronjob/example" in payloads[0]["text"]
+    assert payloads[0]["blocks"][0]["text"]["type"] == "plain_text"
+    assert payloads[0]["mrkdwn"] is False
+    assert all(r.get_header("Authorization") is None for r in requests)
+    assert "channel" not in payloads[0]
+
+
+def test_slack_retries_failed_delivery(
+    receiver: Receiver, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A rejected Slack message remains eligible for delivery."""
+    monkeypatch.delenv("FAILURE_ALERT_WEBHOOK_URL")
+    monkeypatch.setenv("SLACK_WEBHOOK_URL", "https://hooks.slack.com/services/test")
+    transition = AlertTransition("job", "example", "test")
+    receiver.status = 429
+    send_transition(transition)
+    receiver.status = 200
+    send_transition(transition)
+    send_transition(transition)
+    assert len(receiver.requests) == 2

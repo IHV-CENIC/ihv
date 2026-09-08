@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Add Slack failure and recovery alerts with independent transition state and retry behavior.
+  Load the incoming webhook from a Kubernetes Secret. Keep generic webhook credentials out of
+  Slack requests. Record indefinite S3 failure-log retention and the live storage measurement.
+
 - Complete the repository-wide em-dash cleanup in display labels, comments, shell text,
   manifests, QGIS labels, and notebook prose. Regenerate the Nerfstudio notebook from its
   source modules. Keep the exact PurpleAir dashboard lookup title to prevent duplicate

@@ -268,6 +268,23 @@ retry while that transition still applies. Transport errors do not stop SMTP del
 can repeat after an ambiguous response or a failed state write. The receiver must tolerate
 duplicates. Webhook delivery does not use the SMTP audit archive.
 
+### Slack alerts
+
+Set `SLACK_WEBHOOK_URL` through the `ihv-failure-slack` Kubernetes Secret in each workload
+namespace. The incoming webhook fixes the destination workspace and channel. `SLACK_WORKSPACE`
+and `SLACK_ALERT_CHANNEL` are informational labels. They do not change Slack routing. The
+shared runtime sends plain-text failure and recovery messages with resource, pod, time, reason,
+and exit code. It does not send captured log bodies or generic webhook bearer tokens. Slack
+keeps separate transition state from SMTP and the generic webhook. Failed sends remain eligible
+for retry at the next observation. `SEND_RECOVERY_ALERTS` controls recovery messages.
+
+Production alert containers load this Secret through an optional `envFrom` reference. Keep the
+webhook URL out of tracked manifests. Build and deploy the shared runtime after source changes.
+The 2026-09-08 release configured 15 production CronJobs in `ihv-cenic` and `nrp-thingsboard`.
+An isolated cluster Job verified HTTP 200 responses for failure and recovery, plus duplicate
+suppression. Existing recovery settings remain in effect. Jobs without `SEND_RECOVERY_ALERTS=1`
+send failures only.
+
 ### Retention preview and failure rates
 
 Run the maintenance command with the existing `LOG_S3_*` and AWS credential settings:
@@ -299,8 +316,10 @@ performs expiration asynchronously, including for existing objects already past 
 the
 [S3 lifecycle contract](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketLifecycleConfiguration.html).
 
-External webhook configuration and production retention activation remain pending. The 90-day
-command above is a preview example, not an approved production retention period.
+Production keeps failure-log bundles indefinitely, as selected on 2026-09-08. Do not apply an
+expiration policy. The live bucket had no lifecycle rules on that date. Its 390 current bundles
+used 9,794,381 bytes. The median bundle used about 24 KB and the largest used about 44 KB. The
+90-day command above is a preview example, not an approved production retention period.
 
 To check for failure logs:
 

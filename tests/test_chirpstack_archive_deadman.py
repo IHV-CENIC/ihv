@@ -303,6 +303,7 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
     assert container["resources"]["requests"] == container["resources"]["limits"]
     assert container["envFrom"] == [
         {"secretRef": {"name": "ihv-prometheus-email-smtp"}},
+        {"secretRef": {"name": "ihv-failure-slack", "optional": True}},
         {"secretRef": {"name": "ihv-chirpstack-archive-deadman-token"}},
     ]
 

@@ -117,10 +117,11 @@
 
 - [x] Audit the repository-level documentation for accuracy.
 
-- [/] Extend the S3-backed Kubernetes failure logging described in
-  `scripts/FAILURE_LOGGING_IMPLEMENTATION.md`. Add a non-email alert channel, such as Slack or
-  a dashboard webhook, beside the existing SMTP alerts. Add a log retention policy that cleans
-  up old bundles. Collect failure-rate metrics and give them a viewing surface.
+- [x] Extend the S3-backed Kubernetes failure logging described in
+      `scripts/FAILURE_LOGGING_IMPLEMENTATION.md`. Add a non-email alert channel, such as Slack
+      or a dashboard webhook, beside the existing SMTP alerts. Configure log retention
+      according to the owner decision below. Collect failure-rate metrics and give them a
+      viewing surface.
 
   Implemented the optional HTTPS webhook with separate transition state. Added the S3 lifecycle
   preview and apply command, plus HTML and JSON failure-bundle rate reports. The live read-only
@@ -130,9 +131,12 @@
   `direnv exec . make all` passed with 2,922 general Python tests and 95 Dagster tests. The
   report passed browser inspection. Both review axes found no implementation blockers.
 
-  Remaining: select the webhook destination and production retention period. Configure the
-  receiver and verify external delivery. Production workloads now use the updated shared
-  failure runtime image. Review the live lifecycle preview before applying retention. Then
-  verify the stored policy and later expiration. The report is an on-demand snapshot of
-  captured failures, not a failed-run percentage. Local evidence is in
-  `tmp/task-failure-logging/`.
+  Configured Slack on 15 production CronJobs in the `ihv-cenic` and `nrp-thingsboard`
+  namespaces. The cluster delivery test received HTTP 200 for failure and recovery. Duplicate
+  sends were suppressed. Existing recovery settings remain in effect.
+
+  The owner selected indefinite retention on 2026-09-08. Live S3 inspection confirmed no
+  lifecycle rules, with 390 bundles totaling 9,794,381 bytes. Do not apply expiration. The
+  report is an on-demand snapshot of captured failures, not a failed-run percentage. The Slack
+  release passed `direnv exec . make all` with 3,108 general Python tests and 95 Dagster tests.
+  Local evidence is in `tmp/task-failure-logging/` and `tmp/task-slack/`.

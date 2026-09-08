@@ -28,12 +28,14 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def notify_webhook(
+def _notify_channel(
     context: AlertMessageContext,
     *,
     state: dict[str, Any],
     state_owner: StateOwner,
     send_recovery_alerts: bool,
+    channel_name: str,
+    url: str,
 ) -> None:
     """Send a selected transition without changing SMTP delivery state.
 
@@ -43,7 +45,6 @@ def notify_webhook(
     an ambiguous transport failure or a failed state write.
     """
 
-    url = os.environ.get("FAILURE_ALERT_WEBHOOK_URL", "").strip()
     if not url:
         return
     try:
@@ -59,7 +60,7 @@ def notify_webhook(
         timeout = int(os.environ.get("FAILURE_ALERT_WEBHOOK_TIMEOUT_SECONDS", "5"))
         if not 1 <= timeout <= 30:
             raise ValueError("Invalid webhook timeout")
-        channel = state.setdefault("webhook", {"resources": {}})
+        channel = state.setdefault(channel_name, {"resources": {}})
         identity = dict(
             namespace=context.namespace,
             resource_type=context.resource_type,
@@ -71,7 +72,7 @@ def notify_webhook(
             send_recovery_alerts=send_recovery_alerts,
         )
         if kind:
-            payload = {
+            payload: dict[str, Any] = {
                 **identity,
                 "status": context.status,
                 "notification_kind": kind,
@@ -81,7 +82,36 @@ def notify_webhook(
                 "pod_name": context.pod_name,
             }
             headers = {"Content-Type": "application/json"}
-            token = os.environ.get("FAILURE_ALERT_WEBHOOK_TOKEN", "")
+            if channel_name == "slack":
+                text = (
+                    f"IHV Kubernetes {kind.upper()}\n"
+                    f"Resource: {context.namespace}/"
+                    f"{context.resource_type}/{context.resource_name}\n"
+                    f"Status: {context.status}\nReason: {context.reason}\n"
+                    f"Exit code: {context.exit_code or 'n/a'}\n"
+                    f"Pod: {context.pod_name or 'n/a'}\nObserved: {context.observed_at}"
+                )
+                payload = {
+                    "text": text,
+                    "blocks": [
+                        {
+                            "type": "section",
+                            "text": {
+                                "type": "plain_text",
+                                "text": text[:3000],
+                                "emoji": False,
+                            },
+                        }
+                    ],
+                    "mrkdwn": False,
+                    "unfurl_links": False,
+                    "unfurl_media": False,
+                }
+            token = (
+                os.environ.get("FAILURE_ALERT_WEBHOOK_TOKEN", "")
+                if channel_name == "webhook"
+                else ""
+            )
             if token:
                 headers["Authorization"] = f"Bearer {token}"
             request = urllib.request.Request(
@@ -105,4 +135,31 @@ def notify_webhook(
             "WARNING: webhook delivery or state write failed. "
             "Check endpoint configuration and receiver health.",
             file=sys.stderr,
+        )
+
+
+def notify_webhook(
+    context: AlertMessageContext,
+    *,
+    state: dict[str, Any],
+    state_owner: StateOwner,
+    send_recovery_alerts: bool,
+) -> None:
+    """Deliver generic and Slack webhooks with independent transition state.
+
+    Slack uses its incoming webhook URL for authentication and channel routing.
+    Workspace and channel labels are informational and cannot override that route.
+    Each channel can fail or retry without suppressing another channel.
+    """
+    for channel_name, variable in (
+        ("webhook", "FAILURE_ALERT_WEBHOOK_URL"),
+        ("slack", "SLACK_WEBHOOK_URL"),
+    ):
+        _notify_channel(
+            context,
+            state=state,
+            state_owner=state_owner,
+            send_recovery_alerts=send_recovery_alerts,
+            channel_name=channel_name,
+            url=os.environ.get(variable, "").strip(),
         )

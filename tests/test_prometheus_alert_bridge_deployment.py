@@ -109,7 +109,10 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
         "name": "ihv-chirpstack-archive-deadman-token",
         "key": "SENSOR_INGESTION_TOKEN",
     }
-    assert container["envFrom"] == [{"secretRef": {"name": "ihv-prometheus-email-smtp"}}]
+    assert container["envFrom"] == [
+        {"secretRef": {"name": "ihv-prometheus-email-smtp"}},
+        {"secretRef": {"name": "ihv-failure-slack", "optional": True}},
+    ]
 
 
 def test_reconciler_uses_image_harness_and_copies_smtp_secret() -> None:
