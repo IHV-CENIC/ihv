@@ -68,7 +68,7 @@
   Three later watchdog observations were healthy, and the Slack deadman state returned to `ok`.
   The full backup was still running at verification. Evidence is in `tmp/task-nightly-upload/`.
 
-- [ ] Add bounded recovery for Dagster workers blocked before startup by shared-volume mount
+- [x] Add bounded recovery for Dagster workers blocked before startup by shared-volume mount
       failures.
 
   Report run `ee12eb72-4e78-4319-8437-722c8323f853` hit its 12-hour deadline on 2026-09-08.
@@ -77,6 +77,16 @@
   later mounted the same PVC on both retained failed-pod nodes and a control node. Current
   mount recovery does not complete the failed report. Keep startup recovery separate from the
   uploader's queue-wait limit, and retain ownership checks before releasing any report lease.
+
+  Deployed a five-minute pre-start mount check in the Dagster step-health adapter. It replaces
+  only unchanged Job-owned Pending pods that have mount errors and no started containers.
+  Kubernetes counts each replacement against the existing two-retry budget. Active processing
+  keeps its four-hour limit. Live fixtures verified recovery after one replacement and terminal
+  failure after three attempts. The cluster image and running webserver verified the same
+  source hash and 300-second default. Both Dagster deployments and the run launcher use the new
+  image. `direnv exec . make all` passed with 3,110 general Python tests and 106 Dagster tests.
+  Evidence is in `tmp/task-dagster-startup/`. This change applies to new runs and does not
+  regenerate the earlier failed report or release another operation's S3 lease.
 
 - [x] Reduce the legacy prose debt that `make prose` measures.
   - [x] Remove unnecessary em dashes from all tracked repository text, including escaped JSON

@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Retry Dagster step pods after five minutes of mount failure before container startup.
+  Preserve active workers and use pod UID and resource-version checks for each deletion.
+  Kubernetes retains ownership of retry limits and terminal failure decisions. Keep the
+  four-hour processing limit for workers that start successfully.
+
 - Fix nightly backup timeouts behind Dagster media reports. The uploader now waits up to 14
   hours for the S3 coordination queue, covering the production report lease of 13 hours. Keep
   explicit wait overrides, the six-hour local lock wait, and additive backup behavior. A

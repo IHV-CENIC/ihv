@@ -1843,11 +1843,11 @@ shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
 The live deployments currently use immutable image
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:973b3a016faea4bead010c19c747a405dc8e7fedb3bde7b45022b0bb544efa1c`
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c17c561349e5242fdadb817d5cbca47a9de25b02834fdb6547a8531f67b55dcc`
 for the webserver, daemon, and Kubernetes-launched run pods.
 
 That digest was published by build Job
-`build-ihv-map-dagster-20260905-disconnected-containment-235451`. Live sorted verification run
+`build-ihv-map-dagster-20260908-mount-startup-retry-121431`. Earlier sorted verification run
 `90803df5-949b-4897-8456-bfd49fba047a` reached Dagster `SUCCESS`: all 128 Kubernetes Jobs
 succeeded, 95 of 100 logical sets are ready, and the only five review findings are intentional
 route-continuation candidates. Live unsorted extraction parent
@@ -2070,6 +2070,18 @@ The executor health adapter treats only terminal Kubernetes `Failed` or `Failure
 conditions as step failure. A failed pod count by itself is not terminal because the Job
 controller may still create a replacement within `backoffLimit`. A Job that completes after one
 failed pod remains successful.
+
+The adapter also checks for pre-start mount failures every executor health pass, normally every
+20 seconds. A Pending pod becomes eligible for replacement after five minutes if its events
+report `FailedMount` or `FailedAttachVolume`. It must belong to that step Job, have no started
+container, and have no completed container sandbox. Deletion uses the observed UID and resource
+version. A changed or absent pod is left for the next check. Kubernetes counts the deleted
+attempt against the existing `backoffLimit`, which allows two retries in production.
+
+This startup limit does not reduce the four-hour runtime limit for active workers. A permanent
+mount failure exhausts retries instead of holding every worker slot until the parent deadline.
+Replacement does not guarantee placement on a different node. Ceph repair remains a cluster
+operation if retries cannot mount the volume.
 
 Keep bad-node exclusions on both the run-worker and step affinity lists because Kubernetes
 evaluates separate `nodeSelectorTerms` as alternatives.

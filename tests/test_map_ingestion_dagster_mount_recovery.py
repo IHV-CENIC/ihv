@@ -1,0 +1,114 @@
+"""Exercise bounded recovery of pre-start Kubernetes mount failures."""
+
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace as NS
+from unittest.mock import Mock
+
+import pytest
+
+
+@pytest.fixture
+def recovery():
+    """Load the SDK-backed recovery owner in the Dagster test environment."""
+    pytest.importorskip("dagster_k8s")
+    from map.ingestion.dagster_k8s_executor import retry_stalled_mount_pods
+
+    return retry_stalled_mount_pods
+
+
+@pytest.fixture
+def client():
+    """Represent an unchanged pending pod with an exact-UID mount event."""
+    pod = NS(
+        metadata=NS(
+            name="worker-1",
+            uid="uid-1",
+            resource_version="123",
+            deletion_timestamp=None,
+            creation_timestamp=datetime.now(timezone.utc) - timedelta(minutes=6),
+            owner_references=[NS(kind="Job", name="report-step", controller=True)],
+        ),
+        status=NS(
+            phase="Pending", conditions=[], container_statuses=[], init_container_statuses=[]
+        ),
+    )
+    client = Mock()
+    client.get_pods_in_job.return_value = [pod]
+    client.core_api.list_namespaced_event.return_value = NS(items=[NS(reason="FailedMount")])
+    return client
+
+
+def test_mount_failure_retries_with_exact_pod_preconditions(recovery, client):
+    """Only the observed pending pod can be removed for a controller-owned retry."""
+    assert recovery(client, job_name="report-step", namespace="test") == ["worker-1"]
+    kwargs = client.core_api.delete_namespaced_pod.call_args.kwargs
+    assert kwargs["name"] == "worker-1"
+    assert kwargs["namespace"] == "test"
+    assert kwargs["body"].preconditions.uid == "uid-1"
+    assert kwargs["body"].preconditions.resource_version == "123"
+    assert kwargs["body"].grace_period_seconds is None
+    assert client.core_api.list_namespaced_event.call_args.kwargs["field_selector"] == (
+        "involvedObject.uid=uid-1"
+    )
+
+
+@pytest.mark.parametrize(
+    "change",
+    ["young", "running", "terminating", "started", "mounted", "other-owner", "image-pull"],
+)
+def test_recovery_preserves_other_pods(recovery, client, change):
+    """Do not interrupt work, new pods, or failures outside the mount boundary."""
+    pod = client.get_pods_in_job.return_value[0]
+    if change == "young":
+        pod.metadata.creation_timestamp = datetime.now(timezone.utc)
+    elif change == "running":
+        pod.status.phase = "Running"
+    elif change == "terminating":
+        pod.metadata.deletion_timestamp = datetime.now(timezone.utc)
+    elif change == "started":
+        pod.status.init_container_statuses = [
+            NS(
+                state=NS(running=None, terminated=NS(exit_code=0)),
+                restart_count=0,
+                last_state=None,
+            )
+        ]
+    elif change == "mounted":
+        pod.status.conditions = [NS(type="PodReadyToStartContainers", status="True")]
+    elif change == "other-owner":
+        pod.metadata.owner_references[0].name = "another-job"
+    elif change == "image-pull":
+        client.core_api.list_namespaced_event.return_value = NS(items=[NS(reason="Failed")])
+    assert recovery(client, job_name="report-step", namespace="test") == []
+    client.core_api.delete_namespaced_pod.assert_not_called()
+
+
+@pytest.mark.parametrize("status", [404, 409])
+def test_recovery_tolerates_pod_replacement_races(recovery, client, status):
+    """An absent or changed pod must be rechecked by the next health pass."""
+    from kubernetes.client.exceptions import ApiException
+
+    client.core_api.delete_namespaced_pod.side_effect = ApiException(status=status)
+    assert recovery(client, job_name="report-step", namespace="test") == []
+
+
+def test_step_health_drives_mount_retry_before_terminal_failure(recovery, client):
+    """The executor keeps the step alive while Kubernetes replaces a stalled pod."""
+    from map.ingestion.dagster_k8s_executor import _check_step_health_after_kubernetes_retries
+
+    client.get_job_status.return_value = NS(conditions=[], succeeded=0, failed=0)
+    handler = Mock()
+    handler._api_client = client
+    handler._get_step_key.return_value = "extract"
+    handler._get_k8s_step_job_name.return_value = "report-step"
+    handler._get_container_context.return_value = NS(namespace="test")
+    context = Mock()
+    result = _check_step_health_after_kubernetes_retries(handler, context)
+    assert result.is_healthy
+    client.core_api.delete_namespaced_pod.assert_called_once()
+    context.get_step_context.return_value.log.warning.assert_called_once()
+    client.get_job_status.return_value = NS(
+        conditions=[NS(type="Failed", status="True")], succeeded=0, failed=3
+    )
+    assert not _check_step_health_after_kubernetes_retries(handler, context).is_healthy
+    client.core_api.delete_namespaced_pod.assert_called_once()
