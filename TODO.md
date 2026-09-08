@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Reuse verified duplicate-cleanup inventories.
+
 - [x] Simplify I360 build-context staging.
 
 - [x] Give I360 output validation a runtime owner.

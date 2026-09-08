@@ -106,8 +106,12 @@ def _verified_evidence(
 ) -> dict[str, str]:
     """Validate immutable inventories and direct-media subset evidence."""
 
-    _verify_expected_inventory(row, "source", source_objects, source_prefix)
-    _verify_expected_inventory(row, "destination", destination_objects, destination_prefix)
+    source_count, source_size, source_digest = _verify_expected_inventory(
+        row, "source", source_objects, source_prefix
+    )
+    destination_count, destination_size, destination_digest = _verify_expected_inventory(
+        row, "destination", destination_objects, destination_prefix
+    )
     exceptions = _size_exceptions(row)
     source_direct = _direct_inventory(source_objects, source_prefix)
     destination_direct = _direct_inventory(destination_objects, destination_prefix)
@@ -136,18 +140,15 @@ def _verified_evidence(
         if approved_sizes != sizes:
             raise ValueError(f"duplicate cleanup size evidence changed for {relative_path}")
     return {
-        "object_count": str(len(source_objects)),
-        "total_size": str(sum(_object_size(item) for item in source_objects)),
-        "inventory_sha256": inventory_sha256(source_objects, source_prefix),
-        "source_object_count": str(len(source_objects)),
-        "source_total_size": str(sum(_object_size(item) for item in source_objects)),
-        "source_inventory_sha256": inventory_sha256(source_objects, source_prefix),
-        "destination_object_count": str(len(destination_objects)),
-        "destination_total_size": str(sum(_object_size(item) for item in destination_objects)),
-        "destination_inventory_sha256": inventory_sha256(
-            destination_objects,
-            destination_prefix,
-        ),
+        "object_count": str(source_count),
+        "total_size": str(source_size),
+        "inventory_sha256": source_digest,
+        "source_object_count": str(source_count),
+        "source_total_size": str(source_size),
+        "source_inventory_sha256": source_digest,
+        "destination_object_count": str(destination_count),
+        "destination_total_size": str(destination_size),
+        "destination_inventory_sha256": destination_digest,
         "direct_source_object_count": str(len(source_direct)),
         "direct_destination_object_count": str(len(destination_direct)),
         "direct_size_exception_count": str(len(exceptions)),
@@ -164,8 +165,15 @@ def _verify_expected_inventory(
     label: str,
     objects: list[dict[str, _Any]],
     prefix: str,
-) -> None:
-    """Reject a source or retained inventory that changed after review."""
+) -> tuple[int, int, str]:
+    """Return verified count, size, and digest, rejecting changes after review.
+
+    The caller reuses these values for plan evidence. Each call computes a fresh
+    inventory, including during the final check before source deletion.
+
+    Raises:
+        ValueError: If reviewed evidence is invalid or the inventory changed.
+    """
 
     expected_count = _positive_int(row, f"{label}_object_count")
     expected_size = _positive_int(row, f"{label}_total_size")
@@ -185,6 +193,8 @@ def _verify_expected_inventory(
             f"expected=({expected_count}, {expected_size}, {expected_digest}) "
             f"actual=({actual_count}, {actual_size}, {actual_digest})"
         )
+
+    return actual_count, actual_size, actual_digest
 
 
 def _size_exceptions(row: dict[str, str]) -> dict[str, dict[str, _Any]]:

@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Reused verified duplicate-cleanup inventory counts, sizes, and digests in saved plan
+  evidence. Reduced successful inventory hashes from five to two per verification. Preserved
+  complete evidence and error messages, and confirmed that later inventory changes still fail
+  the check before deletion.
+
 - Consolidated I360 Python build-context copies into one explicit relative-path list. Removed
   cache cleanup that cannot apply to a fresh context containing only explicit copies. Verified
   identical staged paths, file bytes, modes, and missing-source failure behavior.

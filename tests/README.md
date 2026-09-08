@@ -717,6 +717,10 @@ omitted, whitespace-only IDs are retained, and coverage uses the common percenta
 Direct ODM approval rejects repeated and normalized-colliding dataset IDs before dispatch.
 Regressions check that the error lists each duplicate once in sorted order.
 
+Duplicate-retirement planning tests live in `test_map_ingestion_sorted_duplicate_planning.py`.
+They check complete saved inventory evidence and rejection when a retained inventory changes
+before deletion.
+
 ## Running Tests
 
 ```bash
