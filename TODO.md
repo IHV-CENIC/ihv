@@ -60,6 +60,8 @@
 
 ## Pending Tasks
 
+- [x] Consolidate fleet-backfill numeric field rendering.
+
 - [x] Share complete InfluxDB line rendering between PurpleAir and ChirpStack archive payloads.
 
 - [x] Simplify the InfluxDB bridge repair loop. Separated per-hour execution from gap

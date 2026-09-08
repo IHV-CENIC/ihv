@@ -2,6 +2,9 @@
 
 ## 2026-09-07
 
+- Consolidated fleet-backfill numeric field rendering and field-name selection. Preserved
+  storage checks, error causes, frame-counter integers, and string cleanup.
+
 - Shared complete InfluxDB line rendering between PurpleAir and ChirpStack archive payloads.
   Preserved sorted tags and fields, scalar types, and each caller's timestamp precision.
 

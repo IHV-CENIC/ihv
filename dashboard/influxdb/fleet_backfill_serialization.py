@@ -38,7 +38,12 @@ NUMERIC_CANONICAL_KEYS = frozenset(
 
 
 def _field_value(source_key: str, source: _SourceValue) -> str:
-    """Render a typed ThingsBoard value using the primary Influx field contract."""
+    """Render a typed ThingsBoard value using the primary Influx field contract.
+
+    Frame counters must be exact integers. Canonical numeric sensor keys require
+    numeric storage, and all sensor numbers render as finite floats. Other fields
+    retain booleans or strings, with carriage returns and line feeds removed.
+    """
 
     if source_key == "f_cnt":
         if source.kind not in {"float", "integer"}:
@@ -54,15 +59,10 @@ def _field_value(source_key: str, source: _SourceValue) -> str:
                 f"canonical numeric field {source_key} used ThingsBoard "
                 f"{source.kind} storage: {source.value!r}"
             )
-        number = float(cast(Any, source.value))
-        try:
-            return render_field_value(number)
-        except ValueError as error:
-            raise ValueError(f"non-finite sensor value: {source.value!r}") from error
-    if source.kind == "string":
+    elif source.kind == "string":
         value = str(source.value).replace("\r", "").replace("\n", "")
         return render_field_value(value)
-    if source.kind == "boolean":
+    elif source.kind == "boolean":
         return render_field_value(bool(source.value))
     number = float(cast(Any, source.value))
     try:
@@ -90,11 +90,8 @@ def line_protocol(point: PlannedPoint) -> str:
         "device_name": point.target.device_name,
         "f_port": point.f_port,
     }
-    field = (
-        f"f_cnt={_field_value(point.source_key, point.source_value)}"
-        if point.measurement == "device_uplink"
-        else f"value={_field_value(point.source_key, point.source_value)}"
-    )
+    field_name = "f_cnt" if point.measurement == "device_uplink" else "value"
+    field = f"{field_name}={_field_value(point.source_key, point.source_value)}"
     return (
         f"{escape_measurement(point.measurement)},{render_tags(tags)} "
         f"{field} {point.timestamp_ns}"

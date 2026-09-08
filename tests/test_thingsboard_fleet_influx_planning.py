@@ -8,7 +8,7 @@ from dashboard.influxdb.fleet_backfill_packets import (
     SourceValue,
     build_packets,
 )
-from dashboard.influxdb.fleet_backfill_planning import plan_missing_points
+from dashboard.influxdb.fleet_backfill_planning import PlannedPoint, plan_missing_points
 from dashboard.influxdb.fleet_backfill_serialization import line_protocol
 from dashboard.influxdb.fleet_backfill_sources import match_sources
 
@@ -191,3 +191,37 @@ def test_canonical_numeric_field_rejects_thingsboard_string_storage() -> None:
 
     with pytest.raises(ValueError, match="canonical numeric field"):
         line_protocol(planned[0])
+
+
+@pytest.mark.parametrize(
+    ("source_key", "source", "field"),
+    [
+        ("data_temperature", SourceValue(12, "integer"), "value=12.0"),
+        ("data_s_flag", SourceValue(0, "integer"), "value=0.0"),
+        ("data_note", SourceValue('a\r\nb"c', "string"), r'value="ab\"c"'),
+        ("data_flag", SourceValue(False, "boolean"), "value=false"),
+        ("f_cnt", SourceValue(42.0, "float"), "f_cnt=42i"),
+    ],
+)
+def test_line_protocol_preserves_field_type_policy(
+    source_key: str, source: SourceValue, field: str
+) -> None:
+    """Keep sensor float, sanitized string, boolean, and frame-counter integer contracts."""
+
+    point = PlannedPoint(TARGET, 123456789, "2", source_key, source, True)
+
+    assert line_protocol(point).endswith(f" {field} 123456789")
+
+
+@pytest.mark.parametrize("source_key", ["data_temperature", "data_s_flag"])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_line_protocol_rejects_nonfinite_generic_and_canonical_numbers(
+    source_key: str, value: float
+) -> None:
+    """Reject non-finite numbers with the same error contract for both numeric paths."""
+
+    point = PlannedPoint(TARGET, 123456789, "2", source_key, SourceValue(value, "float"), True)
+
+    with pytest.raises(ValueError, match="non-finite sensor value") as error:
+        line_protocol(point)
+    assert isinstance(error.value.__cause__, ValueError)
