@@ -72,6 +72,7 @@ def assign_split_media(
 
     Returns:
         Typed assignment evidence with sorted paths and explicit safety gaps.
+        Destination counts identify both unassigned and ambiguously assigned media.
     """
 
     inventory = _index_split_files(files)
@@ -81,14 +82,13 @@ def assign_split_media(
         if block in assigned:
             assigned[block].update(_section_media_paths(section, inventory=inventory))
 
-    assigned_paths = set().union(*assigned.values()) if assigned else set()
     destination_counts = Counter(path for paths in assigned.values() for path in paths)
     return SplitMediaAssignment(
         media_paths=inventory.media_paths,
         sidecar_paths=inventory.sidecar_paths,
         assigned_by_block={block: tuple(sorted(paths)) for block, paths in assigned.items()},
         unassigned_media_paths=tuple(
-            path for path in inventory.media_paths if path not in assigned_paths
+            path for path in inventory.media_paths if path not in destination_counts
         ),
         ambiguous_media_paths=tuple(
             sorted(path for path, count in destination_counts.items() if count > 1)

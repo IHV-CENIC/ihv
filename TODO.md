@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Reuse destination counts for assignment membership.
+
 - [x] Reuse prepared route sections in split verification.
 
 - [x] Normalize split destination blocks once.

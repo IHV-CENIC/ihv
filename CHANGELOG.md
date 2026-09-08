@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Reuse destination counts to find unassigned split media. Removed the duplicate path union and
+  its traversal. Preserved overlap detection and output order across 3,905 complete assignments
+  with repeated sections and destination blocks.
+
 - Reuse prepared route sections for split footprint verification. Removed the second
   section-filtering pass. Media assignment and verification now share the same section list.
   Verified 624 complete plans with repeated sections and combination evidence.
