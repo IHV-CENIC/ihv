@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Stream filtered merged findings into shared counters.
+
 - [x] Stream validation values to the shared count owner.
 
 - [x] Call shared grouping directly from intake batch assembly.

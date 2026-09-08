@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Stream filtered merged findings into the shared counter. Removed temporary lists and
+  duplicate string conversions. Kept malformed-entry and empty-value filters. Verified 1,755
+  complete summaries, unchanged inputs, and cloned output rows.
+
 - Stream metadata validation values into the shared counter. Removed temporary category and
   priority lists and duplicate string conversions. Verified 500 complete reports with varied
   roles, findings, paths, and metadata.

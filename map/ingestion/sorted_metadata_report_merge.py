@@ -225,29 +225,28 @@ def _merged_set_validation(
 
     Returns:
         Validation counts, finding summaries, priorities, and cloned set rows.
+        Finding counts skip non-mapping entries and empty field values.
     """
 
     review_sets = [item for item in set_records if item.get("status") == "needs_review"]
-    categories = [
-        str(finding["category"])
-        for item in review_sets
-        for finding in item.get("findings", [])
-        if isinstance(finding, Mapping) and finding.get("category")
-    ]
-    priorities = [
-        str(finding["priority"])
-        for item in review_sets
-        for finding in item.get("findings", [])
-        if isinstance(finding, Mapping) and finding.get("priority")
-    ]
     return {
         "set_count": len(set_records),
         "ready_set_count": len(set_records) - len(review_sets),
         "review_needed_set_count": len(review_sets),
-        "by_finding_category": sorted_string_counts(categories),
-        "by_priority": sorted_string_counts(priorities),
+        "by_finding_category": sorted_string_counts(
+            finding["category"]
+            for item in review_sets
+            for finding in item.get("findings", [])
+            if isinstance(finding, Mapping) and finding.get("category")
+        ),
+        "by_priority": sorted_string_counts(
+            finding["priority"]
+            for item in review_sets
+            for finding in item.get("findings", [])
+            if isinstance(finding, Mapping) and finding.get("priority")
+        ),
         "by_set_flag": sorted_string_counts(
-            str(flag) for item in set_records for flag in item.get("set_flags") or []
+            flag for item in set_records for flag in item.get("set_flags") or []
         ),
         "sets": [dict(item) for item in set_records],
     }
