@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Match catalog queries without copying dataset data or building a comparison dictionary. Kept
+  filter order and early returns. Verified 81 complete search collections across block, asset,
+  time, and bounding-box filters. Source records stayed unchanged.
+
 - Compare catalog query keys directly against the allowed-field tuple. Removed a temporary set.
   Kept lexical ordering of unknown-field errors. Verified 4,096 query outcomes across supported
   and unknown field subsets.

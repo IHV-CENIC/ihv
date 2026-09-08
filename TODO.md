@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Remove temporary dictionaries from catalog query matching.
+
 - [x] Avoid rebuilding the allowed-field set during catalog query validation.
 
 - [x] Use the shared skipped-set helper directly in STAC registration.

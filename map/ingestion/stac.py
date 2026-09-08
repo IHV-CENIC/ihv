@@ -62,18 +62,19 @@ def matches_catalog_query(record: _DatasetRecord, query: _CatalogSearchQuery) ->
 
     Returns:
         ``True`` when the record satisfies all provided filters.
+        Reads leave record data intact.
     """
 
-    data = record.to_dict()
-    checks = {
-        "block_id": record.block_id,
-        "asset_class": record.asset_class,
-        "modality": data.get("modality"),
-        "source": record.source,
-        "scale": data.get("scale") or _infer_scale(record),
-        "processing_state": record.processing_state,
-    }
-    for field, record_value in checks.items():
+    data = record.data
+    checks = (
+        ("block_id", record.block_id),
+        ("asset_class", record.asset_class),
+        ("modality", data.get("modality")),
+        ("source", record.source),
+        ("scale", data.get("scale") or _infer_scale(record)),
+        ("processing_state", record.processing_state),
+    )
+    for field, record_value in checks:
         query_value = getattr(query, field)
         if query_value is not None and record_value != query_value:
             return False
