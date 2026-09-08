@@ -66,15 +66,16 @@ def dataset_to_stac_item(
         if data.get(field):
             properties[f"ihv:{field}"] = data[field]
 
+    collection_id = _stac_collection_id(record)
     return {
         "type": "Feature",
         "stac_version": _STAC_VERSION,
         "id": record.dataset_id,
-        "collection": _stac_collection_id(record),
+        "collection": collection_id,
         "bbox": list(bbox) if bbox else None,
         "geometry": _stac_geometry(data, bbox),
         "properties": properties,
-        "links": _item_links(record),
+        "links": _item_links(collection_id),
         "assets": _stac_assets(record, attached_assets, products),
     }
 
@@ -99,10 +100,9 @@ def _single_datetime(data: _Mapping[str, _Any]) -> str | None:
     return None
 
 
-def _item_links(record: _DatasetRecord) -> list[dict[str, str]]:
-    """Build the minimal link set for a STAC item."""
+def _item_links(collection_id: str) -> list[dict[str, str]]:
+    """Build item links from the collection ID already selected for the item."""
 
-    collection_id = _stac_collection_id(record)
     return [
         {
             "rel": "collection",

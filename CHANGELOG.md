@@ -2,6 +2,9 @@
 
 ## 2026-09-08
 
+- Select each STAC item's collection once and reuse its ID for the collection link. Verified 24
+  complete items from dataset fixtures with published URLs and attached assets.
+
 - Count planned derivative events without building a temporary list. Let the shared counter
   handle string conversion. Kept empty-value defaults and summary field order. Verified 3,457
   complete summaries with varied event states and values.

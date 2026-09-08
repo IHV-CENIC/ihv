@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Reuse the selected STAC collection ID for item links.
+
 - [x] Remove redundant derivative summary collections and string conversions.
 
 - [x] Share I360 output-row construction across the ordered file policy.
