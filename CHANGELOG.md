@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Selected earliest unsorted-intake filename and embedded dates with direct minima. Removed
+  sorting and embedded-date deduplication that do not affect the selected date. Documented
+  folder, filename, embedded, then S3 precedence and verified 4,112 complete date comparisons,
+  including Pacific timezone conversion and invalid or missing evidence.
+
 - Derived BM25 document frequencies from existing postings instead of a second accumulator.
   Corrected the module description to identify retrieval ranking as the score-fusion owner.
   Verified identical index state and 4,590 complete search results across empty corpora,

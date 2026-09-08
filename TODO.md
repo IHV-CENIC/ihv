@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Select unsorted intake date minima directly.
+
 - [x] Derive BM25 document frequency from postings.
 - [x] Consolidate watchdog service-check assembly.
 
