@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Build I360 output rows with one constructor call over the ordered file policy. Kept paths,
+  roles, content types, and publication order. Verified 225 complete derivative job lists
+  across source classes, prefixes, buckets, and set IDs.
+
 - Reuse the prepared review category order for suggested actions. Removed repeated sorting and
   deduplication in the action renderer. Verified 512 complete review queues across all category
   combinations.

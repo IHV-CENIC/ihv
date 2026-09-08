@@ -121,37 +121,22 @@ def _build_job(
 
 
 def _i360_stitch_outputs(destination_prefix: str, *, bucket: str) -> list[dict[str, str]]:
-    """Return the expected published files for one stitched I360 panorama Job."""
+    """Return expected I360 files in publication order through one location builder."""
 
     return [
         _output(
             destination_prefix,
-            "stabilized.mp4",
+            relative_path,
             bucket=bucket,
-            role="stitched_video",
-            content_type="video/mp4",
-        ),
-        _output(
-            destination_prefix,
-            "metadata/stabilized.ffprobe.json",
-            bucket=bucket,
-            role="ffprobe_metadata",
-            content_type="application/json",
-        ),
-        _output(
-            destination_prefix,
-            "metadata/stabilized.exiftool.json",
-            bucket=bucket,
-            role="exiftool_metadata",
-            content_type="application/json",
-        ),
-        _output(
-            destination_prefix,
-            "metadata/stabilized.validation.json",
-            bucket=bucket,
-            role="validation_manifest",
-            content_type="application/json",
-        ),
+            role=role,
+            content_type=content_type,
+        )
+        for relative_path, role, content_type in (
+            ("stabilized.mp4", "stitched_video", "video/mp4"),
+            ("metadata/stabilized.ffprobe.json", "ffprobe_metadata", "application/json"),
+            ("metadata/stabilized.exiftool.json", "exiftool_metadata", "application/json"),
+            ("metadata/stabilized.validation.json", "validation_manifest", "application/json"),
+        )
     ]
 
 

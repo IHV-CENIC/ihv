@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share I360 output-row construction across the ordered file policy.
+
 - [x] Reuse prepared review category order when rendering suggested actions.
 
 - [x] Share GPS point aggregation across all review metadata sections.
