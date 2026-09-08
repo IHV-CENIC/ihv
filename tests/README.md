@@ -215,7 +215,8 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_sorted_metadata_report_inventory.py`  | sorted S3 inventory filters and fan-out ownership          |
 | `test_map_ingestion_sorted_set_duplicate_lineage.py`      | shared filenames and duplicate-lineage classification      |
 | `test_map_ingestion_sorted_scan.py`                       | scan contracts, S3 execution, and path parsing             |
-| `test_map_ingestion_sorted_mismatch_corrections.py`       | shared listing, S3 preflight, and execution safety         |
+| `test_map_ingestion_sorted_mismatch_corrections.py`       | shared listing, ownership, and execution safety            |
+| `test_map_ingestion_sorted_mismatch_preflight.py`         | backup order, dry runs, and failure evidence               |
 | `test_map_ingestion_sorted_mismatch_planning.py`          | destination, split, and lineage-marker planning            |
 | `test_map_ingestion_sorting_approval.py`                  | approval selection, planning, workflow, and owners         |
 | `test_map_ingestion_unsorted_intake.py`                   | direct options, orchestration, and CLI boundaries          |

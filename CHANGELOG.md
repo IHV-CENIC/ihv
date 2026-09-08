@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Shared sorted-mismatch conflict backup recording, copying, and verification between ordinary
+  files and generated markers. Preserved backup keys, operation order, dry runs, and failure
+  evidence. Moved preflight regressions into a focused suite and checked failures at both
+  backup stages against the original implementation.
+
 - Separated split-candidate route eligibility and field-precedence tests from section, overlap,
   and containment tests. Shared their geometry fixtures while preserving all test bodies,
   capture contexts, and helper behavior.

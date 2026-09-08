@@ -64,29 +64,13 @@ def _prepare_copy_conflicts(
         existing = destination_objects.get(destination_key)
         if existing is None or _same_size(item["source"], existing):
             continue
-        backup_key = f"{execution.backup_prefix}/size-conflict/{destination_key}"
-        execution.report["backups"].append(
-            {
-                "action": "backup_size_conflict_destination",
-                "key": destination_key,
-                "backup_key": backup_key,
-                "status": "dry_run",
-            }
+        _backup_conflict(
+            destination_key,
+            existing,
+            execution,
+            category="size-conflict",
+            action="backup_size_conflict_destination",
         )
-        if execution.execute:
-            _s3_transport.copy_object(
-                destination_key,
-                backup_key,
-                root=execution.root,
-                runtime=execution.runtime,
-            )
-            _s3_verification.verify_key_matches(
-                existing,
-                backup_key,
-                execution.root,
-                execution.runtime,
-            )
-            execution.report["backups"][-1]["status"] = "backed_up"
         copy_repairs.append(item)
     return copy_repairs
 
@@ -103,29 +87,48 @@ def _prepare_generated_object_conflicts(
         existing = destination_objects.get(destination_key)
         if existing is None:
             continue
-        backup_key = f"{execution.backup_prefix}/generated-marker-conflict/{destination_key}"
-        execution.report["backups"].append(
-            {
-                "action": "backup_generated_marker_destination",
-                "key": destination_key,
-                "backup_key": backup_key,
-                "status": "dry_run",
-            }
+        _backup_conflict(
+            destination_key,
+            existing,
+            execution,
+            category="generated-marker-conflict",
+            action="backup_generated_marker_destination",
         )
-        if execution.execute:
-            _s3_transport.copy_object(
-                destination_key,
-                backup_key,
-                root=execution.root,
-                runtime=execution.runtime,
-            )
-            _s3_verification.verify_key_matches(
-                existing,
-                backup_key,
-                execution.root,
-                execution.runtime,
-            )
-            execution.report["backups"][-1]["status"] = "backed_up"
+
+
+def _backup_conflict(
+    destination_key: str,
+    existing: dict[str, _Any],
+    execution: _SortedMismatchExecutionContext,
+    *,
+    category: str,
+    action: str,
+) -> None:
+    """Record a conflict backup and mark it complete only after verification."""
+
+    backup_key = f"{execution.backup_prefix}/{category}/{destination_key}"
+    execution.report["backups"].append(
+        {
+            "action": action,
+            "key": destination_key,
+            "backup_key": backup_key,
+            "status": "dry_run",
+        }
+    )
+    if execution.execute:
+        _s3_transport.copy_object(
+            destination_key,
+            backup_key,
+            root=execution.root,
+            runtime=execution.runtime,
+        )
+        _s3_verification.verify_key_matches(
+            existing,
+            backup_key,
+            execution.root,
+            execution.runtime,
+        )
+        execution.report["backups"][-1]["status"] = "backed_up"
 
 
 __all__ = ["prepare_destination_conflicts"]

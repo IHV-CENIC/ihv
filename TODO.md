@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share sorted-mismatch conflict backups.
+
 - [x] Separate split-candidate route regressions.
 
 - [x] Split spatial-assignment regressions by policy.
