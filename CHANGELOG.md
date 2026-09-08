@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Sum review GPS points in one loop across sidecar, embedded, and capture geometry metadata.
+  Removed the repeated geometry branch. Kept section order, defaults, and integer conversion.
+  Verified 1,331 complete review queues and conversion errors.
+
 - Prepare storage file mappings once per set for raw and sorted locations. Kept file order,
   duplicates, path rules, and skip reasons. Verified 576 complete manifests with empty and
   mixed file lists, varied paths, and candidate states.

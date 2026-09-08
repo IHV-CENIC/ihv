@@ -210,14 +210,11 @@ def _priority(categories: Sequence[str]) -> str:
 
 
 def _gps_point_count(extracted: Mapping[str, Any]) -> int:
-    """Return parsed GPS point count from sidecar and embedded metadata."""
+    """Sum parsed GPS points from sidecar, embedded, and capture geometry metadata."""
 
     total = 0
-    for key in ("sidecar_gps_summary", "embedded_gps_summary"):
+    for key in ("sidecar_gps_summary", "embedded_gps_summary", "capture_geometry"):
         summary = extracted.get(key)
         if isinstance(summary, Mapping):
             total += int(summary.get("point_count") or 0)
-    capture_geometry = extracted.get("capture_geometry")
-    if isinstance(capture_geometry, Mapping):
-        total += int(capture_geometry.get("point_count") or 0)
     return total

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share GPS point aggregation across all review metadata sections.
+
 - [x] Prepare storage file mappings once for raw and sorted locations.
 
 - [x] Remove intermediate copies from candidate projection and readiness helpers.
