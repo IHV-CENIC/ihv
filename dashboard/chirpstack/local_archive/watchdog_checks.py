@@ -87,7 +87,7 @@ def _restart_check(
 
     Count increases and container-ID changes are recorded independently. A
     replacement can reset its count or also report an increase. Missing prior
-    counts select the baseline summary.
+    counts select the baseline summary. Each compared prior count is parsed once.
 
     Args:
         services: Current container state keyed by service name.
@@ -107,9 +107,10 @@ def _restart_check(
     previous_counts = previous.get("restart_counts", {})
     previous_ids = previous.get("container_ids", {})
     increases = {
-        service: {"previous": int(previous_counts[service]), "current": count}
+        service: {"previous": previous_count, "current": count}
         for service, count in current.items()
-        if service in previous_counts and count > int(previous_counts[service])
+        if service in previous_counts
+        and count > (previous_count := int(previous_counts[service]))
     }
     replacements = {
         service: {"previous": str(previous_ids[service]), "current": container_id}

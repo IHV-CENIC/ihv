@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Reuse parsed watchdog restart counts.
+
 - [x] Share variable-inventory data-key rendering.
 
 - [x] Collect dashboard variable references in one traversal.

@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Reused each parsed prior restart count in the watchdog increase report. Removed the second
+  lookup and conversion. Preserved baseline, replacement, and error behavior across 1,260
+  complete check and state comparisons.
+
 - Shared data-key Markdown rendering between global and per-dashboard inventory sections. One
   helper now owns bucket labels, order, and empty-list omission. Verified 1,029 complete
   Markdown outputs against the prior renderer.
