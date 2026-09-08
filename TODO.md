@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Normalize split destination blocks once.
+
 - [x] Reuse normalized identities when ordering merged records.
 
 - [x] Extract I360 manifest labels once for summary counts.

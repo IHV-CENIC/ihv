@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Normalize split destination blocks once in merge and planning selectors. Kept each selector's
+  input rules, empty-value filtering, and output order. Verified 6,560 paired comparisons
+  across repeated IDs, list and tuple inputs, and candidate flags.
+
 - Reuse normalized identities to order merged records. Removed the second identity lookup and
   conversion. Preserved first-record precedence, copied rows, and unkeyed input order across
   22,621 complete results.

@@ -341,7 +341,7 @@ def _split_candidate_blocks(set_record: Mapping[str, Any]) -> set[str]:
     blocks = split_candidate.get("blocks")
     if not isinstance(blocks, Sequence) or isinstance(blocks, str):
         return set()
-    return {_text(block) for block in blocks if _text(block)}
+    return {text for block in blocks if (text := _text(block))}
 
 
 __all__ = ["merge_sorted_metadata_report_payloads"]

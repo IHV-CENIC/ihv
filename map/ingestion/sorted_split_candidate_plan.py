@@ -187,13 +187,13 @@ def _split_blocks(split_candidate: Mapping[str, Any]) -> list[str]:
         split_candidate: Candidate payload containing raw block IDs.
 
     Returns:
-        Unique, nonempty destination block IDs in stable order.
+        Unique, nonempty destination block IDs in stable order. Each ID is normalized once.
     """
 
     blocks = split_candidate.get("blocks")
     if not isinstance(blocks, list):
         return []
-    return sorted({_text(block) for block in blocks if _text(block)})
+    return sorted({text for block in blocks if (text := _text(block))})
 
 
 def _split_sections(split_candidate: Mapping[str, Any]) -> list[Mapping[str, Any]]:
