@@ -120,33 +120,29 @@ def _stac_assets(
     """Build the STAC asset map for a dataset item."""
 
     assets = {
-        "data": {
-            "href": _asset_href(
-                record.data["storage_uri"], record.data.get("public_asset_uri")
-            ),
-            "roles": ["data"],
-            "title": _asset_title(record.data.get("public_asset_uri")),
-        }
+        "data": _asset_row(
+            _asset_href(record.data["storage_uri"], record.data.get("public_asset_uri")),
+            role="data",
+            title=_asset_title(record.data.get("public_asset_uri")),
+            media_type=record.data.get("media_type"),
+        )
     }
-    _set_media_type(assets["data"], record.data.get("media_type"))
     for attached_asset in attached_assets:
         asset_id = str(attached_asset["asset_id"])
-        assets[asset_id] = {
-            "href": _asset_href(
-                attached_asset["asset_uri"], attached_asset.get("public_asset_uri")
-            ),
-            "roles": [str(attached_asset.get("role", "data"))],
-            "title": asset_id,
-        }
-        _set_media_type(assets[asset_id], attached_asset.get("media_type"))
+        assets[asset_id] = _asset_row(
+            _asset_href(attached_asset["asset_uri"], attached_asset.get("public_asset_uri")),
+            role=str(attached_asset.get("role", "data")),
+            title=asset_id,
+            media_type=attached_asset.get("media_type"),
+        )
     for product in products:
         product_name = str(product["product_name"])
-        assets[product_name] = {
-            "href": _asset_href(product["asset_uri"], product.get("public_asset_uri")),
-            "roles": ["derived"],
-            "title": product_name,
-        }
-        _set_media_type(assets[product_name], product.get("media_type"))
+        assets[product_name] = _asset_row(
+            _asset_href(product["asset_uri"], product.get("public_asset_uri")),
+            role="derived",
+            title=product_name,
+            media_type=product.get("media_type"),
+        )
     return assets
 
 
@@ -168,11 +164,13 @@ def _asset_title(public_asset_uri: _Any) -> str:
     return "Published HTTP asset" if public_asset_uri else "Dataset storage URI"
 
 
-def _set_media_type(asset: dict[str, _Any], media_type: _Any) -> None:
-    """Add an explicit STAC media type when the catalog record provides one."""
+def _asset_row(href: str, *, role: str, title: str, media_type: _Any) -> dict[str, _Any]:
+    """Build one STAC asset row with an optional explicit media type."""
 
+    asset: dict[str, _Any] = {"href": href, "roles": [role], "title": title}
     if media_type:
         asset["type"] = str(media_type)
+    return asset
 
 
 def _bbox_geometry(

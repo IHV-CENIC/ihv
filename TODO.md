@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share STAC asset-row construction across primary, attached, and derived assets.
+
 - [x] Reuse the selected STAC collection ID for item links.
 
 - [x] Remove redundant derivative summary collections and string conversions.

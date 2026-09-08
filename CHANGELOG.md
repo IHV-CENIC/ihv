@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Share STAC asset-row construction across primary, attached, and derived assets. Kept URL
+  validation, optional media types, field order, and duplicate-name replacement. Verified 401
+  complete item outcomes, including invalid published URLs.
+
 - Select each STAC item's collection once and reuse its ID for the collection link. Verified 24
   complete items from dataset fixtures with published URLs and attached assets.
 
