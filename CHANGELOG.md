@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Removed named internal-bucket exclusions already covered by the underscore-prefix rule in
+  bridge discovery and standby reconciliation. Documented the shared rule and verified 2,340
+  discovery comparisons, including duplicate names and explicit allowlists.
+
 - Separated Influx bridge field conversion from sync orchestration and included the mapping
   module in the runtime image source list. Preserved both conversion bodies and tag policy.
   Verified 198 row, line-protocol, and error comparisons, real PostgreSQL recovery tests, and

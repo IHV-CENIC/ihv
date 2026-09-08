@@ -80,7 +80,8 @@ queries.
 
 `INFLUXDB_ORG` supplies the client's default organization. Discovery lists all organizations
 visible to the token. `INFLUXDB_BUCKETS` filters bucket names across those organizations. An
-empty value includes every non-internal bucket. The old singular variable was unused.
+empty value includes every non-internal bucket. Bridge discovery and standby reconciliation
+exclude bucket names that start with an underscore. The old singular variable was unused.
 `bridge_store.BucketTarget` carries the organization and bucket through every operation. Its
 `label` is a log label. Database keys use separate organization and bucket columns.
 `format_flux_timestamp()` keeps UTC query boundaries at whole-second precision. Record

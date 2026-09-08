@@ -29,7 +29,6 @@ STANDBY = os.getenv("STANDBY_HOST", "http://influxdb-standby:80")
 TOKEN = os.environ["INFLUX_TOKEN"]
 ORG_NAME = os.getenv("INFLUX_ORG", "Iron Horse Vineyards")
 REMOTE_NAME = os.getenv("REMOTE_NAME", "standby-southeast")
-SKIP = {"_monitoring", "_tasks"}
 DRY_RUN = os.getenv("DRY_RUN", "false").lower() == "true"
 
 drift = 0
@@ -64,7 +63,7 @@ def org_id(host):
 def buckets(host, oid):
     out = {}
     for b in api(host, f"/api/v2/buckets?orgID={oid}&limit=100")["buckets"]:
-        if b["name"] not in SKIP and not b["name"].startswith("_"):
+        if not b["name"].startswith("_"):
             out[b["name"]] = b
     return out
 

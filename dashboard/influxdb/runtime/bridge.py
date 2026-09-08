@@ -35,8 +35,6 @@ INFLUX_ORG = os.getenv("INFLUXDB_ORG", "Iron Horse Vineyards")
 # Empty (the default) means: discover every org and every bucket on the server,
 # so a new org or bucket added by any user is mirrored without a config change.
 BUCKETS = [b.strip() for b in os.getenv("INFLUXDB_BUCKETS", "").split(",") if b.strip()]
-# influx-internal buckets carry task/monitor noise, not user telemetry
-SKIP_BUCKETS = {"_monitoring", "_tasks"}
 
 
 SYNC_INTERVAL = int(os.getenv("SYNC_INTERVAL", "60"))
@@ -90,7 +88,7 @@ def discover_targets(client) -> list[bridge_store.BucketTarget]:
                 buckets_api.find_buckets(org=org.name, limit=page, offset=offset).buckets or []
             )
             for b in found:
-                if b.name in SKIP_BUCKETS or b.name.startswith("_"):
+                if b.name.startswith("_"):
                     continue
                 if BUCKETS and b.name not in BUCKETS:
                     continue
