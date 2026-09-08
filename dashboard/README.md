@@ -1303,10 +1303,12 @@ existing value conflicts, and the 43 PostgreSQL-only nested objects.
 `dashboard/chirpstack/reconciliation/sensor-store-uv-a-postgres-repair-*.json` retains the
 credential-free plan, apply, and verification evidence.
 
-The Dragino rebuild command keeps read-only and destructive responsibilities separate. Five
+The Dragino rebuild command keeps read-only and destructive responsibilities separate. Six
 modules split it:
 
-- `dragino_numeric_planning.py` owns numeric schema and timestamp policy.
+- `dragino_numeric_schema.py` owns the numeric field names shared by source selection, packet
+  planning, and fleet serialization.
+- `dragino_numeric_planning.py` owns numeric value validation and timestamp policy.
 - `dragino_numeric_sources.py` owns bounded ThingsBoard cursors.
 - `dragino_numeric_artifact.py` owns per-target database lifecycles, concurrent gzip-member
   construction, deterministic joining, and partial-file cleanup.

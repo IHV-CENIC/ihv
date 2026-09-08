@@ -978,7 +978,9 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   selection and credential-free report assembly while reusing `scripts.summary_values` for
   deterministic counts. `backfill_thingsboard_fleet.py` retains only CLI defaults and
   arguments, environment credentials, report persistence, and diagnostics.
-- `dashboard/influxdb/dragino_numeric_planning.py` owns the numeric field contract,
+- `dashboard/influxdb/dragino_numeric_schema.py` owns the numeric field names shared by source
+  selection, packet planning, and fleet serialization.
+- `dashboard/influxdb/dragino_numeric_planning.py` owns numeric value validation,
   frame-correlated timestamp admission, and typed packet-line planning without live service
   dependencies; `dragino_numeric_sources.py` owns numeric key lookup and merged server-side
   ThingsBoard cursors.

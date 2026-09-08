@@ -6,7 +6,7 @@ import heapq
 from collections.abc import Iterator
 from typing import Any
 
-from dashboard.influxdb.dragino_numeric_planning import NUMERIC_KEYS
+from dashboard.influxdb.dragino_numeric_schema import NUMERIC_KEYS
 
 
 NumericSourceRow = tuple[str, int, object, object, object, object]

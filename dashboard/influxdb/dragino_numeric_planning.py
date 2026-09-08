@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import math
 from typing import Literal
 
+from dashboard.influxdb.dragino_numeric_schema import NUMERIC_KEYS
 from dashboard.influxdb.fleet_backfill_packets import (
     ChirpStackTarget,
     SourcePacket,
@@ -21,27 +22,6 @@ from dashboard.influxdb.line_protocol import escape_measurement, render_tags
 
 
 HISTORY_START = "2025-10-23T00:00:00Z"
-NUMERIC_KEYS = frozenset(
-    {
-        "data_Soil_dielectric_constant",
-        "data_Soil_dielectric_constant1",
-        "data_Soil_dielectric_constant2",
-        "data_Soil_dielectric_constant3",
-        "data_Soil_dielectric_constant4",
-        "data_s_flag",
-        "data_temp_DS18B20",
-        "data_temp_SOIL",
-        "data_temp_SOIL1",
-        "data_temp_SOIL2",
-        "data_temp_SOIL3",
-        "data_temp_SOIL4",
-        "data_water_SOIL",
-        "data_water_SOIL1",
-        "data_water_SOIL2",
-        "data_water_SOIL3",
-        "data_water_SOIL4",
-    }
-)
 
 
 @dataclass(frozen=True)
@@ -182,7 +162,6 @@ def plan_numeric_packet(
 
 __all__ = [
     "HISTORY_START",
-    "NUMERIC_KEYS",
     "NumericLine",
     "NumericPacketPlan",
     "numeric_line",

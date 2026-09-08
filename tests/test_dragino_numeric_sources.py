@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from dashboard.influxdb.dragino_numeric_planning import NUMERIC_KEYS
+from dashboard.influxdb.dragino_numeric_schema import NUMERIC_KEYS
 from dashboard.influxdb.dragino_numeric_sources import (
     numeric_source_key_ids,
     stream_numeric_rows,

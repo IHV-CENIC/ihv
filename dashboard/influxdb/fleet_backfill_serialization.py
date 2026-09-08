@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, cast
 
+from dashboard.influxdb.dragino_numeric_schema import NUMERIC_KEYS
 from dashboard.influxdb.fleet_backfill_packets import SourceValue as _SourceValue
 from dashboard.influxdb.fleet_backfill_planning import PlannedPoint
 from dashboard.influxdb.line_protocol import (
@@ -12,29 +13,6 @@ from dashboard.influxdb.line_protocol import (
     render_tags,
 )
 from scripts.numeric_values import exact_int as _exact_int
-
-
-NUMERIC_CANONICAL_KEYS = frozenset(
-    {
-        "data_Soil_dielectric_constant",
-        "data_Soil_dielectric_constant1",
-        "data_Soil_dielectric_constant2",
-        "data_Soil_dielectric_constant3",
-        "data_Soil_dielectric_constant4",
-        "data_s_flag",
-        "data_temp_DS18B20",
-        "data_temp_SOIL",
-        "data_temp_SOIL1",
-        "data_temp_SOIL2",
-        "data_temp_SOIL3",
-        "data_temp_SOIL4",
-        "data_water_SOIL",
-        "data_water_SOIL1",
-        "data_water_SOIL2",
-        "data_water_SOIL3",
-        "data_water_SOIL4",
-    }
-)
 
 
 def _field_value(source_key: str, source: _SourceValue) -> str:
@@ -53,7 +31,7 @@ def _field_value(source_key: str, source: _SourceValue) -> str:
         if integer is None:
             raise ValueError(f"frame counter is not an integer: {source.value!r}")
         return render_field_value(integer)
-    if source_key in NUMERIC_CANONICAL_KEYS:
+    if source_key in NUMERIC_KEYS:
         if source.kind not in {"float", "integer"}:
             raise ValueError(
                 f"canonical numeric field {source_key} used ThingsBoard "

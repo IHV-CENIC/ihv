@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Shared the 17 canonical Dragino numeric field names across source selection, packet planning,
+  and fleet serialization. Removed the duplicate schema and planner import from source
+  selection. Kept numeric storage checks and rendering unchanged.
+
 - Consolidated fleet-backfill numeric field rendering and field-name selection. Preserved
   storage checks, error causes, frame-counter integers, and string cleanup.
 

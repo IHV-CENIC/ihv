@@ -1,5 +1,3 @@
-<!-- working-on: Extend the S3-backed Kubernetes failure logging described in `scripts/FAILURE_LOGGING_IMPLEMENTATION.md`. Add a non-email alert channel, such as Slack or a dashboard webhook, beside the existing SMTP alerts. Add a log retention policy that cleans up old bundles. Collect failure-rate metrics and give them a viewing surface. -->
-
 # IHV - TODO Tasklist
 
 \*\*\*\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\*
@@ -59,6 +57,8 @@
   (mainly the em500s)
 
 ## Pending Tasks
+
+- [x] Share the canonical Dragino numeric field schema.
 
 - [x] Consolidate fleet-backfill numeric field rendering.
 
