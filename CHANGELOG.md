@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Derived BM25 document frequencies from existing postings instead of a second accumulator.
+  Corrected the module description to identify retrieval ranking as the score-fusion owner.
+  Verified identical index state and 4,590 complete search results across empty corpora,
+  repeated terms and IDs, query limits, and scoring parameters.
+
 - Consolidated four watchdog service checks into ordered service/name pairs. Preserved the
   remaining check sequence and observation writes. Verified 21 complete result and call-trace
   comparisons, including failure stopping points, state payloads, and file modes.

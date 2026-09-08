@@ -58,6 +58,7 @@
 
 ## Pending Tasks
 
+- [x] Derive BM25 document frequency from postings.
 - [x] Consolidate watchdog service-check assembly.
 
 - [x] Clarify watchdog restart evidence.
