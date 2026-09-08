@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Reuse prepared route sections for split footprint verification. Removed the second
+  section-filtering pass. Media assignment and verification now share the same section list.
+  Verified 624 complete plans with repeated sections and combination evidence.
+
 - Normalize split destination blocks once in merge and planning selectors. Kept each selector's
   input rules, empty-value filtering, and output order. Verified 6,560 paired comparisons
   across repeated IDs, list and tuple inputs, and candidate flags.

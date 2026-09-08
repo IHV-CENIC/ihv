@@ -45,7 +45,7 @@ def build_split_candidate_plan(
     sections = _split_sections(split_candidate)
     assignment = _assign_split_media(blocks, sections, set_files)
     combination_blocks = _combination_blocks(set_record, relative_set_path)
-    verified_blocks = _verified_route_blocks(split_candidate, combination_blocks)
+    verified_blocks = _verified_route_blocks(sections, combination_blocks)
     status = _split_plan_status(
         media_paths=assignment.media_paths,
         sections=sections,
@@ -152,13 +152,13 @@ def _combination_blocks(
 
 
 def _verified_route_blocks(
-    split_candidate: Mapping[str, Any],
+    sections: Sequence[Mapping[str, Any]],
     combination_blocks: set[str],
 ) -> set[str]:
     """Return blocks backed by contained section footprints or combo evidence.
 
     Args:
-        split_candidate: Candidate payload containing route sections.
+        sections: Prepared route sections also used for media assignment.
         combination_blocks: Blocks already verified by adjacent-set evidence.
 
     Returns:
@@ -167,7 +167,7 @@ def _verified_route_blocks(
 
     verified = set(combination_blocks)
     sections_by_block: dict[str, list[Mapping[str, Any]]] = {}
-    for section in _split_sections(split_candidate):
+    for section in sections:
         block = _text(section.get("block_id"))
         if block:
             sections_by_block.setdefault(block, []).append(section)

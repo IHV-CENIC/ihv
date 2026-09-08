@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Reuse prepared route sections in split verification.
+
 - [x] Normalize split destination blocks once.
 
 - [x] Reuse normalized identities when ordering merged records.
