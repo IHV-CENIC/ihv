@@ -14,7 +14,6 @@ from typing import Any
 
 from map.ingestion.altitude_samples import (
     AltitudeSample,
-    altitude_reference_for_tag,
     altitude_sample,
 )
 from scripts.text_values import ascii_alphanumeric_key as _ascii_alphanumeric_key
@@ -120,14 +119,13 @@ def _parse_csv_altitude_samples_text(text: str) -> list[AltitudeSample]:
 
 
 def _parse_gpx_altitude_samples_text(text: str) -> list[AltitudeSample]:
-    """Parse GPX trackpoint elevations."""
+    """Parse GPX elevations with reference inference owned by the sample constructor."""
 
     samples: list[AltitudeSample] = []
     for match in GPX_ELEVATION_RE.finditer(text):
         sample = altitude_sample(
             match.group(1),
             tag="ele",
-            reference=altitude_reference_for_tag("ele"),
         )
         if sample is not None:
             samples.append(sample)
@@ -145,7 +143,6 @@ def _preferred_altitude_sample_from_matches(
                 sample = altitude_sample(
                     value,
                     tag=raw_label,
-                    reference=altitude_reference_for_tag(raw_label),
                 )
                 if sample is not None:
                     return sample

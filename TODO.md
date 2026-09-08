@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Let the altitude sample constructor infer sidecar references.
+
 - [x] Stream altitude sample values into summary validation.
 
 - [x] Remove redundant missing-value guards from altitude provenance counts.

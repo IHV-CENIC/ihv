@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Let the altitude sample constructor infer sidecar references from raw tags. Removed duplicate
+  inference calls from GPX and labeled-field parsing. Verified 320 complete sample lists across
+  CSV, SRT, MRK, and GPX inputs with valid and invalid values.
+
 - Stream altitude sample values into summary validation. Removed an intermediate value list.
   Kept finite-value filtering, arithmetic order, and provenance counts. Verified 585 complete
   summaries, including existing samples with nonfinite values.
