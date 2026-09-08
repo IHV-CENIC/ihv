@@ -451,6 +451,9 @@ public Scout, dataset-metadata, and raster-rendering specifications in their dir
 while preventing the retired mixed `mapConfig.ts` and `mapCatalogDatasets.ts` modules from
 returning. There is no aggregate frontend test-support facade or mixed stack suite.
 
+Dataset selection uses one local update function for individual and group visibility and raster
+rendering changes. Updates must use current state and preserve untouched dataset objects.
+
 The account hook owns Field Capture account modes and authentication actions. The account card
 keeps each mode's heading, description, and submit label in one table checked against that mode
 type. Presentation changes must preserve the form controls and authentication lifecycle.

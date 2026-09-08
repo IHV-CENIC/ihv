@@ -51,56 +51,29 @@ export function DatasetSelectionList({
   sort,
   sortDirection,
 }: DatasetSelectionListProps) {
-  const updateDatasetEnabled = (layerId: string, enabled: boolean) => {
-    setDatasets((current) =>
-      current.map((dataset) =>
-        dataset.layerId === layerId ? { ...dataset, enabled } : dataset,
-      ),
-    );
-  };
-  const updateDatasetVegetationIndex = (layerId: string, vegetationIndex: VegetationIndex) => {
-    setDatasets((current) =>
-      current.map((dataset) =>
-        dataset.layerId === layerId
-          ? {
-              ...dataset,
-              vegetationIndex,
-              tileUrl: tileUrl(dataset.asset, dataset.kind, vegetationIndex),
-            }
-          : dataset,
-      ),
-    );
-  };
-  const updateDatasetRgbRendering = (layerId: string, rgbRendering: RgbRendering) => {
-    setDatasets((current) =>
-      current.map((dataset) =>
-        dataset.layerId === layerId
-          ? {
-              ...dataset,
-              rgbRendering,
-              tileUrl: tileUrl(
-                dataset.asset,
-                dataset.kind,
-                dataset.vegetationIndex,
-                rgbRendering,
-              ),
-              usesVegetationScale: usesVegetationScale(
-                dataset.asset,
-                dataset.kind,
-                rgbRendering,
-              ),
-            }
-          : dataset,
-      ),
-    );
-  };
-  const updateGroupEnabled = (layerIds: string[], enabled: boolean) => {
+  const updateDatasets = (layerIds: string[], update: (dataset: Dataset) => Dataset) => {
     const layerIdSet = new Set(layerIds);
     setDatasets((current) =>
-      current.map((dataset) =>
-        layerIdSet.has(dataset.layerId) ? { ...dataset, enabled } : dataset,
-      ),
+      current.map((dataset) => (layerIdSet.has(dataset.layerId) ? update(dataset) : dataset)),
     );
+  };
+  const updateDatasetEnabled = (layerIds: string[], enabled: boolean) => {
+    updateDatasets(layerIds, (dataset) => ({ ...dataset, enabled }));
+  };
+  const updateDatasetVegetationIndex = (layerId: string, vegetationIndex: VegetationIndex) => {
+    updateDatasets([layerId], (dataset) => ({
+      ...dataset,
+      vegetationIndex,
+      tileUrl: tileUrl(dataset.asset, dataset.kind, vegetationIndex),
+    }));
+  };
+  const updateDatasetRgbRendering = (layerId: string, rgbRendering: RgbRendering) => {
+    updateDatasets([layerId], (dataset) => ({
+      ...dataset,
+      rgbRendering,
+      tileUrl: tileUrl(dataset.asset, dataset.kind, dataset.vegetationIndex, rgbRendering),
+      usesVegetationScale: usesVegetationScale(dataset.asset, dataset.kind, rgbRendering),
+    }));
   };
   const controls = (items: Dataset[]) =>
     items.map((dataset) => {
@@ -111,7 +84,7 @@ export function DatasetSelectionList({
             checked={dataset.enabled}
             id={controlId}
             onCheckedChange={(checked) =>
-              updateDatasetEnabled(dataset.layerId, checked === true)
+              updateDatasetEnabled([dataset.layerId], checked === true)
             }
           />
           <span>
@@ -201,7 +174,7 @@ export function DatasetSelectionList({
                     checked={groupChecked}
                     id={groupId}
                     onCheckedChange={(checked) =>
-                      updateGroupEnabled(
+                      updateDatasetEnabled(
                         group.map((dataset) => dataset.layerId),
                         checked === true,
                       )

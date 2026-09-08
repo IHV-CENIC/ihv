@@ -203,7 +203,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "VEGETATION_INDEX_OPTIONS" in dataset_selection_list
     assert "Toggle ${label} imagery" in dataset_selection_list
     assert "groupChecked" in dataset_selection_list
-    assert "updateGroupEnabled" in dataset_selection_list
+    assert "updateDatasets" in dataset_selection_list
     assert 'dataset.kind === "multispectral"' in dataset_selection_list
     assert 'className="dataset-index-select"' in dataset_selection_list
     assert 'ndre: "(b3-b4)/(b3+b4)"' in raster_rendering
@@ -243,7 +243,7 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
     assert "DATASET_GROUPING_OPTIONS" in controls
     assert "DATASET_SORT_OPTIONS" in controls
     assert "browserDatasetGroups(datasets, grouping, sort, sortDirection)" in selection_list
-    assert "updateGroupEnabled(" in selection_list
+    assert "updateDatasetEnabled(" in selection_list
     assert "sortedDatasets" in browsing
     assert 'direction === "descending" ? -1 : 1' in browsing
     assert "compareBrowserGroups(left, right, grouping, direction)" in browsing

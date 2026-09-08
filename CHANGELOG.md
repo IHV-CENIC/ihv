@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Shared the dataset selector's immutable state traversal for visibility and rendering changes.
+  Preserved current-state updates, rendering arguments, group selection, and the identity of
+  untouched datasets. Verified 24 event and state combinations against the original handlers
+  with mocked presentation and rendering dependencies.
+
 - Replaced repeated Field Capture account-mode copy switches with one typed table for headings,
   descriptions, and submit labels. Kept the mode type in the account hook and preserved all
   displayed text and form behavior. Verified identical rendered markup across all five modes in

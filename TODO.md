@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share dataset-selection state updates.
+
 - [x] Centralize Field Capture account-mode copy.
 
 - [x] Share image-builder registry digest resolution.
