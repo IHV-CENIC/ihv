@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Batched superseded container-version checks into one literal Git search, preserving every
+  forbidden pattern and changelog exclusion. Separated build, installer, and publication
+  regressions from dependency-version policy. Verified matching behavior against the original
+  guard in temporary Git repositories.
+
 - Shared sorted-mismatch conflict backup recording, copying, and verification between ordinary
   files and generated markers. Preserved backup keys, operation order, dry runs, and failure
   evidence. Moved preflight regressions into a focused suite and checked failures at both

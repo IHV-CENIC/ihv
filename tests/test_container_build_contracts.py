@@ -1,0 +1,200 @@
+"""Regression coverage for container builds, installers, and publication paths."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import subprocess
+
+import pytest
+
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_mcp_images_reject_incompatible_installed_dependencies() -> None:
+    """Make each maintained MCP image fail its build on an inconsistent Python graph."""
+
+    for relative_path in (
+        "mcp/Dockerfile",
+        "mcp/Dockerfile.combined",
+        "mcp/Dockerfile.gpu",
+    ):
+        source = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
+        assert "pip check" in source
+
+
+def test_mcp_gpu_build_prefetch_is_explicitly_cpu_only() -> None:
+    """Avoid probing a CUDA provider on the CPU-only image-builder node."""
+
+    source = (REPOSITORY_ROOT / "mcp/Dockerfile.gpu").read_text(encoding="utf-8")
+
+    assert "cuda=False" in source
+    assert "providers=['CPUExecutionProvider']" in source
+    assert "threads=1" in source
+
+
+def test_cvat_operator_checks_use_the_shared_curl_image_owner() -> None:
+    """Keep CVAT smoke Pods on one immutable curl image default."""
+
+    for relative_path in (
+        "yolo/scripts/activate_cvat_yolo26_model.sh",
+        "yolo/scripts/check_cvat.sh",
+    ):
+        source = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
+        assert 'source "${repo_root}/scripts/k8s_runtime_images.sh"' in source
+        assert '--image="${K8S_CURL_IMAGE}"' in source
+        assert "curlimages/curl:" not in source
+
+
+def test_splat_images_have_no_alternate_github_publisher() -> None:
+    """Keep Splat image publication on the checked-in in-cluster path."""
+
+    assert not (REPOSITORY_ROOT / ".github/workflows/splat-images.yml").exists()
+
+    readme = (REPOSITORY_ROOT / "splat/README.md").read_text(encoding="utf-8")
+    assert "./splat/images/build_images_in_k8s.sh" in readme
+    assert ".github/workflows/splat-images.yml" not in readme
+
+    source = (REPOSITORY_ROOT / "splat/images/build_images_in_k8s.sh").read_text(
+        encoding="utf-8"
+    )
+    assert "render_splat_image_build_job" in source
+    assert "IMAGE_ARCHIVE_PUBLISHER_IMAGE" in source
+    assert '"${wait_job_helper}"' in source
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    (
+        "mcp/Dockerfile.sort-unsorted",
+        "map/k8s/Dockerfile.dagster",
+        "splat/images/splat-trainer/Dockerfile",
+    ),
+)
+def test_aws_cli_v2_images_do_not_install_stale_distro_packages(
+    relative_path: str,
+) -> None:
+    """Keep AWS CLI v2 runtimes independent from old Debian and Ubuntu packages."""
+
+    source = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
+
+    assert "\n      awscli \\" not in source
+
+
+def test_sam3_mirror_separates_model_download_from_aws_cli_v2() -> None:
+    """Keep the Python model client and current AWS CLI in distinct containers."""
+
+    source = (REPOSITORY_ROOT / "yolo/k8s/sam3-mirror-job.yaml").read_text(encoding="utf-8")
+
+    assert "initContainers:\n        - name: download" in source
+    assert "containers:\n        - name: mirror" in source
+    assert "awscli==" not in source
+
+
+def test_service_images_share_checksum_verified_exiftool_installer() -> None:
+    """Keep ExifTool download and installation logic in one repo-level owner."""
+
+    installer = (REPOSITORY_ROOT / "scripts/install_exiftool.sh").read_text(encoding="utf-8")
+    dagster = (REPOSITORY_ROOT / "map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    sorter = (REPOSITORY_ROOT / "mcp/Dockerfile.sort-unsorted").read_text(encoding="utf-8")
+    build_script = (REPOSITORY_ROOT / "map/scripts/build_dagster_image_in_k8s.sh").read_text(
+        encoding="utf-8"
+    )
+
+    assert "sha256sum --check --strict" in installer
+    assert dagster.count("scripts/install_exiftool.sh") == 1
+    assert sorter.count("scripts/install_exiftool.sh") == 1
+    assert 'cp "${root}/scripts/install_exiftool.sh"' in build_script
+    assert "cpanm" not in sorter
+
+
+def test_service_images_share_checksum_verified_aws_cli_installer() -> None:
+    """Keep common AWS CLI v2 installation and staged build inputs in one owner."""
+
+    installer = (REPOSITORY_ROOT / "scripts/install_aws_cli.sh").read_text(encoding="utf-8")
+    dagster = (REPOSITORY_ROOT / "map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    sorter = (REPOSITORY_ROOT / "mcp/Dockerfile.sort-unsorted").read_text(encoding="utf-8")
+
+    assert "sha256sum --check --strict" in installer
+    assert dagster.count("scripts/install_aws_cli.sh") == 1
+    assert sorter.count("scripts/install_aws_cli.sh") == 1
+
+
+def test_service_image_build_contexts_stage_every_shared_installer() -> None:
+    """Keep the canonical in-cluster contexts aligned with Dockerfile COPY inputs."""
+
+    dagster_builder = (
+        REPOSITORY_ROOT / "map/scripts/build_dagster_image_in_k8s.sh"
+    ).read_text(encoding="utf-8")
+    sorter_builder = (REPOSITORY_ROOT / "mcp/scripts/build_mcp_image_in_k8s.sh").read_text(
+        encoding="utf-8"
+    )
+
+    for installer_name in ("install_aws_cli.sh", "install_exiftool.sh"):
+        assert f'cp "${{root}}/scripts/{installer_name}"' in dagster_builder
+        assert f'cp "${{root}}/scripts/{installer_name}"' in sorter_builder
+    assert 'cp "${root}/scripts/install_rclone.sh"' in sorter_builder
+
+
+def test_dagster_uses_rasterio_wheels_without_gdal_build_headers() -> None:
+    """Keep the service image free of the unnecessary GDAL compiler package."""
+
+    dagster = (REPOSITORY_ROOT / "map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+
+    assert "gdal-bin" in dagster
+    assert "libgdal-dev" not in dagster
+
+
+def test_sorter_uses_checksum_verified_current_rclone_installer() -> None:
+    """Keep the sorter independent from Debian's lagging rclone package."""
+
+    installer = (REPOSITORY_ROOT / "scripts/install_rclone.sh").read_text(encoding="utf-8")
+    sorter = (REPOSITORY_ROOT / "mcp/Dockerfile.sort-unsorted").read_text(encoding="utf-8")
+
+    assert "sha256sum --check --strict" in installer
+    assert sorter.count("scripts/install_rclone.sh") == 1
+    assert "\n      rclone \\" not in sorter
+    assert "RCLONE_VERSION" not in sorter
+
+
+def test_make_discovers_every_nested_dockerfile() -> None:
+    """Ensure the Hadolint pathspec equals the independently discovered tracked files."""
+
+    make_result = subprocess.run(
+        ["make", "--no-print-directory", "--silent", "-f", "-", "print-dockerfiles"],
+        cwd=REPOSITORY_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        input=(
+            "include Makefile\n"
+            ".PHONY: print-dockerfiles\n"
+            "print-dockerfiles:\n"
+            "\t@git ls-files -- $(DOCKERFILE_PATHS)\n"
+        ),
+    )
+    tracked_result = subprocess.run(
+        [
+            "git",
+            "ls-files",
+        ],
+        cwd=REPOSITORY_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    paths = set(make_result.stdout.splitlines())
+    expected = {
+        relative_path
+        for relative_path in tracked_result.stdout.splitlines()
+        if Path(relative_path).name.startswith("Dockerfile")
+        and not relative_path.endswith(".dockerignore")
+        and not relative_path.endswith(".patch")
+    }
+
+    assert paths == expected
+    assert "mcp/Dockerfile" in paths
+    assert "notebooks/Dockerfile.yolo-jupyterhub" in paths
+    assert "map/k8s/Dockerfile.sensor-ingestion" in paths
+    assert "map/k8s/Dockerfile.frontend.dockerignore" not in paths
+    assert "splat/images/splat-trainer/Dockerfile.patch" not in paths

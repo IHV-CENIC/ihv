@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Batch container version checks and separate build regressions.
+
 - [x] Share sorted-mismatch conflict backups.
 
 - [x] Separate split-candidate route regressions.
