@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Reused one placeholder-name decision for inventory EUI hints and description updates.
+  Documented when an existing description is preserved. Verified 270 complete overlay results
+  across deployed identities, placeholder names, whitespace, and missing descriptions.
+
 - Removed the one-field coordinate collector from sensor block inference. The caller now reads
   PostGIS coordinates directly, and docs distinguish automatic inference from per-field
   nearest-block suggestions. Verified 648 complete inference results across identity, existing

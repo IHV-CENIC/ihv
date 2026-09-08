@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Reuse the inventory placeholder decision.
+
 - [x] Make block inference read PostGIS coordinates directly.
 
 - [x] Separate sensor inventory naming from workbook loading.

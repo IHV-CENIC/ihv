@@ -9,6 +9,9 @@ from scripts.text_values import collapsed_text as _collapsed_text
 def apply_inventory_record(row: dict[str, str], record: dict[str, str]) -> dict[str, str]:
     """Overlay inventory evidence without replacing a deployed EUI/name pairing.
 
+    Placeholder device names receive the inventory EUI suffix and any available inventory
+    description. Other names retain a non-empty existing description.
+
     Args:
         row: Existing sensor-sheet row.
         record: Normalized inventory record selected by the matching owner.
@@ -23,13 +26,12 @@ def apply_inventory_record(row: dict[str, str], record: dict[str, str]) -> dict[
         updated["IDB Device Name"] = record["inventory_name"]
     updated["euid"] = record["dev_eui"]
 
-    if "###" in _collapsed_text(updated.get("Device Name")):
+    is_placeholder = "###" in _collapsed_text(updated.get("Device Name"))
+    if is_placeholder:
         updated["Match with EUI"] = record["dev_eui"][-5:]
 
     description = _collapsed_text(updated.get("Description"))
-    if (not description or "###" in _collapsed_text(updated.get("Device Name"))) and record[
-        "description"
-    ]:
+    if (not description or is_placeholder) and record["description"]:
         updated["Description"] = record["description"]
     return updated
 
