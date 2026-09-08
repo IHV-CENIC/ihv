@@ -24,7 +24,7 @@ MAX_KRAFT_FOLLOWER_LAG = 10
 MAX_KRAFT_FOLLOWER_LAG_TIME_MS = 5_000
 
 
-def _assert_cluster_contract(
+def _validate_cluster_contract(
     *,
     context: str,
     statefulset: Mapping[str, Any],
@@ -32,8 +32,14 @@ def _assert_cluster_contract(
     quorum_status: str,
     topics: Sequence[durability_state.TopicState],
     desired_min_isr: int,
-) -> None:
-    """Reject cluster state that cannot safely support the requested topic policy."""
+) -> dict[str, Any]:
+    """Validate cluster policy and return the parsed quorum evidence.
+
+    The plan report reuses the quorum that passed validation in this call.
+
+    Raises:
+        ValueError: If captured state cannot support the requested topic policy.
+    """
 
     if context not in ALLOWED_CONTEXTS:
         raise ValueError(f"refusing Kafka mutation from unexpected kubectl context: {context}")
@@ -101,6 +107,8 @@ def _assert_cluster_contract(
             + ", ".join(unhealthy[:10])
         )
 
+    return quorum
+
 
 def build_plan(
     *,
@@ -130,7 +138,7 @@ def build_plan(
             three-broker durability contract.
     """
 
-    _assert_cluster_contract(
+    quorum = _validate_cluster_contract(
         context=context,
         statefulset=statefulset,
         broker_properties=broker_properties,
@@ -148,8 +156,9 @@ def build_plan(
         for topic in topics
         if topic.min_isr_override not in {None, desired_min_isr}
     ]
+    broker_policy = dict(sorted(broker_properties.items()))
     plan_contract = {
-        "broker_properties": dict(sorted(broker_properties.items())),
+        "broker_properties": broker_policy,
         "desired_min_isr": desired_min_isr,
         "inventory": inventory,
     }
@@ -164,14 +173,14 @@ def build_plan(
         for topic in topics
     )
     return {
-        "broker_properties": dict(sorted(broker_properties.items())),
+        "broker_properties": broker_policy,
         "change_count": len(changes),
         "changes": changes,
         "desired_min_isr": desired_min_isr,
         "inventory": inventory,
         "partition_count": sum(topic.partition_count for topic in topics),
         "plan_sha256": hashlib.sha256(plan_bytes).hexdigest(),
-        "quorum": durability_state.parse_quorum_status(quorum_status),
+        "quorum": quorum,
         "topic_count": len(topics),
         "topic_min_isr_override_counts": dict(sorted(override_counts.items())),
     }

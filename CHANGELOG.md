@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Reused validated quorum evidence and normalized broker policy in Kafka plan reports. Removed
+  duplicate parsing and sorting while preserving validation order and approval hashes. Verified
+  108 complete plan/error comparisons across valid and rejected cluster states.
+
 - Separated Kafka command-output parsing and topic-state records from durability policy and
   approval hashing. Updated direct callers and ownership documentation. Preserved parser
   bodies, complete plan/error results, and generated mutation-script bytes.

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Reuse validated Kafka plan evidence.
+
 - [x] Separate Kafka durability state parsing.
 
 - [x] Consolidate Dragino soil-profile dispatch.
