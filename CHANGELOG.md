@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Stream altitude sample values into summary validation. Removed an intermediate value list.
+  Kept finite-value filtering, arithmetic order, and provenance counts. Verified 585 complete
+  summaries, including existing samples with nonfinite values.
+
 - Remove redundant missing-value checks from altitude provenance counting. The existing
   truthiness filter omits both missing and empty strings. Verified 626 complete summaries,
   including mixed references and whitespace tags.

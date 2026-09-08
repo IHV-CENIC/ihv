@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Stream altitude sample values into summary validation.
+
 - [x] Remove redundant missing-value guards from altitude provenance counts.
 
 - [x] Normalize altitude provenance text once with the shared helper.

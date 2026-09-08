@@ -8,7 +8,7 @@ numeric aggregation helpers remain implementation details.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from map.ingestion.altitude_samples import (
@@ -20,7 +20,7 @@ from map.ingestion.altitude_samples import (
 from scripts.numeric_values import int_or_default as _int_or_default
 
 
-def _coerce_altitudes_m(values: Sequence[Any] | None) -> list[float]:
+def _coerce_altitudes_m(values: Iterable[Any] | None) -> list[float]:
     """Return finite altitude values for internal sample aggregation.
 
     Args:
@@ -37,8 +37,8 @@ def _coerce_altitudes_m(values: Sequence[Any] | None) -> list[float]:
     return altitudes
 
 
-def _altitude_summary(values: Sequence[Any] | None) -> dict[str, Any]:
-    """Summarize altitude values after callers normalize their samples.
+def _altitude_summary(values: Iterable[Any] | None) -> dict[str, Any]:
+    """Consume altitude values once and summarize the valid samples.
 
     Args:
         values: Numeric values or text containing numeric altitudes.
@@ -71,7 +71,7 @@ def altitude_summary_from_samples(samples: Sequence[Any] | None) -> dict[str, An
         augmented with selected tag and reference provenance.
     """
     parsed_samples = _coerce_altitude_samples(samples)
-    summary = _altitude_summary([sample.altitude_m for sample in parsed_samples])
+    summary = _altitude_summary(sample.altitude_m for sample in parsed_samples)
     if not summary:
         return {}
     summary.update(_altitude_provenance_summary(parsed_samples))
