@@ -56,6 +56,8 @@ def test_frame_parity_does_not_reuse_one_candidate_or_cross_boundary() -> None:
     assert not hasattr(sensor_store_parity, "_read_thingsboard_payload_digests")
     assert not hasattr(sensor_store_parity, "_read_postgres_payload_digests")
     assert not hasattr(sensor_store_parity, "parse_timestamp")
+    assert not hasattr(sensor_store_parity, "read_thingsboard_frames")
+    assert not hasattr(sensor_store_parity, "read_postgres_frames")
 
 
 def test_frame_parity_prefers_the_earlier_frame_on_an_equal_distance_tie() -> None:

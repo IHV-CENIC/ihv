@@ -697,6 +697,9 @@ authorization before body parsing, declared and actual body limits, and the watc
 Point-assignment review branches bind their common evidence once to the payload builder.
 Spatial regressions preserve method labels, reasons, suggestions, and complete report evidence.
 
+Sensor-store frame reads live in `sensor_store_frame_reads.py`. Parity and payload-repair
+consumers import the readers directly; parity auditing does not export those functions.
+
 ## Running Tests
 
 ```bash

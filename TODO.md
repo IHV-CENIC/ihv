@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Separate sensor-store frame readers.
+
 - [x] Share point-assignment review evidence.
 
 - [x] Separate sensor watchdog API ownership.

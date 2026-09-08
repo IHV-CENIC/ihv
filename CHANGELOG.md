@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Moved sensor-store frame reads into a direct ThingsBoard/PostgreSQL reader module. Parity
+  auditing, mismatch classification, and both payload reconcilers now use that owner. Preserved
+  both reader functions, including SQL, parameter order, decoding, and exceptions, and removed
+  reader exports from the parity-audit surface.
+
 - Bound common point-assignment review evidence once to the existing payload builder. Kept each
   branch's method, reason, and suggestions explicit. Verified 1,134 complete payload
   comparisons across all seven assignment methods, including unchanged input evidence.

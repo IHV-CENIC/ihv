@@ -12,7 +12,7 @@ from dashboard.chirpstack.sensor_store_frame_identity import (
     match_frame_identities,
 )
 from dashboard.chirpstack import sensor_store_payload_reads as payload_reads
-from dashboard.chirpstack.sensor_store_parity import (
+from dashboard.chirpstack.sensor_store_frame_reads import (
     read_postgres_frames,
     read_thingsboard_frames,
 )

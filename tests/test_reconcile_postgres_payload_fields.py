@@ -9,7 +9,7 @@ from dashboard.chirpstack.reconcile_postgres_payload_fields import (
     _read_scalar_postgres_rows,
 )
 from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
-from dashboard.chirpstack.sensor_store_parity import read_thingsboard_frames
+from dashboard.chirpstack.sensor_store_frame_reads import read_thingsboard_frames
 
 
 class _Cursor:

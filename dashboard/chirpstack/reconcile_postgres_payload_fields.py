@@ -14,7 +14,7 @@ from dashboard.chirpstack.sensor_store_frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )
-from dashboard.chirpstack.sensor_store_parity import read_thingsboard_frames
+from dashboard.chirpstack.sensor_store_frame_reads import read_thingsboard_frames
 from dashboard.chirpstack.sensor_store_sources import (
     ThingsBoardSourceIndex,
     frame_counter_key_id,
