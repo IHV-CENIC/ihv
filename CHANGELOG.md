@@ -2,6 +2,12 @@
 
 ## 2026-09-08
 
+- Fix nightly backup timeouts behind Dagster media reports. The uploader now waits up to 14
+  hours for the S3 coordination queue, covering the production report lease of 13 hours. Keep
+  explicit wait overrides, the six-hour local lock wait, and additive backup behavior. A
+  clock-driven regression reproduces the prior timeout and verifies safe acquisition after
+  expiry.
+
 - Add Slack failure and recovery alerts with independent transition state and retry behavior.
   Load the incoming webhook from a Kubernetes Secret. Keep generic webhook credentials out of
   Slack requests. Record indefinite S3 failure-log retention and the live storage measurement.

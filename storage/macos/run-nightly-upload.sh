@@ -175,6 +175,7 @@ if [[ "${NIGHTLY_UPLOAD_DISABLE_CAFFEINATE:-0}" != "1" && -x /usr/bin/caffeinate
     caffeinate_pid=$!
     echo "External-disk idle prevention active for nightly upload (pid ${caffeinate_pid})." >&2
 fi
+# Allow the 13-hour production report lease to expire, plus one hour of queue margin.
 begin_stage "coordination-wait" "waiting for sorted and unsorted media reports"
 coordination_token="$(
     "${python_cmd}" -m storage.scripts.s3_operation_lock acquire \
@@ -183,7 +184,7 @@ coordination_token="$(
         --endpoint-url "${coordination_endpoint}" \
         --operation "nightly-upload" \
         --owner "$(hostname):$$:${run_started_at}" \
-        --wait-seconds "${IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS:-21600}" \
+        --wait-seconds "${IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS:-50400}" \
         --lease-seconds "${IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS:-129600}" \
         --poll-seconds "${IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS:-15}"
 )"

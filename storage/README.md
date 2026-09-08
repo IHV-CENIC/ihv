@@ -327,7 +327,11 @@ Override the timing bounds together with `IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS`
 `IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS`, and `IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS` only for
 a measured runtime change. The production Dagster launcher overrides only the lease to 13
 hours. That is one hour beyond its 12-hour Job deadline. A hard-killed report therefore cannot
-strand the Mac uploader behind the general 36-hour boundary.
+strand the Mac uploader behind the general 36-hour boundary. The nightly uploader waits up to
+14 hours for this S3 queue by default. This covers the 13-hour report lease plus one hour of
+queue margin. An explicit `IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS` still overrides that limit.
+The general lock CLI keeps its six-hour default. A report that reaches its Job deadline can
+retain its lease until expiry. The uploader must not time out first or bypass that lease.
 
 The nightly wrapper and the 15-minute external-to-NVMe bisync wrapper also enter the same
 internal-disk advisory lock before touching `IHV-UPLOAD`. The lock descriptor survives the

@@ -57,6 +57,27 @@
 
 ## Pending Tasks
 
+- [x] Repair the Mac Studio nightly-upload coordination timeout.
+
+  The 2026-09-08 upload waited six hours behind a Dagster report lease that lasted 13 hours.
+  Increased the wrapper's default S3 queue wait to 14 hours. Explicit overrides and local lock
+  settings remain unchanged. The clock-driven regression failed before the fix and passed
+  afterward. `direnv exec . make all` passed with 3,110 general Python tests and 95 Dagster
+  tests. Installed the wrapper through the repository helper and verified its SHA-256 on the
+  Studio. The restarted upload passed reconciliation and entered file transfer at 18:42:34 UTC.
+  Three later watchdog observations were healthy, and the Slack deadman state returned to `ok`.
+  The full backup was still running at verification. Evidence is in `tmp/task-nightly-upload/`.
+
+- [ ] Add bounded recovery for Dagster workers blocked before startup by shared-volume mount
+      failures.
+
+  Report run `ee12eb72-4e78-4319-8437-722c8323f853` hit its 12-hour deadline on 2026-09-08.
+  Saved S3 health logs show twelve extraction workers blocked by Ceph `FailedMount` errors. The
+  run recorded 810 successful steps but never reached the final report merge. Read-only probes
+  later mounted the same PVC on both retained failed-pod nodes and a control node. Current
+  mount recovery does not complete the failed report. Keep startup recovery separate from the
+  uploader's queue-wait limit, and retain ownership checks before releasing any report lease.
+
 - [x] Reduce the legacy prose debt that `make prose` measures.
   - [x] Remove unnecessary em dashes from all tracked repository text, including escaped JSON
         strings. Preserve the necessary exceptions below.

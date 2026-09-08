@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
+import os
+from pathlib import Path
+import re
 import subprocess
 from typing import Any, Mapping
 
@@ -386,3 +389,63 @@ def test_aws_cli_null_error_requires_confirmed_missing_candidate(
         with pytest.raises(RuntimeError, match="lock candidate read failed"):
             store.read("departed")
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize("override", [None, "60"])
+def test_nightly_wait_covers_report_lease_after_job_deadline(
+    override: str | None,
+) -> None:
+    """Replay a 02:00 uploader waiting behind the previous 21:00 report lease."""
+    wrapper = Path("storage/macos/run-nightly-upload.sh").read_text()
+    expression = re.search(
+        r'--wait-seconds "(\$\{IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS[^" ]+})"', wrapper
+    )
+    assert expression is not None
+    environ = {
+        k: v for k, v in os.environ.items() if k != "IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS"
+    }
+    if override is not None:
+        environ["IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS"] = override
+    wait_seconds = float(
+        subprocess.check_output(
+            ["bash", "-c", 'printf "%s" "' + expression[1] + '"'], env=environ, text=True
+        )
+    )
+    launcher = Path("map/k8s/dagster.yaml").read_text()
+    configured_lease = re.search(r"IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS=(\d+)", launcher)
+    assert configured_lease is not None
+    remaining_lease = int(configured_lease[1]) - 5 * 3600
+    started = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
+    timer = _FakeTimer()
+    store = _MemoryStore(
+        {
+            "report": _active_payload(
+                "report", expires_at=(started + timedelta(seconds=remaining_lease)).isoformat()
+            )
+        }
+    )
+
+    store.payloads["report"].update(operation="unsorted-media-report", owner="dagster:report")
+
+    def acquire() -> None:
+        acquire_operation_lock(
+            store,
+            operation="nightly-upload",
+            owner="backup-mac",
+            wait_seconds=wait_seconds,
+            lease_seconds=129600,
+            poll_seconds=15,
+            now=lambda: started + timedelta(seconds=timer.value),
+            monotonic=timer.monotonic,
+            sleep=timer.sleep,
+        )
+
+    if override is None:
+        acquire()
+        assert timer.value >= remaining_lease
+        assert ("report", "version-report") in store.deleted
+    else:
+        with pytest.raises(TimeoutError, match="timed out waiting"):
+            acquire()
+        assert timer.value == 60
+        assert "report" in store.payloads
