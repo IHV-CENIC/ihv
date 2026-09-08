@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Let the shared JSON loader handle missing dataset directories.
+
 - [x] Remove temporary dictionaries from catalog query matching.
 
 - [x] Avoid rebuilding the allowed-field set during catalog query validation.

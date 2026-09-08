@@ -39,14 +39,12 @@ class LocalDatasetQuery:
         return validate_dataset_record(payload)
 
     def list(self) -> list[DatasetRecord]:
-        """Load all registered datasets in stable dataset-ID order.
+        """Load registered datasets in stable order through the shared JSON loader.
 
         Returns:
             Validated datasets, or an empty list before the catalog exists.
         """
 
-        if not self.layout.datasets_dir.exists():
-            return []
         return [
             validate_dataset_record(record)
             for record in load_json_records(self.layout.datasets_dir)

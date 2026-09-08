@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Let the shared JSON loader handle missing dataset directories. Removed the repeated
+  filesystem check from catalog listing. Verified 11 listing outcomes with absent and empty
+  directories, fixture records, and malformed files.
+
 - Match catalog queries without copying dataset data or building a comparison dictionary. Kept
   filter order and early returns. Verified 81 complete search collections across block, asset,
   time, and bounding-box filters. Source records stayed unchanged.
