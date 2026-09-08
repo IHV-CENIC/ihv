@@ -35,19 +35,20 @@ def updated_report_payload(
 
     Returns:
         Deep-copied report payload with requested section updates applied.
+        Replacement values retain their references; sequence containers are copied.
     """
 
     updated = copy.deepcopy(dict(report))
     if summary_updates:
         summary = dict(updated.get("summary") or {})
-        summary.update(dict(summary_updates))
+        summary.update(summary_updates)
         updated["summary"] = summary
     if review_queue is not None:
         updated["review_queue"] = list(review_queue)
     if sets is not None:
         updated["sets"] = list(sets)
     if extra_sections:
-        updated.update(dict(extra_sections))
+        updated.update(extra_sections)
     return updated
 
 
@@ -79,7 +80,7 @@ def updated_review_queue_report_payload(
                 sorting_candidate_status(item) for item in sets
             ),
             "review_queue": review_queue_summary(review_queue),
-            **dict(summary_updates or {}),
+            **(summary_updates or {}),
         },
     )
 

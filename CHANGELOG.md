@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Apply report update mappings directly. Removed temporary dictionary copies before updates and
+  unpacking. Preserved report isolation, replacement references, and override precedence across
+  432 complete updates with mutable and read-only mappings.
+
 - Shared set summary counts between fresh and merged intake reports. Each report keeps its own
   object-total calculation. Preserved defaults, flag counts, and field order across 682
   complete summaries.

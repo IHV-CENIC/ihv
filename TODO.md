@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Apply report update mappings directly.
+
 - [x] Share intake set summary counts.
 
 - [x] Remove the scanner parent-key adapter.
