@@ -441,19 +441,16 @@ def send_delivery_validation_pair(
             prefix="ihv-alert-delivery-validation-"
         ) as state_directory:
             state_file = os.path.join(state_directory, "state.json")
-            isolated_failure = replace(failure_transition, state_file=state_file)
-            isolated_recovery = replace(recovery_transition, state_file=state_file)
-            failure_exit_code = (
-                send_transition_with_json_details(isolated_failure, failure_details)
-                if failure_details is not None
-                else send_transition(isolated_failure)
+            isolated_transitions = (
+                (replace(failure_transition, state_file=state_file), failure_details),
+                (replace(recovery_transition, state_file=state_file), recovery_details),
             )
-            recovery_exit_code = (
-                send_transition_with_json_details(isolated_recovery, recovery_details)
-                if recovery_details is not None
-                else send_transition(isolated_recovery)
+            return max(
+                send_transition_with_json_details(transition, details)
+                if details is not None
+                else send_transition(transition)
+                for transition, details in isolated_transitions
             )
-            return max(failure_exit_code, recovery_exit_code)
     finally:
         for name, value in previous_environment.items():
             if value is None:

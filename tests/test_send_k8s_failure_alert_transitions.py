@@ -167,8 +167,14 @@ def test_json_details_dispatch_owns_temporary_artifact(
     assert not details_path.exists()
 
 
+@pytest.mark.parametrize("failure_details", [None, {}, {"ok": False}])
+@pytest.mark.parametrize("recovery_details", [None, {}, {"ok": True}])
+@pytest.mark.parametrize("exit_codes", [(3, 7), (7, 3), (-3, -7)])
 def test_delivery_validation_pair_isolates_state_and_restores_environment(
     monkeypatch: pytest.MonkeyPatch,
+    failure_details: dict[str, object] | None,
+    recovery_details: dict[str, object] | None,
+    exit_codes: tuple[int, int],
 ) -> None:
     """Enable one intentional pair without leaking validation state or process settings."""
 
@@ -189,7 +195,7 @@ def test_delivery_validation_pair_isolates_state_and_restores_environment(
             details.append(
                 json.loads(Path(transition.details_file).read_text(encoding="utf-8"))
             )
-        return 3 if transition.status == "failing" else 7
+        return exit_codes[len(calls) - 1]
 
     monkeypatch.setattr(send_k8s_failure_alert, "send_transition", capture_transition)
     failure = send_k8s_failure_alert.AlertTransition(
@@ -209,16 +215,53 @@ def test_delivery_validation_pair_isolates_state_and_restores_environment(
     result = send_k8s_failure_alert.send_delivery_validation_pair(
         failure,
         recovery,
-        failure_details={"ok": False},
-        recovery_details={"ok": True},
+        failure_details=failure_details,
+        recovery_details=recovery_details,
     )
 
-    assert result == 7
+    assert result == max(exit_codes)
     assert [transition.status for transition in calls] == ["failing", "ok"]
     assert calls[0].state_file == calls[1].state_file
     assert calls[0].state_file
     assert not Path(calls[0].state_file).parent.exists()
-    assert details == [{"ok": False}, {"ok": True}]
+    assert details == [
+        value for value in (failure_details, recovery_details) if value is not None
+    ]
+    assert os.environ["FAILURE_ALERT_STATE_BACKEND"] == "kubernetes-annotation"
+    assert os.environ["FAILURE_ALERT_NOTIFICATIONS_ENABLED"] == "0"
+    assert "SEND_RECOVERY_ALERTS" not in os.environ
+
+
+@pytest.mark.parametrize("failure_status", ["failing", "ok"])
+def test_delivery_validation_pair_restores_environment_after_sender_error(
+    monkeypatch: pytest.MonkeyPatch,
+    failure_status: str,
+) -> None:
+    """Clean up isolated state and settings when either sender raises."""
+    monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "kubernetes-annotation")
+    monkeypatch.setenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", "0")
+    monkeypatch.delenv("SEND_RECOVERY_ALERTS", raising=False)
+    calls: list[send_k8s_failure_alert.AlertTransition] = []
+
+    def fail_transition(transition: send_k8s_failure_alert.AlertTransition) -> int:
+        calls.append(transition)
+        assert Path(transition.state_file).parent.is_dir()
+        if transition.status == failure_status:
+            raise RuntimeError("sender failed")
+        return 0
+
+    monkeypatch.setattr(send_k8s_failure_alert, "send_transition", fail_transition)
+    failing = send_k8s_failure_alert.AlertTransition("type", "name", "namespace")
+    recovered = send_k8s_failure_alert.AlertTransition(
+        "type", "name", "namespace", status="ok"
+    )
+    with pytest.raises(RuntimeError, match="sender failed"):
+        send_k8s_failure_alert.send_delivery_validation_pair(failing, recovered)
+
+    assert [call.status for call in calls] == (
+        ["failing"] if failure_status == "failing" else ["failing", "ok"]
+    )
+    assert not Path(calls[0].state_file).parent.exists()
     assert os.environ["FAILURE_ALERT_STATE_BACKEND"] == "kubernetes-annotation"
     assert os.environ["FAILURE_ALERT_NOTIFICATIONS_ENABLED"] == "0"
     assert "SEND_RECOVERY_ALERTS" not in os.environ

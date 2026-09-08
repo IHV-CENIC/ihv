@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Shared delivery-validation dispatch for failure and recovery alerts. Both transitions still
+  use isolated state and run in order. Covered optional details, exit-code selection, and
+  cleanup after sender errors. Regenerated the development failure-logging ConfigMap.
+
 - Derived Nextcloud orphan byte totals from retained orphan records. Removed the parallel
   mutable counter. Totals still include every confirmed orphan before sample truncation.
   Verified 192 complete filesystem audits across age, confirmation, and prior-state cases.

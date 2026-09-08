@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share validation-pair alert dispatch.
+
 - [x] Derive orphan byte totals from retained audit records.
 
 - [x] Reuse parsed watchdog restart counts.
