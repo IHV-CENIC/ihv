@@ -79,7 +79,7 @@ def projected_token_state(
         claims = json.loads(base64.urlsafe_b64decode(payload_segment))
         issued_at = int(claims["iat"])
         expires_at = int(claims["exp"])
-    except (IndexError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+    except (IndexError, KeyError, TypeError, ValueError):
         return "opaque"
     if expires_at <= now:
         return "expired"

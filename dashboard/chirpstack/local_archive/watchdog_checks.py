@@ -43,7 +43,7 @@ def _load_json_object(path: Path) -> dict[str, Any]:
 
     try:
         return _load_json_object_document(path)
-    except (OSError, json.JSONDecodeError, ValueError):
+    except (OSError, ValueError):
         return {}
 
 
@@ -58,7 +58,7 @@ def _pid_is_alive(value: Any) -> bool:
         return False
     try:
         os.kill(pid, 0)
-    except (OSError, ProcessLookupError):
+    except OSError:
         return False
     return True
 

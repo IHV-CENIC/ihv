@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 import sys
 
@@ -77,7 +76,7 @@ def main() -> int:
         )
         emit_json_report(report, output_path=args.output)
         return 0
-    except (json.JSONDecodeError, OSError, TypeError, ValueError, psycopg2.Error) as exc:
+    except (OSError, TypeError, ValueError, psycopg2.Error) as exc:
         print(f"Postgres sensor report merge failed: {exc}", file=sys.stderr)
         return 1
     finally:

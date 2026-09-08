@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Removed redundant exception subclasses from six runtime handlers and dropped two unused
+  imports. Verified that retained base classes cover the same exceptions, with unchanged
+  bindings and handler bodies. Focused checks preserve watchdog, installation, backup,
+  backfill, and pod-health behavior.
+
 - Removed named internal-bucket exclusions already covered by the underscore-prefix rule in
   bridge discovery and standby reconciliation. Documented the shared rule and verified 2,340
   discovery comparisons, including duplicate names and explicit allowlists.

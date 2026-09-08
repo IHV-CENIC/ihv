@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Remove redundant exception subclasses.
+
 - [x] Remove redundant internal-bucket exclusions.
 
 - [x] Separate Influx bridge value mapping.

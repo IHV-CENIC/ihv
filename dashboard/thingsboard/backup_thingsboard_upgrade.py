@@ -10,7 +10,6 @@ command owns backup sequencing, output, and CLI orchestration.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 from typing import Sequence
@@ -143,7 +142,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         backup_dir, summary = _create_upgrade_backup(_parse_args(argv))
-    except (OSError, RuntimeError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         print(f"ThingsBoard upgrade backup failed: {exc}", file=sys.stderr)
         return 1
     print(summary, end="" if summary.endswith("\n") else "\n")

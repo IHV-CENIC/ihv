@@ -176,7 +176,7 @@ def wait_for_live_receipts(
     while time.monotonic() < deadline:
         try:
             last = read_archive_status(paths)
-        except (subprocess.SubprocessError, json.JSONDecodeError, ValueError):
+        except (subprocess.SubprocessError, ValueError):
             time.sleep(2)
             continue
         if (
