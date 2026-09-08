@@ -8,6 +8,38 @@ import {
 } from "@/components/ui/card";
 
 import { useFieldCaptureAccount } from "../hooks/useFieldCaptureAccount";
+import type { AccountMode } from "../hooks/useFieldCaptureAccount";
+
+const SIGN_IN_COPY = {
+  title: "Sign in or create an account",
+  description:
+    "Create a field-workspace account with your email and password, or use CILogon. The public map does not require a session.",
+  submitLabel: "Sign in with email",
+};
+
+/** Keep each account mode's heading, explanation, and submit label together. */
+const ACCOUNT_COPY = {
+  "sign-in": SIGN_IN_COPY,
+  "sign-up": { ...SIGN_IN_COPY, submitLabel: "Create field account" },
+  recover: {
+    title: "Recover your password",
+    description:
+      "We will email a one-time link if this address has a field-workspace account.",
+    submitLabel: "Email reset link",
+  },
+  reset: {
+    title: "Set a new password",
+    description:
+      "Choose a new at-least-eight-character password for your field-workspace account.",
+    submitLabel: "Set new password",
+  },
+  "verify-email": {
+    title: "Confirm your email",
+    description:
+      "Your account is ready. Open the verification link in your inbox, then return here to sign in.",
+    submitLabel: "Sign in with email",
+  },
+} satisfies Record<AccountMode, { title: string; description: string; submitLabel: string }>;
 
 /** Callbacks supplied by the authenticated workspace shell. */
 interface FieldCaptureAccountCardProps {
@@ -34,30 +66,15 @@ export function FieldCaptureAccountCard({ onAuthenticated }: FieldCaptureAccount
     submitAccount,
     switchAccountMode,
   } = useFieldCaptureAccount(onAuthenticated);
+  const copy = ACCOUNT_COPY[accountMode];
 
   return (
     <main className="auth-page">
       <Card className="auth-card">
         <CardHeader>
           <p className="eyebrow">IHV field workspace</p>
-          <CardTitle>
-            {accountMode === "recover"
-              ? "Recover your password"
-              : accountMode === "reset"
-                ? "Set a new password"
-                : accountMode === "verify-email"
-                  ? "Confirm your email"
-                  : "Sign in or create an account"}
-          </CardTitle>
-          <CardDescription>
-            {accountMode === "recover"
-              ? "We will email a one-time link if this address has a field-workspace account."
-              : accountMode === "reset"
-                ? "Choose a new at-least-eight-character password for your field-workspace account."
-                : accountMode === "verify-email"
-                  ? "Your account is ready. Open the verification link in your inbox, then return here to sign in."
-                  : "Create a field-workspace account with your email and password, or use CILogon. The public map does not require a session."}
-          </CardDescription>
+          <CardTitle>{copy.title}</CardTitle>
+          <CardDescription>{copy.description}</CardDescription>
         </CardHeader>
         <CardContent className="auth-card-actions">
           {accountMode === "sign-in" || accountMode === "sign-up" ? (
@@ -143,15 +160,7 @@ export function FieldCaptureAccountCard({ onAuthenticated }: FieldCaptureAccount
                 </label>
               ) : null}
               <Button disabled={isSubmittingAccount} type="submit">
-                {isSubmittingAccount
-                  ? "Working…"
-                  : accountMode === "sign-up"
-                    ? "Create field account"
-                    : accountMode === "recover"
-                      ? "Email reset link"
-                      : accountMode === "reset"
-                        ? "Set new password"
-                        : "Sign in with email"}
+                {isSubmittingAccount ? "Working…" : copy.submitLabel}
               </Button>
             </form>
           )}

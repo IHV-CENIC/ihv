@@ -451,6 +451,10 @@ public Scout, dataset-metadata, and raster-rendering specifications in their dir
 while preventing the retired mixed `mapConfig.ts` and `mapCatalogDatasets.ts` modules from
 returning. There is no aggregate frontend test-support facade or mixed stack suite.
 
+The account hook owns Field Capture account modes and authentication actions. The account card
+keeps each mode's heading, description, and submit label in one table checked against that mode
+type. Presentation changes must preserve the form controls and authentication lifecycle.
+
 Field Capture configuration coverage composes the capture, Scout, public-media, and
 authenticated-media route registrars directly, verifies the complete stable URL/authentication
 contract, and keeps the retired mixed `api_routes` and `api_media_routes` modules absent. Each

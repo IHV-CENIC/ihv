@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Centralize Field Capture account-mode copy.
+
 - [x] Share image-builder registry digest resolution.
 
 - [x] Consolidate GPS sidecar format regressions.

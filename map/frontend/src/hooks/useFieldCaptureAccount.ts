@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 
 import { authClient } from "../authClient";
 
-type AccountMode = "sign-in" | "sign-up" | "recover" | "reset" | "verify-email";
+export type AccountMode = "sign-in" | "sign-up" | "recover" | "reset" | "verify-email";
 
 const EMAIL_VERIFICATION_PENDING_PATH = "/field-capture?registration=pending";
 

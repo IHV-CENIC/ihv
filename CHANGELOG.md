@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Replaced repeated Field Capture account-mode copy switches with one typed table for headings,
+  descriptions, and submit labels. Kept the mode type in the account hook and preserved all
+  displayed text and form behavior. Verified identical rendered markup across all five modes in
+  idle and submitting states with mocked account state and UI primitives.
+
 - Shared registry digest resolution across six runtime, Dagster, frontend, I360, MCP, and CVAT
   image builders. Kept probe arguments, package paths, digest validation, error wording, and
   probe failure statuses in the existing image-build helper. Preserved each builder's build
