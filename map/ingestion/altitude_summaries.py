@@ -158,19 +158,16 @@ def has_only_altitude_reference(
         reference: Normalized reference class to require.
 
     Returns:
-        ``True`` when reference counts fully account for the altitude count and
-        all samples use ``reference``.
+        ``True`` when one reference count matches the positive altitude count
+        and its key is ``reference``.
     """
     if not isinstance(summary, Mapping):
         return False
     counts = _string_int_counts(summary.get("altitude_reference_counts"))
     if counts:
-        total_reference_count = sum(counts.values())
         altitude_count = _int_or_default(summary.get("altitude_count"))
         return (
-            set(counts) == {reference}
-            and altitude_count > 0
-            and total_reference_count == altitude_count
+            len(counts) == 1 and altitude_count > 0 and counts.get(reference) == altitude_count
         )
     return False
 

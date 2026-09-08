@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Check single altitude references without temporary sets or count summation.
+
 - [x] Select GPS summary endpoints without building point lists.
 
 - [x] Derive extractor output totals from status counts.

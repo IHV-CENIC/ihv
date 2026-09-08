@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Check single altitude references by their count directly. Removed temporary sets and count
+  summation. Kept positive-count validation and key normalization. Verified 2,160 reference
+  checks with mixed, malformed, and matching counts.
+
 - Select GPS summary endpoints directly from parsed records. Removed the temporary start and
   end point lists. Kept truthiness filtering and endpoint references. Verified 5,602 complete
   sidecar and embedded summaries.
