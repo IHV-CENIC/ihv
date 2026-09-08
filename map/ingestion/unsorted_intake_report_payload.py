@@ -49,19 +49,14 @@ def build_unsorted_intake_report_payload(
 
     finalized_sets = _finalize_sets(sets)
     review_queue = build_unsorted_review_queue(finalized_sets)
-    summary = summarize_intake_sets(objects, finalized_sets)
-    summary["review_queue"] = review_queue_summary(review_queue)
-    return {
-        "schema_version": 1,
-        "source": {
-            "bucket": bucket,
-            "prefix": unsorted_prefix,
-            "uri": uri,
-        },
-        "summary": summary,
-        "review_queue": review_queue,
-        "sets": finalized_sets,
-    }
+    return _assemble_intake_payload(
+        bucket,
+        unsorted_prefix,
+        uri,
+        finalized_sets,
+        summary=summarize_intake_sets(objects, finalized_sets),
+        review_queue=review_queue,
+    )
 
 
 def merge_unsorted_intake_report_payload(
@@ -86,7 +81,27 @@ def merge_unsorted_intake_report_payload(
     sets_by_path = _sets_by_relative_path(reports)
     sets = _finalize_sets([sets_by_path[key] for key in sorted(sets_by_path)])
     review_queue = build_unsorted_review_queue(sets)
-    summary = _summarize_merged_intake_sets(sets)
+    return _assemble_intake_payload(
+        bucket,
+        unsorted_prefix,
+        uri,
+        sets,
+        summary=_summarize_merged_intake_sets(sets),
+        review_queue=review_queue,
+    )
+
+
+def _assemble_intake_payload(
+    bucket: str,
+    unsorted_prefix: str,
+    uri: str,
+    sets: list[dict[str, Any]],
+    *,
+    summary: dict[str, Any],
+    review_queue: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Add review counts and the common payload shape to finalized intake sets."""
+
     summary["review_queue"] = review_queue_summary(review_queue)
     return {
         "schema_version": 1,

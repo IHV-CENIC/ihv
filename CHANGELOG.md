@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Shared final intake payload assembly. Fresh and merged reports keep their own preparation
+  steps and use one source, summary, and review-queue layout. Verified 1,170 complete
+  serialized payloads, including duplicate set paths and review states.
+
 - Apply report update mappings directly. Removed temporary dictionary copies before updates and
   unpacking. Preserved report isolation, replacement references, and override precedence across
   432 complete updates with mutable and read-only mappings.

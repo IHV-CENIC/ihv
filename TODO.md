@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share final intake payload assembly.
+
 - [x] Apply report update mappings directly.
 
 - [x] Share intake set summary counts.
