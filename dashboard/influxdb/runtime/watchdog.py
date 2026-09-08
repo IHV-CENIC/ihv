@@ -36,10 +36,11 @@ from influxdb_client import InfluxDBClient
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
-    from . import bridge
+    from . import bridge, bridge_store
     from .metadata_payload import MAX_METADATA_BYTES, fetch_metadata, verify_bolt
 else:
     import bridge
+    import bridge_store
     from metadata_payload import MAX_METADATA_BYTES, fetch_metadata, verify_bolt
 
 PRIMARY = os.getenv("PRIMARY_HOST", "http://nrp-thingsboard-influxdb-influxdb2:80")
@@ -257,12 +258,7 @@ def check_bridge():
         if not targets:
             fail("bridge: no targets discovered on primary")
             return
-        with bridge.timescale_connection() as connection, connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT organization, bucket, watermark, updated_at, advanced_at "
-                f"FROM {bridge.STATE_TABLE}"
-            )
-            states = {(row[0], row[1]): row[2:] for row in cursor.fetchall()}
+        states = bridge_store.progress_states()
         now = datetime.now(timezone.utc)
         maximum_age = timedelta(minutes=BRIDGE_MAX_AGE_MIN)
         for target in targets:

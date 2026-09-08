@@ -2,6 +2,11 @@
 
 ## 2026-09-07
 
+- Moved bridge PostgreSQL queries, watermarks, and repair checkpoints into `bridge_store.py`.
+  The bridge keeps synchronization and commit timing. The watchdog reads stored progress from
+  the storage module. Split metadata tests from bridge recovery tests and verified ordered
+  repair pages with PostgreSQL.
+
 - Shared the 17 canonical Dragino numeric field names across source selection, packet planning,
   and fleet serialization. Removed the duplicate schema and planner import from source
   selection. Kept numeric storage checks and rendering unchanged.

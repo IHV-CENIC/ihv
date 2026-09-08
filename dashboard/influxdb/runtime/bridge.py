@@ -1,23 +1,13 @@
 #!/usr/bin/env python3
-"""
-Bidirectional InfluxDB <-> TimescaleDB bridge.
+"""Synchronize InfluxDB targets with their PostgreSQL mirrors.
 
-Forward  (influx -> timescale): mirrors new Influx points into Timescale.
-Reverse  (timescale -> influx): refills Influx windows that are missing rows
-                                relative to Timescale (e.g. after an Influx
-                                data-loss / restore event).
+Forward sync mirrors new points in bounded windows. Reverse sync repairs missing
+hours with capped attempts and resumable writes. ``bridge_store`` owns database
+queries and state. This module owns Influx queries, field mapping, batch commits,
+and the order of acknowledged writes and checkpoints.
 
-Replaces the previous one-way bridge, which mapped every point to
-device_id='unknown' and used the field name as measurement_name. Because the
-Timescale primary key is (time, device_id, measurement_name), that collapsed
-every device into one key space and silently dropped the collisions via
-ON CONFLICT DO NOTHING. Mapping here is:
-
-    device_id        <- the "device_name" tag  (falls back to dev_eui)
-    measurement_name <- "<_measurement>.<_field>"
-
-The new mirror also scopes its primary key by organization and bucket.
-Legacy telemetry and recovery state remain unchanged in their original tables.
+Rows retain device_name (or dev_eui) and <_measurement>.<_field> identities, scoped
+by organization and bucket. Legacy telemetry and recovery tables stay unchanged.
 """
 
 import os
@@ -25,14 +15,17 @@ import sys
 import time
 import logging
 import json
-from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
-from typing import NamedTuple
+from typing import TYPE_CHECKING
 
-import psycopg2
-from psycopg2.extras import execute_values, Json
+from psycopg2.extras import Json
 from influxdb_client import InfluxDBClient, Point
 from influxdb_client.client.write_api import SYNCHRONOUS
+
+if TYPE_CHECKING or __package__:
+    from . import bridge_store
+else:
+    import bridge_store
 
 # ---------------------------------------------------------------- config
 
@@ -45,11 +38,6 @@ BUCKETS = [b.strip() for b in os.getenv("INFLUXDB_BUCKETS", "").split(",") if b.
 # influx-internal buckets carry task/monitor noise, not user telemetry
 SKIP_BUCKETS = {"_monitoring", "_tasks"}
 
-PG_HOST = os.getenv("POSTGRES_HOST", "thingsboard-timescaledb")
-PG_DB = os.getenv("POSTGRES_DB", "timescaledb")
-PG_USER = os.getenv("POSTGRES_USER")
-PG_PASS = os.getenv("POSTGRES_PASSWORD")
-PG_SSLMODE = os.getenv("POSTGRES_SSLMODE", "require")
 
 SYNC_INTERVAL = int(os.getenv("SYNC_INTERVAL", "60"))
 BATCH_SIZE = int(os.getenv("BATCH_SIZE", "5000"))
@@ -71,9 +59,6 @@ REVERSE_MAX_ATTEMPTS = int(os.getenv("REVERSE_MAX_ATTEMPTS", "3"))
 REVERSE_MAX_HOURS = int(os.getenv("REVERSE_MAX_HOURS", "6"))
 REVERSE_MAX_POINTS = int(os.getenv("REVERSE_MAX_POINTS", "200000"))
 
-TABLE = "telemetry.bridge_points"
-STATE_TABLE = "telemetry.bridge_targets"
-REPAIR_TABLE = "telemetry.bridge_target_repairs"
 
 logging.basicConfig(
     level=logging.INFO,
@@ -83,52 +68,12 @@ logging.basicConfig(
 log = logging.getLogger("bridge")
 
 
-class BucketTarget(NamedTuple):
-    """An Influx destination with a human-readable label."""
-
-    organization: str
-    bucket: str
-
-    @property
-    def label(self) -> str:
-        return f"{self.organization}/{self.bucket}"
-
-
-class RepairCursor(NamedTuple):
-    time: datetime
-    device: str
-    measurement: str
-
-
-class RepairState(NamedTuple):
-    attempts: int = 0
-    in_progress: bool = False
-    cursor: RepairCursor | None = None
-
-
-@contextmanager
-def timescale_connection():
-    """Commit or roll back the transaction, then close its database connection."""
-    with closing(
-        psycopg2.connect(
-            host=PG_HOST,
-            database=PG_DB,
-            user=PG_USER,
-            password=PG_PASS,
-            sslmode=PG_SSLMODE,
-            connect_timeout=15,
-        )
-    ) as connection:
-        with connection:
-            yield connection
-
-
 def create_influx_client():
     """Create the client owned and closed by one bridge cycle."""
     return InfluxDBClient(url=INFLUX_URL, token=INFLUX_TOKEN, org=INFLUX_ORG, timeout=120_000)
 
 
-def discover_targets(client) -> list[BucketTarget]:
+def discover_targets(client) -> list[bridge_store.BucketTarget]:
     """Every (org, bucket) on the server, so no user's data is missed.
 
     A bucket created later by any user is picked up on the next cycle with no
@@ -149,68 +94,14 @@ def discover_targets(client) -> list[BucketTarget]:
                     continue
                 if BUCKETS and b.name not in BUCKETS:
                     continue
-                targets.append(BucketTarget(org.name, b.name))
+                targets.append(bridge_store.BucketTarget(org.name, b.name))
             if len(found) < page:
                 break
             offset += page
     return targets
 
 
-# ---------------------------------------------------------------- schema
-
-
-def ensure_schema():
-    """Create target-scoped tables without changing the legacy mirror or its state."""
-    with timescale_connection() as c, c.cursor() as cur:
-        cur.execute("CREATE SCHEMA IF NOT EXISTS telemetry")
-        cur.execute(f"""
-            CREATE TABLE IF NOT EXISTS {TABLE} (
-                time timestamptz NOT NULL,
-                device_id text NOT NULL,
-                measurement_name text NOT NULL,
-                value double precision,
-                value_text text,
-                tags jsonb NOT NULL,
-                bucket text NOT NULL,
-                organization text NOT NULL,
-                PRIMARY KEY (organization, bucket, time, device_id, measurement_name)
-            )""")
-        cur.execute(f"""
-            CREATE TABLE IF NOT EXISTS {STATE_TABLE} (
-                organization text NOT NULL,
-                bucket text NOT NULL,
-                watermark timestamptz NOT NULL,
-                updated_at timestamptz NOT NULL DEFAULT now(),
-                advanced_at timestamptz NOT NULL DEFAULT now(),
-                PRIMARY KEY (organization, bucket)
-            )""")
-        cur.execute(f"""
-            CREATE TABLE IF NOT EXISTS {REPAIR_TABLE} (
-                organization text NOT NULL,
-                bucket text NOT NULL,
-                hour timestamptz NOT NULL,
-                attempts int NOT NULL DEFAULT 0,
-                in_progress boolean NOT NULL DEFAULT false,
-                cursor_time timestamptz,
-                cursor_device text,
-                cursor_measurement text,
-                last_attempt timestamptz NOT NULL DEFAULT now(),
-                PRIMARY KEY (organization, bucket, hour)
-            )""")
-    log.info("target-scoped schema ready; legacy tables retained")
-
-
-def get_watermark(target: BucketTarget):
-    with timescale_connection() as c, c.cursor() as cur:
-        cur.execute(
-            f"SELECT watermark FROM {STATE_TABLE} WHERE organization=%s AND bucket=%s",
-            target,
-        )
-        row = cur.fetchone()
-        return row[0] if row else None
-
-
-def bootstrap_watermark(client, target: BucketTarget):
+def bootstrap_watermark(client, target: bridge_store.BucketTarget):
     """Start at this target's earliest retained point, or now for an empty bucket."""
     now = datetime.now(timezone.utc)
     query = f"""
@@ -228,24 +119,8 @@ def bootstrap_watermark(client, target: BucketTarget):
         if record.get_time() is not None
     ]
     start = min(stamps) if stamps else now
-    set_watermark(target, start)
+    bridge_store.set_watermark(target, start)
     return start
-
-
-def set_watermark(target: BucketTarget, stamp: datetime):
-    with timescale_connection() as c, c.cursor() as cur:
-        cur.execute(
-            f"""
-            INSERT INTO {STATE_TABLE} (organization, bucket, watermark)
-            VALUES (%s,%s,%s)
-            ON CONFLICT (organization, bucket) DO UPDATE SET
-              watermark=GREATEST({STATE_TABLE}.watermark, EXCLUDED.watermark),
-              updated_at=now(),
-              advanced_at=CASE WHEN EXCLUDED.watermark > {STATE_TABLE}.watermark
-                THEN now() ELSE {STATE_TABLE}.advanced_at END
-            """,
-            (*target, stamp),
-        )
 
 
 # ---------------------------------------------------------------- mapping
@@ -253,7 +128,7 @@ def set_watermark(target: BucketTarget, stamp: datetime):
 SKIP_TAGS = {"result", "table", "_start", "_stop", "_time", "_measurement", "_field", "_value"}
 
 
-def record_to_row(rec, target: BucketTarget):
+def record_to_row(rec, target: bridge_store.BucketTarget):
     """Influx record -> Timescale row tuple, preserving device identity."""
     tags = {
         k: v for k, v in rec.values.items() if k not in SKIP_TAGS and not k.startswith("_")
@@ -287,20 +162,6 @@ def record_to_row(rec, target: BucketTarget):
     )
 
 
-INSERT_SQL = f"""
-INSERT INTO {TABLE}
-(time, device_id, measurement_name, value, value_text, tags, bucket, organization)
-VALUES %s
-ON CONFLICT (organization, bucket, time, device_id, measurement_name) DO NOTHING
-"""
-
-
-def flush(cur, rows):
-    if rows:
-        execute_values(cur, INSERT_SQL, rows, page_size=1000)
-    return []
-
-
 # ---------------------------------------------------------------- forward
 
 
@@ -309,7 +170,7 @@ def format_flux_timestamp(t: datetime) -> str:
     return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def sync_forward(client, target: BucketTarget):
+def sync_forward(client, target: bridge_store.BucketTarget):
     """Influx -> Timescale, incremental from the stored watermark.
 
     Walks forward in bounded time windows and commits the watermark after each
@@ -319,7 +180,7 @@ def sync_forward(client, target: BucketTarget):
     """
     org, bucket = target
     key = target.label
-    watermark = get_watermark(target)
+    watermark = bridge_store.get_watermark(target)
     if watermark is None:
         watermark = bootstrap_watermark(client, target)
     start = watermark - timedelta(seconds=FORWARD_OVERLAP_S)
@@ -335,7 +196,7 @@ def sync_forward(client, target: BucketTarget):
         """
         total, newest = 0, start
         rows = []
-        with timescale_connection() as c, c.cursor() as cur:
+        with bridge_store.timescale_connection() as c, c.cursor() as cur:
             for table in client.query_api().query(q, org=org):
                 for rec in table.records:
                     row = record_to_row(rec, target)
@@ -344,14 +205,14 @@ def sync_forward(client, target: BucketTarget):
                         newest = row[0]
                     total += 1
                     if len(rows) >= BATCH_SIZE:
-                        rows = flush(cur, rows)
+                        rows = bridge_store.flush(cur, rows)
                         c.commit()
-            flush(cur, rows)
+            bridge_store.flush(cur, rows)
             c.commit()
 
         # advance past the window even when it was empty, otherwise a quiet
         # period would pin the watermark and replay forever
-        set_watermark(target, max(newest, stop))
+        bridge_store.set_watermark(target, max(newest, stop))
         grand_total += total
         windows += 1
         if total:
@@ -368,7 +229,8 @@ def sync_forward(client, target: BucketTarget):
 # ---------------------------------------------------------------- reverse
 
 
-def hourly_counts_influx(client, target: BucketTarget, since):
+def hourly_counts_influx(client, target: bridge_store.BucketTarget, since):
+    """Count retained Influx fields per hour within this target's query window."""
     org, bucket = target
     q = f"""
     from(bucket: {json.dumps(bucket)})
@@ -388,67 +250,7 @@ def hourly_counts_influx(client, target: BucketTarget, since):
     return out
 
 
-def hourly_counts_timescale(target: BucketTarget, since):
-    with timescale_connection() as c, c.cursor() as cur:
-        cur.execute(
-            f"""
-            SELECT date_trunc('hour', time) h, count(*)
-            FROM {TABLE}
-            WHERE time >= %s AND organization = %s AND bucket = %s AND device_id <> 'unknown'
-            GROUP BY 1
-            """,
-            (since, *target),
-        )
-        return {r[0]: int(r[1]) for r in cur.fetchall()}
-
-
-def repair_states(target: BucketTarget, since) -> dict[datetime, RepairState]:
-    """Read all attempt and cursor state for this target's reconciliation window."""
-    with timescale_connection() as c, c.cursor() as cur:
-        cur.execute(
-            f"""SELECT hour, attempts, in_progress,
-                       cursor_time, cursor_device, cursor_measurement
-            FROM {REPAIR_TABLE} WHERE organization=%s AND bucket=%s AND hour >= %s""",
-            (*target, since),
-        )
-        return {
-            row[0]: RepairState(
-                attempts=row[1],
-                in_progress=row[2],
-                cursor=RepairCursor(*row[3:]) if row[3] is not None else None,
-            )
-            for row in cur.fetchall()
-        }
-
-
-def start_repair(target: BucketTarget, hour):
-    """Count a new attempt immediately before its first write; resume capped attempts."""
-    with timescale_connection() as c, c.cursor() as cur:
-        cur.execute(
-            f"""INSERT INTO {REPAIR_TABLE} (organization, bucket, hour, attempts, in_progress)
-            VALUES (%s,%s,%s,1,true)
-            ON CONFLICT (organization, bucket, hour) DO UPDATE SET
-              attempts={REPAIR_TABLE}.attempts
-                + CASE WHEN {REPAIR_TABLE}.in_progress THEN 0 ELSE 1 END,
-              in_progress=true, last_attempt=now()""",
-            (*target, hour),
-        )
-
-
-def checkpoint_repair(
-    target: BucketTarget, hour, cursor: RepairCursor | None, *, in_progress=True
-):
-    """Persist only acknowledged writes; a capped pass resumes after its last row."""
-    with timescale_connection() as c, c.cursor() as cur:
-        cur.execute(
-            f"""UPDATE {REPAIR_TABLE} SET
-            cursor_time=%s, cursor_device=%s, cursor_measurement=%s, in_progress=%s
-            WHERE organization=%s AND bucket=%s AND hour=%s""",
-            (*(cursor or (None, None, None)), in_progress, *target, hour),
-        )
-
-
-def influx_field_types(client, target: BucketTarget):
+def influx_field_types(client, target: bridge_store.BucketTarget):
     """(measurement, field) -> python type currently held by Influx."""
     org, bucket = target
     q = f"""
@@ -483,19 +285,21 @@ def influx_field_types(client, target: BucketTarget):
     }
 
 
-def sync_reverse(client, target: BucketTarget):
+def sync_reverse(client, target: bridge_store.BucketTarget):
     """Timescale -> Influx. Refills hours where Influx has fewer rows."""
     org, bucket = target
     since = datetime.now(timezone.utc) - timedelta(hours=RECONCILE_WINDOW_H)
     # Hours the forward path has not reached yet are legitimately thinner in
     # Timescale; comparing them would look like an Influx gap and cause a
     # pointless rewrite of data Influx already has.
-    watermark = get_watermark(target)
+    watermark = bridge_store.get_watermark(target)
     if watermark is None:
         return 0
     horizon = watermark - timedelta(hours=1)
     ts_counts = {
-        h: n for h, n in hourly_counts_timescale(target, since).items() if h <= horizon
+        h: n
+        for h, n in bridge_store.hourly_counts_timescale(target, since).items()
+        if h <= horizon
     }
     if not ts_counts:
         return 0
@@ -508,8 +312,8 @@ def sync_reverse(client, target: BucketTarget):
     # Timescale. Requiring exact parity never converges, because the two stores
     # do not count identically, and the hour would be rewritten every cycle.
     # Counts can include an hour that starts before the rolling window boundary.
-    stored_states = repair_states(target, min(ts_counts))
-    states = {hour: stored_states.get(hour, RepairState()) for hour in ts_counts}
+    stored_states = bridge_store.repair_states(target, min(ts_counts))
+    states = {hour: stored_states.get(hour, bridge_store.RepairState()) for hour in ts_counts}
     gaps = [
         h
         for h, n in sorted(ts_counts.items())
@@ -540,7 +344,7 @@ def sync_reverse(client, target: BucketTarget):
     ftypes = influx_field_types(client, target)
     # Synchronous batches propagate write failures before cursor checkpoints.
     with client.write_api(write_options=SYNCHRONOUS) as wapi:
-        with timescale_connection() as c, c.cursor() as cur:
+        with bridge_store.timescale_connection() as c, c.cursor() as cur:
             for hour in gaps:
                 if written >= REVERSE_MAX_POINTS:
                     break
@@ -560,7 +364,14 @@ def sync_reverse(client, target: BucketTarget):
 
 
 def repair_hour(
-    cur, wapi, target: BucketTarget, hour, state: RepairState, ftypes, *, point_budget: int
+    cur,
+    wapi,
+    target: bridge_store.BucketTarget,
+    hour,
+    state: bridge_store.RepairState,
+    ftypes,
+    *,
+    point_budget: int,
 ):
     """Repair one hour within a point budget and return its acknowledged write count.
 
@@ -573,37 +384,25 @@ def repair_hour(
     try:
         while written < point_budget:
             limit = min(1000, point_budget - written)
-            after = "AND (time, device_id, measurement_name) > (%s,%s,%s)" if cursor else ""
-            cur.execute(
-                f"""SELECT time, device_id, measurement_name,
-                       value, value_text, tags
-                FROM {TABLE}
-                WHERE organization=%s AND bucket=%s AND time >= %s AND time < %s
-                  AND device_id <> 'unknown'
-                  AND position('.' in measurement_name) > 0
-                  {after}
-                ORDER BY time, device_id, measurement_name LIMIT %s""",
-                (*target, hour, hour + timedelta(hours=1), *(cursor or ()), limit),
-            )
-            rows = cur.fetchall()
+            rows = bridge_store.repair_rows(cur, target, hour, cursor, limit)
             if not rows:
                 if started or state.in_progress:
-                    checkpoint_repair(target, hour, None, in_progress=False)
+                    bridge_store.checkpoint_repair(target, hour, None, in_progress=False)
                 break
             points = [repair_point(row, ftypes) for row in rows]
             if not started:
-                start_repair(target, hour)
+                bridge_store.start_repair(target, hour)
                 started = True
             wapi.write(bucket=target.bucket, org=target.organization, record=points)
             written += len(points)
-            cursor = RepairCursor(*rows[-1][:3])
-            checkpoint_repair(target, hour, cursor)
+            cursor = bridge_store.RepairCursor(*rows[-1][:3])
+            bridge_store.checkpoint_repair(target, hour, cursor)
             if len(rows) < limit:
-                checkpoint_repair(target, hour, None, in_progress=False)
+                bridge_store.checkpoint_repair(target, hour, None, in_progress=False)
                 break
     except Exception:
         if started:
-            checkpoint_repair(target, hour, cursor, in_progress=False)
+            bridge_store.checkpoint_repair(target, hour, cursor, in_progress=False)
         raise
     return written
 
@@ -638,7 +437,7 @@ def repair_point(row, field_types):
 
 
 def main():
-    if not INFLUX_TOKEN or not PG_PASS:
+    if not INFLUX_TOKEN or not bridge_store.PG_PASS:
         log.error("missing INFLUXDB_TOKEN or POSTGRES_PASSWORD")
         sys.exit(1)
 
@@ -653,7 +452,7 @@ def main():
 
     for attempt in range(30):
         try:
-            ensure_schema()
+            bridge_store.ensure_schema()
             break
         except Exception as e:
             log.warning("schema init failed (%s/30): %s", attempt + 1, e)

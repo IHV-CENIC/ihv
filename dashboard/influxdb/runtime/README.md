@@ -57,6 +57,12 @@ For rollback, restore the saved source ConfigMaps before applying the saved work
 
 ## Bridge connections and targets
 
+`bridge.py` owns Influx queries, field mapping, synchronization limits, and batch commit
+timing. `bridge_store.py` owns PostgreSQL settings, schema, row queries, watermarks, and repair
+checkpoints. The watchdog reads stored progress through `bridge_store.progress_states()`. Batch
+writes and repair pages use the caller's cursor. Other storage operations open and close their
+own transaction. The bridge still checkpoints only acknowledged Influx writes.
+
 The bridge connects directly to primary at `http://nrp-thingsboard-influxdb-influxdb2:80`.
 Discovery, forward queries, reverse counts, field-type probes, and repair writes use this
 client. A standby query can no longer trigger a repair write to a different server. The public
@@ -64,16 +70,17 @@ read proxy retains its separate standby-first routing.
 
 `create_influx_client()` creates one client per cycle. Its context closes the client. The
 bridge uses the operator token from `nrp-thingsboard-influxdb-influxdb2-auth`.
-`timescale_connection()` opens the `timescaledb` database on `thingsboard-timescaledb`.
-Credentials come from the existing Zalando PostgreSQL Secret. TLS defaults to `require`. Each
-operation commits or rolls back its transaction, then closes the connection. The watchdog uses
-the same PostgreSQL connection settings for read-only progress queries.
+`bridge_store.timescale_connection()` opens the `timescaledb` database on
+`thingsboard-timescaledb`. Credentials come from the existing Zalando PostgreSQL Secret. TLS
+defaults to `require`. Each operation commits or rolls back its transaction, then closes the
+connection. The watchdog uses the same PostgreSQL connection settings for read-only progress
+queries.
 
 `INFLUXDB_ORG` supplies the client's default organization. Discovery lists all organizations
 visible to the token. `INFLUXDB_BUCKETS` filters bucket names across those organizations. An
 empty value includes every non-internal bucket. The old singular variable was unused.
-`BucketTarget` carries the organization and bucket through every operation. Its `label` is a
-log label. Database keys use separate organization and bucket columns.
+`bridge_store.BucketTarget` carries the organization and bucket through every operation. Its
+`label` is a log label. Database keys use separate organization and bucket columns.
 `format_flux_timestamp()` keeps UTC query boundaries at whole-second precision. Record
 timestamps retain the existing mapping.
 

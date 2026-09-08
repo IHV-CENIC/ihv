@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Separate bridge PostgreSQL storage from synchronization.
+
 - [x] Share the canonical Dragino numeric field schema.
 
 - [x] Consolidate fleet-backfill numeric field rendering.

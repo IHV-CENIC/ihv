@@ -2,7 +2,6 @@
 
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
-import importlib
 import os
 from pathlib import Path
 import shutil
@@ -15,7 +14,8 @@ from unittest.mock import MagicMock
 import psycopg2
 import pytest
 
-from dashboard.influxdb.runtime import bridge, metadata_payload
+from dashboard.influxdb.runtime import bridge, bridge_store
+from tests.influx_runtime_test_support import watchdog as watchdog
 
 
 @pytest.fixture(scope="module")
@@ -88,10 +88,10 @@ def database(postgres_socket, monkeypatch):
         "PG_PASS": "",
         "PG_SSLMODE": "disable",
     }.items():
-        monkeypatch.setattr(bridge, name, value)
-    with bridge.timescale_connection() as connection, connection.cursor() as cursor:
+        monkeypatch.setattr(bridge_store, name, value)
+    with bridge_store.timescale_connection() as connection, connection.cursor() as cursor:
         cursor.execute("DROP SCHEMA IF EXISTS telemetry CASCADE")
-    bridge.ensure_schema()
+    bridge_store.ensure_schema()
     return bridge
 
 
@@ -106,82 +106,116 @@ def record(stamp, value=12):
 
 
 def put_rows(target, stamps):
-    with bridge.timescale_connection() as connection, connection.cursor() as cursor:
-        bridge.flush(cursor, [bridge.record_to_row(record(stamp), target) for stamp in stamps])
+    with bridge_store.timescale_connection() as connection, connection.cursor() as cursor:
+        bridge_store.flush(
+            cursor, [bridge.record_to_row(record(stamp), target) for stamp in stamps]
+        )
 
 
 def read_repair_state(target, hour):
-    return bridge.repair_states(target, hour).get(hour, bridge.RepairState())
+    return bridge_store.repair_states(target, hour).get(hour, bridge_store.RepairState())
 
 
 def test_target_identity_and_schema_preserve_legacy(database):
     stamp = datetime.now(timezone.utc)
     targets = [
-        bridge.BucketTarget("org-a", "same"),
-        bridge.BucketTarget("org-b", "same"),
-        bridge.BucketTarget("org-a", "different"),
+        bridge_store.BucketTarget("org-a", "same"),
+        bridge_store.BucketTarget("org-b", "same"),
+        bridge_store.BucketTarget("org-a", "different"),
     ]
-    with bridge.timescale_connection() as connection, connection.cursor() as cursor:
+    with bridge_store.timescale_connection() as connection, connection.cursor() as cursor:
         cursor.execute(
             "CREATE TABLE telemetry.device_telemetry (time timestamptz, marker text)"
         )
         cursor.execute(
             "INSERT INTO telemetry.device_telemetry VALUES (%s, 'legacy')", (stamp,)
         )
-    bridge.ensure_schema()
+    bridge_store.ensure_schema()
     for target in targets:
         put_rows(target, [stamp, stamp])
-        bridge.set_watermark(target, stamp)
-        bridge.start_repair(target, stamp)
-    with bridge.timescale_connection() as connection, connection.cursor() as cursor:
-        cursor.execute(f"SELECT organization, bucket FROM {bridge.TABLE} ORDER BY 1, 2")
+        bridge_store.set_watermark(target, stamp)
+        bridge_store.start_repair(target, stamp)
+    with bridge_store.timescale_connection() as connection, connection.cursor() as cursor:
+        cursor.execute(f"SELECT organization, bucket FROM {bridge_store.TABLE} ORDER BY 1, 2")
         assert cursor.fetchall() == sorted(targets)
         cursor.execute("SELECT marker FROM telemetry.device_telemetry")
         assert cursor.fetchall() == [("legacy",)]
-    assert [bridge.get_watermark(target) for target in targets] == [stamp] * 3
+    assert [bridge_store.get_watermark(target) for target in targets] == [stamp] * 3
     assert [read_repair_state(target, stamp)[0] for target in targets] == [1] * 3
-    unknown = bridge.BucketTarget("new-org", "same")
-    assert bridge.get_watermark(unknown) is None
+    unknown = bridge_store.BucketTarget("new-org", "same")
+    assert bridge_store.get_watermark(unknown) is None
     assert read_repair_state(unknown, stamp)[0] == 0
 
 
 def test_target_bootstrap_ignores_other_targets_latest_time(database):
     now = datetime.now(timezone.utc)
-    target = bridge.BucketTarget("org-a", 'bucket"quoted')
-    other = bridge.BucketTarget("org-b", "recent")
+    target = bridge_store.BucketTarget("org-a", 'bucket"quoted')
+    other = bridge_store.BucketTarget("org-b", "recent")
     put_rows(other, [now])
-    bridge.set_watermark(other, now)
+    bridge_store.set_watermark(other, now)
     earliest = now - timedelta(days=90)
     client = MagicMock()
     client.query_api().query.return_value = [SimpleNamespace(records=[record(earliest)])]
     assert bridge.bootstrap_watermark(client, target) == earliest
-    assert bridge.get_watermark(target) == earliest
+    assert bridge_store.get_watermark(target) == earliest
     call = client.query_api().query.call_args
     assert call.kwargs == {"org": "org-a"}
     assert 'from(bucket: "bucket\\"quoted")' in call.args[0]
     assert "range(start: 0," in call.args[0]
     # Restart reads the persisted target watermark; progress cannot move backward.
-    bridge.set_watermark(target, earliest - timedelta(days=1))
-    assert bridge.get_watermark(target) == earliest
+    bridge_store.set_watermark(target, earliest - timedelta(days=1))
+    assert bridge_store.get_watermark(target) == earliest
 
 
 def test_empty_target_bootstrap_is_persisted(database):
-    target = bridge.BucketTarget("org-a", "empty")
+    target = bridge_store.BucketTarget("org-a", "empty")
     client = MagicMock()
     client.query_api().query.return_value = []
     before = datetime.now(timezone.utc)
     stamp = bridge.bootstrap_watermark(client, target)
     assert before <= stamp <= datetime.now(timezone.utc)
-    assert bridge.get_watermark(target) == stamp
+    assert bridge_store.get_watermark(target) == stamp
+
+
+def test_repair_pages_keep_hour_identity_filters_and_cursor_order(database):
+    """Read only reconstructable target rows, without repeating tied timestamps."""
+    target = bridge_store.BucketTarget("org-a", "ihv")
+    hour = datetime(2026, 9, 7, 10, tzinfo=timezone.utc)
+    rows = []
+    for stamp, device, measurement in (
+        (hour, "b", "weather.temperature"),
+        (hour, "a", "weather.temperature"),
+        (hour, "a", "weather.humidity"),
+        (hour, "unknown", "weather.temperature"),
+        (hour, "a", "malformed"),
+        (hour - timedelta(seconds=1), "a", "weather.temperature"),
+        (hour + timedelta(hours=1), "a", "weather.temperature"),
+    ):
+        row = bridge.record_to_row(record(stamp), target)
+        rows.append((stamp, device, measurement, *row[3:]))
+    put_rows(bridge_store.BucketTarget("org-b", "ihv"), [hour])
+    put_rows(bridge_store.BucketTarget("org-a", "other"), [hour])
+    with bridge_store.timescale_connection() as connection, connection.cursor() as cursor:
+        bridge_store.flush(cursor, rows)
+        first = bridge_store.repair_rows(cursor, target, hour, None, 2)
+        assert [row[:3] for row in first] == [
+            (hour, "a", "weather.humidity"),
+            (hour, "a", "weather.temperature"),
+        ]
+        resume = bridge_store.RepairCursor(*first[-1][:3])
+        second = bridge_store.repair_rows(cursor, target, hour, resume, 2)
+        assert [row[:3] for row in second] == [(hour, "b", "weather.temperature")]
+        resume = bridge_store.RepairCursor(*second[-1][:3])
+        assert bridge_store.repair_rows(cursor, target, hour, resume, 2) == []
 
 
 def prepare_repair(monkeypatch, points=5):
-    target = bridge.BucketTarget("org-a", "ihv")
+    target = bridge_store.BucketTarget("org-a", "ihv")
     hour = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0) - timedelta(
         hours=2
     )
     put_rows(target, [hour + timedelta(seconds=index) for index in range(points)])
-    bridge.set_watermark(target, datetime.now(timezone.utc))
+    bridge_store.set_watermark(target, datetime.now(timezone.utc))
     monkeypatch.setattr(bridge, "REVERSE_MIN_GAP", 1)
     monkeypatch.setattr(bridge, "REVERSE_MAX_POINTS", 2)
     monkeypatch.setattr(bridge, "hourly_counts_influx", lambda *args: {})
@@ -196,7 +230,7 @@ def test_reverse_cap_resumes_without_replaying_or_charging_deferred_work(
 ):
     target, hour, client, writer = prepare_repair(monkeypatch)
     # Another target with the same bucket must never enter these repair batches.
-    put_rows(bridge.BucketTarget("other-org", target.bucket), [hour])
+    put_rows(bridge_store.BucketTarget("other-org", target.bucket), [hour])
     assert bridge.sync_reverse(client, target) == 2
     assert read_repair_state(target, hour)[:2] == (1, True)
     assert bridge.sync_reverse(client, target) == 2
@@ -204,7 +238,7 @@ def test_reverse_cap_resumes_without_replaying_or_charging_deferred_work(
     # A started pass must finish even after it crosses the loss-ratio threshold.
     monkeypatch.setattr(bridge, "hourly_counts_influx", lambda *args: {hour: 4})
     assert bridge.sync_reverse(client, target) == 1
-    assert read_repair_state(target, hour) == bridge.RepairState(1, False, None)
+    assert read_repair_state(target, hour) == bridge_store.RepairState(1, False, None)
     lines = [
         point.to_line_protocol()
         for call in writer.write.call_args_list
@@ -232,7 +266,7 @@ def test_reverse_write_failure_has_no_acknowledged_cursor_and_retries_are_bounde
     for count in range(1, bridge.REVERSE_MAX_ATTEMPTS + 1):
         with pytest.raises(RuntimeError, match="write failed"):
             bridge.sync_reverse(client, target)
-        assert read_repair_state(target, hour) == bridge.RepairState(count, False, None)
+        assert read_repair_state(target, hour) == bridge_store.RepairState(count, False, None)
     assert bridge.sync_reverse(client, target) == 0
     assert writer.write.call_count == bridge.REVERSE_MAX_ATTEMPTS
     assert client.write_api.return_value.__exit__.call_count == bridge.REVERSE_MAX_ATTEMPTS
@@ -259,106 +293,10 @@ def test_reverse_shares_point_budget_across_hours(database, monkeypatch, first_h
         first_hour_points,
         4 - first_hour_points,
     ]
-    assert read_repair_state(target, hour) == bridge.RepairState(1, False, None)
+    assert read_repair_state(target, hour) == bridge_store.RepairState(1, False, None)
     state = read_repair_state(target, later)
     assert state[:2] == (1, True)
     assert state.cursor.time == later + timedelta(seconds=3 - first_hour_points)
-
-
-def envelope(parts, closed=True):
-    body = b""
-    for name, payload in parts:
-        body += (
-            b'--boundary\r\nContent-Disposition: form-data; name="'
-            + name.encode()
-            + b'"\r\n\r\n'
-            + payload
-            + b"\r\n"
-        )
-    if closed:
-        body += b"--boundary--\r\n"
-    return "multipart/form-data; boundary=boundary", body
-
-
-def valid_bolt(size=4096):
-    return b"\0" * 16 + metadata_payload.BOLT_MAGIC + b"a" * (size - 20)
-
-
-@pytest.mark.parametrize(
-    "parts,closed",
-    [
-        ([("sql", b"data")], True),
-        ([("kv", valid_bolt()), ("kv", valid_bolt())], True),
-        ([("../kv", valid_bolt())], True),
-        ([("kv", valid_bolt())], False),
-    ],
-)
-def test_metadata_rejects_missing_duplicate_unsafe_or_truncated_parts(parts, closed):
-    with pytest.raises(RuntimeError):
-        metadata_payload.parse_metadata(*envelope(parts, closed))
-
-
-def test_metadata_requires_multipart_and_enforces_size(monkeypatch):
-    with pytest.raises(RuntimeError, match="multipart"):
-        metadata_payload.parse_metadata("application/octet-stream", valid_bolt())
-    monkeypatch.setattr(metadata_payload, "MAX_METADATA_BYTES", 10)
-    with pytest.raises(RuntimeError, match="exceeds"):
-        metadata_payload.parse_metadata(*envelope([("kv", valid_bolt())]))
-    with pytest.raises(RuntimeError, match="exceeds"):
-        metadata_payload.verify_bolt(valid_bolt())
-
-
-@pytest.mark.parametrize(
-    "payload",
-    [
-        b"",
-        valid_bolt(4095),
-        b"\0" * 4096,
-        b"\0" * 16 + metadata_payload.BOLT_MAGIC + b"\0" * 8192,
-        b"a" * 65536 + metadata_payload.BOLT_MAGIC,
-    ],
-)
-def test_raw_bolt_rejects_invalid_boundaries(payload):
-    with pytest.raises(RuntimeError):
-        metadata_payload.verify_bolt(payload)
-
-
-def test_raw_bolt_accepts_minimum_and_magic_window_boundary():
-    assert metadata_payload.verify_bolt(valid_bolt())
-    assert metadata_payload.verify_bolt(b"a" * 65532 + metadata_payload.BOLT_MAGIC)
-
-
-@pytest.fixture
-def watchdog(monkeypatch):
-    monkeypatch.setenv("INFLUX_TOKEN", "test-token")
-    module = importlib.import_module("dashboard.influxdb.runtime.watchdog")
-    monkeypatch.setattr(module, "problems", [])
-    monkeypatch.setattr(module, "notes", [])
-    return module
-
-
-def test_watchdog_rejects_zeroed_kv_despite_large_sql_part(watchdog, monkeypatch):
-    damaged = b"\0" * 16 + metadata_payload.BOLT_MAGIC + b"\0" * 8192
-    parts = metadata_payload.parse_metadata(
-        *envelope([("kv", damaged), ("sql", b"a" * 20000)])
-    )
-    monkeypatch.setattr(watchdog, "fetch_metadata", lambda *args: parts)
-    watchdog.check_bolt()
-    assert len(watchdog.problems) == 1
-    assert "all zeros" in watchdog.problems[0]
-    assert not watchdog.notes
-
-
-def test_watchdog_and_snapshot_share_raw_contract(watchdog, monkeypatch, tmp_path):
-    snapshot = importlib.import_module("dashboard.influxdb.runtime.snapshot_metadata")
-    monkeypatch.setattr(snapshot, "fetch_metadata", lambda *args: {"kv": valid_bolt(4095)})
-    monkeypatch.setattr(snapshot, "DESTS", [str(tmp_path)])
-    with pytest.raises(RuntimeError, match="small"):
-        snapshot.main()
-    assert list(tmp_path.iterdir()) == []
-    monkeypatch.setattr(watchdog, "fetch_metadata", lambda *args: {"kv": valid_bolt()})
-    watchdog.check_bolt()
-    assert not watchdog.problems
 
 
 @pytest.mark.parametrize(
@@ -374,17 +312,23 @@ def test_watchdog_and_snapshot_share_raw_contract(watchdog, monkeypatch, tmp_pat
 def test_watchdog_checks_persisted_progress_per_target(
     database, watchdog, monkeypatch, state, expected
 ):
-    target = bridge.BucketTarget("org-a", "ihv")
+    target = bridge_store.BucketTarget("org-a", "ihv")
     now = datetime.now(timezone.utc)
     monkeypatch.setattr(watchdog, "InfluxDBClient", MagicMock())
     monkeypatch.setattr(bridge, "discover_targets", lambda client: [target])
     if state != "missing":
-        bridge.set_watermark(target, now if state == "current" else now - timedelta(days=30))
+        bridge_store.set_watermark(
+            target, now if state == "current" else now - timedelta(days=30)
+        )
         if state in ("stalled", "unwritten"):
             column = "advanced_at" if state == "stalled" else "updated_at"
-            with bridge.timescale_connection() as connection, connection.cursor() as cursor:
+            with (
+                bridge_store.timescale_connection() as connection,
+                connection.cursor() as cursor,
+            ):
                 cursor.execute(
-                    f"UPDATE {bridge.STATE_TABLE} SET {column}=%s", (now - timedelta(hours=1),)
+                    f"UPDATE {bridge_store.STATE_TABLE} SET {column}=%s",
+                    (now - timedelta(hours=1),),
                 )
     watchdog.check_bridge()
     if expected:
@@ -398,7 +342,7 @@ def test_watchdog_checks_persisted_progress_per_target(
 def test_watchdog_reports_database_failure(watchdog, monkeypatch):
     monkeypatch.setattr(watchdog, "InfluxDBClient", MagicMock())
     monkeypatch.setattr(
-        bridge, "discover_targets", lambda client: [bridge.BucketTarget("org-a", "ihv")]
+        bridge, "discover_targets", lambda client: [bridge_store.BucketTarget("org-a", "ihv")]
     )
 
     @contextmanager
@@ -406,40 +350,9 @@ def test_watchdog_reports_database_failure(watchdog, monkeypatch):
         raise RuntimeError("database unavailable")
         yield
 
-    monkeypatch.setattr(bridge, "timescale_connection", unavailable)
+    monkeypatch.setattr(bridge_store, "timescale_connection", unavailable)
     watchdog.check_bridge()
     assert "database unavailable" in watchdog.problems[0]
-
-
-def test_watchdog_rechecks_snapshot_bytes(watchdog, monkeypatch, tmp_path):
-    import gzip
-
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%M%SZ")
-    snapshot = tmp_path / stamp
-    snapshot.mkdir()
-    (snapshot / "OK").write_text("previously accepted")
-    # A saved marker cannot make an undersized Bolt payload valid.
-    with gzip.open(snapshot / "kv.gz", "wb") as output:
-        output.write(valid_bolt(4095))
-    monkeypatch.setattr(watchdog, "SNAP_DIRS", [str(tmp_path)])
-    watchdog.check_snapshots()
-    assert len(watchdog.problems) == 1
-    assert "small" in watchdog.problems[0]
-
-
-def test_metadata_fetch_checks_actual_content_type_and_bounded_body(monkeypatch):
-    content_type, body = envelope([("kv", valid_bolt()), ("sql", b"sqlite")])
-    response = MagicMock()
-    response.headers.get.return_value = content_type
-    response.read.return_value = body
-    opener = MagicMock()
-    opener.return_value.__enter__.return_value = response
-    monkeypatch.setattr(metadata_payload.urllib.request, "urlopen", opener)
-    assert (
-        metadata_payload.fetch_metadata("http://primary", "test-token")["kv"] == valid_bolt()
-    )
-    response.read.assert_called_once_with(metadata_payload.MAX_METADATA_BYTES + 1)
-    assert opener.call_args.args[0].full_url == "http://primary/api/v2/backup/metadata"
 
 
 def test_bridge_and_watchdog_use_primary_and_matching_database_settings():
@@ -471,8 +384,9 @@ def test_all_standalone_programs_import_from_image_layout(tmp_path):
     import sys
 
     root = Path(bridge.__file__).parent
-    for source in root.glob("*.py"):
-        shutil.copy2(source, tmp_path)
+    for relative in (root / "image-sources.txt").read_text().splitlines():
+        if relative.endswith(".py"):
+            shutil.copy2(root.parents[2] / relative, tmp_path)
     subprocess.run(
         [
             sys.executable,
@@ -503,7 +417,7 @@ def test_partial_failure_above_loss_ratio_resumes_acknowledged_cursor(database, 
     monkeypatch.setattr(bridge, "hourly_counts_influx", lambda *args: {hour: 1000})
     writer.write.side_effect = None
     assert bridge.sync_reverse(client, target) == 500
-    assert read_repair_state(target, hour) == bridge.RepairState(2, False, None)
+    assert read_repair_state(target, hour) == bridge_store.RepairState(2, False, None)
     assert len(writer.write.call_args.kwargs["record"]) == 500
 
 
@@ -513,10 +427,10 @@ def test_first_partial_hour_keeps_existing_cursor_and_attempt_limit(
 ):
     now = datetime(2026, 9, 7, 12, 30, tzinfo=timezone.utc)
     hour = now.replace(hour=10, minute=0)
-    target = bridge.BucketTarget("org-a", "boundary")
+    target = bridge_store.BucketTarget("org-a", "boundary")
     stamps = [hour + timedelta(minutes=40), hour + timedelta(minutes=41)]
     put_rows(target, stamps)
-    bridge.set_watermark(target, now)
+    bridge_store.set_watermark(target, now)
     monkeypatch.setattr(bridge, "datetime", SimpleNamespace(now=lambda tz: now))
     monkeypatch.setattr(bridge, "RECONCILE_WINDOW_H", 2)
     monkeypatch.setattr(bridge, "REVERSE_MIN_GAP", 1)
@@ -524,12 +438,14 @@ def test_first_partial_hour_keeps_existing_cursor_and_attempt_limit(
     monkeypatch.setattr(bridge, "influx_field_types", lambda *args: {})
     if exhausted:
         for _ in range(bridge.REVERSE_MAX_ATTEMPTS):
-            bridge.start_repair(target, hour)
-            bridge.checkpoint_repair(target, hour, None, in_progress=False)
+            bridge_store.start_repair(target, hour)
+            bridge_store.checkpoint_repair(target, hour, None, in_progress=False)
     else:
-        bridge.start_repair(target, hour)
-        bridge.checkpoint_repair(
-            target, hour, bridge.RepairCursor(stamps[0], "sensor-a", "weather.temperature")
+        bridge_store.start_repair(target, hour)
+        bridge_store.checkpoint_repair(
+            target,
+            hour,
+            bridge_store.RepairCursor(stamps[0], "sensor-a", "weather.temperature"),
         )
     client = MagicMock()
     writer = client.write_api.return_value.__enter__.return_value
@@ -540,4 +456,4 @@ def test_first_partial_hour_keeps_existing_cursor_and_attempt_limit(
         assert read_repair_state(target, hour).attempts == bridge.REVERSE_MAX_ATTEMPTS
     else:
         assert len(writer.write.call_args.kwargs["record"]) == 1
-        assert read_repair_state(target, hour) == bridge.RepairState(1, False, None)
+        assert read_repair_state(target, hour) == bridge_store.RepairState(1, False, None)

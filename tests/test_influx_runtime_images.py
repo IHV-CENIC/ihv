@@ -40,7 +40,7 @@ def test_bridge_preserves_identity_and_values(runtime, value, number, text) -> N
         get_time=lambda: stamp,
     )
     row = runtime["bridge"]["record_to_row"](
-        record, runtime["bridge"]["BucketTarget"]("org-a", "ihv")
+        record, runtime["bridge"]["bridge_store"].BucketTarget("org-a", "ihv")
     )
     assert row[:5] == (stamp, "sensor-a", "weather.temperature", number, text)
     assert row[5].adapted == {"device_name": "sensor-a"}
@@ -149,14 +149,14 @@ def test_timescale_connection_closes_after_transaction(runtime, monkeypatch, fai
     connect = MagicMock()
     connection = connect.return_value
     connection.__exit__.return_value = False
-    monkeypatch.setattr(runtime["bridge"]["psycopg2"], "connect", connect)
+    monkeypatch.setattr(runtime["bridge"]["bridge_store"].psycopg2, "connect", connect)
     if fails:
         with pytest.raises(RuntimeError, match="query failed"):
-            with runtime["bridge"]["timescale_connection"]() as opened:
+            with runtime["bridge"]["bridge_store"].timescale_connection() as opened:
                 assert opened is connection
                 raise RuntimeError("query failed")
     else:
-        with runtime["bridge"]["timescale_connection"]() as opened:
+        with runtime["bridge"]["bridge_store"].timescale_connection() as opened:
             assert opened is connection
     assert connection.__exit__.call_args.args[0] is (RuntimeError if fails else None)
     connection.close.assert_called_once_with()
@@ -210,13 +210,13 @@ def test_forward_empty_window_retains_target_and_advances_watermark(
     module = runtime["bridge"]
     sync = module["sync_forward"]
     stamp = datetime.now(timezone.utc) - timedelta(hours=2)
-    target = module["BucketTarget"]("org-a", "bucket-a")
+    target = module["bridge_store"].BucketTarget("org-a", "bucket-a")
     watermark = MagicMock(return_value=stamp)
     save = MagicMock()
-    monkeypatch.setitem(sync.__globals__, "get_watermark", watermark)
-    monkeypatch.setitem(sync.__globals__, "set_watermark", save)
+    monkeypatch.setattr(module["bridge_store"], "get_watermark", watermark)
+    monkeypatch.setattr(module["bridge_store"], "set_watermark", save)
     monkeypatch.setitem(sync.__globals__, "MAX_WINDOWS_PER_CYCLE", 1)
-    monkeypatch.setattr(module["psycopg2"], "connect", MagicMock())
+    monkeypatch.setattr(module["bridge_store"].psycopg2, "connect", MagicMock())
     client = MagicMock()
     client.query_api().query.return_value = []
     assert sync(client, target) == 0
