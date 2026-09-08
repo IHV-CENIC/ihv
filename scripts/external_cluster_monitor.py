@@ -300,7 +300,11 @@ def _confirmed_transition_checks(
     config: ClusterMonitorConfig,
     checks: Sequence[CheckResult],
 ) -> list[CheckResult]:
-    """Return checks whose observed transition has enough consecutive confirmations."""
+    """Return checks whose observed transition has enough consecutive confirmations.
+
+    Continue a pending count only for the same status and a positive integer count.
+    Missing or invalid counts, including booleans, start again at one.
+    """
 
     state = load_state(config.state_file)
     raw_candidates = state.get(_CONFIRMATION_STATE_KEY)
@@ -321,15 +325,15 @@ def _confirmed_transition_checks(
             continue
 
         candidate = candidates.get(check.name)
-        count = (
-            candidate.get("count", 0) + 1
-            if isinstance(candidate, dict)
-            and candidate.get("status") == observed_status
-            and isinstance(candidate.get("count"), int)
-            and not isinstance(candidate.get("count"), bool)
-            and candidate.get("count", 0) > 0
-            else 1
-        )
+        count = 1
+        if isinstance(candidate, dict) and candidate.get("status") == observed_status:
+            previous_count = candidate.get("count")
+            if (
+                isinstance(previous_count, int)
+                and not isinstance(previous_count, bool)
+                and previous_count > 0
+            ):
+                count = previous_count + 1
         threshold = (
             config.recovery_confirmations
             if observed_status == STATUS_OK

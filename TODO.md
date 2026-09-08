@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Clarify monitor confirmation counts.
+
 - [x] Select unsorted intake date minima directly.
 
 - [x] Derive BM25 document frequency from postings.

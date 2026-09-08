@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Made external-monitor confirmation counts use explicit validation and one saved-count read.
+  Documented that invalid counts restart at one. Verified 1,080 complete result and saved-state
+  comparisons across prior statuses, malformed candidates, booleans, and thresholds.
+
 - Selected earliest unsorted-intake filename and embedded dates with direct minima. Removed
   sorting and embedded-date deduplication that do not affect the selected date. Documented
   folder, filename, embedded, then S3 precedence and verified 4,112 complete date comparisons,
