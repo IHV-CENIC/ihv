@@ -2,6 +2,17 @@
 
 ## 2026-09-08
 
+- Add prose scoring to the lint gate. `make prose` scores the prose that changed against
+  `PROSE_BASE`, which defaults to `HEAD`, and rejects an em dash. A new file must score at or
+  below 2.5. An existing file may keep its legacy score, but that score must not get worse.
+  `make lint` runs the target last, so a clean tree checks nothing.
+
+  The scoring code is vendored from the MIT-licensed `asd-ste100` skill under
+  `scripts/dev/_vendor/asd_ste100/`, byte-for-byte, so the repository no longer needs that
+  skill installed. Ruff excludes the directory, and the maintainability audit already skipped
+  every `_vendor` path. The first run measured fifteen of thirty-six Markdown files above the
+  threshold and eight holding em dashes, recorded in `TODO.md`.
+
 - Document the InfluxDB runtime programs. Sixteen functions across `watchdog.py`,
   `reconcile_standby.py`, `snapshot_metadata.py`, `bridge.py`, and `metadata_payload.py` had no
   docstring. Each one now states its caller-visible contract, including the exit status of

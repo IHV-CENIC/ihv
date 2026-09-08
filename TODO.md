@@ -57,6 +57,15 @@
 
 ## Pending Tasks
 
+- [ ] Reduce the legacy prose debt that `make prose` now measures. Fifteen of thirty-six
+      tracked Markdown files score above 2.5, and eight hold em dashes that this repository
+      prohibits. The worst files are `map/SCALEODM.md` at 4.77, `TODO.md` at 4.73,
+      `dashboard/CHIRPSTACK.md` at 4.22, and `dashboard/thingsboard/UPGRADE.md` at 4.04.
+      `map/SORTING.md` holds 61 em dashes and `mcp/IHV Background Research Overview.md`
+      holds 39. The gate compares against a base, so it accepts this debt today and only
+      rejects new debt. Score one file with
+      `python3 scripts/dev/_vendor/asd_ste100/ste-lint.py <file>`.
+
 - [x] Document the InfluxDB runtime programs.
 
   Added docstrings to the sixteen functions that had none, across `watchdog.py` (nine),
