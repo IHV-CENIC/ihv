@@ -25,17 +25,15 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
     from .metadata_payload import BOLT_MAGIC as BOLT_MAGIC, fetch_metadata, verify_bolt
+    from .runtime_support import log
 else:
     from metadata_payload import BOLT_MAGIC as BOLT_MAGIC, fetch_metadata, verify_bolt
+    from runtime_support import log
 
 HOST = os.getenv("INFLUX_HOST", "http://nrp-thingsboard-influxdb-influxdb2:80")
 TOKEN = os.environ["INFLUX_TOKEN"]
 DESTS = [d for d in os.getenv("DESTS", "/snap-cephfs,/snap-central").split(",") if d]
 RETAIN = int(os.getenv("RETAIN", "192"))  # 192 x 15min = 48h of history
-
-
-def log(msg):
-    print(f"{datetime.now(timezone.utc).isoformat(timespec='seconds')} {msg}", flush=True)
 
 
 def prune(root):

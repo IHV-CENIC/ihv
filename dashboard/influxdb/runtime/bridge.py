@@ -23,9 +23,11 @@ from influxdb_client.client.write_api import SYNCHRONOUS
 
 if TYPE_CHECKING or __package__:
     from . import bridge_mapping, bridge_store
+    from .runtime_support import utc_second_stamp
 else:
     import bridge_mapping
     import bridge_store
+    from runtime_support import utc_second_stamp
 
 # ---------------------------------------------------------------- config
 
@@ -104,7 +106,7 @@ def bootstrap_watermark(client, target: bridge_store.BucketTarget):
     now = datetime.now(timezone.utc)
     query = f"""
     from(bucket: {json.dumps(target.bucket)})
-      |> range(start: 0, stop: {format_flux_timestamp(now)})
+      |> range(start: 0, stop: {utc_second_stamp(now)})
       |> first(column: "_time")
       |> keep(columns: ["_time"])
       |> group()
@@ -122,11 +124,6 @@ def bootstrap_watermark(client, target: bridge_store.BucketTarget):
 
 
 # ---------------------------------------------------------------- forward
-
-
-def format_flux_timestamp(t: datetime) -> str:
-    """Format UTC range boundaries to seconds, retaining the recovered precision."""
-    return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def sync_forward(client, target: bridge_store.BucketTarget):
@@ -150,7 +147,7 @@ def sync_forward(client, target: bridge_store.BucketTarget):
         stop = min(start + timedelta(minutes=FORWARD_WINDOW_MIN), now)
         q = f"""
         from(bucket: {json.dumps(bucket)})
-          |> range(start: {format_flux_timestamp(start)}, stop: {format_flux_timestamp(stop)})
+          |> range(start: {utc_second_stamp(start)}, stop: {utc_second_stamp(stop)})
           |> filter(fn: (r) => r["_measurement"] != "")
         """
         total, newest = 0, start
@@ -175,13 +172,11 @@ def sync_forward(client, target: bridge_store.BucketTarget):
         grand_total += total
         windows += 1
         if total:
-            log.info(
-                "forward  %-28s %7d points  <= %s", key, total, format_flux_timestamp(stop)
-            )
+            log.info("forward  %-28s %7d points  <= %s", key, total, utc_second_stamp(stop))
         start = stop
 
     if start < now:
-        log.info("forward  %-28s catching up, watermark=%s", key, format_flux_timestamp(start))
+        log.info("forward  %-28s catching up, watermark=%s", key, utc_second_stamp(start))
     return grand_total
 
 
@@ -193,7 +188,7 @@ def hourly_counts_influx(client, target: bridge_store.BucketTarget, since):
     org, bucket = target
     q = f"""
     from(bucket: {json.dumps(bucket)})
-      |> range(start: {format_flux_timestamp(since)})
+      |> range(start: {utc_second_stamp(since)})
       |> filter(fn: (r) => r["_measurement"] != "")
       |> aggregateWindow(every: 1h, fn: count, createEmpty: false, timeSrc: "_start")
       |> group(columns: ["_time"])

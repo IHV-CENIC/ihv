@@ -26,7 +26,6 @@ import sys
 import json
 import gzip
 import urllib.request
-import urllib.error
 import urllib.parse
 import ssl
 from datetime import datetime, timezone, timedelta
@@ -38,10 +37,12 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING or __package__:
     from . import bridge, bridge_store
     from .metadata_payload import MAX_METADATA_BYTES, fetch_metadata, verify_bolt
+    from .runtime_support import api, log, utc_second_stamp
 else:
     import bridge
     import bridge_store
     from metadata_payload import MAX_METADATA_BYTES, fetch_metadata, verify_bolt
+    from runtime_support import api, log, utc_second_stamp
 
 PRIMARY = os.getenv("PRIMARY_HOST", "http://nrp-thingsboard-influxdb-influxdb2:80")
 STANDBY = os.getenv("STANDBY_HOST", "http://influxdb-standby:80")
@@ -63,10 +64,6 @@ problems: list[str] = []
 notes: list[str] = []
 
 
-def log(m):
-    print(f"{datetime.now(timezone.utc).isoformat(timespec='seconds')} {m}", flush=True)
-
-
 def fail(m):
     problems.append(m)
     log(f"PROBLEM: {m}")
@@ -75,14 +72,6 @@ def fail(m):
 def ok(m):
     notes.append(m)
     log(f"ok: {m}")
-
-
-def api(host, path, token=True, raw=False, timeout=60):
-    h = {"Authorization": f"Token {TOKEN}"} if token else {}
-    req = urllib.request.Request(f"{host}{path}", headers=h)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        body = r.read()
-    return body if raw else (json.loads(body) if body else {})
 
 
 def flux(host, query):
@@ -106,7 +95,7 @@ def flux(host, query):
 def check_health():
     for name, host in (("primary", PRIMARY), ("standby", STANDBY)):
         try:
-            h = json.loads(api(host, "/health", token=False, raw=True))
+            h = api(host, "/health", token=None)
             if h.get("status") == "pass":
                 ok(f"{name} healthy")
             else:
@@ -126,9 +115,9 @@ def check_bolt():
 
 def check_replication():
     try:
-        orgs = api(PRIMARY, "/api/v2/orgs")["orgs"]
+        orgs = api(PRIMARY, "/api/v2/orgs", TOKEN)["orgs"]
         oid = next(o["id"] for o in orgs if o["name"] == ORG)
-        reps = api(PRIMARY, f"/api/v2/replications?orgID={oid}").get("replications", [])
+        reps = api(PRIMARY, f"/api/v2/replications?orgID={oid}", TOKEN).get("replications", [])
         if not reps:
             fail("no replication streams configured")
             return
@@ -185,11 +174,11 @@ def check_snapshots():
 def check_ingest():
     """The check that was missing in July: is data still arriving at all?"""
     try:
-        orgs = api(PRIMARY, "/api/v2/orgs")["orgs"]
+        orgs = api(PRIMARY, "/api/v2/orgs", TOKEN)["orgs"]
         oid = next(o["id"] for o in orgs if o["name"] == ORG)
         available_buckets = {
             b["name"]
-            for b in api(PRIMARY, f"/api/v2/buckets?orgID={oid}&limit=100")["buckets"]
+            for b in api(PRIMARY, f"/api/v2/buckets?orgID={oid}&limit=100", TOKEN)["buckets"]
             if not b["name"].startswith("_")
         }
         configured_buckets = [
@@ -290,7 +279,7 @@ def emit_event(reason, message, etype):
             tok = fh.read()
         host = os.environ.get("KUBERNETES_SERVICE_HOST", "kubernetes.default.svc")
         port = os.environ.get("KUBERNETES_SERVICE_PORT", "443")
-        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        now = utc_second_stamp(datetime.now(timezone.utc))
         body = {
             "metadata": {"generateName": "influx-watchdog-"},
             "involvedObject": {

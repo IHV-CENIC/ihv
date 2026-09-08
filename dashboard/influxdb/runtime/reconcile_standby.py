@@ -19,10 +19,13 @@ Standard library only.
 
 import os
 import sys
-import json
-import urllib.request
-import urllib.error
-from datetime import datetime, timezone
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING or __package__:
+    from .runtime_support import api, log
+else:
+    from runtime_support import api, log
 
 PRIMARY = os.getenv("PRIMARY_HOST", "http://nrp-thingsboard-influxdb-influxdb2:80")
 STANDBY = os.getenv("STANDBY_HOST", "http://influxdb-standby:80")
@@ -34,27 +37,8 @@ DRY_RUN = os.getenv("DRY_RUN", "false").lower() == "true"
 drift = 0
 
 
-def log(m):
-    print(f"{datetime.now(timezone.utc).isoformat(timespec='seconds')} {m}", flush=True)
-
-
-def api(host, path, method="GET", body=None):
-    req = urllib.request.Request(
-        f"{host}{path}",
-        method=method,
-        headers={"Authorization": f"Token {TOKEN}", "Content-Type": "application/json"},
-        data=json.dumps(body).encode() if body is not None else None,
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            raw = r.read()
-            return json.loads(raw) if raw else {}
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"{method} {host}{path} -> {e.code} {e.read()[:300]}") from None
-
-
 def org_id(host):
-    for o in api(host, "/api/v2/orgs")["orgs"]:
+    for o in api(host, "/api/v2/orgs", TOKEN)["orgs"]:
         if o["name"] == ORG_NAME:
             return o["id"]
     raise RuntimeError(f"org {ORG_NAME!r} not found on {host}")
@@ -62,7 +46,7 @@ def org_id(host):
 
 def buckets(host, oid):
     out = {}
-    for b in api(host, f"/api/v2/buckets?orgID={oid}&limit=100")["buckets"]:
+    for b in api(host, f"/api/v2/buckets?orgID={oid}&limit=100", TOKEN)["buckets"]:
         if not b["name"].startswith("_"):
             out[b["name"]] = b
     return out
@@ -86,8 +70,9 @@ def main():
         created = api(
             STANDBY,
             "/api/v2/buckets",
-            "POST",
-            {
+            TOKEN,
+            method="POST",
+            body={
                 "orgID": s_oid,
                 "name": name,
                 "retentionRules": b.get("retentionRules", []),
@@ -97,13 +82,13 @@ def main():
         log(f"  created {name!r} on standby as {created['id']}")
 
     # 2. every primary bucket needs a replication stream to the standby
-    remotes = api(PRIMARY, f"/api/v2/remotes?orgID={p_oid}").get("remotes", [])
+    remotes = api(PRIMARY, f"/api/v2/remotes?orgID={p_oid}", TOKEN).get("remotes", [])
     remote = next((r for r in remotes if r["name"] == REMOTE_NAME), None)
     if not remote:
         log(f"FATAL: remote {REMOTE_NAME!r} not configured on primary")
         sys.exit(1)
 
-    reps = api(PRIMARY, f"/api/v2/replications?orgID={p_oid}").get("replications", [])
+    reps = api(PRIMARY, f"/api/v2/replications?orgID={p_oid}", TOKEN).get("replications", [])
     replicated = {r["localBucketID"] for r in reps}
     for name, b in p_buckets.items():
         if b["id"] in replicated:
@@ -115,8 +100,9 @@ def main():
         api(
             PRIMARY,
             "/api/v2/replications",
-            "POST",
-            {
+            TOKEN,
+            method="POST",
+            body={
                 "name": f"{name}-repl",
                 "orgID": p_oid,
                 "remoteID": remote["id"],
@@ -127,8 +113,8 @@ def main():
         log(f"  replication stream created for {name!r}")
 
     # 3. users and tokens cannot be copied - their secrets are not readable
-    p_users = {u["name"] for u in api(PRIMARY, "/api/v2/users")["users"]}
-    s_users = {u["name"] for u in api(STANDBY, "/api/v2/users")["users"]}
+    p_users = {u["name"] for u in api(PRIMARY, "/api/v2/users", TOKEN)["users"]}
+    s_users = {u["name"] for u in api(STANDBY, "/api/v2/users", TOKEN)["users"]}
     missing = p_users - s_users
     if missing:
         drift += len(missing)
@@ -138,7 +124,9 @@ def main():
             "metadata snapshot; failover should restore one)"
         )
 
-    n_reps = len(api(PRIMARY, f"/api/v2/replications?orgID={p_oid}").get("replications", []))
+    n_reps = len(
+        api(PRIMARY, f"/api/v2/replications?orgID={p_oid}", TOKEN).get("replications", [])
+    )
     log(
         f"summary: {len(p_buckets)} bucket(s), {n_reps} replication stream(s), "
         f"drift items: {drift}"

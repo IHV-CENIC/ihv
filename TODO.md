@@ -57,6 +57,37 @@
 
 ## Pending Tasks
 
+- [ ] Rebuild and push the InfluxDB runtime image, then update the pinned digest in the five
+      `dashboard/influxdb/runtime/influxdb-*.yaml` manifests. The image now needs
+      `runtime_support.py`, which the shared support consolidation added. The cluster keeps
+      running the previous image until this happens, so the consolidated code is not live yet.
+
+- [ ] Finish the InfluxDB runtime client consolidation with three recorded follow-ups.
+      `watchdog.flux()` still builds its own authenticated request, because it posts Flux and
+      accepts CSV rather than JSON. `host` and `token` travel together at every client
+      callsite, so a bound server object would remove the threaded `TOKEN`. The names `api` and
+      `runtime_support` do not say InfluxDB, and both kept their earlier callers' vocabulary.
+
+- [x] Consolidate the InfluxDB runtime programs onto one shared support module.
+
+  Added `dashboard/influxdb/runtime/runtime_support.py` with the operator log line, the
+  whole-second UTC stamp, and one InfluxDB HTTP API client. Removed three copies of the log
+  line and both earlier clients. `bridge.py` used a `logging` logger, not the print line.
+  Registered the new file in `image-sources.txt`.
+
+  Dropped the `raw` and `timeout` options. `check_health()` passed `raw=True` and then decoded
+  the bytes itself, so it now takes the decoded mapping. No caller ever set `timeout`.
+
+  Fixed an unclosed `HTTPError` response inherited from `reconcile_standby.py`. It leaked a
+  file object whose `ResourceWarning` failed an unrelated test under `pytest -W error`.
+
+  The two earlier clients disagreed about `Content-Type`, so no single client can preserve
+  both. The shared client sends it only with a request body, which keeps the watchdog behavior
+  and changes six standby reconciliation GETs.
+
+  `direnv exec . make all` passed with 3,107 general Python tests and 95 Dagster tests. Local
+  PostgreSQL is absent, so 17 recovery tests skipped, as they did before this change.
+
 - [x] Audit the subsystem documentation for accuracy.
 
 - [x] Audit the repository-level documentation for accuracy.

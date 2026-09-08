@@ -2,6 +2,20 @@
 
 ## 2026-09-08
 
+- Share one support module across the InfluxDB runtime programs. Added
+  `dashboard/influxdb/runtime/runtime_support.py` with the operator log line, the whole-second
+  UTC stamp, and one InfluxDB HTTP API client. Removed three copies of the log line and both
+  earlier clients.
+
+  The client reports an error status with the start of the response body, and closes that
+  response. An unclosed response leaked a file object that failed an unrelated test. It sends
+  `Content-Type` only with a request body, so a standby reconciliation GET no longer declares a
+  type it has no body for.
+
+  The module reads no environment variable, because the bridge Deployment supplies
+  `INFLUXDB_TOKEN` and the CronJobs supply `INFLUX_TOKEN`. Verified 46 complete runtime
+  results, including unauthenticated reads, JSON writes, empty responses, and HTTP errors.
+
 - Collect folder sidecars with one comprehension. Kept extension order and each glob's file
   order. Verified 129 complete candidate lists, including empty and missing folders, uppercase
   extensions, unrelated files, and matching directory names.

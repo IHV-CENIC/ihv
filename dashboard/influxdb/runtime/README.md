@@ -84,8 +84,8 @@ empty value includes every non-internal bucket. Bridge discovery and standby rec
 exclude bucket names that start with an underscore. The old singular variable was unused.
 `bridge_store.BucketTarget` carries the organization and bucket through every operation. Its
 `label` is a log label. Database keys use separate organization and bucket columns.
-`format_flux_timestamp()` keeps UTC query boundaries at whole-second precision. Record
-timestamps retain the existing mapping.
+`runtime_support.utc_second_stamp()` keeps UTC query boundaries at whole-second precision.
+Record timestamps retain the existing mapping.
 
 ## Target-scoped storage and bootstrap
 
@@ -136,6 +136,22 @@ Successful completion clears the cursor. Client contexts close on both success a
 `sync_reverse` selects gap hours and owns the database and synchronous writer contexts.
 `repair_hour` handles one hour's paging, attempt state, and acknowledged cursor. It receives
 the remaining target budget and returns the number of acknowledged writes.
+
+## Shared runtime support
+
+`runtime_support.py` owns what more than one program needs: the stamped operator log line, the
+whole-second UTC stamp, and the InfluxDB HTTP API client. The client sends the token the caller
+gives it, encodes a JSON request body, decodes an empty response as an empty mapping, and
+reports an HTTP error status with the start of the response body. An InfluxDB error explains
+itself only in that body.
+
+The module reads no environment variable. The bridge Deployment supplies `INFLUXDB_TOKEN` and
+the CronJobs supply `INFLUX_TOKEN`, so each program keeps its own configuration and passes the
+token it holds.
+
+The image copies every `.py` file in this directory into `/app` and starts each program by
+path. A runtime program can import a sibling module here, and cannot import code from the rest
+of the repository. Add each new file to `image-sources.txt`.
 
 ## Metadata and watchdog checks
 

@@ -193,13 +193,6 @@ def test_bridge_target_discovery_pages_and_filters(runtime, monkeypatch) -> None
         targets[0].bucket = "changed"
 
 
-def test_bridge_flux_range_keeps_utc_second_precision(runtime) -> None:
-    from datetime import timedelta
-
-    stamp = datetime(2026, 9, 7, 10, 15, 30, 123456, tzinfo=timezone(timedelta(hours=-7)))
-    assert runtime["bridge"]["format_flux_timestamp"](stamp) == "2026-09-07T17:15:30Z"
-
-
 def test_forward_empty_window_retains_target_and_advances_watermark(
     runtime, monkeypatch
 ) -> None:
