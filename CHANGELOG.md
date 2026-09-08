@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Assemble dataset enrichment directly from its four ordered sections. Removed the empty
+  dictionary and repeated updates. Kept field order and shared geometry values. Verified 120
+  complete enrichment payloads.
+
 - Share STAC asset-row construction across primary, attached, and derived assets. Kept URL
   validation, optional media types, field order, and duplicate-name replacement. Verified 401
   complete item outcomes, including invalid published URLs.

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Assemble dataset enrichment sections directly in order.
+
 - [x] Share STAC asset-row construction across primary, attached, and derived assets.
 
 - [x] Reuse the selected STAC collection ID for item links.

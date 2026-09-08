@@ -33,21 +33,19 @@ def build_dataset_metadata_enrichment(
 
     Returns:
         Optional geometry, assignment, I360, job, and vegetation-index fields
-        ready to merge into required dataset metadata.
+        ready to merge into required dataset metadata, in that section order.
     """
 
-    metadata: dict[str, Any] = {}
-    metadata.update(_capture_geometry_metadata(capture_geometry))
-    metadata.update(_spatial_assignment_metadata(spatial_assignment))
-    metadata.update(_i360_metadata(extracted))
-    metadata.update(
-        _derivative_metadata(
+    return {
+        **_capture_geometry_metadata(capture_geometry),
+        **_spatial_assignment_metadata(spatial_assignment),
+        **_i360_metadata(extracted),
+        **_derivative_metadata(
             asset_class=asset_class,
             extracted=extracted,
             planned_jobs=planned_jobs,
-        )
-    )
-    return metadata
+        ),
+    }
 
 
 def _capture_geometry_metadata(
