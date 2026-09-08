@@ -99,6 +99,11 @@
   complete score audit are in `tmp/task-prose-complete/`. This is a repository-text cleanup,
   not a live deployment or a new audit of external services.
 
+- [ ] create jupyter notebook for exporting sensor data
+  - [ ] support filtering in various ways, such as by date range, sensor type, block, etc.
+  - [ ] support different export formats: CSV, JSON, and Excel.
+  - [ ] pull from public-readable source so this can be run without needing authentication.
+
 - [ ] Consider a bound InfluxDB server object for the runtime client. `host` and `token` travel
       together at every callsite, so binding them once would remove the threaded `TOKEN`. The
       names `api` and `runtime_support` also do not say InfluxDB, and both kept their earlier
