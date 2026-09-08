@@ -39,8 +39,7 @@
 - Decide the RAK seismic prototype’s status. If it remains part of the fleet, make it join
   successfully and implement a persistent firmware ring buffer containing original timestamps,
   sequence IDs, payloads, bounded replay, and acknowledgement-based deletion. Otherwise remove
-  it from the production inventory.
-
+  it from the production inventory. wx
 - Add gateway-level protection for devices that cannot buffer. Commission a second,
   independently powered and connected gateway with overlapping RF coverage.
 
