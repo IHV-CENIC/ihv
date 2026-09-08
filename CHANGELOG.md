@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Removed the one-field coordinate collector from sensor block inference. The caller now reads
+  PostGIS coordinates directly, and docs distinguish automatic inference from per-field
+  nearest-block suggestions. Verified 648 complete inference results across identity, existing
+  block, missing-coordinate, conflicting-field, and multiple-block cases.
+
 - Separated sensor inventory name normalization, family keys, and descriptions from workbook
   loading. Matching, reference lookup, and block inference now import the naming owner
   directly. Preserved moved function bodies and rule values, verified 210 complete inventory

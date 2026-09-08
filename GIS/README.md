@@ -247,6 +247,9 @@ location. The shared sensor-inventory policy excludes them by name or DevEUI. Th
 covers the operational CSV, PostGIS adapters, dashboard mapping, and ThingsBoard location sync.
 The source workbook still retains them. The command has no KMZ read or fallback path.
 
+Automatic block inference uses PostGIS coordinates from direct inventory rows. Per-field
+nearest-block suggestions can inspect the other coordinate fields separately.
+
 Focused modules own the enrichment internals:
 
 - `enrich_sensor_sheet_postgis` owns authenticated PostGIS reference loading and lookup

@@ -11,14 +11,6 @@ from scripts.ihv_sorter.kml_distance import nearest_block_across_points
 from scripts.text_values import collapsed_text as _collapsed_text
 
 
-def coordinate_points_from_row(row: dict[str, str]) -> list[tuple[float, float]]:
-    """Collect all parsed coordinate pairs present in one sheet row."""
-    coordinate_points: list[tuple[float, float]] = []
-    for field in ("PostGIS coords",):
-        coordinate_points.extend(parse_canonical_lon_lat_pairs(row.get(field)))
-    return coordinate_points
-
-
 def containing_block_hits(
     coordinate_points: list[tuple[float, float]],
     *,
@@ -57,12 +49,12 @@ def infer_block_from_coords(
     block_polygons: dict[str, list[list[tuple[float, float]]]],
     block_bounds: dict[str, list[tuple[float, float, float, float]]],
 ) -> str:
-    """Infer a missing block only when direct-inventory coordinates land in one block."""
+    """Infer a missing block from direct-inventory PostGIS coordinates in one block."""
     if _collapsed_text(row.get("Block")) or not is_direct_inventory_row(row):
         return ""
 
     block_hits = containing_block_hits(
-        coordinate_points_from_row(row),
+        parse_canonical_lon_lat_pairs(row.get("PostGIS coords")),
         block_polygons=block_polygons,
         block_bounds=block_bounds,
     )

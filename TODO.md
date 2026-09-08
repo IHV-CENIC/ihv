@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Make block inference read PostGIS coordinates directly.
+
 - [x] Separate sensor inventory naming from workbook loading.
 
 - [x] Simplify UgCS source selection guards.
