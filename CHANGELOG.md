@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Share one review source frequency index for total and multi-row counts. Removed the separate
+  unique-key set. Empty source IDs remain excluded. Verified 1,555 complete summaries with
+  repeated and missing source IDs.
+
 - Reuse indexed big-route source sets for the global review count. Removed the second row scan
   and boundary classification. Preserved cross-block deduplication and empty-source exclusion
   across 1,555 complete summaries.

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share the review source frequency index.
+
 - [x] Reuse indexed big-route source sets for totals.
 
 - [x] Remove the intermediate decision-row copy.

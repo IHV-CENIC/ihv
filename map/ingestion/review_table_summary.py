@@ -50,12 +50,13 @@ def summarize_review_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
     Returns:
         Summary counters for total, ready, review, split, and route-boundary rows and source
-        sets. The global big-route source count deduplicates the per-block sets.
+        sets. Total and multi-row source counts share one frequency index.
+        The global big-route source count deduplicates the per-block sets.
     """
 
     row_list = list(rows)
     source_set_keys = [_source_set_key(item) for item in row_list]
-    source_set_count = len({key for key in source_set_keys if key})
+    source_counts = Counter(key for key in source_set_keys if key)
     big_route_rows_by_block: Counter[str] = Counter()
     big_route_sets_by_block: dict[str, set[str]] = defaultdict(set)
     for item, source_key in zip(row_list, source_set_keys, strict=True):
@@ -67,7 +68,7 @@ def summarize_review_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             big_route_sets_by_block[route_boundary_id].add(source_key)
     return {
         "row_count": len(row_list),
-        "source_set_count": source_set_count,
+        "source_set_count": len(source_counts),
         "review_row_count": sum(1 for item in row_list if item["sorting_status"] != "ready"),
         "review_source_set_count": _source_set_count(
             row_list,
@@ -80,11 +81,7 @@ def summarize_review_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             source_set_keys,
             lambda item: item["sorting_status"] == "ready",
         ),
-        "multi_row_source_set_count": sum(
-            1
-            for source_key, count in Counter(source_set_keys).items()
-            if source_key and count > 1
-        ),
+        "multi_row_source_set_count": sum(count > 1 for count in source_counts.values()),
         "split_row_count": sum(1 for item in row_list if _is_split_row(item)),
         "split_source_set_count": _source_set_count(
             row_list,
