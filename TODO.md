@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share Qdrant chunk-level count queries.
+
 - [x] Share retained Milesight profile evidence checks.
 
 - [x] Separate Dagster health authentication regressions.

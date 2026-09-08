@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Shared Qdrant child/parent count query construction in one loop. Preserved exact filters,
+  query order, startup retries, total-count fallback, and printed output. Added focused checks
+  that pass against both the original and simplified command.
+
 - Combined retained EM300-DI and EM500-PP profile-rollout evidence checks into explicit
   parametrized cases. Preserved device assignments, decoder hashes, cadence changes, rollback
   identity, and secret-key exclusions. Kept decoder and runtime-equivalence tests local to each
