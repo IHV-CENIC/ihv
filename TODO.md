@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Simplify direct ODM candidate validation.
+
 - [x] Reuse review-table candidate normalization.
 
 - [x] Stream stitched I360 output hashing.

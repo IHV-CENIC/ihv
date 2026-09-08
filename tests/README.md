@@ -711,6 +711,9 @@ hashing and generated validation execute directly.
 Review-table candidate ID cells use the shared sorted nonempty-string rule. Empty strings are
 omitted, whitespace-only IDs are retained, and coverage uses the common percentage formatter.
 
+Direct ODM approval rejects repeated and normalized-colliding dataset IDs before dispatch.
+Regressions check that the error lists each duplicate once in sorted order.
+
 ## Running Tests
 
 ```bash

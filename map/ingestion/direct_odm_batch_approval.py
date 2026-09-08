@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from collections import Counter
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.sorted_odm_contracts import (
@@ -34,11 +35,10 @@ def build_direct_odm_batch_approval_manifest(
     excluded: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
     for set_record in _validated_sets(report):
-        classification = _m3m_classification(set_record)
-        if classification is None:
+        asset_class = _m3m_classification(set_record)
+        if asset_class is None:
             continue
         status = _stripped_text(set_record.get("status"))
-        asset_class = _stripped_text(set_record.get("asset_class"))
         summary = _set_summary(set_record)
         if status != "ready":
             skipped.append({**summary, "reason": f"status_{status or 'missing'}"})
@@ -159,8 +159,8 @@ def _ensure_unique_dataset_ids(candidates: Sequence[Mapping[str, Any]]) -> None:
         ValueError: Naming every repeated dataset ID.
     """
 
-    dataset_ids = [_stripped_text(item.get("dataset_id")) for item in candidates]
-    duplicates = sorted({item for item in dataset_ids if dataset_ids.count(item) > 1})
+    dataset_counts = Counter(_stripped_text(item.get("dataset_id")) for item in candidates)
+    duplicates = sorted(item for item, count in dataset_counts.items() if count > 1)
     if duplicates:
         joined = ", ".join(duplicates)
         raise ValueError(f"direct ODM batch has duplicate dataset IDs: {joined}")

@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Replaced repeated direct-ODM dataset-ID scans with one counting pass and reused the
+  already-normalized asset class during candidate selection. Preserved sorted, unique duplicate
+  error details, including normalized source-name collisions, with tests against both versions.
+
 - Reused the shared sorted nonempty-string helper for review-table combination and route IDs.
   Removed the one-use best-fit coverage wrapper. Verified 729 complete row comparisons,
   preserving false-like values, whitespace-only IDs, duplicate removal, and coverage

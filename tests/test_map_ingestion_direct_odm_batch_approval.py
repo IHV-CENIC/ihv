@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from map.ingestion.direct_odm_batch_approval import (
     build_direct_odm_batch_approval_manifest,
 )
@@ -97,3 +99,30 @@ def _set(
         "status": status,
         "total_size": 20,
     }
+
+
+@pytest.mark.parametrize(
+    "names,duplicates",
+    [
+        (["DJI_A", "DJI_A"], "drone-rgb-image-20260717-h4-dji-a"),
+        (
+            ["DJI_B", "DJI_A", "DJI_A", "DJI_B", "DJI_A"],
+            "drone-rgb-image-20260717-h4-dji-a, drone-rgb-image-20260717-h4-dji-b",
+        ),
+        (["DJI_A", "DJI-A"], "drone-rgb-image-20260717-h4-dji-a"),
+    ],
+    ids=["repeated", "sorted-unique", "normalized-collision"],
+)
+def test_batch_approval_reports_each_duplicate_id_once(
+    names: list[str], duplicates: str
+) -> None:
+    """Refuse colliding source identities with one sorted list of duplicate IDs."""
+
+    report = {
+        "set_validation": {"sets": [_set("drone_rgb_image", name, "ready") for name in names]}
+    }
+    with pytest.raises(ValueError) as error:
+        build_direct_odm_batch_approval_manifest(
+            report, approved_by="operator", generated_at="2026-07-17T20:00:00+00:00"
+        )
+    assert str(error.value) == f"direct ODM batch has duplicate dataset IDs: {duplicates}"
