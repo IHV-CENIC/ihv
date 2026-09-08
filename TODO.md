@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Select capped media keys without a full sort.
+
 - [x] Select bounded orphan samples without sorting all records.
 
 - [x] Use the optional-state loader directly for Nextcloud audits.

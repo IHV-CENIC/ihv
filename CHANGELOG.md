@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Select capped metadata-extractor media keys without a full sort. Preserved lexical key
+  selection, listing order, duplicate objects, sidecars, and derivative filtering. Verified 700
+  complete ordered inventories across bounded and unlimited configurations.
+
 - Select bounded Nextcloud orphan samples without sorting every confirmed record. Preserved
   descending age and relative-path order, complete totals, and candidate observations. Verified
   384 complete filesystem audits, including tied ages and sample limits above and below the

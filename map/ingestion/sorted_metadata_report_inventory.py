@@ -7,6 +7,7 @@ remain in :mod:`map.ingestion.metadata_report`.
 
 from __future__ import annotations
 
+import heapq
 from pathlib import Path
 from typing import Protocol
 
@@ -73,6 +74,8 @@ def list_sorted_metadata_objects(
 
     Returns:
         Scannable objects after derivative exclusion and optional media-file limiting.
+        The cap selects unique media keys in lexical order. Returned objects retain
+        listing order, including duplicates and non-media entries.
     """
 
     lister = object_lister or _list_s3_objects
@@ -93,7 +96,7 @@ def list_sorted_metadata_objects(
             for item in objects
             if Path(item.relative_path).suffix.lower() in _MEDIA_EXTENSIONS
         }
-        allowed_media_keys = set(sorted(media_keys)[: config.max_extractor_media_files])
+        allowed_media_keys = set(heapq.nsmallest(config.max_extractor_media_files, media_keys))
         objects = [
             item
             for item in objects
