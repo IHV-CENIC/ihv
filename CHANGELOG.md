@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Deduplicate sampled GPS indices with ordered dictionary keys. Removed the intermediate index
+  list and manual seen-set loop. Kept rounding, order, and limit handling. Verified 10,920
+  complete index lists, including large sequence lengths.
+
 - Call the shared GPS coordinate validator directly from ExifTool parsing. Removed the
   forwarding row helper. Verified 196 complete metadata results with invalid, zero, boundary,
   and nonfinite coordinates under varied sampling limits.

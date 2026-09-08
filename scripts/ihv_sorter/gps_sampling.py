@@ -58,7 +58,7 @@ def evenly_spaced_indices(total: int, sample_count: int) -> list[int]:
         sample_count: Desired number of samples.
 
     Returns:
-        Evenly spaced indices into the sequence.
+        Evenly spaced indices in generation order, with repeated rounded indices omitted.
     """
 
     if total <= 0:
@@ -69,14 +69,9 @@ def evenly_spaced_indices(total: int, sample_count: int) -> list[int]:
     if sample_count == 1:
         return [0]
 
-    raw = [round(i * (total - 1) / (sample_count - 1)) for i in range(sample_count)]
-    seen: set[int] = set()
-    out: list[int] = []
-    for idx in raw:
-        if idx not in seen:
-            seen.add(idx)
-            out.append(idx)
-    return out
+    return list(
+        dict.fromkeys(round(i * (total - 1) / (sample_count - 1)) for i in range(sample_count))
+    )
 
 
 def aligned_point_indices(point_count: int, file_count: int) -> list[int]:

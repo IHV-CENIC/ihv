@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Deduplicate sampled GPS indices with ordered dictionary keys.
+
 - [x] Use the shared GPS coordinate validator directly in ExifTool parsing.
 
 - [x] Normalize accepted ExifTool camera values once.
