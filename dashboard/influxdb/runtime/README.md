@@ -41,11 +41,11 @@ watchdog checks without its reporting functions when testing without sending ale
 Apply the manifests individually:
 
 ```bash
+kubectl -n nrp-thingsboard apply -f dashboard/influxdb/runtime/influxdb-timescaledb-bridge.yaml
 kubectl -n nrp-thingsboard apply -f dashboard/influxdb/runtime/influxdb-metadata-snapshot.yaml
 kubectl -n nrp-thingsboard apply -f dashboard/influxdb/runtime/influxdb-restore-drill.yaml
 kubectl -n nrp-thingsboard apply -f dashboard/influxdb/runtime/influxdb-standby-reconcile.yaml
 kubectl -n nrp-thingsboard apply -f dashboard/influxdb/runtime/influxdb-watchdog.yaml
-kubectl -n nrp-thingsboard apply -f dashboard/influxdb/runtime/influxdb-timescaledb-bridge.yaml
 kubectl -n nrp-thingsboard patch deployment influxdb-timescaledb-bridge \
   --type=strategic --patch-file dashboard/influxdb/runtime/remove-bridge-code-mount.patch.yaml
 ```
@@ -162,8 +162,24 @@ verify target isolation, legacy preservation, bootstrap, repair limits, retries,
 watchdog state. They skip when server binaries are unavailable. The suite also checks multipart
 failures, Bolt boundaries, manifest routing, and standalone imports.
 
-These source changes are not deployed. The pinned manifests still reference the migration
-image. Build and release a new Python image using the procedure above. Apply the bridge before
-the watchdog so its new tables exist first. Verify progress for every discovered target. Retain
-the legacy tables throughout validation and rollback. Rolling back the image resumes the old
-mirror from its original state without deleting the new tables.
+Deployed on 2026-09-07 to the bridge, metadata snapshot, standby reconciler, and watchdog. All
+four workloads use this pinned Python image:
+
+```text
+gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:854f3fd570e479363d1eb9102e857650b0269ab755e4a64f26517ce1a95c94d4
+```
+
+The deployed Python source hashes match the reviewed files. Both target watermarks advanced in
+repeated observations, and sampled stored rows matched primary timestamps, values, tags, and
+identities. Historical replay remains in progress. The new mirror is not fully caught up. The
+legacy tables remain present.
+
+Fresh metadata snapshots succeeded on both backup pools. The standby reconciliation dry run
+reported two buckets, two replication streams, and no drift. All ten live watchdog checks
+passed without sending notifications. Primary ingest was current. The full repository gate
+passed 2,981 general tests and 95 Dagster tests.
+
+Build logs, rollback manifests, source checks, row samples, and Job results are in
+`tmp/task-influx-deploy/`. For later releases, apply the bridge before the watchdog so its
+schema exists first. Retain the legacy tables throughout validation and rollback. Rolling back
+the image resumes the old mirror from its original state without deleting the new tables.

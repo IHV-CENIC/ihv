@@ -6,7 +6,9 @@
   tables while preserving the legacy mirror. Each target replays its own retained history.
   Routed bridge queries and writes to primary. Added resumable repair caps, synchronous write
   checkpoints, shared raw Bolt validation, and persisted watchdog progress checks. Live Bolt
-  payload checks passed for primary and standby. The source changes are not deployed.
+  payload checks passed for primary and standby. Deployed the pinned image to all four Python
+  workloads. Both targets are advancing through historical replay, new snapshots passed on both
+  pools, and all ten live watchdog checks passed.
 
 - Added one command to update all 20 shared logging image references without changing workload
   structure. Renamed the shared runtime builder and reused its source-copy loop. Pinned eight

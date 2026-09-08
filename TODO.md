@@ -139,7 +139,8 @@
 
   Completed the helper names, explicit connection cleanup, and immutable `BucketTarget`.
   Finished the recovery subtasks below with additive storage and database-backed tests. Details
-  are in `dashboard/influxdb/runtime/README.md`. Source changes require an image release.
+  are in `dashboard/influxdb/runtime/README.md`. Deployed on 2026-09-07. Both targets are
+  advancing through historical replay, and all ten live watchdog checks passed.
 
   - [x] Scope telemetry identity and reverse-repair state by organization and bucket. Reviewed
         the live legacy key and a one-hour source sample. Preserved legacy tables and added
