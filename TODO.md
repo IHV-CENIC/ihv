@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Prepare storage file mappings once for raw and sorted locations.
+
 - [x] Remove intermediate copies from candidate projection and readiness helpers.
 
 - [x] Read candidate fields without copying the payload.

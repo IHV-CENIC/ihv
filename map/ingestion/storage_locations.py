@@ -56,7 +56,8 @@ def locate_report_storage(
     sorted_locations: list[dict[str, Any]] = []
     skipped_sets: list[dict[str, Any]] = []
     for item in report.get("sets", []):
-        set_raw_files = _raw_file_locations(item)
+        files = _files(item)
+        set_raw_files = _raw_file_locations(item, files)
         raw_files.extend(set_raw_files)
         candidate = sorting_candidate(item)
         destination_prefix = _stripped_text(candidate.get("destination_prefix"))
@@ -69,6 +70,7 @@ def locate_report_storage(
         sorted_locations.extend(
             _sorted_file_locations(
                 item,
+                files,
                 bucket=bucket,
                 destination_prefix=destination_prefix,
             )
@@ -116,8 +118,10 @@ def build_storage_location_report(report_path: str | Path) -> dict[str, Any]:
     return locate_report_storage(report, report_uri=str(report_file))
 
 
-def _raw_file_locations(item: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Return raw source-file location rows for one prepared set."""
+def _raw_file_locations(
+    item: Mapping[str, Any], files: Sequence[Mapping[str, Any]]
+) -> list[dict[str, Any]]:
+    """Return raw source rows from the set's prepared file mappings."""
 
     set_id = report_set_id(item)
     return [
@@ -133,18 +137,19 @@ def _raw_file_locations(item: Mapping[str, Any]) -> list[dict[str, Any]]:
             "size": file_item.get("size"),
             "uri": _stripped_text(file_item.get("uri")),
         }
-        for file_item in _files(item)
+        for file_item in files
         for relative_path in [_stripped_text(file_item.get("relative_path"))]
     ]
 
 
 def _sorted_file_locations(
     item: Mapping[str, Any],
+    files: Sequence[Mapping[str, Any]],
     *,
     bucket: str,
     destination_prefix: str,
 ) -> list[dict[str, Any]]:
-    """Return planned sorted-copy rows for one ready sorting candidate."""
+    """Return sorted-copy rows from the same file mappings used for raw rows."""
 
     set_id = report_set_id(item)
     relative_set_path = report_relative_set_path(item)
@@ -159,7 +164,7 @@ def _sorted_file_locations(
             "source_uri": _stripped_text(file_item.get("uri")),
             "status": "planned",
         }
-        for file_item in _files(item)
+        for file_item in files
         for destination_key in [
             f"{destination_prefix}{report_sorted_copy_suffix(relative_set_path, file_item)}"
         ]

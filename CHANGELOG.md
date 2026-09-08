@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Prepare storage file mappings once per set for raw and sorted locations. Kept file order,
+  duplicates, path rules, and skip reasons. Verified 576 complete manifests with empty and
+  mixed file lists, varied paths, and candidate states.
+
 - Removed intermediate copies from candidate review projection and readiness checks. Ready
   candidates still return as new mutable dictionaries. Review fields keep their order and
   shared values. Verified 225 outcomes with mutable, read-only, and malformed payloads.
