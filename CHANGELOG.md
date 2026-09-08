@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Use the shared skipped-set helper directly in STAC registration. Removed the forwarding
+  wrapper. Verified 540 full reports with skipped, invalid, and registered sets using a fake
+  registrar, including selection limits and normalized identities.
+
 - Validate required dataset fields from ordered pairs instead of a temporary dictionary. Kept
   missing-field messages and validation order. Verified 243 complete metadata results and
   missing-field messages.

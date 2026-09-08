@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Use the shared skipped-set helper directly in STAC registration.
+
 - [x] Validate required dataset fields without a temporary dictionary.
 
 - [x] Assemble dataset enrichment sections directly in order.

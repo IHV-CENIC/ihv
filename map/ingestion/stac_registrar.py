@@ -61,12 +61,12 @@ def register_report_stac_items(
             report_uri=report_uri,
         )
         if metadata is None:
-            skipped.append(_skipped_set(item, reason))
+            skipped.append(skipped_report_set(item, reason))
             continue
         try:
             record = register_dataset(metadata, store)
         except ValidationError as exc:
-            skipped.append(_skipped_set(item, f"invalid_dataset_record: {exc}"))
+            skipped.append(skipped_report_set(item, f"invalid_dataset_record: {exc}"))
             continue
         registered.append(record.dataset_id)
 
@@ -116,12 +116,6 @@ def register_report_stac_items_from_path(
         report_uri=str(report_file),
         max_sets=max_sets,
     )
-
-
-def _skipped_set(item: Mapping[str, Any], reason: str) -> dict[str, Any]:
-    """Build one skipped-set row for the registration report."""
-
-    return skipped_report_set(item, reason)
 
 
 __all__ = ["register_report_stac_items", "register_report_stac_items_from_path"]
