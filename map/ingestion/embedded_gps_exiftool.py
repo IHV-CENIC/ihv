@@ -105,7 +105,7 @@ def _update_capture_metadata(
     result_payload: dict[str, Any],
     row: Mapping[str, Any],
 ) -> None:
-    """Attach stable camera and capture-time fields from one ExifTool row."""
+    """Attach the first usable camera and capture-time fields from ExifTool rows."""
 
     if "capture_datetime" not in result_payload:
         for tag in ("DateTimeOriginal", "CreateDate"):
@@ -116,8 +116,12 @@ def _update_capture_metadata(
                 break
     for source_key, target_key in (("Make", "camera_make"), ("Model", "camera_model")):
         value = row.get(source_key)
-        if target_key not in result_payload and isinstance(value, str) and value.strip():
-            result_payload[target_key] = value.strip()
+        if (
+            target_key not in result_payload
+            and isinstance(value, str)
+            and (text := value.strip())
+        ):
+            result_payload[target_key] = text
     if "duration_seconds" not in result_payload:
         duration = _duration_seconds(row.get("Duration"))
         if duration is not None:

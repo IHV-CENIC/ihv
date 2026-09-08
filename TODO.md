@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Normalize accepted ExifTool camera values once.
+
 - [x] Let the altitude sample constructor infer ExifTool references.
 
 - [x] Let the altitude sample constructor infer sidecar references.

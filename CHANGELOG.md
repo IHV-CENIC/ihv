@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Normalize accepted ExifTool camera values once. Reuse stripped make and model text when
+  adding metadata. Kept existing-field precedence and blank-value filtering. Verified 196
+  complete results across consecutive rows.
+
 - Let the altitude sample constructor infer ExifTool references. Removed the duplicate call
   while preserving relative, GPS, then absolute altitude preference. Verified 500 complete
   metadata results with varied values and sampling limits.
