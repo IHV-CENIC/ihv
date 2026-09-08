@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Separated Dagster run-pod health policy tests from authentication and stale-invocation
+  regressions. Shared the existing fake-kubectl runner and preserved all 14 tests, including
+  current credential failures and suppression of obsolete invocations.
+
 - Batched superseded container-version checks into one literal Git search, preserving every
   forbidden pattern and changelog exclusion. Separated build, installer, and publication
   regressions from dependency-version policy. Verified matching behavior against the original

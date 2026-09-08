@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Separate Dagster health authentication regressions.
+
 - [x] Batch container version checks and separate build regressions.
 
 - [x] Share sorted-mismatch conflict backups.

@@ -327,7 +327,8 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_run_with_rclone_failure_logging.py`                 | rclone wrapper failure bundle and alerts                   |
 | `test_wrap_k8s_job_with_logging.py`                       | wrapper fallback, temp cleanup, bundle, and alerts         |
 | `test_dagster_run_pod_health_analysis.py`                 | shared freshness CLI, health, and JWT fixtures             |
-| `test_map_dagster_run_pod_health.py`                      | shell health runtime and projected-token behavior          |
+| `test_map_dagster_run_pod_health.py`                      | pod-health policy and shell runtime                        |
+| `test_map_dagster_run_pod_health_auth.py`                 | authentication and stale-invocation policy                 |
 | `test_map_dagster_run_pod_health_manifest.py`             | Dagster health schedule, alert identity, and RBAC          |
 | `test_validate_mcp_restart_cronjob_logging.py`            | restart CronJob failure-logging manifest                   |
 | `test_send_k8s_failure_alert_transitions.py`              | typed/file/JSON dispatch and validation pair owner         |
