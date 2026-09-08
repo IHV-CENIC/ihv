@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Consolidated Dragino soil-profile dispatch around paired source anchors and target objects.
+  Removed the unused soil-profile set and repeated hardening calls. Verified identical codec
+  text, change labels, and errors across 105 cases, including already-hardened inputs.
+
 - Selected filename timestamp bounds directly for set ordering and review-table cells. Removed
   full timestamp sorts while preserving each consumer's date filters and fallback rules.
   Verified 1,640 ordering-key and complete review-row comparisons without input mutation.

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Consolidate Dragino soil-profile dispatch.
+
 - [x] Select capture timestamp bounds directly.
 
 - [x] Simplify spatial report pair iteration.
