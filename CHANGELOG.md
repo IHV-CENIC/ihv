@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Collect dashboard data keys, alias IDs, titles, and navigation targets in one traversal.
+  Removed repeated walks and their unused summary helpers. Alias names still resolve in the
+  summary owner. Preserved empty alias IDs and whitespace strings; verified 2,500 complete
+  nested summaries and one root walk.
+
 - Collect authoritative repair keys in a set. Removed the duplicate list and final set
   conversion. The selector still validates every entry in report order and returns sorted keys.
   Verified 2,955 complete results and errors, including repeated and malformed entries.

@@ -27,16 +27,15 @@ def test_variable_traversal_collects_nested_dashboard_values() -> None:
         },
     }
 
-    assert list(thingsboard_variable_traversal.iter_data_key_items(configuration)) == [
-        {"name": "temperature", "type": "timeseries"},
-        {"name": "latitude", "type": "attribute"},
-        {"name": "", "type": "function"},
-        {"name": "calc", "type": "function"},
-    ]
-    assert thingsboard_variable_traversal.collect_string_field_values(
-        configuration,
-        "targetDashboardId",
-    ) == ["dash-2"]
+    references = thingsboard_variable_traversal.collect_configuration_references(configuration)
+    assert references.data_keys == {
+        "timeseries": ["temperature"],
+        "attributes": ["latitude"],
+        "functions": ["calc"],
+    }
+    assert references.widget_titles == ["Overview"]
+    assert references.target_dashboard_ids == ["dash-2"]
+    assert references.alias_ids == []
     assert thingsboard_variable_traversal.data_key_summary_bucket("unknown") == "timeseries"
     assert thingsboard_variable_traversal.unique_data_key_summary(
         {"timeseries": ["b", "a", "a"], "attributes": [], "functions": ["calc"]}
@@ -50,6 +49,7 @@ def test_variable_summary_does_not_reexport_traversal_helpers() -> None:
         "DATA_KEY_SUMMARY_BUCKETS",
         "DATA_KEY_TYPE_BUCKET",
         "collect_string_field_values",
+        "collect_configuration_references",
         "data_key_summary_bucket",
         "empty_data_key_summary",
         "iter_data_key_items",
@@ -60,3 +60,18 @@ def test_variable_summary_does_not_reexport_traversal_helpers() -> None:
     }
 
     assert not retired_names.intersection(thingsboard_variable_summary.__dict__)
+
+
+def test_summary_resolves_empty_alias_ids_and_preserves_whitespace() -> None:
+    """Resolve raw string IDs before applying the non-empty alias-name policy."""
+
+    summary = thingsboard_variable_summary.summarize_dashboard(
+        {
+            "configuration": {
+                "entityAliases": {"": {"alias": "Empty ID"}, "a": {"alias": " "}},
+                "widgets": [{"entityAliasId": "", "title": " "}, {"entityAliasId": "a"}],
+            }
+        }
+    )
+    assert summary["referenced_aliases"] == [" ", "Empty ID"]
+    assert summary["widget_titles"] == [" "]

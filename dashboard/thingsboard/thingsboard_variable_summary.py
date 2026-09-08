@@ -8,22 +8,7 @@ from dashboard.thingsboard.thingsboard_entities import (
     entity_id_from_item as _entity_id_from_item,
 )
 from dashboard.thingsboard.thingsboard_variable_traversal import (
-    collect_string_field_values as _collect_string_field_values,
-)
-from dashboard.thingsboard.thingsboard_variable_traversal import (
-    data_key_summary_bucket as _data_key_summary_bucket,
-)
-from dashboard.thingsboard.thingsboard_variable_traversal import (
-    empty_data_key_summary as _empty_data_key_summary,
-)
-from dashboard.thingsboard.thingsboard_variable_traversal import (
-    iter_data_key_items as _iter_data_key_items,
-)
-from dashboard.thingsboard.thingsboard_variable_traversal import (
-    iter_string_field_values as _iter_string_field_values,
-)
-from dashboard.thingsboard.thingsboard_variable_traversal import (
-    unique_data_key_summary as _unique_data_key_summary,
+    collect_configuration_references as _collect_configuration_references,
 )
 from scripts.text_values import (
     sorted_unique_nonempty_strings as _sorted_unique_nonempty_strings,
@@ -79,56 +64,14 @@ def summarize_filters(configuration: dict[str, Any]) -> list[str]:
     return sorted(filters.keys())
 
 
-def summarize_data_keys(configuration: dict[str, Any]) -> dict[str, list[str]]:
-    """Collect timeseries, attribute, and function keys referenced in a dashboard.
-
-    Args:
-        configuration: Dashboard configuration payload to inspect.
-
-    Returns:
-        Sorted unique key names grouped into ``timeseries``, ``attributes``, and ``functions``.
-    """
-    collected = _empty_data_key_summary()
-    for item in _iter_data_key_items(configuration):
-        name = item.get("name")
-        if not isinstance(name, str):
-            continue
-        collected[_data_key_summary_bucket(item.get("type"))].append(name)
-    return _unique_data_key_summary(collected)
-
-
-def summarize_widget_titles(configuration: dict[str, Any]) -> list[str]:
-    """Collect the distinct widget titles present in a dashboard configuration.
-
-    Args:
-        configuration: Dashboard configuration payload to inspect.
-
-    Returns:
-        Distinct non-empty widget titles in stable sorted order.
-    """
-    return _collect_string_field_values(configuration, "title")
-
-
-def summarize_target_dashboards(configuration: dict[str, Any]) -> list[str]:
-    """Collect linked target dashboard IDs referenced by navigation actions.
-
-    Args:
-        configuration: Dashboard configuration payload to inspect.
-
-    Returns:
-        Distinct target dashboard IDs in stable sorted order.
-    """
-    return _collect_string_field_values(configuration, "targetDashboardId")
-
-
-def summarize_alias_references(
-    configuration: dict[str, Any],
+def _referenced_alias_names(
+    alias_ids: list[str],
     aliases: list[dict[str, Any]],
 ) -> list[str]:
     """Collect alias names actually referenced throughout a dashboard configuration.
 
     Args:
-        configuration: Dashboard configuration payload to inspect.
+        alias_ids: Referenced IDs collected from the configuration.
         aliases: Redacted alias summaries returned by :func:`summarize_aliases`.
 
     Returns:
@@ -140,7 +83,7 @@ def summarize_alias_references(
         if isinstance(alias.get("id"), str) and isinstance(alias.get("alias"), str)
     }
     referenced: list[str] = []
-    for alias_id in _iter_string_field_values(configuration, "entityAliasId"):
+    for alias_id in alias_ids:
         alias_name = alias_names_by_id.get(alias_id)
         if alias_name:
             referenced.append(alias_name)
@@ -184,14 +127,15 @@ def summarize_dashboard(definition: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(configuration, dict):
         configuration = {}
     aliases = summarize_aliases(configuration)
+    references = _collect_configuration_references(configuration)
     return {
         "title": definition.get("title"),
         "id": _entity_id_from_item(definition),
         "toolbar": summarize_toolbar_settings(configuration),
         "aliases": aliases,
         "filters": summarize_filters(configuration),
-        "referenced_aliases": summarize_alias_references(configuration, aliases),
-        "data_keys": summarize_data_keys(configuration),
-        "widget_titles": summarize_widget_titles(configuration),
-        "target_dashboard_ids": summarize_target_dashboards(configuration),
+        "referenced_aliases": _referenced_alias_names(references.alias_ids, aliases),
+        "data_keys": references.data_keys,
+        "widget_titles": references.widget_titles,
+        "target_dashboard_ids": references.target_dashboard_ids,
     }

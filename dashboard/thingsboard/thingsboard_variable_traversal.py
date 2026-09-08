@@ -8,6 +8,7 @@ logic remains in :mod:`thingsboard_variable_summary`.
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import Any
 
 from scripts.text_values import (
@@ -42,58 +43,61 @@ def iter_json_objects(value: Any) -> Iterator[dict[str, Any]]:
             yield from iter_json_objects(child)
 
 
-def iter_data_key_items(configuration: dict[str, Any]) -> Iterator[dict[str, Any]]:
-    """Yield data-key objects from standard dashboard key lists.
+@dataclass(frozen=True)
+class ConfigurationReferences:
+    """Retain sorted unique references collected from one configuration walk.
 
-    Args:
-        configuration: Dashboard configuration payload to inspect.
-
-    Yields:
-        Object-shaped entries from nested ``dataKeys`` and ``additionalDataKeys`` lists.
+    Attributes:
+        data_keys: Non-empty key names grouped by canonical summary bucket.
+        alias_ids: Referenced entity alias IDs, without name resolution.
+        widget_titles: Non-empty title fields found throughout the configuration.
+        target_dashboard_ids: Non-empty navigation target IDs.
     """
 
-    for node in iter_json_objects(configuration):
-        for field_name in DATA_KEY_COLLECTION_FIELDS:
-            collection = node.get(field_name)
-            if isinstance(collection, list):
-                yield from (item for item in collection if isinstance(item, dict))
+    data_keys: dict[str, list[str]]
+    alias_ids: list[str]
+    widget_titles: list[str]
+    target_dashboard_ids: list[str]
 
 
-def iter_string_field_values(
-    configuration: dict[str, Any],
-    field_name: str,
-) -> Iterator[str]:
-    """Yield string values for one field across a dashboard configuration.
+def collect_configuration_references(configuration: dict[str, Any]) -> ConfigurationReferences:
+    """Collect data-key and string references in one depth-first configuration walk.
 
     Args:
-        configuration: Dashboard configuration payload to inspect.
-        field_name: JSON object field name to collect.
-
-    Yields:
-        String values from object-shaped descendants containing ``field_name``.
-    """
-
-    for node in iter_json_objects(configuration):
-        value = node.get(field_name)
-        if isinstance(value, str):
-            yield value
-
-
-def collect_string_field_values(
-    configuration: dict[str, Any],
-    field_name: str,
-) -> list[str]:
-    """Collect sorted unique string values for one dashboard JSON field.
-
-    Args:
-        configuration: Dashboard configuration payload to inspect.
-        field_name: JSON object field name to collect.
+        configuration: Dashboard configuration payload.
 
     Returns:
-        Distinct non-empty strings in stable sorted order.
+        Sorted unique references. Empty alias IDs are retained for name resolution; other
+        empty strings are omitted. Whitespace-only strings are retained.
     """
 
-    return _sorted_unique_nonempty_strings(iter_string_field_values(configuration, field_name))
+    data_keys = empty_data_key_summary()
+    strings: dict[str, list[str]] = {
+        "entityAliasId": [],
+        "title": [],
+        "targetDashboardId": [],
+    }
+    for node in iter_json_objects(configuration):
+        for field_name, values in strings.items():
+            value = node.get(field_name)
+            if isinstance(value, str):
+                values.append(value)
+        for field_name in DATA_KEY_COLLECTION_FIELDS:
+            collection = node.get(field_name)
+            if not isinstance(collection, list):
+                continue
+            for item in collection:
+                if not isinstance(item, dict):
+                    continue
+                name = item.get("name")
+                if isinstance(name, str):
+                    data_keys[data_key_summary_bucket(item.get("type"))].append(name)
+    return ConfigurationReferences(
+        data_keys=unique_data_key_summary(data_keys),
+        alias_ids=sorted(set(strings["entityAliasId"])),
+        widget_titles=_sorted_unique_nonempty_strings(strings["title"]),
+        target_dashboard_ids=_sorted_unique_nonempty_strings(strings["targetDashboardId"]),
+    )
 
 
 def empty_data_key_summary() -> dict[str, list[str]]:
@@ -140,11 +144,10 @@ __all__ = [
     "DATA_KEY_COLLECTION_FIELDS",
     "DATA_KEY_SUMMARY_BUCKETS",
     "DATA_KEY_TYPE_BUCKET",
-    "collect_string_field_values",
+    "ConfigurationReferences",
+    "collect_configuration_references",
     "data_key_summary_bucket",
     "empty_data_key_summary",
-    "iter_data_key_items",
     "iter_json_objects",
-    "iter_string_field_values",
     "unique_data_key_summary",
 ]

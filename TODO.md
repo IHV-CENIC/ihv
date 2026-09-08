@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Collect dashboard variable references in one traversal.
+
 - [x] Collect authoritative repair keys uniquely.
 
 - [x] Keep missing-key repair values scalar end to end.
