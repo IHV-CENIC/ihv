@@ -133,16 +133,7 @@ def summarize_intake_sets(
     return {
         "object_count": len(objects),
         "total_size": sum(item.size for item in objects),
-        "set_count": len(sets),
-        "by_sorting_status": sorted_string_counts(
-            str((item.get("sorting_candidate") or {}).get("status") or "unknown")
-            for item in sets
-        ),
-        "by_asset_class": sorted_string_counts(
-            str((item.get("classification") or {}).get("asset_class") or "unknown")
-            for item in sets
-        ),
-        "by_set_flag": _set_flag_counts(sets),
+        **_intake_set_counts(sets),
     }
 
 
@@ -152,6 +143,14 @@ def _summarize_merged_intake_sets(sets: Sequence[Mapping[str, Any]]) -> dict[str
     return {
         "object_count": sum(int(item.get("object_count") or 0) for item in sets),
         "total_size": sum(int(item.get("total_size") or 0) for item in sets),
+        **_intake_set_counts(sets),
+    }
+
+
+def _intake_set_counts(sets: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Count sets, statuses, asset classes, and explicit flags for both report forms."""
+
+    return {
         "set_count": len(sets),
         "by_sorting_status": sorted_string_counts(
             str((item.get("sorting_candidate") or {}).get("status") or "unknown")
@@ -161,16 +160,10 @@ def _summarize_merged_intake_sets(sets: Sequence[Mapping[str, Any]]) -> dict[str
             str((item.get("classification") or {}).get("asset_class") or "unknown")
             for item in sets
         ),
-        "by_set_flag": _set_flag_counts(sets),
+        "by_set_flag": sorted_string_counts(
+            str(flag) for item in sets for flag in item.get("set_flags") or []
+        ),
     }
-
-
-def _set_flag_counts(sets: Sequence[Mapping[str, Any]]) -> dict[str, int]:
-    """Return stable counts for all explicit set-quality flags."""
-
-    return sorted_string_counts(
-        str(flag) for item in sets for flag in item.get("set_flags") or []
-    )
 
 
 __all__ = [

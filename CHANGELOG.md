@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Shared set summary counts between fresh and merged intake reports. Each report keeps its own
+  object-total calculation. Preserved defaults, flag counts, and field order across 682
+  complete summaries.
+
 - Removed the scanner parent-key adapter. The grouping call now uses the shared path helper
   directly. Preserved parent normalization, object order, totals, and sample slicing across
   1,036 complete sorted-media scans.
