@@ -247,12 +247,15 @@ location. The shared sensor-inventory policy excludes them by name or DevEUI. Th
 covers the operational CSV, PostGIS adapters, dashboard mapping, and ThingsBoard location sync.
 The source workbook still retains them. The command has no KMZ read or fallback path.
 
-Five modules own the enrichment internals:
+Focused modules own the enrichment internals:
 
 - `enrich_sensor_sheet_postgis` owns authenticated PostGIS reference loading and lookup
   construction.
 - `enrich_sensor_sheet_reference` combines the ThingsBoard and PostGIS indexes with vineyard
   geometry and resolves each row to its normalized source evidence.
+- `sensor_inventory_names` owns shared name normalization, family keys, and default
+  descriptions.
+- `enrich_sensor_sheet_inventory` loads workbook records using those naming rules.
 - `enrich_sensor_sheet_inventory_matching` owns EUI, unique-name, suffix-hint, and placeholder
   family resolution.
 - `enrich_sensor_sheet_inventory_rows` owns matched overlays, missing-device row synthesis, and

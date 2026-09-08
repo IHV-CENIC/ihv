@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from GIS.scripts.coordinate_parsing import parse_canonical_lon_lat_pairs
-from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name
+from GIS.scripts.sensor_inventory_names import inventory_base_name
 from scripts.ihv_sorter.block_polygon_lookup import (
     blocks_for_point,
 )

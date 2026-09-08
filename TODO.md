@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Separate sensor inventory naming from workbook loading.
+
 - [x] Simplify UgCS source selection guards.
 
 - [x] Use the shared UgCS decimal formatter directly.

@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name
+from GIS.scripts.sensor_inventory_names import inventory_base_name
 from GIS.scripts.enrich_sensor_sheet_postgis import (
     BlockBounds,
     BlockPolygons,

@@ -2,6 +2,12 @@
 
 ## 2026-09-08
 
+- Separated sensor inventory name normalization, family keys, and descriptions from workbook
+  loading. Matching, reference lookup, and block inference now import the naming owner
+  directly. Preserved moved function bodies and rule values, verified 210 complete inventory
+  records, and confirmed matching and block inference import without the workbook loader or
+  XLSX parser.
+
 - Expressed UgCS source selection as two valid branches and one shared error path. Removed the
   redundant macOS-sidecar prefix check and documented the dot-prefix exclusion. Verified 108
   complete dispatch/error traces and 1,365 source-name decisions against the original.
