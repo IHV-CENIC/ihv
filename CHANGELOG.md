@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Removed the PurpleAir history-cache write wrapper. The historical command now uses the shared
+  atomic JSON writer for both cache and report files. Kept cache validation in its direct owner
+  and verified the download command persists a private, reusable cache.
+
 - Moved PurpleAir firmware timestamp parsing to the existing shared value owner. Local
   collection and telemetry now use that owner directly. Removed the source export and the
   telemetry dependency on the HTTP source module; preserved timestamp formats and errors.

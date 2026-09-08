@@ -323,13 +323,14 @@ credentials.
 
 - `dashboard/purpleair/`: the live and tiered historical PurpleAir API sources, the shared
   A/B-preserving telemetry contract, and least-privilege ThingsBoard and InfluxDB provisioning.
-  It owns dual-sink replay verification and direct shared unique-temp atomic cache/report
-  persistence. It owns insertion-order output through the repository JSON emitter, typed chart
-  specifications, and public-dashboard generation/provisioning. It owns proximal ATMOS 41
-  environmental comparison and deployment commands. Live `DateTime` and local-sample `SensorId`
-  validation reuse the strict decoded-text owner. Live, history, and comparison response shapes
-  reuse its sibling object/list validator. The collector image contains that shared JSON owner,
-  and each source retains its exact diagnostics.
+  It owns dual-sink replay verification. The historical command writes caches and reports
+  directly through the shared atomic JSON writer; the cache owner loads, validates, and
+  summarizes retained history. It owns insertion-order output through the repository JSON
+  emitter, typed chart specifications, and public-dashboard generation/provisioning. It owns
+  proximal ATMOS 41 environmental comparison and deployment commands. Live `DateTime` and
+  local-sample `SensorId` validation reuse the strict decoded-text owner. Live, history, and
+  comparison response shapes reuse its sibling object/list validator. The collector image
+  contains that shared JSON owner, and each source retains its exact diagnostics.
 
 - `dashboard/purpleair/telemetry_values.py`: shared source timestamp and strict integer
   validation. Local collection and telemetry adaptation use the firmware timestamp parser

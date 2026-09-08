@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Use the shared atomic writer directly for PurpleAir history caches.
+
 - [x] Move PurpleAir timestamp validation to the shared value owner.
 
 - [x] Share Weather.gov request policy.

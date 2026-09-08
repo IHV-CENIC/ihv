@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from io import BytesIO
+import json
+import sys
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
@@ -76,7 +78,6 @@ def test_history_plan_source_and_cache_expose_direct_owner_surfaces() -> None:
         "CACHE_SCHEMA_VERSION",
         "cache_summary",
         "load_history_cache",
-        "write_history_cache",
     ]
     assert historical_source.__all__ == [
         "API_REQUEST_INTERVAL_SECONDS",
@@ -88,13 +89,26 @@ def test_history_plan_source_and_cache_expose_direct_owner_surfaces() -> None:
     assert "_get_api_json" not in vars(historical_cache)
 
 
-def test_history_cache_owns_private_atomic_persistence(tmp_path: Path) -> None:
-    """Persist one reusable credential-free cache with its direct schema owner."""
+def test_history_download_persists_a_private_reusable_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Persist the downloaded cache through the command and validate its reuse."""
 
     path = tmp_path / "nested" / "history.json"
     payload = _cache()
 
-    historical_cache.write_history_cache(path, payload)
+    monkeypatch.setattr(
+        sys, "argv", ["backfill_historical", "--download", "--cache", str(path)]
+    )
+    monkeypatch.setattr(backfill_historical, "require_incluster_runtime", lambda *_args: None)
+    monkeypatch.setattr(
+        backfill_historical, "load_environment_value", lambda *_args: "test-key"
+    )
+    monkeypatch.setattr(backfill_historical, "download_history", lambda **_kwargs: payload)
+
+    assert backfill_historical.main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report == {**historical_cache.cache_summary(payload), "cache": str(path)}
 
     assert path.stat().st_mode & 0o777 == 0o600
     assert historical_cache.load_history_cache(path, sensor_index=286076) == payload
@@ -108,7 +122,8 @@ def test_history_cache_owns_private_atomic_persistence(tmp_path: Path) -> None:
     }
 
     source = Path(historical_cache.__file__).read_text(encoding="utf-8")
-    assert "write_json_object_atomically" in source
+    assert "write_history_cache" not in source
+    assert "write_json_object_atomically" not in source
     assert ".with_suffix(" not in source
 
 

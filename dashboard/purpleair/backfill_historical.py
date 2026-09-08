@@ -17,7 +17,6 @@ from dashboard.purpleair.environment import load_environment_file, load_environm
 from dashboard.purpleair.historical_cache import (
     cache_summary,
     load_history_cache,
-    write_history_cache,
 )
 from dashboard.purpleair.historical_request_plan import (
     FIRST_LIVE_TIMESTAMP,
@@ -80,7 +79,7 @@ def main() -> int:
             sensor_index=args.sensor_index,
             windows=windows,
         )
-        write_history_cache(args.cache, payload)
+        write_json_object_atomically(args.cache, payload)
         emit_json_report(
             {**cache_summary(payload), "cache": str(args.cache)},
             sort_keys=False,

@@ -1,4 +1,4 @@
-"""Persist, validate, and summarize credential-free PurpleAir history caches."""
+"""Load, validate, and summarize credential-free PurpleAir history caches."""
 
 from __future__ import annotations
 
@@ -8,24 +8,10 @@ from typing import Any
 from dashboard.purpleair.historical_request_plan import (
     HISTORICAL_FIELDS as _HISTORICAL_FIELDS,
 )
-from scripts.json_helpers import load_json_object, write_json_object_atomically
+from scripts.json_helpers import load_json_object
 
 
 CACHE_SCHEMA_VERSION = 1
-
-
-def write_history_cache(path: Path, payload: dict[str, Any]) -> None:
-    """Atomically persist one credential-free history cache with private permissions.
-
-    Args:
-        path: Destination path for the cache JSON.
-        payload: Validated source payload containing request windows and rows.
-
-    Side Effects:
-        Creates parent directories and atomically replaces ``path`` with a mode-``0600`` file.
-    """
-
-    write_json_object_atomically(path, payload)
 
 
 def load_history_cache(path: Path, *, sensor_index: int) -> dict[str, Any]:
@@ -89,5 +75,4 @@ __all__ = [
     "CACHE_SCHEMA_VERSION",
     "cache_summary",
     "load_history_cache",
-    "write_history_cache",
 ]
