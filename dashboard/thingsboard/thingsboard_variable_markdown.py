@@ -29,6 +29,17 @@ def append_backtick_list_line(lines: list[str], label: str, values: list[Any]) -
         lines.append(f"- {label}: {backtick_list(values)}")
 
 
+def _append_data_key_lines(lines: list[str], values: dict[str, Any]) -> None:
+    """Render non-empty data-key buckets in the same order for both inventory sections."""
+
+    for bucket, label in (
+        ("timeseries", "Timeseries keys"),
+        ("attributes", "Attribute keys"),
+        ("functions", "Function keys"),
+    ):
+        append_backtick_list_line(lines, label, values.get(bucket) or [])
+
+
 def target_dashboard_link(target: str, dashboard_title_by_id: dict[str, str]) -> str:
     """Render one linked target dashboard reference for Markdown output.
 
@@ -82,9 +93,7 @@ def append_dashboard_markdown(
     )
     append_backtick_list_line(lines, "Filters", dashboard.get("filters") or [])
     data_keys = dashboard.get("data_keys") or {}
-    append_backtick_list_line(lines, "Timeseries keys", data_keys.get("timeseries") or [])
-    append_backtick_list_line(lines, "Attribute keys", data_keys.get("attributes") or [])
-    append_backtick_list_line(lines, "Function keys", data_keys.get("functions") or [])
+    _append_data_key_lines(lines, data_keys)
     append_backtick_list_line(lines, "Widget titles", dashboard.get("widget_titles") or [])
     target_dashboard_ids = dashboard.get("target_dashboard_ids") or []
     if target_dashboard_ids:
@@ -135,9 +144,7 @@ def render_markdown(inventory: dict[str, Any]) -> str:
     lines.append("")
     global_values = inventory.get("global_values") or {}
     append_backtick_list_line(lines, "Entity aliases", global_values.get("aliases") or [])
-    append_backtick_list_line(lines, "Timeseries keys", global_values.get("timeseries") or [])
-    append_backtick_list_line(lines, "Attribute keys", global_values.get("attributes") or [])
-    append_backtick_list_line(lines, "Function keys", global_values.get("functions") or [])
+    _append_data_key_lines(lines, global_values)
     lines.append("")
     lines.append("## Dashboard Inventory")
     lines.append("")

@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Share variable-inventory data-key rendering.
+
 - [x] Collect dashboard variable references in one traversal.
 
 - [x] Collect authoritative repair keys uniquely.

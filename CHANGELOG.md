@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Shared data-key Markdown rendering between global and per-dashboard inventory sections. One
+  helper now owns bucket labels, order, and empty-list omission. Verified 1,029 complete
+  Markdown outputs against the prior renderer.
+
 - Collect dashboard data keys, alias IDs, titles, and navigation targets in one traversal.
   Removed repeated walks and their unused summary helpers. Alias names still resolve in the
   summary owner. Preserved empty alias IDs and whitespace strings; verified 2,500 complete
