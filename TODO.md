@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Separate split-candidate route regressions.
+
 - [x] Split spatial-assignment regressions by policy.
 
 - [x] Share map dataset processing-state updates.

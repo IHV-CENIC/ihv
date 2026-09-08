@@ -2,6 +2,10 @@
 
 ## 2026-09-07
 
+- Separated split-candidate route eligibility and field-precedence tests from section, overlap,
+  and containment tests. Shared their geometry fixtures while preserving all test bodies,
+  capture contexts, and helper behavior.
+
 - Split spatial-assignment regressions into point-majority, route, and footprint suites. Moved
   launch/landing assignment checks beside the existing outlier tests. Shared only repeated
   capture contexts and boundary construction, preserving every test and assertion.

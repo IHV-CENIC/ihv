@@ -205,7 +205,8 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_spatial_kml.py`                       | shared KML/KMZ parsing and boundary-loading contracts      |
 | `test_map_ingestion_split_candidate_analysis.py`          | split point matching and policy owner boundary             |
 | `test_map_ingestion_split_candidate_policy.py`            | split threshold and context filtering policy               |
-| `test_map_ingestion_split_candidates.py`                  | report-level split candidate payload behavior              |
+| `test_map_ingestion_split_candidates.py`                  | split sections, overlap, and containment policy            |
+| `test_map_ingestion_split_candidate_routes.py`            | split route eligibility and field precedence               |
 | `test_map_ingestion_sorted_split_candidate_plan.py`       | direct media assignment and route-safety plans             |
 | `test_map_ingestion_sorted_datasets.py`                   | sorted-media metadata and registration flows               |
 | `test_map_ingestion_sorted_odm_pipeline.py`               | direct ODM plan and verified registration boundary         |
