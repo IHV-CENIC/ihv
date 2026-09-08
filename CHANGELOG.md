@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Removed two unused sorts from PostgreSQL payload-repair coverage checks. Unmatched frame sets
+  are only counted in diagnostics. Preserved candidate order, conflict samples, and
+  complete-coverage rejection; verified 4,096 complete planner results and errors.
+
 - Shared sensor-store payload row collection between ThingsBoard and PostgreSQL readers. Kept
   each key mapping and null policy explicit while removing duplicate frame conversion and
   grouping. Preserved query text, parameters, row order, and repeated values.

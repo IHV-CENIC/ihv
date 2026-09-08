@@ -58,6 +58,8 @@
 
 ## Pending Tasks
 
+- [x] Remove unused ordering from repair coverage checks.
+
 - [x] Share sensor-store payload row collection.
 
 - [x] Reuse scalar classification in sensor-store parity repair.

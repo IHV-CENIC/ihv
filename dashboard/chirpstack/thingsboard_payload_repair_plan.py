@@ -47,7 +47,11 @@ def plan_postgres_payload_repairs(
     thingsboard_values: Mapping[FrameIdentity, ScalarValue],
     postgres_rows: Sequence[PostgresPayloadRow],
 ) -> tuple[list[PostgresPayloadRepairCandidate], dict[str, Any]]:
-    """Plan missing PostgreSQL scalar additions on already matched packets."""
+    """Plan missing PostgreSQL scalar additions on already matched packets.
+
+    Require complete packet-pair coverage and report counts for unmatched identities.
+    Candidate and conflict-sample order follows the supplied matches.
+    """
 
     postgres_by_identity: dict[FrameIdentity, PostgresPayloadRow] = {}
     for row in postgres_rows:
@@ -99,8 +103,8 @@ def plan_postgres_payload_repairs(
                 }
             )
 
-    unmatched_thingsboard_values = sorted(set(thingsboard_values) - matched_thingsboard)
-    unmatched_postgres_rows = sorted(set(postgres_by_identity) - matched_postgres)
+    unmatched_thingsboard_values = set(thingsboard_values) - matched_thingsboard
+    unmatched_postgres_rows = set(postgres_by_identity) - matched_postgres
     if unmatched_thingsboard_values or unmatched_postgres_rows:
         raise ValueError(
             f"selected payload rows are outside current packet pairs for {device_name}: "
