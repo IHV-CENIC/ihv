@@ -57,6 +57,25 @@
 
 ## Pending Tasks
 
+- [/] Recover the nightly sorter and S3-to-CephFS mirror after the September 8 alerts.
+
+  The sorter could not execute its logging wrapper. The shared runtime image retained
+  non-executable shell file modes. Set execute permission in the image and add a regression
+  that failed before the fix. The rebuilt wrapper passed a live rclone-container check. The
+  mirror also hit Kubernetes DNS and container-runtime startup failures. Fresh probes passed on
+  both affected nodes and read the Pacific CephFS data directory. Recovery runs use the rebuilt
+  image and a node that passed the same storage probe.
+
+  Updated all 20 source image references and 15 live CronJob templates. The sorter recovery job
+  completed in 3 minutes 17 seconds at `2026-09-09T03:18:52Z`. It published
+  `s3://ihv-cenic/_test/SORTED_2026-09-09.txt` and the JSON report. Both sorter alerts cleared,
+  and the Slack transition state confirms recovery delivery. The mirror recovery job
+  `ihv-s3-to-cephfs-nightly-manual-permissions-0908` is transferring the backlog. Keep this
+  item open until it completes and its failure alert clears. Evidence is in
+  `tmp/task-cron-alerts/`.
+
+  `direnv exec . make all` passed: 3,114 general Python tests, 17 skips, and 116 Dagster tests.
+
 - [/] Separate report queue waiting from Kubernetes processing deadlines and prevent expiry
   under active nightly uploads.
 

@@ -118,3 +118,30 @@ def test_release_update_rejects_invalid_or_missing_references(tmp_path: Path) ->
     path.write_text(original.replace("b" * 64, "invalid"))
     with pytest.raises(ValueError, match="Unexpected"):
         update_image(IMAGE_REPOSITORY + "@sha256:" + "a" * 64, root=tmp_path)
+
+
+def test_runtime_image_makes_copied_shell_entrypoints_executable(tmp_path: Path) -> None:
+    """Reproduce Docker COPY modes and execute a shell entrypoint after its RUN permissions."""
+    import re
+    import subprocess
+
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    entry = scripts / "run_with_rclone_failure_logging.sh"
+    entry.write_text("#!/bin/sh\nprintf entrypoint-ok\n")
+    entry.chmod(0o644)
+    dockerfile = (ROOT / "scripts/k8s/Dockerfile.failure-runtime").read_text()
+    for command in re.findall(r"&& (chmod [^\n]+)", dockerfile):
+        subprocess.run(
+            [
+                "sh",
+                "-c",
+                command.replace("/opt/ihv-runtime/scripts", str(scripts)).rstrip(" \\"),
+            ],
+            check=True,
+        )
+    assert entry.stat().st_mode & 0o111, (
+        "Copied shell entrypoint still lacks execute permission"
+    )
+    result = subprocess.run([str(entry)], capture_output=True, text=True, check=True)
+    assert result.stdout == "entrypoint-ok"

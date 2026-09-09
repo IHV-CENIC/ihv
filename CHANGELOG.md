@@ -2,6 +2,10 @@
 
 ## 2026-09-08
 
+- Set execute permission on shell scripts in the shared failure-logging image. This fixes
+  sorter startup failures and lets the S3 mirror start its logging wrapper. Add a regression
+  that starts with non-executable source files and executes the result after image permissions.
+
 - Keep Dagster reports in the run queue until the shared S3 inventory lock is available. Queue
   waiting no longer consumes Kubernetes processing deadlines.
 - Require explicit release for nightly upload tickets. Failed uploads retain ownership until

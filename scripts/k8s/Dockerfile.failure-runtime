@@ -5,4 +5,5 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY scripts/ /opt/ihv-runtime/scripts/
 RUN python -m compileall -q /opt/ihv-runtime/scripts \
     && python -c "import scripts.run_with_python_failure_logging; import scripts.prometheus_alert_email_bridge; import scripts.chirpstack_archive_deadman" \
-    && chmod -R a+rX /opt/ihv-runtime/scripts
+    && chmod -R a+rX /opt/ihv-runtime/scripts \
+    && chmod a+rx /opt/ihv-runtime/scripts/*.sh
