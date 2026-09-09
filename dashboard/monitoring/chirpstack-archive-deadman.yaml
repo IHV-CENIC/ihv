@@ -106,38 +106,12 @@ spec:
             fsGroup: 65532
             seccompProfile:
               type: RuntimeDefault
-          initContainers:
-            - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:7d8c2862126637ac67686ebd0ac383f6d89d681df548b96298ac0f807b50aac8
-              imagePullPolicy: IfNotPresent
-              command:
-                - /bin/sh
-                - -ec
-              args:
-                - cp -R /opt/ihv-runtime/scripts/. /runtime/
-              securityContext:
-                runAsUser: 0
-                runAsGroup: 0
-                runAsNonRoot: false
-                allowPrivilegeEscalation: false
-                capabilities:
-                  drop:
-                    - ALL
-              resources:
-                requests:
-                  cpu: 50m
-                  memory: 64Mi
-                limits:
-                  cpu: 50m
-                  memory: 64Mi
-              volumeMounts:
-                - name: scripts
-                  mountPath: /runtime
+          initContainers: []
           containers:
             - name: deadman
-              image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:7d8c2862126637ac67686ebd0ac383f6d89d681df548b96298ac0f807b50aac8
               imagePullPolicy: IfNotPresent
-              workingDir: /app
+              workingDir: /opt/ihv-runtime
               command:
                 - python3
                 - -m
@@ -191,14 +165,9 @@ spec:
                   cpu: 25m
                   memory: 64Mi
               volumeMounts:
-                - name: scripts
-                  mountPath: /app/scripts
-                  readOnly: true
                 - name: temporary
                   mountPath: /tmp
           volumes:
-            - name: scripts
-              emptyDir: {}
             - name: temporary
               emptyDir:
                 sizeLimit: 16Mi

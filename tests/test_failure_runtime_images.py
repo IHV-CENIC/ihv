@@ -69,7 +69,7 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
                         assert all(m["name"] in volumes for m in c.get("volumeMounts", [])), (
                             path
                         )
-    assert count == 20
+    assert count == 19
 
 
 def test_release_update_preserves_every_other_byte(tmp_path: Path) -> None:
@@ -145,3 +145,19 @@ def test_runtime_image_makes_copied_shell_entrypoints_executable(tmp_path: Path)
     )
     result = subprocess.run([str(entry)], capture_output=True, text=True, check=True)
     assert result.stdout == "entrypoint-ok"
+
+
+def test_deadman_runs_from_one_image_without_copy_or_second_pull() -> None:
+    """Keep the minute check independent of a second image pull queue."""
+    manifest = ROOT / "dashboard/monitoring/chirpstack-archive-deadman.yaml"
+    job = next(d for d in yaml.safe_load_all(manifest.read_text()) if d["kind"] == "CronJob")
+    pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    container = pod["containers"][0]
+    assert not pod.get("initContainers")
+    assert container["image"].startswith(
+        "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
+    )
+    assert container["workingDir"] == "/opt/ihv-runtime"
+    assert container["command"] == ["python3", "-m", "scripts.chirpstack_archive_deadman"]
+    assert {v["name"] for v in pod["volumes"]} == {"temporary"}
+    assert container["volumeMounts"] == [{"name": "temporary", "mountPath": "/tmp"}]

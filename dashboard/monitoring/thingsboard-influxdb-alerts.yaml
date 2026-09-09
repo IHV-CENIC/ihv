@@ -88,11 +88,28 @@ spec:
             /
             max by (namespace, pod, container)
             (kube_pod_container_resource_limits{namespace="nrp-thingsboard", resource="memory", unit="byte", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"} > 0)
+        # File cache caused the TimescaleDB warning on 2026-09-09. Keep shared
+        # memory in this estimate: subtract active_file, never all cache or RSS.
+        - record: ihv_nrp_thingsboard:timescaledb_memory_without_active_file:ratio
+          expr: >-
+            clamp_min(
+              max by (namespace, pod, container)
+              (container_memory_working_set_bytes{namespace="nrp-thingsboard", pod="thingsboard-timescaledb-0", container="postgres", image!=""})
+              -
+              max by (namespace, pod, container)
+              (container_memory_total_active_file_bytes{namespace="nrp-thingsboard", pod="thingsboard-timescaledb-0", container="postgres", image!=""}),
+              0
+            )
+            /
+            max by (namespace, pod, container)
+            (kube_pod_container_resource_limits{namespace="nrp-thingsboard", pod="thingsboard-timescaledb-0", container="postgres", resource="memory", unit="byte"} > 0)
         - alert: IHVWorkloadMemoryWarning
           expr: >-
             ihv_nrp_thingsboard:container_memory_limit_utilization:ratio >= 0.70
             and
             ihv_nrp_thingsboard:container_memory_limit_utilization:ratio < 0.85
+            unless on (namespace, pod, container)
+            ihv_nrp_thingsboard:timescaledb_memory_without_active_file:ratio < 0.70
           for: 5m
           labels:
             namespace: nrp-thingsboard

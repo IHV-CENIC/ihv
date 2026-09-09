@@ -2,6 +2,14 @@
 
 ## 2026-09-09
 
+- Run the archive dead-man directly from the shared runtime image. Remove the second image pull
+  and script-copy container after live startup delays. Retain the separate follow-up for the
+  earlier CronJob scheduling gap.
+
+- Account for active file cache in the TimescaleDB memory warning. Retain PostgreSQL shared
+  memory, the missing-metric fallback, and the critical and OOM alerts. Add real PromQL replay
+  cases for cache growth, memory pressure, missing metrics, and other workloads.
+
 - Review the InfluxDB runtime client and retain its stateless JSON helper. Keep health checks
   without authentication and preserve the separate Flux request contract.
 

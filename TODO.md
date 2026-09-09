@@ -57,6 +57,12 @@
 
 ## Pending Tasks
 
+- [ ] Resolve the cause of the 2026-09-09 archive dead-man scheduling gap. The last Job
+      completed at 15:26:32 UTC. The next Job was created at 15:43:33 UTC. Scheduling
+      recovered, but the controller cause is unproven. Obtain platform controller logs for that
+      window. See
+      [incident evidence](dashboard/monitoring/incidents/2026-09-09-memory-deadman.md).
+
 - [x] Recover the nightly sorter and S3-to-CephFS mirror after the September 8 alerts.
 
   The sorter could not execute its logging wrapper. The shared runtime image retained

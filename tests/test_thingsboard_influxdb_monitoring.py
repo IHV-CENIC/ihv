@@ -150,3 +150,84 @@ def test_every_alert_has_routing_labels_and_operator_context() -> None:
             }, name
         assert rule["labels"]["severity"] in {"warning", "critical"}
         assert {"summary", "description"} <= rule["annotations"].keys(), name
+
+
+def test_timescaledb_memory_warning_with_real_prometheus(tmp_path: Path) -> None:
+    """Replay cache growth and preserve pressure and missing-metric alerts."""
+    import shutil
+    import subprocess
+
+    import pytest
+
+    promtool = shutil.which("promtool")
+    if promtool is None:
+        pytest.skip("promtool is required to execute the PromQL regression cases")
+    rules = next(doc for doc in _documents() if doc["kind"] == "PrometheusRule")
+    rule_file = tmp_path / "rules.yaml"
+    rule_file.write_text(yaml.safe_dump(rules["spec"]))
+    cases = [
+        ("database cache", "thingsboard-timescaledb-0", 6132244480, 4249366528, 0, 0),
+        ("database pressure", "thingsboard-timescaledb-0", 6500000000, 100000000, 1, 0),
+        ("missing cache metric", "thingsboard-timescaledb-0", 6500000000, None, 1, 0),
+        ("other workload", "thingsboard-native-postgres-0", 6500000000, 4000000000, 1, 0),
+        ("critical cache", "thingsboard-timescaledb-0", 7800000000, 5000000000, 0, 1),
+    ]
+    tests = []
+    for name, pod, working_set, active_file, warning, critical in cases:
+        labels = f'namespace="nrp-thingsboard",pod="{pod}",container="postgres"'
+        series = [
+            {
+                "series": f'container_memory_working_set_bytes{{{labels},image="postgres"}}',
+                "values": f"{working_set}+0x12",
+            },
+            {
+                "series": (
+                    f"kube_pod_container_resource_limits{{{labels},"
+                    'resource="memory",unit="byte"}'
+                ),
+                "values": "8589934592+0x12",
+            },
+        ]
+        if active_file is not None:
+            series.append(
+                {
+                    "series": (
+                        f'container_memory_total_active_file_bytes{{{labels},image="postgres"}}'
+                    ),
+                    "values": f"{active_file}+0x12",
+                }
+            )
+        tests.append(
+            {
+                "name": name,
+                "interval": "30s",
+                "input_series": series,
+                "promql_expr_test": [
+                    {
+                        "expr": (
+                            f'count(ALERTS{{alertname="{alert}",alertstate="firing"}})'
+                            " or vector(0)"
+                        ),
+                        "eval_time": "6m",
+                        "exp_samples": [{"labels": "{}", "value": expected}],
+                    }
+                    for alert, expected in (
+                        ("IHVWorkloadMemoryWarning", warning),
+                        ("IHVWorkloadMemoryCritical", critical),
+                    )
+                ],
+            }
+        )
+    test_file = tmp_path / "test.yaml"
+    test_file.write_text(
+        yaml.safe_dump(
+            {"rule_files": [str(rule_file)], "evaluation_interval": "30s", "tests": tests}
+        )
+    )
+    result = subprocess.run(
+        [promtool, "test", "rules", str(test_file)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

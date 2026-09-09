@@ -31,6 +31,20 @@ complete legacy-to-Prometheus mapping and response windows are in
 | `IHVInfluxDBCompactionQueueBacklogged` | warning  | 1-19 compactions remain queued for 15 minutes                     |
 | `IHVInfluxDBCompactionQueueCritical`   | critical | at least 20 compactions remain queued for 5 minutes               |
 
+For `thingsboard-timescaledb-0/postgres`, the memory warning also checks the working set minus
+active filesystem cache. It suppresses the warning only when that estimate is below 70%. This
+keeps PostgreSQL shared memory in the estimate. A missing active-file metric retains the
+original warning. The 85% critical rule and OOM rules still use their original signals. See the
+[2026-09-09 incident](incidents/2026-09-09-memory-deadman.md) for the measured values.
+
+Run the memory regression with `promtool` on `PATH`:
+
+```bash
+direnv exec . python -m pytest -q tests/test_thingsboard_influxdb_monitoring.py
+```
+
+The PromQL replay test skips when `promtool` is absent. The other manifest tests still run.
+
 The Nautilus central Prometheus selectors require the `prometheus: k8s` and `role: alert-rules`
 labels. Prometheus forwards firing rules to the cluster replicated Alertmanager. Receiver
 configuration is cluster-owned: the namespace can create `PrometheusRule` and `ServiceMonitor`
@@ -255,7 +269,8 @@ Healthy steady state has six signals:
 - zero queued compactions
 - a successful `ihv-prometheus-alert-email` CronJob run each minute
 
-The alert bridge and archive deadman load their Python scripts from the pinned failure runtime
-image. An init container copies the files to their existing read-only script mounts. The
-reconciler no longer stages a source ConfigMap. See
+The alert bridge copies scripts from the pinned failure runtime image into its read-only script
+mount. The archive dead-man runs directly from that image at `/opt/ihv-runtime`. It needs no
+script-copy container or second Python image pull. The reconciler does not stage a source
+ConfigMap. See
 [the image deployment steps](../../scripts/FAILURE_LOGGING_IMPLEMENTATION.md#deployment-steps).
