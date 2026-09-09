@@ -8,7 +8,8 @@ from unittest.mock import Mock
 import pytest
 
 pytest.importorskip("dagster")
-from dagster import DagsterInstance, DagsterRunStatus
+from dagster import DagsterEvent, DagsterEventType, DagsterInstance, DagsterRunStatus
+from dagster._core.events.log import EventLogEntry
 from dagster._core.run_coordinator.base import SubmitRunContext
 from dagster._core.remote_origin import (
     RegisteredCodeLocationOrigin,
@@ -194,3 +195,95 @@ def test_recovery_requires_both_jobs_and_pods_to_stop(
     monkeypatch.setattr(client, "CoreV1Api", lambda: core)
     assert queue.report_writers_stopped("run") is expected
     assert batch.list_namespaced_job.call_args.kwargs["label_selector"] == "dagster/run-id=run"
+
+
+def test_admitted_queue_wait_has_its_own_deadline():
+    """A run without a normal slot fails after one hour and retains unverified writers."""
+    with DagsterInstance.ephemeral() as instance:
+        _, run = submit(instance)
+        store = Store()
+        now = datetime.now(timezone.utc)
+        queue.advance_report_queue(instance, store, now)
+        token = f"dagster-{run.run_id}"
+        admitted = instance.get_run_by_id(run.run_id)
+        assert datetime.fromisoformat(admitted.tags[queue.START_DEADLINE_TAG]) == (
+            now + timedelta(hours=1)
+        )
+        queue.advance_report_queue(instance, store, now + timedelta(minutes=59))
+        assert instance.get_run_by_id(run.run_id).status == DagsterRunStatus.QUEUED
+        queue.advance_report_queue(instance, store, now + timedelta(hours=1))
+        assert instance.get_run_by_id(run.run_id).status == DagsterRunStatus.FAILURE
+        assert token in store.payloads
+        queue.advance_report_queue(instance, store, now + timedelta(hours=1), lambda _: True)
+        assert token not in store.payloads
+
+
+def test_admission_deadline_preserves_processing_time_near_lease_expiry():
+    """The slot wait shrinks when less than thirteen hours remain on the ticket."""
+    with DagsterInstance.ephemeral() as instance:
+        _, run = submit(instance)
+        store = Store()
+        now = datetime.now(timezone.utc)
+        token = f"dagster-{run.run_id}"
+        store.payloads[token] = {
+            "token": token,
+            "owner": f"dagster:{run.run_id}",
+            "expires_at": (now + timedelta(hours=12, minutes=5)).isoformat(),
+            "_s3_last_modified": store.now.isoformat(),
+        }
+        queue.advance_report_queue(instance, store, now)
+        admitted = instance.get_run_by_id(run.run_id)
+        assert datetime.fromisoformat(admitted.tags[queue.START_DEADLINE_TAG]) == (
+            now + timedelta(minutes=5)
+        )
+        queue.advance_report_queue(instance, store, now + timedelta(minutes=5))
+        assert instance.get_run_by_id(run.run_id).status == DagsterRunStatus.FAILURE
+
+
+def test_delayed_worker_rejects_expired_slot_deadline(monkeypatch):
+    """A launch racing the timeout cannot start media work with a still-valid lease."""
+    from map.ingestion import dagster_report_coordination as coordination
+
+    store = Store()
+    now = datetime.now(timezone.utc)
+    token = "owned"
+    store.payloads[token] = {
+        "token": token,
+        "owner": "dagster:run",
+        "expires_at": (now + timedelta(hours=13)).isoformat(),
+        "_s3_last_modified": store.now.isoformat(),
+    }
+    monkeypatch.setattr(coordination, "Boto3OperationLockStore", lambda *a, **kw: store)
+    monkeypatch.setattr(coordination, "review_action_s3_client", lambda _: None)
+    context = SimpleNamespace(
+        run_id="run",
+        dagster_run=SimpleNamespace(
+            tags={queue.TOKEN_TAG: token, queue.START_DEADLINE_TAG: now.isoformat()}
+        ),
+        log=Mock(),
+    )
+    with pytest.raises(RuntimeError, match="run-slot queue deadline"):
+        coordination.acquire_report_operation_lock(context, "report")
+    assert token in store.payloads
+
+
+def test_admitted_started_run_is_not_failed_by_slot_timeout():
+    """The sensor bounds queue waiting without imposing a one-hour processing limit."""
+    with DagsterInstance.ephemeral() as instance:
+        _, run = submit(instance)
+        store = Store()
+        now = datetime.now(timezone.utc)
+        queue.advance_report_queue(instance, store, now)
+        instance.handle_new_event(
+            EventLogEntry(
+                error_info=None,
+                level=20,
+                user_message="Started fixture run",
+                run_id=run.run_id,
+                timestamp=now.timestamp(),
+                dagster_event=DagsterEvent(DagsterEventType.RUN_START.value, run.job_name),
+            )
+        )
+        queue.advance_report_queue(instance, store, now + timedelta(hours=2))
+        assert instance.get_run_by_id(run.run_id).status == DagsterRunStatus.STARTED
+        assert store.payloads

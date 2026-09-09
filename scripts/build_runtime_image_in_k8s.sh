@@ -17,6 +17,7 @@ set -euo pipefail
 #   stt            map/k8s/Dockerfile.field-capture-stt.
 #   auth           map/k8s/Dockerfile.better-auth.
 #   sensor         map/k8s/Dockerfile.sensor-ingestion.
+#   sensor-notebook notebooks/Dockerfile.sensor-jupyterhub.
 #   collectors     dashboard/k8s/Dockerfile.collectors.
 #   operations     scripts/k8s/Dockerfile.operations.
 #   failure-runtime scripts/k8s/Dockerfile.failure-runtime.
@@ -90,6 +91,13 @@ sensor)
     image_name="ihv-map-sensor-ingestion"
     export_name="MAP_SENSOR_INGESTION_IMAGE"
     ;;
+sensor-notebook)
+    dockerfile_name="Dockerfile.sensor-jupyterhub"
+    dockerfile_relative_path="notebooks/${dockerfile_name}"
+    image_name="ihv-sensor-jupyterhub"
+    export_name="SENSOR_NOTEBOOK_IMAGE"
+    sources_file="notebooks/sensor-image-sources.list"
+    ;;
 failure-runtime)
     dockerfile_name="Dockerfile.failure-runtime"
     dockerfile_relative_path="scripts/k8s/${dockerfile_name}"
@@ -130,7 +138,7 @@ sensor-reconciliation)
     export_name="SENSOR_STORE_RECONCILIATION_IMAGE"
     ;;
 *)
-    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, collectors, operations, failure-runtime, influx-runtime, influx-restore, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
+    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, sensor-notebook, collectors, operations, failure-runtime, influx-runtime, influx-restore, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
     exit 2
     ;;
 esac

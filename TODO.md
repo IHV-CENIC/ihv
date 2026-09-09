@@ -77,24 +77,39 @@
 
   `direnv exec . make all` passed: 3,114 general Python tests, 17 skips, and 116 Dagster tests.
 
-- [/] Separate report queue waiting from Kubernetes processing deadlines and prevent expiry
-  under active nightly uploads.
+- [x] Separate report queue waiting from Kubernetes processing deadlines and prevent expiry
+      under active nightly uploads.
 
-  Deployed the report admission coordinator and sensor. Replacement report
-  `e54d5fe5-74e8-4a80-aff3-0c94cb637f59` remains in `QUEUED` with its S3 ticket and no pods
-  while the current upload owns the inventory. Both Dagster deployments use the verified
+  Deployed the report admission coordinator and sensor. At the initial check, replacement
+  report `e54d5fe5-74e8-4a80-aff3-0c94cb637f59` stayed in `QUEUED` with its S3 ticket and no
+  pods while the upload owned the inventory. Both Dagster deployments use the verified
   admission image. Live isolated S3 checks passed for admission, ticket validation, and
   terminal-worker cleanup. `direnv exec . make all` passed with 3,113 general Python tests, 17
   skips, and 116 Dagster tests.
 
-  The uploader change passed the installed-wrapper tests. It retains a durable ticket after
-  failure and requires verified writer termination before recovery. Mac installation remains
-  blocked by the disconnected UniFi Teleport route. The current upload still uses its earlier
-  finite lease. The atomic installer and release package are in `tmp/task-lock-clocks/`.
+  Connected UniFi Teleport and installed the prepared uploader release on the Studio. The
+  installed wrapper and lock module match the release SHA-256 values. Rollback copies are in
+  `~/ihv-maintenance/lock-clocks-20260908/previous/` on the Studio. The installed lock passed a
+  clock-driven check: upload ownership survives three days and blocks reports until release.
+  The installed CLI runs with Homebrew Python 3.14.7. The wrapper uses this Python selection.
+  Live inspection found an admitted report with an inventory ticket. Evidence for this
+  installation is in `tmp/task-lock-clocks-resume/`.
 
-- [ ] Bound the ordinary Dagster queue wait after inventory admission. An admitted run can
+- [x] Bound the ordinary Dagster queue wait after inventory admission. An admitted run can
       still wait for a normal run slot. Its step refuses an expired or insufficient lease, but
       this second queue has no separate timeout. Add delayed-launch coverage near lease expiry.
+
+  Added a one-hour start deadline after inventory admission. The deadline leaves twelve hours
+  of ticket life for processing. The sensor fails overdue queued runs, and delayed workers
+  reject the same deadline before reading media. Started runs keep their processing limit. Both
+  deployed Dagster services match the verified image and source hashes. Live isolated S3 checks
+  passed for queue timeout, delayed-worker rejection, and verified ticket cleanup. No legacy
+  admitted runs remained queued during deployment. The existing report stayed started. Both
+  review axes found no implementation blockers.
+
+  `direnv exec . make all` passed with 3,114 general Python tests, 17 skips, and 120 Dagster
+  tests. Manifest checks passed after the image update. Evidence is in
+  `tmp/task-admitted-queue/`.
 
 - [x] Repair the Mac Studio nightly-upload coordination timeout.
 
@@ -127,54 +142,20 @@
   Evidence is in `tmp/task-dagster-startup/`. This change applies to new runs and does not
   regenerate the earlier failed report or release another operation's S3 lease.
 
-- [x] Reduce the legacy prose debt that `make prose` measures.
-  - [x] Remove unnecessary em dashes from all tracked repository text, including escaped JSON
-        strings. Preserve the necessary exceptions below.
+- [x] create jupyter notebook for exporting sensor data
+  - [x] support filtering in various ways, such as by date range, sensor type, block, etc.
+  - [x] support different export formats: CSV, JSON, and Excel.
+  - [x] pull from public-readable source so this can be run without needing authentication.
 
-  - [x] Bring all 53 tracked first-party Markdown files outside vendor and archive paths to the
-        `make prose` threshold of 2.5 or below. The initial audit found nineteen above that
-        threshold. Preserve commands, identifiers, links, numbers, and task states.
+  The Sensor Data profile is deployed in JupyterHub release 27. Its pinned image includes the
+  notebook and all dependencies. A full run in the user server exported 64,179 observations to
+  CSV, JSON, and Excel, with matching row counts and no warnings. The notebook and exporter
+  hashes match the checkout. Outputs and the executed notebook remain in the user's persistent
+  home. Evidence is in `tmp/task-sensor-export/hub-execution-summary.json`.
+  `direnv exec . make all` passed: 3,128 general tests, 17 skips, and 120 Dagster tests.
+  Standards and Intent reviews found no blockers.
 
-  Removed all 135 em dashes from the ten affected Markdown files. The final scan also covers
-  source labels, shell text, manifests, QGIS labels, notebooks, and escaped JSON strings.
-  Regenerated the Nerfstudio notebook from its source modules. Dependency and image-source
-  lists are machine inputs, not prose. Their versions, paths, and runtime settings stay intact.
-
-  Necessary text exceptions:
-
-  - `dashboard/purpleair/dashboard_chart_specs.py`: keep `DASHBOARD_TITLE` as the exact live
-    lookup key. Changing it would make provisioning create a duplicate dashboard.
-  - `dashboard/thingsboard/purpleair.json`: keep the matching dashboard title and names. Widget
-    display titles now use hyphens.
-  - `dashboard/purpleair/reconciliation/public_dashboard.json` and
-    `dashboard/thingsboard/reconciliation/growing_degree_days_live.json`: preserve observed
-    values in historical live-verification records.
-  - `dashboard/thingsboard/VARIABLES`, `dashboard/thingsboard/thingsboard_inventory.json`, and
-    `dashboard/thingsboard/thingsboard_variables.json`: preserve titles recorded by the live
-    inventory audit.
-  - `CHANGELOG.md.bak`: preserve historical release text and the unrelated archive rotation.
-
-  Binary exceptions retain their original bytes. A matching byte sequence is not editable
-  prose:
-
-  - `GIS/ihv-map.pdf`: binary map artifact.
-  - `reference/METERModbusUtility-v1.0.2.exe`: third-party executable.
-  - `reference/RAK12027 WisBlock Earthquake Sensor/How to Make Your Own WisBlock Sensor Board - RAKwireless Learn.pdf`:
-    third-party reference PDF.
-  - `reference/SDI-12-LS Lorawan converter/Firmware/SDI12-LB_v1.3.zip`: firmware archive.
-  - `reference/SDI-12-LS Lorawan converter/SDI-12-LB_LS -- SDI-12 to LoRaWAN Converter User Manual - DRAGINO.pdf`:
-    third-party reference PDF.
-
-  All other tracked text is free of literal and JSON-escaped em dashes. Validation and the
-  complete score audit are in `tmp/task-prose-complete/`. This is a repository-text cleanup,
-  not a live deployment or a new audit of external services.
-
-- [ ] create jupyter notebook for exporting sensor data
-  - [ ] support filtering in various ways, such as by date range, sensor type, block, etc.
-  - [ ] support different export formats: CSV, JSON, and Excel.
-  - [ ] pull from public-readable source so this can be run without needing authentication.
-
-- [ ] Consider a bound InfluxDB server object for the runtime client. `host` and `token` travel
+- [x] Consider a bound InfluxDB server object for the runtime client. `host` and `token` travel
       together at every callsite, so binding them once would remove the threaded `TOKEN`. The
       names `api` and `runtime_support` also do not say InfluxDB, and both kept their earlier
       callers' vocabulary.
@@ -182,6 +163,13 @@
   Keep `watchdog.flux()` separate. It posts `application/vnd.flux`, accepts CSV, waits 120
   seconds, and returns decoded text. `api()` sends and decodes JSON with a 60-second wait.
   Merging them needs four more parameters and makes the shared client shallower.
+
+  Reviewed both JSON callers and retained the stateless helper. Both programs use one token for
+  the primary and standby servers; health checks omit the token. A bound object would move
+  arguments into fields without owning a connection or hiding more request behavior. The
+  InfluxDB runtime directory supplies the naming context. The shared module also owns log
+  output and UTC formatting, so a client-only name would misstate its scope. Keep the separate
+  Flux contract. This decision changes no runtime code.
 
 - [x] Audit the subsystem documentation for accuracy.
 

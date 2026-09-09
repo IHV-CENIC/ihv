@@ -89,6 +89,7 @@ def test_jupyterhub_server_options_groups_ihv_and_nrp_profiles() -> None:
         "YOLO",
         "SAM3",
         "Nerfstudio",
+        "Sensor Data",
     }
 
 

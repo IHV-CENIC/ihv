@@ -33,3 +33,24 @@ Regenerate the suite deterministically after changing a source contract:
 ```
 
 The generator clears outputs and execution counts.
+
+## Export sensor observations
+
+Select Sensor Data in JupyterHub and open `sensor-data-export.ipynb`. The image includes all
+dependencies. For a local checkout, open `influx-sensor-export.ipynb` and install
+`influxdb-client`, `pandas`, and `openpyxl` in the kernel. Run the notebook from top to bottom.
+
+The notebook lists fleet sensor types and blocks before loading data. Set an inclusive start
+and exclusive stop with explicit UTC offsets. Empty filter tuples include all values. Sensor
+type, block, device-name, and measurement filters combine with AND. The default range covers
+one day. Block assignments describe the current checked-in map, not historical device
+locations. The legacy `EM300-DI` device is outside the export catalog.
+
+`dashboard.influxdb.sensor_export` owns selection, public reads, and export formats. It uses
+the public defaults from `sensor_notebook` without private environment overrides. Exports
+retain canonical measurement names and raw values, with one row per observation. UTC text
+timestamps preserve their offset in CSV, JSON, and Excel. Each run writes a new directory in
+`tmp/sensor-exports`, or `~/sensor-exports` in JupyterHub. Existing files are never replaced.
+Excel permits 1,048,575 observations plus the header. Use CSV or JSON for larger results.
+
+The shared notebook generator also regenerates this export notebook and clears its outputs.

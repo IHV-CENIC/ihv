@@ -27,6 +27,7 @@ from storage.scripts.s3_operation_lock import (
     release_operation_lock,
 )
 from storage.scripts.s3_operation_lock_stores import Boto3OperationLockStore
+from scripts.time_helpers import parse_aware_rfc3339_utc
 
 
 REPORT_JOBS = {
@@ -35,8 +36,11 @@ REPORT_JOBS = {
 }
 WAIT_TAG = "ihv/media-inventory-wait"
 TOKEN_TAG = "ihv/media-inventory-token"
+START_DEADLINE_TAG = "ihv/media-report-start-deadline"
 QUEUE_WAIT_SECONDS = 86400
 PROCESSING_LEASE_SECONDS = 46800
+PROCESSING_SECONDS = 43200
+RUN_SLOT_WAIT_SECONDS = PROCESSING_LEASE_SECONDS - PROCESSING_SECONDS
 
 
 class MediaReportRunCoordinator(QueuedRunCoordinator):
@@ -46,7 +50,9 @@ class MediaReportRunCoordinator(QueuedRunCoordinator):
         """Apply the admission gate to scheduled, manual, and reexecuted reports."""
         run = context.dagster_run
         if run.job_name in REPORT_JOBS and run.status == DagsterRunStatus.NOT_STARTED:
-            self._instance.add_run_tags(run.run_id, {WAIT_TAG: "true", TOKEN_TAG: ""})
+            self._instance.add_run_tags(
+                run.run_id, {WAIT_TAG: "true", TOKEN_TAG: "", START_DEADLINE_TAG: ""}
+            )
         return super().submit_run(context)
 
     def get_run_queue_config(self) -> Any:
@@ -114,8 +120,35 @@ def advance_report_queue(
             expires_at=deadline + timedelta(seconds=PROCESSING_LEASE_SECONDS),
         )
         if operation_lock_is_ready(store, token, now):
-            instance.add_run_tags(run.run_id, {TOKEN_TAG: token, WAIT_TAG: "false"})
+            candidate = store.read(token)
+            if candidate is None:
+                continue
+            start_deadline = min(
+                now + timedelta(seconds=RUN_SLOT_WAIT_SECONDS),
+                parse_aware_rfc3339_utc(str(candidate["expires_at"]))
+                - timedelta(seconds=PROCESSING_SECONDS),
+            )
+            instance.add_run_tags(
+                run.run_id,
+                {
+                    TOKEN_TAG: token,
+                    WAIT_TAG: "false",
+                    START_DEADLINE_TAG: start_deadline.isoformat(),
+                },
+            )
             admitted += 1
+    for run in instance.get_runs(
+        filters=RunsFilter(statuses=[DagsterRunStatus.QUEUED], tags={WAIT_TAG: "false"}),
+    ):
+        deadline_text = run.tags.get(START_DEADLINE_TAG)
+        if (
+            run.job_name in REPORT_JOBS
+            and deadline_text
+            and now >= parse_aware_rfc3339_utc(deadline_text)
+        ):
+            instance.report_run_failed(
+                run, message="Report run-slot queue deadline passed before launch."
+            )
     # An admitted run can leave workers behind. Confirm their termination before release.
     for candidate in store.list():
         owner = str(candidate.get("owner", ""))

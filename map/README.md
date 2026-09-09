@@ -2228,6 +2228,12 @@ consumes neither the 12-hour run deadline nor the four-hour processing-pod deadl
 launches and reexecutions use the same admission gate. Other jobs use the ordinary Dagster
 queue without the inventory gate.
 
+After admission, a report has at most one hour to start processing. The start deadline is
+shorter when the ticket has less than thirteen hours left. The sensor fails an admitted run
+that remains queued past this deadline. The worker also checks the deadline, so a delayed
+launch cannot bypass the timeout. This deadline applies to new admissions. Runs already in
+processing keep their existing processing limit.
+
 Each admitted report validates its ticket before reading media. A missing, foreign, or nearly
 expired ticket fails before extraction. Final publication releases the ticket. Failed run
 cleanup requires terminal Kubernetes Jobs and pods before release. The ticket has a 37-hour

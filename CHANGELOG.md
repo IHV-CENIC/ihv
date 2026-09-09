@@ -1,6 +1,23 @@
 # Changelog
 
+## 2026-09-09
+
+- Review the InfluxDB runtime client and retain its stateless JSON helper. Keep health checks
+  without authentication and preserve the separate Flux request contract.
+
 ## 2026-09-08
+
+- Add a public sensor export notebook with date, sensor-type, block, device, and measurement
+  filters. Export canonical observations to CSV, JSON, and Excel without private credentials.
+  Deploy a pinned Sensor Data image in JupyterHub and verify a complete notebook run with
+  matching row counts in all three formats.
+
+- Bound the Dagster run-slot wait after inventory admission to one hour. Keep twelve hours
+  available for processing, reject delayed workers, and verify writer termination before
+  releasing failed-run tickets.
+
+- Install the durable nightly-upload lock on the Mac Studio. Verify installed file hashes, CLI
+  startup, and report exclusion after the former upload lease deadline.
 
 - Set execute permission on shell scripts in the shared failure-logging image. This fixes
   sorter startup failures and lets the S3 mirror start its logging wrapper. Add a regression

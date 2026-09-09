@@ -325,6 +325,24 @@ singleuser:
       profile_group: NRP
       kubespawner_override:
         image_spec: quay.io/jupyter/pytorch-notebook:cuda12-2026-08-17
+    - display_name: Sensor Data
+      slug: sensor-data
+      profile_group: IHV
+      description: Export public sensor observations to CSV, JSON, and Excel.
+      kubespawner_override:
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub@sha256:a4d923f337016967a1dc0d1720e4eb27e5216caf0da5b5146ea89e02d7e08dd4
+        image_pull_policy: Always
+        image_pull_secrets: ["gitlab-registry-push"]
+        uid: 1000
+        environment:
+          GRANT_SUDO: "no"
+        cpu_limit: 2
+        cpu_guarantee: 1
+        mem_limit: 4G
+        mem_guarantee: 2G
+        node_selector:
+          kubernetes.io/arch: amd64
+        default_url: /lab/tree/sensor-data-export.ipynb
     - display_name: YOLO
       profile_group: IHV
       description: Ultralytics YOLO training and inference with IHV and CVAT CephFS data mounts.

@@ -1,0 +1,24 @@
+# Reviewed Scipy notebook snapshot from 2026-08-17, verified in the cluster.
+FROM quay.io/jupyter/scipy-notebook@sha256:807a696f0dd467e4e47cf8bb19ff14f31c1ad105966d3de8ab73f2db8af4c7c6
+
+USER ${NB_UID}
+
+RUN python -m pip install --no-cache-dir \
+      "influxdb-client==1.50.0" \
+      "pandas==3.0.5" \
+      "openpyxl==3.1.5"
+
+USER root
+
+COPY dashboard /opt/ihv/dashboard
+COPY scripts /opt/ihv/scripts
+COPY notebooks/start-sensor-notebook.sh /usr/local/bin/start-ihv-sensor-notebook
+RUN chmod 0755 /usr/local/bin/start-ihv-sensor-notebook && \
+    PYTHONPATH=/opt/ihv python -c \
+      "import dashboard.influxdb.sensor_export; import nbclient; import openpyxl"
+
+ENV NOTEBOOK_REPO_ROOT=/opt/ihv
+ENV IHV_SENSOR_EXPORT_DIR=/home/jovyan/sensor-exports
+
+USER ${NB_UID}
+CMD ["/usr/local/bin/start-ihv-sensor-notebook"]

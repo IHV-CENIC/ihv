@@ -7,7 +7,11 @@ from datetime import datetime, timezone
 import os
 
 from scripts.time_helpers import parse_aware_rfc3339_utc
-from map.ingestion.dagster_report_queue import TOKEN_TAG
+from map.ingestion.dagster_report_queue import (
+    TOKEN_TAG,
+    START_DEADLINE_TAG,
+    PROCESSING_SECONDS,
+)
 
 from map.ingestion.review_action_s3_transport import review_action_s3_client
 from storage.scripts.s3_operation_lock import (
@@ -32,12 +36,15 @@ def acquire_report_operation_lock(context: Any, operation: str) -> str:
     if token:
         candidate = store.read(token)
         now = datetime.now(timezone.utc)
+        deadline_text = context.dagster_run.tags.get(START_DEADLINE_TAG)
+        if deadline_text and now >= parse_aware_rfc3339_utc(deadline_text):
+            raise RuntimeError("Report run-slot queue deadline passed before processing.")
         if (
             not candidate
             or candidate.get("owner") != f"dagster:{context.run_id}"
             or not operation_lock_is_ready(store, token, now)
             or (parse_aware_rfc3339_utc(str(candidate["expires_at"])) - now).total_seconds()
-            < 43200
+            < PROCESSING_SECONDS
         ):
             raise RuntimeError("Report admission lease is missing or cannot cover processing.")
         context.log.info("Using the inventory lock acquired before report launch.")
