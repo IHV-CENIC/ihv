@@ -78,6 +78,24 @@ defaults to `require`. Each operation commits or rolls back its transaction, the
 connection. The watchdog uses the same PostgreSQL connection settings for read-only progress
 queries.
 
+### TimescaleDB memory capacity
+
+The historical replay uses the file cache as well as PostgreSQL shared memory.
+`timescaledb-resources.patch.yaml` sets the database memory request and limit to 16 GiB. It
+also sets the CPU request and limit to 1 CPU, above the observed 72-hour peak of 0.284 CPU.
+Spilo can adjust its automatic PostgreSQL memory settings after restart. Apply the patch:
+
+```bash
+kubectl -n nrp-thingsboard patch postgresql thingsboard-timescaledb \
+  --type=merge --patch-file dashboard/influxdb/runtime/timescaledb-resources.patch.yaml
+```
+
+The operator can restart the single database Pod during this change. Verify Pod readiness and
+advancing rows in `telemetry.bridge_targets` after the resize. Reassess memory after historical
+replay finishes. Favor cache performance while replay remains active.
+
+### Target discovery
+
 `INFLUXDB_ORG` supplies the client's default organization. Discovery lists all organizations
 visible to the token. `INFLUXDB_BUCKETS` filters bucket names across those organizations. An
 empty value includes every non-internal bucket. Bridge discovery and standby reconciliation

@@ -1,0 +1,10 @@
+# Apply to the Zalando PostgreSQL resource, not its generated StatefulSet.
+# Preserve database settings and cache capacity; use the CPU utilization exemption.
+spec:
+  resources:
+    requests:
+      cpu: "1"
+      memory: 16Gi
+    limits:
+      cpu: "1"
+      memory: 16Gi

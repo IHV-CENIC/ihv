@@ -43,10 +43,6 @@
 - Add gateway-level protection for devices that cannot buffer. Commission a second,
   independently powered and connected gateway with overlapping RF coverage.
 
-- Add a durable raw-uplink archive. Retain original ChirpStack timestamps, DevEUI, frame
-  counter, FPort, raw payload, and receive metadata. This prevents another situation where only
-  sink-arrival timestamps survive and canonical backfill becomes impossible.
-
 - shade - quantify sunlight dappling in rgb imagery
   - look for 'leaf turn' - leaves turn away from sun when soil moisture too low; lighter side
     of leaf = less green
@@ -57,11 +53,38 @@
 
 ## Pending Tasks
 
+- [x] generate a list of sensors (including their 'nice' labels and block/slope) that are
+      dropping packets due to rf signal issues; give a brief summary of things we have done to
+      mitigate these issues, and how effective they have been; give a brief list of additional
+      steps we could take to improve without adding new hardware.
+
+  Completed the September 6–9 window for 25 active devices. See the
+  [sensor RF report](dashboard/chirpstack/sensor-rf-summary-2026-09-09.md) for 12 likely
+  RF-loss candidates, labels, trial results, and recommendations. Each quad counts as one
+  device.
+
+- [ ] Recheck utilization after resource changes over a fresh 72-hour window. Preserve database
+      cache performance. Measure a representative GPU embedding run and S3 sync. Restore
+      kubelet metrics for the five pods on `v100-cc-star-01.noc.ucsb.edu`. See the
+      [resource sizing review](dashboard/monitoring/incidents/2026-09-09-resource-sizing.md).
+      Review the temporary Influx standby node selector after the Ceph mount timeout on
+      `bw6600-02.ts.fresnostate.edu` is resolved.
+
+- [ ] Reassess TimescaleDB memory after historical replay finishes. Its memory request and
+      limit are now 16 GiB to preserve cache performance. Reduce resources only if sustained
+      idle capacity warrants it. Per the user, allocations at or below 1 CPU and 2 GB RAM are
+      exempt from utilization penalties.
+
 - [ ] Resolve the cause of the 2026-09-09 archive dead-man scheduling gap. The last Job
       completed at 15:26:32 UTC. The next Job was created at 15:43:33 UTC. Scheduling
       recovered, but the controller cause is unproven. Obtain platform controller logs for that
       window. See
       [incident evidence](dashboard/monitoring/incidents/2026-09-09-memory-deadman.md).
+
+- [ ] Add a durable raw-uplink archive. Retain original ChirpStack timestamps, DevEUI, frame
+      counter, FPort, raw payload, and receive metadata. This prevents another situation where
+      only sink-arrival timestamps survive and canonical backfill becomes impossible. Much of
+      this work has been done, confirm the implementation and complete any remaining steps.
 
 - [x] Recover the nightly sorter and S3-to-CephFS mirror after the September 8 alerts.
 

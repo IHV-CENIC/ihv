@@ -71,9 +71,9 @@ def test_memory_alerts_use_limits_and_exact_warning_and_critical_thresholds() ->
     assert "container_memory_working_set_bytes" in recording
     assert "kube_pod_container_resource_limits" in recording
     assert 'resource="memory"' in recording
-    assert "thingsboard-native-" in recording
-    assert "thingsboard-dind-auto" not in recording
-    assert "nrp-thingsboard-influxdb-influxdb2-0" in recording
+    assert 'namespace=~"ihv-cenic|nrp-thingsboard"' in recording
+    assert "ihv:pod_memory_eligible:bytes" in recording
+    assert "pod=~" not in recording
     assert rules["IHVWorkloadMemoryWarning"]["for"] == "5m"
     assert ">= 0.70" in str(rules["IHVWorkloadMemoryWarning"]["expr"])
     assert "< 0.85" in str(rules["IHVWorkloadMemoryWarning"]["expr"])
@@ -164,7 +164,12 @@ def test_timescaledb_memory_warning_with_real_prometheus(tmp_path: Path) -> None
         pytest.skip("promtool is required to execute the PromQL regression cases")
     rules = next(doc for doc in _documents() if doc["kind"] == "PrometheusRule")
     rule_file = tmp_path / "rules.yaml"
-    rule_file.write_text(yaml.safe_dump(rules["spec"]))
+    resource_rules = yaml.safe_load(
+        (ROOT / "dashboard/monitoring/pod-resource-alerts.yaml").read_text()
+    )
+    rule_file.write_text(
+        yaml.safe_dump({"groups": resource_rules["spec"]["groups"] + rules["spec"]["groups"]})
+    )
     cases = [
         ("database cache", "thingsboard-timescaledb-0", 6132244480, 4249366528, 0, 0),
         ("database pressure", "thingsboard-timescaledb-0", 6500000000, 100000000, 1, 0),
@@ -188,6 +193,23 @@ def test_timescaledb_memory_warning_with_real_prometheus(tmp_path: Path) -> None
                 "values": "8589934592+0x12",
             },
         ]
+        series.extend(
+            [
+                {
+                    "series": (
+                        'kube_pod_status_phase{namespace="nrp-thingsboard",'
+                        f'pod="{pod}",phase="Running"}}'
+                    ),
+                    "values": "1+0x12",
+                },
+                {
+                    "series": (
+                        f'kube_pod_container_resource_requests{{{labels},resource="memory"}}'
+                    ),
+                    "values": "4294967296+0x12",
+                },
+            ]
+        )
         if active_file is not None:
             series.append(
                 {

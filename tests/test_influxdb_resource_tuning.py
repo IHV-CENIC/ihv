@@ -64,8 +64,8 @@ def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
             {"name": "INFLUXD_QUERY_MAX_MEMORY_BYTES", "value": "536870912"},
         ],
         "resources": {
-            "requests": {"cpu": "600m", "memory": "2400Mi"},
-            "limits": {"cpu": "600m", "memory": "2400Mi"},
+            "requests": {"cpu": "600m", "memory": "3Gi"},
+            "limits": {"cpu": "600m", "memory": "3Gi"},
         },
     }
 

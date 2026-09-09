@@ -2,6 +2,22 @@
 
 ## 2026-09-09
 
+- Report fresh sensor counter gaps with inventory labels, blocks, and slopes. Identify 12
+  likely RF-loss candidates and document measured ADR trial results and options without new
+  hardware.
+
+- Monitor sustained resource use for all running IHV pods. Add CPU, RAM, and GPU underuse
+  alerts, CPU and GPU capacity alerts, and missing-metric alerts. Extend memory pressure alerts
+  across both namespaces. Apply per-resource allocation exemptions and preserve cache.
+
+- Size workloads from 72-hour usage. Increase Influx standby and S3 sync memory to 3 GiB. Give
+  S3 sync 1 CPU. Reduce excess CPU for JupyterHub, Qdrant, PostGIS, and TimescaleDB. Reduce
+  proxy and Qdrant memory while preserving measured database cache capacity.
+
+- Increase the TimescaleDB memory limit from 8 GiB to 16 GiB and its request from 4 GiB to 16
+  GiB. Preserve explicit database settings. Keep the resource patch in the repository and
+  reassess idle capacity after historical replay finishes.
+
 - Run the archive dead-man directly from the shared runtime image. Remove the second image pull
   and script-copy container after live startup delays. Retain the separate follow-up for the
   earlier CronJob scheduling gap.

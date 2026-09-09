@@ -25,7 +25,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         ("mcp/Dockerfile.combined", ("qdrant/qdrant:v1.19.0",)),
         (
             "mcp/k8s/qdrant.yaml",
-            ("qdrant/qdrant:v1.19.0", "memory: 9830Mi"),
+            ("qdrant/qdrant:v1.19.0", "memory: 2Gi"),
         ),
         (
             "splat/images/colmap-runner/Dockerfile",

@@ -83,11 +83,14 @@ spec:
       rules:
         - record: ihv_nrp_thingsboard:container_memory_limit_utilization:ratio
           expr: >-
-            max by (namespace, pod, container)
-            (container_memory_working_set_bytes{namespace="nrp-thingsboard", container!="", image!="", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"})
-            /
-            max by (namespace, pod, container)
-            (kube_pod_container_resource_limits{namespace="nrp-thingsboard", resource="memory", unit="byte", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"} > 0)
+            (
+              max by (namespace, pod, container)
+              (container_memory_working_set_bytes{namespace=~"ihv-cenic|nrp-thingsboard", container!="", container!="POD", image!=""})
+              /
+              max by (namespace, pod, container)
+              (kube_pod_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard", resource="memory", unit="byte"} > 0)
+            )
+            and on (namespace, pod) ihv:pod_memory_eligible:bytes
         # File cache caused the TimescaleDB warning on 2026-09-09. Keep shared
         # memory in this estimate: subtract active_file, never all cache or RSS.
         - record: ihv_nrp_thingsboard:timescaledb_memory_without_active_file:ratio
@@ -112,7 +115,6 @@ spec:
             ihv_nrp_thingsboard:timescaledb_memory_without_active_file:ratio < 0.70
           for: 5m
           labels:
-            namespace: nrp-thingsboard
             runbook: ihv-monitoring
             severity: warning
             team: ihv
@@ -125,7 +127,6 @@ spec:
           expr: ihv_nrp_thingsboard:container_memory_limit_utilization:ratio >= 0.85
           for: 2m
           labels:
-            namespace: nrp-thingsboard
             runbook: ihv-monitoring
             severity: critical
             team: ihv

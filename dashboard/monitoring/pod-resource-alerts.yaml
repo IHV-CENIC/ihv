@@ -1,0 +1,191 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ihv-pod-resource-utilization
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: ihv-pod-resource-utilization
+      interval: 30s
+      rules:
+        - record: ihv:pod_running:bool
+          expr: >-
+            max by (namespace, pod)
+            (kube_pod_status_phase{namespace=~"ihv-cenic|nrp-thingsboard",phase="Running"} == 1) unless on
+            (namespace, pod) kube_pod_deletion_timestamp{namespace=~"ihv-cenic|nrp-thingsboard"}
+        - record: ihv:pod_containers:count
+          expr: >-
+            count by (namespace, pod) (max by (namespace, pod, container)
+            (kube_pod_container_info{namespace=~"ihv-cenic|nrp-thingsboard"})) and on (namespace, pod)
+            ihv:pod_running:bool
+        - record: ihv:pod_cpu_request:cores
+          expr: >-
+            sum by (namespace, pod) (max by (namespace, pod, container)
+            (kube_pod_container_resource_requests{namespace=~"ihv-cenic|nrp-thingsboard",resource="cpu"})) and
+            on (namespace, pod) ihv:pod_running:bool
+        - record: ihv:pod_cpu_limit:cores
+          expr: >-
+            sum by (namespace, pod) (max by (namespace, pod, container)
+            (kube_pod_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard",resource="cpu"})) and on
+            (namespace, pod) ihv:pod_running:bool
+        - record: ihv:pod_cpu_eligible:cores
+          expr: >-
+            ihv:pod_cpu_request:cores > 1
+        - record: ihv:pod_memory_request:bytes
+          expr: >-
+            sum by (namespace, pod) (max by (namespace, pod, container)
+            (kube_pod_container_resource_requests{namespace=~"ihv-cenic|nrp-thingsboard",resource="memory"}))
+            and on (namespace, pod) ihv:pod_running:bool
+        - record: ihv:pod_memory_limit:bytes
+          expr: >-
+            sum by (namespace, pod) (max by (namespace, pod, container)
+            (kube_pod_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard",resource="memory"})) and
+            on (namespace, pod) ihv:pod_running:bool
+        - record: ihv:pod_memory_eligible:bytes
+          expr: >-
+            ihv:pod_memory_request:bytes > 2147483648
+        - record: ihv:pod_gpu_request:devices
+          expr: >-
+            sum by (namespace, pod) (max by (namespace, pod, container)
+            (kube_pod_container_resource_requests{namespace=~"ihv-cenic|nrp-thingsboard",resource="nvidia_com_gpu"}))
+            and on (namespace, pod) ihv:pod_running:bool
+        - record: ihv:pod_gpu_limit:devices
+          expr: >-
+            sum by (namespace, pod) (max by (namespace, pod, container)
+            (kube_pod_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard",resource="nvidia_com_gpu"}))
+            and on (namespace, pod) ihv:pod_running:bool
+        - record: ihv:pod_gpu_eligible:devices
+          expr: >-
+            ihv:pod_gpu_request:devices > 0
+        - record: ihv:pod_cpu_usage:cores
+          expr: >-
+            sum by (namespace, pod) (max by (namespace, pod, container)
+            (rate(container_cpu_usage_seconds_total{namespace=~"ihv-cenic|nrp-thingsboard",container!="",container!="POD",image!=""}[5m])))
+            and on (namespace, pod) (count by (namespace, pod) (max by (namespace, pod, container)
+            (rate(container_cpu_usage_seconds_total{namespace=~"ihv-cenic|nrp-thingsboard",container!="",container!="POD",image!=""}[5m])))
+            == on (namespace, pod) ihv:pod_containers:count)
+        - record: ihv:pod_memory_usage:bytes
+          expr: >-
+            sum by (namespace, pod) (max by (namespace, pod, container)
+            (container_memory_usage_bytes{namespace=~"ihv-cenic|nrp-thingsboard",container!="",container!="POD",image!=""})) and
+            on (namespace, pod) (count by (namespace, pod) (max by (namespace, pod, container)
+            (container_memory_usage_bytes{namespace=~"ihv-cenic|nrp-thingsboard",container!="",container!="POD",image!=""})) ==
+            on (namespace, pod) ihv:pod_containers:count)
+        - record: ihv:pod_memory_working_set:bytes
+          expr: >-
+            sum by (namespace, pod) (max by (namespace, pod, container)
+            (container_memory_working_set_bytes{namespace=~"ihv-cenic|nrp-thingsboard",container!="",container!="POD",image!=""}))
+            and on (namespace, pod) (count by (namespace, pod) (max by (namespace, pod, container)
+            (container_memory_working_set_bytes{namespace=~"ihv-cenic|nrp-thingsboard",container!="",container!="POD",image!=""}))
+            == on (namespace, pod) ihv:pod_containers:count)
+        - record: ihv:pod_gpu_usage:ratio
+          expr: >-
+            (avg by (namespace, pod) (max by (namespace, pod, UUID)
+            (DCGM_FI_DEV_GPU_UTIL{namespace=~"ihv-cenic|nrp-thingsboard",UUID!=""} >= 0 and
+            DCGM_FI_DEV_GPU_UTIL{namespace=~"ihv-cenic|nrp-thingsboard",UUID!=""} <= 100)) / 100) and on
+            (namespace, pod) (count by (namespace, pod) (max by (namespace, pod, UUID)
+            (DCGM_FI_DEV_GPU_UTIL{namespace=~"ihv-cenic|nrp-thingsboard",UUID!=""} >= 0 and
+            DCGM_FI_DEV_GPU_UTIL{namespace=~"ihv-cenic|nrp-thingsboard",UUID!=""} <= 100)) == on (namespace,
+            pod) ihv:pod_gpu_request:devices)
+        - record: ihv:pod_cpu_request_use:ratio
+          expr: >-
+            ihv:pod_cpu_usage:cores / ihv:pod_cpu_eligible:cores
+        - record: ihv:pod_memory_request_use:ratio
+          expr: >-
+            ihv:pod_memory_usage:bytes / ihv:pod_memory_eligible:bytes
+        - record: ihv:pod_cpu_limit_use:ratio
+          expr: >-
+            (ihv:pod_cpu_usage:cores / (ihv:pod_cpu_limit:cores > 0)) and on (namespace, pod)
+            ihv:pod_cpu_eligible:cores
+        - alert: IHVPodCPUUnderutilized
+          expr: >-
+            ihv:pod_cpu_request_use:ratio <= 0.20
+          for: 1h
+          labels:
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: IHV pod CPU use is persistently low
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} has used {{ humanizePercentage $value }} of its requested CPU for 1h. Review sizing and workload demand before reducing resources."
+        - alert: IHVPodMemoryUnderutilized
+          expr: >-
+            ihv:pod_memory_request_use:ratio <= 0.20
+          for: 6h
+          labels:
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: IHV pod Memory use is persistently low
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} has used {{ humanizePercentage $value }} of its requested Memory for 6h. RAM includes file cache. Review sizing and workload demand before reducing resources."
+        - alert: IHVPodGPUUnderutilized
+          expr: >-
+            ihv:pod_gpu_usage:ratio <= 0.40 and on (namespace, pod) ihv:pod_gpu_eligible:devices
+          for: 1h
+          labels:
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: IHV pod GPU use is persistently low
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} has used {{ humanizePercentage $value }} of its requested GPU for 1h. Review sizing and workload demand before reducing resources."
+        - alert: IHVPodCPUOverutilized
+          expr: >-
+            ihv:pod_cpu_limit_use:ratio >= 0.80
+          for: 15m
+          labels:
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: IHV pod CPU use is persistently high
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} has used {{ humanizePercentage $value }} of its CPU limit for 15 minutes. Review throttling and capacity."
+        - alert: IHVPodGPUOverutilized
+          expr: >-
+            ihv:pod_gpu_usage:ratio >= 0.95 and on (namespace, pod) ihv:pod_gpu_eligible:devices
+          for: 30m
+          labels:
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: IHV pod GPU capacity review
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} has averaged {{ humanizePercentage $value }} GPU use for 30 minutes. High GPU use can be healthy. Review queue latency before adding capacity."
+        - alert: IHVPodCPUMetricsMissing
+          expr: >-
+            ihv:pod_cpu_eligible:cores unless on (namespace, pod) ihv:pod_cpu_usage:cores
+          for: 30m
+          labels:
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: IHV pod CPU metrics are incomplete
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} has an eligible CPU allocation but incomplete metrics for 30 minutes. Restore telemetry before judging resource use."
+        - alert: IHVPodMemoryMetricsMissing
+          expr: >-
+            ihv:pod_memory_eligible:bytes unless on (namespace, pod) ihv:pod_memory_usage:bytes
+          for: 30m
+          labels:
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: IHV pod Memory metrics are incomplete
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} has an eligible Memory allocation but incomplete metrics for 30 minutes. Restore telemetry before judging resource use."
+        - alert: IHVPodGPUMetricsMissing
+          expr: >-
+            ihv:pod_gpu_eligible:devices unless on (namespace, pod) ihv:pod_gpu_usage:ratio
+          for: 30m
+          labels:
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: IHV pod GPU metrics are incomplete
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} has an eligible GPU allocation but incomplete metrics for 30 minutes. Restore telemetry before judging resource use."

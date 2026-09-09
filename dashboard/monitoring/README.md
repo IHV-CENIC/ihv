@@ -52,6 +52,51 @@ objects but cannot create `AlertmanagerConfig` objects. The current central conf
 critical alerts to Matrix and discards unmatched warnings, so it is not the email-delivery
 owner.
 
+## Pod resource alerts
+
+`pod-resource-alerts.yaml` monitors all running pods in `ihv-cenic` and `nrp-thingsboard`. The
+shared reconcile target applies it before the memory-pressure rules. The existing email and
+Slack adapter selects these alerts by team and namespace. Recovery uses the same path.
+
+The CPU exemption is a summed pod request at or below 1 CPU. The RAM exemption is a summed pod
+request at or below 2 GiB (2,147,483,648 bytes). Evaluate each resource separately. A pod can
+be exempt for CPU and eligible for RAM. Any requested NVIDIA GPU is eligible. Completed pods
+and pods marked for deletion do not enter these resource rules.
+
+| Signal              | Condition                                                    | Sustained duration |
+| ------------------- | ------------------------------------------------------------ | ------------------ |
+| CPU underuse        | At or below 20% of the pod CPU request                       | 1 hour             |
+| CPU pressure        | At or above 80% of the pod CPU limit                         | 15 minutes         |
+| RAM underuse        | At or below 20% of the pod RAM request, including file cache | 6 hours            |
+| RAM warning         | Container working set at 70% to below 85% of its limit       | 5 minutes          |
+| RAM critical        | Container working set at or above 85% of its limit           | 2 minutes          |
+| GPU underuse        | Mean device use at or below 40%                              | 1 hour             |
+| GPU capacity review | Mean device use at or above 95%                              | 30 minutes         |
+| Missing metrics     | Eligible pod lacks complete CPU, RAM, or GPU samples         | 30 minutes         |
+
+The RAM warning and critical alerts now cover all pod names in both namespaces. Their pod RAM
+exemption applies before the per-container pressure check. The TimescaleDB warning still
+accounts for active file cache. OOM, eviction, and restart alerts retain their existing scope
+and are independent of these allocation exemptions.
+
+CPU uses a five-minute rate. RAM underuse includes cache to preserve useful database memory.
+The CPU and RAM totals require samples for every regular container. GPU means require one valid
+sample for each requested device. Duplicate scrapes are collapsed before aggregation. Missing
+data never counts as zero use. New rules must pass their full sustained duration before they
+fire. Short jobs can finish before that duration and require a separate batch review.
+
+For underuse, compare the last 72 hours and check whether the pod does useful intermittent
+work. Reduce a request only when its peaks and cache needs leave room. For pressure, inspect
+workload latency, throttling, OOM events, and queue depth before increasing capacity. High GPU
+use can be healthy. For missing metrics, check the kubelet or NVIDIA exporter and restore
+telemetry. These alerts are sizing signals, not a guarantee of platform compliance.
+
+Run the real Prometheus replay with `promtool` on `PATH`:
+
+```bash
+direnv exec . python -m pytest -q tests/test_pod_resource_alerts.py tests/test_thingsboard_influxdb_monitoring.py
+```
+
 ## Prometheus email bridge
 
 `prometheus-email-bridge.yaml` closes that notification gap with a one-minute, 25-millicore,

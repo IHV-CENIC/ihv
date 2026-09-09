@@ -230,10 +230,10 @@ hub:
       storageClassName: rook-ceph-block
   resources:
     limits:
-      cpu: "2"
+      cpu: "1"
       memory: 1Gi
     requests:
-      cpu: "2"
+      cpu: "1"
       memory: 1Gi
   networkPolicy:
     enabled: false
@@ -245,11 +245,11 @@ proxy:
   chp:
     resources:
       limits:
-        cpu: "6"
-        memory: 10Gi
+        cpu: "1"
+        memory: 1Gi
       requests:
-        cpu: "6"
-        memory: 10Gi
+        cpu: "1"
+        memory: 1Gi
 singleuser:
   uid: 0
   fsGid: 100

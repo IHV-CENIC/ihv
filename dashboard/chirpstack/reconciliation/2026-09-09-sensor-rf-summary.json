@@ -1,0 +1,5902 @@
+{
+  "start": "2026-09-06T18:46:58.971720+00:00",
+  "end": "2026-09-09T18:46:58.971720+00:00",
+  "source": "ThingsBoard retained telemetry; counter gaps are not RF-only proof",
+  "devices": [
+    {
+      "name": "EM500-CO2-915M-1",
+      "dev_eui": "24e124126f015410",
+      "label": "CO₂ Sensor - P",
+      "block": "P",
+      "slope": "upslope",
+      "received": 427,
+      "missing": 4,
+      "span": 431,
+      "loss_percent": 0.9280742459396751,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788869350807,
+          "end_ts": 1788870554462,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788874767029,
+          "end_ts": 1788875970615,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788924114145,
+          "end_ts": 1788925317725,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788971054423,
+          "end_ts": 1788972258054,
+          "missing": 1
+        }
+      ],
+      "rssi": -96.0,
+      "snr": 8.8,
+      "dr": {
+        "3": 427
+      },
+      "probe_labels": [],
+      "assessment": "small gap; RF attribution uncertain"
+    },
+    {
+      "name": "EM500-CO2-915M-2",
+      "dev_eui": "24e124126f015418",
+      "label": "CO₂ Sensor - Cc",
+      "block": "Cc",
+      "slope": "downslope",
+      "received": 409,
+      "missing": 21,
+      "span": 430,
+      "loss_percent": 4.883720930232558,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788722142413,
+          "end_ts": 1788723346086,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788744410263,
+          "end_ts": 1788745613969,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788759456138,
+          "end_ts": 1788760661064,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788778114539,
+          "end_ts": 1788779318177,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788793160539,
+          "end_ts": 1788794364224,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788798577025,
+          "end_ts": 1788799780706,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788804595378,
+          "end_ts": 1788805799007,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788809409976,
+          "end_ts": 1788810613653,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788839501441,
+          "end_ts": 1788840705109,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788844316186,
+          "end_ts": 1788846121727,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788856954829,
+          "end_ts": 1788858158498,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788888250410,
+          "end_ts": 1788889454115,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788891259614,
+          "end_ts": 1788892463257,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788893666945,
+          "end_ts": 1788894870645,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788907509279,
+          "end_ts": 1788908713020,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788928573649,
+          "end_ts": 1788929777341,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788951443480,
+          "end_ts": 1788952647191,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788959869210,
+          "end_ts": 1788961072887,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788965285683,
+          "end_ts": 1788966489368,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788977924161,
+          "end_ts": 1788979127767,
+          "missing": 1
+        }
+      ],
+      "rssi": -107.0,
+      "snr": 3.200000047683716,
+      "dr": {
+        "3": 409
+      },
+      "probe_labels": [],
+      "assessment": "likely RF loss"
+    },
+    {
+      "name": "EM500-CO2-915M-3",
+      "dev_eui": "24e124126f211868",
+      "label": "CO₂ Sensor - B North",
+      "block": "B North",
+      "slope": "upslope",
+      "received": 416,
+      "missing": 14,
+      "span": 430,
+      "loss_percent": 3.255813953488372,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788725198987,
+          "end_ts": 1788726402562,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788764315446,
+          "end_ts": 1788765519030,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788782369518,
+          "end_ts": 1788783573092,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788790192783,
+          "end_ts": 1788791396439,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788801025125,
+          "end_ts": 1788802228711,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788812459107,
+          "end_ts": 1788813662672,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788848566508,
+          "end_ts": 1788849770071,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788862408815,
+          "end_ts": 1788863612457,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788875648453,
+          "end_ts": 1788876852059,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788901525543,
+          "end_ts": 1788902729100,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788922588240,
+          "end_ts": 1788923791775,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788954483128,
+          "end_ts": 1788955686735,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788973740385,
+          "end_ts": 1788974943972,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788974943972,
+          "end_ts": 1788976147536,
+          "missing": 1
+        }
+      ],
+      "rssi": -107.0,
+      "snr": 3.799999952316284,
+      "dr": {
+        "3": 416
+      },
+      "probe_labels": [],
+      "assessment": "likely RF loss"
+    },
+    {
+      "name": "EM500-CO2-915M-4",
+      "dev_eui": "24e124126f218775",
+      "label": "CO₂ Sensor - F",
+      "block": "F",
+      "slope": "upslope",
+      "received": 426,
+      "missing": 5,
+      "span": 431,
+      "loss_percent": 1.160092807424594,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788743435310,
+          "end_ts": 1788744638995,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788795191937,
+          "end_ts": 1788796395507,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788811440871,
+          "end_ts": 1788812644472,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788914953413,
+          "end_ts": 1788916157066,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788945044392,
+          "end_ts": 1788946248024,
+          "missing": 1
+        }
+      ],
+      "rssi": -98.0,
+      "snr": 8.199999809265137,
+      "dr": {
+        "3": 426
+      },
+      "probe_labels": [],
+      "assessment": "small gap; RF attribution uncertain"
+    },
+    {
+      "name": "EM500-CO2-915M-5",
+      "dev_eui": "24e124126f426180",
+      "label": "CO₂ Sensor - B North",
+      "block": "B North",
+      "slope": "downslope",
+      "received": 352,
+      "missing": 79,
+      "span": 431,
+      "loss_percent": 18.329466357308586,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788720421113,
+          "end_ts": 1788721624749,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788722828412,
+          "end_ts": 1788724032093,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788726439341,
+          "end_ts": 1788727642957,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788727642957,
+          "end_ts": 1788728846585,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788728846585,
+          "end_ts": 1788730050279,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788732457604,
+          "end_ts": 1788733661242,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788736670373,
+          "end_ts": 1788737874050,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788737874050,
+          "end_ts": 1788739077759,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788741485019,
+          "end_ts": 1788742688685,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788745096020,
+          "end_ts": 1788746901427,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788748105113,
+          "end_ts": 1788749910670,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788755930238,
+          "end_ts": 1788757133894,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788757133894,
+          "end_ts": 1788758337576,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788759541242,
+          "end_ts": 1788760744901,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788769772618,
+          "end_ts": 1788770976306,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788773383657,
+          "end_ts": 1788774587386,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788781207626,
+          "end_ts": 1788782411347,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788782411347,
+          "end_ts": 1788783615053,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788784216889,
+          "end_ts": 1788785420618,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788785420618,
+          "end_ts": 1788786624277,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788786624277,
+          "end_ts": 1788787827975,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788789633546,
+          "end_ts": 1788790837262,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788792642813,
+          "end_ts": 1788793846500,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788793846500,
+          "end_ts": 1788795050139,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788797457428,
+          "end_ts": 1788799262928,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788805883073,
+          "end_ts": 1788807086718,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788809494034,
+          "end_ts": 1788810697657,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788816114088,
+          "end_ts": 1788818521382,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788825141541,
+          "end_ts": 1788826947040,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788830557887,
+          "end_ts": 1788831761511,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788831761511,
+          "end_ts": 1788832965158,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788832965158,
+          "end_ts": 1788834168806,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788840788848,
+          "end_ts": 1788841992574,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788843798091,
+          "end_ts": 1788845001755,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788848612845,
+          "end_ts": 1788849816506,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788851622015,
+          "end_ts": 1788852825682,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788859445928,
+          "end_ts": 1788860649595,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788860649595,
+          "end_ts": 1788862455137,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788862455137,
+          "end_ts": 1788863658845,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788865464339,
+          "end_ts": 1788867269893,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788867269893,
+          "end_ts": 1788868473502,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788873288309,
+          "end_ts": 1788874492008,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788877501169,
+          "end_ts": 1788878705009,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788880510309,
+          "end_ts": 1788881714013,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788881714013,
+          "end_ts": 1788882917713,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788884723186,
+          "end_ts": 1788885926809,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788886528608,
+          "end_ts": 1788887732299,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788893750603,
+          "end_ts": 1788894954240,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788897963421,
+          "end_ts": 1788899167067,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788900370813,
+          "end_ts": 1788901574479,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788904583637,
+          "end_ts": 1788905787234,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788906389088,
+          "end_ts": 1788907592742,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788908194556,
+          "end_ts": 1788909398234,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788916018307,
+          "end_ts": 1788917221970,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788919629272,
+          "end_ts": 1788920832980,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788921434782,
+          "end_ts": 1788922638451,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788922638451,
+          "end_ts": 1788923842139,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788929258607,
+          "end_ts": 1788930462336,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788932267847,
+          "end_ts": 1788933471528,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788944906514,
+          "end_ts": 1788946110188,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788947915757,
+          "end_ts": 1788949721266,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788951526800,
+          "end_ts": 1788952730439,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788953332314,
+          "end_ts": 1788954535998,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788956341475,
+          "end_ts": 1788958147046,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788958147046,
+          "end_ts": 1788959350750,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788960554392,
+          "end_ts": 1788961758079,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788961758079,
+          "end_ts": 1788962961721,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788963563576,
+          "end_ts": 1788964767208,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788973794697,
+          "end_ts": 1788974998298,
+          "missing": 1
+        }
+      ],
+      "rssi": -113.0,
+      "snr": -4.0,
+      "dr": {
+        "2": 352
+      },
+      "probe_labels": [],
+      "assessment": "likely RF loss"
+    },
+    {
+      "name": "EM500-CO2-915M-6",
+      "dev_eui": "24e124126f427032",
+      "label": "CO₂ Sensor - Ca",
+      "block": "Ca",
+      "slope": "upslope",
+      "received": 364,
+      "missing": 67,
+      "span": 431,
+      "loss_percent": 15.54524361948956,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788723829795,
+          "end_ts": 1788726237080,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788729847964,
+          "end_ts": 1788731051606,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788736468034,
+          "end_ts": 1788737671690,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788737671690,
+          "end_ts": 1788738875365,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788743088217,
+          "end_ts": 1788744291918,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788745495599,
+          "end_ts": 1788746699254,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788747902883,
+          "end_ts": 1788749106576,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788750912070,
+          "end_ts": 1788752115704,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788763550610,
+          "end_ts": 1788765356079,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788765957954,
+          "end_ts": 1788767161583,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788767161583,
+          "end_ts": 1788768365237,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788772578093,
+          "end_ts": 1788773781792,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788777994699,
+          "end_ts": 1788779198361,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788789429656,
+          "end_ts": 1788791837646,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788794244963,
+          "end_ts": 1788795448643,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788798457809,
+          "end_ts": 1788799661454,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788802068768,
+          "end_ts": 1788803272408,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788806883348,
+          "end_ts": 1788808086996,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788815308944,
+          "end_ts": 1788816512595,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788823734536,
+          "end_ts": 1788825540090,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788829752928,
+          "end_ts": 1788830956556,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788832762099,
+          "end_ts": 1788833965728,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788834567559,
+          "end_ts": 1788835771197,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788838780356,
+          "end_ts": 1788839983952,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788842391317,
+          "end_ts": 1788843594968,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788844798652,
+          "end_ts": 1788846002359,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788847807821,
+          "end_ts": 1788849011480,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788851418798,
+          "end_ts": 1788852622543,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788856233487,
+          "end_ts": 1788857437237,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788862853783,
+          "end_ts": 1788864057465,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788871881342,
+          "end_ts": 1788873085011,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788874890580,
+          "end_ts": 1788876094323,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788878501718,
+          "end_ts": 1788879705351,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788880307172,
+          "end_ts": 1788881510830,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788884520000,
+          "end_ts": 1788886325440,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788888732808,
+          "end_ts": 1788889936456,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788895352866,
+          "end_ts": 1788896556559,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788897760228,
+          "end_ts": 1788898963875,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788899565702,
+          "end_ts": 1788900769392,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788904380476,
+          "end_ts": 1788906185913,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788908593226,
+          "end_ts": 1788909796921,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788912204255,
+          "end_ts": 1788913407901,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788914009772,
+          "end_ts": 1788915213380,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788918824403,
+          "end_ts": 1788920028072,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788920629901,
+          "end_ts": 1788921833550,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788924240907,
+          "end_ts": 1788925444544,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788927851889,
+          "end_ts": 1788929657480,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788934472093,
+          "end_ts": 1788935675720,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788935675720,
+          "end_ts": 1788937481216,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788939888531,
+          "end_ts": 1788941092218,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788947110626,
+          "end_ts": 1788948314302,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788948314302,
+          "end_ts": 1788949517994,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788949517994,
+          "end_ts": 1788950721666,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788961554725,
+          "end_ts": 1788962758422,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788972387755,
+          "end_ts": 1788973591401,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788974795101,
+          "end_ts": 1788975998737,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788978406056,
+          "end_ts": 1788979609741,
+          "missing": 1
+        }
+      ],
+      "rssi": -111.0,
+      "snr": -3.200000047683716,
+      "dr": {
+        "2": 364
+      },
+      "probe_labels": [],
+      "assessment": "likely RF loss"
+    },
+    {
+      "name": "EM500-CO2-915M-7",
+      "dev_eui": "24e124126f427423",
+      "label": "CO₂ Sensor - F",
+      "block": "F",
+      "slope": "downslope",
+      "received": 382,
+      "missing": 49,
+      "span": 431,
+      "loss_percent": 11.368909512761022,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788732463932,
+          "end_ts": 1788733667566,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788742092991,
+          "end_ts": 1788743296592,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788749314836,
+          "end_ts": 1788750518475,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788758342067,
+          "end_ts": 1788759545719,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788761953042,
+          "end_ts": 1788763156702,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788768573223,
+          "end_ts": 1788769776838,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788769776838,
+          "end_ts": 1788771582365,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788776397093,
+          "end_ts": 1788777600773,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788782415444,
+          "end_ts": 1788783619057,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788792646578,
+          "end_ts": 1788793850229,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788794452087,
+          "end_ts": 1788795655698,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788809497440,
+          "end_ts": 1788810701124,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788812506609,
+          "end_ts": 1788813710294,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788814913917,
+          "end_ts": 1788816117529,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788816117529,
+          "end_ts": 1788817321203,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788817922997,
+          "end_ts": 1788819126595,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788820932025,
+          "end_ts": 1788822135664,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788822135664,
+          "end_ts": 1788823941169,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788823941169,
+          "end_ts": 1788825746632,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788828153850,
+          "end_ts": 1788829357467,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788845606704,
+          "end_ts": 1788846810935,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788847412744,
+          "end_ts": 1788849218226,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788852829834,
+          "end_ts": 1788854033485,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788855237146,
+          "end_ts": 1788857042680,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788881115915,
+          "end_ts": 1788882319579,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788883523189,
+          "end_ts": 1788884726823,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788890143207,
+          "end_ts": 1788891948615,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788900977507,
+          "end_ts": 1788902181139,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788903384783,
+          "end_ts": 1788904588500,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788906393951,
+          "end_ts": 1788907597559,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788908801207,
+          "end_ts": 1788910004875,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788910606676,
+          "end_ts": 1788911810299,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788911810299,
+          "end_ts": 1788913013954,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788937688387,
+          "end_ts": 1788938891969,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788938891969,
+          "end_ts": 1788940095622,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788942502946,
+          "end_ts": 1788943706613,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788944910254,
+          "end_ts": 1788946113915,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788959955958,
+          "end_ts": 1788961159577,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788963566894,
+          "end_ts": 1788964770496,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788965974125,
+          "end_ts": 1788968381374,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788973196012,
+          "end_ts": 1788974399639,
+          "missing": 1
+        }
+      ],
+      "rssi": -110.0,
+      "snr": -0.3500000014901161,
+      "dr": {
+        "3": 382
+      },
+      "probe_labels": [],
+      "assessment": "likely RF loss"
+    },
+    {
+      "name": "EM500-CO2-915M-8",
+      "dev_eui": "24e124126f427446",
+      "label": "CO₂ Sensor - P",
+      "block": "P",
+      "slope": "downslope",
+      "received": 314,
+      "missing": 115,
+      "span": 429,
+      "loss_percent": 26.806526806526808,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788722881726,
+          "end_ts": 1788724085299,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788728899475,
+          "end_ts": 1788730704846,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788732510272,
+          "end_ts": 1788733713827,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788733713827,
+          "end_ts": 1788735519121,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788735519121,
+          "end_ts": 1788737324500,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788737324500,
+          "end_ts": 1788738528075,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788739129887,
+          "end_ts": 1788740333422,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788741536980,
+          "end_ts": 1788744545945,
+          "missing": 4
+        },
+        {
+          "start_ts": 1788749962140,
+          "end_ts": 1788751767445,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788751767445,
+          "end_ts": 1788752971047,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788755378285,
+          "end_ts": 1788757183735,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788757183735,
+          "end_ts": 1788758989123,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788760192675,
+          "end_ts": 1788761998118,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788761998118,
+          "end_ts": 1788763201708,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788763803498,
+          "end_ts": 1788765007170,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788767416679,
+          "end_ts": 1788769821511,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788770423305,
+          "end_ts": 1788771626915,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788772830543,
+          "end_ts": 1788774034135,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788777043209,
+          "end_ts": 1788778848584,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788780052152,
+          "end_ts": 1788781255762,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788781857547,
+          "end_ts": 1788783061094,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788783061094,
+          "end_ts": 1788784264723,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788784264723,
+          "end_ts": 1788786070134,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788786070134,
+          "end_ts": 1788787273749,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788787273749,
+          "end_ts": 1788789079104,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788790282747,
+          "end_ts": 1788792088186,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788792088186,
+          "end_ts": 1788794495370,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788795097189,
+          "end_ts": 1788796300762,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788798106204,
+          "end_ts": 1788799309759,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788799309759,
+          "end_ts": 1788800513368,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788800513368,
+          "end_ts": 1788801716980,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788801716980,
+          "end_ts": 1788802920509,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788802920509,
+          "end_ts": 1788804124095,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788804124095,
+          "end_ts": 1788807132974,
+          "missing": 4
+        },
+        {
+          "start_ts": 1788808938302,
+          "end_ts": 1788810141860,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788816761439,
+          "end_ts": 1788817965030,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788818566842,
+          "end_ts": 1788819770395,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788829398983,
+          "end_ts": 1788830602535,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788836620334,
+          "end_ts": 1788839629273,
+          "missing": 4
+        },
+        {
+          "start_ts": 1788839629273,
+          "end_ts": 1788841434675,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788843240071,
+          "end_ts": 1788844443631,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788844443631,
+          "end_ts": 1788845647225,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788848656256,
+          "end_ts": 1788849859820,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788849859820,
+          "end_ts": 1788851063355,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788851665211,
+          "end_ts": 1788852868771,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788852868771,
+          "end_ts": 1788854072341,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788854674140,
+          "end_ts": 1788855877739,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788856479524,
+          "end_ts": 1788858284936,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788860692134,
+          "end_ts": 1788861895781,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788861895781,
+          "end_ts": 1788863099398,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788863099398,
+          "end_ts": 1788864303046,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788865506620,
+          "end_ts": 1788866712506,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788870922860,
+          "end_ts": 1788872126462,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788873931822,
+          "end_ts": 1788875135417,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788876338968,
+          "end_ts": 1788877542602,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788877542602,
+          "end_ts": 1788878746239,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788878746239,
+          "end_ts": 1788879949837,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788881755222,
+          "end_ts": 1788882958770,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788893189017,
+          "end_ts": 1788894392624,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788896799823,
+          "end_ts": 1788898605152,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788899808707,
+          "end_ts": 1788901012263,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788901614053,
+          "end_ts": 1788902817614,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788906428413,
+          "end_ts": 1788908233729,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788909437310,
+          "end_ts": 1788910640933,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788910640933,
+          "end_ts": 1788911844494,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788911844494,
+          "end_ts": 1788913048142,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788914251752,
+          "end_ts": 1788915455296,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788915455296,
+          "end_ts": 1788916658931,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788922074911,
+          "end_ts": 1788923880276,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788924482006,
+          "end_ts": 1788927491015,
+          "missing": 4
+        },
+        {
+          "start_ts": 1788927491015,
+          "end_ts": 1788928694632,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788929296392,
+          "end_ts": 1788930500054,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788932305463,
+          "end_ts": 1788933509096,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788933509096,
+          "end_ts": 1788934712668,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788937721688,
+          "end_ts": 1788938925279,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788943740304,
+          "end_ts": 1788944943886,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788944943886,
+          "end_ts": 1788946147503,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788947351128,
+          "end_ts": 1788948554723,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788949156523,
+          "end_ts": 1788950360147,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788960590689,
+          "end_ts": 1788961794294,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788966608668,
+          "end_ts": 1788967812252,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788973228514,
+          "end_ts": 1788974433660,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788976840770,
+          "end_ts": 1788978044353,
+          "missing": 1
+        }
+      ],
+      "rssi": -111.0,
+      "snr": -4.800000190734863,
+      "dr": {
+        "2": 314
+      },
+      "probe_labels": [],
+      "assessment": "likely RF loss"
+    },
+    {
+      "name": "EM500-PP-4842",
+      "dev_eui": "24e124126e471477",
+      "label": "Water Pressure Sensor",
+      "block": "Office",
+      "slope": "-",
+      "received": 430,
+      "missing": 2,
+      "span": 432,
+      "loss_percent": 0.46296296296296297,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788851087184,
+          "end_ts": 1788852287966,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788965160603,
+          "end_ts": 1788966361359,
+          "missing": 1
+        }
+      ],
+      "rssi": -85.0,
+      "snr": 9.199999809265137,
+      "dr": {
+        "3": 430
+      },
+      "probe_labels": [],
+      "assessment": "small gap; RF attribution uncertain"
+    },
+    {
+      "name": "SDI-12-LS-US915-1",
+      "dev_eui": "a8404111f05c5ef9",
+      "label": "Soil Matric Sensor - P",
+      "block": "P",
+      "slope": "upslope",
+      "received": 852,
+      "missing": 12,
+      "span": 864,
+      "loss_percent": 1.3888888888888888,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788789589129,
+          "end_ts": 1788790189032,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788901468834,
+          "end_ts": 1788903868436,
+          "missing": 7
+        },
+        {
+          "start_ts": 1788911667032,
+          "end_ts": 1788912266943,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788917066099,
+          "end_ts": 1788917665999,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788950060012,
+          "end_ts": 1788950659884,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788952459587,
+          "end_ts": 1788953059463,
+          "missing": 1
+        }
+      ],
+      "rssi": -78.0,
+      "snr": 9.800000190734863,
+      "dr": {
+        "3": 852
+      },
+      "probe_labels": [],
+      "assessment": "small gap; RF attribution uncertain"
+    },
+    {
+      "name": "SDI-12-LS-US915-2",
+      "dev_eui": "a8404185fc5c53fe",
+      "label": "Soil Matric Sensor - Cc",
+      "block": "Cc",
+      "slope": "downslope",
+      "received": 851,
+      "missing": 13,
+      "span": 864,
+      "loss_percent": 1.5046296296296295,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788734373888,
+          "end_ts": 1788734973764,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788812059330,
+          "end_ts": 1788812659200,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788839354165,
+          "end_ts": 1788840253987,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788842653572,
+          "end_ts": 1788843253453,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788866949090,
+          "end_ts": 1788867548953,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788885245641,
+          "end_ts": 1788886745341,
+          "missing": 4
+        },
+        {
+          "start_ts": 1788911040817,
+          "end_ts": 1788911640719,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788960231604,
+          "end_ts": 1788960831504,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788977328377,
+          "end_ts": 1788977928254,
+          "missing": 1
+        }
+      ],
+      "rssi": -96.0,
+      "snr": 8.8,
+      "dr": {
+        "3": 851
+      },
+      "probe_labels": [],
+      "assessment": "small gap; RF attribution uncertain"
+    },
+    {
+      "name": "SDI-12-LS-US915-3",
+      "dev_eui": "a8404166ab5c5efb",
+      "label": "Weather Station - I",
+      "block": "I",
+      "slope": "-",
+      "received": 8536,
+      "missing": 105,
+      "span": 8641,
+      "loss_percent": 1.2151371369054507,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788725259908,
+          "end_ts": 1788725319928,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788725919810,
+          "end_ts": 1788725979782,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788727839478,
+          "end_ts": 1788727899473,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788739507776,
+          "end_ts": 1788739567749,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788739807699,
+          "end_ts": 1788739867706,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788740107671,
+          "end_ts": 1788740167663,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788740407611,
+          "end_ts": 1788740467612,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788740497619,
+          "end_ts": 1788740557595,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788740707568,
+          "end_ts": 1788740767568,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788741007520,
+          "end_ts": 1788741067525,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788741307475,
+          "end_ts": 1788741367464,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788741607425,
+          "end_ts": 1788741667421,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788741907393,
+          "end_ts": 1788741967356,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788743377181,
+          "end_ts": 1788743437187,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788745716891,
+          "end_ts": 1788745776893,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788749646336,
+          "end_ts": 1788749706332,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788752705827,
+          "end_ts": 1788752765836,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788754925518,
+          "end_ts": 1788754985493,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788762424356,
+          "end_ts": 1788762484322,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788767013654,
+          "end_ts": 1788767073670,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788770433163,
+          "end_ts": 1788770493149,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788774242591,
+          "end_ts": 1788774302577,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788774542543,
+          "end_ts": 1788774602533,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788774842511,
+          "end_ts": 1788774902505,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788775142460,
+          "end_ts": 1788775202455,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788775442418,
+          "end_ts": 1788775502406,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788775742360,
+          "end_ts": 1788775802364,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788784471094,
+          "end_ts": 1788784531082,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788789870296,
+          "end_ts": 1788789930289,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788790080254,
+          "end_ts": 1788790140244,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788793139845,
+          "end_ts": 1788793199866,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788794129687,
+          "end_ts": 1788794189675,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788796409312,
+          "end_ts": 1788796469297,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788802168466,
+          "end_ts": 1788802228440,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788802468395,
+          "end_ts": 1788802528399,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788802768367,
+          "end_ts": 1788802828350,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788803068311,
+          "end_ts": 1788803128309,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788803188302,
+          "end_ts": 1788803248290,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788803368286,
+          "end_ts": 1788803428257,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788803668234,
+          "end_ts": 1788803728212,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788803968177,
+          "end_ts": 1788804028168,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788804268128,
+          "end_ts": 1788804328114,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788804568080,
+          "end_ts": 1788804628075,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788807237666,
+          "end_ts": 1788807297680,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788809337347,
+          "end_ts": 1788809397336,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788814736574,
+          "end_ts": 1788814796580,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788823195362,
+          "end_ts": 1788823255353,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788828834543,
+          "end_ts": 1788828894518,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788832433950,
+          "end_ts": 1788832493974,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788833213869,
+          "end_ts": 1788833273867,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788835013577,
+          "end_ts": 1788835073546,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788835343523,
+          "end_ts": 1788835403508,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788841342583,
+          "end_ts": 1788841402592,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788841612557,
+          "end_ts": 1788841672536,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788842392419,
+          "end_ts": 1788842452424,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788854660557,
+          "end_ts": 1788854720555,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788856580293,
+          "end_ts": 1788856640291,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788861559529,
+          "end_ts": 1788861619511,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788861679514,
+          "end_ts": 1788861739497,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788865278997,
+          "end_ts": 1788865338980,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788866088882,
+          "end_ts": 1788866148901,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788872147960,
+          "end_ts": 1788872207959,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788874697590,
+          "end_ts": 1788874757570,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788883936150,
+          "end_ts": 1788883996143,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788890445171,
+          "end_ts": 1788890505159,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788892034916,
+          "end_ts": 1788892094908,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788892334869,
+          "end_ts": 1788892394863,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788892634847,
+          "end_ts": 1788892694833,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788892934803,
+          "end_ts": 1788892994775,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788893234741,
+          "end_ts": 1788893294739,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788896504322,
+          "end_ts": 1788896564319,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788899383887,
+          "end_ts": 1788899443884,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788901573596,
+          "end_ts": 1788901633568,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788903403324,
+          "end_ts": 1788903463346,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788907392765,
+          "end_ts": 1788907452750,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788907692731,
+          "end_ts": 1788907752711,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788913871886,
+          "end_ts": 1788913931891,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788920980815,
+          "end_ts": 1788921040785,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788921730697,
+          "end_ts": 1788921790694,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788928389604,
+          "end_ts": 1788928449602,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788928689561,
+          "end_ts": 1788928749551,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788928839535,
+          "end_ts": 1788928899520,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788928989505,
+          "end_ts": 1788929049495,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788929589405,
+          "end_ts": 1788929649423,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788939847831,
+          "end_ts": 1788939907828,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788941077653,
+          "end_ts": 1788941137669,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788946686817,
+          "end_ts": 1788946746822,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788954065700,
+          "end_ts": 1788954125691,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788955025538,
+          "end_ts": 1788955085534,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788959644896,
+          "end_ts": 1788959704862,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788959944837,
+          "end_ts": 1788960004813,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788960094801,
+          "end_ts": 1788960154787,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788960244764,
+          "end_ts": 1788960304766,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788960544728,
+          "end_ts": 1788960604731,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788960844679,
+          "end_ts": 1788960904668,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788961144641,
+          "end_ts": 1788961204628,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788961444591,
+          "end_ts": 1788961504582,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788961744543,
+          "end_ts": 1788961804537,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788962044505,
+          "end_ts": 1788962104479,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788962314469,
+          "end_ts": 1788962404448,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788962644407,
+          "end_ts": 1788962704395,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788962944370,
+          "end_ts": 1788963004346,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788977282153,
+          "end_ts": 1788977342124,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788978331994,
+          "end_ts": 1788978391989,
+          "missing": 1
+        }
+      ],
+      "rssi": -74.0,
+      "snr": 9.800000190734863,
+      "dr": {
+        "3": 8536
+      },
+      "probe_labels": [],
+      "assessment": "small gap; RF attribution uncertain"
+    },
+    {
+      "name": "SDI-12-LS-US915-4",
+      "dev_eui": "a840415a365f1055",
+      "label": "Soil Matric Sensor - B North",
+      "block": "B North",
+      "slope": "upslope",
+      "received": 858,
+      "missing": 73,
+      "span": 931,
+      "loss_percent": 7.841031149301826,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788720633859,
+          "end_ts": 1788721233726,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788724832912,
+          "end_ts": 1788725432765,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788725432765,
+          "end_ts": 1788726032634,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788726033775,
+          "end_ts": 1788726632490,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788729331811,
+          "end_ts": 1788729931709,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788730231655,
+          "end_ts": 1788731131448,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788731431368,
+          "end_ts": 1788732031291,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788732331220,
+          "end_ts": 1788732931088,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788732932198,
+          "end_ts": 1788733530956,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788737430015,
+          "end_ts": 1788738029901,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788739529572,
+          "end_ts": 1788740129425,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788740130537,
+          "end_ts": 1788741029206,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788741029206,
+          "end_ts": 1788741329177,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788741629075,
+          "end_ts": 1788743128723,
+          "missing": 4
+        },
+        {
+          "start_ts": 1788744028541,
+          "end_ts": 1788744628404,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788758425268,
+          "end_ts": 1788759025133,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788766223550,
+          "end_ts": 1788766823418,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788767423303,
+          "end_ts": 1788768023158,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788772522198,
+          "end_ts": 1788773122071,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788773123218,
+          "end_ts": 1788773721932,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788774921662,
+          "end_ts": 1788775521528,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788775522686,
+          "end_ts": 1788776421358,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788780320517,
+          "end_ts": 1788780920382,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788781220330,
+          "end_ts": 1788781820215,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788783619806,
+          "end_ts": 1788784219670,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788790218379,
+          "end_ts": 1788791418160,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788791419374,
+          "end_ts": 1788792018038,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788795317289,
+          "end_ts": 1788795917130,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788799216373,
+          "end_ts": 1788799816232,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788808514267,
+          "end_ts": 1788809114125,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788811513577,
+          "end_ts": 1788812113459,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788812413378,
+          "end_ts": 1788812713307,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788816312535,
+          "end_ts": 1788817212344,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788817212344,
+          "end_ts": 1788817512251,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788817512251,
+          "end_ts": 1788817812206,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788826810175,
+          "end_ts": 1788827410055,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788827410055,
+          "end_ts": 1788827709994,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788831009204,
+          "end_ts": 1788831908982,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788841506807,
+          "end_ts": 1788842106669,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788851104680,
+          "end_ts": 1788851704569,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788864901683,
+          "end_ts": 1788865501580,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788871200345,
+          "end_ts": 1788871800187,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788872100130,
+          "end_ts": 1788872699987,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788872699987,
+          "end_ts": 1788872999929,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788872999929,
+          "end_ts": 1788873299864,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788874499618,
+          "end_ts": 1788875099490,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788890396075,
+          "end_ts": 1788890995925,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788894295230,
+          "end_ts": 1788894895112,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788895794904,
+          "end_ts": 1788896394782,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788911391464,
+          "end_ts": 1788911991326,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788913491019,
+          "end_ts": 1788914090893,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788914092043,
+          "end_ts": 1788914690745,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788917990011,
+          "end_ts": 1788918589857,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788919189723,
+          "end_ts": 1788919789568,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788922788897,
+          "end_ts": 1788923388752,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788933886351,
+          "end_ts": 1788934486237,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788937785510,
+          "end_ts": 1788938385359,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788944384042,
+          "end_ts": 1788944983878,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788951882365,
+          "end_ts": 1788952482248,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788965679295,
+          "end_ts": 1788966279167,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788968678586,
+          "end_ts": 1788969278446,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788976176941,
+          "end_ts": 1788976776789,
+          "missing": 1
+        }
+      ],
+      "rssi": -108.0,
+      "snr": 2.200000047683716,
+      "dr": {
+        "3": 858
+      },
+      "probe_labels": [],
+      "assessment": "likely RF loss"
+    },
+    {
+      "name": "SDI-12-LS-US915-5",
+      "dev_eui": "a840412d525f1056",
+      "label": "Soil Matric Sensor - F",
+      "block": "F",
+      "slope": "upslope",
+      "received": 868,
+      "missing": 10,
+      "span": 878,
+      "loss_percent": 1.1389521640091116,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788733504650,
+          "end_ts": 1788734104494,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788836082142,
+          "end_ts": 1788836681999,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788837281889,
+          "end_ts": 1788837881761,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788873273958,
+          "end_ts": 1788874173774,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788874773654,
+          "end_ts": 1788875373524,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788895469124,
+          "end_ts": 1788896068989,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788915864810,
+          "end_ts": 1788916464672,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788923663061,
+          "end_ts": 1788924262902,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788958755311,
+          "end_ts": 1788959355190,
+          "missing": 1
+        }
+      ],
+      "rssi": -92.0,
+      "snr": 9.0,
+      "dr": {
+        "3": 868
+      },
+      "probe_labels": [],
+      "assessment": "small gap; RF attribution uncertain"
+    },
+    {
+      "name": "SDI-12-LS-US915-6",
+      "dev_eui": "a8404117585fd05d",
+      "label": "UV Sensor",
+      "block": "I",
+      "slope": "",
+      "received": 866,
+      "missing": 10,
+      "span": 876,
+      "loss_percent": 1.1415525114155252,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788750014639,
+          "end_ts": 1788750614510,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788769510751,
+          "end_ts": 1788770110637,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788784207915,
+          "end_ts": 1788784807838,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788821700657,
+          "end_ts": 1788822300539,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788827099699,
+          "end_ts": 1788827699565,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788876889840,
+          "end_ts": 1788877489752,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788912583156,
+          "end_ts": 1788913183024,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788936278465,
+          "end_ts": 1788936878344,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788939577778,
+          "end_ts": 1788940177643,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788955474662,
+          "end_ts": 1788956074549,
+          "missing": 1
+        }
+      ],
+      "rssi": -89.0,
+      "snr": 9.2,
+      "dr": {
+        "3": 866
+      },
+      "probe_labels": [],
+      "assessment": "small gap; RF attribution uncertain"
+    },
+    {
+      "name": "SE01-LS-1",
+      "dev_eui": "a8404169155dcab2",
+      "label": "Soil Sensor - Cc",
+      "block": "Cc",
+      "slope": "downslope",
+      "received": 868,
+      "missing": 12,
+      "span": 880,
+      "loss_percent": 1.3636363636363635,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788722740202,
+          "end_ts": 1788723340085,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788729338745,
+          "end_ts": 1788729938685,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788733238061,
+          "end_ts": 1788733837918,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788745535489,
+          "end_ts": 1788746135337,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788749134737,
+          "end_ts": 1788749734589,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788790525790,
+          "end_ts": 1788791125690,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788811821241,
+          "end_ts": 1788812421123,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788857111806,
+          "end_ts": 1788857711652,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788896103464,
+          "end_ts": 1788896703361,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788914100029,
+          "end_ts": 1788914699911,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788967788380,
+          "end_ts": 1788968388243,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788968988110,
+          "end_ts": 1788969587954,
+          "missing": 1
+        }
+      ],
+      "rssi": -97.0,
+      "snr": 8.5,
+      "dr": {
+        "3": 868
+      },
+      "probe_labels": [],
+      "assessment": "small gap; RF attribution uncertain"
+    },
+    {
+      "name": "SE01-LS-2",
+      "dev_eui": "a84041d4915dcaab",
+      "label": "Soil Sensor - P",
+      "block": "P",
+      "slope": "upslope",
+      "received": 867,
+      "missing": 12,
+      "span": 879,
+      "loss_percent": 1.3651877133105803,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788721215167,
+          "end_ts": 1788721815011,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788751208477,
+          "end_ts": 1788751808343,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788758106966,
+          "end_ts": 1788758706857,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788765905276,
+          "end_ts": 1788766505142,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788789000338,
+          "end_ts": 1788789600224,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788789601339,
+          "end_ts": 1788790200101,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788810595553,
+          "end_ts": 1788811195436,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788815394506,
+          "end_ts": 1788815994400,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788828891591,
+          "end_ts": 1788829491451,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788891877803,
+          "end_ts": 1788892477682,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788908674224,
+          "end_ts": 1788909274094,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788951264862,
+          "end_ts": 1788951864739,
+          "missing": 1
+        }
+      ],
+      "rssi": -98.0,
+      "snr": 8.2,
+      "dr": {
+        "3": 867
+      },
+      "probe_labels": [],
+      "assessment": "small gap; RF attribution uncertain"
+    },
+    {
+      "name": "SE01-LS-3",
+      "dev_eui": "a8404101e35dd92b",
+      "label": "Soil Sensor - B North",
+      "block": "B North",
+      "slope": "upslope",
+      "received": 866,
+      "missing": 27,
+      "span": 893,
+      "loss_percent": 3.0235162374020157,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788761896949,
+          "end_ts": 1788762496798,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788774493736,
+          "end_ts": 1788775093588,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788792189302,
+          "end_ts": 1788792789158,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788806885481,
+          "end_ts": 1788807485324,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788823081509,
+          "end_ts": 1788823681343,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788826380713,
+          "end_ts": 1788826980604,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788829979812,
+          "end_ts": 1788830579671,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788835678366,
+          "end_ts": 1788836278179,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788842876492,
+          "end_ts": 1788843476363,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788858472513,
+          "end_ts": 1788859072363,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788865370764,
+          "end_ts": 1788865970609,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788881266715,
+          "end_ts": 1788881866549,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788882466397,
+          "end_ts": 1788883066239,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788883067374,
+          "end_ts": 1788883666092,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788883667228,
+          "end_ts": 1788884265907,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788895962956,
+          "end_ts": 1788896562831,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788899862002,
+          "end_ts": 1788900461875,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788906760368,
+          "end_ts": 1788907660169,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788908859886,
+          "end_ts": 1788909459720,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788916658072,
+          "end_ts": 1788917257902,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788922656523,
+          "end_ts": 1788923256375,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788932553958,
+          "end_ts": 1788933153820,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788944850766,
+          "end_ts": 1788945150695,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788958347307,
+          "end_ts": 1788958947161,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788968244719,
+          "end_ts": 1788968844560,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788973643360,
+          "end_ts": 1788974243211,
+          "missing": 1
+        }
+      ],
+      "rssi": -106.0,
+      "snr": 4.0,
+      "dr": {
+        "3": 866
+      },
+      "probe_labels": [],
+      "assessment": "likely RF loss"
+    },
+    {
+      "name": "SE01-LS-4",
+      "dev_eui": "a840412f365dd933",
+      "label": "Soil Sensor - F",
+      "block": "F",
+      "slope": "upslope",
+      "received": 867,
+      "missing": 7,
+      "span": 874,
+      "loss_percent": 0.8009153318077803,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788762874303,
+          "end_ts": 1788763474168,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788769172782,
+          "end_ts": 1788769772630,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788852852558,
+          "end_ts": 1788853452416,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788859750870,
+          "end_ts": 1788860350718,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788866949143,
+          "end_ts": 1788867548953,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788896341995,
+          "end_ts": 1788896941838,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788969224322,
+          "end_ts": 1788969824172,
+          "missing": 1
+        }
+      ],
+      "rssi": -91.0,
+      "snr": 9.5,
+      "dr": {
+        "3": 867
+      },
+      "probe_labels": [],
+      "assessment": "small gap; RF attribution uncertain"
+    },
+    {
+      "name": "SE0X-LS-1",
+      "dev_eui": "a84041d7245dcd90",
+      "label": "Soil Sensor (Quad) - P",
+      "block": "P",
+      "slope": "downslope",
+      "received": 777,
+      "missing": 88,
+      "span": 865,
+      "loss_percent": 10.173410404624278,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788720459554,
+          "end_ts": 1788721059410,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788722259107,
+          "end_ts": 1788722858962,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788727057922,
+          "end_ts": 1788727657742,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788727957673,
+          "end_ts": 1788728557523,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788728557523,
+          "end_ts": 1788729157355,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788729457278,
+          "end_ts": 1788730357116,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788731256909,
+          "end_ts": 1788731856809,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788731856809,
+          "end_ts": 1788732456668,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788734556195,
+          "end_ts": 1788735156064,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788736955621,
+          "end_ts": 1788737555472,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788742654295,
+          "end_ts": 1788743554081,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788744153975,
+          "end_ts": 1788744753819,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788745353681,
+          "end_ts": 1788745953552,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788747453121,
+          "end_ts": 1788748052978,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788753451682,
+          "end_ts": 1788754051534,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788755551150,
+          "end_ts": 1788756151027,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788756450946,
+          "end_ts": 1788757050801,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788757350729,
+          "end_ts": 1788757950588,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788757950588,
+          "end_ts": 1788758550443,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788758550443,
+          "end_ts": 1788759150307,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788767848177,
+          "end_ts": 1788768448042,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788780145284,
+          "end_ts": 1788780745139,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788786143852,
+          "end_ts": 1788786743694,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788788243325,
+          "end_ts": 1788788843189,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788792742297,
+          "end_ts": 1788793342149,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788796941216,
+          "end_ts": 1788797541063,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788809838072,
+          "end_ts": 1788810437922,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788811937575,
+          "end_ts": 1788812537418,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788821835307,
+          "end_ts": 1788822435165,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788825734481,
+          "end_ts": 1788826634251,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788831433101,
+          "end_ts": 1788832032958,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788836531850,
+          "end_ts": 1788837131722,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788837731600,
+          "end_ts": 1788838331443,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788841630597,
+          "end_ts": 1788842230467,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788842530407,
+          "end_ts": 1788843130245,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788843730123,
+          "end_ts": 1788844329957,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788844929820,
+          "end_ts": 1788845529691,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788845829618,
+          "end_ts": 1788846429468,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788846429468,
+          "end_ts": 1788847029346,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788853927657,
+          "end_ts": 1788854527511,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788861125925,
+          "end_ts": 1788861725759,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788863225411,
+          "end_ts": 1788863825280,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788866524657,
+          "end_ts": 1788867424411,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788870123773,
+          "end_ts": 1788870723649,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788874022841,
+          "end_ts": 1788874622673,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788878521754,
+          "end_ts": 1788879121622,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788880021395,
+          "end_ts": 1788880621263,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788883320585,
+          "end_ts": 1788883920439,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788885120136,
+          "end_ts": 1788885719992,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788888719272,
+          "end_ts": 1788889319124,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788892018474,
+          "end_ts": 1788892618334,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788894717827,
+          "end_ts": 1788895317689,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788895317689,
+          "end_ts": 1788895917564,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788899816628,
+          "end_ts": 1788900716413,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788906715086,
+          "end_ts": 1788907614872,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788907614872,
+          "end_ts": 1788908514698,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788909414512,
+          "end_ts": 1788910014365,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788911813977,
+          "end_ts": 1788912413905,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788913313681,
+          "end_ts": 1788913913557,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788914813351,
+          "end_ts": 1788915413226,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788919612208,
+          "end_ts": 1788920212069,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788921411763,
+          "end_ts": 1788922311540,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788925310779,
+          "end_ts": 1788925910658,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788926810425,
+          "end_ts": 1788927410286,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788930709482,
+          "end_ts": 1788931309337,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788934608526,
+          "end_ts": 1788935208384,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788936108174,
+          "end_ts": 1788936708049,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788937307881,
+          "end_ts": 1788937907749,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788944206207,
+          "end_ts": 1788944806073,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788945105978,
+          "end_ts": 1788945705837,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788946905542,
+          "end_ts": 1788947505438,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788951704398,
+          "end_ts": 1788952304239,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788953204035,
+          "end_ts": 1788953803866,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788960102374,
+          "end_ts": 1788960702237,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788964901203,
+          "end_ts": 1788965501046,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788966700721,
+          "end_ts": 1788967300597,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788970599770,
+          "end_ts": 1788971199688,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788975398663,
+          "end_ts": 1788975998514,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788976598381,
+          "end_ts": 1788977198216,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788978697864,
+          "end_ts": 1788979297699,
+          "missing": 1
+        }
+      ],
+      "rssi": -109.0,
+      "snr": 0.5,
+      "dr": {
+        "3": 777
+      },
+      "probe_labels": [
+        "Soil Sensor (Quad) - P Sensor 1",
+        "Soil Sensor (Quad) - P Sensor 2",
+        "Soil Sensor (Quad) - P Sensor 3",
+        "Soil Sensor (Quad) - P Sensor 4"
+      ],
+      "assessment": "likely RF loss"
+    },
+    {
+      "name": "SE0X-LS-2",
+      "dev_eui": "a840418ea85dcd91",
+      "label": "Soil Sensor (Quad) - Ca",
+      "block": "Ca",
+      "slope": "upslope",
+      "received": 515,
+      "missing": 349,
+      "span": 864,
+      "loss_percent": 40.39351851851852,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788720843973,
+          "end_ts": 1788721743768,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788723543394,
+          "end_ts": 1788724143278,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788725043074,
+          "end_ts": 1788725942899,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788727142623,
+          "end_ts": 1788728342338,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788728342338,
+          "end_ts": 1788728942198,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788730141998,
+          "end_ts": 1788731041828,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788731641728,
+          "end_ts": 1788732241607,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788732241607,
+          "end_ts": 1788733141437,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788735540946,
+          "end_ts": 1788736440733,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788737040628,
+          "end_ts": 1788738240405,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788738840289,
+          "end_ts": 1788739440187,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788740339961,
+          "end_ts": 1788741539716,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788741839662,
+          "end_ts": 1788742439537,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788743039420,
+          "end_ts": 1788743639302,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788744239215,
+          "end_ts": 1788745438983,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788746038820,
+          "end_ts": 1788746938613,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788746938613,
+          "end_ts": 1788747538474,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788747838420,
+          "end_ts": 1788748438319,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788749338145,
+          "end_ts": 1788750237952,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788751437679,
+          "end_ts": 1788752337479,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788752337479,
+          "end_ts": 1788752937348,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788752937348,
+          "end_ts": 1788753537251,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788753837165,
+          "end_ts": 1788754736997,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788755936730,
+          "end_ts": 1788757136496,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788757436422,
+          "end_ts": 1788758036292,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788758036292,
+          "end_ts": 1788758636176,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788758936105,
+          "end_ts": 1788759535980,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788760135858,
+          "end_ts": 1788761035655,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788761335604,
+          "end_ts": 1788761935469,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788762535353,
+          "end_ts": 1788763435152,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788763735116,
+          "end_ts": 1788764335000,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788765534735,
+          "end_ts": 1788766434557,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788767334376,
+          "end_ts": 1788768234161,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788768234161,
+          "end_ts": 1788769133975,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788769433922,
+          "end_ts": 1788770033813,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788770933625,
+          "end_ts": 1788771533466,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788772733264,
+          "end_ts": 1788773333131,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788773333131,
+          "end_ts": 1788773933017,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788774532891,
+          "end_ts": 1788775132764,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788775732645,
+          "end_ts": 1788776332555,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788777832262,
+          "end_ts": 1788778432112,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788779331918,
+          "end_ts": 1788780231740,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788780531698,
+          "end_ts": 1788781431499,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788781731438,
+          "end_ts": 1788782631253,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788782631253,
+          "end_ts": 1788783231122,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788784130932,
+          "end_ts": 1788784730816,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788784730816,
+          "end_ts": 1788785330687,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788786230540,
+          "end_ts": 1788786830390,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788788030134,
+          "end_ts": 1788788630002,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788788929943,
+          "end_ts": 1788789829767,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788789829767,
+          "end_ts": 1788791029555,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788791629415,
+          "end_ts": 1788792229316,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788792529257,
+          "end_ts": 1788793129108,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788793429036,
+          "end_ts": 1788794028906,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788794928750,
+          "end_ts": 1788795528575,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788795528575,
+          "end_ts": 1788796428385,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788797028247,
+          "end_ts": 1788797928064,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788797928064,
+          "end_ts": 1788798527933,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788799127831,
+          "end_ts": 1788799727701,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788799727701,
+          "end_ts": 1788800327589,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788801527321,
+          "end_ts": 1788802127200,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788802127200,
+          "end_ts": 1788803027025,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788804226749,
+          "end_ts": 1788805126585,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788805126585,
+          "end_ts": 1788805726463,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788806626253,
+          "end_ts": 1788807825997,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788808425873,
+          "end_ts": 1788809025735,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788809325675,
+          "end_ts": 1788809925553,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788810525428,
+          "end_ts": 1788811725169,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788812624993,
+          "end_ts": 1788813224908,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788813824796,
+          "end_ts": 1788814724609,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788815024547,
+          "end_ts": 1788815624430,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788816824194,
+          "end_ts": 1788817424074,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788818923794,
+          "end_ts": 1788819823605,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788820423507,
+          "end_ts": 1788821923189,
+          "missing": 4
+        },
+        {
+          "start_ts": 1788822223144,
+          "end_ts": 1788822823021,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788822823021,
+          "end_ts": 1788823722849,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788823722849,
+          "end_ts": 1788825522539,
+          "missing": 5
+        },
+        {
+          "start_ts": 1788825822489,
+          "end_ts": 1788826722290,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788827622129,
+          "end_ts": 1788828221996,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788828221996,
+          "end_ts": 1788828821843,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788828821843,
+          "end_ts": 1788829421725,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788830021609,
+          "end_ts": 1788831821245,
+          "missing": 5
+        },
+        {
+          "start_ts": 1788832421121,
+          "end_ts": 1788833021015,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788833320946,
+          "end_ts": 1788833920815,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788833920815,
+          "end_ts": 1788834520701,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788834520701,
+          "end_ts": 1788835120542,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788835420490,
+          "end_ts": 1788836320268,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788836620244,
+          "end_ts": 1788837220121,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788837820010,
+          "end_ts": 1788838719811,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788839319642,
+          "end_ts": 1788840519381,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788840519381,
+          "end_ts": 1788841419214,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788842019090,
+          "end_ts": 1788842618965,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788842918898,
+          "end_ts": 1788844118657,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788844418606,
+          "end_ts": 1788845018475,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788845318409,
+          "end_ts": 1788846218227,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788846218227,
+          "end_ts": 1788846818105,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788847417992,
+          "end_ts": 1788848617728,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788848617728,
+          "end_ts": 1788849217604,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788850117408,
+          "end_ts": 1788850717266,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788850717266,
+          "end_ts": 1788851317139,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788852216985,
+          "end_ts": 1788853116808,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788853416735,
+          "end_ts": 1788854016597,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788854316547,
+          "end_ts": 1788854916419,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788855516287,
+          "end_ts": 1788856116171,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788856716063,
+          "end_ts": 1788857315947,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788857315947,
+          "end_ts": 1788857915811,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788858515693,
+          "end_ts": 1788859115556,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788859115556,
+          "end_ts": 1788859715437,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788859715437,
+          "end_ts": 1788860615238,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788862114900,
+          "end_ts": 1788862714797,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788862714797,
+          "end_ts": 1788863314685,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788863314685,
+          "end_ts": 1788863914562,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788864214487,
+          "end_ts": 1788865414269,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788865714205,
+          "end_ts": 1788866314086,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788866913985,
+          "end_ts": 1788867513814,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788867513814,
+          "end_ts": 1788868113668,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788868413627,
+          "end_ts": 1788869313466,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788869313466,
+          "end_ts": 1788870213274,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788873212643,
+          "end_ts": 1788873812516,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788874112458,
+          "end_ts": 1788874712335,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788876511987,
+          "end_ts": 1788877111844,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788877411803,
+          "end_ts": 1788878011669,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788878011669,
+          "end_ts": 1788878611533,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788878911486,
+          "end_ts": 1788879811289,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788880111238,
+          "end_ts": 1788881011028,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788881011028,
+          "end_ts": 1788882210786,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788882210786,
+          "end_ts": 1788882810670,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788883110581,
+          "end_ts": 1788883710452,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788883710452,
+          "end_ts": 1788884910193,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788885510038,
+          "end_ts": 1788886109925,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788886109925,
+          "end_ts": 1788887009724,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788887009724,
+          "end_ts": 1788888209499,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788888509447,
+          "end_ts": 1788889109321,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788889409251,
+          "end_ts": 1788890009144,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788890309076,
+          "end_ts": 1788891508843,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788891808759,
+          "end_ts": 1788893008499,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788893308451,
+          "end_ts": 1788894508227,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788894808170,
+          "end_ts": 1788895408058,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788895708008,
+          "end_ts": 1788896307871,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788896607806,
+          "end_ts": 1788897207699,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788897207699,
+          "end_ts": 1788897807548,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788897807548,
+          "end_ts": 1788898407424,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788899907147,
+          "end_ts": 1788901706781,
+          "missing": 5
+        },
+        {
+          "start_ts": 1788902006744,
+          "end_ts": 1788902906581,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788902906581,
+          "end_ts": 1788903506470,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788903506470,
+          "end_ts": 1788904106371,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788905006188,
+          "end_ts": 1788906505884,
+          "missing": 4
+        },
+        {
+          "start_ts": 1788907705652,
+          "end_ts": 1788908905432,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788909205382,
+          "end_ts": 1788909805257,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788909805257,
+          "end_ts": 1788910705110,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788910705110,
+          "end_ts": 1788911604935,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788913104679,
+          "end_ts": 1788913704567,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788914004527,
+          "end_ts": 1788914904362,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788915804161,
+          "end_ts": 1788916704003,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788916704003,
+          "end_ts": 1788917303876,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788917303876,
+          "end_ts": 1788917903744,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788917903744,
+          "end_ts": 1788918503617,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788918803553,
+          "end_ts": 1788920603184,
+          "missing": 5
+        },
+        {
+          "start_ts": 1788921502995,
+          "end_ts": 1788922702736,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788923602506,
+          "end_ts": 1788924502324,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788924502324,
+          "end_ts": 1788925102192,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788925402124,
+          "end_ts": 1788926002012,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788926002012,
+          "end_ts": 1788926601873,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788926901828,
+          "end_ts": 1788927501699,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788927501699,
+          "end_ts": 1788928101541,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788928101541,
+          "end_ts": 1788928701428,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788928701428,
+          "end_ts": 1788929301279,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788929301279,
+          "end_ts": 1788929901191,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788929901191,
+          "end_ts": 1788930801008,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788931700829,
+          "end_ts": 1788932300696,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788932600647,
+          "end_ts": 1788933200513,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788933200513,
+          "end_ts": 1788933800377,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788933800377,
+          "end_ts": 1788935000102,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788935599981,
+          "end_ts": 1788936199886,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788936499819,
+          "end_ts": 1788937099696,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788937099696,
+          "end_ts": 1788937699586,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788937699586,
+          "end_ts": 1788938899278,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788938899278,
+          "end_ts": 1788939499150,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788939799094,
+          "end_ts": 1788940398957,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788940398957,
+          "end_ts": 1788940998835,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788941298778,
+          "end_ts": 1788941898667,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788941898667,
+          "end_ts": 1788942498553,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788942498553,
+          "end_ts": 1788943398374,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788943398374,
+          "end_ts": 1788944298190,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788944298190,
+          "end_ts": 1788944898044,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788944898044,
+          "end_ts": 1788946097786,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788946097786,
+          "end_ts": 1788946697669,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788946697669,
+          "end_ts": 1788947597512,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788948197384,
+          "end_ts": 1788949397095,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788950596835,
+          "end_ts": 1788951796603,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788951796603,
+          "end_ts": 1788952396479,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788952396479,
+          "end_ts": 1788952996355,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788953296298,
+          "end_ts": 1788955095903,
+          "missing": 5
+        },
+        {
+          "start_ts": 1788955395840,
+          "end_ts": 1788955995724,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788957195470,
+          "end_ts": 1788958095302,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788958095302,
+          "end_ts": 1788958695184,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788959295071,
+          "end_ts": 1788959894941,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788959894941,
+          "end_ts": 1788960494819,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788960494819,
+          "end_ts": 1788961694558,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788961994502,
+          "end_ts": 1788962594376,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788962594376,
+          "end_ts": 1788963494186,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788963794148,
+          "end_ts": 1788964393999,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788965293786,
+          "end_ts": 1788966193571,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788966493518,
+          "end_ts": 1788967093392,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788967093392,
+          "end_ts": 1788967693417,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788967693417,
+          "end_ts": 1788968293126,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788968293126,
+          "end_ts": 1788968892982,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788968892982,
+          "end_ts": 1788969492852,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788969492852,
+          "end_ts": 1788970092742,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788970092742,
+          "end_ts": 1788970992607,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788971892403,
+          "end_ts": 1788972492288,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788972492288,
+          "end_ts": 1788973092138,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788973392083,
+          "end_ts": 1788973991973,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788974291918,
+          "end_ts": 1788974891775,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788974891775,
+          "end_ts": 1788975791586,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788976691406,
+          "end_ts": 1788977891159,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788978491029,
+          "end_ts": 1788979090921,
+          "missing": 1
+        }
+      ],
+      "rssi": -110.0,
+      "snr": -0.800000011920929,
+      "dr": {
+        "3": 515
+      },
+      "probe_labels": [
+        "Soil Sensor (Quad) - Ca Sensor 1",
+        "Soil Sensor (Quad) - Ca Sensor 2",
+        "Soil Sensor (Quad) - Ca Sensor 3",
+        "Soil Sensor (Quad) - Ca Sensor 4"
+      ],
+      "assessment": "likely RF loss"
+    },
+    {
+      "name": "SE0X-LS-3",
+      "dev_eui": "a840417c755dd3cf",
+      "label": "Soil Sensor (Quad) - F",
+      "block": "F",
+      "slope": "downslope",
+      "received": 772,
+      "missing": 92,
+      "span": 864,
+      "loss_percent": 10.648148148148149,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788724911788,
+          "end_ts": 1788725511618,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788727611086,
+          "end_ts": 1788728210914,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788731810099,
+          "end_ts": 1788732409966,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788732709882,
+          "end_ts": 1788733309769,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788734809362,
+          "end_ts": 1788735409229,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788735709154,
+          "end_ts": 1788736608921,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788736908844,
+          "end_ts": 1788737508670,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788739608176,
+          "end_ts": 1788740208024,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788750105611,
+          "end_ts": 1788750705437,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788760902938,
+          "end_ts": 1788761502785,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788766901495,
+          "end_ts": 1788767501352,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788767801247,
+          "end_ts": 1788768401105,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788776499198,
+          "end_ts": 1788777099076,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788777099076,
+          "end_ts": 1788777698933,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788780098316,
+          "end_ts": 1788780698188,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788781298046,
+          "end_ts": 1788781897892,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788789696003,
+          "end_ts": 1788790295873,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788791195695,
+          "end_ts": 1788791795589,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788792995259,
+          "end_ts": 1788793595112,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788793595112,
+          "end_ts": 1788794194954,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788795994488,
+          "end_ts": 1788796594335,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788799293693,
+          "end_ts": 1788799893543,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788800193480,
+          "end_ts": 1788800793339,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788801093261,
+          "end_ts": 1788801693111,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788801993040,
+          "end_ts": 1788802892805,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788809491246,
+          "end_ts": 1788810690959,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788813090428,
+          "end_ts": 1788813690299,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788814290138,
+          "end_ts": 1788814889990,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788816089716,
+          "end_ts": 1788816689578,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788819088997,
+          "end_ts": 1788819688825,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788820288680,
+          "end_ts": 1788820888520,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788825987346,
+          "end_ts": 1788826587181,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788826587181,
+          "end_ts": 1788827187040,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788827187040,
+          "end_ts": 1788827786875,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788827786875,
+          "end_ts": 1788828386718,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788828686654,
+          "end_ts": 1788829286512,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788831985823,
+          "end_ts": 1788832585692,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788839483962,
+          "end_ts": 1788840083824,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788840683679,
+          "end_ts": 1788841283547,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788846082401,
+          "end_ts": 1788847282096,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788847582027,
+          "end_ts": 1788848181860,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788853280621,
+          "end_ts": 1788854180385,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788863178227,
+          "end_ts": 1788863778061,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788864677849,
+          "end_ts": 1788865277724,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788865277724,
+          "end_ts": 1788865877588,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788873075819,
+          "end_ts": 1788873975621,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788874875394,
+          "end_ts": 1788875775184,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788876075115,
+          "end_ts": 1788876974909,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788882373572,
+          "end_ts": 1788882973439,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788884772990,
+          "end_ts": 1788885372821,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788885972666,
+          "end_ts": 1788886572517,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788888072169,
+          "end_ts": 1788888672010,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788888971956,
+          "end_ts": 1788889871748,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788891671276,
+          "end_ts": 1788892271137,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788899169597,
+          "end_ts": 1788899769524,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788904268444,
+          "end_ts": 1788904868300,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788906367902,
+          "end_ts": 1788906967750,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788908467397,
+          "end_ts": 1788909367174,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788911166749,
+          "end_ts": 1788912366484,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788912366484,
+          "end_ts": 1788912966353,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788912966353,
+          "end_ts": 1788913566220,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788915065850,
+          "end_ts": 1788915665697,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788926463008,
+          "end_ts": 1788927062863,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788929762179,
+          "end_ts": 1788930362052,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788930661991,
+          "end_ts": 1788931261837,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788931261837,
+          "end_ts": 1788931861695,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788934860936,
+          "end_ts": 1788935460788,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788937860251,
+          "end_ts": 1788938460055,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788938460055,
+          "end_ts": 1788939059888,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788944758531,
+          "end_ts": 1788945358387,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788949557352,
+          "end_ts": 1788950157199,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788953756328,
+          "end_ts": 1788954356178,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788959155042,
+          "end_ts": 1788959754892,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788963354014,
+          "end_ts": 1788963953876,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788969052579,
+          "end_ts": 1788969652397,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788969652397,
+          "end_ts": 1788970252250,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788972051903,
+          "end_ts": 1788972651744,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788975051122,
+          "end_ts": 1788975650986,
+          "missing": 1
+        }
+      ],
+      "rssi": -109.0,
+      "snr": 0.800000011920929,
+      "dr": {
+        "3": 772
+      },
+      "probe_labels": [
+        "Soil Sensor (Quad) - F Sensor 1",
+        "Soil Sensor (Quad) - F Sensor 2",
+        "Soil Sensor (Quad) - F Sensor 3",
+        "Soil Sensor (Quad) - F Sensor 4"
+      ],
+      "assessment": "likely RF loss"
+    },
+    {
+      "name": "SE0X-LS-4",
+      "dev_eui": "a84041d8ec5dcd94",
+      "label": "Soil Sensor (Quad) - B North",
+      "block": "B North",
+      "slope": "downslope",
+      "received": 695,
+      "missing": 167,
+      "span": 862,
+      "loss_percent": 19.37354988399072,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788721158618,
+          "end_ts": 1788721758493,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788722658315,
+          "end_ts": 1788723258224,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788723558163,
+          "end_ts": 1788724158057,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788724757936,
+          "end_ts": 1788725357809,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788725357809,
+          "end_ts": 1788725957693,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788726857511,
+          "end_ts": 1788727457350,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788727757288,
+          "end_ts": 1788728357162,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788730156847,
+          "end_ts": 1788731056674,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788733756183,
+          "end_ts": 1788734356071,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788734356071,
+          "end_ts": 1788734955955,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788735855765,
+          "end_ts": 1788736455641,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788737055533,
+          "end_ts": 1788737655423,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788744254125,
+          "end_ts": 1788744854005,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788746053733,
+          "end_ts": 1788746653622,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788746653622,
+          "end_ts": 1788747253497,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788749053178,
+          "end_ts": 1788749653069,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788751452687,
+          "end_ts": 1788752052557,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788752052557,
+          "end_ts": 1788752652445,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788753852230,
+          "end_ts": 1788754452083,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788756251733,
+          "end_ts": 1788757451492,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788758651283,
+          "end_ts": 1788759551083,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788759851023,
+          "end_ts": 1788760450908,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788763750281,
+          "end_ts": 1788764350156,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788765849864,
+          "end_ts": 1788766449751,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788768549315,
+          "end_ts": 1788769149192,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788769449133,
+          "end_ts": 1788770049043,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788770648896,
+          "end_ts": 1788771248797,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788773948274,
+          "end_ts": 1788774548172,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788776347850,
+          "end_ts": 1788776947733,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788778447437,
+          "end_ts": 1788779047311,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788780547037,
+          "end_ts": 1788781146918,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788783546445,
+          "end_ts": 1788784146321,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788793744515,
+          "end_ts": 1788794344391,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788794344391,
+          "end_ts": 1788794944263,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788795244213,
+          "end_ts": 1788795844058,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788797043810,
+          "end_ts": 1788797643693,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788799443366,
+          "end_ts": 1788800043246,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788801842901,
+          "end_ts": 1788802442797,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788802742741,
+          "end_ts": 1788803342627,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788804242449,
+          "end_ts": 1788804842329,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788805442228,
+          "end_ts": 1788806042107,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788809041527,
+          "end_ts": 1788809941363,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788809941363,
+          "end_ts": 1788810841181,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788812040983,
+          "end_ts": 1788812640867,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788814140608,
+          "end_ts": 1788814740477,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788816840096,
+          "end_ts": 1788817439978,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788819839498,
+          "end_ts": 1788820439393,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788822239049,
+          "end_ts": 1788822838924,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788824938559,
+          "end_ts": 1788825538453,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788832737026,
+          "end_ts": 1788833636839,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788836636230,
+          "end_ts": 1788837536075,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788838435892,
+          "end_ts": 1788839335692,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788840235498,
+          "end_ts": 1788840835371,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788844134740,
+          "end_ts": 1788844734624,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788845334531,
+          "end_ts": 1788846234351,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788847434138,
+          "end_ts": 1788848034016,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788849833637,
+          "end_ts": 1788850433527,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788851033400,
+          "end_ts": 1788851633306,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788851933236,
+          "end_ts": 1788852833077,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788854332775,
+          "end_ts": 1788855232585,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788856432362,
+          "end_ts": 1788857032245,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788857032245,
+          "end_ts": 1788857932095,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788858831909,
+          "end_ts": 1788859431785,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788860031662,
+          "end_ts": 1788860631525,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788861231426,
+          "end_ts": 1788862731131,
+          "missing": 4
+        },
+        {
+          "start_ts": 1788862731131,
+          "end_ts": 1788863331016,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788866030508,
+          "end_ts": 1788866630397,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788868130072,
+          "end_ts": 1788868729970,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788868729970,
+          "end_ts": 1788869629827,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788871429498,
+          "end_ts": 1788872029349,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788872029349,
+          "end_ts": 1788872629233,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788874428892,
+          "end_ts": 1788875028764,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788879827845,
+          "end_ts": 1788880427715,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788880427715,
+          "end_ts": 1788881027598,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788882227363,
+          "end_ts": 1788882827244,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788884026987,
+          "end_ts": 1788884626871,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788887626310,
+          "end_ts": 1788888226198,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788888226198,
+          "end_ts": 1788888826088,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788888826088,
+          "end_ts": 1788889425977,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788890625755,
+          "end_ts": 1788891225630,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788891825514,
+          "end_ts": 1788892425403,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788893025284,
+          "end_ts": 1788893925191,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788895424900,
+          "end_ts": 1788896024794,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788901423834,
+          "end_ts": 1788902023694,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788902323652,
+          "end_ts": 1788903223484,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788904423270,
+          "end_ts": 1788905023172,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788905023172,
+          "end_ts": 1788905623060,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788906522888,
+          "end_ts": 1788907122707,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788907122707,
+          "end_ts": 1788908022554,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788908322506,
+          "end_ts": 1788908922385,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788909822224,
+          "end_ts": 1788910422109,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788910422109,
+          "end_ts": 1788911621888,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788913121623,
+          "end_ts": 1788914021467,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788914621330,
+          "end_ts": 1788915221234,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788915521180,
+          "end_ts": 1788916420993,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788917920701,
+          "end_ts": 1788918520588,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788920620173,
+          "end_ts": 1788921220050,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788921519992,
+          "end_ts": 1788922119867,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788922119867,
+          "end_ts": 1788922719776,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788923319633,
+          "end_ts": 1788923919497,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788924219414,
+          "end_ts": 1788924819300,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788926918896,
+          "end_ts": 1788927518777,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788927518777,
+          "end_ts": 1788928118643,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788929018475,
+          "end_ts": 1788929618355,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788932617790,
+          "end_ts": 1788933217694,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788933817538,
+          "end_ts": 1788935017320,
+          "missing": 3
+        },
+        {
+          "start_ts": 1788935317241,
+          "end_ts": 1788935917108,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788936217083,
+          "end_ts": 1788936816952,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788937416843,
+          "end_ts": 1788938016733,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788938616612,
+          "end_ts": 1788939216453,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788941915955,
+          "end_ts": 1788942815750,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788944615423,
+          "end_ts": 1788945215294,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788945815186,
+          "end_ts": 1788946415075,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788948514653,
+          "end_ts": 1788949114525,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788949414469,
+          "end_ts": 1788950014342,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788951514058,
+          "end_ts": 1788952113943,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788952713832,
+          "end_ts": 1788953613658,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788954213538,
+          "end_ts": 1788954813423,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788955413304,
+          "end_ts": 1788956013174,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788956013174,
+          "end_ts": 1788956613076,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788958412747,
+          "end_ts": 1788959312566,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788959312566,
+          "end_ts": 1788959912437,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788960512313,
+          "end_ts": 1788961112202,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788964711458,
+          "end_ts": 1788965611293,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788966211142,
+          "end_ts": 1788966811049,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788967410923,
+          "end_ts": 1788968010799,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788968310732,
+          "end_ts": 1788968910611,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788969810423,
+          "end_ts": 1788970410306,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788971010245,
+          "end_ts": 1788971910084,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788971910084,
+          "end_ts": 1788972809913,
+          "missing": 2
+        },
+        {
+          "start_ts": 1788973409783,
+          "end_ts": 1788974009676,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788974609551,
+          "end_ts": 1788975209398,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788975509356,
+          "end_ts": 1788976109247,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788977309011,
+          "end_ts": 1788977908903,
+          "missing": 1
+        },
+        {
+          "start_ts": 1788978208853,
+          "end_ts": 1788978808750,
+          "missing": 1
+        }
+      ],
+      "rssi": -109.0,
+      "snr": 1.0,
+      "dr": {
+        "3": 695
+      },
+      "probe_labels": [
+        "Soil Sensor (Quad) - B North Sensor 1",
+        "Soil Sensor (Quad) - B North Sensor 2",
+        "Soil Sensor (Quad) - B North Sensor 3",
+        "Soil Sensor (Quad) - B North Sensor 4"
+      ],
+      "assessment": "likely RF loss"
+    },
+    {
+      "name": "SenseCAP-S2103-CO2-1",
+      "dev_eui": "2cf7f1c06220001b",
+      "label": "CO₂ Sensor - Office (Inside)",
+      "block": "Office",
+      "slope": "-",
+      "received": 146,
+      "missing": 1,
+      "span": 147,
+      "loss_percent": 0.6802721088435374,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788798564407,
+          "end_ts": 1788800375123,
+          "missing": 1
+        }
+      ],
+      "rssi": -65.0,
+      "snr": 9.800000190734863,
+      "dr": {
+        "3": 146
+      },
+      "probe_labels": [],
+      "assessment": "small gap; RF attribution uncertain"
+    },
+    {
+      "name": "SenseCAP-S2103-CO2-2",
+      "dev_eui": "2cf7f1c06220006f",
+      "label": "CO₂ Sensor - Office (Outside)",
+      "block": "Office",
+      "slope": "-",
+      "received": 145,
+      "missing": 1,
+      "span": 146,
+      "loss_percent": 0.684931506849315,
+      "resets": 0,
+      "duplicates": 0,
+      "gaps": [
+        {
+          "start_ts": 1788966748755,
+          "end_ts": 1788968551362,
+          "missing": 1
+        }
+      ],
+      "rssi": -77.0,
+      "snr": 9.8,
+      "dr": {
+        "3": 145
+      },
+      "probe_labels": [],
+      "assessment": "small gap; RF attribution uncertain"
+    }
+  ],
+  "excluded_inactive": {
+    "name": "Seismic Sensor",
+    "dev_eui": "ac1f09fffe187239",
+    "reason": "No matching current ThingsBoard inventory entry; historically never joined"
+  }
+}
