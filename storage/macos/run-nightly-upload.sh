@@ -148,14 +148,20 @@ release_coordination_lock() {
         --bucket "${coordination_bucket}" \
         --key "${coordination_key}" \
         --endpoint-url "${coordination_endpoint}" \
-        --token "${coordination_token}" || true
+        --token "${coordination_token}"
     coordination_token=""
 }
 
 cleanup() {
     local exit_code=$?
 
-    release_coordination_lock
+    # A shell signal can leave a child writer alive. Only confirmed successful completion
+    # releases the durable S3 claim; failure recovery must first verify writer termination.
+    if [[ "${exit_code}" -eq 0 && "${final_state_written}" -eq 1 ]]; then
+        release_coordination_lock
+    elif [[ -n "${coordination_token}" ]]; then
+        echo "Retained inventory lock ${coordination_token}; verify all writers stopped before release." >&2
+    fi
     if [[ "${exit_code}" -ne 0 && "${final_state_written}" -eq 0 ]]; then
         write_stage_state \
             "failing" \
@@ -186,6 +192,7 @@ coordination_token="$(
         --owner "$(hostname):$$:${run_started_at}" \
         --wait-seconds "${IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS:-50400}" \
         --lease-seconds "${IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS:-129600}" \
+        --hold-until-release \
         --poll-seconds "${IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS:-15}"
 )"
 finish_stage

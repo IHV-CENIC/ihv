@@ -2,6 +2,11 @@
 
 ## 2026-09-08
 
+- Keep Dagster reports in the run queue until the shared S3 inventory lock is available. Queue
+  waiting no longer consumes Kubernetes processing deadlines.
+- Require explicit release for nightly upload tickets. Failed uploads retain ownership until
+  recovery confirms that all writers stopped.
+
 - Retry Dagster step pods after five minutes of mount failure before container startup.
   Preserve active workers and use pod UID and resource-version checks for each deletion.
   Kubernetes retains ownership of retry limits and terminal failure decisions. Keep the

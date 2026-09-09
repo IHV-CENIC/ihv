@@ -215,7 +215,10 @@ def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
         == "map-dagster-data-v6"
     )
     # The storage cutover must not serialize otherwise independent Dagster runs.
-    assert "run_coordinator" not in instance_config
+    assert instance_config["run_coordinator"]["class"] == "MediaReportRunCoordinator"
+    from map.ingestion.dagster_report_queue import MediaReportRunCoordinator
+
+    assert MediaReportRunCoordinator().get_run_queue_config().max_concurrent_runs == 10
     assert "max_concurrent_runs" not in launcher_config
     assert artifact_pvc["spec"]["accessModes"] == ["ReadWriteMany"]
     assert artifact_pvc["spec"]["storageClassName"] == "rook-cephfs-central"

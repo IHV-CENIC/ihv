@@ -57,6 +57,25 @@
 
 ## Pending Tasks
 
+- [/] Separate report queue waiting from Kubernetes processing deadlines and prevent expiry
+  under active nightly uploads.
+
+  Deployed the report admission coordinator and sensor. Replacement report
+  `e54d5fe5-74e8-4a80-aff3-0c94cb637f59` remains in `QUEUED` with its S3 ticket and no pods
+  while the current upload owns the inventory. Both Dagster deployments use the verified
+  admission image. Live isolated S3 checks passed for admission, ticket validation, and
+  terminal-worker cleanup. `direnv exec . make all` passed with 3,113 general Python tests, 17
+  skips, and 116 Dagster tests.
+
+  The uploader change passed the installed-wrapper tests. It retains a durable ticket after
+  failure and requires verified writer termination before recovery. Mac installation remains
+  blocked by the disconnected UniFi Teleport route. The current upload still uses its earlier
+  finite lease. The atomic installer and release package are in `tmp/task-lock-clocks/`.
+
+- [ ] Bound the ordinary Dagster queue wait after inventory admission. An admitted run can
+      still wait for a normal run slot. Its step refuses an expired or insufficient lease, but
+      this second queue has no separate timeout. Add delayed-launch coverage near lease expiry.
+
 - [x] Repair the Mac Studio nightly-upload coordination timeout.
 
   The 2026-09-08 upload waited six hours behind a Dagster report lease that lasted 13 hours.

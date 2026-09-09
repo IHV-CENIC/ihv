@@ -27,6 +27,9 @@ except ImportError:  # pragma: no cover - exercised by callers when Dagster is a
 
 
 if _asset is not None:
+    from map.ingestion.dagster_report_queue import (
+        build_media_report_queue_sensor as _build_media_report_queue_sensor,
+    )
     from map.ingestion.dagster_asset_jobs import (
         build_dagster_asset_jobs as _build_dagster_asset_jobs,
     )
@@ -77,9 +80,10 @@ if _asset is not None:
         jobs=_dagster_asset_jobs.jobs,
         schedules=_dagster_schedules,
         sensors=[
+            _build_media_report_queue_sensor(),
             _build_unified_upload_watcher_sensor(
                 _dagster_asset_jobs.by_name["map_ingestion_production_pipeline_job"]
-            )
+            ),
         ],
     )
 else:

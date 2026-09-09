@@ -449,3 +449,50 @@ def test_nightly_wait_covers_report_lease_after_job_deadline(
             acquire()
         assert timer.value == 60
         assert "report" in store.payloads
+
+
+def test_durable_upload_cannot_expire_under_an_active_writer() -> None:
+    """A waiting report cannot take ownership after the former 36-hour boundary."""
+    store = _MemoryStore()
+    timer = _FakeTimer()
+    start = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
+    upload = acquire_operation_lock(
+        store,
+        operation="nightly-upload",
+        owner="studio",
+        wait_seconds=60,
+        lease_seconds=129600,
+        poll_seconds=15,
+        hold_until_release=True,
+        now=lambda: start,
+        monotonic=timer.monotonic,
+        sleep=timer.sleep,
+    )
+    later = start + timedelta(days=3)
+    store.payloads[upload.token]["_s3_last_modified"] = "2026-08-28T11:00:00+00:00"
+    with pytest.raises(TimeoutError):
+        acquire_operation_lock(
+            store,
+            operation="report",
+            owner="dagster",
+            wait_seconds=60,
+            lease_seconds=3600,
+            poll_seconds=15,
+            now=lambda: later,
+            monotonic=timer.monotonic,
+            sleep=timer.sleep,
+        )
+    assert set(store.payloads) == {upload.token}
+    assert release_operation_lock(store, upload.token)
+    following = acquire_operation_lock(
+        store,
+        operation="report",
+        owner="dagster",
+        wait_seconds=60,
+        lease_seconds=3600,
+        poll_seconds=15,
+        now=lambda: later,
+        monotonic=timer.monotonic,
+        sleep=timer.sleep,
+    )
+    assert following.token != upload.token

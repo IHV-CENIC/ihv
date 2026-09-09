@@ -50,6 +50,11 @@ data:
       class: LocalArtifactStorage
       config:
         base_dir: /var/lib/map-ingestion/dagster-storage
+    run_coordinator:
+      module: map.ingestion.dagster_report_queue
+      class: MediaReportRunCoordinator
+      config:
+        dequeue_interval_seconds: 15
     run_monitoring:
       enabled: true
       poll_interval_seconds: 60
@@ -60,7 +65,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c17c561349e5242fdadb817d5cbca47a9de25b02834fdb6547a8531f67b55dcc
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:b0df7966f50920344c3021082dc4aafa7763d3127e972a95a2c09f2bda309d7c
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance
@@ -70,9 +75,9 @@ data:
         env_vars:
           - AWS_DEFAULT_REGION=us-west-2
           - DAGSTER_HOME=/dagster-home
-          # The run Job has a 12-hour hard deadline below. Keep the shared media lock one hour
-          # longer for abrupt pod termination without leaving the Mac uploader blocked for the
-          # 36-hour default lease.
+          # The run Job has a 12-hour hard deadline. Synchronous callers use a 13-hour lease.
+          # The admission sensor reserves queue time plus 13 hours for production reports and
+          # recovers finished-run tickets only after their Kubernetes Jobs and pods stop.
           - IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS=46800
           - MAP_AWS_CLI=/usr/local/bin/aws
           - MAP_INGESTION_STORE_ROOT=/var/lib/map-ingestion
@@ -471,7 +476,7 @@ spec:
                       - ren-gp-argo-01.madren.org
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c17c561349e5242fdadb817d5cbca47a9de25b02834fdb6547a8531f67b55dcc
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:b0df7966f50920344c3021082dc4aafa7763d3127e972a95a2c09f2bda309d7c
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -638,7 +643,7 @@ spec:
                       - ren-gp-argo-01.madren.org
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c17c561349e5242fdadb817d5cbca47a9de25b02834fdb6547a8531f67b55dcc
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:b0df7966f50920344c3021082dc4aafa7763d3127e972a95a2c09f2bda309d7c
           imagePullPolicy: IfNotPresent
           env:
             - name: DAGSTER_HOME

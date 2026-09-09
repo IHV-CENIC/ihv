@@ -375,3 +375,55 @@ def test_main_returns_report_failure_before_local_reconciliation(
         == 3
     )
     assert reconcile_calls == []
+
+
+@pytest.mark.parametrize("upload_exit", [0, 9])
+def test_nightly_durable_claim_releases_only_after_success(
+    tmp_path: Path, upload_exit: int
+) -> None:
+    """Run the installed wrapper and retain ownership when the upload fails."""
+    import shutil
+
+    root = tmp_path / "payload"
+    root.mkdir()
+    shutil.copyfile("storage/macos/run-nightly-upload.sh", root / "run-nightly-upload.sh")
+    for name in (
+        "reconcile_backup_before_upload",
+        "nightly_upload_state",
+        "s3_operation_lock",
+        "local_operation_lock",
+    ):
+        p = root / "storage/scripts" / f"{name}.py"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.touch()
+    uploader = root / "upload_ihv_data.sh"
+    uploader.write_text(f"#!/bin/bash\nexit {upload_exit}\n")
+    uploader.chmod(0o755)
+    fake_python = root / "python-fixture"
+    calls = tmp_path / "calls.jsonl"
+    fake_python.write_text(
+        f"#!{sys.executable}\n"
+        "import json,sys\n"
+        f'with open({str(calls)!r}, "a") as f: f.write(json.dumps(sys.argv[1:])+"\\n")\n'
+        'if "acquire" in sys.argv: print("fixture-token")\n'
+    )
+    fake_python.chmod(0o755)
+    result = subprocess.run(
+        ["bash", str(root / "run-nightly-upload.sh")],
+        capture_output=True,
+        text=True,
+        env={
+            **os.environ,
+            "HOME": str(tmp_path),
+            "IHV_PYTHON": str(fake_python),
+            "IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD": "1",
+            "PREUPLOAD_RECONCILE": "0",
+            "NIGHTLY_UPLOAD_DISABLE_CAFFEINATE": "1",
+        },
+    )
+    assert result.returncode == upload_exit, result.stderr
+    arguments = [json.loads(line) for line in calls.read_text().splitlines()]
+    acquire = next(args for args in arguments if "acquire" in args)
+    assert "--hold-until-release" in acquire
+    releases = [args for args in arguments if "release" in args]
+    assert len(releases) == (1 if upload_exit == 0 else 0)

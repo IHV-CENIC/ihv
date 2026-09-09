@@ -1843,11 +1843,11 @@ shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
 The live deployments currently use immutable image
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:c17c561349e5242fdadb817d5cbca47a9de25b02834fdb6547a8531f67b55dcc`
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:b0df7966f50920344c3021082dc4aafa7763d3127e972a95a2c09f2bda309d7c`
 for the webserver, daemon, and Kubernetes-launched run pods.
 
 That digest was published by build Job
-`build-ihv-map-dagster-20260908-mount-startup-retry-121431`. Earlier sorted verification run
+`build-ihv-map-dagster-20260908-report-admission-172335`. Earlier sorted verification run
 `90803df5-949b-4897-8456-bfd49fba047a` reached Dagster `SUCCESS`: all 128 Kubernetes Jobs
 succeeded, 95 of 100 logical sets are ready, and the only five review findings are intentional
 route-continuation candidates. Live unsorted extraction parent
@@ -2218,3 +2218,17 @@ Map planning should reuse existing project assets instead of defining parallel s
 Keep this README as the map planning entrypoint. Put detailed product behavior in `MAP.md`,
 asset provenance in `ASSET_SOURCES.md`, schema decisions in `SCHEMA.md`, and implementation
 tasks in `TODO.md`.
+
+### Report admission before Kubernetes launch
+
+`MediaReportRunCoordinator` keeps the sorted metadata and unsorted review-table jobs in
+`QUEUED` while the shared inventory is busy. `media_report_queue_sensor` polls their durable S3
+tickets before opening the Dagster concurrency gate. The queue wait has a 24-hour limit. It
+consumes neither the 12-hour run deadline nor the four-hour processing-pod deadline. Manual
+launches and reexecutions use the same admission gate. Other jobs use the ordinary Dagster
+queue without the inventory gate.
+
+Each admitted report validates its ticket before reading media. A missing, foreign, or nearly
+expired ticket fails before extraction. Final publication releases the ticket. Failed run
+cleanup requires terminal Kubernetes Jobs and pods before release. The ticket has a 37-hour
+fallback expiry that covers both queue waiting and the processing lease.

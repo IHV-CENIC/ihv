@@ -317,21 +317,33 @@ If AWS CLI crashes on a null Ceph error message during a candidate read, the CLI
 that exact key with HEAD. Only an explicit HEAD 404 counts as absent. A present candidate,
 denied access, or server error still stops acquisition.
 
-The default wait is six hours and the stale lease boundary is 36 hours. Queue settings,
-ordering, expiry, `acquire`/`release`, and the installed command remain in
-`storage.scripts.s3_operation_lock`. Reusable boto3/AWS CLI adapters and candidate metadata
-live in `storage.scripts.s3_operation_lock_stores`, which both the Dagster image and installed
-macOS payload include directly.
+The generic lock CLI has a six-hour queue wait and a 36-hour finite lease. The nightly wrapper
+uses a 14-hour queue wait and `--hold-until-release`. Its ticket does not expire. Queue checks
+pause for 15 seconds between requests. A successful upload releases its ticket. An upload
+failure or process crash retains the ticket. This prevents another caller from entering while
+an orphaned writer might still run. A missed heartbeat cannot authorize takeover.
 
-Override the timing bounds together with `IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS`,
-`IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS`, and `IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS` only for
-a measured runtime change. The production Dagster launcher overrides only the lease to 13
-hours. That is one hour beyond its 12-hour Job deadline. A hard-killed report therefore cannot
-strand the Mac uploader behind the general 36-hour boundary. The nightly uploader waits up to
-14 hours for this S3 queue by default. This covers the 13-hour report lease plus one hour of
-queue margin. An explicit `IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS` still overrides that limit.
-The general lock CLI keeps its six-hour default. A report that reaches its Job deadline can
-retain its lease until expiry. The uploader must not time out first or bypass that lease.
+Before releasing an abandoned upload ticket, verify that the wrapper and all child writers have
+stopped on the Mac Studio. Then use `storage.scripts.s3_operation_lock release` with that exact
+token. Do not release an upload ticket merely because its timestamp is old. The finite lease
+argument does not limit tickets acquired with `--hold-until-release`. Older deployed readers
+also honor these tickets through a far-future expiry timestamp.
+
+Production Dagster reports wait for inventory admission in `QUEUED` for up to 24 hours. No
+report pod exists during this wait. The admission sensor checks the shared queue every 15
+seconds when requests finish normally. It uses one immutable ticket per run, including after a
+daemon restart. Admission allows Dagster to launch the report. The run then has its full
+12-hour Job deadline, and each processing pod retains its four-hour deadline. The initial lock
+step validates admission without waiting again. Normal Dagster concurrency limits can still
+delay launch after admission. A ticket with insufficient processing time fails before
+extraction. Local report execution retains the generic synchronous lock path.
+
+Report tickets cover the 24-hour queue budget plus a 13-hour processing lease. Normal final
+publication releases the ticket. The sensor also recovers a finished report's ticket after all
+its Kubernetes Jobs and pods are terminal. A canceled run that never passed admission can
+release immediately. If the sensor is unavailable, finite report tickets expire within 37 hours
+of run creation. The uploader can time out before that fallback expiry and report failure. It
+must not bypass the ticket.
 
 The nightly wrapper and the 15-minute external-to-NVMe bisync wrapper also enter the same
 internal-disk advisory lock before touching `IHV-UPLOAD`. The lock descriptor survives the

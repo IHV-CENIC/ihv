@@ -105,6 +105,7 @@ def acquire_operation_lock(
     now: Callable[[], datetime] | None = None,
     monotonic: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
+    hold_until_release: bool = False,
 ) -> OperationLease:
     """Join the S3 queue and wait for the earliest server-timestamped live lease.
 
@@ -118,6 +119,7 @@ def acquire_operation_lock(
         now: Optional timezone-aware wall-clock provider.
         monotonic: Monotonic clock used for local wait bounds.
         sleep: Delay function used between queue observations.
+        hold_until_release: Require explicit release instead of time-based takeover.
 
     Returns:
         This caller's lease after it becomes the earliest live candidate.
@@ -138,6 +140,14 @@ def acquire_operation_lock(
         acquired_at=clock().astimezone(timezone.utc),
         lease_seconds=lease_seconds,
     )
+    if hold_until_release:
+        lease = OperationLease(
+            lease.token,
+            lease.operation,
+            lease.owner,
+            lease.acquired_at,
+            "9999-12-31T23:59:59+00:00",
+        )
     store.create(json.dumps(lease.to_payload(), sort_keys=True).encode("utf-8"), lease.token)
     created_monotonic = monotonic()
     try:
@@ -155,6 +165,45 @@ def acquire_operation_lock(
         release_operation_lock(store, lease.token)
         raise
     return lease
+
+
+def enqueue_operation_lock(
+    store: _lock_stores.OperationLockStore,
+    *,
+    token: str,
+    operation: str,
+    owner: str,
+    expires_at: datetime,
+) -> None:
+    """Persist an idempotent queue ticket without blocking a scheduler thread.
+
+    The caller supplies a stable token and an absolute expiry covering its queue and
+    processing budgets. Existing tickets are never rewritten or moved in queue order.
+    """
+    if store.read(token) is not None:
+        return
+    lease = OperationLease(
+        token,
+        operation,
+        owner,
+        datetime.now(timezone.utc).isoformat(),
+        expires_at.isoformat(),
+    )
+    store.create(json.dumps(lease.to_payload(), sort_keys=True).encode("utf-8"), token)
+
+
+def operation_lock_is_ready(
+    store: _lock_stores.OperationLockStore,
+    token: str,
+    observed_at: datetime,
+) -> bool:
+    """Check queue leadership after the S3 ticket has settled, without sleeping."""
+    active = _live_candidates(store, observed_at)
+    return bool(
+        _leads_queue(active, token)
+        and (observed_at - _candidate_order(active[0])[0]).total_seconds()
+        >= _QUEUE_SETTLE_SECONDS
+    )
 
 
 def _new_lease(
@@ -321,6 +370,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--wait-seconds", type=float, default=DEFAULT_WAIT_SECONDS)
     parser.add_argument("--lease-seconds", type=float, default=DEFAULT_LEASE_SECONDS)
     parser.add_argument("--poll-seconds", type=float, default=DEFAULT_POLL_SECONDS)
+    parser.add_argument("--hold-until-release", action="store_true")
     return parser
 
 
@@ -348,6 +398,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             wait_seconds=args.wait_seconds,
             lease_seconds=args.lease_seconds,
             poll_seconds=args.poll_seconds,
+            hold_until_release=args.hold_until_release,
         )
         print(lease.token)
         return 0
