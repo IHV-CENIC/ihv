@@ -1,9 +1,9 @@
 # September 10 platform follow-up
 
 All times are UTC. This pass used fresh Kubernetes events, node conditions, Prometheus history,
-and nine disposable Jobs. Each probe had a three-minute deadline, small resource limits, no API
-token, and no production volume. Evidence and reusable scripts are in `tmp/platform-20260910/`.
-Keep raw object snapshots private.
+and twelve disposable Jobs. Each probe had a three-minute deadline, small resource limits, no
+API token, and no production volume. Evidence and reusable scripts are in
+`tmp/platform-20260910/`. Keep raw object snapshots private.
 
 ## Confirmed image failure
 
@@ -23,6 +23,13 @@ source was changed in production. The existing backup node exclusion remains.
 Platform work: inspect kubelet/containerd pull logs and content metadata on the Nebraska node
 for this digest. Verify the source and downloaded object length before a targeted cache repair.
 Do not clear the node's entire image store. Repeat the saved pull probe after repair.
+
+A later same-node pull succeeded without a cache change. Direct registry probes identified the
+3,626-byte object as the Linux amd64 manifest:
+`sha256:980e5d98958b0918ff1bbb63d5f3e883debe74130ea137d11ac1f8e40a84d6dc`. Its downloaded
+length and SHA-256 matched. Three downloads of its 9,888-byte config also matched. This
+establishes recovery, but does not identify or repair the earlier transfer fault. Keep the
+exclusion pending repeated successful pulls and a node runtime review.
 
 ## Confirmed DNS and network failure
 
@@ -88,22 +95,41 @@ The averages use the rate of `ceph_osd_op_w_latency_sum` divided by the rate of
 `ceph_osd_op_w_latency_count`, following the
 [Ceph monitoring metric convention](https://docs.ceph.com/en/latest/monitoring/). Low operation
 counts can produce large short-window averages. These are measured backend stalls, but they do
-not map an individual InfluxDB write to a particular OSD. At 06:19-06:24, node I/O pressure was
-low. The separate 221.790-second index compaction therefore still needs a storage-operation
-trace. It must not be assigned the 02:37 cause without proof.
+not map an individual InfluxDB write to a particular OSD.
+
+Public PV metrics now identify the standby's exact RBD image in pool `rbd`:
+`csi-vol-9ac22c1a-2255-4d50-b50b-d09f75d9d0a7`. Its CSI volume handle is
+`0001-000f-rook-south-east-0000000000000002-9ac22c1a-2255-4d50-b50b-d09f75d9d0a7`. The image's
+two-minute average write latency rose from 0.052 seconds at 06:20 to 20.567 seconds at 06:23
+and 23.443 seconds at 06:24. This directly links the standby volume to storage delays during
+the 221.790-second index compaction, despite low node-wide I/O pressure. It does not identify
+the responsible OSD or prove the duration of an individual application write.
+
+Unlike the OSD metric above, RBD latency uses nanoseconds. Divide the rate of
+`ceph_rbd_write_latency_sum` by the rate of `ceph_rbd_write_latency_count`, then by one
+billion. The
+[Ceph exporter source](https://github.com/ceph/ceph/blob/main/src/pybind/mgr/prometheus/module.py)
+defines these units.
+
+The image's reported completed-write counter stayed at 104,381 from 02:16 through 02:47, then
+rose to 104,578 at 02:48. Other southeast images also showed little reported progress. This
+cannot yet distinguish stalled writes from stale exporter data. The node's `rbd1` device
+reported a 46.279-second average completed-write time at 02:48. This supports a storage stall,
+but the device-to-image mapping still needs confirmation.
 
 The backup PVC uses the separate `rook-ceph-block` backend:
-`pvc-e8c21682-78f7-4525-9dd6-022730578072`. Its first mount timed out on
-`hcc-nrp-shor-c5226.unl.edu`. During recovery, the second Pod briefly overlapped the first
-Pod's attachment, causing a multi-attach event. The next node also reported a mount timeout
-before the successful backup. An outstanding CSI operation explains the later `Aborted`
+`pvc-e8c21682-78f7-4525-9dd6-022730578072`. Its CSI volume handle is
+`0001-0004-rook-0000000000000001-f4857f39-a586-40c5-8533-7baef4becad4`. Its first mount timed
+out on `hcc-nrp-shor-c5226.unl.edu`. During recovery, the second Pod briefly overlapped the
+first Pod's attachment, causing a multi-attach event. The next node also reported a mount
+timeout before the successful backup. An outstanding CSI operation explains the later `Aborted`
 message, but not why the original operation stalled. The central backend also reported
 `OSD_NEARFULL`. This alone does not prove it caused the mount timeout.
 
 Platform work: inspect RBD/CSI stage-operation logs on both backup nodes for 16:19-16:25, and
 slow-operation histories for the listed southeast OSDs from 02:00-07:30. Identify the standby
-image's placement groups before changing storage. Preserve all volumes and replicas. This
-account cannot list PVs or read `rook-south-east` Pod logs.
+image's placement groups and exporter freshness before changing storage. Preserve all volumes
+and replicas. This account cannot list PVs or read `rook-south-east` Pod logs.
 
 ## Scheduling gap remains open
 
@@ -118,12 +144,23 @@ running processor peaked at 0.022 seconds. Another minute-based CronJob continue
 Controller-wide API metrics showed conflicts, but no 429 or 5xx increase in the window. Those
 metrics do not identify which object conflicted.
 
-The remaining question is why this CronJob missed four schedules. Its historical events and
-controller logs are unavailable to this account. Get controller/audit records for
-`nrp-thingsboard/ihv-chirpstack-archive-deadman` at 03:50-03:57, 12:11-12:18, and September 9
-21:21-21:29. Check creation, status-update conflicts, admission responses, and workqueue
-retries. Do not claim a scheduler-capacity fault, extend application deadlines, or weaken
-freshness alerts without that evidence.
+Historical `kube_cronjob_info` confirms `Allow` during the gap. A fresh API watch from 17:37:19
+to 17:41:11 captured all five expected Jobs from 17:37 through 17:41. Their creation delays
+were zero seconds except for the 17:40 Job, which was four seconds late. The gap did not recur
+during this watch. Absence from historical metrics alone cannot prove that creation failed.
+
+The Kubernetes v1.33.8 controller requeues failures, including status-update errors. See the
+[versioned controller source](https://github.com/kubernetes/kubernetes/blob/v1.33.8/pkg/controller/cronjob/cronjob_controllerv2.go).
+IHV writes alert state with a metadata-only annotation patch. The patch does not overwrite
+CronJob status. Annotation contention remains an unproven hypothesis, so no state backend or
+schedule deadline was changed.
+
+The remaining question is whether these four Jobs were absent or omitted from metric history.
+The CronJob's historical events and controller logs are unavailable to this account. Get
+controller/audit records for `nrp-thingsboard/ihv-chirpstack-archive-deadman` at 03:50-03:57,
+12:11-12:18, and September 9 21:21-21:29. Check creation, status-update conflicts, admission
+responses, and workqueue retries. Do not claim a scheduler-capacity fault, extend application
+deadlines, or weaken freshness alerts without that evidence.
 
 ## Deployment and validation
 
@@ -132,15 +169,21 @@ five affected CronJob policies and weekly review inputs are deployed separately 
 application code and secrets. The existing backup exclusion remains unchanged.
 
 Fresh scheduled dead-man, email, and autoscaler checks succeeded after deployment. Weather.gov
-Job `29817675` completed at 17:19:02. All nine probe Jobs and their Pods were removed after
-capture. The registry and five live CronJob affinity specifications match.
+Job `29817675` completed at 17:19:02. All twelve probe Jobs and their Pods were removed after
+capture. The temporary local API proxy was stopped. The registry and five live CronJob affinity
+specifications match.
 
 The event pass also found repeated CVAT worker liveness timeouts. A direct annotation-worker
 probe returned success in 9.413 seconds, close to its ten-second limit. This is a separate open
 probe-cost investigation. No CVAT liveness limit was changed or node fault inferred from it.
 
-The 44 focused checks passed. `make all` passed formatting, lint, type checks, the build, and
-3,157 main tests. Its Dagster phase caught one more test that retained the old exclusion list.
-After that test-only correction, `make test-dagster` passed all 122 tests, and Ruff checks
-passed for the changed test. The full aggregate command was not repeated after that correction.
-The new incident record passed Markdown and prose checks. `git diff --check` passed.
+The 44 focused checks passed. After correcting the remaining stale exclusion expectation, the
+full authoritative command completed successfully:
+
+```sh
+INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . make all
+```
+
+This passed formatting, lint, type checks, the build, 3,157 main tests, and 122 Dagster tests.
+The log is `tmp/platform-20260910/deeper/make-all.log`. The final incident edits also passed
+Markdown and prose checks. `git diff --check` passed.

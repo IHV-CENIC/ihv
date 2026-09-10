@@ -54,20 +54,19 @@
   archive DevEUIs. EM300-DI has authentication proof only. The 14 focused tests and repository
   lint passed. Evidence is in `tmp/task-credential-containment/`.
 
-- Make Dragino replay timestamp-safe for the seven already-configured nodes. Update the SDI-12
-  and SE01 FPort 3 codecs to preserve embedded observation timestamps and canonical measurement
-  keys. Add idempotent reconciliation into both ThingsBoard and InfluxDB, with duplicate and
-  conflict rejection. Do not issue 0x31 history requests until this is complete; the current
-  risk is recording recovered observations as new data. See the Dragino and SenseCAP guardrails
-  in [dashboard/CHIRPSTACK.md](dashboard/CHIRPSTACK.md).
+- [ ] Make Dragino replay timestamp-safe for the seven already-configured nodes. Update the
+      SDI-12 and SE01 FPort 3 codecs to preserve embedded observation timestamps and canonical
+      measurement keys. Add idempotent reconciliation into both ThingsBoard and InfluxDB, with
+      duplicate and conflict rejection. Do not issue 0x31 history requests until this is
+      complete; the current risk is recording recovered observations as new data. See the
+      Dragino and SenseCAP guardrails in [dashboard/CHIRPSTACK.md](dashboard/CHIRPSTACK.md).
 
 - Upgrade SDI-12-LS-US915-1, -2, and -3 from firmware 1.2.0 to at least 1.3.0. Use the genuine
   Dragino LA66 US915 adapter with OTA_DONGLE V1.1 and OTA_Tool, upgrading one device at a time
   with configuration backup and rollback readiness.
-
-- Configure those three upgraded SDI nodes. Enable synchronized datalog, status reporting, and
-  PNACKMD=1; verify device ACKs, status packets, confirmed uplinks, empty queues, and a recent
-  locally stored record.
+  - Configure those three upgraded SDI nodes. Enable synchronized datalog, status reporting,
+    and PNACKMD=1; verify device ACKs, status packets, confirmed uplinks, empty queues, and a
+    recent locally stored record.
 
 - `EM300-DI` is a device outside the IHV project scope. Retain its existing audit evidence and
   tooling until it is retired, but do not schedule further source reconciliation or recovery
