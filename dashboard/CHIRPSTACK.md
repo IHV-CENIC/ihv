@@ -373,7 +373,12 @@ application, but no further routing reconciliation is planned for this out-of-sc
 | Dragino SE0X-LS                |       4 | Active. All report 1.0.0                                                 | No datalog or history-query contract is documented for the deployed family                                                                               |
 | SenseCAP S2103                 |       2 | Active                                                                   | Storage cannot be claimed: the guide's offline `0x7f` examples are S2107-specific, while S210X downlinks document only interval changes and reboot       |
 | Milesight EM300-DI             |       1 | Legacy, outside project scope. Scheduled for future removal              | Historical audit evidence is retained. No further source reconciliation or recovery work is planned                                                      |
-| RAK WisBlock seismic prototype |       1 | Never seen                                                               | No source telemetry exists to recover                                                                                                                    |
+| RAK WisBlock seismic prototype |       1 | Inactive. Not deployed. Deployment pending                               | No source telemetry exists to recover                                                                                                                    |
+
+The user confirmed on September 10 that the RAK seismic prototype is not deployed. It remains
+inactive pending deployment. Exclude it from active-fleet delivery, RF-loss and recovery
+completion criteria. It does not block tasks. Verify joining, telemetry, current credentials
+and persistent buffering before deployment.
 
 The sixth SDI-12 device is the Apogee UV profile. Its status response confirmed firmware 1.3.2,
 and its datalog settings passed the same live verification as units 4–5.

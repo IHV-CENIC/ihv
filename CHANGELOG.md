@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-09-10
+
+- Reproduce node-specific image pull and DNS failures with bounded probes. Record Ceph
+  slow-operation and runtime evidence. Extend scoped placement exclusions for affected monitors
+  and workers, and retain the unresolved platform repairs.
+
+- Remove 29 obsolete objects from the IHV namespaces and preserve all persistent volumes.
+  Repair the NodeODM Service selector. Give viewer Services Job ownership and reject empty Pod
+  lists so stale viewer Services do not accumulate. Record the remaining gateway cleanup.
+
+- Recover the PostgreSQL backup and exclude observed startup-failure nodes from four CronJobs.
+  Suspend the empty legacy NodeODM Job and reduce PostgreSQL CPU to one core per instance.
+  Preserve database memory and record unresolved platform evidence. Detect successful Dagster
+  replacement Jobs whose original step never finished, so idle runs can fail promptly.
+
+- Add Prometheus to the macOS validation dependencies so `promtool` can run the resource and
+  database alert checks.
+
+- Replace the archive verifier key and disable the exposed key after live storage checks.
+  Change the exposed administrator password and verify access/refresh rejection. Record key
+  expiration. Rotate 28 mapped device tokens and update their producers. Mark the undeployed
+  RAK prototype inactive, replace its unused token and remove it as a task blocker.
+
 ## 2026-09-09
 
 - Remove request URLs and headers from ThingsBoard gateway access logs and suppress

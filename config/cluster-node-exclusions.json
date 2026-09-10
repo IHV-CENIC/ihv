@@ -20,7 +20,11 @@
       "k8s-3090-01.clemson.edu",
       "k8s-3090-01.usd.edu",
       "ry-gpu-15.sdsc.optiputer.net",
-      "ry-gpu-16.sdsc.optiputer.net"
+      "ry-gpu-16.sdsc.optiputer.net",
+      "nautilus-ext-gpu01.fullerton.edu",
+      "hcc-prp-c5038.unl.edu",
+      "hcc-chase-shor-c4709.unl.edu",
+      "starlightdtn108.scidmz.northwestern.edu"
     ],
     "internet2-hartford": ["pas.hart2.net.internet2.edu"],
     "csub-storage": ["bak-hpc2.csub.edu"],
@@ -49,7 +53,11 @@
       "nautilus01.hsrn.nyu.edu",
       "k8s-3090-01.usd.edu",
       "ry-gpu-15.sdsc.optiputer.net",
-      "ry-gpu-16.sdsc.optiputer.net"
+      "ry-gpu-16.sdsc.optiputer.net",
+      "tusk-ps.sox.net",
+      "nautilus-ext-gpu01.fullerton.edu",
+      "hcc-prp-c5038.unl.edu",
+      "hcc-chase-shor-c4709.unl.edu"
     ],
     "dagster-services": ["ren-gp-argo-01.madren.org"],
     "dagster-steps": [
@@ -90,8 +98,19 @@
       "bak-hpc2.csub.edu",
       "k8s-3090-01.usd.edu",
       "ry-gpu-15.sdsc.optiputer.net",
-      "ry-gpu-16.sdsc.optiputer.net"
-    ]
+      "ry-gpu-16.sdsc.optiputer.net",
+      "hcc-nrp-sec-c1109.unl.edu",
+      "nautilus-ext-gpu01.fullerton.edu",
+      "hcc-prp-c5038.unl.edu",
+      "hcc-chase-shor-c4709.unl.edu"
+    ],
+    "postgres-backup": ["hcc-nrp-shor-c5930.unl.edu", "hcc-nrp-shor-c5226.unl.edu"],
+    "purpleair": [
+      "pas.hart2.net.internet2.edu",
+      "hcc-nrp-sec-c1109.unl.edu",
+      "hcc-nrp-pki-c1703.unl.edu"
+    ],
+    "weather-gov": ["nautilus-ext-gpu01.fullerton.edu"]
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
@@ -173,13 +192,14 @@
       "review_due": "2026-09-14"
     },
     "hcc-nrp-sec-c1109.unl.edu": {
-      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "reason": "PurpleAir and two CVAT autoscaler runs stalled during container startup on September 9.",
       "evidence": [
         "dashboard/monitoring/chirpstack-archive-deadman.yaml",
-        "dashboard/monitoring/prometheus-email-bridge.yaml"
+        "dashboard/monitoring/prometheus-email-bridge.yaml",
+        "dashboard/monitoring/incidents/2026-09-10-alert-causes.md"
       ],
-      "last_reviewed": null,
-      "review_due": "2026-09-14"
+      "last_reviewed": "2026-09-10",
+      "review_due": "2026-09-17"
     },
     "hcc-nrp-shor-c5834.unl.edu": {
       "reason": "Existing workload exclusion; confirm incident evidence at first review.",
@@ -280,10 +300,13 @@
       "review_due": "2026-09-14"
     },
     "nautilus-ext-gpu01.fullerton.edu": {
-      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
-      "evidence": ["map/k8s/dagster.yaml"],
-      "last_reviewed": null,
-      "review_due": "2026-09-14"
+      "reason": "Containerd socket refused four IHV Jobs at 16:15 UTC; node has active GPU bus and NVRM RPC faults and 21 observed boot-time changes in 24 hours.",
+      "evidence": [
+        "map/k8s/dagster.yaml",
+        "dashboard/monitoring/incidents/2026-09-10-platform-followup.md"
+      ],
+      "last_reviewed": "2026-09-10",
+      "review_due": "2026-09-17"
     },
     "nautilus-it-gpu05.fullerton.edu": {
       "reason": "Existing workload exclusion; confirm incident evidence at first review.",
@@ -392,6 +415,48 @@
       ],
       "last_reviewed": null,
       "review_due": "2026-09-14"
+    },
+    "hcc-nrp-shor-c5930.unl.edu": {
+      "reason": "Backup stayed in image pull backoff for its entire two-hour deadline on September 10.",
+      "evidence": ["dashboard/monitoring/incidents/2026-09-10-alert-causes.md"],
+      "last_reviewed": "2026-09-10",
+      "review_due": "2026-09-17"
+    },
+    "hcc-nrp-shor-c5226.unl.edu": {
+      "reason": "Backup recovery could attach its Ceph volume but MountDevice repeatedly timed out on September 10.",
+      "evidence": ["dashboard/monitoring/incidents/2026-09-10-alert-causes.md"],
+      "last_reviewed": "2026-09-10",
+      "review_due": "2026-09-17"
+    },
+    "hcc-nrp-pki-c1703.unl.edu": {
+      "reason": "PurpleAir container never started before its five-minute deadline on September 10.",
+      "evidence": ["dashboard/monitoring/incidents/2026-09-10-alert-causes.md"],
+      "last_reviewed": "2026-09-10",
+      "review_due": "2026-09-17"
+    },
+    "tusk-ps.sox.net": {
+      "reason": "Dagster health container stayed in PodInitializing throughout its five-minute deadline on September 10.",
+      "evidence": ["dashboard/monitoring/incidents/2026-09-10-alert-causes.md"],
+      "last_reviewed": "2026-09-10",
+      "review_due": "2026-09-17"
+    },
+    "hcc-prp-c5038.unl.edu": {
+      "reason": "Containerd EOF failures affected Dagster health and two monitors; seven observed boot-time changes in 24 hours.",
+      "evidence": ["dashboard/monitoring/incidents/2026-09-10-platform-followup.md"],
+      "last_reviewed": "2026-09-10",
+      "review_due": "2026-09-17"
+    },
+    "hcc-chase-shor-c4709.unl.edu": {
+      "reason": "Missing NVIDIA runtime binary failed the email Job at 16:52 UTC; a later bounded runtime probe passed. Keep excluded pending stability review.",
+      "evidence": ["dashboard/monitoring/incidents/2026-09-10-platform-followup.md"],
+      "last_reviewed": "2026-09-10",
+      "review_due": "2026-09-17"
+    },
+    "starlightdtn108.scidmz.northwestern.edu": {
+      "reason": "Reproduced internal and external DNS EAI_AGAIN errors over UDP and TCP; control node passed. Calico also timed out reaching the API service.",
+      "evidence": ["dashboard/monitoring/incidents/2026-09-10-platform-followup.md"],
+      "last_reviewed": "2026-09-10",
+      "review_due": "2026-09-17"
     }
   },
   "targets": [
@@ -407,6 +472,8 @@
     "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
     "storage/k8s/s3-to-cephfs-cronjob.yaml",
     "yolo/k8s/cvat-import-worker-autoscaler.yaml",
-    "dashboard/monitoring/cluster-node-review.yaml"
+    "dashboard/monitoring/cluster-node-review.yaml",
+    "dashboard/thingsboard/k8s/native/07-backup.yaml",
+    "dashboard/thingsboard/k8s/weather-gov-observation-sync.yaml"
   ]
 }

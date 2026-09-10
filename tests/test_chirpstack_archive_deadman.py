@@ -292,6 +292,10 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
                 "k8s-3090-01.usd.edu",
                 "ry-gpu-15.sdsc.optiputer.net",
                 "ry-gpu-16.sdsc.optiputer.net",
+                "nautilus-ext-gpu01.fullerton.edu",
+                "hcc-prp-c5038.unl.edu",
+                "hcc-chase-shor-c4709.unl.edu",
+                "starlightdtn108.scidmz.northwestern.edu",
             ],
         }
     ]

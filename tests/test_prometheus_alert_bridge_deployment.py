@@ -81,6 +81,10 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
                 "k8s-3090-01.usd.edu",
                 "ry-gpu-15.sdsc.optiputer.net",
                 "ry-gpu-16.sdsc.optiputer.net",
+                "nautilus-ext-gpu01.fullerton.edu",
+                "hcc-prp-c5038.unl.edu",
+                "hcc-chase-shor-c4709.unl.edu",
+                "starlightdtn108.scidmz.northwestern.edu",
             ],
         }
     ]

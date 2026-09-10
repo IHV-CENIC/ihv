@@ -193,6 +193,10 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
                 "k8s-3090-01.usd.edu",
                 "ry-gpu-15.sdsc.optiputer.net",
                 "ry-gpu-16.sdsc.optiputer.net",
+                "hcc-nrp-sec-c1109.unl.edu",
+                "nautilus-ext-gpu01.fullerton.edu",
+                "hcc-prp-c5038.unl.edu",
+                "hcc-chase-shor-c4709.unl.edu",
             ],
         }
     ]

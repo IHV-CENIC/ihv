@@ -25,6 +25,15 @@ spec:
             app.kubernetes.io/component: telemetry-ingestion
         spec:
           restartPolicy: Never
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: weather-gov
+                          - nautilus-ext-gpu01.fullerton.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

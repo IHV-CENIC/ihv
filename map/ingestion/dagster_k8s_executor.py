@@ -2,8 +2,8 @@
 
 Dagster's Kubernetes step handler treats any failed Job pod as a failed step, even while
 the Job controller still has retries available. This adapter keeps the upstream executor
-definition but reports a failed step only after Kubernetes adds a terminal ``Failed`` or
-``FailureTarget`` Job condition.
+definition and waits for terminal Kubernetes failure. A successful replacement Job must also
+have a terminal Dagster step event, so a no-op worker cannot leave the run waiting forever.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from kubernetes.client.exceptions import ApiException
 from dagster._core.executor.step_delegating import (  # type: ignore[import-not-found]
     CheckStepHealthResult,
 )
+from dagster._core.execution.stats import StepEventStatus  # type: ignore[import-not-found]
 from dagster_k8s import k8s_job_executor  # type: ignore[import-not-found]
 from dagster_k8s.executor import K8sStepHandler  # type: ignore[import-not-found]
 
@@ -131,7 +132,24 @@ def _check_step_health_after_kubernetes_retries(
                 f"Discovered terminally failed Kubernetes job {job_name} for step {step_key}."
             ),
         )
-    if not status.succeeded:
+    if status.succeeded:
+        step_stats = step_handler_context.instance.get_run_step_stats(
+            step_handler_context.execute_step_args.run_id, step_keys=[step_key]
+        )
+        terminal_states = {
+            StepEventStatus.SUCCESS,
+            StepEventStatus.FAILURE,
+            StepEventStatus.SKIPPED,
+        }
+        if not any(stat.status in terminal_states for stat in step_stats):
+            return CheckStepHealthResult.unhealthy(
+                reason=(
+                    f"Kubernetes job {job_name} completed without a terminal Dagster step "
+                    f"event for {step_key}. Its replacement worker may have skipped "
+                    "an unfinished step."
+                )
+            )
+    else:
         for pod_name in retry_stalled_mount_pods(
             self._api_client,
             job_name=job_name,

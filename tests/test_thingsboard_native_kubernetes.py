@@ -151,12 +151,12 @@ def test_stateful_reliability_contracts():
     assert postgres["minSyncReplicas"] == postgres["maxSyncReplicas"] == 1
     assert postgres["enablePDB"] is True
     assert postgres["resources"]["requests"] == {
-        "cpu": "1500m",
+        "cpu": "1000m",
         "memory": "12Gi",
         "ephemeral-storage": "1Gi",
     }
     assert postgres["resources"]["limits"] == {
-        "cpu": "1500m",
+        "cpu": "1000m",
         "memory": "12Gi",
         "ephemeral-storage": "4Gi",
     }

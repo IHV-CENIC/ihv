@@ -127,7 +127,7 @@ npm install --global npm@12.0.2
 npm install
 
 # macOS validation binaries and PowerShell analyzer
-brew install actionlint hadolint nginx powershell shellcheck
+brew install actionlint hadolint nginx powershell prometheus shellcheck
 pwsh -NoProfile -NonInteractive -Command \
   'Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force'
 

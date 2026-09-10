@@ -7,6 +7,11 @@ kind: Service
 metadata:
   name: __RESOURCE_NAME__
   namespace: __K8S_NAMESPACE__
+  ownerReferences:
+    - apiVersion: batch/v1
+      kind: Job
+      name: __JOB_NAME__
+      uid: __JOB_UID__
 spec:
   selector:
     job-name: __JOB_NAME__

@@ -77,6 +77,10 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
                 "k8s-3090-01.usd.edu",
                 "ry-gpu-15.sdsc.optiputer.net",
                 "ry-gpu-16.sdsc.optiputer.net",
+                "tusk-ps.sox.net",
+                "nautilus-ext-gpu01.fullerton.edu",
+                "hcc-prp-c5038.unl.edu",
+                "hcc-chase-shor-c4709.unl.edu",
             ],
         }
     ]

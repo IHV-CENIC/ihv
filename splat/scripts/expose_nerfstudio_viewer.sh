@@ -42,9 +42,16 @@ if [[ -z "${JOB_NAME}" ]]; then
 	exit 2
 fi
 
-# This helper only exposes already-running viewer Jobs; if no pod exists yet, fail fast instead
-# of creating a dangling Service that points nowhere.
-if ! kubectl -n "${K8S_NAMESPACE}" get pod -l "job-name=${JOB_NAME}" >/dev/null 2>&1; then
+# Resolve the owner UID so Kubernetes removes the Service when the Job is deleted.
+job_uid="$(kubectl -n "${K8S_NAMESPACE}" get job "${JOB_NAME}" -o jsonpath='{.metadata.uid}')"
+if [[ -z "${job_uid}" ]]; then
+	echo "No Job UID found for '${JOB_NAME}' in namespace '${K8S_NAMESPACE}'." >&2
+	exit 2
+fi
+
+# An empty successful list does not establish that a running viewer exists.
+running_pods="$(kubectl -n "${K8S_NAMESPACE}" get pod -l "job-name=${JOB_NAME}" --field-selector=status.phase=Running -o name)"
+if [[ -z "${running_pods}" ]]; then
 	echo "No pod found for job '${JOB_NAME}' in namespace '${K8S_NAMESPACE}'." >&2
 	exit 2
 fi
@@ -61,6 +68,7 @@ apply_rendered_k8s_manifest \
 	RESOURCE_NAME "${resource_name}" \
 	K8S_NAMESPACE "${K8S_NAMESPACE}" \
 	JOB_NAME "${JOB_NAME}" \
+	JOB_UID "${job_uid}" \
 	VIEWER_PORT "${VIEWER_PORT}"
 
 echo "Viewer resource name: ${resource_name}" >&2

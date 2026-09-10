@@ -8,13 +8,51 @@
 
 ## Notes
 
-- [ ] Complete ThingsBoard credential containment. Gateway log redaction is deployed. The
+- [ ] Diagnose repeated CVAT worker liveness timeouts. A direct annotation-worker probe passed
+      in 9.413 seconds against a ten-second limit. Check probe startup cost and current restart
+      rates before changing health limits.
+
+- [ ] Complete the platform repairs identified by the September 10 probes: node image
+      content/transfer failure, Northwestern DNS/network loss, runtime instability, southeast
+      Ceph slow operations, and the per-CronJob scheduling gap. Scoped exclusions are in place;
+      obtain platform logs and rerun the probes before closing these causes. See the
+      [platform follow-up](dashboard/monitoring/incidents/2026-09-10-platform-followup.md).
+
+- [ ] Complete the namespace inventory for `ihv-jupyterlab` and `ihv-llm` with authorized read
+      access. Current Kubernetes requests return HTTP 403.
+
+- [ ] Confirm that the old gateway process on `nautilus1.sox.net` has stopped, then remove Pod
+      `thingsboard-native-gateway-55b4cbc68b-xdlvv`, stuck terminating since August 30. The
+      namespace cleanup removed 29 obsolete objects and preserved storage. See the
+      [cleanup audit](dashboard/monitoring/incidents/2026-09-10-namespace-cleanup.md).
+
+- [ ] Close the remaining September 10 platform alert causes. Obtain image-pull, Ceph, DNS, and
+      CronJob controller logs for the recorded windows. Review the new node exclusions by
+      September 17. Reassess PostgreSQL memory under representative demand. Backup recovery,
+      idle NodeODM suspension, PostgreSQL CPU sizing, and the deployed Dagster health fix are
+      complete. Mac alerts matched credential maintenance, and fresh local checks passed. See
+      the [alert investigation](dashboard/monitoring/incidents/2026-09-10-alert-causes.md).
+
+- [x] Complete ThingsBoard credential containment. Gateway log redaction is deployed. The
       archive, administrative client, Weather.gov and PurpleAir use the shared HTTPS endpoint
       accepted by the user. Shared ingress logging remains outside the verified scope. Replace
       the exposed tenant-admin key, invalidate affected sessions, and coordinate device-token
       rotation with all producers. Community Edition 4.3.1.3 customer permissions are not
       strictly read-only. See
       [the security review](dashboard/chirpstack/credential-transport-review-2026-09-09.md).
+
+  September 10: replaced the archive verifier key and disabled the exposed key. Live storage
+  reads passed, and the old key returned HTTP 401. The replacement expires at
+  `2026-10-10T15:25:32.157000+00:00`. Replace it before expiry. Password replacement and
+  access/refresh rejection passed. Rotated 26 archive tokens and both collector tokens. Updated
+  ChirpStack and archive variables, plus both collector Secrets. All 28 old tokens returned
+  HTTP 401, and all replacements returned HTTP 200. Replay resumed. Both collector verification
+  Jobs completed. The user confirmed RAK12027 is not deployed. It is inactive and pending
+  deployment, and does not block tasks. Replaced its unused token without producer changes. Its
+  old token returned HTTP 401 and its replacement returned HTTP 200. All 29 tenant device
+  tokens are now replaced. Stored-value checks passed for 25 fixed frames covering all active
+  archive DevEUIs. EM300-DI has authentication proof only. The 14 focused tests and repository
+  lint passed. Evidence is in `tmp/task-credential-containment/`.
 
 - Make Dragino replay timestamp-safe for the seven already-configured nodes. Update the SDI-12
   and SE01 FPort 3 codecs to preserve embedded observation timestamps and canonical measurement
@@ -44,10 +82,12 @@
   S2103. Obtain an explicit supported firmware/storage contract from Seeed or replace both
   devices with models offering persistent offline buffering.
 
-- Decide the RAK seismic prototype’s status. If it remains part of the fleet, make it join
-  successfully and implement a persistent firmware ring buffer containing original timestamps,
-  sequence IDs, payloads, bounded replay, and acknowledgement-based deletion. Otherwise remove
-  it from the production inventory. wx
+- The RAK seismic prototype is inactive and not deployed, pending future deployment. The user
+  confirmed this status on September 10. Exclude it from active-fleet delivery, RF-loss and
+  recovery completion criteria. It must not block unrelated tasks. Configure its current
+  credentials, verify joining and telemetry, and validate persistent buffering before
+  deployment.
+
 - Add gateway-level protection for devices that cannot buffer. Commission a second,
   independently powered and connected gateway with overlapping RF coverage.
 
@@ -60,6 +100,21 @@
   (mainly the em500s)
 
 ## Pending Tasks
+
+- [ ] Replace or renew the archive verifier key before `2026-10-10T15:25:32.157000+00:00`. Its
+      current permissions remain tenant-admin. Implement strict read-only verification through
+      an operation and device allowlist before claiming reduced permissions. Preserve
+      credential identity checks and verified replay. See the credential transport review.
+
+- [ ] Make the collector-token maintenance helper resumable before reuse. Reconcile old/new
+      server and Secret states while keeping incomplete producers suspended. The September 10
+      cutover completed for both collectors; this is failure-recovery hardening for the helper
+      in `tmp/task-credential-containment/rotate-collector-tokens.py`.
+
+- [ ] Diagnose the combined credential inventory helper's remote timeouts before reuse. Three
+      runs stopped before any remote output. Separate SSH, input, database and exact
+      remote-stage probes passed. The cause is unproven. Scripts and evidence are in
+      `tmp/task-credential-containment/`.
 
 - [/] generate a list of sensors (including their 'nice' labels and block/slope) that are
   dropping packets due to rf signal issues; give a brief summary of things we have done to

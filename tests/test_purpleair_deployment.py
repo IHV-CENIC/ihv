@@ -40,7 +40,11 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",
-            "values": ["pas.hart2.net.internet2.edu"],
+            "values": [
+                "pas.hart2.net.internet2.edu",
+                "hcc-nrp-sec-c1109.unl.edu",
+                "hcc-nrp-pki-c1703.unl.edu",
+            ],
         }
     ]
     assert not pod.get("volumes")
