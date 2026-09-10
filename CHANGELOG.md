@@ -2,6 +2,28 @@
 
 ## 2026-09-09
 
+- Remove request URLs and headers from ThingsBoard gateway access logs and suppress
+  credential-bearing device-route error logs. Deploy and verify the logging change. Move the
+  local administrative client, archive destinations, Weather.gov and PurpleAir to the accepted
+  shared HTTPS endpoint. Verify fresh archive storage after cutover; retain credential
+  replacement work.
+
+- Deploy the quad signed-margin parser repair and restore daily status polling. Require
+  ThingsBoard source-storage verification before archive delivery succeeds; retry each missing
+  write independently. Refresh device variables after integration cutover and preserve renamed
+  device identity. Audit retained rejection and timeout logs against stored counters.
+
+- Serve MapLibre module workers as JavaScript and return 404 for missing worker files. Restore
+  the QGIS PostGIS LaunchAgent and document its loopback connection and restart policy.
+
+- Diagnose two packet processing losses. Disable quad status requests as a mitigation and
+  restore ATMOS frame 133150 with 28 stored values verified. Record permanent retry, parser,
+  and timestamp-boundary fixes in the packet incident.
+
+- Match sensor counter gaps against raw gateway receipts, native ChirpStack records, and both
+  destination stores. Separate a quad processing rejection and an ATMOS delivery gap from RF
+  candidates. Keep gateway-to-broker attribution open.
+
 - Report fresh sensor counter gaps with inventory labels, blocks, and slopes. Identify 12
   likely RF-loss candidates and document measured ADR trial results and options without new
   hardware.

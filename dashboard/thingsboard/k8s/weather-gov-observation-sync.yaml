@@ -51,7 +51,7 @@ spec:
                 - "2"
               env:
                 - name: THINGSBOARD_URL
-                  value: http://thingsboard.nrp-nautilus.io:8080
+                  value: https://tb.nrp-nautilus.io
                 - name: THINGSBOARD_DEVICE_TOKEN
                   valueFrom:
                     secretKeyRef:

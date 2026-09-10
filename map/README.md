@@ -9,12 +9,11 @@ sensor readings, notes, and time-aware exploration.
 ## Quick Access
 
 Use the deployed map at `https://map-ihv-cenic.nrp-nautilus.io`. Production database audits,
-backfills, and reconciliations run as bounded Kubernetes Jobs. The repository no longer owns a
-workstation LaunchAgent or persistent service tunnels.
+backfills, and reconciliations run as bounded Kubernetes Jobs.
 
-For the one intrinsic desktop exception, see [QGIS.md](QGIS.md). It uses a single foreground,
-read-only PostGIS tunnel only while QGIS is open. Dagster reports remain available from the
-authenticated WebDAV endpoint rather than through a workstation supervisor.
+For the one intrinsic desktop exception, see [QGIS.md](QGIS.md). The workstation LaunchAgent
+maintains one loopback PostGIS tunnel for the read-only QGIS connection. Dagster reports remain
+available from the authenticated WebDAV endpoint rather than through a workstation supervisor.
 
 The reports mount expects [k8s/dagster-pvc-webdav.yaml](k8s/dagster-pvc-webdav.yaml) to expose
 the Dagster PVC at `https://ihv-dagster-webdav.nrp-nautilus.io`. It also expects a local rclone

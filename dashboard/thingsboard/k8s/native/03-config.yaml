@@ -137,7 +137,10 @@ data:
     }
 
     http {
-      access_log /dev/stdout;
+      # Device credentials occur in request paths. Keep only request metadata.
+      log_format metadata_only '$remote_addr [$time_local] $request_method '
+                               '$status $body_bytes_sent $request_time';
+      access_log /dev/stdout metadata_only;
       client_max_body_size 64m;
       map $http_upgrade $connection_upgrade {
         default upgrade;
@@ -160,6 +163,8 @@ data:
           return 200 'ok\n';
         }
         location ^~ /api/v1/ {
+          # Upstream error messages can include the credential-bearing URI.
+          error_log /dev/null;
           proxy_pass http://tb_http_transport;
           proxy_set_header Host $host;
           proxy_set_header X-Forwarded-Proto $scheme;

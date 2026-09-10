@@ -134,11 +134,18 @@ def test_replay_uses_existing_sink_configuration_and_exact_event(
         },
     )
 
+    stored_checks = iter([False, True])
+    monkeypatch.setattr(
+        delivery_sinks.thingsboard_verification,
+        "is_stored",
+        lambda *args, **kwargs: next(stored_checks),
+    )
     assert (
         delivery_sinks.deliver(
             replace(replay_item(), sink="thingsboard"),
             integrations,
             postgres_http_path_suffix="/chirpstack-integration",
+            thingsboard_api_key="read-key",
         )
         == 204
     )

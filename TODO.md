@@ -8,6 +8,14 @@
 
 ## Notes
 
+- [ ] Complete ThingsBoard credential containment. Gateway log redaction is deployed. The
+      archive, administrative client, Weather.gov and PurpleAir use the shared HTTPS endpoint
+      accepted by the user. Shared ingress logging remains outside the verified scope. Replace
+      the exposed tenant-admin key, invalidate affected sessions, and coordinate device-token
+      rotation with all producers. Community Edition 4.3.1.3 customer permissions are not
+      strictly read-only. See
+      [the security review](dashboard/chirpstack/credential-transport-review-2026-09-09.md).
+
 - Make Dragino replay timestamp-safe for the seven already-configured nodes. Update the SDI-12
   and SE01 FPort 3 codecs to preserve embedded observation timestamps and canonical measurement
   keys. Add idempotent reconciliation into both ThingsBoard and InfluxDB, with duplicate and
@@ -53,15 +61,46 @@
 
 ## Pending Tasks
 
-- [x] generate a list of sensors (including their 'nice' labels and block/slope) that are
-      dropping packets due to rf signal issues; give a brief summary of things we have done to
-      mitigate these issues, and how effective they have been; give a brief list of additional
-      steps we could take to improve without adding new hardware.
+- [/] generate a list of sensors (including their 'nice' labels and block/slope) that are
+  dropping packets due to rf signal issues; give a brief summary of things we have done to
+  mitigate these issues, and how effective they have been; give a brief list of additional
+  steps we could take to improve without adding new hardware.
 
-  Completed the September 6–9 window for 25 active devices. See the
+  The September 6–9 report covers 25 active devices. See the
   [sensor RF report](dashboard/chirpstack/sensor-rf-summary-2026-09-09.md) for 12 likely
   RF-loss candidates, labels, trial results, and recommendations. Each quad counts as one
   device.
+
+  Attribution remains open. Obtain Kona receiver/forwarder logs to exclude loss before primary
+  broker acceptance. Of 1,141 candidate gaps, 1,140 are absent from the gateway archive.
+  ChirpStack rejected the remaining packet after reception.
+
+- [x] Diagnose the SE0X-LS-4 frame 44323 rejection at 2026-09-07T01:59:13Z. A valid-CRC FPort 2
+      measurement reached the gateway, but ChirpStack logged `min margin value is -32`. Inspect
+      MAC-response parsing and preserve the archived frame for a regression case. See
+      [RF attribution evidence](dashboard/chirpstack/reconciliation/2026-09-09-sensor-rf-attribution.json).
+
+- [x] Diagnose ATMOS frame 133150 missing from ThingsBoard at 2026-09-09T02:30:10.797214Z.
+      Native ChirpStack, the MQTT archive, and external PostgreSQL retain the packet. The
+      delivery ledger reports success. Verify ThingsBoard persistence and repair the original
+      timestamp without overwriting existing values. See the RF attribution evidence above.
+
+- [x] Repair the malformed SE0X DevStatusAns path in firmware or a tested ChirpStack parser.
+      The parser repair is deployed and daily status polling is restored. Preserve the captured
+      `06 fe fd` regression and integrity checks. See the
+      [packet incident](dashboard/chirpstack/packet-processing-defects-2026-09-09.md).
+
+- [x] Add durable ThingsBoard retries with isolation for permanently failed messages and
+      storage reconciliation. The deployed archive verifies source values before it settles
+      delivery and retries each missing write independently. Current device credentials are
+      checked on each attempt. The shared ThingsBoard queue is unchanged. All 25 active devices
+      passed the live preflight. See the packet incident above.
+
+- [ ] Audit ThingsBoard time-range boundaries in `thingsboard_telemetry_window_reads.py` and
+      callers. Equal start/end timestamps returned no data for a known stored point; a window
+      from one millisecond before to one millisecond after returned it. Correct the
+      inclusive-bound contract and add a meaningful regression before using exact-point reads
+      as overwrite guards. The ATMOS recovery preflight limitation is in the incident.
 
 - [ ] Recheck utilization after resource changes over a fresh 72-hour window. Preserve database
       cache performance. Measure a representative GPU embedding run and S3 sync. Restore

@@ -5,25 +5,25 @@ Fresh 72-hour window: 2026-09-06T18:46:58.971720+00:00 to 2026-09-09T18:46:58.97
 
 12 nodes have at least 3% missing counter values and weak or marginal radio measurements. The
 largest losses are on the Ca upslope quad node and CO₂ unit 8 in P downslope. These are likely
-RF-loss candidates. The percentages include all observed counter gaps, not proven RF-only
-losses.
+RF-loss candidates. The main table excludes one confirmed ChirpStack rejection. Remaining rates
+measure absence from the gateway archive, not proven RF-only loss.
 
 ## Sensors with likely RF loss
 
-| Device            | Nice label                   | Block   | Slope     | Missing / span | Loss   | Median RSSI / SNR    |
-| ----------------- | ---------------------------- | ------- | --------- | -------------- | ------ | -------------------- |
-| SE0X-LS-2         | Soil Sensor (Quad) - Ca      | Ca      | upslope   | 349 / 864      | 40.39% | -110.0 dBm / -0.8 dB |
-| EM500-CO2-915M-8  | CO₂ Sensor - P               | P       | downslope | 115 / 429      | 26.81% | -111.0 dBm / -4.8 dB |
-| SE0X-LS-4         | Soil Sensor (Quad) - B North | B North | downslope | 167 / 862      | 19.37% | -109.0 dBm / 1.0 dB  |
-| EM500-CO2-915M-5  | CO₂ Sensor - B North         | B North | downslope | 79 / 431       | 18.33% | -113.0 dBm / -4.0 dB |
-| EM500-CO2-915M-6  | CO₂ Sensor - Ca              | Ca      | upslope   | 67 / 431       | 15.55% | -111.0 dBm / -3.2 dB |
-| EM500-CO2-915M-7  | CO₂ Sensor - F               | F       | downslope | 49 / 431       | 11.37% | -110.0 dBm / -0.4 dB |
-| SE0X-LS-3         | Soil Sensor (Quad) - F       | F       | downslope | 92 / 864       | 10.65% | -109.0 dBm / 0.8 dB  |
-| SE0X-LS-1         | Soil Sensor (Quad) - P       | P       | downslope | 88 / 865       | 10.17% | -109.0 dBm / 0.5 dB  |
-| SDI-12-LS-US915-4 | Soil Matric Sensor - B North | B North | upslope   | 73 / 931       | 7.84%  | -108.0 dBm / 2.2 dB  |
-| EM500-CO2-915M-2  | CO₂ Sensor - Cc              | Cc      | downslope | 21 / 430       | 4.88%  | -107.0 dBm / 3.2 dB  |
-| EM500-CO2-915M-3  | CO₂ Sensor - B North         | B North | upslope   | 14 / 430       | 3.26%  | -107.0 dBm / 3.8 dB  |
-| SE01-LS-3         | Soil Sensor - B North        | B North | upslope   | 27 / 893       | 3.02%  | -106.0 dBm / 4.0 dB  |
+| Device            | Nice label                   | Block   | Slope     | Gateway-absent / span | Rate   | Median RSSI / SNR    |
+| ----------------- | ---------------------------- | ------- | --------- | --------------------- | ------ | -------------------- |
+| SE0X-LS-2         | Soil Sensor (Quad) - Ca      | Ca      | upslope   | 349 / 864             | 40.39% | -110.0 dBm / -0.8 dB |
+| EM500-CO2-915M-8  | CO₂ Sensor - P               | P       | downslope | 115 / 429             | 26.81% | -111.0 dBm / -4.8 dB |
+| SE0X-LS-4         | Soil Sensor (Quad) - B North | B North | downslope | 166 / 862             | 19.26% | -109.0 dBm / 1.0 dB  |
+| EM500-CO2-915M-5  | CO₂ Sensor - B North         | B North | downslope | 79 / 431              | 18.33% | -113.0 dBm / -4.0 dB |
+| EM500-CO2-915M-6  | CO₂ Sensor - Ca              | Ca      | upslope   | 67 / 431              | 15.55% | -111.0 dBm / -3.2 dB |
+| EM500-CO2-915M-7  | CO₂ Sensor - F               | F       | downslope | 49 / 431              | 11.37% | -110.0 dBm / -0.4 dB |
+| SE0X-LS-3         | Soil Sensor (Quad) - F       | F       | downslope | 92 / 864              | 10.65% | -109.0 dBm / 0.8 dB  |
+| SE0X-LS-1         | Soil Sensor (Quad) - P       | P       | downslope | 88 / 865              | 10.17% | -109.0 dBm / 0.5 dB  |
+| SDI-12-LS-US915-4 | Soil Matric Sensor - B North | B North | upslope   | 73 / 931              | 7.84%  | -108.0 dBm / 2.2 dB  |
+| EM500-CO2-915M-2  | CO₂ Sensor - Cc              | Cc      | downslope | 21 / 430              | 4.88%  | -107.0 dBm / 3.2 dB  |
+| EM500-CO2-915M-3  | CO₂ Sensor - B North         | B North | upslope   | 14 / 430              | 3.26%  | -107.0 dBm / 3.8 dB  |
+| SE01-LS-3         | Soil Sensor - B North        | B North | upslope   | 27 / 893              | 3.02%  | -106.0 dBm / 4.0 dB  |
 
 Each quad row covers its four probes, labeled with the same base name plus `Sensor 1` through
 `Sensor 4`. They share one radio and one packet-loss rate. Exact probe labels and DevEUIs are
@@ -53,6 +53,63 @@ The August audit recorded it as never joined.
 
 [Fresh counters, radio summaries, and gap boundaries](reconciliation/2026-09-09-sensor-rf-summary.json)
 preserve the evidence.
+
+## Attribution check
+
+**High-confidence RF attribution remains open.** The evidence strongly argues against
+downstream delivery or storage as the main cause. It does not yet exclude losses inside the
+gateway or between its forwarder and the primary MQTT broker.
+
+The 12 candidates had 1,141 missing counter values. Of these, 1,140 have no matching raw
+gateway receipt. One B North downslope quad packet reached the gateway and was rejected by
+ChirpStack. The main table excludes that packet.
+
+- All 22,870 native ChirpStack application records match raw gateway receipts within 1.81
+  seconds.
+- All candidate-device counters match between ThingsBoard and external PostgreSQL. None of
+  their missing counters appears in the native application or MQTT archive.
+- The gateway capture contains 26,408 CRC-valid frames over the wider 73-hour capture window.
+  It has no data-frame pause longer than 90 seconds.
+- All 4,086 in-window watchdog samples pass the selected broker, archive, replay-process,
+  bridge, receipt-freshness, and restart checks. The largest sample interval is 75.16 seconds.
+  This does not establish continuous monitoring between samples.
+- The delivery ledger marks 22,870 events delivered to each sink. That status alone is
+  insufficient, as the ATMOS exception shows.
+
+The independent native PostgreSQL integration and raw gateway archive make a shared downstream
+loss substantially less plausible. The weak radio measurements and earlier DR2 trials support
+RF as the main cause of the large losses. No numerical confidence percentage is assigned.
+Correlated records do not justify treating independent-loss assumptions as proven.
+
+### Confirmed exceptions
+
+| Device                                   | Counter | UTC time                     | Finding                                                                                                                                                |
+| ---------------------------------------- | ------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| SE0X-LS-4, B North downslope quad        | 44323   | September 7, 01:59:13        | Valid-CRC FPort 2 frame reached the gateway. ChirpStack rejected it with `min margin value is -32`. This is not RF loss.                               |
+| SDI-12-LS-US915-3, ATMOS weather station | 133150  | September 9, 02:30:10.797214 | Gateway, native application, MQTT archive, and external PostgreSQL retain the packet. ThingsBoard lacks its counter despite a delivered ledger status. |
+
+The ATMOS device is outside the 12-candidate table. Its 1.22% total gap rate includes this
+confirmed downstream exception in the original audit. The packet is now restored, with 28
+values verified at its original timestamp. The quad parser repair is deployed and daily status
+polling is restored. See the [diagnosis and recovery](packet-processing-defects-2026-09-09.md),
+including the replay preflight limitation and permanent fixes still needed.
+
+### Remaining proof boundary
+
+The gateway publishes to the primary broker at QoS 0. The durable archive guarantee starts
+after the primary broker accepts a message. A missing gateway-archive record therefore cannot
+distinguish a missed RF reception from loss before broker acceptance. The gateway rejected the
+available SSH key, so its receiver and forwarder logs have not been checked. Read those logs
+and reconcile receive and publish counts before calling these rates confirmed RF loss. If those
+historical records are unavailable, use a bounded observation with gateway-local capture and
+matched server records.
+
+The gateway's retained hourly metrics cover only 48 hours of this window. Aggregate counts do
+not identify individual missing packets. They are not used as proof that every gateway
+reception reached the archive.
+
+[Attribution evidence](reconciliation/2026-09-09-sensor-rf-attribution.json) retains counter
+identities, comparisons, capture hashes, and both exceptions.
 
 ## What we have done
 

@@ -47,9 +47,16 @@ def install(paths: _InstallationPaths, *, replay_enabled: bool = False) -> dict[
     if paths.overlay.exists():
         shutil.copy2(paths.overlay, backup / paths.overlay.name)
     password = _existing_password(paths.environment) or secrets.token_hex(24)
+    verification_key = ""
+    if paths.environment.exists():
+        for line in paths.environment.read_text().splitlines():
+            if line.startswith("ARCHIVE_THINGSBOARD_API_KEY="):
+                verification_key = line.partition("=")[2]
     _write_secure(
         paths.environment,
-        _environment_text(password, replay_enabled=replay_enabled),
+        _environment_text(
+            password, replay_enabled=replay_enabled, thingsboard_api_key=verification_key
+        ),
     )
     installation_runtime.run_postgres_sql(paths, "postgres", _postgres_role_sql(password))
     installation_runtime.run_postgres_sql(paths, "chirpstack", _CORE_GRANTS_SQL)

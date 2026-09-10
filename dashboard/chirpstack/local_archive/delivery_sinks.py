@@ -22,6 +22,7 @@ from dashboard.chirpstack.local_archive.payloads import (
     thingsboard_telemetry,
 )
 from dashboard.chirpstack.sensor_telemetry_safety import sanitize_sensor_object
+from dashboard.chirpstack.local_archive import thingsboard_verification
 
 
 class MissingSinkConfiguration(ValueError):
@@ -33,16 +34,18 @@ def deliver(
     integrations: DeviceIntegrations,
     *,
     postgres_http_path_suffix: str,
-) -> int:
+    thingsboard_api_key: str = "",
+) -> int | None:
     """Deliver one leased event through its selected idempotent sink.
 
     Args:
         item: Leased delivery and its exact or reconstructed event envelope.
         integrations: Durable device variables and application sink configuration.
         postgres_http_path_suffix: Required path suffix for the PostgreSQL HTTP sink.
+        thingsboard_api_key: Tenant key for required ThingsBoard storage verification.
 
     Returns:
-        Successful HTTP response status retained by the delivery ledger.
+        Successful HTTP status, or None when existing telemetry passed verification.
 
     Raises:
         MissingSinkConfiguration: If the selected sink has incomplete or unsafe configuration.
@@ -51,7 +54,7 @@ def deliver(
 
     item = _sanitized_item(item)
     if item.sink == "thingsboard":
-        return _deliver_thingsboard(item, integrations)
+        return _deliver_thingsboard(item, integrations, api_key=thingsboard_api_key)
     if item.sink == "influxdb":
         return _deliver_influxdb(item, integrations)
     if item.sink == "postgres_http":
@@ -81,7 +84,9 @@ def _sanitized_item(item: ReplayItem) -> ReplayItem:
 def _deliver_thingsboard(
     item: ReplayItem,
     integrations: DeviceIntegrations,
-) -> int:
+    *,
+    api_key: str,
+) -> int | None:
     """Deliver one event's attributes and telemetry to its ThingsBoard device.
 
     Args:
@@ -103,11 +108,29 @@ def _deliver_thingsboard(
         raise MissingSinkConfiguration(
             f"ThingsBoardAccessToken is absent for DevEUI {item.dev_eui}"
         )
+    if not api_key:
+        raise MissingSinkConfiguration("ARCHIVE_THINGSBOARD_API_KEY is required")
+    if thingsboard_verification.is_stored(
+        item,
+        server=server,
+        device_token=token,
+        api_key=api_key,
+        device_id=integrations.variables.get("ThingsBoardDeviceId", ""),
+    ):
+        return None
     base = f"{server.rstrip('/')}/api/v1/{quote(token, safe='')}"
     attributes = _post_json(f"{base}/attributes", thingsboard_attributes(item))
     _require_success("ThingsBoard attributes", attributes)
     telemetry = _post_json(f"{base}/telemetry", thingsboard_telemetry(item))
     _require_success("ThingsBoard telemetry", telemetry)
+    if not thingsboard_verification.is_stored(
+        item,
+        server=server,
+        device_token=token,
+        api_key=api_key,
+        device_id=integrations.variables.get("ThingsBoardDeviceId", ""),
+    ):
+        raise RuntimeError("ThingsBoard accepted telemetry but source values are not stored")
     return telemetry.status
 
 

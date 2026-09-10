@@ -21,7 +21,9 @@ main service moved from ChirpStack 4.13.0 to 4.19.0. Its schema migration comple
 successfully. All seven containers, Docker Desktop, the Docker socket and disk, the Compose
 checkout, and every bind mount now run under the admin account `ihv`. None of the live
 container paths depend on `johngraham`. The main image is pinned to
-`chirpstack/chirpstack:4.19.0`. Related major-version image pins were left unchanged.
+`ihv/chirpstack:4.19.0-devstatus-1`, built from 4.19.0 with the tested signed-margin parser
+repair. See [build and rollback](chirpstack/server-patches/README.md). Related major-version
+image pins were left unchanged.
 
 The full archive deployer also refreshes the complete shared failure-alert package used by the
 bundled watchdog. This keeps `watchdog.py` and its transition API in one deployment closure.

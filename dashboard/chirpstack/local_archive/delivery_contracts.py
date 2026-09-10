@@ -200,7 +200,8 @@ def integration_snapshots_from_rows(
                 {str(name): str(value) for name, value in dict(variables).items()},
                 {},
             )
-        snapshots[key][2][str(kind)] = _unwrap_configuration(configuration)
+        if kind is not None:
+            snapshots[key][2][str(kind)] = _unwrap_configuration(configuration)
     return snapshots
 
 

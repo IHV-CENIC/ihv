@@ -88,17 +88,22 @@ class InstallationPaths:
         return self.repo_root / "dashboard/chirpstack/local_archive/mosquitto-archive.conf"
 
 
-def environment_text(password: str, *, replay_enabled: bool = False) -> str:
+def environment_text(
+    password: str, *, replay_enabled: bool = False, thingsboard_api_key: str = ""
+) -> str:
     """Render owner-only local credentials with an explicit replay policy.
 
     Args:
         password: Alphanumeric PostgreSQL role password.
         replay_enabled: Whether external archive replay starts enabled.
+        thingsboard_api_key: Tenant key required for ThingsBoard storage verification.
 
     Returns:
         Newline-terminated environment-file content.
     """
 
+    if any(character in thingsboard_api_key for character in "\r\n$\"'\\ "):
+        raise ValueError("ThingsBoard API key contains unsafe environment characters")
     archive_dsn = (
         f"postgresql://chirpstack_integration:{password}@"
         "postgres/chirpstack_integration?sslmode=disable"
@@ -112,6 +117,7 @@ def environment_text(password: str, *, replay_enabled: bool = False) -> str:
             f"ARCHIVE_POSTGRES_DSN={archive_dsn}",
             f"CHIRPSTACK_CORE_POSTGRES_DSN={core_dsn}",
             f"ARCHIVE_REPLAY_ENABLED={str(replay_enabled).lower()}",
+            f"ARCHIVE_THINGSBOARD_API_KEY={thingsboard_api_key}",
             "ARCHIVE_REPLAY_SINKS=thingsboard,influxdb,postgres_http",
             "ARCHIVE_REPLAY_BATCH_SIZE=100",
             "ARCHIVE_REPLAY_LEASE_SECONDS=120",

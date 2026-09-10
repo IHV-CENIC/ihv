@@ -1,5 +1,17 @@
 # Native ThingsBoard runtime
 
+## Credential-safe gateway logging
+
+The HTTP access log records only the client address, time, method, status, response size and
+duration. Do not add request paths, query strings, headers or referrers: ThingsBoard device
+credentials occur in `/api/v1/{token}/...` paths. Device-route error logs are suppressed
+because NGINX upstream errors can include the original URI. Access status and timing remain
+available.
+
+This policy covers the native gateway, not the shared HTTPS ingress or historical logs. The
+verified `https://tb.nrp-nautilus.io` endpoint serves the same tenant, but shared ingress
+logging must be verified separately before treating device-token logging as resolved.
+
 ## Recovery after a dependency outage
 
 The rule-engine deployment sets `ACTORS_SYSTEM_MAX_ACTOR_INIT_ATTEMPTS=0`. In ThingsBoard

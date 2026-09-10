@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 import os
 import signal
@@ -35,6 +35,7 @@ class ReplaySettings:
     lease_seconds: int
     interval_seconds: float
     postgres_http_path_suffix: str
+    thingsboard_api_key: str = field(default="", repr=False)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "ReplaySettings":
@@ -54,6 +55,7 @@ class ReplaySettings:
         if batch_size < 1 or lease_seconds < 1 or interval_seconds <= 0:
             raise ValueError("replay batch, lease, and interval values must be positive")
         return cls(
+            thingsboard_api_key=source.get("ARCHIVE_THINGSBOARD_API_KEY", ""),
             archive_dsn=_required(source, "ARCHIVE_POSTGRES_DSN"),
             core_dsn=_required(source, "CHIRPSTACK_CORE_POSTGRES_DSN"),
             enabled=_boolean(source.get("ARCHIVE_REPLAY_ENABLED", "false")),
@@ -83,16 +85,19 @@ def run_once(
             "configuration_snapshots_refreshed": refreshed,
             **delivery_repository.summary(),
         }
-    items = delivery_repository.claim_deliveries(
-        settings.batch_size,
-        settings.lease_seconds,
-        sinks=settings.sinks,
-    )
+    claimed_count = 0
     delivered_count = 0
     failed_count = 0
     blocked_count = 0
     integration_cache: dict[str, DeviceIntegrations] = {}
-    for item in items:
+    for _ in range(settings.batch_size):
+        items = delivery_repository.claim_deliveries(
+            1, settings.lease_seconds, sinks=settings.sinks
+        )
+        if not items:
+            break
+        item = items[0]
+        claimed_count += 1
         try:
             integrations = integration_cache.get(item.dev_eui)
             if integrations is None:
@@ -102,6 +107,7 @@ def run_once(
                 item,
                 integrations,
                 postgres_http_path_suffix=settings.postgres_http_path_suffix,
+                thingsboard_api_key=settings.thingsboard_api_key,
             )
         except delivery_sinks.MissingSinkConfiguration as error:
             delivery_repository.mark_failed(
@@ -124,7 +130,7 @@ def run_once(
             delivered_count += 1
     return {
         "enabled": True,
-        "claimed": len(items),
+        "claimed": claimed_count,
         "delivered": delivered_count,
         "failed": failed_count,
         "blocked": blocked_count,

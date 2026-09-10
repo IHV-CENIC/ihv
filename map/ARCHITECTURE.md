@@ -626,13 +626,13 @@ mixes transfer and GPU workspaces.
 
 ### Workstation runtime policy
 
-Production map workloads, database scans, backfills, and health probes run in Kubernetes. No
-macOS LaunchAgent, multi-service port-forward supervisor, or local report-mount owner may run.
-Use the public map and authenticated WebDAV endpoints for ordinary access.
+Production map workloads, database scans, backfills, and health probes run in Kubernetes. Use
+the public map and authenticated WebDAV endpoints for ordinary access.
 
 QGIS is the narrow exception because the desktop client must open a PostgreSQL socket. Its
-guide permits one foreground, read-only PostGIS port-forward for the duration of an interactive
-session. It must not be detached, supervised, or expanded to other services.
+guide permits the workstation LaunchAgent `com.ihv.map-port-forwards` to maintain one loopback
+PostGIS tunnel. QGIS uses the read-only database role. This exception does not extend to other
+services or production processing.
 
 ### Local development stack
 

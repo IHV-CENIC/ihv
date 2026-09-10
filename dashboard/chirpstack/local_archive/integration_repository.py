@@ -79,7 +79,7 @@ class ArchiveIntegrationRepository:
                     integration.kind,
                     integration.configuration
                 from public.device as device
-                join public.application_integration as integration
+                left join public.application_integration as integration
                   on integration.application_id = device.application_id
                 where %s::text is null or device.dev_eui = decode(%s, 'hex')
                 order by device.dev_eui, integration.kind
@@ -105,8 +105,7 @@ class ArchiveIntegrationRepository:
                     ) values (%s, %s, %s, %s)
                     on conflict (dev_eui) do update set
                         application_id = excluded.application_id,
-                        variables = {SCHEMA}.sink_configurations.variables
-                            || excluded.variables,
+                        variables = excluded.variables,
                         configurations = {SCHEMA}.sink_configurations.configurations
                             || excluded.configurations,
                         refreshed_at = now()

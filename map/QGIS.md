@@ -2,8 +2,9 @@
 
 This guide connects a local QGIS installation to the live map services in the `ihv-cenic`
 Kubernetes namespace. QGIS is the one production workflow that intrinsically needs a desktop
-database connection, so it uses one foreground, read-only PostGIS tunnel only while QGIS is
-open. There is no persistent LaunchAgent or multi-service tunnel supervisor.
+database connection, so it uses one loopback PostGIS tunnel. The workstation LaunchAgent
+`com.ihv.map-port-forwards` starts this tunnel at login and restarts it after an exit. QGIS
+uses the existing read-only database role.
 
 ## Connection model
 
@@ -17,9 +18,29 @@ set of credentials.
 | PostgreSQL  | `127.0.0.1:15432`                             | `map-postgis:5432` | Spatial tables and SQL queries      |
 | STAC API    | `https://map-ihv-cenic.nrp-nautilus.io/stac/` | frontend proxy     | Catalog discovery and STAC searches |
 
-## Start the foreground QGIS tunnel
+## Check the QGIS LaunchAgent
 
-Run this in a dedicated terminal immediately before opening QGIS:
+The installed agent is `~/Library/LaunchAgents/com.ihv.map-port-forwards.plist`. It uses
+Kubernetes context `ihv-cenic` and forwards only PostGIS. Check its state and the database
+listener:
+
+```bash
+launchctl print gui/$(id -u)/com.ihv.map-port-forwards
+lsof -nP -iTCP:15432 -sTCP:LISTEN
+```
+
+Restart the loaded agent if needed:
+
+```bash
+launchctl kickstart -k gui/$(id -u)/com.ihv.map-port-forwards
+```
+
+Logs are in `~/Library/Logs/ihv/postgis-port-forward.log` and
+`~/Library/Logs/ihv/postgis-port-forward.err.log`.
+
+## Foreground alternative
+
+On a workstation without the LaunchAgent, run this in a dedicated terminal before opening QGIS:
 
 ```bash
 kubectl -n ihv-cenic port-forward --address 127.0.0.1 \
@@ -34,8 +55,8 @@ lsof -nP -iTCP:15432 -sTCP:LISTEN
 curl -fsS https://map-ihv-cenic.nrp-nautilus.io/stac/
 ```
 
-The `curl` check should return the STAC API root document. A PostGIS refusal means the
-foreground tunnel exited or the Kubernetes context cannot reach `ihv-cenic`.
+The `curl` check should return the STAC API root document. A PostGIS refusal means the tunnel
+exited or the Kubernetes context cannot reach `ihv-cenic`.
 
 ## Configure the PostGIS connection
 

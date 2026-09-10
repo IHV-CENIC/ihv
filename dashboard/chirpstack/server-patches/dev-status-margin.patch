@@ -1,0 +1,20 @@
+diff --git a/lrwn/src/maccommand.rs b/lrwn/src/maccommand.rs
+index 87e4ca7..5469c01 100644
+--- a/lrwn/src/maccommand.rs
++++ b/lrwn/src/maccommand.rs
+@@ -1071,10 +1071,12 @@ impl PayloadCodec for DevStatusAnsPayload {
+         Ok(DevStatusAnsPayload {
+             battery: b[0],
+             margin: {
+-                if b[1] > 31 {
+-                    (b[1] as i8) - 64
++                // Margin is a signed six-bit value; ignore the two RFU bits.
++                let margin = b[1] & 0x3f;
++                if margin > 31 {
++                    (margin as i8) - 64
+                 } else {
+-                    b[1] as i8
++                    margin as i8
+                 }
+             },
+         })
