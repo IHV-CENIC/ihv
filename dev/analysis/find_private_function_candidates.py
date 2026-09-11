@@ -4,19 +4,17 @@ import ast
 from collections import Counter
 from pathlib import Path
 import re
-import subprocess
+import sys
 
-paths = subprocess.check_output(["git", "ls-files", "-z", "--", "*.py"], text=True).split("\0")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from dev.python_sources import tracked_python_paths  # noqa: E402
+
+root = Path.cwd()
 sources = {}
 counts: Counter[str] = Counter()
-for raw in paths:
-    path = Path(raw)
-    if (
-        not raw
-        or not path.is_file()
-        or any(part in {"_vendor", "metadata", "reference", "tmp"} for part in path.parts)
-    ):
-        continue
+for full in tracked_python_paths(root, include_tests=True):
+    path = full.relative_to(root)
     source = path.read_text()
     sources[path] = source
     counts.update(re.findall(r"\b[A-Za-z_]\w*\b", source))

@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share Python source paths with private-function, complexity, and forwarder-reference scans.
+  Keep their test scopes, source decoding, and invalid-file rules.
+
 - Share tracked Python discovery across the audit, three analysis commands, and Mypy. Preserve
   their source filters and missing-file policies.
 

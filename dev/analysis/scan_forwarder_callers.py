@@ -14,41 +14,28 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import re
-import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from dev.python_maintainability import _parse_modules  # noqa: E402
-
-SKIP = {"_vendor", "metadata", "reference", "tmp"}
+from dev.python_sources import tracked_python_paths  # noqa: E402
 
 
 def main() -> None:
+    """Count source references and report forwarders within the requested limit."""
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-references", type=int, default=1)
     parser.add_argument("--limit", type=int, default=40)
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parents[2]
-    listed = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z", "--", "*.py"],
-        check=True,
-        capture_output=True,
-    ).stdout
-
-    paths, sources = [], {}
-    for raw in listed.split(b"\0"):
-        if not raw:
-            continue
-        relative = Path(raw.decode())
-        if any(part in SKIP for part in relative.parts):
-            continue
-        full = root / relative
-        if not full.is_file():
-            continue
-        paths.append(full)
-        sources[relative] = full.read_text(encoding="utf-8", errors="replace")
+    paths = tracked_python_paths(root, include_tests=True)
+    sources = {
+        path.relative_to(root): path.read_text(encoding="utf-8", errors="replace")
+        for path in paths
+    }
 
     modules, _ = _parse_modules(root, paths)
     forwarders = [

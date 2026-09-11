@@ -9,9 +9,12 @@ from __future__ import annotations
 import argparse
 import ast
 from pathlib import Path
-import subprocess
+import sys
 
-SKIPPED_PARTS = {"_vendor", "metadata", "reference", "tmp", ".venv"}
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from dev.python_sources import tracked_python_paths  # noqa: E402
+
 NESTING_NODES = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try)
 
 
@@ -38,25 +41,6 @@ def depth(node: ast.AST, current: int = 0) -> int:
     return best
 
 
-def tracked_paths(root: Path) -> list[Path]:
-    """Return tracked first-party Python files."""
-
-    output = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z", "--", "*.py"],
-        check=True,
-        capture_output=True,
-    ).stdout
-    paths = []
-    for raw in output.split(b"\0"):
-        if not raw:
-            continue
-        relative = Path(raw.decode())
-        if any(part in SKIPPED_PARTS for part in relative.parts):
-            continue
-        paths.append(relative)
-    return paths
-
-
 def main() -> int:
     """Print the longest and deepest first-party functions."""
 
@@ -67,11 +51,14 @@ def main() -> int:
 
     root = Path.cwd()
     rows = []
-    for relative in tracked_paths(root):
-        if not args.include_tests and relative.parts[0] == "tests":
+    for path in tracked_python_paths(
+        root, include_tests=args.include_tests, existing_only=False
+    ):
+        relative = path.relative_to(root)
+        if ".venv" in relative.parts:
             continue
         try:
-            tree = ast.parse((root / relative).read_text(encoding="utf-8"))
+            tree = ast.parse(path.read_text(encoding="utf-8"))
         except (OSError, SyntaxError):
             continue
         for node in ast.walk(tree):

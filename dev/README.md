@@ -13,9 +13,12 @@ fan-in. It also reports exact duplicate bodies, same-name similarity candidates,
 forwarding wrappers across tracked first-party source. The audit excludes tests and vendored or
 scratch trees by default. Pass `--include-tests` when test helpers are also in scope.
 
-`dev.python_sources` owns Git discovery for the audit, Mypy, and three analysis commands. The
-audit and Mypy omit missing files. Analysis commands retain missing paths so reads fail. The
-audit can include root tests. Analysis commands exclude test directories at every depth.
+`dev.python_sources` owns Git discovery for the audit, Mypy, and six analysis commands. The
+audit and Mypy omit missing files. The similarity and forwarding-family commands retain missing
+paths so reads fail. They exclude test directories at every depth. Private-function and
+forwarder-reference scans count uses from tests and omit missing files. The complexity scan can
+include root tests, excludes `.venv`, and skips files with filesystem or syntax errors. The
+audit can also include root tests.
 
 Use `make prose` to score the prose that changed against `PROSE_BASE`, which defaults to
 `HEAD`. CI should pass its merge base instead. A new file must score at or below
