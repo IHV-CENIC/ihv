@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Use the shared SSH report transfer in candidate-content verification. Keep its input and
+      report paths, stderr handling, and nonzero-exit error.
+
 - [x] Share byte-range sampling across S3 copy and local/remote content verification. Keep
       sample size, ordering, overlap, zero-size behavior, and remote execution support.
 

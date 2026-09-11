@@ -147,7 +147,14 @@ def main() -> int:
 
     args = parse_candidate_scan_args(__doc__)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    result = transfer_candidate_report(args, program=REMOTE_PROGRAM, capture_stderr=True)
+    result = transfer_candidate_report(
+        candidates=args.candidates,
+        output=args.output,
+        host=args.host,
+        identity=args.identity,
+        program=REMOTE_PROGRAM,
+        capture_stderr=True,
+    )
     if result != 0:
         return result
 

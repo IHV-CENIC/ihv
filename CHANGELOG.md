@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Use the shared SSH report transfer for candidate-content verification. Keep its prepared
+  input path, remote report path, inherited stderr, and nonzero-exit exception.
+
 - Share byte-range sampling across S3 copy and content checks. Embed the same pure helper in
   the standalone remote verifier, preserving sample windows and zero-size behavior.
 

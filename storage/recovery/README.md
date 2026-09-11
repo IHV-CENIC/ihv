@@ -35,3 +35,8 @@ before its CSV program, so it uses the same rule without a repository installati
 remote host. Keep the source file available when building that program. Ranges remain
 inclusive, ordered, and potentially overlapping. Zero-size multipart candidates still reach the
 existing short-read error through the `(0, 0)` sentinel.
+
+Content verification also uses the shared SSH transfer, with its prepared input and remote
+report paths supplied explicitly. It retains inherited stderr and raises
+`RuntimeError("remote content checks exited N")` for a nonzero remote exit. The path scanners
+continue to return that exit code from their commands.

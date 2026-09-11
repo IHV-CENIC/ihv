@@ -68,7 +68,7 @@ def test_transfer_preserves_ssh_options_and_completion_policy(
 
     monkeypatch.setattr(scan.subprocess, "run", run)
     assert (
-        scan.transfer_candidate_report(args, program=program, capture_stderr=capture)
+        scan.transfer_candidate_report(**vars(args), program=program, capture_stderr=capture)
         == returncode
     )
     assert len(calls) == 1
@@ -89,7 +89,7 @@ def test_launch_failure_retains_temporary_report(
 
     monkeypatch.setattr(scan.subprocess, "run", run)
     with pytest.raises(OSError, match="launch failed"):
-        scan.transfer_candidate_report(args, program="pass", capture_stderr=True)
+        scan.transfer_candidate_report(**vars(args), program="pass", capture_stderr=True)
     assert args.output.read_bytes() == b"old report\n"
     assert args.output.with_suffix(".csv.tmp").read_bytes() == b""
 
@@ -107,7 +107,7 @@ def test_file_failure_precedes_process_launch(
     calls = []
     monkeypatch.setattr(scan.subprocess, "run", lambda *a, **kw: calls.append(a))
     with pytest.raises(FileNotFoundError):
-        scan.transfer_candidate_report(args, program="pass", capture_stderr=False)
+        scan.transfer_candidate_report(**vars(args), program="pass", capture_stderr=False)
     assert calls == []
     assert not args.output.with_suffix(".csv.tmp").exists()
 
@@ -164,3 +164,43 @@ def test_commands_import_from_an_unrelated_directory(tmp_path: Path, name: str) 
     assert "--candidates" in result.stdout
     assert "--identity" in result.stdout
     assert result.stderr == ""
+
+
+@pytest.mark.parametrize("returncode", [0, 23])
+def test_content_verifier_preserves_paths_and_exit_exception(
+    args: argparse.Namespace, monkeypatch: pytest.MonkeyPatch, returncode: int
+) -> None:
+    """Use prepared input and remote-report paths while retaining the verifier's exception."""
+
+    from storage.recovery.verify_studio_candidate_content import (
+        REMOTE_PROGRAM,
+        run_remote_checks,
+    )
+
+    options = argparse.Namespace(
+        host=args.host, identity=args.identity, remote_report=args.output
+    )
+    calls = []
+
+    def run(command: list[str], **kwargs: Any) -> SimpleNamespace:
+        """Observe actual shared transfer arguments without starting SSH."""
+
+        assert shlex.split(command[-1]) == ["python3", "-c", REMOTE_PROGRAM]
+        assert command[2] == "key file"
+        assert command[-2] == "host"
+        assert kwargs["stdin"].read() == b"candidate input\n"
+        assert Path(kwargs["stdout"].name) == args.output.with_suffix(".csv.tmp")
+        assert kwargs["stderr"] is None
+        kwargs["stdout"].write(b"content report\n")
+        calls.append(command)
+        return SimpleNamespace(returncode=returncode, stderr=None)
+
+    monkeypatch.setattr(scan.subprocess, "run", run)
+    if returncode:
+        with pytest.raises(RuntimeError, match="^remote content checks exited 23$"):
+            run_remote_checks(options, args.candidates)
+    else:
+        assert run_remote_checks(options, args.candidates) is None
+    assert len(calls) == 1
+    assert args.output.read_bytes() == (b"old report\n" if returncode else b"content report\n")
+    assert not args.output.with_suffix(".csv.tmp").exists()

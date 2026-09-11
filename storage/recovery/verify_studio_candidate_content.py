@@ -9,8 +9,6 @@ import hashlib
 import inspect
 import json
 import os
-import shlex
-import subprocess
 import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -24,6 +22,7 @@ from botocore.session import get_session
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from storage.recovery import byte_samples  # noqa: E402
+from storage.recovery.remote_candidate_scan import transfer_candidate_report  # noqa: E402
 
 
 ROOTS = {
@@ -300,34 +299,27 @@ def build_remote_input(args: argparse.Namespace) -> tuple[Path, int]:
 
 
 def run_remote_checks(args: argparse.Namespace, input_path: Path) -> None:
-    """Hash or sample candidate files on the live Studio."""
+    """Transfer content checks and retain the verifier's nonzero-exit exception.
 
-    temporary = args.remote_report.with_suffix(args.remote_report.suffix + ".tmp")
-    command = [
-        "ssh",
-        "-i",
-        str(args.identity),
-        "-o",
-        "IdentitiesOnly=yes",
-        "-o",
-        "BatchMode=yes",
-        "-o",
-        "ConnectTimeout=8",
-        args.host,
-        f"python3 -c {shlex.quote(REMOTE_PROGRAM)}",
-    ]
-    with input_path.open("rb") as source, temporary.open("wb") as destination:
-        completed = subprocess.run(
-            command,
-            stdin=source,
-            stdout=destination,
-            stderr=None,
-            check=False,
-        )
-    if completed.returncode != 0:
-        temporary.unlink(missing_ok=True)
-        raise RuntimeError(f"remote content checks exited {completed.returncode}")
-    temporary.replace(args.remote_report)
+    Args:
+        args: Verifier options with the remote report path and SSH destination.
+        input_path: Prepared candidate CSV input.
+
+    Raises:
+        RuntimeError: The remote process returned a nonzero exit code.
+        OSError: The shared transfer failed to access a file or launch SSH.
+    """
+
+    result = transfer_candidate_report(
+        candidates=input_path,
+        output=args.remote_report,
+        host=args.host,
+        identity=args.identity,
+        program=REMOTE_PROGRAM,
+        capture_stderr=False,
+    )
+    if result != 0:
+        raise RuntimeError(f"remote content checks exited {result}")
 
 
 def write_csv(path: Path, fields: list[str], rows: list[dict[str, object]]) -> None:

@@ -29,12 +29,21 @@ def parse_candidate_scan_args(description: str | None) -> argparse.Namespace:
 
 
 def transfer_candidate_report(
-    args: argparse.Namespace, *, program: str, capture_stderr: bool
+    *,
+    candidates: Path,
+    output: Path,
+    host: str,
+    identity: Path,
+    program: str,
+    capture_stderr: bool,
 ) -> int:
     """Stream candidates to SSH and replace the report after a successful scan.
 
     Args:
-        args: Candidate and output paths plus the SSH host and identity.
+        candidates: CSV input streamed to the remote program.
+        output: Report path replaced only after a successful scan.
+        host: SSH destination.
+        identity: SSH identity file.
         program: Python source to run remotely, quoted as one shell argument.
         capture_stderr: Buffer stderr and emit it only on a failed scan. False
             leaves stderr attached to the caller throughout the scan.
@@ -49,21 +58,21 @@ def transfer_candidate_report(
             must create the output directory if its command permits that.
     """
 
-    temporary = args.output.with_suffix(args.output.suffix + ".tmp")
+    temporary = output.with_suffix(output.suffix + ".tmp")
     command = [
         "ssh",
         "-i",
-        str(args.identity),
+        str(identity),
         "-o",
         "IdentitiesOnly=yes",
         "-o",
         "BatchMode=yes",
         "-o",
         "ConnectTimeout=8",
-        args.host,
+        host,
         f"python3 -c {shlex.quote(program)}",
     ]
-    with args.candidates.open("rb") as source, temporary.open("wb") as destination:
+    with candidates.open("rb") as source, temporary.open("wb") as destination:
         completed = subprocess.run(
             command,
             stdin=source,
@@ -76,5 +85,5 @@ def transfer_candidate_report(
         if capture_stderr:
             sys.stderr.buffer.write(completed.stderr)
         return completed.returncode
-    temporary.replace(args.output)
+    temporary.replace(output)
     return 0
