@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+from tests.block_polygon_test_support import h4_block_polygons
 from ingestion import spatial_classifier
 from ingestion.cli import main as ingestion_main
 from ingestion.spatial_boundary_source import POSTGIS_BOUNDARY_SOURCE
@@ -24,7 +25,7 @@ def test_classify_unsorted_report_spatially_assigns_block_and_route() -> None:
 
     report = classify_unsorted_report_spatially(
         _intake_report(),
-        SpatialBoundaryPolygons.vineyard_only(_h4_polygons()),
+        SpatialBoundaryPolygons.vineyard_only(h4_block_polygons()),
         boundary_source="fixture-boundaries.kmz",
     )
 
@@ -70,7 +71,7 @@ def test_cli_spatial_classify_writes_augmented_report(
     report_path.write_text(json.dumps(_intake_report()), encoding="utf-8")
     monkeypatch.setattr(
         "ingestion.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
-        lambda: SpatialBoundaryPolygons.vineyard_only(_h4_polygons()),
+        lambda: SpatialBoundaryPolygons.vineyard_only(h4_block_polygons()),
     )
 
     assert (
@@ -173,21 +174,6 @@ def _intake_report() -> dict[str, object]:
                 },
             }
         ],
-    }
-
-
-def _h4_polygons() -> dict[str, list[list[tuple[float, float]]]]:
-    """Return the single H4 block polygon used across the classifier tests."""
-
-    return {
-        "H4": [
-            [
-                (-122.41, 38.49),
-                (-122.39, 38.49),
-                (-122.39, 38.51),
-                (-122.41, 38.51),
-            ]
-        ]
     }
 
 

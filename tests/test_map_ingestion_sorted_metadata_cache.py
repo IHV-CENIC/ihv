@@ -15,8 +15,8 @@ from ingestion.sorted_set_report_cache import (
     SORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     sorted_set_report_cache_path,
 )
+from tests.block_polygon_test_support import h4_block_polygons
 from tests.map_ingestion_unsorted_report_support import (
-    h4_block_polygons,
     recording_embedded_gps_loader,
 )
 

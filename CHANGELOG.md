@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share block-polygon fixtures across classifier, metadata-report, and split-candidate tests.
+  Preserve exact coordinates, polygon order, and fresh mutable values for each call.
+
 - Repair the containment review snapshot’s eight stale Python source paths. Read maintained
   sibling scripts and retain historical evidence, snapshot formatting, and digest output.
 

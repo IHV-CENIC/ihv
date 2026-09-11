@@ -13,34 +13,11 @@ from ingestion.sorted_media_tag_mismatches import (
     build_sorted_media_tag_mismatch_report,
     write_sorted_media_tag_mismatch_reports,
 )
+from tests.block_polygon_test_support import h4_block_polygons, split_polygons
 from tests.map_ingestion_unsorted_report_support import (
     H4_FOOTPRINT_GPS_POINTS,
-    h4_block_polygons,
     srt_gps_sidecar_loader,
 )
-
-
-def _split_block_polygons() -> dict[str, list[list[tuple[float, float]]]]:
-    """Return two adjacent block polygons that a capture can straddle."""
-
-    return {
-        "H4": [
-            [
-                (-122.41, 38.49),
-                (-122.39, 38.49),
-                (-122.39, 38.51),
-                (-122.41, 38.51),
-            ]
-        ],
-        "H5": [
-            [
-                (-122.45, 38.49),
-                (-122.43, 38.49),
-                (-122.43, 38.51),
-                (-122.45, 38.51),
-            ]
-        ],
-    }
 
 
 def test_build_sorted_media_metadata_report_flags_spatial_block_discrepancy() -> None:
@@ -121,7 +98,7 @@ def test_build_sorted_media_metadata_report_flags_split_candidate() -> None:
             ),
             expected_key=sidecar_key,
         ),
-        block_polygons=_split_block_polygons(),
+        block_polygons=split_polygons(),
     )
 
     validation = report["set_validation"]

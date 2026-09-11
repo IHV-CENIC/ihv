@@ -5,7 +5,7 @@ from __future__ import annotations
 from ingestion.spatial_capture_context import SpatialCaptureContext
 from ingestion.split_candidates import build_split_candidate
 from tests.split_candidate_test_support import boundaries as _boundaries
-from tests.split_candidate_test_support import split_polygons as _split_polygons
+from tests.block_polygon_test_support import split_polygons as _split_polygons
 
 
 M3M_MULTISPECTRAL_CONTEXT = SpatialCaptureContext.from_values(

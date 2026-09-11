@@ -146,18 +146,3 @@ def recording_embedded_gps_loader(seen_keys: list[str]) -> EmbeddedGpsLoader:
         return {"points": [(-122.4001, 38.5001)]}
 
     return fake_loader
-
-
-def h4_block_polygons() -> dict[str, list[list[tuple[float, float]]]]:
-    """Return a fixture block polygon containing the shared test GPS point."""
-
-    return {
-        "H4": [
-            [
-                (-122.41, 38.49),
-                (-122.39, 38.49),
-                (-122.39, 38.51),
-                (-122.41, 38.51),
-            ]
-        ]
-    }

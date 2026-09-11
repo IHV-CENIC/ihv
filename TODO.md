@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share block-polygon fixtures across classifier, metadata-report, and split-candidate
+      tests. Preserve coordinates, polygon order, and fresh mutable values for each call.
+
 - [x] Repair the containment review snapshot’s eight stale Python source paths. Read maintained
       sibling sources while keeping historical evidence and snapshot output under `tmp/`.
 

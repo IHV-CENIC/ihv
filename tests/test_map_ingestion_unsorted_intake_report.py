@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ingestion.unsorted_intake import build_unsorted_media_intake_report
 from ingestion.unsorted_intake_options import UnsortedIntakeOptions
+from tests.block_polygon_test_support import h4_block_polygons
 from tests.map_ingestion_unsorted_report_support import (
     H4_FOOTPRINT_GPS_POINTS,
     I360_KEY,
@@ -14,7 +15,6 @@ from tests.map_ingestion_unsorted_report_support import (
     M3M_SET,
     M3M_SRT_KEY,
     UNSORTED_PREFIX,
-    h4_block_polygons,
     object_lister,
     s3_object,
     srt_gps_sidecar_loader,
