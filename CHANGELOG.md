@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share latest payload readback across fleet and rollout diagnostics. Preserve query windows,
+  value comparisons, fleet assertions, and each script’s report order.
+
 - Share Direct ODM read-only context fields across state owners. Keep narrow retry and
   registration views, with assignment rejection and minimal-context type checks.
 

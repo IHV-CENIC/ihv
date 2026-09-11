@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share latest payload readback across fleet-recovery and rollout diagnostics. Keep
+      lookback, frame matching, value comparisons, fleet assertions, and output order.
+
 - [x] Consolidate duplicated Direct ODM read-only context contracts. Preserve assignment guards
       and the narrower retry and registration views.
 
