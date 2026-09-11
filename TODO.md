@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share transport-hardening origin inventory across both namespaces. Preserve kubectl
+      arguments, JSON traversal order, matched paths, and exact output.
+
 - [x] Share synthetic delivery-validation payload construction for the external monitor and
       archive watchdog. Preserve identities, reason text, diagnostic details, and isolated
       delivery.

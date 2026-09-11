@@ -1,36 +1,12 @@
-import subprocess
-import json
+"""Report legacy ThingsBoard HTTP origins in ihv-cenic."""
 
-r = json.loads(
-    subprocess.check_output(
-        [
-            "kubectl",
-            "get",
-            "deployments,statefulsets,cronjobs,configmaps",
-            "-n",
-            "ihv-cenic",
-            "-o",
-            "json",
-        ]
-    )
-)
-for o in r["items"]:
+import sys
+from pathlib import Path
 
-    def walk(v, path=""):
-        if isinstance(v, dict):
-            for k, x in v.items():
-                walk(x, path + "/" + k)
-        elif isinstance(v, list):
-            for i, x in enumerate(v):
-                walk(x, path + "/" + str(i))
-        elif isinstance(v, str) and any(
-            x in v for x in ["http://67.58.49.53", "http://thingsboard.nrp-nautilus.io"]
-        ):
-            print(
-                o["kind"],
-                o["metadata"]["name"],
-                path,
-                "contains legacy ThingsBoard HTTP origin",
-            )
+# Preserve filename invocation without requiring PYTHONPATH.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-    walk(o.get("spec", o.get("data", {})))
+from security.diagnostics.transport_hardening.origin_inventory import report_origin_inventory
+
+report_origin_inventory("ihv-cenic")

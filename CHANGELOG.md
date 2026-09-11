@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share transport-hardening origin inventory across both namespaces. Preserve resource queries,
+  JSON traversal order, matching field paths, and exact output.
+
 - Share synthetic delivery-validation payloads for the external monitor and archive watchdog.
   Preserve monitor identities, reason text, diagnostic details, and isolated delivery.
 
