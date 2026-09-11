@@ -1,5 +1,6 @@
 """Replace the archive verifier key, prove reads, then disable the exposed key."""
 
+import sys
 import json
 import os
 import shlex
@@ -7,6 +8,14 @@ import subprocess
 import time
 import urllib.error
 from pathlib import Path
+
+# Preserve filename invocation without requiring PYTHONPATH.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
+from security.operations.credential_containment.ssh_arguments import (
+    SSH_ARGUMENTS as _SSH_ARGUMENTS,
+)
 from sensors.thingsboard.thingsboard_auth import (
     load_authenticated_session,
     THINGSBOARD_CREDENTIALS_PATH,
@@ -64,18 +73,7 @@ code = (
     "rint(json.dumps({'environment_updated':True,'replay_recreated':True,'running_key_auth"
     "enticated':True}))\n"
 )
-ssh = [
-    "ssh",
-    "-b",
-    "192.168.2.6",
-    "-i",
-    "/Users/josephording/.ssh/id_ed25519_ihv_backup",
-    "-o",
-    "BatchMode=yes",
-    "-o",
-    "ConnectTimeout=10",
-    "ihv@ihv-mac-studio",
-]
+ssh = list(_SSH_ARGUMENTS)
 r = subprocess.run(
     ssh + ["python3 -c " + shlex.quote(code)],
     input=json.dumps({"old": old, "new": value, "user_id": u["id"]["id"]}),

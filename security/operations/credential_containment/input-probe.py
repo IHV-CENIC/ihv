@@ -1,19 +1,20 @@
+"""Probe containment input transport using the shared SSH connection settings."""
+
+from pathlib import Path
+import sys
 import json
 import subprocess
 import shlex
 
-ssh = [
-    "ssh",
-    "-b",
-    "192.168.2.6",
-    "-i",
-    "/Users/josephording/.ssh/id_ed25519_ihv_backup",
-    "-o",
-    "BatchMode=yes",
-    "-o",
-    "ConnectTimeout=10",
-    "ihv@ihv-mac-studio",
-]
+# Preserve filename invocation without requiring PYTHONPATH.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
+from security.operations.credential_containment.ssh_arguments import (
+    SSH_ARGUMENTS as _SSH_ARGUMENTS,
+)
+
+ssh = list(_SSH_ARGUMENTS)
 code = (
     "import sys,json;print('started',file=sys.stderr,flush=True);x=json.load(sys.stdin);pr"
     "int(len(x['tokens']))"

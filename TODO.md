@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share identical containment SSH arguments across seven callers. Preserve binding,
+      identity file, connection options, remote commands, and filename entrypoints.
+
 - [x] Repair four remaining containment scripts that read removed `tmp/` Python sources. Use
       maintained rotation, preflight, inventory, and ledger files while preserving remote
       payloads, command order, and failure behavior.

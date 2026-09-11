@@ -4,6 +4,10 @@ import os
 from pathlib import Path
 import subprocess
 
+from security.operations.credential_containment.ssh_arguments import (
+    SSH_ARGUMENTS as _SSH_ARGUMENTS,
+)
+
 
 def run_storage_verification(source_path: Path, report_path: Path, error_path: Path) -> int:
     """Send a maintained diagnostic to remote Python and stream its report locally.
@@ -24,18 +28,7 @@ def run_storage_verification(source_path: Path, report_path: Path, error_path: P
         OSError: Opening a file, reading source, starting SSH, or saving stderr fails.
         subprocess.TimeoutExpired: The SSH process exceeds the 600-second timeout.
     """
-    ssh = [
-        "ssh",
-        "-b",
-        "192.168.2.6",
-        "-i",
-        "/Users/josephording/.ssh/id_ed25519_ihv_backup",
-        "-o",
-        "BatchMode=yes",
-        "-o",
-        "ConnectTimeout=10",
-        "ihv@ihv-mac-studio",
-    ]
+    ssh = list(_SSH_ARGUMENTS)
     command = (
         "export PATH=/Applications/Docker.app/Contents/Resources/bin:/opt/homebrew/bin:/usr/bi"
         "n:/bin; cd /Users/ihv/chirpstack-docker; docker compose -f docker-compose.yml -f dock"

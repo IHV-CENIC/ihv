@@ -7,23 +7,20 @@ import sys
 from pathlib import Path
 from datetime import datetime, timezone
 
+# Preserve filename invocation without requiring PYTHONPATH.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+
+from security.operations.credential_containment.ssh_arguments import (
+    SSH_ARGUMENTS as _SSH_ARGUMENTS,
+)
+
 r = Path("tmp/task-credential-containment")
 plan = json.loads((r / "device-token-plan.secret.json").read_text())
 plan["cutoff"] = datetime.fromtimestamp(
     (r / "archive-token-results.jsonl").stat().st_mtime, timezone.utc
 ).isoformat()
-ssh = [
-    "ssh",
-    "-b",
-    "192.168.2.6",
-    "-i",
-    "/Users/josephording/.ssh/id_ed25519_ihv_backup",
-    "-o",
-    "BatchMode=yes",
-    "-o",
-    "ConnectTimeout=10",
-    "ihv@ihv-mac-studio",
-]
+ssh = list(_SSH_ARGUMENTS)
 command = (
     "export PATH=/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin; cd /Us"
     "ers/ihv/chirpstack-docker; docker compose -f docker-compose.yml -f docker-compose"

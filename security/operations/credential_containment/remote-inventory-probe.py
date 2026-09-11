@@ -1,10 +1,19 @@
 """Build containment evidence with maintained diagnostic source files."""
 
+import sys
 import ast
 import json
 import subprocess
 import shlex
 from pathlib import Path
+
+# Preserve filename invocation without requiring PYTHONPATH.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
+from security.operations.credential_containment.ssh_arguments import (
+    SSH_ARGUMENTS as _SSH_ARGUMENTS,
+)
 
 source = ast.parse(Path(__file__).with_name("consumer-inventory.py").read_text())
 code = next(
@@ -13,18 +22,7 @@ code = next(
     if isinstance(n, ast.Assign)
     and any(isinstance(t, ast.Name) and t.id == "code" for t in n.targets)
 )
-ssh = [
-    "ssh",
-    "-b",
-    "192.168.2.6",
-    "-i",
-    "/Users/josephording/.ssh/id_ed25519_ihv_backup",
-    "-o",
-    "BatchMode=yes",
-    "-o",
-    "ConnectTimeout=10",
-    "ihv@ihv-mac-studio",
-]
+ssh = list(_SSH_ARGUMENTS)
 command = (
     "export PATH=/Applications/Docker.app/Contents/Resources/bin:/opt/homebrew/bin:/us"
     "r/bin:/bin; cd /Users/ihv/chirpstack-docker; docker compose -f docker-compose.yml"

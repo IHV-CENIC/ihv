@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share fixed containment SSH arguments across seven callers. Preserve ordered connection
+  options, caller-owned commands and timeouts, and isolated filename imports.
+
 - Repair containment rotation, preflight, inventory, and ledger source paths after file moves.
   Keep operational bodies and remote payloads intact, with isolated source-loading checks.
 
