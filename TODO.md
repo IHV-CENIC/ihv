@@ -45,6 +45,10 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Consolidate containment storage-verification launchers and repair missing source paths.
+      Read maintained diagnostics instead of removed `tmp/` Python files; preserve SSH input,
+      report paths, timeout, exit status, and private error-file permissions.
+
 - [x] Share duplicated credential-containment health assurance. Preserve the SSH command,
       service assertions, report destinations, credential checks, and output order.
 

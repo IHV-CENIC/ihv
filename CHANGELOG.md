@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share containment storage-verification launchers and read maintained diagnostic sources.
+  Preserve report streaming, exit status, timeout, and private stderr file permissions.
+
 - Share containment health assurance across both diagnostic entrypoints. Preserve service
   checks, report destinations, and credential checks, with synthetic trace comparisons.
 
