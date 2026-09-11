@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Repair the containment review snapshot’s eight stale Python source paths. Read maintained
+  sibling scripts and retain historical evidence, snapshot formatting, and digest output.
+
 - Share transport-hardening origin inventory across both namespaces. Preserve resource queries,
   JSON traversal order, matching field paths, and exact output.
 

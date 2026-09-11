@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Repair the containment review snapshot’s eight stale Python source paths. Read maintained
+      sibling sources while keeping historical evidence and snapshot output under `tmp/`.
+
 - [x] Share transport-hardening origin inventory across both namespaces. Preserve kubectl
       arguments, JSON traversal order, matched paths, and exact output.
 
