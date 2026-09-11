@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share synthetic delivery-validation payloads for the external monitor and archive watchdog.
+  Preserve monitor identities, reason text, diagnostic details, and isolated delivery.
+
 - Share packet-progress telemetry readback, profile verification, and report output. Preserve
   each start-time source, device order, query window, and report destination.
 

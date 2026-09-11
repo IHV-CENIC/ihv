@@ -22,12 +22,11 @@ from common.environment import (
     positive_int_env as _positive_int_env,
     required_text_env as _required_text_env,
 )
-from k8s.k8s_failure_alert_state import STATUS_FAILING, STATUS_OK
+from k8s.check_delivery_validation import send_check_delivery_validation_pair
 from k8s.send_k8s_failure_alert import (
     AlertTransition,
     configure_file_alert_environment as _configure_file_alert_environment,
     delivery_validation_requested as _delivery_validation_requested,
-    send_delivery_validation_pair as _send_delivery_validation_pair,
     send_transition_with_json_details as _send_transition_with_json_details,
 )
 from common.time_helpers import parse_aware_rfc3339_utc, utc_now_iso, utc_now_iso_offset
@@ -318,37 +317,11 @@ def _send_check(config: WatchdogConfig, check: _CheckResult) -> None:
 def _validate_alert_delivery() -> int:
     """Send the watchdog's isolated intentional failure/recovery pair."""
 
-    failure = _CheckResult(
-        "alert-delivery-validation",
-        False,
-        "intentional watchdog failure/recovery email-path validation",
-        {"synthetic": True},
-    )
-    recovery = _CheckResult(
-        failure.name,
-        True,
-        "intentional watchdog email-path validation recovered",
-        {"synthetic": True},
-    )
-    result = _send_delivery_validation_pair(
-        AlertTransition(
-            resource_type="chirpstack-archive-watchdog",
-            resource_name=failure.name,
-            namespace="ihv-mac-studio",
-            status=STATUS_FAILING,
-            reason=failure.summary,
-            exit_code="1",
-        ),
-        AlertTransition(
-            resource_type="chirpstack-archive-watchdog",
-            resource_name=recovery.name,
-            namespace="ihv-mac-studio",
-            status=STATUS_OK,
-            reason=recovery.summary,
-            exit_code="0",
-        ),
-        failure_details=asdict(failure),
-        recovery_details=asdict(recovery),
+    result = send_check_delivery_validation_pair(
+        resource_type="chirpstack-archive-watchdog",
+        namespace="ihv-mac-studio",
+        failure_reason="intentional watchdog failure/recovery email-path validation",
+        recovery_reason="intentional watchdog email-path validation recovered",
     )
     print(json.dumps({"alert_delivery_validation": "failure-and-recovery-sent"}))
     return result

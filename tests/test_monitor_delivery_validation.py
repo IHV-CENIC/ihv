@@ -6,6 +6,7 @@ from unittest.mock import Mock
 import pytest
 
 from sensors.chirpstack.local_archive import watchdog
+from k8s import check_delivery_validation
 from k8s import external_cluster_monitor as monitor
 from k8s.send_k8s_failure_alert import AlertTransition
 
@@ -39,6 +40,7 @@ from k8s.send_k8s_failure_alert import AlertTransition
 )
 def test_delivery_validation_delegates_the_labeled_pair(
     monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
     owner: ModuleType,
     command: str,
     resource_type: str,
@@ -48,7 +50,7 @@ def test_delivery_validation_delegates_the_labeled_pair(
     """Preserve each monitor's identity, diagnostics, and sender return code."""
 
     sender = Mock(return_value=return_code)
-    monkeypatch.setattr(owner, "_send_delivery_validation_pair", sender)
+    monkeypatch.setattr(check_delivery_validation, "send_delivery_validation_pair", sender)
 
     assert getattr(owner, command)() == return_code
     sender.assert_called_once()
@@ -56,6 +58,16 @@ def test_delivery_validation_delegates_the_labeled_pair(
     assert isinstance(failure, AlertTransition)
     assert isinstance(recovery, AlertTransition)
     assert (failure.status, recovery.status) == ("failing", "ok")
+    namespace = "ihv-mac-studio" if owner is watchdog else "nrp-cluster"
+    assert failure.namespace == recovery.namespace == namespace
+    assert (failure.reason, recovery.reason) == summaries
+    assert (failure.exit_code, recovery.exit_code) == ("1", "0")
+    assert failure.state_file == recovery.state_file == ""
+    assert capsys.readouterr().out == (
+        '{"alert_delivery_validation": "failure-and-recovery-sent"}\n'
+        if owner is watchdog
+        else ""
+    )
     assert failure.resource_type == recovery.resource_type == resource_type
     assert failure.resource_name == recovery.resource_name == "alert-delivery-validation"
     assert sender.call_args.kwargs == {

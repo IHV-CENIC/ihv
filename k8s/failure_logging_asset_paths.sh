@@ -21,6 +21,7 @@ k8s/k8s_failure_alert_notification.py
 k8s/k8s_failure_alert_delivery.py
 k8s/k8s_failure_alert_webhook.py
 k8s/send_k8s_failure_alert.py
+k8s/check_delivery_validation.py
 k8s/prometheus_alert_contract.py
 k8s/prometheus_alert_query.py
 k8s/prometheus_alert_email_bridge.py

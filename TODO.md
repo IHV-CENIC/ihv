@@ -45,6 +45,10 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share synthetic delivery-validation payload construction for the external monitor and
+      archive watchdog. Preserve identities, reason text, diagnostic details, and isolated
+      delivery.
+
 - [x] Share packet-progress telemetry readback, profile assertions, and report output. Preserve
       both start-time sources, device order, query bounds, and report destinations.
 

@@ -19,11 +19,11 @@ from k8s.k8s_failure_alert_state import (
     previous_status,
     write_state,
 )
+from k8s.check_delivery_validation import send_check_delivery_validation_pair
 from k8s.send_k8s_failure_alert import (
     AlertTransition,
     configure_file_alert_environment as _configure_file_alert_environment,
     delivery_validation_requested as _delivery_validation_requested,
-    send_delivery_validation_pair as _send_delivery_validation_pair,
     send_transition_with_json_details as _send_transition_with_json_details,
 )
 
@@ -360,37 +360,11 @@ def _confirmed_transition_checks(
 def _validate_delivery() -> int:
     """Send the external monitor's isolated intentional failure/recovery pair."""
 
-    failure = CheckResult(
-        "alert-delivery-validation",
-        False,
-        "intentional external cluster-monitor failure validation",
-        {"synthetic": True},
-    )
-    recovery = CheckResult(
-        failure.name,
-        True,
-        "intentional external cluster-monitor recovery validation",
-        {"synthetic": True},
-    )
-    return _send_delivery_validation_pair(
-        AlertTransition(
-            resource_type=_ALERT_RESOURCE_TYPE,
-            resource_name=failure.name,
-            namespace=_ALERT_NAMESPACE,
-            status=STATUS_FAILING,
-            reason=failure.summary,
-            exit_code="1",
-        ),
-        AlertTransition(
-            resource_type=_ALERT_RESOURCE_TYPE,
-            resource_name=recovery.name,
-            namespace=_ALERT_NAMESPACE,
-            status=STATUS_OK,
-            reason=recovery.summary,
-            exit_code="0",
-        ),
-        failure_details=asdict(failure),
-        recovery_details=asdict(recovery),
+    return send_check_delivery_validation_pair(
+        resource_type=_ALERT_RESOURCE_TYPE,
+        namespace=_ALERT_NAMESPACE,
+        failure_reason="intentional external cluster-monitor failure validation",
+        recovery_reason="intentional external cluster-monitor recovery validation",
     )
 
 

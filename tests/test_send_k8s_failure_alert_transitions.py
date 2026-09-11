@@ -312,7 +312,7 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
         assert "def _configure_alert_environment" not in source
         assert "NamedTemporaryFile" not in source
         assert "configure_file_alert_environment" in source
-        assert "send_delivery_validation_pair" in source
+        assert "send_check_delivery_validation_pair" in source
         assert "send_transition_with_json_details" in source
 
     deadman_source = (
