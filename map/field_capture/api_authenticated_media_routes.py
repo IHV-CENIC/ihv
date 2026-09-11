@@ -4,18 +4,16 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, status
 
 from map.field_capture.api_http import (
     IdentityDependency,
     media_download_response,
-    not_found,
+    translate_domain_errors,
 )
 from map.field_capture.auth import BetterAuthIdentity
 from map.field_capture.contracts import CompleteUploadRequest, PresignUploadRequest
 from map.field_capture.media_service import FieldCaptureMediaService
-from map.field_capture.persistence import FieldCaptureNotFoundError
-from map.field_capture.storage import UploadValidationError
 
 
 def register_authenticated_media_routes(
@@ -39,14 +37,8 @@ def register_authenticated_media_routes(
     ) -> dict[str, object]:
         """Persist an upload intent and issue its server-owned S3 PUT contract."""
 
-        try:
+        with translate_domain_errors(upload_status=status.HTTP_400_BAD_REQUEST):
             media_id, upload = media_service.presign_upload(identity.user_id, request)
-        except FieldCaptureNotFoundError as exc:
-            raise not_found() from exc
-        except UploadValidationError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-            ) from exc
         return {
             "media_id": str(media_id),
             "upload_url": upload.url,
@@ -63,12 +55,8 @@ def register_authenticated_media_routes(
     ) -> dict[str, str]:
         """Verify one uploaded object and enqueue its durable post-processing job."""
 
-        try:
+        with translate_domain_errors(upload_status=status.HTTP_409_CONFLICT):
             job_id = media_service.complete_upload(media_id, identity.user_id, request)
-        except FieldCaptureNotFoundError as exc:
-            raise not_found() from exc
-        except UploadValidationError as exc:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
         return {"media_job_id": str(job_id), "status": "queued"}
 
     @app.get("/v1/media/{media_id}/download")

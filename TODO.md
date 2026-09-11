@@ -45,6 +45,10 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share Field Capture domain-error translation at the HTTP boundary. Preserve guarded
+      operation scopes, exception causes, stable 404 details, and route-specific upload
+      statuses.
+
 - [x] Share row verification and reporting across the three containment storage payloads.
       Preserve SQL selection, output fields, failure boundaries, and standalone remote
       delivery.

@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, status
 
-from map.field_capture.api_http import IdentityDependency, not_found
+from map.field_capture.api_http import IdentityDependency, translate_domain_errors
 from map.field_capture.auth import BetterAuthIdentity
 from map.field_capture.contracts import (
     ScoutEventCreateRequest,
@@ -14,7 +14,6 @@ from map.field_capture.contracts import (
     SessionCreateRequest,
     TrackPointCreateRequest,
 )
-from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.repository import FieldCaptureRepository
 
 
@@ -52,14 +51,12 @@ def register_capture_routes(
     ) -> dict[str, str]:
         """Append one validated GPS observation to the caller's owned session."""
 
-        try:
+        with translate_domain_errors():
             point_id = repository.capture_records.add_track_point(
                 session_id,
                 identity.user_id,
                 request.model_dump(mode="json"),
             )
-        except FieldCaptureNotFoundError as exc:
-            raise not_found() from exc
         return {"track_point_id": str(point_id)}
 
     @app.post("/v1/events", status_code=status.HTTP_201_CREATED)
@@ -69,12 +66,10 @@ def register_capture_routes(
     ) -> dict[str, str]:
         """Persist a private-by-default note or Scout event for the authenticated subject."""
 
-        try:
+        with translate_domain_errors():
             event_id = repository.capture_records.create_event(
                 identity.user_id, request.model_dump(mode="json")
             )
-        except FieldCaptureNotFoundError as exc:
-            raise not_found() from exc
         return {"event_id": str(event_id)}
 
     @app.patch("/v1/events/{event_id}/visibility")
@@ -85,12 +80,10 @@ def register_capture_routes(
     ) -> dict[str, str]:
         """Change public visibility only when the event belongs to the caller."""
 
-        try:
+        with translate_domain_errors():
             visibility = repository.scout_event_visibility.set_event_visibility(
                 event_id, identity.user_id, request.visibility
             )
-        except FieldCaptureNotFoundError as exc:
-            raise not_found() from exc
         return {"visibility": visibility}
 
 

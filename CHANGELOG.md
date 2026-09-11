@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share Field Capture domain-error translation across HTTP operations. Preserve guarded scopes,
+  original exception causes, stable 404 details, and route-specific upload statuses.
+
 - Share the three containment storage-verification payloads through one standalone source.
   Preserve exact SQL, streamed fields, and failure boundaries. Send the source with each SSH
   request and include its shared owner in review snapshots.

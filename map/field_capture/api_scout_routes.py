@@ -7,9 +7,8 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI
 
-from map.field_capture.api_http import IdentityDependency, not_found
+from map.field_capture.api_http import IdentityDependency, not_found, translate_domain_errors
 from map.field_capture.auth import BetterAuthIdentity
-from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.repository import FieldCaptureRepository
 
 
@@ -56,10 +55,8 @@ def register_scout_routes(
     def list_public_scout_route(event_id: UUID) -> dict[str, object]:
         """Return the selected public event's bounded route context."""
 
-        try:
+        with translate_domain_errors():
             points = repository.scout_routes.list_public_track_points(event_id)
-        except FieldCaptureNotFoundError as exc:
-            raise not_found() from exc
         return {"track_points": points}
 
     @app.get("/v1/scout/events")
@@ -98,12 +95,10 @@ def register_scout_routes(
     ) -> dict[str, object]:
         """Return route context without exposing another user's private observation."""
 
-        try:
+        with translate_domain_errors():
             points = repository.scout_routes.list_track_points(
                 session_id, identity.user_id, observed_at
             )
-        except FieldCaptureNotFoundError as exc:
-            raise not_found() from exc
         return {"track_points": points}
 
 

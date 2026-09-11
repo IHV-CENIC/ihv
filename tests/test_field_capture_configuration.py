@@ -140,6 +140,7 @@ def test_api_composition_delegates_versioned_routes_to_direct_http_owners() -> N
         "IdentityDependency",
         "media_download_response",
         "not_found",
+        "translate_domain_errors",
     ]
 
     composition_source = Path("map/field_capture/api.py").read_text(encoding="utf-8")
@@ -197,6 +198,7 @@ def test_media_download_response_maps_shared_playback_failures(
 
     assert raised.value.status_code == status_code
     assert raised.value.detail == detail
+    assert raised.value.__cause__ is error
 
 
 def test_media_download_response_projects_one_successful_url() -> None:

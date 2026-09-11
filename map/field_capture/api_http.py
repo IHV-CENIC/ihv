@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Callable
 
 from fastapi import HTTPException, status
@@ -26,6 +28,32 @@ def not_found() -> HTTPException:
     )
 
 
+@contextmanager
+def translate_domain_errors(*, upload_status: int | None = None) -> Iterator[None]:
+    """Map domain failures inside one explicitly guarded HTTP operation.
+
+    Args:
+        upload_status: Route-specific HTTP status for upload validation failures. When absent,
+            those failures propagate unchanged.
+
+    Yields:
+        Control to the guarded operation.
+
+    Raises:
+        HTTPException: Stable 404 for inaccessible records, or the selected upload status.
+            The original domain error remains the exception cause.
+    """
+
+    try:
+        yield
+    except FieldCaptureNotFoundError as exc:
+        raise not_found() from exc
+    except UploadValidationError as exc:
+        if upload_status is None:
+            raise
+        raise HTTPException(status_code=upload_status, detail=str(exc)) from exc
+
+
 def media_download_response(issue_download: Callable[[], str]) -> dict[str, str]:
     """Issue one authorized media URL through the shared playback HTTP contract.
 
@@ -44,13 +72,14 @@ def media_download_response(issue_download: Callable[[], str]) -> dict[str, str]
             its upload is incomplete.
     """
 
-    try:
+    with translate_domain_errors(upload_status=status.HTTP_409_CONFLICT):
         url = issue_download()
-    except FieldCaptureNotFoundError as exc:
-        raise not_found() from exc
-    except UploadValidationError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     return {"download_url": url}
 
 
-__all__ = ["IdentityDependency", "media_download_response", "not_found"]
+__all__ = [
+    "IdentityDependency",
+    "media_download_response",
+    "not_found",
+    "translate_domain_errors",
+]
