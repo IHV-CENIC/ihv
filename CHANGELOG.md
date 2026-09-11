@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share profile-sync argument validation across Dragino and Milesight commands. Preserve help
+  text, dry-run defaults, and required snapshot/report paths before apply.
+
 - Use the shared SSH report transfer for candidate-content verification. Keep its prepared
   input path, remote report path, inherited stderr, and nonzero-exit exception.
 

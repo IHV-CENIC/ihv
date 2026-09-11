@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share guarded profile-sync arguments between Dragino and Milesight commands. Keep help
+      text, defaults, and the snapshot/report requirement before apply.
+
 - [x] Use the shared SSH report transfer in candidate-content verification. Keep its input and
       report paths, stderr handling, and nonzero-exit error.
 

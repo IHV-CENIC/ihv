@@ -7,7 +7,6 @@ persisted readback, evidence reporting, and the shared dry-run-first CLI.
 
 from __future__ import annotations
 
-import argparse
 from collections.abc import Sequence
 import hashlib
 from pathlib import Path
@@ -18,6 +17,7 @@ from chirpstack_api.api import device_profile_pb2
 from google.protobuf.json_format import MessageToDict
 
 from sensors.chirpstack.client import load_settings
+from sensors.chirpstack.profile_sync_arguments import parse_profile_sync_args
 import sensors.chirpstack.device_management as _device_management
 import sensors.chirpstack.milesight_profile_contracts as _contracts
 import sensors.chirpstack.milesight_profile_decoder as _profile_decoder
@@ -185,14 +185,7 @@ def run_profile_sync_cli(
         Zero on a valid dry run or apply, and one on operational failure.
     """
 
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--env-file", type=Path, default=Path(".env"))
-    parser.add_argument("--apply", action="store_true")
-    parser.add_argument("--snapshot", type=Path)
-    parser.add_argument("--report", type=Path)
-    args = parser.parse_args(argv)
-    if args.apply and (args.snapshot is None or args.report is None):
-        parser.error("--snapshot and --report are required with --apply")
+    args = parse_profile_sync_args(argv)
     return run_json_report_command(
         lambda: prepare_profile(
             _device_management.ChirpStackDeviceManager(load_settings(args.env_file)),

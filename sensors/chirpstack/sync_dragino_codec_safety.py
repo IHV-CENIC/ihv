@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import argparse
 from collections.abc import Mapping, Sequence
 import hashlib
 from pathlib import Path
@@ -14,6 +13,7 @@ from chirpstack_api.api import device_profile_pb2
 from google.protobuf.json_format import MessageToDict
 
 from sensors.chirpstack.client import load_settings
+from sensors.chirpstack.profile_sync_arguments import parse_profile_sync_args
 from sensors.chirpstack.device_management import ChirpStackDeviceManager
 from sensors.chirpstack.dragino_codec_safety import harden_dragino_codec
 from sensors.chirpstack.milesight_profile_decoder import execute_decoder
@@ -314,14 +314,7 @@ def _sha256(value: str) -> str:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the dry-run-first guarded Dragino codec synchronization command."""
 
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--env-file", type=Path, default=Path(".env"))
-    parser.add_argument("--apply", action="store_true")
-    parser.add_argument("--snapshot", type=Path)
-    parser.add_argument("--report", type=Path)
-    args = parser.parse_args(argv)
-    if args.apply and (args.snapshot is None or args.report is None):
-        parser.error("--snapshot and --report are required with --apply")
+    args = parse_profile_sync_args(argv, description=__doc__)
     return run_json_report_command(
         lambda: prepare_profiles(
             ChirpStackDeviceManager(load_settings(args.env_file)),
