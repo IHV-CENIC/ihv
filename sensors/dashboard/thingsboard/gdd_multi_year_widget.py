@@ -1,7 +1,8 @@
 """Assemble ThingsBoard payloads for the multi-year GDD comparison widget.
 
-This module owns the fixed comparison subscription, default settings, tenant
-widget-type descriptor, and generated dashboard instance. HTML and CSS live in
+This module owns default settings, the tenant widget-type descriptor, and generated
+dashboard instance. Fixed subscriptions live in
+:mod:`sensors.dashboard.thingsboard.gdd_dashboard_timewindow`. HTML and CSS live in
 :mod:`sensors.dashboard.thingsboard.gdd_multi_year_template`; the JavaScript rendering
 lifecycle lives in :mod:`sensors.dashboard.thingsboard.gdd_multi_year_controller`.
 """
@@ -13,11 +14,11 @@ from typing import Any
 
 from sensors.thingsboard.gdd_daily_contract import (
     ATMOS_GDD_SEASON_YEARS,
-    DAY_MS,
     FIRST_GDD_SEASON_YEAR,
     LATEST_GDD_SEASON_YEAR,
-    TIMEZONE_NAME,
-    season_bounds,
+)
+from sensors.dashboard.thingsboard.gdd_dashboard_timewindow import (
+    comparison_timewindow as _comparison_timewindow,
 )
 from sensors.dashboard.thingsboard.gdd_multi_year_controller import (
     CONTROLLER_SCRIPT as _CONTROLLER_SCRIPT,
@@ -32,51 +33,6 @@ from sensors.dashboard.thingsboard.widget_type_payloads import WidgetTypeDefinit
 WIDGET_FQN = "ihv_gdd_multi_year_comparison"
 WIDGET_TYPE_FULL_FQN = f"tenant.{WIDGET_FQN}"
 WIDGET_NAME = "IHV multi-year GDD comparison"
-
-
-def comparison_timewindow() -> dict[str, Any]:
-    """Return the fixed subscription covering every comparison season.
-
-    Returns:
-        A ThingsBoard history timewindow from the first tracked GDD season through the latest
-        tracked season, with unaggregated telemetry.
-    """
-    start, _ = season_bounds(FIRST_GDD_SEASON_YEAR)
-    _, end = season_bounds(LATEST_GDD_SEASON_YEAR)
-    return {
-        "hideAggregation": True,
-        "hideAggInterval": True,
-        "hideTimezone": True,
-        "selectedTab": 1,
-        "realtime": {
-            "realtimeType": 0,
-            "interval": DAY_MS,
-            "timewindowMs": DAY_MS,
-            "quickInterval": "CURRENT_DAY",
-            "hideInterval": True,
-            "hideLastInterval": True,
-            "hideQuickInterval": True,
-        },
-        "history": {
-            "historyType": 1,
-            "interval": DAY_MS,
-            "timewindowMs": DAY_MS,
-            "fixedTimewindow": {
-                "startTimeMs": int(start.timestamp() * 1000),
-                "endTimeMs": int(end.timestamp() * 1000) - 1,
-            },
-            "quickInterval": "CURRENT_DAY",
-            "hideInterval": True,
-            "hideLastInterval": True,
-            "hideFixedInterval": True,
-            "hideQuickInterval": True,
-        },
-        "aggregation": {
-            "type": "NONE",
-            "limit": 5000,
-        },
-        "timezone": TIMEZONE_NAME,
-    }
 
 
 def default_widget_config(
@@ -94,7 +50,7 @@ def default_widget_config(
     """
     return {
         "datasources": copy.deepcopy(datasources or []),
-        "timewindow": comparison_timewindow(),
+        "timewindow": _comparison_timewindow(),
         "showTitle": True,
         "backgroundColor": "rgba(0, 0, 0, 0)",
         "color": "rgba(0, 0, 0, 0.87)",
@@ -173,7 +129,6 @@ __all__ = [
     "WIDGET_NAME",
     "WIDGET_TYPE_DEFINITION",
     "WIDGET_TYPE_FULL_FQN",
-    "comparison_timewindow",
     "dashboard_widget",
     "default_widget_config",
 ]

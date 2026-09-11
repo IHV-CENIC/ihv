@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share GDD fixed-history timewindow construction across dashboards and comparison widgets.
+  Keep season bounds, aggregation, control visibility, and generated payloads unchanged.
+
 - Repair reconciliation image packaging after package moves. Stage `ingestion` and copy current
   source roots, preserving report permissions and the non-root entrypoint.
 

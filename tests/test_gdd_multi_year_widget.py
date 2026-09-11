@@ -23,12 +23,12 @@ from sensors.dashboard.thingsboard.gdd_multi_year_template import (
     TEMPLATE_CSS,
     TEMPLATE_HTML,
 )
+from sensors.dashboard.thingsboard.gdd_dashboard_timewindow import comparison_timewindow
 from sensors.dashboard.thingsboard.gdd_multi_year_widget import (
     WIDGET_FQN,
     WIDGET_NAME,
     WIDGET_TYPE_DEFINITION,
     WIDGET_TYPE_FULL_FQN,
-    comparison_timewindow,
     dashboard_widget,
     default_widget_config,
 )

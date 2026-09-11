@@ -44,9 +44,9 @@ from sensors.dashboard.thingsboard.gdd_year_selector_widget import (
     WIDGET_TYPE_FULL_FQN,
     year_windows,
 )
+from sensors.dashboard.thingsboard.gdd_dashboard_timewindow import comparison_timewindow
 from sensors.dashboard.thingsboard.gdd_multi_year_widget import (
     WIDGET_TYPE_FULL_FQN as MULTI_YEAR_WIDGET_TYPE_FULL_FQN,
-    comparison_timewindow,
 )
 from common.json_helpers import load_json_object
 from tests.thingsboard_test_support import dashboard_widget_by_id
