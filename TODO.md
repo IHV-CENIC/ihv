@@ -45,6 +45,10 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share repair-value readback across collision and restoration diagnostics. Preserve query
+      parameters, equality counts, conflict reports, and restored-value completeness
+      assertions.
+
 - [x] Share latest payload readback across fleet-recovery and rollout diagnostics. Keep
       lookback, frame matching, value comparisons, fleet assertions, and output order.
 

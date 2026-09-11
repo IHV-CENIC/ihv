@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share repair-value queries and reports across collision and restoration diagnostics. Keep
+  conflict detection and the restoration script’s additional completeness assertion.
+
 - Share latest payload readback across fleet and rollout diagnostics. Preserve query windows,
   value comparisons, fleet assertions, and each script’s report order.
 
