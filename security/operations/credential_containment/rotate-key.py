@@ -89,7 +89,10 @@ if r.returncode:
     )
 result = json.loads(r.stdout)
 # Exercise the current production read and device-identity contract before revocation.
-check = Path("tmp/transport-hardening/preflight-storage.py").read_text()
+check = (
+    Path(__file__).resolve().parents[2]
+    / "diagnostics/transport_hardening/preflight-storage.py"
+).read_text()
 command = (
     "export PATH=/Applications/Docker.app/Contents/Resources/bin:/opt/homebrew/bin:/usr/bi"
     "n:/bin; cd /Users/ihv/chirpstack-docker; docker compose -f docker-compose.yml -f dock"

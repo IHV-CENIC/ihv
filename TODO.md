@@ -45,11 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
-<!-- working-on: containment-maintained-source-paths -->
-
-- [/] Repair four remaining containment scripts that read removed `tmp/` Python sources. Use
-  maintained rotation, preflight, inventory, and ledger files while preserving remote payloads,
-  command order, and failure behavior.
+- [x] Repair four remaining containment scripts that read removed `tmp/` Python sources. Use
+      maintained rotation, preflight, inventory, and ledger files while preserving remote
+      payloads, command order, and failure behavior.
 
 - [x] Consolidate containment storage-verification launchers and repair missing source paths.
       Read maintained diagnostics instead of removed `tmp/` Python files; preserve SSH input,

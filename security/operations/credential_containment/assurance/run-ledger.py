@@ -1,3 +1,5 @@
+"""Build containment evidence with maintained diagnostic source files."""
+
 import subprocess
 import json
 import shlex
@@ -26,7 +28,7 @@ command = (
     "export PATH=/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin; cd /Us"
     "ers/ihv/chirpstack-docker; docker compose -f docker-compose.yml -f docker-compose"
     ".local-archive.yml exec -T chirpstack-local-replay python -c "
-) + shlex.quote((r / "assurance/live-ledger.py").read_text())
+) + shlex.quote(Path(__file__).with_name("live-ledger.py").read_text())
 x = subprocess.run(
     ssh + [command], input=json.dumps(plan), capture_output=True, text=True, timeout=45
 )

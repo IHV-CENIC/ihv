@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Repair containment rotation, preflight, inventory, and ledger source paths after file moves.
+  Keep operational bodies and remote payloads intact, with isolated source-loading checks.
+
 - Share containment storage-verification launchers and read maintained diagnostic sources.
   Preserve report streaming, exit status, timeout, and private stderr file permissions.
 

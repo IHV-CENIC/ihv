@@ -1,10 +1,12 @@
+"""Build containment evidence with maintained diagnostic source files."""
+
 import ast
 import json
 import subprocess
 import shlex
 from pathlib import Path
 
-source = ast.parse(Path("tmp/task-credential-containment/consumer-inventory.py").read_text())
+source = ast.parse(Path(__file__).with_name("consumer-inventory.py").read_text())
 code = next(
     ast.literal_eval(n.value)
     for n in source.body

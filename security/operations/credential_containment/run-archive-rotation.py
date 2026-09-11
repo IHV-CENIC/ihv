@@ -32,7 +32,7 @@ r = subprocess.run(
 )
 assert r.returncode == 0, "Replay pause failed"
 print("Replay paused; raw archive remains active", flush=True)
-remote_code = (root / "rotate-archive-tokens.py").read_text()
+remote_code = Path(__file__).with_name("rotate-archive-tokens.py").read_text()
 wrapper = """import json,sys,subprocess,os
 from pathlib import Path
 os.environ['PATH']='/Applications/Docker.app/Contents/Resources/bin:/opt/homebrew/bin:/usr/bin:/bin'
