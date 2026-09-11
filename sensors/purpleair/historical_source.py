@@ -12,11 +12,11 @@ from sensors.purpleair.historical_cache import (
     CACHE_SCHEMA_VERSION as _CACHE_SCHEMA_VERSION,
 )
 from sensors.purpleair.historical_request_plan import (
-    HISTORICAL_FIELDS as _HISTORICAL_FIELDS,
     HistoryWindow as _HistoryWindow,
     history_url as _history_url,
 )
 from sensors.purpleair.source import _api_request_headers
+from sensors.purpleair.request_contract import HISTORICAL_FIELDS as _HISTORICAL_FIELDS
 from common.json_helpers import required_json_container as _required_json_container
 
 

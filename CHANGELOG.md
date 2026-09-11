@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share PurpleAir API fields and base URL across live requests, history, and cache validation.
+  Preserve ordered URLs and let history planning import without live transport.
+
 - Share read-only media content settings across cache and record option contracts. Preserve
   each view’s fields and verify assignment rejection plus minimal-object acceptance.
 

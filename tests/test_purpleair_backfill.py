@@ -13,6 +13,7 @@ import pytest
 
 from sensors.purpleair import (
     api_telemetry,
+    request_contract,
     backfill_historical,
     historical_cache,
     historical_live_tail,
@@ -34,7 +35,7 @@ def _history_row(timestamp: int, *, value_a: float, value_b: float) -> dict[str,
         "temperature": 92.25,
         "pressure": 1002.4,
     }
-    for field in historical_request_plan.HISTORICAL_FIELDS:
+    for field in request_contract.HISTORICAL_FIELDS:
         row.setdefault(field, value_b if field.endswith("_b") else value_a)
     return row
 
@@ -45,7 +46,7 @@ def _cache() -> dict[str, object]:
     return {
         "schemaVersion": historical_cache.CACHE_SCHEMA_VERSION,
         "sensorIndex": 286076,
-        "fields": list(historical_request_plan.HISTORICAL_FIELDS),
+        "fields": list(request_contract.HISTORICAL_FIELDS),
         "requests": [
             {
                 "average_minutes": 1440,
@@ -68,7 +69,6 @@ def test_history_plan_source_and_cache_expose_direct_owner_surfaces() -> None:
 
     assert historical_request_plan.__all__ == [
         "FIRST_LIVE_TIMESTAMP",
-        "HISTORICAL_FIELDS",
         "HistoryWindow",
         "SENSOR_CREATED_TIMESTAMP",
         "history_url",
@@ -154,7 +154,7 @@ def test_download_spaces_requests_and_preserves_every_returned_channel() -> None
         values = _history_row(timestamp, value_a=1.25, value_b=9.75)
         response_fields = [
             "time_stamp",
-            *reversed(historical_request_plan.HISTORICAL_FIELDS),
+            *reversed(request_contract.HISTORICAL_FIELDS),
         ]
         return {
             "fields": response_fields,
@@ -184,7 +184,7 @@ def test_download_discards_only_utc_aligned_edge_duplicates() -> None:
         start_timestamp=3700,
         end_timestamp=7300,
     )
-    fields = ["time_stamp", *historical_request_plan.HISTORICAL_FIELDS]
+    fields = ["time_stamp", *request_contract.HISTORICAL_FIELDS]
     edge = _history_row(3600, value_a=1.0, value_b=2.0)
     inside = _history_row(7200, value_a=3.0, value_b=4.0)
 

@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Consolidate PurpleAir live and historical request fields into one shared contract.
+      Preserve field order, request URLs, cache schemas, and source validation.
+
 - [x] Share repeated read-only media-extraction fields across cache and record option
       contracts. Preserve each view’s required fields, assignment guards, and report/cache
       behavior.

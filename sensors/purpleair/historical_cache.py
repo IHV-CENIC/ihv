@@ -5,9 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from sensors.purpleair.historical_request_plan import (
-    HISTORICAL_FIELDS as _HISTORICAL_FIELDS,
-)
+from sensors.purpleair.request_contract import HISTORICAL_FIELDS as _HISTORICAL_FIELDS
 from common.json_helpers import load_json_object
 
 

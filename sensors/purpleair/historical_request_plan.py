@@ -5,31 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
-from sensors.purpleair.source import PURPLEAIR_API_URL as _PURPLEAIR_API_URL
+from sensors.purpleair.request_contract import (
+    HISTORICAL_FIELDS as _HISTORICAL_FIELDS,
+    PURPLEAIR_API_URL as _PURPLEAIR_API_URL,
+)
 
 
 SENSOR_CREATED_TIMESTAMP = 1751326578
 FIRST_LIVE_TIMESTAMP = 1785782303
-
-HISTORICAL_FIELDS = (
-    "rssi",
-    "uptime",
-    "humidity",
-    "temperature",
-    "pressure",
-    "pm1.0_cf_1_a",
-    "pm1.0_cf_1_b",
-    "pm2.5_cf_1_a",
-    "pm2.5_cf_1_b",
-    "pm10.0_cf_1_a",
-    "pm10.0_cf_1_b",
-    "pm1.0_atm_a",
-    "pm1.0_atm_b",
-    "pm2.5_atm_a",
-    "pm2.5_atm_b",
-    "pm10.0_atm_a",
-    "pm10.0_atm_b",
-)
 
 
 @dataclass(frozen=True)
@@ -137,7 +120,7 @@ def history_url(sensor_index: int, window: HistoryWindow) -> str:
             "start_timestamp": window.start_timestamp,
             "end_timestamp": window.end_timestamp,
             "average": window.average_minutes,
-            "fields": ",".join(HISTORICAL_FIELDS),
+            "fields": ",".join(_HISTORICAL_FIELDS),
         }
     )
     return f"{_PURPLEAIR_API_URL}/sensors/{sensor_index}/history?{query}"
@@ -145,7 +128,6 @@ def history_url(sensor_index: int, window: HistoryWindow) -> str:
 
 __all__ = [
     "FIRST_LIVE_TIMESTAMP",
-    "HISTORICAL_FIELDS",
     "HistoryWindow",
     "SENSOR_CREATED_TIMESTAMP",
     "history_url",

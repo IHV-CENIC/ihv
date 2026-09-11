@@ -5,6 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from sensors.purpleair.request_contract import (
+    API_FIELDS as _API_FIELDS,
+    PURPLEAIR_API_URL as _PURPLEAIR_API_URL,
+)
 from sensors.http_transport import get_json as _http_get_json
 import sensors.purpleair.telemetry_values as _telemetry_values
 from common.json_helpers import (
@@ -16,36 +20,8 @@ from common.json_helpers import (
 DEFAULT_SENSOR_URL = "http://192.168.1.32/json"
 DEFAULT_SENSOR_INDEX = 286076
 DEFAULT_TIMEOUT_SECONDS = 10
-PURPLEAIR_API_URL = "https://api.purpleair.com/v1"
 USER_AGENT = "IHV PurpleAir telemetry collector"
 
-API_FIELDS = (
-    "name",
-    "last_seen",
-    "firmware_version",
-    "hardware",
-    "location_type",
-    "confidence",
-    "channel_flags",
-    "channel_state",
-    "rssi",
-    "uptime",
-    "humidity",
-    "temperature",
-    "pressure",
-    "pm1.0_cf_1_a",
-    "pm1.0_cf_1_b",
-    "pm2.5_cf_1_a",
-    "pm2.5_cf_1_b",
-    "pm10.0_cf_1_a",
-    "pm10.0_cf_1_b",
-    "pm1.0_atm_a",
-    "pm1.0_atm_b",
-    "pm2.5_atm_a",
-    "pm2.5_atm_b",
-    "pm10.0_atm_a",
-    "pm10.0_atm_b",
-)
 
 _JsonFetcher = Callable[[str], object]
 _ApiJsonFetcher = Callable[[str, str], object]
@@ -126,8 +102,8 @@ def api_sensor_url(sensor_index: int = DEFAULT_SENSOR_INDEX) -> str:
         Real-time sensor URL requesting the canonical field set.
     """
 
-    fields = ",".join(API_FIELDS)
-    return f"{PURPLEAIR_API_URL}/sensors/{sensor_index}?fields={fields}"
+    fields = ",".join(_API_FIELDS)
+    return f"{_PURPLEAIR_API_URL}/sensors/{sensor_index}?fields={fields}"
 
 
 def fetch_api_sample(
@@ -187,8 +163,6 @@ __all__ = [
     "DEFAULT_SENSOR_URL",
     "DEFAULT_SENSOR_INDEX",
     "DEFAULT_TIMEOUT_SECONDS",
-    "API_FIELDS",
-    "PURPLEAIR_API_URL",
     "USER_AGENT",
     "api_sensor_url",
     "fetch_api_sample",

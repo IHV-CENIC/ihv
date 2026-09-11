@@ -219,10 +219,11 @@ The PurpleAir API sensor index is `286076`. API replay requires the PurpleAir AP
 project and organization identifiers are not request parameters. A private sensor or a private
 requested history needs a private read key. Keep credentials outside the repository.
 
-Six modules own the replay path:
+Seven modules own the replay path:
 
-- `historical_request_plan.py` owns the canonical fields and five non-overlapping,
-  coarse-to-fine API windows.
+- `request_contract.py` owns the API base URL and ordered live and historical field sets.
+  Request builders, response validation, and cache validation consume this shared contract.
+- `historical_request_plan.py` owns five non-overlapping, coarse-to-fine API windows.
 - `historical_source.py` validates response fields and rows over the repository object/list
   owner and waits 1.1 seconds between calls.
 - `historical_cache.py` owns mode-`0600` persistence, schema validation, and operator
