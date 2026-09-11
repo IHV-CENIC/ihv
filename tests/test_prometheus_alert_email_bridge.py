@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from k8s.k8s_failure_alert_state import resource_key
 from k8s import prometheus_alert_contract
 from k8s import prometheus_alert_email_bridge as bridge
@@ -95,6 +97,9 @@ def test_bridge_sends_new_failure_and_resolved_recovery_through_shared_sender(
 ) -> None:
     """Send one failure for a new alert and one recovery for an alert that stopped."""
 
+    monkeypatch.setattr(
+        bridge.prometheus_alert_query, "_scoped_rule_alerts", lambda settings: []
+    )
     old_name = "IHVInfluxDBQueryErrorsWarning[service=primary]"
     current_alert = firing_alert(
         "IHVWorkloadMemoryCritical",
@@ -206,6 +211,9 @@ def test_transition_dispatch_delegates_json_artifacts_to_the_shared_sender(
 def test_bridge_requires_consecutive_missing_reads_before_recovery(monkeypatch) -> None:
     """Wait for the configured count of empty reads before the bridge sends a recovery."""
 
+    monkeypatch.setattr(
+        bridge.prometheus_alert_query, "_scoped_rule_alerts", lambda settings: []
+    )
     resource_name = "IHVCronJobRunFailed[cronjob=archive-deadman]"
     state = {
         "version": 1,
@@ -373,3 +381,41 @@ def test_delivery_validation_uses_shared_sender_for_failure_and_recovery(
     assert recovery.status == "ok"
     assert failure.resource_name == "intentional-delivery-test"
     assert recovery.resource_name == failure.resource_name
+
+
+@pytest.mark.parametrize("rule_state", ["firing", "pending", "unavailable"])
+def test_bridge_does_not_recover_when_rule_still_reports_active(
+    monkeypatch, rule_state
+) -> None:
+    """Do not send recovery after missing samples while the rule remains active."""
+    alert = firing_alert("IHVPodMemoryUnderutilized", pod="map-postgis-0")
+    name = prometheus_alert_contract.alert_resource_name(alert)
+    store = _FakeStore(
+        {
+            "version": 1,
+            "resources": {
+                resource_key("nrp-thingsboard", "prometheus-alert", name): {
+                    "namespace": "nrp-thingsboard",
+                    "resource_type": "prometheus-alert",
+                    "resource_name": name,
+                    "status": "failing",
+                },
+            },
+        }
+    )
+    calls = []
+    alert["state"] = rule_state
+
+    def rules(settings):
+        if rule_state == "unavailable":
+            raise OSError("rule endpoint unavailable")
+        return [alert]
+
+    monkeypatch.setenv("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS", "3")
+    monkeypatch.setattr(bridge, "_state_store", lambda: store)
+    monkeypatch.setattr(bridge, "_fetch_alerts", lambda: [])
+    monkeypatch.setattr(bridge, "_send_transition", lambda **values: calls.append(values) or 0)
+    monkeypatch.setattr(bridge.prometheus_alert_query, "_scoped_rule_alerts", rules)
+    for _ in range(6):
+        assert bridge.run_bridge() == 0
+    assert calls == []

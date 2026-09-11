@@ -99,6 +99,10 @@ direnv exec . python -m pytest -q tests/test_pod_resource_alerts.py tests/test_t
 
 ## Prometheus email bridge
 
+Recovery requires three missing-series polls and a successful scoped rule read. A firing or
+pending rule blocks recovery. A failed rule read defers recovery without clearing the saved
+failure status. This prevents missing query samples from creating false recovery messages.
+
 `prometheus-email-bridge.yaml` closes that notification gap with a one-minute, 25-millicore,
 64-MiB Guaranteed-QoS CronJob on the repository-standard, digest-pinned Python 3.14 slim
 runtime. Its instant PromQL query does not download the cluster-wide active-alert feed. It

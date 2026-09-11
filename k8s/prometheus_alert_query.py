@@ -239,6 +239,23 @@ def _fetch_once(
     return _enrich_alerts(alerts, rule_alerts)
 
 
+def confirm_resolved_alerts(
+    candidates: set[tuple[str, str]],
+    *,
+    namespaces: Sequence[str],
+    team: str,
+) -> set[tuple[str, str]]:
+    """Confirm missing query identities against the independent active-rule view."""
+
+    settings = PrometheusAlertQuerySettings.from_environment(namespaces=namespaces, team=team)
+    active = {
+        prometheus_alert_contract.alert_series_key(alert)
+        for alert in _scoped_rule_alerts(settings)
+        if alert.get("state") in {"firing", "pending"}
+    }
+    return candidates - active
+
+
 def fetch_firing_alerts(
     *,
     namespaces: Sequence[str],
@@ -269,4 +286,4 @@ def fetch_firing_alerts(
     raise AssertionError("unreachable Prometheus retry state")
 
 
-__all__ = ["PrometheusAlertQuerySettings", "fetch_firing_alerts"]
+__all__ = ["PrometheusAlertQuerySettings", "confirm_resolved_alerts", "fetch_firing_alerts"]

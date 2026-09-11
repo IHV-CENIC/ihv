@@ -71,12 +71,21 @@
 - Use the shared S3 ETag helper in four more recovery commands. Keep exact S3 fingerprint
   comparisons and the local-recovery MD5 case rule.
 
+- Stop recurring archive schema changes from deadlocking replay with live inserts. Initialize
+  once at startup, retry aborted schema transactions, and keep health probes read-only.
+
 - Share recovery report reads and writes while keeping their diagnostics and temporary paths.
   Move S3 copy and verification mechanics out of the version-restoration command. Refresh the
   development failure-logging ConfigMap with the shared JSON helper.
 
+- Enable bounded Dagster event rereads after reproducing lost terminal events from late
+  PostgreSQL commits. Exclude a node that returned runtime EOF during service rollout.
+
 - Share Python source paths with private-function, complexity, and forwarder-reference scans.
   Keep their test scopes, source decoding, and invalid-file rules.
+
+- Confirm Prometheus recoveries against active rules after three missing-series polls. Defer
+  recovery when rule reads fail. Deploy the bridge correction with its current runtime layout.
 
 - Share tracked Python discovery across the audit, three analysis commands, and Mypy. Preserve
   their source filters and missing-file policies.

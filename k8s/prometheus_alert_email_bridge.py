@@ -339,6 +339,18 @@ def run_bridge() -> int:
         current=set(current),
         previous=previous,
     )
+    if recoveries:
+        try:
+            recoveries = prometheus_alert_query.confirm_resolved_alerts(
+                recoveries, namespaces=namespaces, team=_team()
+            )
+        except Exception as exc:
+            print(
+                "WARNING: Prometheus recovery confirmation unavailable; "
+                f"deferring recovery: {type(exc).__name__}: {exc}",
+                file=sys.stderr,
+            )
+            recoveries = set()
     if recovery_state_changed:
         store.write(state)
     new_alerts = [

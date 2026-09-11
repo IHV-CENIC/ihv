@@ -15,7 +15,7 @@ COPY sensors/chirpstack/sensor_telemetry_safety.py /workspace/sensors/chirpstack
 COPY sensors/chirpstack/local_archive/ /workspace/sensors/chirpstack/local_archive/
 COPY sensors/http_transport.py /workspace/sensors/http_transport.py
 COPY sensors/influxdb/line_protocol.py /workspace/sensors/influxdb/line_protocol.py
-COPY common/__init__.py common/environment.py common/json_helpers.py common/numeric_values.py common/time_helpers.py /workspace/scripts/
+COPY common/__init__.py common/environment.py common/json_helpers.py common/numeric_values.py common/time_helpers.py /workspace/common/
 
 USER archiveworker
 CMD ["python", "-m", "sensors.chirpstack.local_archive.mqtt_archive"]

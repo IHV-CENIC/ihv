@@ -59,7 +59,7 @@
       "hcc-prp-c5038.unl.edu",
       "hcc-chase-shor-c4709.unl.edu"
     ],
-    "dagster-services": ["ren-gp-argo-01.madren.org"],
+    "dagster-services": ["ren-gp-argo-01.madren.org", "ry-gpu-15.sdsc.optiputer.net"],
     "dagster-steps": [
       "k8s-a100-01.suncorridor.org",
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -386,15 +386,16 @@
       "review_due": "2026-09-14"
     },
     "ry-gpu-15.sdsc.optiputer.net": {
-      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "reason": "Dagster daemon and webserver containers failed to start with runtime EOF on September 11.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "ingestion/dagster/k8s/dagster.yaml",
-        "yolo/k8s/cvat-import-worker-autoscaler.yaml"
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+        "k8s/monitoring/incidents/2026-09-11-alert-recovery.md"
       ],
-      "last_reviewed": null,
-      "review_due": "2026-09-14"
+      "last_reviewed": "2026-09-11",
+      "review_due": "2026-09-17"
     },
     "ry-gpu-16.sdsc.optiputer.net": {
       "reason": "Existing workload exclusion; confirm incident evidence at first review.",

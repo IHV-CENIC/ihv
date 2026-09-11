@@ -221,6 +221,9 @@ rows delayed for another hour.
 
 ### Mac Studio Archive Watchdog
 
+Replay initializes the archive schema once at startup. Health probes only read existing tables.
+Schema initialization retries deadlocks in fresh transactions, with a three-attempt limit.
+
 `com.ihv.chirpstack-archive-watchdog` runs once a minute as the `ihv` user's LaunchAgent. It
 checks the primary and private Mosquitto containers, archive consumer, replay worker, and
 retained `$SYS/broker/connection/ihv-archive-bridge/state`. It checks application and gateway

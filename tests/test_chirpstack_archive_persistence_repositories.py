@@ -58,6 +58,9 @@ class _Connection:
     def cursor(self) -> _Cursor:
         return self.cursor_value
 
+    def close(self) -> None:
+        """Accept explicit connection cleanup after the schema transaction."""
+
 
 def _use_cursor(monkeypatch: pytest.MonkeyPatch, cursor: _Cursor) -> list[str]:
     """Route every opened connection to one cursor and record each DSN."""

@@ -45,6 +45,12 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+<!-- working-on: containment-maintained-source-paths -->
+
+- [/] Repair four remaining containment scripts that read removed `tmp/` Python sources. Use
+  maintained rotation, preflight, inventory, and ledger files while preserving remote payloads,
+  command order, and failure behavior.
+
 - [x] Consolidate containment storage-verification launchers and repair missing source paths.
       Read maintained diagnostics instead of removed `tmp/` Python files; preserve SSH input,
       report paths, timeout, exit status, and private error-file permissions.
@@ -171,6 +177,12 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       `thingsboard-native-gateway-55b4cbc68b-xdlvv`, stuck terminating since August 30. The
       namespace cleanup removed 29 obsolete objects and preserved storage. See the
       [cleanup audit](k8s/monitoring/incidents/2026-09-10-namespace-cleanup.md).
+
+- [ ] Verify the September 11 Dagster event-tailer mitigation under representative demand. A
+      real PostgreSQL replay reproduced a missed late commit. The configured reread recovers it
+      without duplicates. Confirm the next operator report completes. Identify the Mac archive
+      container restart and obtain southeast Ceph logs for the replication timeout. See the
+      [September 11 investigation](k8s/monitoring/incidents/2026-09-11-alert-recovery.md).
 
 - [ ] Close the remaining September 10 platform alert causes. Obtain image-pull, Ceph, DNS, and
       CronJob controller logs for the recorded windows. Review the new node exclusions by

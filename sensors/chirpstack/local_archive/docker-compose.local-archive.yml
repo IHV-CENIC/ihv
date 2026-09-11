@@ -19,7 +19,7 @@ services:
       - mosquittoarchivedata:/mosquitto/data
 
   chirpstack-local-archive:
-    image: ihv/chirpstack-local-archive:storage-verified-1
+    image: ihv/chirpstack-local-archive:schema-lifecycle-20260911
     build:
       context: ./local-archive/repo
       dockerfile: sensors/chirpstack/local_archive/Dockerfile
@@ -45,7 +45,7 @@ services:
       start_period: 20s
 
   chirpstack-local-replay:
-    image: ihv/chirpstack-local-archive:storage-verified-1
+    image: ihv/chirpstack-local-archive:schema-lifecycle-20260911
     restart: unless-stopped
     env_file:
       - .env.local-archive

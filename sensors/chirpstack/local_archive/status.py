@@ -7,15 +7,13 @@ import json
 from sensors.chirpstack.local_archive.delivery_repository import (
     ArchiveDeliveryRepository,
 )
-from sensors.chirpstack.local_archive.schema import initialize_archive_database
 from common.environment import required_raw_env
 
 
 def main() -> int:
-    """Initialize additive schema and prove the archive database is queryable."""
+    """Read the archive summary without acquiring schema-change locks."""
 
     dsn = required_raw_env("ARCHIVE_POSTGRES_DSN")
-    initialize_archive_database(dsn)
     delivery_repository = ArchiveDeliveryRepository(dsn)
     print(json.dumps(delivery_repository.summary(), sort_keys=True))
     return 0

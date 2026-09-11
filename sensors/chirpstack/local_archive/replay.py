@@ -76,7 +76,6 @@ def run_once(
 ) -> dict[str, Any]:
     """Process one bounded delivery batch using separate ledger and integration owners."""
 
-    archive_schema.initialize_archive_database(settings.archive_dsn)
     refreshed = integration_repository.snapshot_integrations()
     if not settings.enabled:
         return {
@@ -173,6 +172,7 @@ def main() -> int:
     parser.add_argument("--once", action="store_true")
     args = parser.parse_args()
     settings = ReplaySettings.from_env()
+    archive_schema.initialize_archive_database(settings.archive_dsn)
     delivery_repository = ArchiveDeliveryRepository(settings.archive_dsn)
     integration_repository = ArchiveIntegrationRepository(
         settings.archive_dsn,

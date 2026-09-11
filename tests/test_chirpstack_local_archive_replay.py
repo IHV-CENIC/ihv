@@ -248,7 +248,7 @@ def test_disabled_replay_snapshots_configuration_without_claiming_or_delivery(
         cast(Any, integrations),
     )
 
-    assert initialized == ["postgresql://archive"]
+    assert initialized == []
     assert integrations.snapshotted is True
     assert result == {
         "enabled": False,

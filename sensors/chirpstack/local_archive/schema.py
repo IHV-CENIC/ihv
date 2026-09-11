@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+import time
 
 
 SCHEMA = "ihv_archive"
@@ -17,12 +18,20 @@ def initialize_archive_database(archive_dsn: str) -> None:
     """
 
     from sensors.chirpstack.local_archive import postgres_connection
+    from psycopg2.errors import DeadlockDetected
 
-    with (
-        postgres_connection.open_postgres_connection(archive_dsn) as connection,
-        connection.cursor() as cursor,
-    ):
-        initialize_archive_schema(cursor)
+    for attempt in range(3):
+        connection = postgres_connection.open_postgres_connection(archive_dsn)
+        try:
+            with connection, connection.cursor() as cursor:
+                initialize_archive_schema(cursor)
+            return
+        except DeadlockDetected:
+            if attempt == 2:
+                raise
+        finally:
+            connection.close()
+        time.sleep(0.2 * (attempt + 1))
 
 
 def initialize_archive_schema(cursor: Any) -> None:

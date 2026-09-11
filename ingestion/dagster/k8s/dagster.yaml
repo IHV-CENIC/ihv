@@ -75,6 +75,9 @@ data:
         env_vars:
           - AWS_DEFAULT_REGION=us-west-2
           - DAGSTER_HOME=/dagster-home
+          # Re-read recent IDs because concurrent transactions can commit out of order.
+          - DAGSTER_EXECUTOR_POP_EVENTS_OFFSET=1000
+          - DAGSTER_EXECUTOR_POP_EVENTS_LIMIT=10000
           # The run Job has a 12-hour hard deadline. Synchronous callers use a 13-hour lease.
           # The admission sensor reserves queue time plus 13 hours for production reports and
           # recovers finished-run tickets only after their Kubernetes Jobs and pods stop.
@@ -480,6 +483,7 @@ spec:
                     operator: NotIn
                     values: # node-exclusions: dagster-services
                       - ren-gp-argo-01.madren.org
+                      - ry-gpu-15.sdsc.optiputer.net
       containers:
         - name: webserver
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:13cc0943724c297a55e55ffad97e23da378dd7bf6bb2db0216cec5b9d3e7657b
@@ -647,6 +651,7 @@ spec:
                     operator: NotIn
                     values: # node-exclusions: dagster-services
                       - ren-gp-argo-01.madren.org
+                      - ry-gpu-15.sdsc.optiputer.net
       containers:
         - name: daemon
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:13cc0943724c297a55e55ffad97e23da378dd7bf6bb2db0216cec5b9d3e7657b
