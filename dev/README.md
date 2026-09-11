@@ -13,6 +13,10 @@ fan-in. It also reports exact duplicate bodies, same-name similarity candidates,
 forwarding wrappers across tracked first-party source. The audit excludes tests and vendored or
 scratch trees by default. Pass `--include-tests` when test helpers are also in scope.
 
+`dev.python_sources` owns Git discovery for the audit, Mypy, and three analysis commands. The
+audit and Mypy omit missing files. Analysis commands retain missing paths so reads fail. The
+audit can include root tests. Analysis commands exclude test directories at every depth.
+
 Use `make prose` to score the prose that changed against `PROSE_BASE`, which defaults to
 `HEAD`. CI should pass its merge base instead. A new file must score at or below
 `PROSE_MAX_SCORE`, which defaults to 2.5. An existing file may keep its legacy score, but that

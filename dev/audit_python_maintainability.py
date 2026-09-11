@@ -5,13 +5,12 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 from pathlib import Path
-import subprocess
 
 from dev.python_maintainability import analyze_python_files, render_report
+from dev.python_sources import tracked_python_paths
 
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-_SKIPPED_PARTS = {"_vendor", "metadata", "reference", "tmp"}
 
 
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -24,29 +23,6 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--similarity-threshold", type=float, default=0.68)
     parser.add_argument("--similarity-limit", type=int, default=60)
     return parser.parse_args(argv)
-
-
-def _tracked_python_paths(root: Path, *, include_tests: bool) -> list[Path]:
-    """Return tracked first-party Python paths eligible for maintainability review."""
-
-    output = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z", "--", "*.py"],
-        check=True,
-        capture_output=True,
-    ).stdout
-    paths: list[Path] = []
-    for raw_path in output.split(b"\0"):
-        if not raw_path:
-            continue
-        relative = Path(raw_path.decode())
-        if any(part in _SKIPPED_PARTS for part in relative.parts):
-            continue
-        if not include_tests and relative.parts[0] == "tests":
-            continue
-        path = root / relative
-        if path.is_file():
-            paths.append(path)
-    return paths
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -63,7 +39,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     root = args.root.resolve()
     report = analyze_python_files(
         root,
-        _tracked_python_paths(root, include_tests=args.include_tests),
+        tracked_python_paths(root, include_tests=args.include_tests),
         large_module_lines=args.large_module_lines,
         similarity_threshold=args.similarity_threshold,
     )

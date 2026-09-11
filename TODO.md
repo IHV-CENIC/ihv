@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [/] Share tracked Python paths across the audit, analysis tools, and Mypy. Keep test filters,
+  Git order, and missing-file rules.
+
 - [x] Audit the code moved from `tmp/`, organize it by owner, and remove obsolete or redundant
       files. Keep only logs and historical data in `tmp/`. Remove or redact secrets,
       credentials, and sensitive data from all retained source. Check every moved file against

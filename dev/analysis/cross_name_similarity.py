@@ -6,7 +6,6 @@ import argparse
 from collections.abc import Sequence
 import difflib
 from pathlib import Path
-import subprocess
 import sys
 
 
@@ -14,30 +13,13 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from dev.python_maintainability import FunctionRecord, _parse_module  # noqa: E402
+from dev.python_sources import tracked_python_paths  # noqa: E402
 
 
-SKIPPED_PARTS = {"_vendor", "metadata", "reference", "tests", "tmp"}
 MIN_TOKENS = 35
 LENGTH_RATIO = 0.72
 SHINGLE_JACCARD = 0.56
 SIMILARITY = 0.72
-
-
-def tracked_python_paths(root: Path) -> list[Path]:
-    """Return tracked production Python sources."""
-
-    output = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z", "--", "*.py"],
-        check=True,
-        capture_output=True,
-    ).stdout
-    return [
-        root / relative
-        for raw in output.split(b"\0")
-        if raw
-        for relative in [Path(raw.decode())]
-        if not any(part in SKIPPED_PARTS for part in relative.parts)
-    ]
 
 
 def shingles(tokens: tuple[str, ...]) -> frozenset[tuple[str, str, str]]:
@@ -65,7 +47,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     root = ROOT
     functions = [
         function
-        for path in tracked_python_paths(root)
+        for path in tracked_python_paths(root, existing_only=False)
+        if "tests" not in path.relative_to(root).parts
         for function in _parse_module(root, path).functions
         if function.statement_count >= 2 and len(function.body_tokens) >= args.min_tokens
     ]

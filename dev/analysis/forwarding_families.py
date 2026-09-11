@@ -6,11 +6,13 @@ import ast
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-import subprocess
+import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIPPED_PARTS = {"_vendor", "metadata", "reference", "tests", "tmp"}
+sys.path.insert(0, str(ROOT))
+
+from dev.python_sources import tracked_python_paths  # noqa: E402
 
 
 @dataclass(frozen=True)
@@ -22,23 +24,6 @@ class Forwarder:
     name: str
     line: int
     target: str
-
-
-def tracked_python_paths() -> list[Path]:
-    """Return tracked first-party production Python paths."""
-
-    output = subprocess.run(
-        ["git", "-C", str(ROOT), "ls-files", "-z", "--", "*.py"],
-        check=True,
-        capture_output=True,
-    ).stdout
-    return [
-        ROOT / relative
-        for raw in output.split(b"\0")
-        if raw
-        for relative in (Path(raw.decode()),)
-        if not any(part in SKIPPED_PARTS for part in relative.parts)
-    ]
 
 
 def _forwarding_call(
@@ -68,7 +53,9 @@ def forwarders() -> list[Forwarder]:
     """Return production forwarders with their lexical owner and call target."""
 
     records: list[Forwarder] = []
-    for path in tracked_python_paths():
+    for path in tracked_python_paths(ROOT, existing_only=False):
+        if "tests" in path.relative_to(ROOT).parts:
+            continue
         source = path.read_text(encoding="utf-8")
         tree = ast.parse(source, filename=str(path))
         relative = path.relative_to(ROOT)

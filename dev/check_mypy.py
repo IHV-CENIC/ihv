@@ -7,7 +7,7 @@ import os
 import subprocess
 import sys
 
-from dev.audit_python_maintainability import _tracked_python_paths
+from dev.python_sources import tracked_python_paths
 
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +16,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 def main() -> int:
     """Run Mypy with the repository source inventory and propagate its exit status."""
 
-    paths = _tracked_python_paths(_REPO_ROOT, include_tests=False)
+    paths = tracked_python_paths(_REPO_ROOT, include_tests=False)
     if not paths:
         raise RuntimeError("No tracked first-party Python sources found")
     groups: dict[str, list[str]] = {"main": [], "dagster": [], "gis": []}

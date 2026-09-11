@@ -51,7 +51,7 @@ def test_mypy_uses_each_runtime_and_checks_all_groups(tmp_path, monkeypatch) -> 
     monkeypatch.setattr(check_mypy, "_REPO_ROOT", tmp_path)
     monkeypatch.setattr(
         check_mypy,
-        "_tracked_python_paths",
+        "tracked_python_paths",
         lambda *args, **kwargs: [tmp_path / path for path in relative_paths],
     )
     monkeypatch.setenv("DAGSTER_PYTHON", "/dagster/python")

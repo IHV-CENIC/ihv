@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-09-11
+
+- Share tracked Python discovery across the audit, three analysis commands, and Mypy. Preserve
+  their source filters and missing-file policies.
+
 ## 2026-09-10
 
 - Reorganize retained code by subsystem and retire the root `scripts/` directory. Remove

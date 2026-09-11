@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections import defaultdict
 from pathlib import Path
-import subprocess
 import sys
 
 
@@ -12,27 +11,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from dev.python_maintainability import FunctionRecord, _parse_module  # noqa: E402
+from dev.python_sources import tracked_python_paths  # noqa: E402
 
 
-SKIPPED_PARTS = {"_vendor", "metadata", "reference", "tests", "tmp"}
 MIN_TOKENS = 8
-
-
-def tracked_python_paths(root: Path) -> list[Path]:
-    """Return tracked production Python paths under the repository root."""
-
-    output = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z", "--", "*.py"],
-        check=True,
-        capture_output=True,
-    ).stdout
-    return [
-        root / relative
-        for raw in output.split(b"\0")
-        if raw
-        for relative in [Path(raw.decode())]
-        if not any(part in SKIPPED_PARTS for part in relative.parts)
-    ]
 
 
 def main() -> None:
@@ -40,7 +22,9 @@ def main() -> None:
 
     root = ROOT
     groups: dict[str, list[FunctionRecord]] = defaultdict(list)
-    for path in tracked_python_paths(root):
+    for path in tracked_python_paths(root, existing_only=False):
+        if "tests" in path.relative_to(root).parts:
+            continue
         for function in _parse_module(root, path).functions:
             if function.statement_count == 1 and len(function.body_tokens) >= MIN_TOKENS:
                 groups[function.body_key].append(function)
