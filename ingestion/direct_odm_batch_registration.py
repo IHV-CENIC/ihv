@@ -8,10 +8,10 @@ durable execution state only after exactly one orthomosaic is registered.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from pathlib import Path
 from typing import Any, Protocol
 
 from ingestion.catalog_backends import catalog_store_from_settings as _catalog_store
+from ingestion.direct_odm_batch_context import RegistrationContext
 from ingestion.sorted_odm_publication import (
     public_asset_is_available as _public_asset_is_available,
 )
@@ -20,33 +20,6 @@ from ingestion.sorted_odm_registration import (
     register_published_sorted_odm_products as _register_products,
 )
 from common.json_helpers import write_json_object_atomically as _write_json_object_atomically
-
-
-class _PublicationRegistrationContext(Protocol):
-    """Expose catalog and report settings required by final registration.
-
-    Attributes:
-        report_directory: Root for verification and registration artifacts.
-        store_kind: Catalog backend selected for final registration.
-        store_root: Catalog backend root or connection location.
-        titiler_url: TiTiler origin used for public COG inspection.
-    """
-
-    @property
-    def report_directory(self) -> Path:
-        """Return the root for publication reports."""
-
-    @property
-    def store_kind(self) -> str:
-        """Return the catalog backend selected for registration."""
-
-    @property
-    def store_root(self) -> str | Path:
-        """Return the catalog root or connection location."""
-
-    @property
-    def titiler_url(self) -> str:
-        """Return the TiTiler origin for public COG inspection."""
 
 
 class _PublicationRegistrationTransition(Protocol):
@@ -73,7 +46,7 @@ class _PublicationRegistrationTransition(Protocol):
         """Return the planned orthomosaic product."""
 
     @property
-    def context(self) -> _PublicationRegistrationContext:
+    def context(self) -> RegistrationContext:
         """Return the immutable batch dependencies."""
 
     @property

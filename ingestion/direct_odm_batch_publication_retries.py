@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, Protocol
 
+from ingestion.direct_odm_batch_context import SubmissionContext
 from ingestion import direct_odm_batch_kubernetes as _kubernetes
 from ingestion.direct_odm_batch_transfer_jobs import (
     build_direct_odm_transfer_job as _build_transfer_job,
@@ -18,28 +19,6 @@ from ingestion.direct_odm_batch_transfer_jobs import (
 from ingestion.fullres_cog_jobs import build_fullres_cog_job as _build_cog_job
 
 _AUTO_RETRY_LIMIT = 2
-
-
-class _PublicationRetryContext(Protocol):
-    """Expose immutable batch values required to submit a replacement Job.
-
-    Attributes:
-        batch_id: Stable identifier embedded in replacement Job labels.
-        submit: Whether the current tick may create Kubernetes Jobs.
-        batch_api: Kubernetes BatchV1 API-compatible client.
-    """
-
-    @property
-    def batch_id(self) -> str:
-        """Return the stable batch identifier used in Job labels."""
-
-    @property
-    def submit(self) -> bool:
-        """Return whether this tick can create Kubernetes Jobs."""
-
-    @property
-    def batch_api(self) -> Any:
-        """Return the Kubernetes batch client."""
 
 
 class _PublicationRetryTransition(Protocol):
@@ -67,7 +46,7 @@ class _PublicationRetryTransition(Protocol):
         """Return the planned orthomosaic product."""
 
     @property
-    def context(self) -> _PublicationRetryContext:
+    def context(self) -> SubmissionContext:
         """Return the immutable batch dependencies."""
 
     @property

@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Consolidate duplicated Direct ODM read-only context contracts. Preserve assignment guards
+      and the narrower retry and registration views.
+
 - [x] Share sensor payload canonical-value SQL between digest and detailed reads. Keep source
       filters, value encoding, multiset digests, and query parameters unchanged.
 

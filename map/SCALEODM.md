@@ -85,6 +85,8 @@ This is intentionally not an automatic direct-ODM retry: expensive processors mu
 operator-selected root cause and remedy. The normal batch tick observes the replacement Job and
 then advances it to workspace upload, COG publication, and registration after success.
 `direct_odm_batch_entry` owns terminal-state handling plus deterministic plan persistence.
+`direct_odm_batch_context` owns the shared read-only context fields. Retry and registration
+retain narrow views; ordinary and publication states use their combined execution view.
 `direct_odm_batch_transitions` owns the typed transition view plus queued, source-download, and
 ODM processor advancement. `direct_odm_batch_publication` consumes that structural contract
 while owning the later workspace-upload and COG state registry plus observation policy.

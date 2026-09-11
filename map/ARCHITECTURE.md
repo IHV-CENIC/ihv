@@ -796,6 +796,8 @@ retain their source-type filters and larger stage-specific reservations.
 processor/retry names. `direct_odm_batch_process_job.py` owns the high-resource ODM processor
 manifest, while `direct_odm_batch_transfer_jobs.py` owns one stage-parameterized name and Job
 surface for low-resource source download and workspace publication.
+`direct_odm_batch_context.py` owns the shared read-only context fields. Retry and registration
+retain narrow views; ordinary and publication states use their combined execution view.
 `direct_odm_batch_transitions.py` owns the typed transition view plus queued, source-download,
 and ODM processor advancement. `direct_odm_batch_publication.py` consumes that structural
 contract and owns the later workspace-upload and COG state registry plus observation policy.

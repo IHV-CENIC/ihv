@@ -10,9 +10,9 @@ belong to their direct owners; manifest and aggregate tick persistence remain wi
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from pathlib import Path
 from typing import Any, Protocol
 
+from ingestion.direct_odm_batch_context import ExecutionContext
 from ingestion import direct_odm_batch_kubernetes as _kubernetes
 from ingestion import direct_odm_batch_publication_retries as _retries
 from ingestion import direct_odm_batch_registration as _registration
@@ -21,48 +21,6 @@ from ingestion.direct_odm_batch_transfer_jobs import (
 )
 from ingestion.fullres_cog_jobs import build_fullres_cog_job as _build_cog_job
 from ingestion.fullres_cog_jobs import fullres_cog_job_name as _cog_job_name
-
-
-class _PublicationContext(Protocol):
-    """Expose immutable batch values required by publication states.
-
-    Attributes:
-        report_directory: Root for verification and registration artifacts.
-        batch_id: Stable identifier embedded in rendered Kubernetes Job labels.
-        submit: Whether the current tick may create Kubernetes Jobs.
-        store_kind: Catalog backend selected for final registration.
-        store_root: Catalog backend root or connection location.
-        titiler_url: TiTiler origin used for public COG inspection.
-        batch_api: Kubernetes BatchV1 API-compatible client.
-    """
-
-    @property
-    def report_directory(self) -> Path:
-        """Return the root for publication reports."""
-
-    @property
-    def batch_id(self) -> str:
-        """Return the stable batch identifier used in Job labels."""
-
-    @property
-    def submit(self) -> bool:
-        """Return whether this tick can create Kubernetes Jobs."""
-
-    @property
-    def store_kind(self) -> str:
-        """Return the catalog backend selected for registration."""
-
-    @property
-    def store_root(self) -> str | Path:
-        """Return the catalog root or connection location."""
-
-    @property
-    def titiler_url(self) -> str:
-        """Return the TiTiler origin for public COG inspection."""
-
-    @property
-    def batch_api(self) -> Any:
-        """Return the Kubernetes batch client."""
 
 
 class _PublicationTransition(Protocol):
@@ -95,7 +53,7 @@ class _PublicationTransition(Protocol):
         """Return the planned orthomosaic product."""
 
     @property
-    def context(self) -> _PublicationContext:
+    def context(self) -> ExecutionContext:
         """Return the immutable batch dependencies."""
 
     @property

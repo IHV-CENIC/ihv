@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share Direct ODM read-only context fields across state owners. Keep narrow retry and
+  registration views, with assignment rejection and minimal-context type checks.
+
 - Share sensor payload canonicalization and multiset SQL across digest and detailed reads. Keep
   query filters and parameters, with real PostgreSQL checks using the shared test server.
 
