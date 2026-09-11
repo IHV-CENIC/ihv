@@ -39,11 +39,17 @@ files. The default prefix is `/data/`. This command reads descriptor metadata, n
 contents.
 
 The retained `namespace_cleanup/` scripts use `CleanupJournal` for resource snapshots and
-ordered action reports. The scripts still select resources and check ownership, active pods,
-replicas, and volume-retention rules. The journal saves a snapshot and sets mode `0600` before
-it requests deletion with the observed UID and resource version. It records success only after
-the request returns. Failed requests retain the snapshot without adding a success event.
+ordered action reports. Resource selection checks ownership, active pods, replicas, and
+volume-retention rules. The journal saves a snapshot and sets mode `0600` before it requests
+deletion with the observed UID and resource version. It records success only after the request
+returns. Failed requests retain the snapshot without adding a success event.
 
 The journal uses the existing output directory and JSON format. The remaining-cleanup script
 loads prior actions before it creates the journal; the initial-cleanup script starts an empty
 list. Service-patch actions share the same ordered log.
+
+Both cleanup scripts call `resource_selection.cleanup_remaining_resources` for orphaned viewer
+services, the NodeODM service repair, and retired ThingsBoard resources. The initial script
+first handles its fixed pod and suspended-job list. The resumed script rereads each selected
+viewer service before checking its guards. The shared function retains that choice and the
+original sequence of reads, guards, snapshots, changes, and log entries.

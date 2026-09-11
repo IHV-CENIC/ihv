@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share the namespace cleanup resource-selection sequence. Preserve the resumed viewer reread,
+  ownership and activity guards, service patch, and request order.
+
 - Share namespace cleanup snapshots and deletion journals. Keep the resource selection guards,
   private snapshot mode, exact deletion preconditions, and action order.
 

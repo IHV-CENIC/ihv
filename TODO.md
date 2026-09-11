@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share the remaining namespace cleanup resource-selection sequence. Keep the resumed
+      service reread, resource guards, and exact request order.
+
 - [x] Share snapshot and guarded-deletion reporting in the namespace cleanup scripts. Preserve
       private snapshots, deletion preconditions, and action-log ordering.
 
