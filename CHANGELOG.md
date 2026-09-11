@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share packet-progress telemetry readback, profile verification, and report output. Preserve
+  each start-time source, device order, query window, and report destination.
+
 - Share private stderr persistence for containment storage and rotation failures. Preserve
   exact text, file truncation, mode-0600 tightening, and each caller’s failure sequence. Close
   the descriptor if permission tightening fails.
