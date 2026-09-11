@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share sensor payload canonical-value SQL between digest and detailed reads. Keep source
+      filters, value encoding, multiset digests, and query parameters unchanged.
+
 - [x] Share GDD fixed-history timewindow construction across dashboard and comparison widgets.
       Preserve season bounds, aggregation, visibility settings, and generated payloads.
 

@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share sensor payload canonicalization and multiset SQL across digest and detailed reads. Keep
+  query filters and parameters, with real PostgreSQL checks using the shared test server.
+
 - Share GDD fixed-history timewindow construction across dashboards and comparison widgets.
   Keep season bounds, aggregation, control visibility, and generated payloads unchanged.
 
