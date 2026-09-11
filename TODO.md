@@ -45,6 +45,10 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share the durable-lock verification contract between tests and the installed-lock
+      diagnostic. Keep timing assertions and verification against the selected installed
+      module.
+
 - [x] Share guarded profile-sync arguments between Dragino and Milesight commands. Keep help
       text, defaults, and the snapshot/report requirement before apply.
 

@@ -3,65 +3,25 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-import json
 import os
 from pathlib import Path
 import re
 import subprocess
-from typing import Any, Mapping
+from typing import Any
 
 import pytest
 
 from common import time_helpers
+from storage.diagnostics.lock_clocks_resume.lock_contract_probe import (
+    FakeTimer,
+    MemoryStore,
+    verify_durable_claim,
+)
 from storage.scripts import s3_operation_lock, s3_operation_lock_stores
 from storage.scripts.s3_operation_lock import (
     acquire_operation_lock,
     release_operation_lock,
 )
-
-
-class _FakeTimer:
-    """Advance monotonic time without delaying lock tests."""
-
-    def __init__(self) -> None:
-        self.value = 0.0
-        self.sleep_count = 0
-        self.on_sleep: Any = None
-
-    def monotonic(self) -> float:
-        return self.value
-
-    def sleep(self, seconds: float) -> None:
-        self.value += seconds
-        self.sleep_count += 1
-        if self.on_sleep is not None:
-            self.on_sleep(self.sleep_count)
-
-
-class _MemoryStore:
-    """Model token-specific, version-aware S3 queue objects for unit tests."""
-
-    def __init__(self, payloads: Mapping[str, Mapping[str, Any]] | None = None) -> None:
-        self.payloads = {token: dict(payload) for token, payload in (payloads or {}).items()}
-        self.deleted: list[tuple[str, str | None]] = []
-        self.created_tokens: list[str] = []
-
-    def create(self, payload: bytes, token: str) -> None:
-        document = json.loads(payload)
-        document["_s3_last_modified"] = "2026-08-28T12:00:01+00:00"
-        document["_s3_version_id"] = f"version-{token}"
-        self.payloads[token] = document
-        self.created_tokens.append(token)
-
-    def list(self) -> list[Mapping[str, Any]]:
-        return list(self.payloads.values())
-
-    def read(self, token: str) -> Mapping[str, Any] | None:
-        return self.payloads.get(token)
-
-    def delete(self, token: str, version_id: str | None = None) -> None:
-        self.deleted.append((token, version_id))
-        self.payloads.pop(token, None)
 
 
 def _active_payload(
@@ -153,7 +113,7 @@ def test_listed_candidate_payloads_share_key_filtering_reads_and_metadata() -> N
     """Keep both S3 transports on one object-summary adaptation contract."""
 
     key = "IHV_UPLOAD/_coordination/media-inventory.lock"
-    store = _MemoryStore({"live": {"token": "live", "owner": "backup-mac"}})
+    store = MemoryStore({"live": {"token": "live", "owner": "backup-mac"}})
 
     candidates = s3_operation_lock_stores._listed_candidate_payloads(
         store,
@@ -181,8 +141,8 @@ def test_listed_candidate_payloads_share_key_filtering_reads_and_metadata() -> N
 def test_lock_acquire_and_owned_release_use_observed_s3_version() -> None:
     """Release only the object version the lock observed when it acquired the lease."""
 
-    store = _MemoryStore()
-    timer = _FakeTimer()
+    store = MemoryStore()
+    timer = FakeTimer()
     observed_at = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
 
     lease = acquire_operation_lock(
@@ -241,7 +201,7 @@ def test_aws_cli_delete_binds_leading_hyphen_version_id(
 def test_expired_candidate_is_removed_before_new_owner_acquires() -> None:
     """Remove an expired candidate before the next owner takes the lease."""
 
-    store = _MemoryStore(
+    store = MemoryStore(
         {
             "expired": _active_payload(
                 "expired",
@@ -249,7 +209,7 @@ def test_expired_candidate_is_removed_before_new_owner_acquires() -> None:
             )
         }
     )
-    timer = _FakeTimer()
+    timer = FakeTimer()
     observed_at = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
 
     lease = acquire_operation_lock(
@@ -272,7 +232,7 @@ def test_expired_candidate_is_removed_before_new_owner_acquires() -> None:
 def test_timezone_less_expiry_candidate_is_removed() -> None:
     """Reject a lease expiry that could otherwise be interpreted as local time."""
 
-    store = _MemoryStore(
+    store = MemoryStore(
         {
             "timezone-less": _active_payload(
                 "timezone-less",
@@ -280,7 +240,7 @@ def test_timezone_less_expiry_candidate_is_removed() -> None:
             )
         }
     )
-    timer = _FakeTimer()
+    timer = FakeTimer()
     observed_at = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
 
     lease = acquire_operation_lock(
@@ -302,8 +262,8 @@ def test_timezone_less_expiry_candidate_is_removed() -> None:
 def test_queued_candidate_waits_for_earlier_owner_then_acquires() -> None:
     """Wait behind an earlier candidate, then take the lease once it goes away."""
 
-    store = _MemoryStore({"earlier": _active_payload("earlier")})
-    timer = _FakeTimer()
+    store = MemoryStore({"earlier": _active_payload("earlier")})
+    timer = FakeTimer()
     timer.on_sleep = lambda count: (
         store.delete("earlier", "version-earlier") if count == 3 else None
     )
@@ -328,8 +288,8 @@ def test_queued_candidate_waits_for_earlier_owner_then_acquires() -> None:
 def test_timeout_removes_only_callers_candidate() -> None:
     """Remove only the caller's own candidate when the wait times out."""
 
-    store = _MemoryStore({"earlier": _active_payload("earlier")})
-    timer = _FakeTimer()
+    store = MemoryStore({"earlier": _active_payload("earlier")})
+    timer = FakeTimer()
     observed_at = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
 
     with pytest.raises(TimeoutError, match="nightly-upload owner=backup-mac"):
@@ -416,8 +376,8 @@ def test_nightly_wait_covers_report_lease_after_job_deadline(
     assert configured_lease is not None
     remaining_lease = int(configured_lease[1]) - 5 * 3600
     started = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
-    timer = _FakeTimer()
-    store = _MemoryStore(
+    timer = FakeTimer()
+    store = MemoryStore(
         {
             "report": _active_payload(
                 "report", expires_at=(started + timedelta(seconds=remaining_lease)).isoformat()
@@ -453,46 +413,4 @@ def test_nightly_wait_covers_report_lease_after_job_deadline(
 
 def test_durable_upload_cannot_expire_under_an_active_writer() -> None:
     """A waiting report cannot take ownership after the former 36-hour boundary."""
-    store = _MemoryStore()
-    timer = _FakeTimer()
-    start = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
-    upload = acquire_operation_lock(
-        store,
-        operation="nightly-upload",
-        owner="studio",
-        wait_seconds=60,
-        lease_seconds=129600,
-        poll_seconds=15,
-        hold_until_release=True,
-        now=lambda: start,
-        monotonic=timer.monotonic,
-        sleep=timer.sleep,
-    )
-    later = start + timedelta(days=3)
-    store.payloads[upload.token]["_s3_last_modified"] = "2026-08-28T11:00:00+00:00"
-    with pytest.raises(TimeoutError):
-        acquire_operation_lock(
-            store,
-            operation="report",
-            owner="dagster",
-            wait_seconds=60,
-            lease_seconds=3600,
-            poll_seconds=15,
-            now=lambda: later,
-            monotonic=timer.monotonic,
-            sleep=timer.sleep,
-        )
-    assert set(store.payloads) == {upload.token}
-    assert release_operation_lock(store, upload.token)
-    following = acquire_operation_lock(
-        store,
-        operation="report",
-        owner="dagster",
-        wait_seconds=60,
-        lease_seconds=3600,
-        poll_seconds=15,
-        now=lambda: later,
-        monotonic=timer.monotonic,
-        sleep=timer.sleep,
-    )
-    assert following.token != upload.token
+    verify_durable_claim(acquire_operation_lock, release_operation_lock)

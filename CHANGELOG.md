@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share the durable-lock test fixtures and verification scenario with the installed-lock
+  diagnostic. Preserve the three-day claim check and selected module imports.
+
 - Share profile-sync argument validation across Dragino and Milesight commands. Preserve help
   text, dry-run defaults, and required snapshot/report paths before apply.
 
