@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from GIS.scripts import enrich_sensor_sheet_inventory_matching as _matching_owner
-from scripts.text_values import collapsed_text as _collapsed_text
+from common.text_values import collapsed_text as _collapsed_text
 
 
 def apply_inventory_record(row: dict[str, str], record: dict[str, str]) -> dict[str, str]:

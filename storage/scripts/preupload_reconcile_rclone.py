@@ -6,8 +6,8 @@ from collections.abc import Callable, Mapping, Sequence
 import os
 import subprocess
 
-from scripts.s3_uri import is_s3_uri as _is_s3_uri
-from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
+from storage.s3_uri import is_s3_uri as _is_s3_uri
+from storage.s3_uri import parse_s3_uri as _parse_s3_uri
 
 
 CommandRunner = Callable[[Sequence[str]], None]

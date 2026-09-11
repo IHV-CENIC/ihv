@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion.postgis_reference import spatial_boundary_polygons_from_records
-from map.ingestion.spatial_boundary_source import (
+from ingestion.postgis_reference import spatial_boundary_polygons_from_records
+from ingestion.spatial_boundary_source import (
     POSTGIS_BOUNDARY_SOURCE,
     load_spatial_boundary_snapshot,
 )
-from map.ingestion.spatial_kml import SpatialBoundaryPolygons
+from ingestion.spatial_kml import SpatialBoundaryPolygons
 
 
 def _typed_boundaries() -> SpatialBoundaryPolygons:
@@ -58,7 +58,7 @@ def test_current_snapshot_reads_postgis_and_fingerprints_both_categories(
 
     boundaries = _typed_boundaries()
     monkeypatch.setattr(
-        "map.ingestion.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
+        "ingestion.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
         lambda: boundaries,
     )
 
@@ -72,7 +72,7 @@ def test_current_snapshot_reads_postgis_and_fingerprints_both_categories(
     assert first.revision == second.revision
 
     monkeypatch.setattr(
-        "map.ingestion.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
+        "ingestion.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
         lambda: SpatialBoundaryPolygons(
             vineyard_blocks=boundaries.vineyard_blocks,
             ugcs_route_boundaries={
@@ -97,19 +97,19 @@ def test_current_gis_runtime_has_no_kmz_reference_adapter() -> None:
 
     repo_root = Path(__file__).resolve().parents[1]
     runtime_paths = (
-        "map/ingestion/spatial_boundary_source.py",
-        "map/ingestion/metadata_report.py",
-        "map/ingestion/sorted_metadata_report_fanout.py",
-        "map/ingestion/unsorted_intake.py",
-        "map/ingestion/spatial_classifier.py",
-        "map/ingestion/dagster_media_environment.py",
-        "map/ingestion/dagster_sorted_media_defaults.py",
-        "map/ingestion/dagster_unsorted_media_defaults.py",
-        "map/ingestion/dagster_production_config.py",
-        "scripts/ihv_sorter/orchestration_support.py",
-        "scripts/ihv_sorter/orchestration_run_setup.py",
-        "scripts/ihv_sorter/sorter_cli.py",
-        "scripts/ihv_sorter/sort_unsorted_media_by_block.py",
+        "ingestion/spatial_boundary_source.py",
+        "ingestion/metadata_report.py",
+        "ingestion/sorted_metadata_report_fanout.py",
+        "ingestion/unsorted_intake.py",
+        "ingestion/spatial_classifier.py",
+        "ingestion/dagster/dagster_media_environment.py",
+        "ingestion/dagster/dagster_sorted_media_defaults.py",
+        "ingestion/dagster/dagster_unsorted_media_defaults.py",
+        "ingestion/dagster/dagster_production_config.py",
+        "ingestion/sorter/orchestration_support.py",
+        "ingestion/sorter/orchestration_run_setup.py",
+        "ingestion/sorter/sorter_cli.py",
+        "ingestion/sorter/sort_unsorted_media_by_block.py",
         "mcp/k8s/sort-unsorted-job.yaml",
         "mcp/k8s/sort-unsorted-cronjob.yaml",
     )

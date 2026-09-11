@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 def test_check_job_sources_direct_splat_helper_owners() -> None:
     """Keep the deleted aggregate helper from returning to the Job checker."""
 
-    source = (REPO_ROOT / "scripts" / "check_job.sh").read_text(encoding="utf-8")
+    source = (REPO_ROOT / "k8s/check_job.sh").read_text(encoding="utf-8")
 
     assert 'source "${here}/../splat/scripts/scene_identity.sh"' in source
     assert 'common_sh="${here}/common.sh"' not in source
@@ -24,7 +24,7 @@ def test_check_job_sources_direct_splat_helper_owners() -> None:
 
 def test_check_job_persists_failure_logs_to_s3(tmp_path: Path) -> None:
     """Persist a structured S3 triage bundle when the job checker sees a failed wait."""
-    check_job = REPO_ROOT / "scripts" / "check_job.sh"
+    check_job = REPO_ROOT / "k8s/check_job.sh"
     harness = setup_fake_s3_failure_log_harness(tmp_path)
 
     write_job_failure_log_kubectl_fake(

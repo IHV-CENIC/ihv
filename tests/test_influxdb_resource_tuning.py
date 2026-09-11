@@ -23,8 +23,8 @@ def _container(relative_path: str) -> dict[str, Any]:
 def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
     """Keep bounded query headroom while reserving measured steady-state capacity."""
 
-    primary = _container("dashboard/influxdb/influxdb-primary-resource-patch.yaml")
-    standby = _container("dashboard/influxdb/influxdb-standby-resource-patch.yaml")
+    primary = _container("sensors/influxdb/influxdb-primary-resource-patch.yaml")
+    standby = _container("sensors/influxdb/influxdb-standby-resource-patch.yaml")
 
     assert primary == {
         "name": "influxdb2",
@@ -75,7 +75,7 @@ def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
 def test_timescaledb_bridge_uses_the_standby_first_read_proxy() -> None:
     """Keep bridge reads off the primary while reverse writes still reach it."""
 
-    bridge = _container("dashboard/influxdb/influxdb-timescaledb-bridge-patch.yaml")
+    bridge = _container("sensors/influxdb/influxdb-timescaledb-bridge-patch.yaml")
 
     assert bridge == {
         "name": "bridge",
@@ -92,9 +92,7 @@ def test_metadata_snapshot_is_colocated_with_the_watchdog_backup_mounts() -> Non
     """Avoid cross-node RWO reattachment races between the two scheduled readers."""
 
     patch = yaml.safe_load(
-        (
-            REPO_ROOT / "dashboard" / "influxdb" / "influxdb-metadata-snapshot-patch.yaml"
-        ).read_text()
+        (REPO_ROOT / "sensors/influxdb/influxdb-metadata-snapshot-patch.yaml").read_text()
     )
     pod_spec = patch["spec"]["jobTemplate"]["spec"]["template"]["spec"]
     assert pod_spec["nodeSelector"] == {"kubernetes.io/hostname": "nrp-c16.nysernet.org"}
@@ -104,7 +102,7 @@ def test_watchdog_runs_after_metadata_snapshot_finalization() -> None:
     """Avoid treating the newest in-progress metadata snapshot as corrupt."""
 
     patch = yaml.safe_load(
-        (REPO_ROOT / "dashboard" / "influxdb" / "influxdb-watchdog-patch.yaml").read_text()
+        (REPO_ROOT / "sensors/influxdb/influxdb-watchdog-patch.yaml").read_text()
     )
 
     assert patch["spec"]["schedule"] == "7,37 * * * *"
@@ -114,9 +112,7 @@ def test_standby_reconcile_retries_in_fresh_pods() -> None:
     """Recover from one transient API or node-local pod failure."""
 
     patch = yaml.safe_load(
-        (
-            REPO_ROOT / "dashboard" / "influxdb" / "influxdb-standby-reconcile-patch.yaml"
-        ).read_text()
+        (REPO_ROOT / "sensors/influxdb/influxdb-standby-reconcile-patch.yaml").read_text()
     )
     job_spec = patch["spec"]["jobTemplate"]["spec"]
 
@@ -127,9 +123,7 @@ def test_standby_reconcile_retries_in_fresh_pods() -> None:
 def test_influxdb_resource_reconciler_updates_one_database_at_a_time() -> None:
     """Keep the standby healthy before restarting the primary writer."""
 
-    script = (
-        REPO_ROOT / "dashboard" / "influxdb" / "reconcile_influxdb_resources.sh"
-    ).read_text()
+    script = (REPO_ROOT / "sensors/influxdb/reconcile_influxdb_resources.sh").read_text()
     expected_order = [
         "reconcile_statefulset \\\n  influxdb-standby",
         "reconcile_statefulset \\\n  nrp-thingsboard-influxdb-influxdb2",

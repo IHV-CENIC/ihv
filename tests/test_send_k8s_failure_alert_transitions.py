@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts import send_k8s_failure_alert
+from k8s import send_k8s_failure_alert
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -294,19 +294,19 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
         "send_transition_with_json_details",
     ]
     for relative_path in (
-        "dashboard/chirpstack/local_archive/watchdog.py",
-        "scripts/chirpstack_archive_deadman.py",
-        "scripts/external_cluster_monitor.py",
-        "scripts/prometheus_alert_email_bridge.py",
+        "sensors/chirpstack/local_archive/watchdog.py",
+        "sensors/chirpstack/chirpstack_archive_deadman.py",
+        "k8s/external_cluster_monitor.py",
+        "k8s/prometheus_alert_email_bridge.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "AlertTransition(" in source
         assert "send_k8s_failure_alert.main(" not in source
-        assert "from scripts.send_k8s_failure_alert import main" not in source
+        assert "from k8s.send_k8s_failure_alert import main" not in source
 
     for relative_path in (
-        "dashboard/chirpstack/local_archive/watchdog.py",
-        "scripts/external_cluster_monitor.py",
+        "sensors/chirpstack/local_archive/watchdog.py",
+        "k8s/external_cluster_monitor.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "def _configure_alert_environment" not in source
@@ -315,13 +315,13 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
         assert "send_delivery_validation_pair" in source
         assert "send_transition_with_json_details" in source
 
-    deadman_source = (REPO_ROOT / "scripts/chirpstack_archive_deadman.py").read_text(
-        encoding="utf-8"
-    )
+    deadman_source = (
+        REPO_ROOT / "sensors/chirpstack/chirpstack_archive_deadman.py"
+    ).read_text(encoding="utf-8")
     assert "tempfile" not in deadman_source
     assert "send_transition_with_json_details" in deadman_source
 
-    prometheus_source = (REPO_ROOT / "scripts/prometheus_alert_email_bridge.py").read_text(
+    prometheus_source = (REPO_ROOT / "k8s/prometheus_alert_email_bridge.py").read_text(
         encoding="utf-8"
     )
     assert "_write_alert_details" not in prometheus_source
@@ -330,9 +330,9 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
     assert "send_transition_with_json_details" in prometheus_source
 
     for relative_path in (
-        "dashboard/chirpstack/local_archive/watchdog.py",
-        "scripts/external_cluster_monitor.py",
-        "scripts/prometheus_alert_email_bridge.py",
+        "sensors/chirpstack/local_archive/watchdog.py",
+        "k8s/external_cluster_monitor.py",
+        "k8s/prometheus_alert_email_bridge.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "def _parse_args" not in source

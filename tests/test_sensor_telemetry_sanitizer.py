@@ -8,16 +8,16 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard import sensor_telemetry_sanitizer_rule_chain as rule_chain_owner
-from dashboard.thingsboard import sync_sensor_telemetry_sanitizer as command_owner
-from dashboard.thingsboard.sensor_telemetry_sanitizer_rule_chain import (
+from sensors.thingsboard import sensor_telemetry_sanitizer_rule_chain as rule_chain_owner
+from sensors.thingsboard import sync_sensor_telemetry_sanitizer as command_owner
+from sensors.thingsboard.sensor_telemetry_sanitizer_rule_chain import (
     RULE_CHAIN_INPUT_NODE_TYPE,
     SANITIZER_NODE_NAME,
     sanitizer_metadata_update,
 )
 
 
-SCRIPT_PATH = Path("dashboard/thingsboard/sensor_telemetry_sanitizer.js")
+SCRIPT_PATH = Path("sensors/thingsboard/sensor_telemetry_sanitizer.js")
 
 
 def run_sanitizer(*, message: dict[str, object], device_name: str) -> dict[str, object]:

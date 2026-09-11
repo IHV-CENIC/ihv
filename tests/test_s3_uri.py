@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.s3_uri import is_s3_uri, parse_s3_uri, s3_uri
+from storage.s3_uri import is_s3_uri, parse_s3_uri, s3_uri
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -63,15 +63,15 @@ def test_operational_modules_do_not_restore_local_s3_uri_parsers() -> None:
     """Keep the direct parser owner from regressing into per-subsystem facades."""
 
     for relative_path in (
-        "scripts/ihv_sorter/runtime_s3.py",
+        "ingestion/sorter/runtime_s3.py",
         "GIS/scripts/ugcs_route_sources.py",
         "storage/scripts/align_local_sorted_to_s3_inventory.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "def parse_s3_uri" not in source
 
-    assert not (REPO_ROOT / "map/ingestion/s3_paths.py").exists()
-    review_operations = (REPO_ROOT / "map/ingestion/review_action_s3_operations.py").read_text(
+    assert not (REPO_ROOT / "ingestion/s3_paths.py").exists()
+    review_operations = (REPO_ROOT / "ingestion/review_action_s3_operations.py").read_text(
         encoding="utf-8"
     )
     assert "def _bucket_from_s3_uri" not in review_operations
@@ -82,21 +82,21 @@ def test_operational_modules_reuse_shared_s3_uri_construction() -> None:
 
     for relative_path in (
         "GIS/scripts/ugcs_route_sources.py",
-        "scripts/ihv_sorter/s3_media_localization.py",
-        "map/ingestion/dagster_artifact_s3.py",
-        "map/ingestion/dagster_registration_preview.py",
-        "map/ingestion/embedded_gps_s3.py",
-        "map/ingestion/extractor_s3_materialization.py",
-        "map/ingestion/metadata_report_files.py",
-        "map/ingestion/review_action_candidate_updates.py",
-        "map/ingestion/s3_text_objects.py",
-        "map/ingestion/single_block_source_grouping.py",
-        "map/ingestion/sorted_mismatch_execution.py",
-        "map/ingestion/sorted_paths.py",
-        "map/ingestion/sorting_approval_candidates.py",
-        "map/ingestion/sorting_rollback_operations.py",
-        "map/ingestion/unsorted_sorting_candidate.py",
+        "ingestion/sorter/s3_media_localization.py",
+        "ingestion/dagster/dagster_artifact_s3.py",
+        "ingestion/dagster/dagster_registration_preview.py",
+        "ingestion/embedded_gps_s3.py",
+        "ingestion/extractor_s3_materialization.py",
+        "ingestion/metadata_report_files.py",
+        "ingestion/review_action_candidate_updates.py",
+        "ingestion/s3_text_objects.py",
+        "ingestion/single_block_source_grouping.py",
+        "ingestion/sorted_mismatch_execution.py",
+        "ingestion/sorted_paths.py",
+        "ingestion/sorting_approval_candidates.py",
+        "ingestion/sorting_rollback_operations.py",
+        "ingestion/unsorted_sorting_candidate.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert "from scripts.s3_uri import" in source
+        assert "from storage.s3_uri import" in source
         assert 'f"s3://{' not in source

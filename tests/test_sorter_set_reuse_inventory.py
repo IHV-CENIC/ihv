@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.ihv_sorter import set_reuse_inventory
-from scripts.ihv_sorter.models import MediaSet
+from ingestion.sorter import set_reuse_inventory
+from ingestion.sorter.models import MediaSet
 
 
 def _entry(path: str, *, size: int = 10, modified: str = "2026-06-02T00:00:00Z"):

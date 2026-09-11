@@ -29,9 +29,12 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "mcp/k8s",
         "GIS/scripts",
         "GIS/kmz",
-        "map/ingestion",
-        "scripts",
-        "scripts/ihv_sorter",
+        "ingestion",
+        "common",
+        "storage",
+        "k8s",
+        "dev",
+        "ingestion/sorter",
         "splat/scripts",
     ):
         (temp_repo / relative_dir).mkdir(parents=True, exist_ok=True)
@@ -49,8 +52,8 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         temp_repo / "mcp" / "scripts" / "install_sort_unsorted_cronjob.sh",
     )
     copy_executable(
-        REPO_ROOT / "scripts" / "trigger_sort_unsorted_job.sh",
-        temp_repo / "scripts" / "trigger_sort_unsorted_job.sh",
+        REPO_ROOT / "ingestion/trigger_sort_unsorted_job.sh",
+        temp_repo / "ingestion/trigger_sort_unsorted_job.sh",
     )
 
     (temp_repo / "mcp" / "k8s" / "sort-unsorted-cronjob.yaml").write_text(
@@ -77,28 +80,28 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "        kubernetes.io/arch: amd64\n",
         encoding="utf-8",
     )
-    (temp_repo / "scripts" / "ihv_sorter" / "sort_unsorted_media_by_block.py").write_text(
+    (temp_repo / "ingestion/sorter/sort_unsorted_media_by_block.py").write_text(
         "#!/usr/bin/env python3\nprint('sorter')\n",
         encoding="utf-8",
     )
-    (temp_repo / "scripts" / "ihv_sorter" / "kmz_source.py").write_text(
+    (temp_repo / "ingestion/sorter/kmz_source.py").write_text(
         "#!/usr/bin/env python3\nprint('kmz helper')\n",
         encoding="utf-8",
     )
-    (temp_repo / "scripts" / "ihv_sorter" / "postgis_boundaries.py").write_text(
+    (temp_repo / "ingestion/sorter/postgis_boundaries.py").write_text(
         "#!/usr/bin/env python3\nprint('postgis helper')\n",
         encoding="utf-8",
     )
-    (temp_repo / "scripts" / "ihv_sorter" / "dji_capture_keys.py").write_text(
+    (temp_repo / "ingestion/sorter/dji_capture_keys.py").write_text(
         "def dji_capture_key(name):\n    return str(name)\n",
         encoding="utf-8",
     )
-    (temp_repo / "scripts" / "__init__.py").write_text("", encoding="utf-8")
-    (temp_repo / "scripts" / "s3_object_metadata.py").write_text(
+    (temp_repo / "common/__init__.py").write_text("", encoding="utf-8")
+    (temp_repo / "storage/s3_object_metadata.py").write_text(
         "def normalize_s3_etag(value):\n    return str(value or '').strip('\"')\n",
         encoding="utf-8",
     )
-    (temp_repo / "scripts" / "text_values.py").write_text(
+    (temp_repo / "common/text_values.py").write_text(
         "def collapsed_text(value):\n"
         "    return ' '.join(str(value).strip().split()) if value is not None else ''\n",
         encoding="utf-8",
@@ -119,11 +122,11 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "def coordinate_rings_from_element(*args, **kwargs):\n    return []\n",
         encoding="utf-8",
     )
-    (temp_repo / "map" / "ingestion" / "__init__.py").write_text(
+    (temp_repo / "ingestion/__init__.py").write_text(
         "",
         encoding="utf-8",
     )
-    (temp_repo / "map" / "ingestion" / "spatial_kml.py").write_text(
+    (temp_repo / "ingestion/spatial_kml.py").write_text(
         "def parse_kml_polygons(*args, **kwargs):\n    return {}\n",
         encoding="utf-8",
     )

@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from dashboard.chirpstack.milesight_profile_decoder import (
+from sensors.chirpstack.milesight_profile_decoder import (
     execute_decoder,
     load_pinned_decoder,
 )
-from dashboard.chirpstack.sync_em500_pp_profile import (
+from sensors.chirpstack.sync_em500_pp_profile import (
     PROFILE_CONTRACT,
     validate_decoder,
 )
@@ -40,12 +40,12 @@ def test_live_runtime_proves_no_historical_redecode_is_required() -> None:
     """Keep the no-backfill decision tied to exact retained payload equivalence."""
 
     snapshot = json.loads(
-        Path("dashboard/chirpstack/reconciliation/em500-pp-profile-before.json").read_text(
+        Path("sensors/chirpstack/reconciliation/em500-pp-profile-before.json").read_text(
             encoding="utf-8"
         )
     )
     audit = json.loads(
-        Path("dashboard/chirpstack/reconciliation/em500-pp-runtime-audit.json").read_text(
+        Path("sensors/chirpstack/reconciliation/em500-pp-runtime-audit.json").read_text(
             encoding="utf-8"
         )
     )

@@ -7,15 +7,15 @@ from unittest.mock import Mock
 
 import pytest
 
-from dashboard.chirpstack import client as chirpstack_client
-from dashboard.chirpstack import history_recovery
-from dashboard.chirpstack.client import (
+from sensors.chirpstack import client as chirpstack_client
+from sensors.chirpstack import history_recovery
+from sensors.chirpstack.client import (
     ChirpStackApplicationClient,
     ChirpStackDeviceClient,
     ChirpStackSettings,
     load_settings,
 )
-from dashboard.chirpstack.history_recovery import (
+from sensors.chirpstack.history_recovery import (
     HistoricalRecord,
     MilesightFamily,
     decode_milesight_history,
@@ -28,8 +28,8 @@ from dashboard.chirpstack.history_recovery import (
     missing_thingsboard_records,
     parse_utc_timestamp,
 )
-from dashboard.chirpstack.reconcile_milesight_history import records_from_probe
-from scripts import time_helpers
+from sensors.chirpstack.reconcile_milesight_history import records_from_probe
+from common import time_helpers
 
 
 def test_application_client_owns_authenticated_channel_and_stub(

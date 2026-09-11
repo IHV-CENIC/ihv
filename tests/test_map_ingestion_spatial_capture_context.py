@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from map.ingestion.spatial_capture_context import SpatialCaptureContext
-from map.ingestion.spatial_kml import SpatialBoundaryPolygons
+from ingestion.spatial_capture_context import SpatialCaptureContext
+from ingestion.spatial_kml import SpatialBoundaryPolygons
 
 
 def test_spatial_capture_context_from_classification_normalizes_values() -> None:

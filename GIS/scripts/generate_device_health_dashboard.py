@@ -5,10 +5,10 @@ from __future__ import annotations
 
 from functools import partial
 
-from dashboard.thingsboard.thingsboard_device_health_generation import (
+from sensors.thingsboard.thingsboard_device_health_generation import (
     generate_dashboard as generate_device_health_dashboard,
 )
-from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
+from sensors.dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     GeneratedDashboardJsonInput as _GeneratedDashboardJsonInput,
     run_generated_dashboard_main as _run_generated_dashboard_main,
 )

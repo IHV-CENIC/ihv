@@ -163,19 +163,19 @@ macos_install_s3_mountpoint_daemon() {
 }
 
 macos_install_local_operation_lock_runtime() {
-    mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts" "${MACOS_INSTALL_SCRIPTS_DIR}/scripts"
-    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/__init__.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/__init__.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/time_helpers.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/time_helpers.py"
+    mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts" "${MACOS_INSTALL_SCRIPTS_DIR}/common"
+    cp "${MACOS_INSTALL_REPO_ROOT}/common/__init__.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/common/__init__.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/common/time_helpers.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/common/time_helpers.py"
     cp "${MACOS_INSTALL_REPO_ROOT}/storage/__init__.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/storage/__init__.py"
     cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/__init__.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/__init__.py"
     cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/local_operation_lock.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_operation_lock.py"
-    if [[ ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/__init__.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/time_helpers.py" || \
+    if [[ ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/__init__.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/time_helpers.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/__init__.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/__init__.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_operation_lock.py" ]]; then
@@ -194,14 +194,14 @@ macos_install_nightly_payload() {
     # Reconciliation imports shared S3 transport and value owners from the root scripts package
     # while launchd exposes only this installed payload through PYTHONPATH.
     macos_install_local_operation_lock_runtime
-    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/s3_uri.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_uri.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/s3_cli.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_cli.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/s3_object_metadata.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/json_helpers.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/json_helpers.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/s3_uri.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/s3_uri.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/s3_cli.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/s3_cli.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/s3_object_metadata.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/s3_object_metadata.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/common/json_helpers.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/common/json_helpers.py"
     for package_file in \
         scripts/local_files.py \
         scripts/nightly_upload_state.py \
@@ -233,11 +233,11 @@ macos_install_nightly_payload() {
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/s3_operation_lock_stores.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_files.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/align_local_sorted_to_s3_contracts.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/json_helpers.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_cli.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_uri.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/time_helpers.py" ]]; then
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/json_helpers.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/s3_cli.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/s3_object_metadata.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/s3_uri.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/time_helpers.py" ]]; then
         echo "ERROR: nightly-upload payload was not installed completely." >&2
         return 1
     fi

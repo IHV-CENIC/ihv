@@ -12,22 +12,22 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 SORTER_MODULES_WITH_RETIRED_BOOTSTRAP = (
-    "scripts.ihv_sorter.dji_capture_keys",
-    "scripts.ihv_sorter.kmz_source",
-    "scripts.ihv_sorter.sort_unsorted_media_by_block",
+    "ingestion.sorter.dji_capture_keys",
+    "ingestion.sorter.kmz_source",
+    "ingestion.sorter.sort_unsorted_media_by_block",
 )
 
 
 def test_sorter_package_does_not_restore_direct_execution_bootstrap() -> None:
     """Keep sorter modules on package imports without path-mutating fallback code."""
 
-    sys.modules.pop("scripts.ihv_sorter", None)
+    sys.modules.pop("ingestion.sorter", None)
     import_paths = list(sys.path)
-    sorter = importlib.import_module("scripts.ihv_sorter")
+    sorter = importlib.import_module("ingestion.sorter")
 
     assert sys.path == import_paths
     assert find_spec("ihv_sorter") is None
-    assert find_spec("scripts.ihv_sorter.direct_script_bootstrap") is None
+    assert find_spec("ingestion.sorter.direct_script_bootstrap") is None
     assert 'repo_root / "scripts"' not in (REPO_ROOT / "tests" / "conftest.py").read_text(
         encoding="utf-8"
     )

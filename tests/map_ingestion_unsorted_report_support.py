@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 import subprocess
 
-from map.ingestion.embedded_gps import EmbeddedGpsLoader
-from map.ingestion.metadata_file_contracts import SidecarLoader
+from ingestion.embedded_gps import EmbeddedGpsLoader
+from ingestion.metadata_file_contracts import SidecarLoader
 
 UNSORTED_PREFIX = "IHV_UPLOAD/_unsorted"
 M3M_SET = "M3M/DJI_202603251450_001"

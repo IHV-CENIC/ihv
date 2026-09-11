@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from inspect import signature
 
-from map.ingestion import gps_metadata_summary, unsorted_intake_sidecar_gps
-from map.ingestion.unsorted_intake_sidecar_gps import (
+from ingestion import gps_metadata_summary, unsorted_intake_sidecar_gps
+from ingestion.unsorted_intake_sidecar_gps import (
     parse_sidecar_gps_points_text,
     sidecar_gps_metadata,
 )

@@ -2,11 +2,11 @@
 
 import pytest
 
-from dashboard.chirpstack.dragino_numeric_codec_types import (
+from sensors.chirpstack.dragino_numeric_codec_types import (
     declare_se01_datalog_accumulator,
     normalize_dragino_numeric_types,
 )
-from dashboard.chirpstack.milesight_profile_decoder import execute_decoder
+from sensors.chirpstack.milesight_profile_decoder import execute_decoder
 
 
 def test_se01_fixed_point_measurements_become_numbers() -> None:

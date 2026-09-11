@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from map.ingestion.split_candidate_evidence import CaptureGroup
-from map.ingestion.split_candidate_sections import (
+from ingestion.split_candidate_evidence import CaptureGroup
+from ingestion.split_candidate_sections import (
     SplitCandidatePoint,
     block_sections,
     revisited_point_count,

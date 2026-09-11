@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import storage_locations
-from map.ingestion.cli import main as ingestion_main
-from map.ingestion.storage_locations import locate_report_storage
+from ingestion import storage_locations
+from ingestion.cli import main as ingestion_main
+from ingestion.storage_locations import locate_report_storage
 
 
 def test_storage_locations_has_no_report_writer_facade() -> None:

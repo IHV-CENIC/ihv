@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from scripts.ihv_sorter import set_reuse_refresh_policy
-from scripts.ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
+from ingestion.sorter import set_reuse_refresh_policy
+from ingestion.sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
 
 
 def _fingerprint_with_entries(*paths: str) -> dict[str, object]:

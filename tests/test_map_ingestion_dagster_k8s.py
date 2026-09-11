@@ -15,8 +15,8 @@ def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> Non
         for line in Path("requirements-dagster.txt").read_text(encoding="utf-8").splitlines()
         if line and not line.startswith("#")
     ]
-    dockerfile = Path("map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
-    build_script = Path("map/scripts/build_dagster_image_in_k8s.sh").read_text(
+    dockerfile = Path("ingestion/dagster/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    build_script = Path("ingestion/dagster/build_dagster_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
 
@@ -38,7 +38,7 @@ def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> Non
         '"${tmpdir}/context/requirements-dagster.txt"' in build_script
     )
     assert (
-        'WAIT_TIMEOUT=60m "${root}/scripts/wait_job.sh" '
+        'WAIT_TIMEOUT=60m "${root}/k8s/wait_job.sh" '
         '"${job_name}" "${K8S_NAMESPACE}"' in build_script
     )
 
@@ -71,9 +71,9 @@ def test_map_envrc_activates_the_isolated_dagster_environment() -> None:
 def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> None:
     """Cluster Dagster pods must load every product package from one image revision."""
 
-    manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
-    dockerfile = Path("map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
-    build_script = Path("map/scripts/build_dagster_image_in_k8s.sh").read_text(
+    manifest = Path("ingestion/dagster/k8s/dagster.yaml").read_text(encoding="utf-8")
+    dockerfile = Path("ingestion/dagster/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    build_script = Path("ingestion/dagster/build_dagster_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
 
@@ -90,14 +90,14 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
         assert source_configmap not in manifest
 
     expected_copies = (
-        "COPY map/ingestion/ /workspace/map/ingestion/",
+        "COPY ingestion/ /workspace/ingestion/",
         "COPY map/postgres_json.py /workspace/map/postgres_json.py",
         "COPY map/s3_client.py /workspace/map/s3_client.py",
         "COPY mcp/src/ihv/ /workspace/ihv/",
         "COPY storage/__init__.py /workspace/storage/__init__.py",
         "COPY storage/scripts/__init__.py storage/scripts/s3_operation_lock.py "
         "storage/scripts/s3_operation_lock_stores.py /workspace/storage/scripts/",
-        "COPY scripts/ihv_sorter/ /workspace/scripts/ihv_sorter/",
+        "COPY ingestion/sorter/ /workspace/ingestion/sorter/",
         "COPY GIS/scripts/ /workspace/GIS/scripts/",
         "COPY GIS/kmz/ /workspace/GIS/kmz/",
         "COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/",
@@ -105,44 +105,45 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     for copy_instruction in expected_copies:
         assert copy_instruction in dockerfile
     assert "ENV PYTHONPATH=/workspace" in dockerfile
-    assert "scripts/s3_cli.py" in dockerfile
-    assert "scripts/nextcloud_temp_files.py" in dockerfile
-    assert "scripts/file_hashes.py" in dockerfile
-    assert "scripts/geographic_distance.py" in dockerfile
-    assert "COPY scripts/k8s_service_account.py" in dockerfile
-    assert "COPY map/k8s/sitecustomize.py /workspace/sitecustomize.py" in dockerfile
-    assert 'cp "${root}/scripts/s3_cli.py"' in build_script
-    assert 'cp "${root}/scripts/nextcloud_temp_files.py"' in build_script
-    assert 'cp "${root}/scripts/file_hashes.py"' in build_script
-    assert 'cp "${root}/scripts/geographic_distance.py"' in build_script
+    assert "storage/s3_cli.py" in dockerfile
+    assert "storage/nextcloud_temp_files.py" in dockerfile
+    assert "common/file_hashes.py" in dockerfile
+    assert "common/geographic_distance.py" in dockerfile
+    assert "COPY k8s/k8s_service_account.py" in dockerfile
+    assert (
+        "COPY ingestion/dagster/k8s/sitecustomize.py /workspace/sitecustomize.py" in dockerfile
+    )
+    assert 'cp "${root}/storage/s3_cli.py"' in build_script
+    assert 'cp "${root}/storage/nextcloud_temp_files.py"' in build_script
+    assert 'cp "${root}/common/file_hashes.py"' in build_script
+    assert 'cp "${root}/common/geographic_distance.py"' in build_script
     assert 'cp "${root}/storage/scripts/s3_operation_lock.py"' in build_script
     assert 'cp "${root}/storage/scripts/s3_operation_lock_stores.py"' in build_script
-    assert 'cp "${root}/scripts/k8s_service_account.py"' in build_script
-    assert 'cp "${root}/map/k8s/sitecustomize.py"' in build_script
-    assert 'cp "${root}/scripts/s3_uri.py"' in build_script
-    assert "scripts/time_helpers.py" in dockerfile
-    assert 'cp "${root}/scripts/time_helpers.py"' in build_script
-    assert "scripts/numeric_values.py" in dockerfile
-    assert 'cp "${root}/scripts/numeric_values.py"' in build_script
-    assert "scripts/summary_values.py" in dockerfile
-    assert 'cp "${root}/scripts/summary_values.py"' in build_script
-    assert "scripts/text_values.py" in dockerfile
-    assert 'cp "${root}/scripts/text_values.py"' in build_script
+    assert 'cp "${root}/k8s/k8s_service_account.py"' in build_script
+    assert 'cp "${root}/ingestion/dagster/k8s/sitecustomize.py"' in build_script
+    assert 'cp "${root}/storage/s3_uri.py"' in build_script
+    assert "common/time_helpers.py" in dockerfile
+    assert 'cp "${root}/common/time_helpers.py"' in build_script
+    assert "common/numeric_values.py" in dockerfile
+    assert 'cp "${root}/common/numeric_values.py"' in build_script
+    assert "common/summary_values.py" in dockerfile
+    assert 'cp "${root}/common/summary_values.py"' in build_script
+    assert "common/text_values.py" in dockerfile
+    assert 'cp "${root}/common/text_values.py"' in build_script
     assert "import GIS.scripts.ugcs_route_points" in dockerfile
     assert "import GIS.scripts.xml_namespaces" in dockerfile
     assert (
         'PYTHONDONTWRITEBYTECODE=1 python -c "import GIS.scripts.ugcs_route_points; '
-        "import GIS.scripts.xml_namespaces; import map.ingestion.spatial_boundary_fit;"
+        "import GIS.scripts.xml_namespaces; import ingestion.spatial_boundary_fit;"
         in dockerfile
     )
-    assert "import scripts.numeric_values" in dockerfile
-    assert "import scripts.summary_values" in dockerfile
-    assert "import scripts.text_values" in dockerfile
-    assert 'cp "${root}/scripts/environment.py"' in build_script
+    assert "import common.numeric_values" in dockerfile
+    assert "import common.summary_values" in dockerfile
+    assert "import common.text_values" in dockerfile
+    assert 'cp "${root}/common/environment.py"' in build_script
     assert 'cp "${root}/map/postgres_json.py"' in build_script
     assert 'cp "${root}/map/s3_client.py"' in build_script
     assert 'cp -R "${root}/mcp/src/ihv"' in build_script
-    assert 'cp -R "${root}/scripts/ihv_sorter"' in build_script
 
 
 def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
@@ -150,7 +151,9 @@ def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
 
     documents = [
         document
-        for document in yaml.safe_load_all(Path("map/k8s/dagster.yaml").read_text())
+        for document in yaml.safe_load_all(
+            Path("ingestion/dagster/k8s/dagster.yaml").read_text()
+        )
         if document
     ]
     webserver = next(
@@ -216,7 +219,7 @@ def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
     )
     # The storage cutover must not serialize otherwise independent Dagster runs.
     assert instance_config["run_coordinator"]["class"] == "MediaReportRunCoordinator"
-    from map.ingestion.dagster_report_queue import MediaReportRunCoordinator
+    from ingestion.dagster.dagster_report_queue import MediaReportRunCoordinator
 
     assert MediaReportRunCoordinator().get_run_queue_config().max_concurrent_runs == 10
     assert "max_concurrent_runs" not in launcher_config
@@ -228,7 +231,7 @@ def test_dagster_v6_migration_job_uses_the_recoverable_source_mount() -> None:
     """Keep the one-time CephFS cutover reproducible without direct node assignment."""
 
     migration = yaml.safe_load(
-        Path("map/k8s/dagster-data-v6-migrate.yaml").read_text(encoding="utf-8")
+        Path("ingestion/dagster/k8s/dagster-data-v6-migrate.yaml").read_text(encoding="utf-8")
     )
     pod_spec = migration["spec"]["template"]["spec"]
     mounts = {mount["name"]: mount for mount in pod_spec["containers"][0]["volumeMounts"]}
@@ -257,8 +260,8 @@ def test_dagster_v6_migration_job_uses_the_recoverable_source_mount() -> None:
 def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     """The live Dagster image should support process inspection and capped set fan-out."""
 
-    manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
-    dockerfile = Path("map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    manifest = Path("ingestion/dagster/k8s/dagster.yaml").read_text(encoding="utf-8")
+    dockerfile = Path("ingestion/dagster/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
     documents = [document for document in yaml.safe_load_all(manifest) if document]
     instance = next(
         item
@@ -321,7 +324,9 @@ def test_run_pod_health_cronjob_avoids_known_unstable_nodes() -> None:
 
     documents = [
         document
-        for document in yaml.safe_load_all(Path("map/k8s/dagster.yaml").read_text())
+        for document in yaml.safe_load_all(
+            Path("ingestion/dagster/k8s/dagster.yaml").read_text()
+        )
         if document
     ]
     cronjob = next(
@@ -362,7 +367,7 @@ def test_run_pod_health_cronjob_avoids_known_unstable_nodes() -> None:
 def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
     """Unsorted extraction must own its deployed step-pod environment family."""
 
-    manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
+    manifest = Path("ingestion/dagster/k8s/dagster.yaml").read_text(encoding="utf-8")
     documents = [document for document in yaml.safe_load_all(manifest) if document]
     instance = next(
         item
@@ -409,18 +414,18 @@ def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
 def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None:
     """The product workspace and temporary hotfixes must share one image revision."""
 
-    manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
-    dockerfile = Path("map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
-    build_script = Path("map/scripts/build_dagster_image_in_k8s.sh").read_text(
+    manifest = Path("ingestion/dagster/k8s/dagster.yaml").read_text(encoding="utf-8")
+    dockerfile = Path("ingestion/dagster/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    build_script = Path("ingestion/dagster/build_dagster_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
 
     assert "map-dagster-ingestion-code" not in manifest
-    assert "COPY map/ingestion/ /workspace/map/ingestion/" in dockerfile
+    assert "COPY ingestion/ /workspace/ingestion/" in dockerfile
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in dockerfile
     assert "test -f /workspace/GIS/kmz/kml_tree_queries.py" in dockerfile
     assert "test -f /workspace/GIS/kmz/kml_tree_mutations.py" in dockerfile
-    assert 'cp -R "${root}/map/ingestion" "${tmpdir}/context/map/ingestion"' in build_script
+    assert 'cp -R "${root}/ingestion/." "${tmpdir}/context/ingestion/"' in build_script
     assert 'cp "${root}/map/postgres_json.py"' in build_script
     assert "map-dagster-odm-contract-hotfix" not in manifest
     assert "map-dagster-direct-odm-job-hotfix" not in manifest
@@ -431,7 +436,9 @@ def test_dagster_step_executor_has_required_rbac() -> None:
 
     documents = [
         document
-        for document in yaml.safe_load_all(Path("map/k8s/dagster.yaml").read_text())
+        for document in yaml.safe_load_all(
+            Path("ingestion/dagster/k8s/dagster.yaml").read_text()
+        )
         if document
     ]
     role = next(

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from importlib import import_module
 
-from map.ingestion import stac_dataset_enrichment, stac_dataset_metadata
-from map.ingestion.stac_dataset_enrichment import build_dataset_metadata_enrichment
-from map.ingestion.stac_dataset_metadata import group_derivative_jobs_by_set
+from ingestion import stac_dataset_enrichment, stac_dataset_metadata
+from ingestion.stac_dataset_enrichment import build_dataset_metadata_enrichment
+from ingestion.stac_dataset_metadata import group_derivative_jobs_by_set
 
 
 def test_build_dataset_metadata_enrichment_preserves_optional_evidence() -> None:
@@ -111,7 +111,7 @@ def test_group_derivative_jobs_by_set_ignores_malformed_rows() -> None:
 def test_stac_registrar_exposes_only_registration_operations() -> None:
     """Catalog registration should not re-export report metadata implementation helpers."""
 
-    module = import_module("map.ingestion.stac_registrar")
+    module = import_module("ingestion.stac_registrar")
 
     assert module.__all__ == [
         "register_report_stac_items",

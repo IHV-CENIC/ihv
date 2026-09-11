@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from dashboard.chirpstack import sensor_store_payload_reads
+from sensors.chirpstack import sensor_store_payload_reads
 
 
 class _Cursor:

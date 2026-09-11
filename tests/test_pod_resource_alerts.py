@@ -8,7 +8,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).parents[1]
-MANIFEST = ROOT / "dashboard/monitoring/pod-resource-alerts.yaml"
+MANIFEST = ROOT / "k8s/monitoring/pod-resource-alerts.yaml"
 
 
 def _case(name: str, **changes: object) -> dict:
@@ -115,7 +115,7 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
     legacy = next(
         doc
         for doc in yaml.safe_load_all(
-            (ROOT / "dashboard/monitoring/thingsboard-influxdb-alerts.yaml").read_text()
+            (ROOT / "k8s/monitoring/thingsboard-influxdb-alerts.yaml").read_text()
         )
         if doc["kind"] == "PrometheusRule"
     )

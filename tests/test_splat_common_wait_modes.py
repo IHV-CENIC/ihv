@@ -31,7 +31,7 @@ def test_wait_for_k8s_job_completion_uses_repo_level_wait_helper(
     """Resolve the shared job waiter from the repo-level scripts directory."""
     splat_root = tmp_path / "splat"
     splat_scripts_dir = splat_root / "scripts"
-    repo_scripts_dir = tmp_path / "scripts"
+    repo_scripts_dir = tmp_path / "k8s"
     splat_scripts_dir.mkdir(parents=True)
     repo_scripts_dir.mkdir()
 

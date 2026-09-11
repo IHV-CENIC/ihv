@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import i360_media_sdk_adapter as adapter
-from map.ingestion.i360_media_sdk_command import (
+from ingestion import i360_media_sdk_adapter as adapter
+from ingestion.i360_media_sdk_command import (
     MediaSdkCommandSettings,
     build_mediasdk_command,
     resolve_model_root,

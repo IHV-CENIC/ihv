@@ -8,15 +8,15 @@ from pathlib import Path
 
 import pytest
 
-import dashboard.thingsboard.hybrid_gdd_backfill as hybrid_gdd
-import dashboard.thingsboard.ksts_archive_observations as ksts_observations
-import dashboard.thingsboard.ksts_archive_normalization as ksts_normalization
-import dashboard.thingsboard.ksts_archive_source as ksts_source
-from dashboard.thingsboard.ksts_archive_observations import (
+import sensors.thingsboard.hybrid_gdd_backfill as hybrid_gdd
+import sensors.thingsboard.ksts_archive_observations as ksts_observations
+import sensors.thingsboard.ksts_archive_normalization as ksts_normalization
+import sensors.thingsboard.ksts_archive_source as ksts_source
+from sensors.thingsboard.ksts_archive_observations import (
     KstsDailyObservation,
     parse_ksts_daily_observations,
 )
-from dashboard.thingsboard.ksts_archive_normalization import (
+from sensors.thingsboard.ksts_archive_normalization import (
     AIR_TEMPERATURE_KEY,
     DAILY_PRECIPITATION_KEY,
     KSTS_CUMULATIVE_GDD_KEY,
@@ -25,7 +25,7 @@ from dashboard.thingsboard.ksts_archive_normalization import (
     RELATIVE_HUMIDITY_KEY,
     normalize_archive_csv,
 )
-from dashboard.thingsboard.ksts_archive_source import (
+from sensors.thingsboard.ksts_archive_source import (
     ArchiveYear,
     archive_report,
     archive_source,
@@ -299,15 +299,15 @@ def test_archive_source_owner_composes_download_with_normalization() -> None:
 def test_ksts_archive_owners_do_not_restore_the_aggregate_import_surface() -> None:
     """Protect the direct source and normalization boundaries from recombination."""
 
-    retired_owner = Path("dashboard/thingsboard/ksts_historical_import.py")
+    retired_owner = Path("sensors/thingsboard/ksts_historical_import.py")
     observation_source = Path(ksts_observations.__file__).read_text(encoding="utf-8")
     consumer_source = "\n".join(
         Path(path).read_text(encoding="utf-8")
         for path in (
-            "dashboard/thingsboard/backfill_ksts_historical.py",
-            "dashboard/thingsboard/backfill_hybrid_gdd.py",
-            "dashboard/thingsboard/gdd_dashboard_widgets.py",
-            "dashboard/thingsboard/hybrid_gdd_records.py",
+            "sensors/thingsboard/backfill_ksts_historical.py",
+            "sensors/thingsboard/backfill_hybrid_gdd.py",
+            "sensors/dashboard/thingsboard/gdd_dashboard_widgets.py",
+            "sensors/thingsboard/hybrid_gdd_records.py",
         )
     )
 

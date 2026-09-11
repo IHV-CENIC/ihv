@@ -25,16 +25,16 @@ from GIS.scripts.sensor_sheet_command import (
     REPO_ROOT,
     build_sensor_sheet_command as _build_sensor_sheet_command,
 )
-from dashboard.thingsboard.thingsboard_entities import entity_id_from_item
-from dashboard.thingsboard.thingsboard_device_queries import (
+from sensors.thingsboard.thingsboard_entities import entity_id_from_item
+from sensors.thingsboard.thingsboard_device_queries import (
     device_name,
     fetch_device_attributes,
     load_device_snapshot,
 )
-from dashboard.thingsboard.thingsboard_telemetry_snapshot_reads import (
+from sensors.thingsboard.thingsboard_telemetry_snapshot_reads import (
     fetch_latest_timeseries_values,
 )
-from scripts.text_values import collapsed_text as _collapsed_text
+from common.text_values import collapsed_text as _collapsed_text
 
 DEFAULT_INVENTORY = REPO_ROOT / "GIS" / "IHV-LoRaWAN devices.xlsx"
 THINGSBOARD_ATTRIBUTE_KEYS = (

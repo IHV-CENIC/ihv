@@ -7,18 +7,18 @@ from pathlib import Path
 from typing import Any
 import zipfile
 
-from map.ingestion.gis_reference_archive import (
+from ingestion.gis_reference_archive import (
     DEFAULT_GIS_REFERENCE_ID,
     DEFAULT_GIS_REFERENCE_SOURCE,
     archive_summary,
     build_gis_reference_archive,
 )
-from map.ingestion.gis_reference_kml import parse_gis_reference_kml
-from map.ingestion.live_catalog import LiveCatalogStore
+from ingestion.gis_reference_kml import parse_gis_reference_kml
+from ingestion.live_catalog import LiveCatalogStore
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE_MODULE = REPO_ROOT / "map" / "ingestion" / "gis_reference_archive.py"
+ARCHIVE_MODULE = REPO_ROOT / "ingestion/gis_reference_archive.py"
 
 
 class _Cursor:

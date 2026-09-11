@@ -1,36 +1,20 @@
-# tmp Scratch
+# Logs and historical data
 
-`tmp/` is the short-lived scratch workspace of this repository. Keep only the files that help
-the current local debugging session. Promote anything reusable to its owning subsystem before
-it becomes part of a normal workflow.
+Keep logs, results, and audit data here. Keep all code outside `tmp/`. This rule includes
+notebooks, edit scripts, and diagnostic tools.
 
-## Promotion Rules
+Use these source locations:
 
-- Reusable operational scripts belong under the closest owner, such as `scripts/`,
-  `storage/scripts/`, `map/scripts/`, or `mcp/scripts/`. Give each one a docstring and usage
-  notes in that owner README.
+- `dev/`: general development tools.
+- `ingestion/`: ingestion and sorter code.
+- `ingestion/dagster/`: Dagster code.
+- `sensors/`: sensor integrations.
+- `sensors/dashboard/`: dashboard content.
+- `k8s/`: general Kubernetes code and manifests.
+- `storage/`: storage tools.
 
-- Kubernetes manifests, ConfigMap snapshots, and generated YAML belong under the owning
-  `*/k8s/` directory, but only when they are maintained source. Keep one-off command output
-  untracked, such as the output of `kubectl create configmap --dry-run -o yaml`. Delete it
-  after the rollout passes validation.
+Delete a scratch copy when maintained code covers its function. Otherwise, move the unique
+code to its owner. Give reusable commands explicit inputs. Keep useful results here.
 
-- Treat sorter reports, large SRT sidecars, progress files, and local comparison snapshots as
-  debugging artifacts. Record their behavior in a focused test or in documentation, then delete
-  the local copies from `tmp/`.
-
-- Never promote a credential handoff file, registry auth JSON, port-forward PID file, terminal
-  log, `.DS_Store`, or `__pycache__/` directory.
-
-## Current Intended State
-
-Only this README belongs in this directory. Run `find tmp -mindepth 1` to list anything else.
-Promote each result to an owner directory with documentation, or delete it at the end of the
-debugging session.
-
-Useful cleanup commands:
-
-```bash
-find tmp -mindepth 1 ! -name README.md -print
-find tmp -mindepth 1 ! -name README.md -exec rm -rf {} +
-```
+Keep maintained manifests in the owner's `k8s/` directory. Keep captured manifests here as
+historical data. Store credentials in the ignored private credential directory.

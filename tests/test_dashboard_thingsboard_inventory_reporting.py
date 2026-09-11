@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dashboard.thingsboard import (
+from sensors.thingsboard import (
     thingsboard_variable_markdown,
     thingsboard_variable_summary,
 )

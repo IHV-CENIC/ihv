@@ -11,7 +11,7 @@ from map.postgres_runtime import PostgresSettings as _PostgresSettings
 from map.postgres_runtime import (
     postgres_settings_from_environment as _postgres_settings_from_environment,
 )
-from scripts.environment import bounded_int_env, comma_separated_env, required_text_env
+from common.environment import bounded_int_env, comma_separated_env, required_text_env
 
 
 class ConfigurationError(ValueError):

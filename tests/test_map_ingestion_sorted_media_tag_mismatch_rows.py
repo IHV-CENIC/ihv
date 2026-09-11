@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 
-from map.ingestion import sorted_media_tag_mismatch_rows
-from map.ingestion import sorted_media_tag_mismatch_values
-from map.ingestion.sorted_media_tag_mismatch_rows import sorted_tag_mismatch_rows
+from ingestion import sorted_media_tag_mismatch_rows
+from ingestion import sorted_media_tag_mismatch_values
+from ingestion.sorted_media_tag_mismatch_rows import sorted_tag_mismatch_rows
 
 
 def test_sorted_mismatch_values_only_publish_report_cell_formatting() -> None:

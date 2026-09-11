@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from scripts.ihv_sorter import set_reuse_index
+from ingestion.sorter import set_reuse_index
 
 
 def test_build_set_reuse_index_filters_records_and_indexes_inventory() -> None:

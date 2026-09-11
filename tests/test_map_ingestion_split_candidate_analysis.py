@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from map.ingestion import split_candidate_analysis, split_candidate_routes, split_candidates
-from map.ingestion.split_candidate_analysis import (
+from ingestion import split_candidate_analysis, split_candidate_routes, split_candidates
+from ingestion.split_candidate_analysis import (
     SplitCandidatePointMatches,
     analyze_split_candidate_points,
     match_split_candidate_points,
 )
-from map.ingestion.split_candidate_evidence import GpsEvidence
-from map.ingestion.split_candidate_policy import SplitCandidatePolicy
-from map.ingestion.split_candidate_sections import SplitCandidatePoint
-from map.ingestion.spatial_kml import SpatialBoundaryPolygons
+from ingestion.split_candidate_evidence import GpsEvidence
+from ingestion.split_candidate_policy import SplitCandidatePolicy
+from ingestion.split_candidate_sections import SplitCandidatePoint
+from ingestion.spatial_kml import SpatialBoundaryPolygons
 
 
 def test_match_split_candidate_points_prefers_fields_and_counts_match_quality() -> None:

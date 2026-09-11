@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from map.ingestion import (
+from ingestion import (
     sorted_mismatch_contracts,
     sorted_mismatch_destination_preflight,
     sorted_mismatch_execution,
@@ -17,11 +17,11 @@ from map.ingestion import (
     sorted_mismatch_plan_duplicate,
     sorted_mismatch_plan_split,
 )
-from map.ingestion import (
+from ingestion import (
     sorted_mismatch_s3_transport as s3_transport,
     sorted_mismatch_s3_verification as s3_verification,
 )
-from map.ingestion.sorted_mismatch_contracts import (
+from ingestion.sorted_mismatch_contracts import (
     SortedMismatchS3Root,
 )
 
@@ -29,8 +29,8 @@ from map.ingestion.sorted_mismatch_contracts import (
 def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
     """Planning contracts, moves, and splits should have direct focused modules."""
 
-    assert importlib.util.find_spec("map.ingestion.sorted_mismatch_plan") is None
-    assert importlib.util.find_spec("map.ingestion.sorted_mismatch_s3") is None
+    assert importlib.util.find_spec("ingestion.sorted_mismatch_plan") is None
+    assert importlib.util.find_spec("ingestion.sorted_mismatch_s3") is None
     assert sorted_mismatch_contracts.__all__ == [
         "ObjectLister",
         "SortedMismatchCorrectionPlan",

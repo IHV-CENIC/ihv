@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-import map.ingestion.direct_odm_batch_process_job as direct_odm_batch_process_job
-import map.ingestion.direct_odm_batch_publication as direct_odm_batch_publication
-import map.ingestion.direct_odm_batch_transitions as direct_odm_batch_transitions
-import map.ingestion.fullres_cog_jobs as fullres_cog_jobs
-from map.ingestion.direct_odm_batch_job_support import direct_odm_job_name
-from map.ingestion.fullres_cog_jobs import (
+import ingestion.direct_odm_batch_process_job as direct_odm_batch_process_job
+import ingestion.direct_odm_batch_publication as direct_odm_batch_publication
+import ingestion.direct_odm_batch_transitions as direct_odm_batch_transitions
+import ingestion.fullres_cog_jobs as fullres_cog_jobs
+from ingestion.direct_odm_batch_job_support import direct_odm_job_name
+from ingestion.fullres_cog_jobs import (
     FULLRES_COG_JOB_NAMESPACE,
     FULLRES_COG_PROCESS_IMAGE,
     build_fullres_cog_job,
@@ -125,8 +125,8 @@ def test_fullres_cog_rendering_stays_on_its_direct_owner() -> None:
     assert not hasattr(direct_odm_batch_process_job, "fullres_cog_job_name")
     assert "def build_fullres_cog_job" not in direct_source
     assert "def _cog_container" not in direct_source
-    assert "from map.ingestion.fullres_cog_jobs import" in publication_source
-    assert "from map.ingestion.fullres_cog_jobs import" not in transition_source
+    assert "from ingestion.fullres_cog_jobs import" in publication_source
+    assert "from ingestion.fullres_cog_jobs import" not in transition_source
 
 
 def _entry() -> dict[str, str]:

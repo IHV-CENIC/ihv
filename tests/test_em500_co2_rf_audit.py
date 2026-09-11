@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.chirpstack import audit_em500_dr2_extension
-from dashboard.chirpstack import audit_em500_rf
-from dashboard.chirpstack import em500_dr2_uplink_evidence
-from dashboard.chirpstack import em500_rf_extension_audit
-from dashboard.chirpstack import em500_rf_window_analysis
-from dashboard.chirpstack import retained_uplinks
-from dashboard.chirpstack.milesight_reliability_policy import TARGETS
+from sensors.chirpstack import audit_em500_dr2_extension
+from sensors.chirpstack import audit_em500_rf
+from sensors.chirpstack import em500_dr2_uplink_evidence
+from sensors.chirpstack import em500_rf_extension_audit
+from sensors.chirpstack import em500_rf_window_analysis
+from sensors.chirpstack import retained_uplinks
+from sensors.chirpstack.milesight_reliability_policy import TARGETS
 
 
 def test_frame_counter_audit_counts_only_skipped_counters() -> None:

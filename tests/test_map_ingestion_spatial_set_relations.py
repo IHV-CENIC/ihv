@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from map.ingestion import spatial_set_relations
-from map.ingestion.spatial_set_relations import annotate_spatial_set_relations
+from ingestion import spatial_set_relations
+from ingestion.spatial_set_relations import annotate_spatial_set_relations
 
 
 def test_spatial_set_relations_only_exports_annotation_policy() -> None:

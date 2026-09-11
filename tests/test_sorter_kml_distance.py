@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from scripts.ihv_sorter import kml_distance
-from scripts.ihv_sorter.kml_distance import (
+from ingestion.sorter import kml_distance
+from ingestion.sorter.kml_distance import (
     nearest_block_across_points,
     nearest_block_for_point,
 )

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.ihv_sorter.models import MediaSet
-from scripts.ihv_sorter import set_reuse
-from scripts.ihv_sorter import set_reuse_index
-from scripts.ihv_sorter import set_reuse_inventory
-from scripts.ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
+from ingestion.sorter.models import MediaSet
+from ingestion.sorter import set_reuse
+from ingestion.sorter import set_reuse_index
+from ingestion.sorter import set_reuse_inventory
+from ingestion.sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
 
 from sorter_reporting_support import build_media_set
 

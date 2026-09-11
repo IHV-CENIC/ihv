@@ -10,9 +10,9 @@ import boto3
 from botocore.exceptions import ClientError
 from botocore.response import StreamingBody
 
-from map.ingestion import embedded_gps_cache_s3
-from map.ingestion import unsorted_embedded_gps_cache
-from map.ingestion.unsorted_embedded_gps_cache import (
+from ingestion import embedded_gps_cache_s3
+from ingestion import unsorted_embedded_gps_cache
+from ingestion.unsorted_embedded_gps_cache import (
     UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
 )
 

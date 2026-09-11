@@ -102,7 +102,7 @@ source ./splat/scripts/scene_env.sh
 
 ```bash
 ./splat/scripts/submit_scene.sh --server
-./scripts/check_job.sh <job-name> ${K8S_NAMESPACE}
+./k8s/check_job.sh <job-name> ${K8S_NAMESPACE}
 ./splat/scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
 ```
 
@@ -368,13 +368,13 @@ If a build fails near the end of the push step, retry the Job. Publication runs 
 `image-publish` container, so the old Kaniko push-retry advice no longer applies.
 
 Kaniko may finish and write `/workspace/image.tar` while the final `image-publish` container
-stalls. Use [../scripts/push_image_from_pod.sh](../scripts/push_image_from_pod.sh) to keep the
-recovery path in-cluster. It launches a separate relay Job that streams the tarball from the
-source pod over `kubectl exec`. That Job then runs only the registry push step.
+stalls. Use [../k8s/push_image_from_pod.sh](../k8s/push_image_from_pod.sh) to keep the recovery
+path in-cluster. It launches a separate relay Job that streams the tarball from the source pod
+over `kubectl exec`. That Job then runs only the registry push step.
 
 The same `/workspace/image.tar` path stays valid inside the source pod when the original build
 set `IMAGE_TAR_PVC_NAME`. The relay flow therefore needs no different fetch path. Completion
-uses the canonical `scripts/wait_job.sh` diagnostics with the relay four-hour timeout.
+uses the canonical `k8s/wait_job.sh` diagnostics with the relay four-hour timeout.
 
 Note for the NRP GitLab registry: a GitLab project owns each registry path. A push to a project
 that does not exist yet can fail with `UNAUTHORIZED`, for example
@@ -390,7 +390,7 @@ If a `/v2` request returns `401`, check the `WWW-Authenticate` header before con
 registry secret is wrong. A Bearer challenge from `https://gitlab.nrp-nautilus.io/jwt/auth`
 means the registry wants a scoped token exchange. It is not proof of bad credentials. The
 helper
-`PYTHONPATH=mcp/src python3 -m scripts.dev.gitlab_registry_diagnose --project-path <group>/<repo> --registry-repo <group>/<repo>/<image> --tag <tag>`
+`PYTHONPATH=mcp/src python3 -m k8s.dev.gitlab_registry_diagnose --project-path <group>/<repo> --registry-repo <group>/<repo>/<image> --tag <tag>`
 checks GitLab API v4 metadata first and then classifies the registry challenge.
 
 If you see a push log like `POST https://gitlab-registry.nrp-nautilus.io/v2/...`, that is the
@@ -453,7 +453,7 @@ export SOURCE_POD=<build-pod-name>
 export SOURCE_CONTAINER=image-publish
 export DESTINATION_IMAGE=<registry>/<namespace>/<image>:<tag>
 
-./scripts/push_image_from_pod.sh
+./k8s/push_image_from_pod.sh
 ```
 
 The relay helper retries the full push job on failure by default, which helps recover from
@@ -1021,14 +1021,14 @@ export VIDEO_FRAME_QUALITY=95  # JPEG quality (1-100)
 The scene runner job name is printed by `submit_scene.sh --server`. Check it like this:
 
 ```bash
-./scripts/check_job.sh <runner-job-name> ${K8S_NAMESPACE}
+./k8s/check_job.sh <runner-job-name> ${K8S_NAMESPACE}
 ```
 
 If you want to check the sub-jobs directly:
 
 ```bash
-./scripts/check_job.sh colmap-sfm-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
-./scripts/check_job.sh train-3dgs-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
+./k8s/check_job.sh colmap-sfm-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
+./k8s/check_job.sh train-3dgs-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
 ```
 
 Or do a single end-to-end verification (Jobs succeeded + log markers):

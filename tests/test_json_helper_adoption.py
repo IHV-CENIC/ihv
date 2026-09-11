@@ -1,7 +1,7 @@
 """Tests that every repository consumer stays on the shared JSON helper owners.
 
 Each manifest below names the first-party modules that must keep one JSON
-responsibility on ``scripts.json_helpers``. The tests read those files from the
+responsibility on ``common.json_helpers``. The tests read those files from the
 working tree, so a renamed or deleted module fails here instead of silently
 dropping out of coverage.
 """
@@ -13,19 +13,16 @@ from importlib.util import find_spec
 from pathlib import Path
 import re
 
-from dashboard.influxdb import influxdb_api, rotate_operator_read_token
-from dashboard.purpleair import (
+from sensors.influxdb import influxdb_api, rotate_operator_read_token
+from sensors.purpleair import (
     atmos41_comparison_series,
     historical_source,
     source as purpleair_source,
 )
-from dashboard.thingsboard import (
-    thingsboard_dashboard_payloads,
-    thingsboard_template_payloads,
-    thingsboard_transport,
-)
-from scripts import json_helpers
-from scripts.json_helpers import required_json_container, required_json_text
+from sensors.dashboard.thingsboard import thingsboard_dashboard_payloads
+from sensors.thingsboard import thingsboard_template_payloads, thingsboard_transport
+from common import json_helpers
+from common.json_helpers import required_json_container, required_json_text
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -48,70 +45,70 @@ def repository_sources(relative_paths: Iterable[str]) -> Iterator[tuple[str, str
 
 
 REPOSITORY_TOLERANT_MAPPING_CONSUMERS = (
-    "dashboard/chirpstack/local_archive/watchdog_compose_checks.py",
-    "map/ingestion/dagster_cluster_smoke_payloads.py",
-    "map/ingestion/dagster_guidance.py",
-    "map/ingestion/dagster_media_report_previews.py",
-    "map/ingestion/dagster_registration_preview.py",
-    "map/ingestion/dagster_validation_preview.py",
-    "map/ingestion/filename_metadata.py",
-    "map/ingestion/review_action_split_sets.py",
-    "map/ingestion/review_table_split_rows.py",
-    "map/ingestion/single_block_source_grouping.py",
-    "map/ingestion/single_block_source_grouping_policy.py",
-    "map/ingestion/sorted_combination_lineage.py",
-    "map/ingestion/sorted_media_set_relations.py",
-    "map/ingestion/sorted_media_tag_mismatch_rows.py",
-    "map/ingestion/sorted_media_tag_mismatches.py",
-    "map/ingestion/sorted_metadata_report_merge.py",
-    "map/ingestion/sorted_set_duplicate_lineage.py",
-    "map/ingestion/sorted_split_candidate_plan.py",
-    "map/ingestion/sorted_split_media_assignment.py",
-    "map/ingestion/sorting_candidates.py",
-    "map/ingestion/spatial_set_relations.py",
-    "map/ingestion/split_candidate_evidence.py",
-    "map/ingestion/split_candidate_routes.py",
-    "map/ingestion/split_candidates.py",
-    "map/sensor_ingestion/event_records.py",
+    "sensors/chirpstack/local_archive/watchdog_compose_checks.py",
+    "ingestion/dagster/dagster_cluster_smoke_payloads.py",
+    "ingestion/dagster/dagster_guidance.py",
+    "ingestion/dagster/dagster_media_report_previews.py",
+    "ingestion/dagster/dagster_registration_preview.py",
+    "ingestion/dagster/dagster_validation_preview.py",
+    "ingestion/filename_metadata.py",
+    "ingestion/review_action_split_sets.py",
+    "ingestion/review_table_split_rows.py",
+    "ingestion/single_block_source_grouping.py",
+    "ingestion/single_block_source_grouping_policy.py",
+    "ingestion/sorted_combination_lineage.py",
+    "ingestion/sorted_media_set_relations.py",
+    "ingestion/sorted_media_tag_mismatch_rows.py",
+    "ingestion/sorted_media_tag_mismatches.py",
+    "ingestion/sorted_metadata_report_merge.py",
+    "ingestion/sorted_set_duplicate_lineage.py",
+    "ingestion/sorted_split_candidate_plan.py",
+    "ingestion/sorted_split_media_assignment.py",
+    "ingestion/sorting_candidates.py",
+    "ingestion/spatial_set_relations.py",
+    "ingestion/split_candidate_evidence.py",
+    "ingestion/split_candidate_routes.py",
+    "ingestion/split_candidates.py",
+    "ingestion/sensors/event_records.py",
 )
 
 MAP_OBJECT_REPORT_READERS = (
-    "map/ingestion/asset_organizer.py",
-    "map/ingestion/cli_derivative_commands.py",
-    "map/ingestion/dagster_artifact_io.py",
-    "map/ingestion/dagster_cluster_smoke.py",
-    "map/ingestion/dagster_outputs.py",
-    "map/ingestion/derivative_generator.py",
-    "map/ingestion/i360_stitch_manifest.py",
-    "map/ingestion/pipeline.py",
-    "map/ingestion/processed_unsorted_sources.py",
-    "map/ingestion/publish_service.py",
-    "map/ingestion/review_action_alignment.py",
-    "map/ingestion/review_action_execution_reports.py",
-    "map/ingestion/review_action_report_files.py",
-    "map/ingestion/review_table.py",
-    "map/ingestion/sorted_odm_planning.py",
-    "map/ingestion/sorted_odm_registration.py",
-    "map/ingestion/sorting_approval_workflow.py",
-    "map/ingestion/spatial_classifier.py",
-    "map/ingestion/stac_registrar.py",
-    "map/ingestion/storage_locations.py",
+    "ingestion/asset_organizer.py",
+    "ingestion/cli_derivative_commands.py",
+    "ingestion/dagster/dagster_artifact_io.py",
+    "ingestion/dagster/dagster_cluster_smoke.py",
+    "ingestion/dagster/dagster_outputs.py",
+    "ingestion/derivative_generator.py",
+    "ingestion/i360_stitch_manifest.py",
+    "ingestion/pipeline.py",
+    "ingestion/processed_unsorted_sources.py",
+    "ingestion/publish_service.py",
+    "ingestion/review_action_alignment.py",
+    "ingestion/review_action_execution_reports.py",
+    "ingestion/review_action_report_files.py",
+    "ingestion/review_table.py",
+    "ingestion/sorted_odm_planning.py",
+    "ingestion/sorted_odm_registration.py",
+    "ingestion/sorting_approval_workflow.py",
+    "ingestion/spatial_classifier.py",
+    "ingestion/stac_registrar.py",
+    "ingestion/storage_locations.py",
 )
 
 REPOSITORY_OBJECT_DOCUMENT_READERS = (
     "GIS/field_capture/i360_duration_sources.py",
-    "dashboard/chirpstack/backfill_atmos41_influx.py",
-    "dashboard/chirpstack/em500_rf_extension_audit.py",
-    "dashboard/chirpstack/probe_em500_status.py",
-    "dashboard/chirpstack/verify_em500_local_history.py",
-    "dashboard/compare_sensor_locations.py",
-    "dashboard/influxdb/dragino_numeric_mutation.py",
-    "dashboard/purpleair/backfill_historical.py",
-    "dashboard/purpleair/historical_cache.py",
-    "dashboard/purpleair/verify_historical.py",
-    "dashboard/thingsboard/thingsboard_generated_dashboard_export.py",
-    "map/sensor_ingestion/merge_backfill_reports.py",
-    "scripts/ihv_sorter/scan_inventory_reports.py",
+    "sensors/chirpstack/backfill_atmos41_influx.py",
+    "sensors/chirpstack/em500_rf_extension_audit.py",
+    "sensors/chirpstack/probe_em500_status.py",
+    "sensors/chirpstack/verify_em500_local_history.py",
+    "sensors/compare_sensor_locations.py",
+    "sensors/influxdb/dragino_numeric_mutation.py",
+    "sensors/purpleair/backfill_historical.py",
+    "sensors/purpleair/historical_cache.py",
+    "sensors/purpleair/verify_historical.py",
+    "sensors/dashboard/thingsboard/thingsboard_generated_dashboard_export.py",
+    "ingestion/sensors/merge_backfill_reports.py",
+    "ingestion/sorter/scan_inventory_reports.py",
     "storage/scripts/align_local_sorted_to_s3_report.py",
     "storage/scripts/preupload_reconcile_unsorted_report.py",
 )
@@ -120,65 +117,65 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
     "GIS/field_capture/analyze_drone_schedule_inputs.py",
     "GIS/scripts/extract_ugcs_route_boundaries.py",
     "GIS/scripts/extract_ugcs_route_summaries.py",
-    "dashboard/thingsboard/thingsboard_generated_dashboard_export.py",
-    "dashboard/thingsboard/thingsboard_rule_chain_reconciliation.py",
-    "map/ingestion/i360_metadata_attachment.py",
-    "scripts/ihv_sorter/orchestration_final_outputs.py",
-    "scripts/ihv_sorter/reporting_io.py",
-    "scripts/k8s_failure_bundle_artifacts.py",
-    "scripts/k8s_failure_capture.py",
+    "sensors/dashboard/thingsboard/thingsboard_generated_dashboard_export.py",
+    "sensors/thingsboard/thingsboard_rule_chain_reconciliation.py",
+    "ingestion/i360_metadata_attachment.py",
+    "ingestion/sorter/orchestration_final_outputs.py",
+    "ingestion/sorter/reporting_io.py",
+    "k8s/k8s_failure_bundle_artifacts.py",
+    "k8s/k8s_failure_capture.py",
     "storage/scripts/reconcile_backup_before_upload.py",
     "yolo/scripts/write_yolo26_cvat_provenance.py",
 )
 
 REPOSITORY_CANONICAL_JSON_REPORTERS = (
-    "dashboard/chirpstack/local_archive/cutover.py",
-    "dashboard/chirpstack/local_archive/install.py",
-    "dashboard/chirpstack/sensor_store_reconciliation_job.py",
-    "dashboard/influxdb/backfill_thingsboard_fleet.py",
-    "dashboard/influxdb/rebuild_dragino_numeric_history.py",
-    "dashboard/influxdb/replay_primary_device_window.py",
-    "dashboard/influxdb/rotate_operator_read_token.py",
-    "dashboard/thingsboard/backfill_apogee_uv.py",
-    "map/ingestion/cli.py",
-    "map/sensor_ingestion/backfill_influx.py",
-    "map/sensor_ingestion/merge_backfill_reports.py",
+    "sensors/chirpstack/local_archive/cutover.py",
+    "sensors/chirpstack/local_archive/install.py",
+    "sensors/chirpstack/sensor_store_reconciliation_job.py",
+    "sensors/influxdb/backfill_thingsboard_fleet.py",
+    "sensors/influxdb/rebuild_dragino_numeric_history.py",
+    "sensors/influxdb/replay_primary_device_window.py",
+    "sensors/influxdb/rotate_operator_read_token.py",
+    "sensors/thingsboard/backfill_apogee_uv.py",
+    "ingestion/cli.py",
+    "ingestion/sensors/backfill_influx.py",
+    "ingestion/sensors/merge_backfill_reports.py",
 )
 
 REPOSITORY_ARTIFACT_STDOUT_JSON_REPORTERS = (
-    ("dashboard/influxdb/rotate_operator_read_token.py", "report"),
-    ("map/sensor_ingestion/backfill_influx.py", "report"),
-    ("map/sensor_ingestion/merge_backfill_reports.py", "output"),
+    ("sensors/influxdb/rotate_operator_read_token.py", "report"),
+    ("ingestion/sensors/backfill_influx.py", "report"),
+    ("ingestion/sensors/merge_backfill_reports.py", "output"),
 )
 
 REPOSITORY_EXISTING_PARENT_JSON_REPORTERS = (
-    "dashboard/chirpstack/local_archive/cutover.py",
-    "dashboard/chirpstack/local_archive/install.py",
-    "dashboard/thingsboard/backfill_hybrid_gdd.py",
-    "dashboard/thingsboard/backfill_ksts_historical.py",
-    "dashboard/thingsboard/rolling_rainfall_calculated_field.py",
-    "dashboard/thingsboard/widget_type_provisioning.py",
+    "sensors/chirpstack/local_archive/cutover.py",
+    "sensors/chirpstack/local_archive/install.py",
+    "sensors/thingsboard/backfill_hybrid_gdd.py",
+    "sensors/thingsboard/backfill_ksts_historical.py",
+    "sensors/thingsboard/rolling_rainfall_calculated_field.py",
+    "sensors/dashboard/thingsboard/widget_type_provisioning.py",
 )
 
 THINGSBOARD_INSERTION_ORDER_JSON_REPORTERS = (
-    "dashboard/thingsboard/backfill_block_gdd.py",
-    "dashboard/thingsboard/backfill_hybrid_gdd.py",
-    "dashboard/thingsboard/backfill_ksts_daily_summary_gaps.py",
-    "dashboard/thingsboard/backfill_ksts_historical.py",
-    "dashboard/thingsboard/provision_weather_gov_reference.py",
-    "dashboard/thingsboard/rolling_rainfall_calculated_field.py",
-    "dashboard/thingsboard/weather_gov_observation_sync.py",
-    "dashboard/thingsboard/widget_type_provisioning.py",
+    "sensors/thingsboard/backfill_block_gdd.py",
+    "sensors/thingsboard/backfill_hybrid_gdd.py",
+    "sensors/thingsboard/backfill_ksts_daily_summary_gaps.py",
+    "sensors/thingsboard/backfill_ksts_historical.py",
+    "sensors/thingsboard/provision_weather_gov_reference.py",
+    "sensors/thingsboard/rolling_rainfall_calculated_field.py",
+    "sensors/thingsboard/weather_gov_observation_sync.py",
+    "sensors/dashboard/thingsboard/widget_type_provisioning.py",
 )
 
 PURPLEAIR_INSERTION_ORDER_JSON_REPORTERS = (
-    "dashboard/purpleair/backfill_historical.py",
-    "dashboard/purpleair/compare_atmos41.py",
-    "dashboard/purpleair/deployment.py",
-    "dashboard/purpleair/provision.py",
-    "dashboard/purpleair/provision_dashboard.py",
-    "dashboard/purpleair/sync.py",
-    "dashboard/purpleair/verify_historical.py",
+    "sensors/purpleair/backfill_historical.py",
+    "sensors/purpleair/compare_atmos41.py",
+    "sensors/purpleair/deployment.py",
+    "sensors/purpleair/provision.py",
+    "sensors/dashboard/purpleair/provision_dashboard.py",
+    "sensors/purpleair/sync.py",
+    "sensors/purpleair/verify_historical.py",
 )
 
 REPOSITORY_ROUTE_EXPORT_COMMANDS = (
@@ -187,18 +184,18 @@ REPOSITORY_ROUTE_EXPORT_COMMANDS = (
 )
 
 REPOSITORY_JSON_REPORT_COMMANDS = (
-    "dashboard/chirpstack/audit_apogee_uv.py",
-    "dashboard/chirpstack/audit_em500_dr2_extension.py",
-    "dashboard/chirpstack/audit_em500_history_integrity.py",
-    "dashboard/chirpstack/audit_em500_rf.py",
-    "dashboard/chirpstack/application_integration_command.py",
-    "dashboard/chirpstack/backfill_atmos41_influx.py",
-    "dashboard/chirpstack/milesight_profile_sync.py",
-    "dashboard/chirpstack/milesight_reliability.py",
-    "dashboard/chirpstack/probe_em500_status.py",
-    "dashboard/chirpstack/probe_milesight_history.py",
-    "dashboard/chirpstack/verify_em500_local_history.py",
-    "dashboard/thingsboard/audit_public_transport_contract.py",
+    "sensors/chirpstack/audit_apogee_uv.py",
+    "sensors/chirpstack/audit_em500_dr2_extension.py",
+    "sensors/chirpstack/audit_em500_history_integrity.py",
+    "sensors/chirpstack/audit_em500_rf.py",
+    "sensors/chirpstack/application_integration_command.py",
+    "sensors/chirpstack/backfill_atmos41_influx.py",
+    "sensors/chirpstack/milesight_profile_sync.py",
+    "sensors/chirpstack/milesight_reliability.py",
+    "sensors/chirpstack/probe_em500_status.py",
+    "sensors/chirpstack/probe_milesight_history.py",
+    "sensors/chirpstack/verify_em500_local_history.py",
+    "sensors/thingsboard/audit_public_transport_contract.py",
 )
 
 
@@ -206,12 +203,12 @@ def test_tolerant_mapping_consumers_use_the_repository_json_owner() -> None:
     """Keep malformed-value policy direct without restoring a map-specific facade."""
 
     for relative_path, source in repository_sources(REPOSITORY_TOLERANT_MAPPING_CONSUMERS):
-        assert "from scripts.json_helpers import" in source, relative_path
+        assert "from common.json_helpers import" in source, relative_path
         assert "mapping_or_empty" in source, relative_path
-        assert "from map.ingestion.value_helpers import mapping_or_empty" not in source, (
+        assert "from ingestion.value_helpers import mapping_or_empty" not in source, (
             relative_path
         )
-    assert find_spec("map.ingestion.value_helpers") is None
+    assert find_spec("ingestion.value_helpers") is None
 
 
 def test_dashboard_decoded_text_consumers_use_the_shared_owner() -> None:

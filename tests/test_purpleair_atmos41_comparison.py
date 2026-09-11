@@ -8,14 +8,14 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from dashboard.purpleair import (
+from sensors.purpleair import (
     atmos41_comparison,
     atmos41_comparison_metrics,
     atmos41_comparison_series,
 )
-from dashboard.purpleair.atmos41_comparison import build_comparison_report
-from dashboard.purpleair.atmos41_comparison_metrics import metric_summary
-from dashboard.purpleair.atmos41_comparison_series import (
+from sensors.purpleair.atmos41_comparison import build_comparison_report
+from sensors.purpleair.atmos41_comparison_metrics import metric_summary
+from sensors.purpleair.atmos41_comparison_series import (
     estimated_humidity,
     estimated_temperature,
     timeseries_values,
@@ -23,8 +23,8 @@ from dashboard.purpleair.atmos41_comparison_series import (
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-COMPARISON_MODULE = REPO_ROOT / "dashboard" / "purpleair" / "atmos41_comparison.py"
-COMPARISON_COMMAND = REPO_ROOT / "dashboard" / "purpleair" / "compare_atmos41.py"
+COMPARISON_MODULE = REPO_ROOT / "sensors/purpleair/atmos41_comparison.py"
+COMPARISON_COMMAND = REPO_ROOT / "sensors/purpleair/compare_atmos41.py"
 
 
 def _timestamp(hour: int, minute: int = 0) -> int:

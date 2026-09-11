@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from map.ingestion.dagster_sorted_extractor_resources import (
+from ingestion.dagster.dagster_sorted_extractor_resources import (
     SORTED_EXTRACTOR_RESOURCE_PROFILE_ENV,
     sorted_extractor_k8s_tags,
     sorted_extractor_resource_profile,

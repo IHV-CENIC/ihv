@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import review_decisions, review_sheet_decisions
-from map.ingestion.review_decisions import parse_block_overrides, parse_set_id_list
-from map.ingestion.review_sheet_decisions import ReviewSheetActions, parse_review_sheet
+from ingestion import review_decisions, review_sheet_decisions
+from ingestion.review_decisions import parse_block_overrides, parse_set_id_list
+from ingestion.review_sheet_decisions import ReviewSheetActions, parse_review_sheet
 from map_ingestion_review_action_support import write_review_sheet
 
 
@@ -140,7 +140,7 @@ def test_parse_review_sheet_ignores_retired_action_tokens(
 def test_review_sheet_parser_source_excludes_retired_action_vocabulary() -> None:
     """Keep compatibility collections and retired action literals out of the parser."""
 
-    source = Path("map/ingestion/review_sheet_decisions.py").read_text(encoding="utf-8")
+    source = Path("ingestion/review_sheet_decisions.py").read_text(encoding="utf-8")
 
     assert ".strip().lower()" not in source
     for collection in (

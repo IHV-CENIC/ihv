@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion.altitude_samples import AltitudeSample
-from map.ingestion import embedded_gps, embedded_gps_local, gps_metadata_summary
-from map.ingestion.embedded_gps_local import (
+from ingestion.altitude_samples import AltitudeSample
+from ingestion import embedded_gps, embedded_gps_local, gps_metadata_summary
+from ingestion.embedded_gps_local import (
     extract_local_embedded_gps_metadata,
     extract_local_embedded_gps_metadata_batch,
 )

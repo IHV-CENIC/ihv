@@ -6,8 +6,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Sequence
 
-from scripts.ihv_sorter.models import FileAssignment, MediaSet
-from scripts.ihv_sorter.set_date_resolution import SetDateInfo
+from ingestion.sorter.models import FileAssignment, MediaSet
+from ingestion.sorter.set_date_resolution import SetDateInfo
 
 
 def build_media_set(

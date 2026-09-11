@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from dashboard.chirpstack.reconcile_thingsboard_only_frames import (
+from sensors.chirpstack.reconcile_thingsboard_only_frames import (
     recovered_packets,
     recovery_packets_from_rows,
     reported_frame_identities,
     sensor_uplink_from_packet,
 )
-from dashboard.influxdb.fleet_backfill_packets import ChirpStackTarget
+from sensors.influxdb.fleet_backfill_packets import ChirpStackTarget
 
 
 def test_thingsboard_only_packet_preserves_identity_payload_and_timestamp() -> None:

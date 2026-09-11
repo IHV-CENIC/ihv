@@ -58,7 +58,7 @@ def test_collect_mapping_omits_internal_matching_fields(
             }
         )
 
-    config_path = tmp_path / "dashboard" / "thingsboard-credentials.secret.yaml"
+    config_path = tmp_path / "sensors/dashboard/thingsboard-credentials.secret.yaml"
     config_path.parent.mkdir(parents=True)
     config_path.write_text("url: https://example.invalid\n", encoding="utf-8")
 

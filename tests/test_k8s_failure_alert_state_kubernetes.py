@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from scripts import k8s_failure_alert_state_kubernetes as kubernetes_state
-from scripts import k8s_service_account
+from k8s import k8s_failure_alert_state_kubernetes as kubernetes_state
+from k8s import k8s_service_account
 
 
 class _Response:

@@ -9,9 +9,9 @@ import urllib.error
 
 import pytest
 
-from scripts.dev import gitlab_registry_challenge as challenge
-from scripts.dev import gitlab_registry_diagnose as diagnose
-from scripts.dev import gitlab_registry_v4_client as v4
+from k8s.dev import gitlab_registry_challenge as challenge
+from k8s.dev import gitlab_registry_diagnose as diagnose
+from k8s.dev import gitlab_registry_v4_client as v4
 
 
 def test_registry_diagnosis_uses_direct_transport_owners() -> None:

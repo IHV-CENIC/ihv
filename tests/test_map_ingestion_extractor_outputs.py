@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from map.ingestion import (
+from ingestion import (
     extractor_execution,
     extractor_execution_contracts,
     extractor_object_recording,
@@ -15,14 +15,14 @@ from map.ingestion import (
     extractor_recording,
     extractor_recording_config,
 )
-from map.ingestion.extractor_output_summary import extractor_output_summary
-from map.ingestion.extractor_object_recording import extractor_outputs_for_key
-from map.ingestion.extractor_recording import attach_extractor_outputs
-from map.ingestion.extractor_recording_config import (
+from ingestion.extractor_output_summary import extractor_output_summary
+from ingestion.extractor_object_recording import extractor_outputs_for_key
+from ingestion.extractor_recording import attach_extractor_outputs
+from ingestion.extractor_recording_config import (
     ExtractorOutputConfig,
     build_extractor_output_config,
 )
-from map.ingestion.extractor_requirements import (
+from ingestion.extractor_requirements import (
     extraction_requirements,
     required_extractor_packages,
     required_tools,
@@ -63,7 +63,7 @@ def test_extractor_recording_and_execution_have_direct_owners() -> None:
         assert name not in extractor_object_recording.__dict__
     for name in ("Callable", "Path", "dataclass"):
         assert name not in extractor_recording_config.__dict__
-    assert not (root / "map/ingestion/extractor_outputs.py").exists()
+    assert not (root / "ingestion/extractor_outputs.py").exists()
 
 
 def test_build_extractor_output_config_normalizes_local_root(tmp_path: Path) -> None:

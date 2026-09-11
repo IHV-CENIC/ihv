@@ -8,7 +8,7 @@ import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = REPO_ROOT / "map" / "k8s" / "dagster.yaml"
+MANIFEST = REPO_ROOT / "ingestion/dagster/k8s/dagster.yaml"
 
 
 def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
@@ -112,7 +112,7 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     assert container["command"] == [
         "python3",
         "-m",
-        "scripts.run_with_python_failure_logging",
+        "k8s.run_with_python_failure_logging",
         "--",
         "/map-health/check_dagster_run_pods.sh",
     ]

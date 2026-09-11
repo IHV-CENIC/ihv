@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from io import BytesIO
 
-from dashboard.influxdb import influxdb_auth
+from sensors.influxdb import influxdb_auth
 
 __all__ = ["JsonResponse", "request_context"]
 

@@ -34,7 +34,7 @@ SHELLCHECK_PATHS = '*.sh' \
 SHELL_TESTS = tests/test_macos_install_summary.sh \
 	tests/test_macos_s3_mount_health.sh \
 	tests/test_macos_s3_mount_recovery.sh
-K8S_RESOURCE_RATIO_CHECK = $(PYTHON) -m scripts.dev.check_k8s_resource_ratio
+K8S_RESOURCE_RATIO_CHECK = $(PYTHON) -m k8s.dev.check_k8s_resource_ratio
 THINGSBOARD_TARGET_VERSION ?= 4.3.1.3
 THINGSBOARD_BACKUP_DIR ?=
 KAFKA_TOPIC_DURABILITY_ARGS ?=
@@ -101,11 +101,11 @@ format:
 		xargs -0 $(PRETTIER) --write --parser markdown
 	git ls-files -z -- $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT) --fix
 	git ls-files -z -- $(POWERSHELL_PATHS) | \
-		xargs -0 pwsh -NoProfile -NonInteractive -File scripts/dev/check_powershell.ps1 -Write
+		xargs -0 pwsh -NoProfile -NonInteractive -File dev/check_powershell.ps1 -Write
 	$(RUFF) format .
 
 lint:
-	$(PYTHON) -m scripts.cluster_node_exclusions check
+	$(PYTHON) -m k8s.cluster_node_exclusions check
 	npm run format:check
 	@set --; \
 		for workflow_file in $$(git ls-files -- '.github/workflows/*.yml' '.github/workflows/*.yaml'); do \
@@ -124,12 +124,12 @@ lint:
 	git ls-files -z -- $(JAVASCRIPT_PATHS) | xargs -0 -n1 node --check
 	git ls-files -z -- $(DOCKERFILE_PATHS) | xargs -0 hadolint
 	git ls-files -z -- $(POWERSHELL_PATHS) | \
-		xargs -0 pwsh -NoProfile -NonInteractive -File scripts/dev/check_powershell.ps1
+		xargs -0 pwsh -NoProfile -NonInteractive -File dev/check_powershell.ps1
 	git ls-files -z -- $(XML_PATHS) | xargs -0 xmllint --noout
 	git ls-files -z -- $(PLIST_TEMPLATE_PATHS) | \
 		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || plutil -lint "$$path" || exit; done' sh
-	$(PYTHON) -m scripts.dev.check_ini_files mypy.ini setup.cfg mcp/supervisord.conf
-	PYTHONPATH=mcp/src $(PYTHON) -m scripts.dev.check_nginx_config map/frontend/nginx.conf
+	$(PYTHON) -m dev.check_ini_files mypy.ini setup.cfg mcp/supervisord.conf
+	PYTHONPATH=mcp/src $(PYTHON) -m dev.check_nginx_config map/frontend/nginx.conf
 	git ls-files -z -- $(SHELLCHECK_PATHS) | \
 		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || shellcheck -x -P SCRIPTDIR --severity=warning "$$path" || exit; done' sh
 	git diff --check
@@ -137,10 +137,10 @@ lint:
 	$(MAKE) --no-print-directory prose
 
 mypy:
-	$(PYTHON) -m scripts.dev.check_mypy
+	$(PYTHON) -m dev.check_mypy
 
 prose:
-	$(PYTHON) scripts/dev/_vendor/asd_ste100/check-prose.py \
+	$(PYTHON) dev/_vendor/asd_ste100/check-prose.py \
 		--base $(PROSE_BASE) --fail-over $(PROSE_MAX_SCORE) --forbid-em-dash
 
 build:
@@ -204,37 +204,37 @@ install-git-hooks:
 	git config core.hooksPath .githooks
 
 thingsboard-upgrade-backup:
-	PYTHONPATH=. $(PYTHON) -m dashboard.thingsboard.backup_thingsboard_upgrade \
+	PYTHONPATH=. $(PYTHON) -m sensors.thingsboard.backup_thingsboard_upgrade \
 		--upgrade-drill --target-version $(THINGSBOARD_TARGET_VERSION)
 
 thingsboard-native-stage:
 	@test -n "$(THINGSBOARD_BACKUP_DIR)" || \
 		(echo "THINGSBOARD_BACKUP_DIR is required" >&2; exit 2)
-	./dashboard/thingsboard/k8s/native/stage_from_backup.sh "$(THINGSBOARD_BACKUP_DIR)"
+	./sensors/thingsboard/k8s/native/stage_from_backup.sh "$(THINGSBOARD_BACKUP_DIR)"
 
 thingsboard-native-validate:
-	./dashboard/thingsboard/k8s/native/validate_native_stack.sh
+	./sensors/thingsboard/k8s/native/validate_native_stack.sh
 
 thingsboard-kafka-topic-durability:
-	PYTHONPATH=. $(PYTHON) -m dashboard.thingsboard.kafka_topic_durability \
+	PYTHONPATH=. $(PYTHON) -m sensors.thingsboard.kafka_topic_durability \
 		$(KAFKA_TOPIC_DURABILITY_ARGS)
 
 thingsboard-influxdb-monitoring-reconcile:
-	./dashboard/monitoring/reconcile_thingsboard_influxdb_alerts.sh
+	./k8s/monitoring/reconcile_thingsboard_influxdb_alerts.sh
 
 thingsboard-influxdb-monitoring-email-test:
-	./dashboard/monitoring/validate_prometheus_email_delivery.sh
+	./k8s/monitoring/validate_prometheus_email_delivery.sh
 
 ihv-external-cluster-monitor-deploy:
-	./dashboard/monitoring/deploy_external_cluster_monitor.sh
+	./k8s/monitoring/deploy_external_cluster_monitor.sh
 
 .PHONY: cluster-nodes-sync cluster-nodes-review cluster-nodes-deploy
 
 cluster-nodes-sync:
-	$(PYTHON) -m scripts.cluster_node_exclusions sync
+	$(PYTHON) -m k8s.cluster_node_exclusions sync
 
 cluster-nodes-review:
-	$(PYTHON) -m scripts.cluster_node_exclusions review
+	$(PYTHON) -m k8s.cluster_node_exclusions review
 
 cluster-nodes-deploy:
-	./scripts/deploy_cluster_node_review.sh
+	./k8s/deploy_cluster_node_review.sh

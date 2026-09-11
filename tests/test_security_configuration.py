@@ -59,7 +59,7 @@ def test_map_kubernetes_services_remain_cluster_internal() -> None:
     """Keep map database, STAC, and Dagster off public database-style services."""
     for relative_path in (
         "map/k8s/postgis-pgstac.yaml",
-        "map/k8s/dagster.yaml",
+        "ingestion/dagster/k8s/dagster.yaml",
     ):
         contents = read_repo_file(relative_path)
         assert "type: LoadBalancer" not in contents

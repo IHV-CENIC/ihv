@@ -3,7 +3,7 @@
 This is the planning schema for cataloging IHV map assets. The map application is the canonical
 home for asset parsing, metadata extraction, sorting/copy decisions, classification, GPS and
 GIS assignment, review routing, and catalog registration. Those pieces should live as modular
-`map.ingestion` components that other repo workflows can reuse when appropriate. The older
+`ingestion` components that other repo workflows can reuse when appropriate. The older
 standalone sorter remains an operational bridge until the enhanced map workflow replaces it.
 
 ## Backend Mapping
@@ -23,8 +23,8 @@ The schema is split across the planned stack instead of one monolithic database:
 
 ## ChirpStack Sensor History
 
-`map.sensor_ingestion.migrate` initializes this schema independently from pgSTAC, Field
-Capture, and Better Auth.
+`ingestion.sensors.migrate` initializes this schema independently from pgSTAC, Field Capture,
+and Better Auth.
 
 - `chirpstack.events` retains authenticated integration payloads, event type and identity,
   device/application projections, and merged source provenance.
@@ -45,18 +45,18 @@ time-series and replay-resume queries indexed.
 Add new ingestion behavior under `map/`, not split between map-specific docs and shared sorter
 scripts. The intended ownership model is:
 
-- `map.ingestion` owns source discovery, path parsing, set assembly, metadata extraction, media
+- `ingestion` owns source discovery, path parsing, set assembly, metadata extraction, media
   classification, spatial assignment, sorting candidate generation, review records, catalog
   writes, and STAC/PostGIS registration.
-- Shared repo workflows may import stable `map.ingestion` APIs when they need the same parsing,
+- Shared repo workflows may import stable `ingestion` APIs when they need the same parsing,
   sorting, or classification rules.
 - Generic infrastructure helpers that are not map-domain logic, such as JSON persistence,
   Kubernetes launch wrappers, S3 credential handling, or low-level storage utilities, may stay
   outside `map/`.
-- `scripts/ihv_sorter` remains the standalone operational sorter while the map pipeline is
+- `ingestion/sorter` remains the standalone operational sorter while the map pipeline is
   validated. Use it as a comparison source for current behavior, but put new map-domain
   decisions and reusable parsing, grouping, classification, prefix, and spatial-assignment
-  rules in `map.ingestion`.
+  rules in `ingestion`.
 
 ## Core Dataset Record
 
@@ -103,10 +103,10 @@ Recommended fields:
 - `media_type`: Optional STAC asset media type, such as
   `image/tiff; application=geotiff; profile=cloud-optimized` for a COG.
 
-STAC item serialization in `map.ingestion.stac_items` prefers `public_asset_uri` only when it
-uses HTTP(S). It never guesses a public URL from an internal `s3://` or `influxdb://`
-reference. This keeps catalog-only records honest while allowing QGIS and other clients to open
-published assets directly.
+STAC item serialization in `ingestion.stac_items` prefers `public_asset_uri` only when it uses
+HTTP(S). It never guesses a public URL from an internal `s3://` or `influxdb://` reference.
+This keeps catalog-only records honest while allowing QGIS and other clients to open published
+assets directly.
 
 ## Catalog Audit History
 
@@ -281,7 +281,7 @@ Recommended fields:
 - `influx_measurement`: InfluxDB measurement name.
 - `influx_tags`: Tags required to query the sensor.
 - `postgis_feature_id`: Optional PostGIS feature ID for the sensor location geometry.
-- `source_reference`: `GIS/IHV Sensors.csv`, `dashboard/device_block_map.json`,
+- `source_reference`: `GIS/IHV Sensors.csv`, `sensors/device_block_map.json`,
   `metadata/influxdb device query.csv`, or another import source.
 
 ## Time Query

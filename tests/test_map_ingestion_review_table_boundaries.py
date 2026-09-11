@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from map.ingestion import review_table_base_rows, review_table_rows
-from map.ingestion.review_table import build_unsorted_review_table
-from map.ingestion.review_table_base_rows import build_base_review_row
-from map.ingestion.review_table_rendering import render_review_table_markdown
+from ingestion import review_table_base_rows, review_table_rows
+from ingestion.review_table import build_unsorted_review_table
+from ingestion.review_table_base_rows import build_base_review_row
+from ingestion.review_table_rendering import render_review_table_markdown
 from test_map_ingestion_review_table_support import (
     duplicate_ready_report,
     review_report,

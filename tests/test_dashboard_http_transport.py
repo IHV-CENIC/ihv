@@ -10,9 +10,9 @@ from urllib.request import Request
 
 import pytest
 
-from dashboard import http_transport
-from dashboard.purpleair import source as purpleair_source
-from dashboard.thingsboard import weather_gov_observations, weather_gov_station
+from sensors import http_transport
+from sensors.purpleair import source as purpleair_source
+from sensors.thingsboard import weather_gov_observations, weather_gov_station
 
 
 class _Response(BytesIO):

@@ -18,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 def test_persist_entrypoint_uses_direct_capture_credential_and_upload_owners() -> None:
     """Keep the CLI coordinator free of capture and upload implementation details."""
 
-    persist_logs = REPO_ROOT / "scripts" / "persist_k8s_failure_logs.sh"
+    persist_logs = REPO_ROOT / "k8s/persist_k8s_failure_logs.sh"
     source = persist_logs.read_text(encoding="utf-8")
     configmap_manifest = (
         REPO_ROOT / "notebooks" / "k8s" / "k8s-failure-logging-scripts.configmap.yaml"
@@ -50,7 +50,7 @@ def test_persist_k8s_failure_logs_captures_statefulset_pod_logs(
     tmp_path: Path,
 ) -> None:
     """Persist one statefulset bundle with controller revisions and pod logs."""
-    persist_logs = REPO_ROOT / "scripts" / "persist_k8s_failure_logs.sh"
+    persist_logs = REPO_ROOT / "k8s/persist_k8s_failure_logs.sh"
     harness = setup_fake_s3_failure_log_harness(tmp_path)
 
     write_controller_failure_log_kubectl_fake(

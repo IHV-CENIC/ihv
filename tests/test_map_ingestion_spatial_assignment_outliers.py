@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from map.ingestion.spatial_assignment import assign_points_to_block
+from ingestion.spatial_assignment import assign_points_to_block
 from tests.spatial_assignment_test_support import spatial_boundaries as _boundaries
 
-from map.ingestion.spatial_assignment_outliers import (
+from ingestion.spatial_assignment_outliers import (
     TAKEOFF_LANDING_OUTLIER_RATIO,
     split_takeoff_landing_outlier_counts,
 )

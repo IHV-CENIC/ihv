@@ -10,7 +10,7 @@ from unittest.mock import Mock
 from chirpstack_api.api import device_pb2, device_profile_pb2
 import pytest
 
-from dashboard.chirpstack import (
+from sensors.chirpstack import (
     client as chirpstack_client,
     device_management,
     milesight_profile_contracts,
@@ -19,14 +19,14 @@ from dashboard.chirpstack import (
     sync_em300_di_profile,
     sync_em500_pp_profile,
 )
-from dashboard.chirpstack.client import (
+from sensors.chirpstack.client import (
     ChirpStackClient,
     ChirpStackDeviceClient,
     ChirpStackDeviceProfileClient,
     ChirpStackSettings,
 )
-from dashboard.chirpstack.device_management import ChirpStackDeviceManager
-from dashboard.chirpstack.milesight_profile_sync import run_profile_sync_cli
+from sensors.chirpstack.device_management import ChirpStackDeviceManager
+from sensors.chirpstack.milesight_profile_sync import run_profile_sync_cli
 
 
 def test_milesight_profile_owners_are_direct_without_sync_reexports() -> None:
@@ -53,7 +53,7 @@ def test_milesight_profile_owners_are_direct_without_sync_reexports() -> None:
     assert "_device_management.ChirpStackDeviceManager(" in source
     assert "_profile_decoder.load_pinned_decoder(" in source
     assert not (
-        Path(__file__).parents[1] / "dashboard" / "chirpstack" / "milesight_profile_client.py"
+        Path(__file__).parents[1] / "sensors/chirpstack/milesight_profile_client.py"
     ).exists()
 
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.influxdb import atmos41_payload_plan
+from sensors.influxdb import atmos41_payload_plan
 
 
 def _payload() -> dict[str, list[dict[str, object]]]:
@@ -104,12 +104,12 @@ def test_recovery_plan_has_no_live_service_dependencies_or_command_exports() -> 
     """Keep deterministic recovery policy directly importable without live clients."""
 
     repository = Path(__file__).resolve().parents[1]
-    plan_source = (repository / "dashboard/influxdb/atmos41_payload_plan.py").read_text(
+    plan_source = (repository / "sensors/influxdb/atmos41_payload_plan.py").read_text(
         encoding="utf-8"
     )
-    command_source = (
-        repository / "dashboard/chirpstack/backfill_atmos41_influx.py"
-    ).read_text(encoding="utf-8")
+    command_source = (repository / "sensors/chirpstack/backfill_atmos41_influx.py").read_text(
+        encoding="utf-8"
+    )
 
     assert "import grpc" not in plan_source
     assert "urllib" not in plan_source

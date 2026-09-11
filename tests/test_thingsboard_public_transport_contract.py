@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard import audit_public_transport_contract
-from dashboard.thingsboard import public_transport_contract
-from dashboard.thingsboard.public_transport_contract import (
+from sensors.thingsboard import audit_public_transport_contract
+from sensors.thingsboard import public_transport_contract
+from sensors.thingsboard.public_transport_contract import (
     build_report,
     parse_count_rows,
     parse_proc_net_listeners,
@@ -257,7 +257,7 @@ def test_live_collector_composes_direct_transport_contract(
 def test_checked_in_transport_audit_is_resolved_and_non_mutating() -> None:
     """Retain current live evidence as a credential-free cutover boundary."""
 
-    path = Path("dashboard/thingsboard/reconciliation/thingsboard-public-transport-audit.json")
+    path = Path("sensors/thingsboard/reconciliation/thingsboard-public-transport-audit.json")
     report = json.loads(path.read_text(encoding="utf-8"))
     decision = report["resolved_contract"]
 

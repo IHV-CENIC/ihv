@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dashboard.chirpstack.milesight_profile_decoder import load_pinned_decoder
-from dashboard.chirpstack.sync_em300_di_profile import (
+from sensors.chirpstack.milesight_profile_decoder import load_pinned_decoder
+from sensors.chirpstack.sync_em300_di_profile import (
     PROFILE_CONTRACT,
     validate_decoder,
 )

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion.spatial_assignment import assign_points_to_block
+from ingestion.spatial_assignment import assign_points_to_block
 from tests.spatial_assignment_test_support import (
     M3M_MULTISPECTRAL_CONTEXT,
     MINI_RGB_CONTEXT,

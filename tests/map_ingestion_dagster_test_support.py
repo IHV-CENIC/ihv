@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from map.ingestion.dagster_defs import load_definitions
+from ingestion.dagster.dagster_defs import load_definitions
 
 
 def load_optional_dagster_definitions() -> Any | None:

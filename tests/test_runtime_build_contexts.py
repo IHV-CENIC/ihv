@@ -1,0 +1,105 @@
+"""Exercise canonical image context staging without upload or cluster mutation."""
+
+import os
+import subprocess
+import sys
+import tarfile
+
+import pytest
+
+
+@pytest.mark.parametrize(
+    "component,dockerfile,required",
+    [
+        (
+            "sensor",
+            "ingestion/sensors/k8s/Dockerfile.sensor-ingestion",
+            "k8s/incluster_runtime.py",
+        ),
+        (
+            "sensor-notebook",
+            "notebooks/Dockerfile.sensor-jupyterhub",
+            "notebooks/sensor-notebooks/influx-sensor-export.ipynb",
+        ),
+        (
+            "failure-runtime",
+            "k8s/images/Dockerfile.failure-runtime",
+            "k8s/run_with_python_failure_logging.py",
+        ),
+        ("collectors", "sensors/k8s/Dockerfile.collectors", "sensors/purpleair/sync.py"),
+        (
+            "operations",
+            "k8s/images/Dockerfile.operations",
+            "ingestion/dagster/dagster_run_pod_health_cli.py",
+        ),
+        (
+            "dagster",
+            "ingestion/dagster/k8s/Dockerfile.dagster",
+            "ingestion/dagster/dagster_defs.py",
+        ),
+        (
+            "sorter",
+            "mcp/Dockerfile.sort-unsorted",
+            "ingestion/sorter/scan_discovery_policy.py",
+        ),
+        ("mcp", "mcp/Dockerfile", "mcp/src/ihv/mcp_server.py"),
+        ("mcp", "mcp/Dockerfile.combined", "mcp/supervisord.conf"),
+    ],
+)
+def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, required):
+    """The real builder must stage each relocated payload before any network operation."""
+
+    executable = tmp_path / "bin" / "kubectl"
+    executable.parent.mkdir()
+    executable.write_text("#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
+    executable.chmod(0o755)
+    archive = tmp_path / "context.tgz"
+    env = {
+        **os.environ,
+        "FIELD_CAPTURE_COMPONENT": component,
+        "BUILD_CONTEXT_OUTPUT": str(archive),
+        "PATH": str(executable.parent) + os.pathsep + os.environ["PATH"],
+    }
+    builder = (
+        "ingestion/dagster/build_dagster_image_in_k8s.sh"
+        if component == "dagster"
+        else "mcp/scripts/build_mcp_image_in_k8s.sh"
+        if component in {"mcp", "sorter"}
+        else "k8s/build_runtime_image_in_k8s.sh"
+    )
+    env["DOCKERFILE"] = dockerfile
+    result = subprocess.run(["bash", builder], env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    with tarfile.open(archive) as bundle:
+        names = {name.removeprefix("./") for name in bundle.getnames()}
+        assert {dockerfile, required} <= names
+        member = bundle.extractfile("./" + dockerfile)
+        assert member is not None
+        source = member.read().decode()
+        if component == "sorter":
+            assert {"common/geographic_distance.py", "common/summary_values.py"} <= names
+        if component == "sensor":
+            assert "ingestion/sensors/main.py" in names
+            assert "ingestion/sensors/sensors/main.py" not in names
+        if component == "sensor-notebook":
+            assert f"COPY {required} /opt/ihv/{required}" in source
+        assert not any("__pycache__" in name or ".secret." in name for name in names)
+    if component == "sorter":
+        payload = tmp_path / "payload"
+        with tarfile.open(archive) as bundle:
+            bundle.extractall(payload, filter="data")
+        imported = subprocess.run(
+            [sys.executable, "-c", "import ingestion.sorter.sort_unsorted_media_by_block"],
+            cwd=payload,
+            env={
+                **os.environ,
+                "PYTHONPATH": str(payload) + os.pathsep + str(payload / "mcp/src"),
+            },
+            capture_output=True,
+            text=True,
+        )
+        assert imported.returncode == 0, imported.stderr
+    previous = archive.read_bytes()
+    repeated = subprocess.run(["bash", builder], env=env, capture_output=True, text=True)
+    assert repeated.returncode != 0
+    assert archive.read_bytes() == previous

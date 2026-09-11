@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import pipeline
-from map.ingestion.store import CatalogStore
+from ingestion import pipeline
+from ingestion.store import CatalogStore
 
 
 FIXTURE = Path("map/fixtures/datasets/drone_rgb_p_20260318.json")

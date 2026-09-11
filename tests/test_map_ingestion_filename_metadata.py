@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion import (
+from ingestion import (
     filename_metadata,
     metadata_report_files,
     review_table_base_rows,
@@ -12,7 +12,7 @@ from map.ingestion import (
     unsorted_intake_metadata,
     unsorted_intake_paths,
 )
-from map.ingestion.filename_metadata import (
+from ingestion.filename_metadata import (
     file_order_key,
     filename_metadata_date,
     filename_metadata_timestamp,

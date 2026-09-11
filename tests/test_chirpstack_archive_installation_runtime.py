@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.chirpstack.local_archive import compose_commands, installation_runtime
-from dashboard.chirpstack.local_archive.installation_config import InstallationPaths
+from sensors.chirpstack.local_archive import compose_commands, installation_runtime
+from sensors.chirpstack.local_archive.installation_config import InstallationPaths
 
 
 def _paths(tmp_path: Path) -> InstallationPaths:

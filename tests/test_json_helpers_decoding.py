@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from scripts.json_helpers import (
+from common.json_helpers import (
     clone_json_object,
     mapping_or_empty,
     required_json_container,

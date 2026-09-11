@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from map.ingestion import metadata_file_contracts, metadata_report_files
-from map.ingestion.extractor_requirements import extraction_requirements
-from map.ingestion.metadata_file_contracts import is_primary_media_file
-from map.ingestion.unsorted_intake_metadata import classification, file_role, media_kind
+from ingestion import metadata_file_contracts, metadata_report_files
+from ingestion.extractor_requirements import extraction_requirements
+from ingestion.metadata_file_contracts import is_primary_media_file
+from ingestion.unsorted_intake_metadata import classification, file_role, media_kind
 
 
 def test_metadata_file_contracts_are_separate_from_report_payload_construction() -> None:

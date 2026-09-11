@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from map.ingestion import dagster_sorted_metadata_parallel as merge
+from ingestion.dagster import dagster_sorted_metadata_parallel as merge
 
 
 @pytest.mark.parametrize("final_root", ["", "s3://bucket/reports"])

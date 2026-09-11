@@ -9,15 +9,15 @@ from urllib.request import Request
 
 import pytest
 
-from dashboard.influxdb import influxdb_api, influxdb_auth, influxdb_flux
-from scripts import config_loading
+from sensors.influxdb import influxdb_api, influxdb_auth, influxdb_flux
+from common import config_loading
 from tests.dashboard_probe_influxdb_support import JsonResponse, request_context
 
 
 def test_influxdb_direct_owners_replace_the_common_facade() -> None:
     """Keep authentication, REST, and annotated Flux responsibilities independently owned."""
 
-    assert find_spec("dashboard.influxdb.influxdb_common") is None
+    assert find_spec("sensors.influxdb.influxdb_common") is None
     assert set(influxdb_auth.__all__) == {
         "INFLUXDB_CREDENTIALS_PATH",
         "InfluxRequestContext",

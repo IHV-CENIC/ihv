@@ -7,8 +7,8 @@ import json
 
 import pytest
 
-from dashboard.http_transport import HttpResponse
-from dashboard.purpleair import (
+from sensors.http_transport import HttpResponse
+from sensors.purpleair import (
     api_telemetry,
     influxdb_sink,
     source,

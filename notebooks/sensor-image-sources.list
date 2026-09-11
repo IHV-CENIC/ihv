@@ -1,8 +1,8 @@
 notebooks/start-sensor-notebook.sh
-dashboard/influxdb/sensor_export.py
-dashboard/influxdb/sensor_notebook.py
-dashboard/influxdb/sensor_notebook_sources.py
-dashboard/sensor-notebooks/influx-sensor-export.ipynb
-dashboard/device_block_map.json
-scripts/__init__.py
-scripts/time_helpers.py
+sensors/influxdb/sensor_export.py
+sensors/influxdb/sensor_notebook.py
+sensors/influxdb/sensor_notebook_sources.py
+notebooks/sensor-notebooks/influx-sensor-export.ipynb
+sensors/device_block_map.json
+common/__init__.py
+common/time_helpers.py

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from map.ingestion import dagster_artifact_io as artifact_io
-from map.ingestion import dagster_report_writers as writers
+from ingestion.dagster import dagster_artifact_io as artifact_io
+from ingestion.dagster import dagster_report_writers as writers
 
 
 def test_join_artifact_uri_handles_local_and_s3_roots(tmp_path: Path) -> None:

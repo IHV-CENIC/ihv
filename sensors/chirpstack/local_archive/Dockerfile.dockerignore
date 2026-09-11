@@ -1,0 +1,16 @@
+**
+!dashboard/
+!sensors/http_transport.py
+!sensors/chirpstack/
+!sensors/chirpstack/__init__.py
+!sensors/chirpstack/sensor_telemetry_safety.py
+!sensors/chirpstack/local_archive/
+!sensors/chirpstack/local_archive/**
+!sensors/influxdb/
+!sensors/influxdb/line_protocol.py
+!scripts/
+!common/__init__.py
+!common/environment.py
+!common/json_helpers.py
+!common/numeric_values.py
+!common/time_helpers.py

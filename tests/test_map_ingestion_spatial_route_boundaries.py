@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from importlib.util import find_spec
 
-from map.ingestion import spatial_boundary_labels, spatial_capture_boundary_policy
-from map.ingestion.spatial_capture_boundary_policy import (
+from ingestion import spatial_boundary_labels, spatial_capture_boundary_policy
+from ingestion.spatial_capture_boundary_policy import (
     big_route_boundaries_apply_to,
     field_blocks_only_for_capture,
     filter_route_boundaries_for_capture,
@@ -30,7 +30,7 @@ def test_boundary_label_and_capture_policy_owners_have_direct_surfaces() -> None
         assert name not in spatial_boundary_labels.__dict__
     assert spatial_boundary_labels.is_big_route_boundary("Big 2/Still boundary")
     assert not spatial_boundary_labels.is_big_route_boundary("H5 route boundary")
-    assert find_spec("map.ingestion.spatial_route_boundaries") is None
+    assert find_spec("ingestion.spatial_route_boundaries") is None
 
 
 def test_big_route_boundaries_require_m3m_multispectral_supported_altitude_above_50m() -> None:

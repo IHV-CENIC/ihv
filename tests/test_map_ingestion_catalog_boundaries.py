@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import catalog_backends
-from map.ingestion import (
+from ingestion import catalog_backends
+from ingestion import (
     catalog_audit,
     local_catalog_dataset_queries,
     local_catalog_dataset_writes,
@@ -20,9 +20,9 @@ from map.ingestion import (
     local_catalog_stac,
     related_record_contracts,
 )
-from map.ingestion import cli_reference_commands
-from map.ingestion import cli_commands
-from map.ingestion import (
+from ingestion import cli_reference_commands
+from ingestion import cli_commands
+from ingestion import (
     contract_validation,
     dataset_contracts,
     dataset_review_policy,
@@ -30,9 +30,9 @@ from map.ingestion import (
     source_normalization,
     validation,
 )
-from map.ingestion import store as catalog_store_module
-from map.ingestion.live_catalog import LiveCatalogStore
-from map.ingestion.store import CatalogStore
+from ingestion import store as catalog_store_module
+from ingestion.live_catalog import LiveCatalogStore
+from ingestion.store import CatalogStore
 
 
 def test_catalog_regressions_stay_split_by_direct_owner() -> None:
@@ -189,18 +189,18 @@ def test_catalog_composition_roots_expose_only_direct_persistence_components() -
         "LocalCatalogAudit",
         "catalog_change_source",
     }
-    assert not Path("map/ingestion/local_catalog_records.py").exists()
-    assert not Path("map/ingestion/local_catalog_related_records.py").exists()
-    assert not Path("map/ingestion/store_support.py").exists()
+    assert not Path("ingestion/local_catalog_records.py").exists()
+    assert not Path("ingestion/local_catalog_related_records.py").exists()
+    assert not Path("ingestion/store_support.py").exists()
 
 
 def test_related_record_owners_have_direct_surfaces() -> None:
     """Keep related-record reads separate from audited mutations in both backends."""
 
-    live_queries = import_module("map.ingestion.live_catalog_related_record_queries")
-    live_writes = import_module("map.ingestion.live_catalog_related_record_writes")
+    live_queries = import_module("ingestion.live_catalog_related_record_queries")
+    live_writes = import_module("ingestion.live_catalog_related_record_writes")
 
-    assert find_spec("map.ingestion.live_catalog_related_records") is None
+    assert find_spec("ingestion.live_catalog_related_records") is None
     assert live_queries.__all__ == ["LiveRelatedRecordQuery"]
     assert live_writes.__all__ == ["LiveRelatedRecordWriter"]
     assert related_record_contracts.__all__ == [
@@ -426,7 +426,7 @@ def test_dataset_and_note_contracts_have_direct_owner_surfaces() -> None:
         "validate_required_fields",
         "validate_timestamp",
     ]
-    assert not Path("map/ingestion/contracts.py").exists()
+    assert not Path("ingestion/contracts.py").exists()
 
 
 def test_local_catalog_directory_layout_has_exactly_one_declaration() -> None:
@@ -448,7 +448,7 @@ def test_local_catalog_directory_layout_has_exactly_one_declaration() -> None:
     # Any other module spelling these out again reintroduces the divergence this owner removed.
     declaring_sources = sorted(
         source.name
-        for source in Path("map/ingestion").glob("*.py")
+        for source in Path("ingestion").glob("*.py")
         if '"catalog" / "' in source.read_text(encoding="utf-8")
         or '/ "review_queue"' in source.read_text(encoding="utf-8")
         or '"logs" / "' in source.read_text(encoding="utf-8")

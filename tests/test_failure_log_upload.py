@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from scripts import failure_log_upload
-from scripts import failure_log_upload_settings
-from scripts import k8s_failure_bundle_artifacts
-from scripts import k8s_failure_capture
-from scripts import k8s_service_account
+from k8s import failure_log_upload
+from k8s import failure_log_upload_settings
+from k8s import k8s_failure_bundle_artifacts
+from k8s import k8s_failure_capture
+from k8s import k8s_service_account
 
 
 def test_failure_log_upload_owners_expose_only_their_direct_contracts() -> None:
@@ -75,34 +75,28 @@ def test_upload_settings_require_credentials(monkeypatch) -> None:
 def test_persistence_coordinator_builds_sigv4_transport_from_settings() -> None:
     """Keep settings-to-transport composition in the persistence coordinator."""
 
-    asset_owner = Path("scripts/failure_logging_asset_paths.sh").read_text(encoding="utf-8")
+    asset_owner = Path("k8s/failure_logging_asset_paths.sh").read_text(encoding="utf-8")
     generated_config = Path(
         "notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml"
     ).read_text(encoding="utf-8")
-    transport_source = Path("scripts/failure_log_upload.py").read_text(encoding="utf-8")
-    persistence_source = Path("scripts/persist_k8s_failure_logs.py").read_text(
-        encoding="utf-8"
-    )
+    transport_source = Path("k8s/failure_log_upload.py").read_text(encoding="utf-8")
+    persistence_source = Path("k8s/persist_k8s_failure_logs.py").read_text(encoding="utf-8")
 
-    assert "from scripts.failure_log_upload_settings import" not in transport_source
+    assert "from k8s.failure_log_upload_settings import" not in transport_source
     assert "S3Uploader(" in persistence_source
     assert "endpoint_url=upload_settings.endpoint_url" in persistence_source
-    assert "from scripts.time_helpers import utc_now_compact" in persistence_source
-    assert "scripts/time_helpers.py" in asset_owner
+    assert "from common.time_helpers import utc_now_compact" in persistence_source
+    assert "common/time_helpers.py" in asset_owner
     assert "time_helpers.py: |" in generated_config
 
 
 def test_python_failure_log_consumers_import_direct_owners() -> None:
     """Prevent the removed mixed upload surface from returning through forwarding imports."""
 
-    artifact_source = Path("scripts/k8s_failure_bundle_artifacts.py").read_text(
-        encoding="utf-8"
-    )
-    capture_source = Path("scripts/k8s_failure_capture.py").read_text(encoding="utf-8")
-    client_source = Path("scripts/k8s_service_account.py").read_text(encoding="utf-8")
-    persistence_source = Path("scripts/persist_k8s_failure_logs.py").read_text(
-        encoding="utf-8"
-    )
+    artifact_source = Path("k8s/k8s_failure_bundle_artifacts.py").read_text(encoding="utf-8")
+    capture_source = Path("k8s/k8s_failure_capture.py").read_text(encoding="utf-8")
+    client_source = Path("k8s/k8s_service_account.py").read_text(encoding="utf-8")
+    persistence_source = Path("k8s/persist_k8s_failure_logs.py").read_text(encoding="utf-8")
 
     assert k8s_failure_bundle_artifacts.__all__ == [
         "capture_pod_logs",
@@ -116,12 +110,12 @@ def test_python_failure_log_consumers_import_direct_owners() -> None:
         "write_text",
     ):
         assert not hasattr(k8s_failure_capture, moved_name)
-    assert "from scripts.failure_log_upload_settings import slugify_path_component" in (
+    assert "from k8s.failure_log_upload_settings import slugify_path_component" in (
         artifact_source
     )
     assert "capture_pod_logs as _capture_pod_logs" in capture_source
-    assert "from scripts.json_helpers import write_json as _write_json" in artifact_source
-    assert "from scripts.json_helpers import write_json as _write_json" in capture_source
+    assert "from common.json_helpers import write_json as _write_json" in artifact_source
+    assert "from common.json_helpers import write_json as _write_json" in capture_source
     assert "def write_json(" not in artifact_source
     assert "def capture_pod_logs(" not in capture_source
     assert "def write_json(" not in capture_source
@@ -130,14 +124,14 @@ def test_python_failure_log_consumers_import_direct_owners() -> None:
         capture_source
     )
     assert "write_text as _write_text" in persistence_source
-    assert "from scripts.k8s_service_account import KubernetesServiceAccountClient" in (
+    assert "from k8s.k8s_service_account import KubernetesServiceAccountClient" in (
         persistence_source
     )
     assert "urllib.request" not in artifact_source + capture_source + persistence_source
     assert "urllib.request" in client_source
     assert not Path("scripts/k8s_failure_capture_client.py").exists()
-    assert "from scripts.failure_log_upload import S3Uploader" in persistence_source
-    assert "from scripts.failure_log_upload_settings import FailureLogUploadSettings" in (
+    assert "from k8s.failure_log_upload import S3Uploader" in persistence_source
+    assert "from k8s.failure_log_upload_settings import FailureLogUploadSettings" in (
         persistence_source
     )
     assert k8s_failure_capture.__all__ == [

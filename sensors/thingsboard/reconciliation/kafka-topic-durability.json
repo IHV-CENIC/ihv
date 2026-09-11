@@ -1,0 +1,6191 @@
+{
+  "after": {
+    "broker_pod": "thingsboard-native-kafka-0",
+    "broker_properties": {
+      "default.replication.factor": 3,
+      "min.insync.replicas": 2,
+      "offsets.topic.replication.factor": 3,
+      "transaction.state.log.min.isr": 2,
+      "transaction.state.log.replication.factor": 3
+    },
+    "change_count": 0,
+    "changes": [],
+    "desired_min_isr": 2,
+    "inventory": [
+      {
+        "min_isr_override": null,
+        "name": "__consumer_offsets",
+        "offline_partition_count": 0,
+        "partition_count": 50,
+        "partition_isr_counts": [
+          3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+          3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+        ],
+        "partition_replica_counts": [
+          3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+          3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+        ],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-57666796d-5wwss",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-57666796d-668tx",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-64f685cf78-r78pd",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-64f685cf78-sq9k6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-6fbf5b5fc6-tlz55",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-6fbf5b5fc6-tpfpt",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-79c869676c-86vd5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-79c869676c-jgwrd",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-79f75569bf-58wpc",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-79f75569bf-vqbq9",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-7b4d6d89-gw4p5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-7b4d6d89-htfbm",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-7b4d6d89-qlkfp",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-7d49d4d746-g2s29",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-7d49d4d746-rjkb2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-88d5dcf89-ggqqb",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-88d5dcf89-n2ch6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-2xqcw",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-fflhk",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-gxjjr",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-lhpjz",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-q962b",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "jobs.stats",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.requests",
+        "offline_partition_count": 0,
+        "partition_count": 100,
+        "partition_isr_counts": [
+          3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+          3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+          3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+          3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+        ],
+        "partition_replica_counts": [
+          3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+          3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+          3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+          3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+        ],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-55b6899d79-sdgvl",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-55b6899d79-wrbzm",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-5744dc858c-9zbmz",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-5744dc858c-kp686",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-577b7ddf97-67gqp",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-577b7ddf97-mwcsf",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-5bdd58c8ff-l7ndf",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-5bdd58c8ff-nd7rv",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-5dc7ff8497-72bzx",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-5dc7ff8497-blrh6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-5dc7ff8497-pmltb",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-5dc7ff8497-tlj7n",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-5dc7ff8497-z84w2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-7599dbfffd-fzr6f",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-7599dbfffd-nkwm2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-7d96cc74-h4m6w",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-7d96cc74-s8xfr",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-b6668b5c6-9qlcm",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-b6668b5c6-jtqfw",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-c78b45448-7cspx",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-core-c78b45448-zfq2h",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-57666796d-5wwss",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-57666796d-668tx",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-64f685cf78-r78pd",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-64f685cf78-sq9k6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-6fbf5b5fc6-tlz55",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-6fbf5b5fc6-tpfpt",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-79c869676c-86vd5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-79c869676c-jgwrd",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-79f75569bf-58wpc",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-79f75569bf-vqbq9",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-7b4d6d89-gw4p5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-7b4d6d89-htfbm",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-7b4d6d89-qlkfp",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-7d49d4d746-g2s29",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-7d49d4d746-rjkb2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-88d5dcf89-ggqqb",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-88d5dcf89-n2ch6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-2xqcw",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-fflhk",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-gxjjr",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-lhpjz",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-q962b",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_event.0",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_event.1",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_event.2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_event.3",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_event.4",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_event.5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_event.6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_event.7",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_event.8",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_event.9",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_state.0",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_state.1",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_state.2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_state.3",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_state.4",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_state.5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_state.6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_state.7",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_state.8",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_cf_state.9",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.0",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.1",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.10",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.11",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.3",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.4",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.7",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.8",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.9",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-55b6899d79-sdgvl",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-55b6899d79-wrbzm",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-5744dc858c-9zbmz",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-5744dc858c-kp686",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-577b7ddf97-67gqp",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-577b7ddf97-mwcsf",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-5bdd58c8ff-l7ndf",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-5bdd58c8ff-nd7rv",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-72bzx",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-blrh6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-pmltb",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-tlj7n",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-z84w2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-7599dbfffd-fzr6f",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-7599dbfffd-nkwm2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-7d96cc74-h4m6w",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-7d96cc74-s8xfr",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-b6668b5c6-9qlcm",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-b6668b5c6-jtqfw",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-c78b45448-7cspx",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_core.notifications.thingsboard-native-core-c78b45448-zfq2h",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.0",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.1",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.3",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.4",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.7",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.8",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.9",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-55b6899d79-sdgvl",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-55b6899d79-wrbzm",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-5744dc858c-9zbmz",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-5744dc858c-kp686",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-577b7ddf97-67gqp",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-577b7ddf97-mwcsf",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-5bdd58c8ff-l7ndf",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-5bdd58c8ff-nd7rv",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-72bzx",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-blrh6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-pmltb",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-tlj7n",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-z84w2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-7599dbfffd-fzr6f",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-7599dbfffd-nkwm2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-7d96cc74-h4m6w",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-7d96cc74-s8xfr",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-b6668b5c6-9qlcm",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-b6668b5c6-jtqfw",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-c78b45448-7cspx",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_edge.notifications.thingsboard-native-core-c78b45448-zfq2h",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_housekeeper",
+        "offline_partition_count": 0,
+        "partition_count": 10,
+        "partition_isr_counts": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+        "partition_replica_counts": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_housekeeper.reprocessing",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_ota_package",
+        "offline_partition_count": 0,
+        "partition_count": 10,
+        "partition_isr_counts": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+        "partition_replica_counts": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.hp.0",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.hp.1",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.hp.2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.hp.3",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.hp.4",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.hp.5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.hp.6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.hp.7",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.hp.8",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.hp.9",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.main.0",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.main.1",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.main.2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.main.3",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.main.4",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.main.5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.main.6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.main.7",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.main.8",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.main.9",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-57666796d-5wwss",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-57666796d-668tx",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-64f685cf78-r78pd",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-64f685cf78-sq9k6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-6fbf5b5fc6-tlz55",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-6fbf5b5fc6-tpfpt",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-79c869676c-86vd5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-79c869676c-jgwrd",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-79f75569bf-58wpc",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-79f75569bf-vqbq9",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7b4d6d89-gw4p5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7b4d6d89-htfbm",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7b4d6d89-qlkfp",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7d49d4d746-g2s29",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7d49d4d746-rjkb2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-88d5dcf89-ggqqb",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-88d5dcf89-n2ch6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-2xqcw",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-fflhk",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-gxjjr",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-lhpjz",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-q962b",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.sq.0",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.sq.1",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.sq.2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.sq.3",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.sq.4",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.sq.5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.sq.6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.sq.7",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.sq.8",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_rule_engine.sq.9",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.requests",
+        "offline_partition_count": 0,
+        "partition_count": 10,
+        "partition_isr_counts": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+        "partition_replica_counts": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-coap-59cd8c976d-9v65g",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-coap-9986c559-wbsv7",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-coap-b6db5cb7c-24bnd",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-coap-b6db5cb7c-586hw",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-coap-b6db5cb7c-mgrzb",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-http-55cd49dd84-45lfj",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-http-55cd49dd84-tpvp4",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-http-55cd49dd84-v74jh",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-8hlgf",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-d6hls",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-fjww4",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-jkh89",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-tlqfh",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-http-658c8c456c-kfhmf",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-http-658c8c456c-xzxr9",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-mqtt-784d779bf8-t9khg",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-mqtt-784d779bf8-zzrxf",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-4dq4l",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-4r47x",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-5qn5x",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-88b6n",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-h2gkn",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-mqtt-db47484fc-6m2d5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.api.responses.thingsboard-native-mqtt-db47484fc-hrjxk",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-coap-59cd8c976d-9v65g",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-coap-9986c559-wbsv7",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-coap-b6db5cb7c-24bnd",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-coap-b6db5cb7c-586hw",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-coap-b6db5cb7c-mgrzb",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-http-55cd49dd84-45lfj",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-http-55cd49dd84-tpvp4",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-http-55cd49dd84-v74jh",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-8hlgf",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-d6hls",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-fjww4",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-jkh89",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-tlqfh",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-http-658c8c456c-kfhmf",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-http-658c8c456c-xzxr9",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-mqtt-784d779bf8-t9khg",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-mqtt-784d779bf8-zzrxf",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-4dq4l",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-4r47x",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-5qn5x",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-88b6n",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-h2gkn",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-mqtt-db47484fc-6m2d5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_transport.notifications.thingsboard-native-mqtt-db47484fc-hrjxk",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_usage_stats.0",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_usage_stats.1",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_usage_stats.10",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_usage_stats.11",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_usage_stats.2",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_usage_stats.3",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_usage_stats.4",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_usage_stats.5",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_usage_stats.6",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_usage_stats.7",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_usage_stats.8",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_usage_stats.9",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      },
+      {
+        "min_isr_override": 2,
+        "name": "tb_version_control.7",
+        "offline_partition_count": 0,
+        "partition_count": 1,
+        "partition_isr_counts": [3],
+        "partition_replica_counts": [3],
+        "replication_factor": 3
+      }
+    ],
+    "kubectl_context": "nrp-ordingj",
+    "namespace": "nrp-thingsboard",
+    "partition_count": 444,
+    "plan_sha256": "d7f8796f51c580108216645b7e9b218278d97a1b977311941195b2f7862447cd",
+    "quorum": {
+      "cluster_id": "aHV2VGhpbmdzQm9hcmRLMQ",
+      "current_voter_ids": [0, 1, 2],
+      "leader_id": 0,
+      "max_follower_lag": 0,
+      "max_follower_lag_time_ms": 0
+    },
+    "topic_count": 269,
+    "topic_min_isr_override_counts": {
+      "2": 268,
+      "inherited": 1
+    }
+  },
+  "applied_change_count": 246,
+  "apply_attempts": [
+    {
+      "change_count": 0,
+      "plan_sha256": "d7f8796f51c580108216645b7e9b218278d97a1b977311941195b2f7862447cd",
+      "started_at": "2026-08-25T23:42:55.215117Z"
+    }
+  ],
+  "broker_pod": "thingsboard-native-kafka-0",
+  "broker_properties": {
+    "default.replication.factor": 3,
+    "min.insync.replicas": 2,
+    "offsets.topic.replication.factor": 3,
+    "transaction.state.log.min.isr": 2,
+    "transaction.state.log.replication.factor": 3
+  },
+  "change_count": 246,
+  "changes": [
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-57666796d-5wwss"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-57666796d-668tx"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-64f685cf78-r78pd"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-64f685cf78-sq9k6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-6fbf5b5fc6-tlz55"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-6fbf5b5fc6-tpfpt"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-79c869676c-86vd5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-79c869676c-jgwrd"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-79f75569bf-58wpc"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-79f75569bf-vqbq9"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-7b4d6d89-gw4p5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-7b4d6d89-htfbm"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-7b4d6d89-qlkfp"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-7d49d4d746-g2s29"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-7d49d4d746-rjkb2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-2xqcw"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-fflhk"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-gxjjr"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-lhpjz"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-q962b"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "jobs.stats"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.requests"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-55b6899d79-sdgvl"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-55b6899d79-wrbzm"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-5744dc858c-9zbmz"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-5744dc858c-kp686"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-577b7ddf97-67gqp"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-577b7ddf97-mwcsf"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-5dc7ff8497-72bzx"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-5dc7ff8497-blrh6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-5dc7ff8497-pmltb"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-5dc7ff8497-tlj7n"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-5dc7ff8497-z84w2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-7599dbfffd-fzr6f"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-7599dbfffd-nkwm2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-7d96cc74-h4m6w"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-7d96cc74-s8xfr"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-b6668b5c6-9qlcm"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-b6668b5c6-jtqfw"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-c78b45448-7cspx"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-core-c78b45448-zfq2h"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-57666796d-5wwss"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-57666796d-668tx"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-64f685cf78-r78pd"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-64f685cf78-sq9k6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-6fbf5b5fc6-tlz55"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-6fbf5b5fc6-tpfpt"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-79c869676c-86vd5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-79c869676c-jgwrd"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-79f75569bf-58wpc"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-79f75569bf-vqbq9"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-7b4d6d89-gw4p5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-7b4d6d89-htfbm"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-7b4d6d89-qlkfp"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-7d49d4d746-g2s29"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-7d49d4d746-rjkb2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-2xqcw"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-fflhk"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-gxjjr"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-lhpjz"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-q962b"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_event.0"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_event.1"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_event.2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_event.3"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_event.4"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_event.5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_event.6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_event.7"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_event.8"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_event.9"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_state.0"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_state.1"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_state.2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_state.3"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_state.4"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_state.5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_state.6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_state.7"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_state.8"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_cf_state.9"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.0"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.1"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.10"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.11"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.3"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.4"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.7"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.8"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.9"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-55b6899d79-sdgvl"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-55b6899d79-wrbzm"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-5744dc858c-9zbmz"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-5744dc858c-kp686"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-577b7ddf97-67gqp"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-577b7ddf97-mwcsf"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-72bzx"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-blrh6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-pmltb"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-tlj7n"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-z84w2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-7599dbfffd-fzr6f"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-7599dbfffd-nkwm2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-7d96cc74-h4m6w"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-7d96cc74-s8xfr"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-b6668b5c6-9qlcm"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-b6668b5c6-jtqfw"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-c78b45448-7cspx"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_core.notifications.thingsboard-native-core-c78b45448-zfq2h"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.0"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.1"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.3"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.4"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.7"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.8"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.9"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-55b6899d79-sdgvl"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-55b6899d79-wrbzm"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-5744dc858c-9zbmz"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-5744dc858c-kp686"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-577b7ddf97-67gqp"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-577b7ddf97-mwcsf"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-72bzx"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-blrh6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-pmltb"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-tlj7n"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-z84w2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-7599dbfffd-fzr6f"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-7599dbfffd-nkwm2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-7d96cc74-h4m6w"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-7d96cc74-s8xfr"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-b6668b5c6-9qlcm"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-b6668b5c6-jtqfw"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-c78b45448-7cspx"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_edge.notifications.thingsboard-native-core-c78b45448-zfq2h"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_housekeeper"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_housekeeper.reprocessing"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_ota_package"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.hp.0"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.hp.1"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.hp.2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.hp.3"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.hp.4"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.hp.5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.hp.6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.hp.7"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.hp.8"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.hp.9"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.main.0"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.main.1"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.main.2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.main.3"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.main.4"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.main.5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.main.6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.main.7"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.main.8"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.main.9"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-57666796d-5wwss"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-57666796d-668tx"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-64f685cf78-r78pd"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-64f685cf78-sq9k6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-6fbf5b5fc6-tlz55"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-6fbf5b5fc6-tpfpt"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-79c869676c-86vd5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-79c869676c-jgwrd"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-79f75569bf-58wpc"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-79f75569bf-vqbq9"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7b4d6d89-gw4p5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7b4d6d89-htfbm"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7b4d6d89-qlkfp"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7d49d4d746-g2s29"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7d49d4d746-rjkb2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-2xqcw"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-fflhk"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-gxjjr"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-lhpjz"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-q962b"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.sq.0"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.sq.1"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.sq.2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.sq.3"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.sq.4"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.sq.5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.sq.6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.sq.7"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.sq.8"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_rule_engine.sq.9"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.requests"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-coap-59cd8c976d-9v65g"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-coap-b6db5cb7c-24bnd"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-coap-b6db5cb7c-586hw"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-coap-b6db5cb7c-mgrzb"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-http-55cd49dd84-45lfj"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-http-55cd49dd84-tpvp4"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-http-55cd49dd84-v74jh"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-8hlgf"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-d6hls"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-fjww4"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-jkh89"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-tlqfh"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-mqtt-784d779bf8-t9khg"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-mqtt-784d779bf8-zzrxf"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-4dq4l"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-4r47x"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-5qn5x"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-88b6n"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-h2gkn"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-coap-59cd8c976d-9v65g"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-coap-b6db5cb7c-24bnd"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-coap-b6db5cb7c-586hw"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-coap-b6db5cb7c-mgrzb"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-http-55cd49dd84-45lfj"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-http-55cd49dd84-tpvp4"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-http-55cd49dd84-v74jh"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-8hlgf"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-d6hls"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-fjww4"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-jkh89"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-tlqfh"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-mqtt-784d779bf8-t9khg"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-mqtt-784d779bf8-zzrxf"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-4dq4l"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-4r47x"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-5qn5x"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-88b6n"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-h2gkn"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_usage_stats.0"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_usage_stats.1"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_usage_stats.10"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_usage_stats.11"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_usage_stats.2"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_usage_stats.3"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_usage_stats.4"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_usage_stats.5"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_usage_stats.6"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_usage_stats.7"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_usage_stats.8"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_usage_stats.9"
+    },
+    {
+      "desired_override": 2,
+      "previous_override": 1,
+      "topic": "tb_version_control.7"
+    }
+  ],
+  "credentials_in_report": false,
+  "desired_min_isr": 2,
+  "inventory": [
+    {
+      "min_isr_override": null,
+      "name": "__consumer_offsets",
+      "offline_partition_count": 0,
+      "partition_count": 50,
+      "partition_isr_counts": [
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+      ],
+      "partition_replica_counts": [
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+      ],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-57666796d-5wwss",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-57666796d-668tx",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-64f685cf78-r78pd",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-64f685cf78-sq9k6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-6fbf5b5fc6-tlz55",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-6fbf5b5fc6-tpfpt",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-79c869676c-86vd5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-79c869676c-jgwrd",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-79f75569bf-58wpc",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-79f75569bf-vqbq9",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-7b4d6d89-gw4p5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-7b4d6d89-htfbm",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-7b4d6d89-qlkfp",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-7d49d4d746-g2s29",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-7d49d4d746-rjkb2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-88d5dcf89-ggqqb",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-88d5dcf89-n2ch6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-2xqcw",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-fflhk",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-gxjjr",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-lhpjz",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "calculated_field.notifications.thingsboard-native-rule-engine-9c958d7dc-q962b",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "jobs.stats",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.requests",
+      "offline_partition_count": 0,
+      "partition_count": 100,
+      "partition_isr_counts": [
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+      ],
+      "partition_replica_counts": [
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+      ],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-55b6899d79-sdgvl",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-55b6899d79-wrbzm",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-5744dc858c-9zbmz",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-5744dc858c-kp686",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-577b7ddf97-67gqp",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-577b7ddf97-mwcsf",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "js_eval.responses.thingsboard-native-core-5bdd58c8ff-l7ndf",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "js_eval.responses.thingsboard-native-core-5bdd58c8ff-nd7rv",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-5dc7ff8497-72bzx",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-5dc7ff8497-blrh6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-5dc7ff8497-pmltb",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-5dc7ff8497-tlj7n",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-5dc7ff8497-z84w2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-7599dbfffd-fzr6f",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-7599dbfffd-nkwm2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-7d96cc74-h4m6w",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-7d96cc74-s8xfr",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-b6668b5c6-9qlcm",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-b6668b5c6-jtqfw",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-c78b45448-7cspx",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-core-c78b45448-zfq2h",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-57666796d-5wwss",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-57666796d-668tx",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-64f685cf78-r78pd",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-64f685cf78-sq9k6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-6fbf5b5fc6-tlz55",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-6fbf5b5fc6-tpfpt",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-79c869676c-86vd5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-79c869676c-jgwrd",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-79f75569bf-58wpc",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-79f75569bf-vqbq9",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-7b4d6d89-gw4p5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-7b4d6d89-htfbm",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-7b4d6d89-qlkfp",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-7d49d4d746-g2s29",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-7d49d4d746-rjkb2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-88d5dcf89-ggqqb",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-88d5dcf89-n2ch6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-2xqcw",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-fflhk",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-gxjjr",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-lhpjz",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "js_eval.responses.thingsboard-native-rule-engine-9c958d7dc-q962b",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_event.0",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_event.1",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_event.2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_event.3",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_event.4",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_event.5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_event.6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_event.7",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_event.8",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_event.9",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_state.0",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_state.1",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_state.2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_state.3",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_state.4",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_state.5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_state.6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_state.7",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_state.8",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_cf_state.9",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.0",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.1",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.10",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.11",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.3",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.4",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.7",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.8",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.9",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-55b6899d79-sdgvl",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-55b6899d79-wrbzm",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-5744dc858c-9zbmz",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-5744dc858c-kp686",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-577b7ddf97-67gqp",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-577b7ddf97-mwcsf",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_core.notifications.thingsboard-native-core-5bdd58c8ff-l7ndf",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_core.notifications.thingsboard-native-core-5bdd58c8ff-nd7rv",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-72bzx",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-blrh6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-pmltb",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-tlj7n",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-5dc7ff8497-z84w2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-7599dbfffd-fzr6f",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-7599dbfffd-nkwm2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-7d96cc74-h4m6w",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-7d96cc74-s8xfr",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-b6668b5c6-9qlcm",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-b6668b5c6-jtqfw",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-c78b45448-7cspx",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_core.notifications.thingsboard-native-core-c78b45448-zfq2h",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.0",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.1",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.3",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.4",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.7",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.8",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.9",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-55b6899d79-sdgvl",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-55b6899d79-wrbzm",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-5744dc858c-9zbmz",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-5744dc858c-kp686",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-577b7ddf97-67gqp",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-577b7ddf97-mwcsf",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_edge.notifications.thingsboard-native-core-5bdd58c8ff-l7ndf",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_edge.notifications.thingsboard-native-core-5bdd58c8ff-nd7rv",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-72bzx",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-blrh6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-pmltb",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-tlj7n",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-5dc7ff8497-z84w2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-7599dbfffd-fzr6f",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-7599dbfffd-nkwm2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-7d96cc74-h4m6w",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-7d96cc74-s8xfr",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-b6668b5c6-9qlcm",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-b6668b5c6-jtqfw",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-c78b45448-7cspx",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_edge.notifications.thingsboard-native-core-c78b45448-zfq2h",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_housekeeper",
+      "offline_partition_count": 0,
+      "partition_count": 10,
+      "partition_isr_counts": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+      "partition_replica_counts": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_housekeeper.reprocessing",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_ota_package",
+      "offline_partition_count": 0,
+      "partition_count": 10,
+      "partition_isr_counts": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+      "partition_replica_counts": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.hp.0",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.hp.1",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.hp.2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.hp.3",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.hp.4",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.hp.5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.hp.6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.hp.7",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.hp.8",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.hp.9",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.main.0",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.main.1",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.main.2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.main.3",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.main.4",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.main.5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.main.6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.main.7",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.main.8",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.main.9",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-57666796d-5wwss",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-57666796d-668tx",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-64f685cf78-r78pd",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-64f685cf78-sq9k6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-6fbf5b5fc6-tlz55",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-6fbf5b5fc6-tpfpt",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-79c869676c-86vd5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-79c869676c-jgwrd",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-79f75569bf-58wpc",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-79f75569bf-vqbq9",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7b4d6d89-gw4p5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7b4d6d89-htfbm",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7b4d6d89-qlkfp",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7d49d4d746-g2s29",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-7d49d4d746-rjkb2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-88d5dcf89-ggqqb",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-88d5dcf89-n2ch6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-2xqcw",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-fflhk",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-gxjjr",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-lhpjz",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.notifications.thingsboard-native-rule-engine-9c958d7dc-q962b",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.sq.0",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.sq.1",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.sq.2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.sq.3",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.sq.4",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.sq.5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.sq.6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.sq.7",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.sq.8",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_rule_engine.sq.9",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.requests",
+      "offline_partition_count": 0,
+      "partition_count": 10,
+      "partition_isr_counts": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+      "partition_replica_counts": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-coap-59cd8c976d-9v65g",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_transport.api.responses.thingsboard-native-coap-9986c559-wbsv7",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-coap-b6db5cb7c-24bnd",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-coap-b6db5cb7c-586hw",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-coap-b6db5cb7c-mgrzb",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-http-55cd49dd84-45lfj",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-http-55cd49dd84-tpvp4",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-http-55cd49dd84-v74jh",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-8hlgf",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-d6hls",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-fjww4",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-jkh89",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-http-5974d7bb55-tlqfh",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_transport.api.responses.thingsboard-native-http-658c8c456c-kfhmf",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_transport.api.responses.thingsboard-native-http-658c8c456c-xzxr9",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-mqtt-784d779bf8-t9khg",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-mqtt-784d779bf8-zzrxf",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-4dq4l",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-4r47x",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-5qn5x",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-88b6n",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.api.responses.thingsboard-native-mqtt-78d67d8cb9-h2gkn",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_transport.api.responses.thingsboard-native-mqtt-db47484fc-6m2d5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_transport.api.responses.thingsboard-native-mqtt-db47484fc-hrjxk",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-coap-59cd8c976d-9v65g",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_transport.notifications.thingsboard-native-coap-9986c559-wbsv7",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-coap-b6db5cb7c-24bnd",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-coap-b6db5cb7c-586hw",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-coap-b6db5cb7c-mgrzb",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-http-55cd49dd84-45lfj",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-http-55cd49dd84-tpvp4",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-http-55cd49dd84-v74jh",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-8hlgf",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-d6hls",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-fjww4",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-jkh89",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-http-5974d7bb55-tlqfh",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_transport.notifications.thingsboard-native-http-658c8c456c-kfhmf",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_transport.notifications.thingsboard-native-http-658c8c456c-xzxr9",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-mqtt-784d779bf8-t9khg",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-mqtt-784d779bf8-zzrxf",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-4dq4l",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-4r47x",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-5qn5x",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-88b6n",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_transport.notifications.thingsboard-native-mqtt-78d67d8cb9-h2gkn",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_transport.notifications.thingsboard-native-mqtt-db47484fc-6m2d5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 2,
+      "name": "tb_transport.notifications.thingsboard-native-mqtt-db47484fc-hrjxk",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_usage_stats.0",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_usage_stats.1",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_usage_stats.10",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_usage_stats.11",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_usage_stats.2",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_usage_stats.3",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_usage_stats.4",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_usage_stats.5",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_usage_stats.6",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_usage_stats.7",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_usage_stats.8",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_usage_stats.9",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    },
+    {
+      "min_isr_override": 1,
+      "name": "tb_version_control.7",
+      "offline_partition_count": 0,
+      "partition_count": 1,
+      "partition_isr_counts": [3],
+      "partition_replica_counts": [3],
+      "replication_factor": 3
+    }
+  ],
+  "kubectl_context": "nrp-ordingj",
+  "namespace": "nrp-thingsboard",
+  "partition_count": 444,
+  "plan_sha256": "d022510534abba6a419f522cce94e12c07ee15c11693a6a74ad9b02674f96d45",
+  "quorum": {
+    "cluster_id": "aHV2VGhpbmdzQm9hcmRLMQ",
+    "current_voter_ids": [0, 1, 2],
+    "leader_id": 2,
+    "max_follower_lag": 0,
+    "max_follower_lag_time_ms": 227
+  },
+  "recorded_at": "2026-08-25T23:43:19.704371Z",
+  "rollback_command": [
+    ".venv/bin/python",
+    "-m",
+    "sensors.thingsboard.kafka_topic_durability",
+    "--rollback-report",
+    "sensors/thingsboard/reconciliation/kafka-topic-durability.json",
+    "--approved-plan-sha256",
+    "d022510534abba6a419f522cce94e12c07ee15c11693a6a74ad9b02674f96d45",
+    "--report",
+    "sensors/thingsboard/reconciliation/kafka-topic-durability-rollback.json"
+  ],
+  "schema_version": 1,
+  "status": "applied",
+  "topic_count": 269,
+  "topic_min_isr_override_counts": {
+    "1": 246,
+    "2": 22,
+    "inherited": 1
+  }
+}

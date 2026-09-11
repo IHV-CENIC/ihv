@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.ihv_sorter import (
+from ingestion.sorter import (
     orchestration_set_fresh,
     orchestration_set_processing,
     orchestration_set_results,
@@ -12,8 +12,8 @@ from scripts.ihv_sorter import (
     reporting_io,
     set_report_failures,
 )
-from scripts.ihv_sorter.gps_assignment_sets import GpsAssignmentSettings
-from scripts.ihv_sorter.models import MediaSet
+from ingestion.sorter.gps_assignment_sets import GpsAssignmentSettings
+from ingestion.sorter.models import MediaSet
 
 from sorter_reporting_support import build_media_set
 

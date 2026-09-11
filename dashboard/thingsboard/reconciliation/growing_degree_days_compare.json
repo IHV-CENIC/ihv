@@ -1,5 +1,0 @@
-{
-  "tracked": "dashboard/thingsboard/growing_degree_days.json",
-  "live": "dashboard/thingsboard/reconciliation/growing_degree_days_live.json",
-  "matches": true
-}

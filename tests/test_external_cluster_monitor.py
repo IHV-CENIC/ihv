@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.k8s_failure_alert_state import (
+from k8s.k8s_failure_alert_state import (
     STATUS_FAILING,
     STATUS_OK,
     empty_state,
     record_status,
     write_state,
 )
-from scripts import external_cluster_monitor as monitor
+from k8s import external_cluster_monitor as monitor
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -185,20 +185,20 @@ def test_transition_confirmation_resets_when_observation_reappears(tmp_path: Pat
 def test_launchagent_and_deployer_use_minute_level_external_owner() -> None:
     """Run the monitor every minute from the external host with its own audit token."""
 
-    plist = (ROOT / "dashboard/monitoring/com.ihv.external-cluster-monitor.plist").read_text(
+    plist = (ROOT / "k8s/monitoring/com.ihv.external-cluster-monitor.plist").read_text(
         encoding="utf-8"
     )
-    runner = (ROOT / "dashboard/monitoring/run_external_cluster_monitor.sh").read_text(
+    runner = (ROOT / "k8s/monitoring/run_external_cluster_monitor.sh").read_text(
         encoding="utf-8"
     )
-    deployer = (ROOT / "dashboard/monitoring/deploy_external_cluster_monitor.sh").read_text(
+    deployer = (ROOT / "k8s/monitoring/deploy_external_cluster_monitor.sh").read_text(
         encoding="utf-8"
     )
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
 
     assert "com.ihv.external-cluster-monitor" in plist
     assert "<integer>60</integer>" in plist
-    assert "scripts.external_cluster_monitor" in runner
+    assert "k8s.external_cluster_monitor" in runner
     assert "ihv-mac-studio.localdomain" in deployer
     assert "ihv-mac-studio.local" in deployer
     assert "ihv-prometheus-email-smtp" in deployer

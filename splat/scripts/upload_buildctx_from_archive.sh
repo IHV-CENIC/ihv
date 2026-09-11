@@ -2,7 +2,7 @@
 # Upload a prebuilt Kubernetes image build-context archive to the shared S3 staging bucket.
 #
 # This helper is used by in-cluster image build wrappers, including
-# map/scripts/build_dagster_image_in_k8s.sh, before they launch a Kaniko build Job. The build
+# ingestion/dagster/build_dagster_image_in_k8s.sh, before they launch a Kaniko build Job. The build
 # Job reads the archive from S3, expands it into its workspace, builds the requested Dockerfile,
 # and pushes the resulting image to the registry.
 #

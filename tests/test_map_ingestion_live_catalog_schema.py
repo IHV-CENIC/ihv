@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion import live_catalog_schema, live_catalog_schema_plan
+from ingestion import live_catalog_schema, live_catalog_schema_plan
 
 _CATALOG_RELATIONS = (
     "map_catalog_datasets",

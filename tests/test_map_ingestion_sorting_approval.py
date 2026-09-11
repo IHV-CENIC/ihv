@@ -6,7 +6,7 @@ import copy
 from importlib.util import find_spec
 import json
 
-from map.ingestion import (
+from ingestion import (
     review_action_alignment,
     review_action_copy_requests,
     sorting_approval,
@@ -14,11 +14,11 @@ from map.ingestion import (
     sorting_approval_workflow,
     sorting_rollback_operations,
 )
-from map.ingestion.sorting_approval import (
+from ingestion.sorting_approval import (
     build_sorting_approval_plan,
     build_sorting_rollback_plan,
 )
-from map.ingestion.sorting_approval_workflow import write_sorting_approval_workflow
+from ingestion.sorting_approval_workflow import write_sorting_approval_workflow
 
 
 def intake_report() -> dict[str, object]:
@@ -243,7 +243,7 @@ def test_approved_candidate_selection_has_one_ordered_owner() -> None:
 def test_sorting_operation_owners_have_direct_surfaces() -> None:
     """Keep plan, workflow, forward-copy, and rollback owners directly surfaced."""
 
-    assert find_spec("map.ingestion.sorting_approval_operations") is None
+    assert find_spec("ingestion.sorting_approval_operations") is None
     assert sorting_approval.__all__ == [
         "build_sorting_approval_plan",
         "build_sorting_rollback_plan",

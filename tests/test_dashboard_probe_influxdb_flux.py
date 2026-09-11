@@ -6,7 +6,7 @@ from urllib.request import Request
 
 import pytest
 
-from dashboard.influxdb import (
+from sensors.influxdb import (
     influxdb_auth,
     influxdb_bucket_inventory,
     influxdb_flux,

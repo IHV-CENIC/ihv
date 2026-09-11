@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.altitude_samples import AltitudeSample
-from map.ingestion import unsorted_embedded_gps
-from map.ingestion import unsorted_embedded_gps_records
-from map.ingestion.unsorted_embedded_gps import (
+from ingestion.altitude_samples import AltitudeSample
+from ingestion import unsorted_embedded_gps
+from ingestion import unsorted_embedded_gps_records
+from ingestion.unsorted_embedded_gps import (
     UnsortedEmbeddedGpsSettings,
     add_embedded_gps_metadata,
 )

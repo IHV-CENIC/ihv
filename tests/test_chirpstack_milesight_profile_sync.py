@@ -10,20 +10,20 @@ from typing import Any
 from chirpstack_api.api import device_profile_pb2
 import pytest
 
-from dashboard.chirpstack import (
+from sensors.chirpstack import (
     sync_em300_di_profile,
     sync_em500_pp_profile,
 )
-from dashboard.chirpstack.milesight_profile_contracts import (
+from sensors.chirpstack.milesight_profile_contracts import (
     DecoderValidator,
     MilesightProfileContract,
 )
-from dashboard.chirpstack.milesight_profile_decoder import (
+from sensors.chirpstack.milesight_profile_decoder import (
     execute_decoder,
     execute_decoder_samples,
     load_pinned_decoder,
 )
-from dashboard.chirpstack.milesight_profile_sync import prepare_profile
+from sensors.chirpstack.milesight_profile_sync import prepare_profile
 
 
 LEGACY_SCRIPT = "function decodeUplink(input) { return {data: {}}; }\n"
@@ -248,7 +248,7 @@ def test_decoder_sample_execution_preserves_labels_and_shared_context(
         return {"data": {"payload": payload.hex()}}
 
     monkeypatch.setattr(
-        "dashboard.chirpstack.milesight_profile_decoder.execute_decoder",
+        "sensors.chirpstack.milesight_profile_decoder.execute_decoder",
         fake_execute_decoder,
     )
 

@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from dashboard import inventory_command
-from dashboard.influxdb import influxdb_variables
-from dashboard.thingsboard import thingsboard_variables
+from sensors import inventory_command
+from sensors.influxdb import influxdb_variables
+from sensors.thingsboard import thingsboard_variables
 
 
 def test_shared_command_writes_canonical_json_and_markdown(tmp_path: Path) -> None:

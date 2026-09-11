@@ -8,15 +8,15 @@ from typing import Any, Mapping, cast
 
 import pytest
 
-from dashboard.chirpstack.local_archive import delivery_sinks, replay, schema as archive_schema
-from dashboard.chirpstack.local_archive.delivery_contracts import DeviceIntegrations
-from dashboard.chirpstack.local_archive.payloads import (
+from sensors.chirpstack.local_archive import delivery_sinks, replay, schema as archive_schema
+from sensors.chirpstack.local_archive.delivery_contracts import DeviceIntegrations
+from sensors.chirpstack.local_archive.payloads import (
     influx_line_protocol,
     thingsboard_attributes,
     thingsboard_telemetry,
 )
-from dashboard.chirpstack.local_archive.replay import ReplaySettings
-from dashboard.http_transport import HttpResponse
+from sensors.chirpstack.local_archive.replay import ReplaySettings
+from sensors.http_transport import HttpResponse
 from tests.chirpstack_local_archive_support import event_payload, replay_item
 
 

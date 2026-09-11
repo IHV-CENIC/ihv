@@ -20,7 +20,7 @@ wait_for_k8s_job_completion() {
 	local job_name="$1"
 	local namespace="$2"
 	local wait_mode="${3:-required}"
-	local wait_helper="${SPLAT_ROOT}/../scripts/wait_job.sh"
+	local wait_helper="${SPLAT_ROOT}/../k8s/wait_job.sh"
 
 	case "$wait_mode" in
 		required)

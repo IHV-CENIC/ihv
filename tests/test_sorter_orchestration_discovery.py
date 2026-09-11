@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from scripts.ihv_sorter import orchestration_discovery
-from scripts.ihv_sorter.models import MediaSet
+from ingestion.sorter import orchestration_discovery
+from ingestion.sorter.models import MediaSet
 
 
 def test_discover_sorter_media_sets_uses_local_discovery_with_sources(

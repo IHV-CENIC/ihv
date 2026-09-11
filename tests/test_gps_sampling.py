@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from scripts.ihv_sorter.gps_sampling import (
+from ingestion.sorter.gps_sampling import (
     aligned_point_indices,
     evenly_spaced_indices,
     sample_gps_points,

@@ -1,0 +1,18 @@
+FROM python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN useradd --create-home --uid 10001 reconciliation
+RUN python -m pip install --disable-pip-version-check --no-cache-dir \
+      "psycopg2-binary>=2.9.12,<3" \
+      "PyYAML>=6.0.3,<7"
+
+WORKDIR /workspace
+COPY --chown=reconciliation:reconciliation dashboard/ /workspace/dashboard/
+COPY --chown=reconciliation:reconciliation map/ /workspace/map/
+COPY --chown=reconciliation:reconciliation scripts/ /workspace/scripts/
+RUN chmod a+r /workspace/sensors/chirpstack/reconciliation/sensor-store-parity.json
+
+USER reconciliation
+ENTRYPOINT ["python", "-m", "sensors.chirpstack.sensor_store_reconciliation_job"]

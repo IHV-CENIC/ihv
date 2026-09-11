@@ -8,7 +8,7 @@ from urllib.request import Request
 
 import pytest
 
-from dashboard.chirpstack.local_archive import (
+from sensors.chirpstack.local_archive import (
     watchdog,
     watchdog_checks,
     watchdog_compose_checks,
@@ -120,14 +120,14 @@ def test_launchagent_and_deployer_contract() -> None:
     """
 
     plist = (
-        ROOT / "dashboard/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist"
+        ROOT / "sensors/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist"
     ).read_text(encoding="utf-8")
-    deployer_path = ROOT / "dashboard/chirpstack/deploy_local_archive_watchdog.sh"
+    deployer_path = ROOT / "sensors/chirpstack/deploy_local_archive_watchdog.sh"
     deployer = deployer_path.read_text(encoding="utf-8")
-    runner = (ROOT / "dashboard/chirpstack/local_archive/run_watchdog.sh").read_text(
+    runner = (ROOT / "sensors/chirpstack/local_archive/run_watchdog.sh").read_text(
         encoding="utf-8"
     )
-    asset_owner = (ROOT / "scripts/failure_logging_asset_paths.sh").read_text(encoding="utf-8")
+    asset_owner = (ROOT / "k8s/failure_logging_asset_paths.sh").read_text(encoding="utf-8")
 
     assert "<integer>60</integer>" in plist
     assert "RunAtLoad" in plist
@@ -140,18 +140,18 @@ def test_launchagent_and_deployer_contract() -> None:
     assert '"IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS": "900"' in deployer
     assert '"IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS": "21600"' in deployer
     assert '"IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS": "86400"' in deployer
-    assert "dashboard/chirpstack/local_archive/watchdog_checks.py" in deployer
-    assert "dashboard/chirpstack/local_archive/watchdog_compose_checks.py" in deployer
-    assert "dashboard/chirpstack/local_archive/watchdog_contracts.py" in deployer
-    assert "dashboard/chirpstack/local_archive/compose_commands.py" in deployer
-    assert "dashboard/chirpstack/local_archive/nextcloud_temp_audit.py" in deployer
-    assert "scripts/nextcloud_temp_files.py" in deployer
-    assert "scripts/time_helpers.py" in deployer
+    assert "sensors/chirpstack/local_archive/watchdog_checks.py" in deployer
+    assert "sensors/chirpstack/local_archive/watchdog_compose_checks.py" in deployer
+    assert "sensors/chirpstack/local_archive/watchdog_contracts.py" in deployer
+    assert "sensors/chirpstack/local_archive/compose_commands.py" in deployer
+    assert "sensors/chirpstack/local_archive/nextcloud_temp_audit.py" in deployer
+    assert "storage/nextcloud_temp_files.py" in deployer
+    assert "common/time_helpers.py" in deployer
     assert "chmod 600" in deployer
     assert "%q || true; uid=$(id -u)" in deployer
     assert "failure_alert_asset_paths" in deployer
-    assert "scripts/environment.py" in asset_owner
-    assert "scripts/json_helpers.py" in asset_owner
+    assert "common/environment.py" in asset_owner
+    assert "common/json_helpers.py" in asset_owner
     assert "docker compose" not in deployer
     assert "PYTHONPATH" in runner
     assert 'source "$watchdog_env"' in runner

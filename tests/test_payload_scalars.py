@@ -1,8 +1,8 @@
 """Tests for shared decoded-payload scalar semantics."""
 
-import dashboard.chirpstack.reconcile_postgres_payload_fields as postgres_repair
-import dashboard.chirpstack.reconcile_thingsboard_payload_fields as thingsboard_repair
-from dashboard.chirpstack.payload_scalars import is_scalar_value, scalar_values_equal
+import sensors.chirpstack.reconcile_postgres_payload_fields as postgres_repair
+import sensors.chirpstack.reconcile_thingsboard_payload_fields as thingsboard_repair
+from sensors.chirpstack.payload_scalars import is_scalar_value, scalar_values_equal
 
 
 def test_scalar_value_classification_accepts_only_repairable_types() -> None:

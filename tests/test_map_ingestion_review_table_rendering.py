@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from map.ingestion.review_table import build_unsorted_review_table
-from map.ingestion.review_table_rendering import render_review_table_markdown
+from ingestion.review_table import build_unsorted_review_table
+from ingestion.review_table_rendering import render_review_table_markdown
 from test_map_ingestion_review_table_support import review_report
 
 

@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.influxdb import (
+from sensors.influxdb import (
     influxdb_authorization_permissions,
     influxdb_auth,
     rotate_operator_read_token,
 )
-from dashboard.influxdb.operator_read_token import (
+from sensors.influxdb.operator_read_token import (
     AUTHORIZATION_DESCRIPTION,
     authorization_payload,
     config_with_read_token,
@@ -180,7 +180,7 @@ def test_operator_read_token_rollout_proves_least_privilege_and_fresh_readback()
 
     report = json.loads(
         (
-            Path(__file__).parents[1] / "dashboard/influxdb/operator-read-token-rollout.json"
+            Path(__file__).parents[1] / "sensors/influxdb/operator-read-token-rollout.json"
         ).read_text(encoding="utf-8")
     )
 

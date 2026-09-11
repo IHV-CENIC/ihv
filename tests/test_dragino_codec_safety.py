@@ -8,9 +8,9 @@ from pathlib import Path
 from chirpstack_api.api import device_profile_pb2
 import pytest
 
-from dashboard.chirpstack.dragino_codec_safety import harden_dragino_codec
-from dashboard.chirpstack.milesight_profile_decoder import execute_decoder
-from dashboard.chirpstack import sync_dragino_codec_safety as synchronizer
+from sensors.chirpstack.dragino_codec_safety import harden_dragino_codec
+from sensors.chirpstack.milesight_profile_decoder import execute_decoder
+from sensors.chirpstack import sync_dragino_codec_safety as synchronizer
 
 
 SDI_CODEC = """function decodeUplink(input) {

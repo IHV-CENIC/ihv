@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from scripts.ihv_sorter.build_i360_embedded_table import INPUT_FILES, OUT_FILE, REPO_ROOT
-from scripts.ihv_sorter import embedded_table_field_policy as field_policy
-from scripts.ihv_sorter import embedded_table_summary as summary
-from scripts.ihv_sorter.embedded_table_summary import build_summary_rows
+from ingestion.sorter.build_i360_embedded_table import INPUT_FILES, OUT_FILE, REPO_ROOT
+from ingestion.sorter import embedded_table_field_policy as field_policy
+from ingestion.sorter import embedded_table_summary as summary
+from ingestion.sorter.embedded_table_summary import build_summary_rows
 
 
 TEST_REPO_ROOT = Path(__file__).resolve().parents[1]

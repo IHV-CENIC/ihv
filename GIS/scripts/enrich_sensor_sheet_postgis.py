@@ -9,10 +9,10 @@ from typing import Any, Iterable
 
 from GIS.scripts.coordinate_parsing import format_coordinate_pair
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
-from scripts.text_values import collapsed_text as _collapsed_text
-from map.ingestion.live_catalog import LiveCatalogStore
-from map.ingestion.postgis_reference import block_polygons_from_rows
-from scripts.ihv_sorter.block_polygon_lookup import build_block_bounds
+from common.text_values import collapsed_text as _collapsed_text
+from ingestion.live_catalog import LiveCatalogStore
+from ingestion.postgis_reference import block_polygons_from_rows
+from ingestion.sorter.block_polygon_lookup import build_block_bounds
 
 BlockPolygons = dict[str, list[list[tuple[float, float]]]]
 BlockBounds = dict[str, list[tuple[float, float, float, float]]]

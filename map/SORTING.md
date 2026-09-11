@@ -1,6 +1,6 @@
 # Current Dagster Sorting Workflow
 
-This document describes the sorting behavior implemented under `map/ingestion/`. It is a
+This document describes the sorting behavior implemented under `ingestion/`. It is a
 current-state operator guide for the Dagster unsorted-intake and sorted-media validation paths.
 It explains how one S3 upload becomes a proposed block match, why a set remains in review, and
 which later job is allowed to copy or move objects.
@@ -538,13 +538,13 @@ These focused owners implement the behavior in this document:
   disconnected-boundary evidence, report eligibility/payload assembly, and tunable thresholds.
 - `filename_metadata.py` - capture-token parsing, date/timestamp rendering, and stable
   report-file ordering shared by sorted and unsorted scans, review tables, and split planning.
-- `scripts.text_values` - present optional-value stripping, lowercase ASCII alphanumeric keys,
+- `common.text_values` - present optional-value stripping, lowercase ASCII alphanumeric keys,
   false-like report text, identifier slugs, and Markdown report-cell escaping shared by map
   report/catalog fields, UgCS CSV cells, GPS headers, altitude tags/labels, capture-source
   aliases, source/day/block grouping, dataset identity, lineage, and mismatch artifacts without
   absorbing their field, format, classification, fallback, or length policy.
-- `scripts.numeric_values` - loose non-negative and zero-clamping positive integer coercion
-  plus guarded one-decimal percentages shared by direct-ODM inventory tiers, split planning,
+- `common.numeric_values` - loose non-negative and zero-clamping positive integer coercion plus
+  guarded one-decimal percentages shared by direct-ODM inventory tiers, split planning,
   mismatch rows, and spatial analysis while those modules retain resource, availability, and
   report policy.
 - `sorted_media_tag_mismatch_rows.py` and `sorted_media_tag_mismatch_values.py` - flattened
@@ -560,7 +560,7 @@ These focused owners implement the behavior in this document:
   `sorted_mismatch_execution.py`, and `sorted_mismatch_corrections.py` - operation-specific AWS
   object mutation, destination verification, shared execution context, conflict-backup
   preflight, guarded copy/write/delete execution, and report-lifecycle coordination for those
-  plans. Raw listing and pagination come from repository-wide `scripts.s3_cli` with the
+  plans. Raw listing and pagination come from repository-wide `storage.s3_cli` with the
   correction runtime's bounded CLI timeout options.
 - `review_queue.py`, `review_table_base_rows.py`, and `review_table_rows.py` - operator-facing
   review routing, base evidence cells, and duplicate/sort/count row orchestration.

@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard import backup_thingsboard_upgrade as backup_command
-from dashboard.thingsboard import (
+from sensors.thingsboard import backup_thingsboard_upgrade as backup_command
+from sensors.thingsboard import (
     thingsboard_upgrade_backup_kubernetes as backup_kubernetes,
 )
-from dashboard.thingsboard import thingsboard_upgrade_backup_policy as backup_policy
-from dashboard.thingsboard.thingsboard_upgrade_backup_policy import (
+from sensors.thingsboard import thingsboard_upgrade_backup_policy as backup_policy
+from sensors.thingsboard.thingsboard_upgrade_backup_policy import (
     UpgradeBackupRequest,
     select_ready_upgrade_pod,
     upgrade_backup_snapshot_resources,
@@ -157,10 +157,10 @@ def test_policy_and_kubernetes_transport_are_direct_owners() -> None:
 
     repository = Path(__file__).resolve().parents[1]
     command_source = (
-        repository / "dashboard/thingsboard/backup_thingsboard_upgrade.py"
+        repository / "sensors/thingsboard/backup_thingsboard_upgrade.py"
     ).read_text(encoding="utf-8")
     transport_source = (
-        repository / "dashboard/thingsboard/thingsboard_upgrade_backup_kubernetes.py"
+        repository / "sensors/thingsboard/thingsboard_upgrade_backup_kubernetes.py"
     ).read_text(encoding="utf-8")
     assert "thingsboard_upgrade_backup_kubernetes as _kubernetes" in command_source
     assert "subprocess" not in command_source
@@ -301,7 +301,7 @@ def test_resource_snapshot_pipes_yaml_to_private_remote_file(
 def test_remote_helpers_never_stop_or_replace_the_live_compose_service() -> None:
     """Backup and drill helpers may only mutate disposable drill containers."""
 
-    helper_dir = Path("dashboard/thingsboard")
+    helper_dir = Path("sensors/thingsboard")
     backup = (helper_dir / "thingsboard_upgrade_backup_remote.sh").read_text()
     drill = (helper_dir / "thingsboard_upgrade_drill_remote.sh").read_text()
     combined = f"{backup}\n{drill}"
@@ -323,7 +323,7 @@ def test_upgrade_readiness_evidence_requires_cutover_gates_before_production() -
     """Successful native staging must not imply production cutover approval."""
 
     evidence_path = Path(
-        "dashboard/thingsboard/reconciliation/thingsboard-upgrade-readiness.json"
+        "sensors/thingsboard/reconciliation/thingsboard-upgrade-readiness.json"
     )
     evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from scripts.ihv_sorter import orchestration_gps_settings
+from ingestion.sorter import orchestration_gps_settings
 
 
 def _args(**kwargs: object) -> SimpleNamespace:

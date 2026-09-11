@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.purpleair import dashboard_chart_specs as specs
-from dashboard.purpleair import dashboard_generation, dashboard_provisioning
-from dashboard.purpleair.dashboard_generation import build_public_dashboard
-from dashboard.thingsboard.gdd_daily_contract import ATMOS41_DEVICE_ID
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from scripts.json_helpers import load_json_object
+from sensors.dashboard.purpleair import dashboard_chart_specs as specs
+from sensors.dashboard.purpleair import dashboard_generation, dashboard_provisioning
+from sensors.dashboard.purpleair.dashboard_generation import build_public_dashboard
+from sensors.thingsboard.gdd_daily_contract import ATMOS41_DEVICE_ID
+from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
+from common.json_helpers import load_json_object
 from tests.thingsboard_test_support import probe_session
 
 
@@ -54,7 +54,7 @@ def test_generated_public_dashboard_preserves_independent_particulate_channels()
     """Keep every particulate chart bound to both source laser-counter channels."""
 
     payload = build_public_dashboard(
-        load_json_object(Path("dashboard/thingsboard/weather_station.json")),
+        load_json_object(Path("sensors/dashboard/thingsboard/weather_station.json")),
         device_id=DEVICE_ID,
         atmos41_device_id=ATMOS41_DEVICE_ID,
     )
@@ -96,7 +96,7 @@ def test_generated_public_dashboard_has_bounded_public_view_settings() -> None:
     """Keep the anonymous dashboard focused, time-selectable, and efficiently aggregated."""
 
     payload = build_public_dashboard(
-        load_json_object(Path("dashboard/thingsboard/weather_station.json")),
+        load_json_object(Path("sensors/dashboard/thingsboard/weather_station.json")),
         device_id=DEVICE_ID,
         atmos41_device_id=ATMOS41_DEVICE_ID,
     )
@@ -119,7 +119,7 @@ def test_generated_public_dashboard_has_bounded_public_view_settings() -> None:
 def test_live_dashboard_export_is_stable_under_regeneration() -> None:
     """Keep every repository-controlled field identical after a live export round trip."""
 
-    tracked = load_json_object(Path("dashboard/thingsboard/purpleair.json"))
+    tracked = load_json_object(Path("sensors/dashboard/thingsboard/purpleair.json"))
     generated = build_public_dashboard(
         tracked,
         device_id=DEVICE_ID,
@@ -133,7 +133,7 @@ def test_environment_charts_add_estimates_and_the_proximal_atmos41_reference() -
     """Compare raw and simple-corrected PurpleAir values with the nearby weather station."""
 
     payload = build_public_dashboard(
-        load_json_object(Path("dashboard/thingsboard/weather_station.json")),
+        load_json_object(Path("sensors/dashboard/thingsboard/weather_station.json")),
         device_id=DEVICE_ID,
         atmos41_device_id=ATMOS41_DEVICE_ID,
     )

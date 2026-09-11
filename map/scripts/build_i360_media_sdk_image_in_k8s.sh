@@ -42,14 +42,14 @@ root="$(cd "${here}/../.." && pwd)"
 dockerfile_path="${root}/map/k8s/Dockerfile.i360-media-sdk"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
 manifest_rendering_sh="${root}/splat/scripts/manifest_rendering.sh"
-image_build_common_sh="${root}/scripts/k8s_image_build_common.sh"
+image_build_common_sh="${root}/k8s/k8s_image_build_common.sh"
 upload_helper="${root}/splat/scripts/upload_buildctx_from_archive.sh"
 
 # shellcheck source=../../splat/scripts/manifest_rendering.sh
 source "${manifest_rendering_sh}"
-# shellcheck source=../../scripts/k8s_runtime_images.sh
-source "${root}/scripts/k8s_runtime_images.sh"
-# shellcheck source=../../scripts/k8s_image_build_common.sh
+# shellcheck source=../../k8s/k8s_runtime_images.sh
+source "${root}/k8s/k8s_runtime_images.sh"
+# shellcheck source=../../k8s/k8s_image_build_common.sh
 source "${image_build_common_sh}"
 
 : "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
@@ -63,7 +63,7 @@ k8s_image_require_cmd unzip
 [[ -f "${dockerfile_path}" ]] || { echo "Missing Dockerfile: ${dockerfile_path}" >&2; exit 2; }
 [[ -f "${template_path}" ]] || { echo "Missing job template: ${template_path}" >&2; exit 2; }
 [[ -f "${upload_helper}" ]] || { echo "Missing upload helper: ${upload_helper}" >&2; exit 2; }
-[[ -x "${root}/scripts/wait_job.sh" ]] || { echo "Missing wait helper: ${root}/scripts/wait_job.sh" >&2; exit 2; }
+[[ -x "${root}/k8s/wait_job.sh" ]] || { echo "Missing wait helper: ${root}/k8s/wait_job.sh" >&2; exit 2; }
 [[ -s "${I360_SDK_ZIP_PATH}" ]] || { echo "Missing non-empty SDK zip: ${I360_SDK_ZIP_PATH}" >&2; exit 2; }
 
 unzip -t "${I360_SDK_ZIP_PATH}" >/dev/null
@@ -82,23 +82,23 @@ trap 'rm -rf "${tmpdir}"' EXIT
 
 mkdir -p \
   "${tmpdir}/context/map/k8s" \
-  "${tmpdir}/context/map/ingestion" \
+  "${tmpdir}/context/ingestion" \
   "${tmpdir}/context/scripts" \
   "${tmpdir}/context/sdk"
 cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/Dockerfile.i360-media-sdk"
 for source_path in \
-  scripts/__init__.py \
-  scripts/file_hashes.py \
-  scripts/json_helpers.py \
+  common/__init__.py \
+  common/file_hashes.py \
+  common/json_helpers.py \
   map/__init__.py \
-  map/ingestion/__init__.py \
-  map/ingestion/i360_media_sdk_adapter.py \
-  map/ingestion/i360_media_sdk_command.py \
-  map/ingestion/i360_metadata_attachment.py \
-  map/ingestion/i360_metadata_attachment_contracts.py \
-  map/ingestion/i360_metadata_attachment_decoder.py \
-  map/ingestion/i360_metadata_attachment_encoder.py \
-  map/ingestion/i360_stitch_validation.py; do
+  ingestion/__init__.py \
+  ingestion/i360_media_sdk_adapter.py \
+  ingestion/i360_media_sdk_command.py \
+  ingestion/i360_metadata_attachment.py \
+  ingestion/i360_metadata_attachment_contracts.py \
+  ingestion/i360_metadata_attachment_decoder.py \
+  ingestion/i360_metadata_attachment_encoder.py \
+  ingestion/i360_stitch_validation.py; do
   cp "${root}/${source_path}" "${tmpdir}/context/${source_path}"
 done
 cp "${I360_SDK_ZIP_PATH}" "${tmpdir}/context/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip"
@@ -138,7 +138,7 @@ render_kaniko_job_template \
     "/workspace/map/k8s/Dockerfile.i360-media-sdk" >"${job_yaml}"
 
 kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
-"${root}/scripts/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
+"${root}/k8s/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
 
 image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
     "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"

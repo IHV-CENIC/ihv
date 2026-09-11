@@ -1,6 +1,6 @@
 """Cross-store sensor parity repair regressions."""
 
-from dashboard.chirpstack.reconcile_sensor_store_parity import (
+from sensors.chirpstack.reconcile_sensor_store_parity import (
     thingsboard_values_from_uplink,
 )
 

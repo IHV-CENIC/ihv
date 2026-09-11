@@ -27,9 +27,9 @@ from GIS.kmz.polygon_interior_search import (
     point_to_polygon_signed_distance,
     polylabel_point,
 )
-from scripts.ihv_sorter import block_hit_summaries, block_polygon_lookup
-from scripts.ihv_sorter.block_polygon_lookup import blocks_for_point, build_block_bounds
-from scripts.ihv_sorter.kml_distance import nearest_block_across_points
+from ingestion.sorter import block_hit_summaries, block_polygon_lookup
+from ingestion.sorter.block_polygon_lookup import blocks_for_point, build_block_bounds
+from ingestion.sorter.kml_distance import nearest_block_across_points
 from tests.kmz_test_support import REPO_ROOT
 
 SQUARE = [(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0)]
@@ -117,9 +117,9 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
     geometry_source = (REPO_ROOT / "GIS" / "kmz" / "kml_polygon_geometry.py").read_text(
         encoding="utf-8"
     )
-    lookup_source = (
-        REPO_ROOT / "scripts" / "ihv_sorter" / "block_polygon_lookup.py"
-    ).read_text(encoding="utf-8")
+    lookup_source = (REPO_ROOT / "ingestion/sorter/block_polygon_lookup.py").read_text(
+        encoding="utf-8"
+    )
     label_source = (REPO_ROOT / "GIS" / "kmz" / "kmz_label_geometry.py").read_text(
         encoding="utf-8"
     )
@@ -129,13 +129,11 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
     tree_source = (REPO_ROOT / "GIS" / "kmz" / "kml_tree_queries.py").read_text(
         encoding="utf-8"
     )
-    map_loader_source = (REPO_ROOT / "map" / "ingestion" / "spatial_kml.py").read_text(
-        encoding="utf-8"
-    )
+    map_loader_source = (REPO_ROOT / "ingestion/spatial_kml.py").read_text(encoding="utf-8")
     map_bounds_consumers = [
-        REPO_ROOT / "map" / "ingestion" / "boundaries.py",
-        REPO_ROOT / "map" / "ingestion" / "sorted_odm_publication.py",
-        REPO_ROOT / "map" / "ingestion" / "spatial_capture_geometry.py",
+        REPO_ROOT / "ingestion/boundaries.py",
+        REPO_ROOT / "ingestion/sorted_odm_publication.py",
+        REPO_ROOT / "ingestion/spatial_capture_geometry.py",
     ]
 
     assert "from GIS.kmz.kml_polygon_geometry import coordinate_bounds, point_in_polygon" in (
@@ -159,7 +157,7 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
         assert name not in block_polygon_lookup.__dict__
     for name in block_polygon_lookup.__all__:
         assert name not in block_hit_summaries.__dict__
-    assert find_spec("scripts.ihv_sorter.kml_blocks") is None
+    assert find_spec("ingestion.sorter.kml_blocks") is None
     assert "polylabel_point" not in kml_polygon_geometry.__dict__
     assert "nearest_inside_to_target" not in kml_polygon_geometry.__dict__
     assert "point_to_polygon_signed_distance" not in kml_polygon_geometry.__dict__

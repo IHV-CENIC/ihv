@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard import (
+from sensors.thingsboard import (
     thingsboard_device_attribute_records,
     thingsboard_device_queries,
     thingsboard_telemetry_inventory,
 )
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
+from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 from tests.thingsboard_test_support import patch_function_globals, probe_session
 
 
@@ -48,7 +48,7 @@ def test_collect_telemetry_inventory_keeps_device_and_global_keys_stable(
     ) -> thingsboard_device_queries.DeviceSnapshot:
         """Return one session and two representative ThingsBoard device-info records."""
 
-        assert config_path == Path("dashboard/thingsboard-credentials.secret.yaml")
+        assert config_path == Path("sensors/thingsboard-credentials.secret.yaml")
         assert page_size == 50
         return thingsboard_device_queries.DeviceSnapshot(
             session=probe_session(
@@ -84,7 +84,7 @@ def test_collect_telemetry_inventory_keeps_device_and_global_keys_stable(
     )
 
     inventory = thingsboard_telemetry_inventory.collect_telemetry_inventory(
-        Path("dashboard/thingsboard-credentials.secret.yaml"),
+        Path("sensors/thingsboard-credentials.secret.yaml"),
         50,
     )
 
@@ -129,10 +129,7 @@ def test_device_owners_expose_narrow_documented_public_surfaces() -> None:
     }
     assert thingsboard_telemetry_inventory.__all__ == ["collect_telemetry_inventory"]
     assert not (
-        Path(__file__).parents[1]
-        / "dashboard"
-        / "thingsboard"
-        / "thingsboard_device_inventory.py"
+        Path(__file__).parents[1] / "sensors/thingsboard/thingsboard_device_inventory.py"
     ).exists()
 
 

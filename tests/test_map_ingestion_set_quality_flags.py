@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from map.ingestion import set_quality_flags
-from map.ingestion.review_queue import build_unsorted_review_queue
-from map.ingestion.set_quality_flags import annotate_set_quality_flags
+from ingestion import set_quality_flags
+from ingestion.review_queue import build_unsorted_review_queue
+from ingestion.set_quality_flags import annotate_set_quality_flags
 
 
 def test_quality_flag_owner_exports_conservative_thresholds() -> None:

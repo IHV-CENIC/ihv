@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.dev.emoji_scan import EmojiScanRequest, scan_for_emojis
+from dev.emoji_scan import EmojiScanRequest, scan_for_emojis
 
 SMILE = "\N{SLIGHTLY SMILING FACE}"
 

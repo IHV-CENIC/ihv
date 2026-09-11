@@ -7,8 +7,8 @@ from typing import Any
 from unittest.mock import Mock
 
 import pytest
-from dashboard.chirpstack import client as chirpstack_client
-from dashboard.influxdb import (
+from sensors.chirpstack import client as chirpstack_client
+from sensors.influxdb import (
     fleet_backfill_contracts,
     fleet_backfill_execution,
     fleet_backfill_planning,
@@ -17,13 +17,13 @@ from dashboard.influxdb import (
     fleet_backfill_source_planning,
     fleet_backfill_sources,
 )
-from dashboard.influxdb.fleet_backfill_contracts import FleetBackfillSettings
-from dashboard.influxdb.fleet_backfill_execution import execute_fleet_backfill
-from dashboard.influxdb.fleet_backfill_packets import (
+from sensors.influxdb.fleet_backfill_contracts import FleetBackfillSettings
+from sensors.influxdb.fleet_backfill_execution import execute_fleet_backfill
+from sensors.influxdb.fleet_backfill_packets import (
     ChirpStackTarget,
     SourceValue,
 )
-from dashboard.influxdb.fleet_backfill_planning import PlannedPoint
+from sensors.influxdb.fleet_backfill_planning import PlannedPoint
 
 TARGET = ChirpStackTarget("soil-app", "soil-1", "a840410000000001")
 
@@ -259,34 +259,34 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     """Keep commands thin and fleet contracts, execution, and reporting directly owned."""
 
     repository = Path(__file__).resolve().parents[1]
-    command_source = (
-        repository / "dashboard/influxdb/backfill_thingsboard_fleet.py"
-    ).read_text(encoding="utf-8")
-    execution_source = (
-        repository / "dashboard/influxdb/fleet_backfill_execution.py"
-    ).read_text(encoding="utf-8")
-    contracts_source = (
-        repository / "dashboard/influxdb/fleet_backfill_contracts.py"
-    ).read_text(encoding="utf-8")
-    reporting_source = (
-        repository / "dashboard/influxdb/fleet_backfill_reporting.py"
-    ).read_text(encoding="utf-8")
+    command_source = (repository / "sensors/influxdb/backfill_thingsboard_fleet.py").read_text(
+        encoding="utf-8"
+    )
+    execution_source = (repository / "sensors/influxdb/fleet_backfill_execution.py").read_text(
+        encoding="utf-8"
+    )
+    contracts_source = (repository / "sensors/influxdb/fleet_backfill_contracts.py").read_text(
+        encoding="utf-8"
+    )
+    reporting_source = (repository / "sensors/influxdb/fleet_backfill_reporting.py").read_text(
+        encoding="utf-8"
+    )
     reconciliation_source = (
-        repository / "dashboard/influxdb/fleet_backfill_reconciliation.py"
+        repository / "sensors/influxdb/fleet_backfill_reconciliation.py"
     ).read_text(encoding="utf-8")
     source_planning_source = (
-        repository / "dashboard/influxdb/fleet_backfill_source_planning.py"
+        repository / "sensors/influxdb/fleet_backfill_source_planning.py"
     ).read_text(encoding="utf-8")
     rebuild_source = (
-        repository / "dashboard/influxdb/rebuild_dragino_numeric_history.py"
+        repository / "sensors/influxdb/rebuild_dragino_numeric_history.py"
     ).read_text(encoding="utf-8")
-    planning_source = (repository / "dashboard/influxdb/fleet_backfill_planning.py").read_text(
+    planning_source = (repository / "sensors/influxdb/fleet_backfill_planning.py").read_text(
         encoding="utf-8"
     )
-    packets_source = (repository / "dashboard/influxdb/fleet_backfill_packets.py").read_text(
+    packets_source = (repository / "sensors/influxdb/fleet_backfill_packets.py").read_text(
         encoding="utf-8"
     )
-    influx_source = (repository / "dashboard/influxdb/fleet_backfill_influx.py").read_text(
+    influx_source = (repository / "sensors/influxdb/fleet_backfill_influx.py").read_text(
         encoding="utf-8"
     )
 

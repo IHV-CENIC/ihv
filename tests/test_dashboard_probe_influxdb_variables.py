@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.influxdb import (
+from sensors.influxdb import (
     influxdb_auth,
     influxdb_variable_inventory,
     influxdb_variable_markdown,

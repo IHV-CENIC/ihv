@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from dashboard.chirpstack.sensor_telemetry_safety import sanitize_sensor_object
+from sensors.chirpstack.sensor_telemetry_safety import sanitize_sensor_object
 
 
 def test_dragino_invalid_ports_battery_and_probe_values_are_withheld() -> None:

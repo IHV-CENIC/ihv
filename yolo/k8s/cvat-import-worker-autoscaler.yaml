@@ -79,7 +79,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: autoscaler
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:3dad2c84c665fd12dbb8fc79c3069521ad93afcafa1c88230f7454a6bb7db598
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:b80d693ee0aedba30bfa5150baf24cb582b3685b08eabf7d068e36dfc327dbe6
               imagePullPolicy: IfNotPresent
               command: ["python3", "/opt/ihv/autoscaler.py"]
               env:

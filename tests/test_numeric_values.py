@@ -6,24 +6,20 @@ from importlib.util import find_spec
 
 import pytest
 
-from dashboard.chirpstack.local_archive import payloads as archive_payloads
-from dashboard.influxdb import fleet_backfill_packets, fleet_backfill_serialization
-from dashboard.purpleair import api_telemetry as purpleair_api_telemetry
-from dashboard.purpleair import telemetry as purpleair_telemetry
-from dashboard.purpleair import telemetry_values as purpleair_telemetry_values
-from dashboard.thingsboard import (
+from sensors.chirpstack.local_archive import payloads as archive_payloads
+from sensors.influxdb import fleet_backfill_packets, fleet_backfill_serialization
+from sensors.purpleair import api_telemetry as purpleair_api_telemetry
+from sensors.purpleair import telemetry as purpleair_telemetry
+from sensors.purpleair import telemetry_values as purpleair_telemetry_values
+from sensors.thingsboard import (
     block_gdd,
     block_gdd_telemetry,
     ksts_daily_summary_gaps,
     weather_gov_telemetry,
 )
 from ihv import index_papers, indexer_cli_arguments, indexer_cli_runner
-from map.ingestion import (
+from ingestion import (
     altitude_summaries,
-    dagster_asset_payloads,
-    dagster_production_payloads,
-    dagster_report_writers,
-    dagster_sorted_registration,
     direct_odm_batch_profiles,
     filename_metadata,
     i360_embedded_metadata,
@@ -37,9 +33,15 @@ from map.ingestion import (
     split_candidate_sections,
     split_candidates,
 )
-from map.sensor_ingestion import influx_history
-from scripts import numeric_values
-from scripts.ihv_sorter import set_reuse_refresh_policy as sorter_set_reuse_refresh_policy
+from ingestion.dagster import (
+    dagster_asset_payloads,
+    dagster_production_payloads,
+    dagster_report_writers,
+    dagster_sorted_registration,
+)
+from ingestion.sensors import influx_history
+from common import numeric_values
+from ingestion.sorter import set_reuse_refresh_policy as sorter_set_reuse_refresh_policy
 
 
 @pytest.mark.parametrize(
@@ -240,8 +242,8 @@ def test_source_adapters_use_repository_finite_numeric_owners() -> None:
         "positive_int_or_zero",
         "positive_int_or_none",
     ]
-    assert find_spec("dashboard.numeric_values") is None
-    assert find_spec("map.ingestion.value_helpers") is None
+    assert find_spec("sensors.dashboard.numeric_values") is None
+    assert find_spec("ingestion.value_helpers") is None
     assert not hasattr(block_gdd, "_finite")
     assert not hasattr(block_gdd_telemetry, "_finite_value")
     assert not hasattr(ksts_daily_summary_gaps, "_finite_temperature")

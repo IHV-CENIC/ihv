@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
-from map.ingestion.live_catalog_record_queries import previous_record
-from map.ingestion.live_catalog_sql_params import geojson_text
-from map.ingestion.live_catalog_spatial import upsert_spatial_record
+from ingestion.live_catalog_record_queries import previous_record
+from ingestion.live_catalog_sql_params import geojson_text
+from ingestion.live_catalog_spatial import upsert_spatial_record
 
 
 def test_geojson_text_is_deterministic_and_rejects_non_mappings() -> None:
@@ -26,11 +26,11 @@ def test_geojson_text_is_deterministic_and_rejects_non_mappings() -> None:
 def test_live_catalog_sql_owners_are_direct_and_aggregate_is_retired() -> None:
     """Keep audit, record-query, and spatial operations in direct modules."""
 
-    audit = import_module("map.ingestion.live_catalog_audit")
-    queries = import_module("map.ingestion.live_catalog_record_queries")
-    spatial = import_module("map.ingestion.live_catalog_spatial")
+    audit = import_module("ingestion.live_catalog_audit")
+    queries = import_module("ingestion.live_catalog_record_queries")
+    spatial = import_module("ingestion.live_catalog_spatial")
 
-    assert find_spec("map.ingestion.live_catalog_sql") is None
+    assert find_spec("ingestion.live_catalog_sql") is None
     assert audit.__all__ == ["LiveCatalogAudit", "write_audit"]
     assert queries.__all__ == ["load_related_records", "previous_record"]
     assert spatial.__all__ == [
@@ -75,7 +75,7 @@ def test_previous_record_rejects_mismatched_key_columns() -> None:
 def test_live_catalog_sql_params_does_not_reexport_dataset_contract() -> None:
     """Keep the dataset record contract owned by the dataset_contracts module."""
 
-    module = import_module("map.ingestion.live_catalog_sql_params")
+    module = import_module("ingestion.live_catalog_sql_params")
 
     assert module.__all__ == [
         "boundary_params",

@@ -14,16 +14,22 @@ from GIS.scripts.generate_soil_sensors_by_block_dashboard import (
     DEFAULT_TEMPLATE,
     generate_dashboard,
 )
-from dashboard.thingsboard import thingsboard_soil_block_dashboard_existing as existing_owner
-from dashboard.thingsboard import thingsboard_soil_block_dashboard_layout as layout_owner
-from dashboard.thingsboard import thingsboard_soil_block_dashboard_widgets as widget_owner
-from dashboard.thingsboard import thingsboard_soil_block_entry_contract as entry_contract
-from dashboard.thingsboard import thingsboard_soil_block_entry_discovery as entry_discovery
-from dashboard.thingsboard import thingsboard_soil_block_quad_entries as quad_entries
-from dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets import (
+from sensors.dashboard.thingsboard import (
+    thingsboard_soil_block_dashboard_existing as existing_owner,
+)
+from sensors.dashboard.thingsboard import (
+    thingsboard_soil_block_dashboard_layout as layout_owner,
+)
+from sensors.dashboard.thingsboard import (
+    thingsboard_soil_block_dashboard_widgets as widget_owner,
+)
+from sensors.thingsboard import thingsboard_soil_block_entry_contract as entry_contract
+from sensors.thingsboard import thingsboard_soil_block_entry_discovery as entry_discovery
+from sensors.thingsboard import thingsboard_soil_block_quad_entries as quad_entries
+from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets import (
     widget_id_for_block,
 )
-from scripts.json_helpers import load_json_object
+from common.json_helpers import load_json_object
 
 
 def test_soil_dashboard_command_reuses_generated_cli_lifecycle(
@@ -414,7 +420,7 @@ def test_soil_dashboard_entries_have_direct_contract_and_policy_owners() -> None
     assert entry_contract.__all__ == ["WidgetEntry"]
     assert "WidgetEntry" not in entry_discovery.__dict__
     assert "WidgetEntry" not in quad_entries.__dict__
-    assert find_spec("dashboard.thingsboard.thingsboard_soil_block_entries") is None
+    assert find_spec("sensors.thingsboard.thingsboard_soil_block_entries") is None
 
 
 def test_soil_dashboard_layout_uses_direct_existing_and_widget_owners() -> None:
@@ -432,9 +438,7 @@ def test_soil_dashboard_layout_uses_direct_existing_and_widget_owners() -> None:
     assert layout_owner.__all__ == ["GeneratedWidgetMaps", "generated_widget_maps"]
     for moved_name in (*existing_owner.__all__, *widget_owner.__all__):
         assert not hasattr(layout_owner, moved_name)
-    assert (
-        find_spec("dashboard.thingsboard.thingsboard_soil_block_dashboard_generation") is None
-    )
+    assert find_spec("sensors.thingsboard.thingsboard_soil_block_dashboard_generation") is None
 
 
 def test_tracked_soil_dashboard_matches_deployment_neutral_generation() -> None:

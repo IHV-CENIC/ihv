@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 def test_wait_job_persists_failure_logs_to_s3(tmp_path: Path) -> None:
     """Persist a structured S3 triage bundle when the shared job wait helper fails."""
-    wait_job = REPO_ROOT / "scripts" / "wait_job.sh"
+    wait_job = REPO_ROOT / "k8s/wait_job.sh"
     harness = setup_fake_s3_failure_log_harness(tmp_path)
 
     write_job_failure_log_kubectl_fake(

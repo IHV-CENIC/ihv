@@ -2,8 +2,8 @@
 
 import pytest
 
-from dashboard.chirpstack import sensor_store_parity
-from dashboard.chirpstack.sensor_store_frame_identity import (
+from sensors.chirpstack import sensor_store_parity
+from sensors.chirpstack.sensor_store_frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )

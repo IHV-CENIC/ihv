@@ -63,7 +63,7 @@ def test_direct_odm_schedule_guard_queries_all_nonterminal_runs() -> None:
     """Do not launch overlapping direct-ODM batches while a prior run is blocked."""
 
     dagster = pytest.importorskip("dagster")
-    from map.ingestion import dagster_schedules
+    from ingestion.dagster import dagster_schedules
 
     class _Instance:
         def __init__(self) -> None:

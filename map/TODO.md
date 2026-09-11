@@ -273,16 +273,16 @@
 
 **Rough estimate:** ~2-4 weeks.
 
-- [x] Consolidate the duplicated cross-set annotation helpers in `map/ingestion` onto the
-      shared report, sorting-candidate, file-contract, and numeric helpers.
+- [x] Consolidate the duplicated cross-set annotation helpers in `ingestion` onto the shared
+      report, sorting-candidate, file-contract, and numeric helpers.
   - `metadata_file_contracts` gained `PRIMARY_MEDIA_KINDS` and `is_primary_media_file`,
     `report_sets` gained `report_capture_source` and `report_set_reference`,
     `sorting_candidates` gained `require_sorting_review`, and the new `set_relation_candidates`
     owns the idempotent relation-candidate append.
   - `set_quality_flags`, `spatial_route_continuations`, `spatial_set_relations`,
     `review_table_base_rows`, and `split_candidate_evidence` dropped their private copies, and
-    float coercion moved to `scripts.numeric_values.finite_float`. Net 62 fewer lines across
-    the five detectors with direct coverage added for each new shared owner.
+    float coercion moved to `common.numeric_values.finite_float`. Net 62 fewer lines across the
+    five detectors with direct coverage added for each new shared owner.
 
 - [x] Remove the superseded sorted-metadata file/set builders now that
       `sorted_metadata_report_assembly` and `sorted_metadata_report_adaptation` own the current

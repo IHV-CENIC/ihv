@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion.single_block_source_grouping import group_single_block_source_sets
+from ingestion.single_block_source_grouping import group_single_block_source_sets
 
 
 def test_phone_videos_and_stills_group_by_source_day_and_block() -> None:

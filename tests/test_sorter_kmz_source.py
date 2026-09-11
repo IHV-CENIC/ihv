@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 from kmz_test_support import write_kmz_doc
-from scripts.ihv_sorter import kmz_source
-from scripts.ihv_sorter.kmz_source import (
+from ingestion.sorter import kmz_source
+from ingestion.sorter.kmz_source import (
     MINIMUM_POLYGON_POINTS,
     _placemark_name_and_size,
     _unique_file_stem,

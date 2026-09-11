@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from scripts import json_helpers
-from scripts.json_helpers import emit_json_report
+from common import json_helpers
+from common.json_helpers import emit_json_report
 
 
 def test_emit_json_report_writes_and_prints_one_sorted_payload(

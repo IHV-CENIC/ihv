@@ -7,15 +7,15 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.influxdb import dragino_numeric_artifact, dragino_numeric_mutation
-from dashboard.influxdb.dragino_numeric_mutation import (
+from sensors.influxdb import dragino_numeric_artifact, dragino_numeric_mutation
+from sensors.influxdb.dragino_numeric_mutation import (
     DraginoMutationSettings,
     apply_numeric_history,
     replay_numeric_history,
 )
-from dashboard.influxdb.dragino_numeric_planning import numeric_line, plan_numeric_packet
-from dashboard.influxdb.fleet_backfill_packets import ChirpStackTarget, SourceValue
-from dashboard.http_transport import HttpResponse
+from sensors.influxdb.dragino_numeric_planning import numeric_line, plan_numeric_packet
+from sensors.influxdb.fleet_backfill_packets import ChirpStackTarget, SourceValue
+from sensors.http_transport import HttpResponse
 
 
 TARGET = ChirpStackTarget("soil-app", "SE01-LS-1", "a840410000000001")
@@ -300,19 +300,19 @@ def test_dragino_rebuild_owners_keep_direct_dependency_boundaries() -> None:
     """Keep the CLI thin and packet/source/materialization/mutation owners direct."""
 
     repository = Path(__file__).resolve().parents[1]
-    command = (repository / "dashboard/influxdb/rebuild_dragino_numeric_history.py").read_text(
+    command = (repository / "sensors/influxdb/rebuild_dragino_numeric_history.py").read_text(
         encoding="utf-8"
     )
     materialization = (
-        repository / "dashboard/influxdb/dragino_numeric_materialization.py"
+        repository / "sensors/influxdb/dragino_numeric_materialization.py"
     ).read_text(encoding="utf-8")
-    artifact = (repository / "dashboard/influxdb/dragino_numeric_artifact.py").read_text(
+    artifact = (repository / "sensors/influxdb/dragino_numeric_artifact.py").read_text(
         encoding="utf-8"
     )
-    planning = (repository / "dashboard/influxdb/dragino_numeric_planning.py").read_text(
+    planning = (repository / "sensors/influxdb/dragino_numeric_planning.py").read_text(
         encoding="utf-8"
     )
-    sources = (repository / "dashboard/influxdb/dragino_numeric_sources.py").read_text(
+    sources = (repository / "sensors/influxdb/dragino_numeric_sources.py").read_text(
         encoding="utf-8"
     )
 

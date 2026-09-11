@@ -5,8 +5,8 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from map.ingestion.boundaries import boundary_records_from_source
-from map.ingestion.sensors import sensor_records_from_csv
+from ingestion.boundaries import boundary_records_from_source
+from ingestion.sensor_catalog import sensor_records_from_csv
 
 
 ALTITUDE_ASL_HEADER = "Altitude ASL (m, NAVD88)"

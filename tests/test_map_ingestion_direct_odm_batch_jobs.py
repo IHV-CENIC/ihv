@@ -5,31 +5,31 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import map.ingestion.direct_odm_batch_job_support as direct_odm_batch_job_support
-import map.ingestion.direct_odm_batch_process_job as direct_odm_batch_process_job
-import map.ingestion.direct_odm_batch_process_scripts as direct_odm_batch_process_scripts
-import map.ingestion.direct_odm_batch_transfer_jobs as direct_odm_batch_transfer_jobs
-import map.ingestion.direct_odm_gdal_preflight as direct_odm_gdal_preflight
-import map.ingestion.direct_odm_orthophoto_recovery as direct_odm_orthophoto_recovery
-import map.ingestion.direct_odm_orthophoto_sequential as direct_odm_orthophoto_sequential
-import map.ingestion.direct_odm_orthophoto_tiled as direct_odm_orthophoto_tiled
-import map.ingestion.fullres_cog_jobs as fullres_cog_jobs
-import map.ingestion.i360_stitch_process_job as i360_stitch_process_job
-import map.ingestion.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
-import map.ingestion.kubernetes_job_identity as kubernetes_job_identity
-import map.ingestion.kubernetes_job_manifest as kubernetes_job_manifest
-import map.ingestion.kubernetes_rclone_container as kubernetes_rclone_container
+import ingestion.direct_odm_batch_job_support as direct_odm_batch_job_support
+import ingestion.direct_odm_batch_process_job as direct_odm_batch_process_job
+import ingestion.direct_odm_batch_process_scripts as direct_odm_batch_process_scripts
+import ingestion.direct_odm_batch_transfer_jobs as direct_odm_batch_transfer_jobs
+import ingestion.direct_odm_gdal_preflight as direct_odm_gdal_preflight
+import ingestion.direct_odm_orthophoto_recovery as direct_odm_orthophoto_recovery
+import ingestion.direct_odm_orthophoto_sequential as direct_odm_orthophoto_sequential
+import ingestion.direct_odm_orthophoto_tiled as direct_odm_orthophoto_tiled
+import ingestion.fullres_cog_jobs as fullres_cog_jobs
+import ingestion.i360_stitch_process_job as i360_stitch_process_job
+import ingestion.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
+import ingestion.kubernetes_job_identity as kubernetes_job_identity
+import ingestion.kubernetes_job_manifest as kubernetes_job_manifest
+import ingestion.kubernetes_rclone_container as kubernetes_rclone_container
 import pytest
-from map.ingestion.direct_odm_batch_job_support import (
+from ingestion.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE,
     DIRECT_ODM_SCRATCH_CLAIM,
     direct_odm_job_name,
 )
-from map.ingestion.direct_odm_batch_process_job import (
+from ingestion.direct_odm_batch_process_job import (
     DIRECT_ODM_PROCESS_IMAGE,
     build_direct_odm_job,
 )
-from map.ingestion.direct_odm_batch_transfer_jobs import (
+from ingestion.direct_odm_batch_transfer_jobs import (
     build_direct_odm_transfer_job,
     direct_odm_transfer_job_name,
 )
@@ -131,7 +131,7 @@ def test_batch_job_names_are_stable_kubernetes_names() -> None:
 def test_direct_odm_job_renderers_expose_only_direct_stage_surfaces() -> None:
     """Keep shared contracts, processing, and transfer rendering on direct owners."""
 
-    assert not Path("map/ingestion/direct_odm_batch_jobs.py").exists()
+    assert not Path("ingestion/direct_odm_batch_jobs.py").exists()
     assert set(direct_odm_batch_job_support.__all__) == {
         "DIRECT_ODM_JOB_NAMESPACE",
         "DIRECT_ODM_SCRATCH_CLAIM",
@@ -343,7 +343,7 @@ def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
         "rclone_config_script",
         "rclone_config_volume",
     ]
-    assert not Path("map/ingestion/kubernetes_job_support.py").exists()
+    assert not Path("ingestion/kubernetes_job_support.py").exists()
 
 
 def test_rclone_container_owns_its_generated_configuration_storage() -> None:

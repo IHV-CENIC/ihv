@@ -10,10 +10,8 @@ import subprocess
 
 import pytest
 
-from map.ingestion import (
-    dagster_artifact_io,
-    dagster_artifact_s3,
-    dagster_report_writers,
+from ingestion.dagster import dagster_artifact_io, dagster_artifact_s3, dagster_report_writers
+from ingestion import (
     embedded_gps_s3,
     extractor_s3_materialization,
     review_action_copy_execution,
@@ -30,9 +28,9 @@ from map.ingestion import (
     sorted_mismatch_s3_transport,
 )
 from subprocess_test_support import RecordingTextCommandRunner
-from scripts import s3_cli
-from scripts.ihv_sorter import runtime_s3
-from scripts.s3_cli import list_s3_objects
+from storage import s3_cli
+from ingestion.sorter import runtime_s3
+from storage.s3_cli import list_s3_objects
 
 
 def _empty_listing_recorder(
@@ -78,8 +76,8 @@ def test_aws_cli_command_construction_and_execution_have_one_owner() -> None:
     ):
         assert "subprocess" not in module.__dict__
 
-    assert find_spec("map.ingestion.s3_cli") is None
-    assert find_spec("map.ingestion.s3_inventory") is None
+    assert find_spec("ingestion.s3_cli") is None
+    assert find_spec("ingestion.s3_inventory") is None
     for retired_name in ("aws_cli_base_cmd", "aws_cli_json", "list_s3_objects"):
         assert retired_name not in runtime_s3.__dict__
 
@@ -87,8 +85,8 @@ def test_aws_cli_command_construction_and_execution_have_one_owner() -> None:
 def test_review_actions_do_not_restore_cli_runtime_dispatch() -> None:
     """Keep guarded review actions on the image-guaranteed boto3 owner."""
 
-    assert find_spec("map.ingestion.review_action_cli_s3") is None
-    assert find_spec("map.ingestion.review_action_s3_execution") is None
+    assert find_spec("ingestion.review_action_cli_s3") is None
+    assert find_spec("ingestion.review_action_s3_execution") is None
     request_field_names = {
         field.name for field in fields(review_action_requests.ReviewActionWorkflowRequest)
     }
@@ -362,9 +360,9 @@ def test_sorted_mismatch_runtime_uses_the_shared_aws_cli_owner(
     assert runtime.endpoint_url == "https://s3.example.test"
     source = Path(sorted_mismatch_s3_transport.__file__).read_text(encoding="utf-8")
     assert "MAP_AWS_CLI" not in source
-    dagster_source = Path("map/ingestion/dagster_sorted_mismatch_corrections.py").read_text(
-        encoding="utf-8"
-    )
+    dagster_source = Path(
+        "ingestion/dagster/dagster_sorted_mismatch_corrections.py"
+    ).read_text(encoding="utf-8")
     assert "aws_cli" not in dagster_source
     assert "/opt/map-dagster-venv/bin/aws" not in dagster_source
 

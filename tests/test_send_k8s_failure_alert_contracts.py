@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from scripts import k8s_failure_alert_delivery
-from scripts import k8s_failure_alert_notification
-from scripts import k8s_failure_alert_state
-from scripts import k8s_failure_alert_state_runtime
-from scripts import send_k8s_failure_alert
+from k8s import k8s_failure_alert_delivery
+from k8s import k8s_failure_alert_notification
+from k8s import k8s_failure_alert_state
+from k8s import k8s_failure_alert_state_runtime
+from k8s import send_k8s_failure_alert
 from tests.k8s_failure_alert_test_support import set_required_smtp_env
 
 
@@ -34,7 +34,7 @@ def test_notification_policy_is_direct_without_command_exports() -> None:
     assert "build_message" not in command_source
     assert "EmailMessage" not in command_source
     delivery_source = Path(k8s_failure_alert_delivery.__file__).read_text(encoding="utf-8")
-    assert "from scripts.k8s_failure_alert_notification import" in delivery_source
+    assert "from k8s.k8s_failure_alert_notification import" in delivery_source
     assert "_build_message(context, notification_kind, smtp_settings)" in delivery_source
     assert "def build_message(" not in delivery_source
     for cli_dependency in ("argparse", "os.environ", "print("):

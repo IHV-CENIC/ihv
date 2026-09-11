@@ -7,8 +7,8 @@ import json
 
 import pytest
 
-from scripts import k8s_failure_alert_state
-from scripts import send_k8s_failure_alert
+from k8s import k8s_failure_alert_state
+from k8s import send_k8s_failure_alert
 
 
 class InMemoryAlertStateStore:

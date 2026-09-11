@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import (
+from ingestion import (
     metadata_report_files,
     path_helpers,
     s3_scanner,
@@ -17,8 +17,8 @@ from map.ingestion import (
     unsorted_intake_paths,
     unsorted_intake_sets,
 )
-from map.ingestion.path_helpers import relative_parent_path
-from map.ingestion.unsorted_intake_grouping import group_path
+from ingestion.path_helpers import relative_parent_path
+from ingestion.unsorted_intake_grouping import group_path
 
 
 def test_group_path_collapses_i360_video_into_capture_key() -> None:

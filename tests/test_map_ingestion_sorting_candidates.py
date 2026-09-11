@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion.sorting_candidates import (
+from ingestion.sorting_candidates import (
     SORTING_STATUS_NEEDS_REVIEW,
     require_sorting_review,
 )

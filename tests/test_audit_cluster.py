@@ -5,18 +5,18 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from scripts.dev import audit_cluster, audit_cluster_summary, audit_cluster_time
-from scripts.dev.audit_cluster_summary import AuditRow, render_section, summarize_item
-from scripts.dev.audit_cluster_time import (
+from k8s.dev import audit_cluster, audit_cluster_summary, audit_cluster_time
+from k8s.dev.audit_cluster_summary import AuditRow, render_section, summarize_item
+from k8s.dev.audit_cluster_time import (
     clamped_age,
     format_age,
     format_optional_timestamp,
 )
-from scripts.time_helpers import parse_rfc3339_utc
+from common.time_helpers import parse_rfc3339_utc
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SUMMARY_MODULE = REPO_ROOT / "scripts" / "dev" / "audit_cluster_summary.py"
+SUMMARY_MODULE = REPO_ROOT / "k8s/dev/audit_cluster_summary.py"
 
 
 def test_resource_order_uses_title_registry_order() -> None:

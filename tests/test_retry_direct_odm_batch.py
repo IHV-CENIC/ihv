@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 from typing import Any
 
-import scripts.retry_direct_odm_batch as retry_direct_odm_batch
+import ingestion.retry_direct_odm_batch as retry_direct_odm_batch
 
 
 def test_kubectl_adapter_reads_and_creates_jobs(monkeypatch) -> None:

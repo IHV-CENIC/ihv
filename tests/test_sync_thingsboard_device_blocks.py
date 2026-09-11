@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard import sync_thingsboard_device_blocks
-from dashboard.thingsboard import thingsboard_device_block_sync_execution as sync_execution
-from dashboard.thingsboard import thingsboard_device_block_sync_inventory as sync_inventory
-from dashboard.thingsboard import thingsboard_device_block_sync_preview as sync_preview
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
+from sensors.thingsboard import sync_thingsboard_device_blocks
+from sensors.thingsboard import thingsboard_device_block_sync_execution as sync_execution
+from sensors.thingsboard import thingsboard_device_block_sync_inventory as sync_inventory
+from sensors.thingsboard import thingsboard_device_block_sync_preview as sync_preview
+from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
+from sensors.thingsboard.thingsboard_device_block_sync_plan import (
     DeviceBlockUpdate,
     MANAGED_SERVER_SCOPE_ATTRIBUTE_KEYS,
     STALE_SERVER_SCOPE_ATTRIBUTE_KEYS,
@@ -20,7 +20,7 @@ from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     collect_updates,
     select_devices_by_name,
 )
-from dashboard.thingsboard.thingsboard_device_queries import DeviceSnapshot
+from sensors.thingsboard.thingsboard_device_queries import DeviceSnapshot
 from tests.thingsboard_test_support import patch_function_globals, probe_session
 
 

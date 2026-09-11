@@ -18,7 +18,7 @@ def test_sensor_image_payload_imports_without_the_checkout(tmp_path):
         [
             sys.executable,
             "-c",
-            "from dashboard.influxdb.sensor_export import sensor_catalog; "
+            "from sensors.influxdb.sensor_export import sensor_catalog; "
             "assert not sensor_catalog().empty",
         ],
         cwd=tmp_path,

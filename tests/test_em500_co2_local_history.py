@@ -6,14 +6,14 @@ import base64
 from datetime import datetime
 from pathlib import Path
 
-from dashboard.chirpstack import em500_local_history_comparison
-from dashboard.chirpstack import em500_local_history_resume
-from dashboard.chirpstack import verify_em500_local_history
-from dashboard.chirpstack.audit_em500_history_integrity import (
+from sensors.chirpstack import em500_local_history_comparison
+from sensors.chirpstack import em500_local_history_resume
+from sensors.chirpstack import verify_em500_local_history
+from sensors.chirpstack.audit_em500_history_integrity import (
     analyze_measurement_history,
 )
-from dashboard.chirpstack.client import ChirpStackSettings
-from dashboard.chirpstack.milesight_reliability_policy import TARGETS
+from sensors.chirpstack.client import ChirpStackSettings
+from sensors.chirpstack.milesight_reliability_policy import TARGETS
 from tests.chirpstack_event_test_support import (
     FakeChirpStackEventClient,
     FakeEvent,

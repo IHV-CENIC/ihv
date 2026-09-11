@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import (
+from ingestion.dagster import (
     dagster_artifact_io,
     dagster_artifact_s3,
     dagster_asset_payloads,
@@ -105,23 +105,31 @@ def test_dagster_previews_have_direct_materialization_owners() -> None:
     assert dagster_validation_preview.__all__ == ["map_validation_reports_preview"]
     assert "human_readable_bytes" not in dagster_media_report_previews.__dict__
     assert "source_uri" not in dagster_registration_preview.__dict__
-    assert not Path("map/ingestion/dagster_previews.py").exists()
+    assert not Path("ingestion/dagster_previews.py").exists()
 
     direct_consumers = {
-        "map/ingestion/dagster_operator_review_assets.py": "dagster_media_report_previews",
-        "map/ingestion/dagster_sorted_metadata_parallel.py": "dagster_media_report_previews",
-        "map/ingestion/dagster_standalone_sorted_assets.py": "dagster_media_report_previews",
-        "map/ingestion/dagster_standalone_validation_assets.py": "dagster_validation_preview",
-        "map/ingestion/dagster_unsorted_intake_parallel.py": "dagster_media_report_previews",
+        "ingestion/dagster/dagster_operator_review_assets.py": "dagster_media_report_previews",
+        ("ingestion/dagster/dagster_sorted_metadata_parallel.py"): (
+            "dagster_media_report_previews"
+        ),
+        ("ingestion/dagster/dagster_standalone_sorted_assets.py"): (
+            "dagster_media_report_previews"
+        ),
+        ("ingestion/dagster/dagster_standalone_validation_assets.py"): (
+            "dagster_validation_preview"
+        ),
+        ("ingestion/dagster/dagster_unsorted_intake_parallel.py"): (
+            "dagster_media_report_previews"
+        ),
     }
     for path, owner in direct_consumers.items():
         source = Path(path).read_text(encoding="utf-8")
-        assert f"from map.ingestion.{owner} import" in source
+        assert f"from ingestion.dagster.{owner} import" in source
         assert "dagster_previews" not in source
     standalone_sorted_source = Path(
-        "map/ingestion/dagster_standalone_sorted_assets.py"
+        "ingestion/dagster/dagster_standalone_sorted_assets.py"
     ).read_text(encoding="utf-8")
-    assert "from map.ingestion.dagster_registration_preview import" in (
+    assert "from ingestion.dagster.dagster_registration_preview import" in (
         standalone_sorted_source
     )
 
@@ -129,7 +137,7 @@ def test_dagster_previews_have_direct_materialization_owners() -> None:
 def test_dagster_outputs_exposes_only_file_backed_output_operations() -> None:
     """The file-backed output owner should not publish implementation imports."""
 
-    from map.ingestion import dagster_outputs
+    from ingestion.dagster import dagster_outputs
 
     for name in ("json", "Path", "Any", "report_stage_output"):
         assert name not in dagster_outputs.__dict__
@@ -144,15 +152,15 @@ def test_report_stage_payload_consumers_use_the_canonical_owner() -> None:
     """Specialized report outputs should not rebuild the shared stage payload."""
 
     for module_path in (
-        "map/ingestion/dagster_outputs.py",
-        "map/ingestion/dagster_sorted_extractor_assets.py",
-        "map/ingestion/dagster_sorted_metadata_parallel.py",
-        "map/ingestion/dagster_sorted_odm_assets.py",
-        "map/ingestion/dagster_unsorted_intake_parallel.py",
+        "ingestion/dagster/dagster_outputs.py",
+        "ingestion/dagster/dagster_sorted_extractor_assets.py",
+        "ingestion/dagster/dagster_sorted_metadata_parallel.py",
+        "ingestion/dagster/dagster_sorted_odm_assets.py",
+        "ingestion/dagster/dagster_unsorted_intake_parallel.py",
     ):
         source = Path(module_path).read_text(encoding="utf-8")
         assert (
-            "from map.ingestion.dagster_stage_outputs import "
+            "from ingestion.dagster.dagster_stage_outputs import "
             "report_stage_output as _report_stage_output"
         ) in source
         assert "_report_stage_output(" in source
@@ -163,13 +171,13 @@ def test_report_stage_metadata_consumers_use_the_canonical_owner() -> None:
     """Report materializations should share one path, summary, and preview projection."""
 
     for module_path in (
-        "map/ingestion/dagster_production_outputs.py",
-        "map/ingestion/dagster_sorted_metadata_parallel.py",
-        "map/ingestion/dagster_standalone_outputs.py",
-        "map/ingestion/dagster_unsorted_intake_parallel.py",
+        "ingestion/dagster/dagster_production_outputs.py",
+        "ingestion/dagster/dagster_sorted_metadata_parallel.py",
+        "ingestion/dagster/dagster_standalone_outputs.py",
+        "ingestion/dagster/dagster_unsorted_intake_parallel.py",
     ):
         source = Path(module_path).read_text(encoding="utf-8")
-        assert "from map.ingestion.dagster_stage_metadata import" in source
+        assert "from ingestion.dagster.dagster_stage_metadata import" in source
         assert "report_stage_metadata as _report_stage_metadata" in source
         assert "_report_stage_metadata(" in source
 
@@ -178,7 +186,7 @@ def test_standalone_asset_aggregate_keeps_implementation_modules_private() -> No
     """The standalone aggregate should expose asset wiring, not implementation modules."""
 
     pytest.importorskip("dagster")
-    from map.ingestion import dagster_standalone_assets
+    from ingestion.dagster import dagster_standalone_assets
 
     for name in (
         "dagster_operator_review_assets",
@@ -198,7 +206,7 @@ def test_standalone_asset_modules_expose_only_asset_declarations() -> None:
     """Standalone asset modules should not re-export their imported implementation helpers."""
 
     pytest.importorskip("dagster")
-    from map.ingestion import (
+    from ingestion.dagster import (
         dagster_operator_review_assets,
         dagster_standalone_smoke_assets,
         dagster_standalone_sorted_assets,
@@ -258,7 +266,7 @@ def test_dagster_job_and_schedule_owners_are_direct() -> None:
     """Job construction and schedule policy should have separate owner surfaces."""
 
     pytest.importorskip("dagster")
-    from map.ingestion import dagster_asset_jobs, dagster_schedules
+    from ingestion.dagster import dagster_asset_jobs, dagster_schedules
 
     for name in (
         "map_cluster_smoke_run_config",
@@ -275,13 +283,13 @@ def test_dagster_job_and_schedule_owners_are_direct() -> None:
         "build_dagster_asset_jobs",
     }
     assert dagster_schedules.__all__ == ["build_dagster_schedules"]
-    assert not Path("map/ingestion/dagster_jobs.py").exists()
+    assert not Path("ingestion/dagster_jobs.py").exists()
 
 
 def test_dagster_definitions_exposes_only_entrypoint_operations() -> None:
     """The optional definitions entrypoint should not re-export assembly dependencies."""
 
-    from map.ingestion import dagster_defs
+    from ingestion.dagster import dagster_defs
 
     for name in (
         "Definitions",
@@ -305,7 +313,7 @@ def test_dagster_definitions_exposes_only_entrypoint_operations() -> None:
 def test_dagster_review_actions_exposes_only_the_asset_operation() -> None:
     """The review-action adapter should not re-export workflow implementation helpers."""
 
-    from map.ingestion import dagster_review_actions
+    from ingestion.dagster import dagster_review_actions
 
     for name in (
         "os",
@@ -326,7 +334,7 @@ def test_parallel_dagster_jobs_expose_only_job_and_op_operations() -> None:
     """Parallel job adapters should not re-export their implementation helpers."""
 
     pytest.importorskip("dagster")
-    from map.ingestion import (
+    from ingestion.dagster import (
         dagster_sorted_metadata_parallel,
         dagster_unsorted_intake_parallel,
     )
@@ -394,7 +402,7 @@ def test_dagster_configuration_modules_expose_only_configuration_operations() ->
     """Dagster config modules should not re-export source defaults or request types."""
 
     pytest.importorskip("dagster")
-    from map.ingestion import dagster_operator_schemas, dagster_review_action_config
+    from ingestion.dagster import dagster_operator_schemas, dagster_review_action_config
 
     for name in (
         "Bool",
@@ -425,7 +433,7 @@ def test_dagster_configuration_modules_expose_only_configuration_operations() ->
         "review_action_workflow_request_from_config",
     }
 
-    from map.ingestion import dagster_step_config
+    from ingestion.dagster import dagster_step_config
 
     assert "os" not in dagster_step_config.__dict__
     assert "int_env" not in dagster_step_config.__dict__
@@ -453,7 +461,7 @@ def test_standalone_output_adapter_exposes_only_its_declared_operation() -> None
     """The standalone output adapter should not re-export its canonical helper."""
 
     pytest.importorskip("dagster")
-    from map.ingestion import dagster_standalone_outputs
+    from ingestion.dagster import dagster_standalone_outputs
 
     assert "report_stage_metadata" not in dagster_standalone_outputs.__dict__
     assert "report_stage_output" not in dagster_standalone_outputs.__dict__
@@ -463,12 +471,12 @@ def test_standalone_output_adapter_exposes_only_its_declared_operation() -> None
 def test_dagster_review_table_assets_use_the_canonical_writer_without_a_facade() -> None:
     """Keep both Dagster review-table surfaces on the documented artifact owner."""
 
-    assert find_spec("map.ingestion.dagster_review_table_payloads") is None
+    assert find_spec("ingestion.dagster_review_table_payloads") is None
     for module_path in (
-        "map/ingestion/dagster_operator_review_assets.py",
-        "map/ingestion/dagster_unsorted_intake_parallel.py",
+        "ingestion/dagster/dagster_operator_review_assets.py",
+        "ingestion/dagster/dagster_unsorted_intake_parallel.py",
     ):
         source = Path(module_path).read_text(encoding="utf-8")
         assert "dagster_review_table_payloads" not in source
-        assert "from map.ingestion.review_table import" in source
+        assert "from ingestion.review_table import" in source
         assert "write_unsorted_review_table_artifacts" in source

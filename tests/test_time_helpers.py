@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts import time_helpers
+from common import time_helpers
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,10 +60,10 @@ def test_current_utc_report_rendering_has_one_shared_owner() -> None:
 
     duplicate = 'datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")'
     consumers = (
-        "dashboard/influxdb/rotate_operator_read_token.py",
-        "dashboard/chirpstack/local_archive/install.py",
-        "dashboard/chirpstack/local_archive/watchdog.py",
-        "dashboard/thingsboard/audit_public_transport_contract.py",
+        "sensors/influxdb/rotate_operator_read_token.py",
+        "sensors/chirpstack/local_archive/install.py",
+        "sensors/chirpstack/local_archive/watchdog.py",
+        "sensors/thingsboard/audit_public_transport_contract.py",
     )
     for relative_path in consumers:
         source = (ROOT / relative_path).read_text(encoding="utf-8")
@@ -75,17 +75,17 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
     """Keep persisted cross-code timestamps on their explicit-offset time owner."""
 
     consumers = (
-        "dashboard/chirpstack/local_archive/watchdog.py",
-        "dashboard/chirpstack/local_archive/watchdog_checks.py",
-        "dashboard/purpleair/atmos41_comparison.py",
-        "map/ingestion/direct_odm_batch_approval.py",
-        "map/ingestion/sorting_approval.py",
+        "sensors/chirpstack/local_archive/watchdog.py",
+        "sensors/chirpstack/local_archive/watchdog_checks.py",
+        "sensors/purpleair/atmos41_comparison.py",
+        "ingestion/direct_odm_batch_approval.py",
+        "ingestion/sorting_approval.py",
         "mcp/src/ihv/indexing_state.py",
-        "scripts/k8s_failure_alert_state.py",
-        "scripts/ihv_sorter/reporting_io.py",
-        "scripts/ihv_sorter/reporting_payload.py",
-        "scripts/ihv_sorter/set_date_cache.py",
-        "scripts/ihv_sorter/set_reuse.py",
+        "k8s/k8s_failure_alert_state.py",
+        "ingestion/sorter/reporting_io.py",
+        "ingestion/sorter/reporting_payload.py",
+        "ingestion/sorter/set_date_cache.py",
+        "ingestion/sorter/set_reuse.py",
         "storage/scripts/local_operation_lock.py",
         "yolo/scripts/write_yolo26_cvat_provenance.py",
     )
@@ -105,8 +105,8 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
         encoding="utf-8"
     )
     for relative_path in (
-        "map/ingestion/direct_odm_batch_approval.py",
-        "map/ingestion/sorting_approval.py",
+        "ingestion/direct_odm_batch_approval.py",
+        "ingestion/sorting_approval.py",
     ):
         source = (ROOT / relative_path).read_text(encoding="utf-8")
         assert 'utc_now_iso_offset(timespec="seconds")' in source
@@ -116,14 +116,14 @@ def test_whole_second_utc_rendering_has_one_shared_owner() -> None:
     """Keep durable whole-second events off workflow-local datetime expressions."""
 
     consumers = (
-        "scripts/k8s_failure_alert_audit.py",
-        "scripts/send_k8s_failure_alert.py",
-        "map/ingestion/direct_odm_batch_retries.py",
-        "map/ingestion/dataset_contracts.py",
-        "map/ingestion/note_contracts.py",
-        "map/ingestion/local_catalog_dataset_writes.py",
-        "map/ingestion/pipeline.py",
-        "map/ingestion/catalog_audit.py",
+        "k8s/k8s_failure_alert_audit.py",
+        "k8s/send_k8s_failure_alert.py",
+        "ingestion/direct_odm_batch_retries.py",
+        "ingestion/dataset_contracts.py",
+        "ingestion/note_contracts.py",
+        "ingestion/local_catalog_dataset_writes.py",
+        "ingestion/pipeline.py",
+        "ingestion/catalog_audit.py",
     )
     for relative_path in consumers:
         source = (ROOT / relative_path).read_text(encoding="utf-8")
@@ -131,7 +131,7 @@ def test_whole_second_utc_rendering_has_one_shared_owner() -> None:
         assert 'timespec="seconds"' in source
         assert "datetime.now(" not in source
 
-    validation_source = (ROOT / "map/ingestion/validation.py").read_text(encoding="utf-8")
+    validation_source = (ROOT / "ingestion/validation.py").read_text(encoding="utf-8")
     assert "utc_timestamp" not in validation_source
 
 
@@ -139,10 +139,10 @@ def test_compact_utc_artifact_rendering_has_one_shared_owner() -> None:
     """Keep filename-safe current timestamps off workflow-local implementations."""
 
     consumers = (
-        "scripts/persist_k8s_failure_logs.py",
-        "map/ingestion/review_action_alignment.py",
-        "dashboard/chirpstack/local_archive/install.py",
-        "dashboard/thingsboard/backup_thingsboard_upgrade.py",
+        "k8s/persist_k8s_failure_logs.py",
+        "ingestion/review_action_alignment.py",
+        "sensors/chirpstack/local_archive/install.py",
+        "sensors/thingsboard/backup_thingsboard_upgrade.py",
         "storage/scripts/reconcile_backup_before_upload.py",
     )
     for relative_path in consumers:
@@ -258,15 +258,15 @@ def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
     """Keep report and query boundaries off workflow-local datetime conversion."""
 
     consumers = (
-        "dashboard/chirpstack/em300_di_audit_thingsboard.py",
-        "dashboard/purpleair/verify_historical.py",
-        "dashboard/chirpstack/sensor_store_frame_identity.py",
-        "dashboard/chirpstack/sensor_store_parity.py",
-        "dashboard/chirpstack/history_recovery.py",
-        "dashboard/influxdb/dragino_numeric_materialization.py",
-        "dashboard/influxdb/fleet_backfill_influx.py",
-        "dashboard/influxdb/fleet_backfill_reporting.py",
-        "dashboard/influxdb/fleet_backfill_source_planning.py",
+        "sensors/chirpstack/em300_di_audit_thingsboard.py",
+        "sensors/purpleair/verify_historical.py",
+        "sensors/chirpstack/sensor_store_frame_identity.py",
+        "sensors/chirpstack/sensor_store_parity.py",
+        "sensors/chirpstack/history_recovery.py",
+        "sensors/influxdb/dragino_numeric_materialization.py",
+        "sensors/influxdb/fleet_backfill_influx.py",
+        "sensors/influxdb/fleet_backfill_reporting.py",
+        "sensors/influxdb/fleet_backfill_source_planning.py",
         "GIS/scripts/ugcs_route_summary_values.py",
     )
     for relative_path in consumers:
@@ -274,16 +274,16 @@ def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
         assert "format_unix_timestamp_ms" in source
         assert "datetime.fromtimestamp" not in source
 
-    history_source = (ROOT / "dashboard/chirpstack/history_recovery.py").read_text(
+    history_source = (ROOT / "sensors/chirpstack/history_recovery.py").read_text(
         encoding="utf-8"
     )
     assert 'timespec="auto"' in history_source
     assert "def format_utc_timestamp_ms(" in history_source
-    frame_source = (ROOT / "dashboard/chirpstack/sensor_store_frame_identity.py").read_text(
+    frame_source = (ROOT / "sensors/chirpstack/sensor_store_frame_identity.py").read_text(
         encoding="utf-8"
     )
     assert "def format_frame_timestamp(" not in frame_source
-    planning_source = (ROOT / "dashboard/influxdb/fleet_backfill_planning.py").read_text(
+    planning_source = (ROOT / "sensors/influxdb/fleet_backfill_planning.py").read_text(
         encoding="utf-8"
     )
     assert "def flux_timestamp(" not in planning_source
@@ -293,26 +293,26 @@ def test_aware_rfc3339_rendering_has_one_shared_owner() -> None:
     """Keep packaged reports and query windows off repeated aware-datetime rendering."""
 
     consumers = (
-        "dashboard/chirpstack/milesight_reliability_rollout.py",
-        "dashboard/chirpstack/audit_em500_history_integrity.py",
-        "dashboard/chirpstack/verify_em500_local_history.py",
-        "dashboard/chirpstack/em500_rf_extension_audit.py",
-        "dashboard/chirpstack/audit_em500_rf.py",
-        "dashboard/chirpstack/em500_rf_window_analysis.py",
-        "dashboard/influxdb/replay_primary_device_window.py",
-        "dashboard/chirpstack/local_archive/cutover.py",
-        "dashboard/chirpstack/audit_em500_dr2_extension.py",
-        "dashboard/chirpstack/probe_em500_status.py",
-        "dashboard/chirpstack/local_archive/delivery_contracts.py",
-        "map/sensor_ingestion/event_records.py",
-        "map/sensor_ingestion/backfill_influx.py",
+        "sensors/chirpstack/milesight_reliability_rollout.py",
+        "sensors/chirpstack/audit_em500_history_integrity.py",
+        "sensors/chirpstack/verify_em500_local_history.py",
+        "sensors/chirpstack/em500_rf_extension_audit.py",
+        "sensors/chirpstack/audit_em500_rf.py",
+        "sensors/chirpstack/em500_rf_window_analysis.py",
+        "sensors/influxdb/replay_primary_device_window.py",
+        "sensors/chirpstack/local_archive/cutover.py",
+        "sensors/chirpstack/audit_em500_dr2_extension.py",
+        "sensors/chirpstack/probe_em500_status.py",
+        "sensors/chirpstack/local_archive/delivery_contracts.py",
+        "ingestion/sensors/event_records.py",
+        "ingestion/sensors/backfill_influx.py",
     )
     for relative_path in consumers:
         source = (ROOT / relative_path).read_text(encoding="utf-8")
         assert "format_aware_rfc3339" in source
         assert '.replace("+00:00", "Z")' not in source
 
-    backfill_source = (ROOT / "map/sensor_ingestion/backfill_influx.py").read_text(
+    backfill_source = (ROOT / "ingestion/sensors/backfill_influx.py").read_text(
         encoding="utf-8"
     )
     assert "def _rfc3339(" not in backfill_source
@@ -322,14 +322,14 @@ def test_timezone_qualified_runtime_parsing_has_one_shared_owner() -> None:
     """Keep packaged evidence readers on the strict shared RFC 3339 parser."""
 
     consumers = (
-        "dashboard/purpleair/telemetry_values.py",
-        "dashboard/influxdb/dragino_numeric_mutation.py",
-        "dashboard/chirpstack/device_event_capture.py",
-        "dashboard/chirpstack/em500_rf_extension_audit.py",
-        "dashboard/chirpstack/local_archive/watchdog.py",
-        "dashboard/chirpstack/local_archive/cutover.py",
-        "dashboard/chirpstack/local_archive/nextcloud_temp_audit.py",
-        "dashboard/chirpstack/em300_di_audit_contract.py",
+        "sensors/purpleair/telemetry_values.py",
+        "sensors/influxdb/dragino_numeric_mutation.py",
+        "sensors/chirpstack/device_event_capture.py",
+        "sensors/chirpstack/em500_rf_extension_audit.py",
+        "sensors/chirpstack/local_archive/watchdog.py",
+        "sensors/chirpstack/local_archive/cutover.py",
+        "sensors/chirpstack/local_archive/nextcloud_temp_audit.py",
+        "sensors/chirpstack/em300_di_audit_contract.py",
     )
     for relative_path in consumers:
         source = (ROOT / relative_path).read_text(encoding="utf-8")

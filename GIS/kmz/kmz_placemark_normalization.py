@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 from typing import Any
 
 from GIS.scripts.se0x_names import normalize_kmz_name, se0x_parent_name
-from scripts.text_values import collapsed_text as _collapsed_text
+from common.text_values import collapsed_text as _collapsed_text
 
 from GIS.kmz.kml_text_helpers import clean_kml_text, is_photo_description
 from GIS.kmz.kml_tree_mutations import (

@@ -1,0 +1,192 @@
+"""Plaintext and progress report writing helpers for the unsorted-media sorter.
+
+This module owns the filesystem-facing pieces of sorter reporting, including heartbeat updates,
+and plaintext report writes. Canonical JSON persistence belongs to :mod:`common.json_helpers`.
+
+The complete set renderer is consumed privately. This module's public surface is limited to
+file and progress operations.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from pathlib import Path
+from typing import Any
+
+from ingestion.sorter.reporting import build_set_report_lines as _build_set_report_lines
+from common.json_helpers import write_json as _write_json
+from common.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
+
+
+def write_progress_update(
+    progress_path: Path,
+    *,
+    status: str,
+    phase: str,
+    unsorted_root: Path,
+    run_date: str,
+    processed_sets: int,
+    total_sets: int | None,
+    source: dict[str, Any],
+    report_text_path: Path,
+    json_report_path: Path,
+    current_set: str | None = None,
+    current_file: str | None = None,
+    message: str | None = None,
+) -> None:
+    """Write a heartbeat payload and emit a one-line progress update.
+
+    Args:
+        progress_path: Path to the JSON heartbeat file.
+        status: Current progress status.
+        phase: Current progress phase.
+        unsorted_root: Root directory for unsorted media.
+        run_date: Current run date.
+        processed_sets: Number of processed sets so far.
+        total_sets: Total number of sets, if known.
+        source: Source payload describing the current run.
+        report_text_path: Path to the plaintext report.
+        json_report_path: Path to the JSON report.
+        current_set: Optional current set identifier.
+        current_file: Optional current file name.
+        message: Optional human-readable status message.
+
+    Returns:
+        ``None``. The function updates the heartbeat JSON file and prints a progress line.
+    """
+    payload: dict[str, Any] = {
+        "status": status,
+        "phase": phase,
+        "heartbeat_at": _utc_now_iso_offset(),
+        "run_date": run_date,
+        "unsorted_root": str(unsorted_root),
+        "processed_sets": processed_sets,
+        "total_sets": total_sets,
+        "report_text_path": str(report_text_path),
+        "json_report_path": str(json_report_path),
+        "source": source,
+    }
+    if current_set is not None:
+        payload["current_set"] = current_set
+    if current_file is not None:
+        payload["current_file"] = current_file
+    if message is not None:
+        payload["message"] = message
+
+    _write_json(progress_path, payload, create_parents=True, ensure_ascii=False)
+
+    total_sets_text = str(total_sets) if total_sets is not None else "?"
+    parts = [
+        "HEARTBEAT",
+        f"status={status}",
+        f"phase={phase}",
+        f"processed={processed_sets}/{total_sets_text}",
+    ]
+    if current_set:
+        parts.append(f"set={current_set}")
+    if current_file:
+        parts.append(f"file={current_file}")
+    if message:
+        parts.append(f"message={message}")
+    print(" ".join(parts), flush=True)
+
+
+def write_report_header(
+    report_path: Path,
+    unsorted_root: Path,
+    total_sets: int | None,
+) -> None:
+    """Write the opening header for the plaintext report.
+
+    Args:
+        report_path: Path to the plaintext report file.
+        unsorted_root: Root directory for unsorted media.
+        total_sets: Total number of sets, if known.
+
+    Returns:
+        ``None``. The function creates or truncates the plaintext report and writes its header.
+    """
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+
+    started_at = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with report_path.open("w", encoding="utf-8") as handle:
+        # Opening with mode="w" clears any pre-existing file contents.
+        handle.write(f"SORTED {started_at}\n\n")
+        handle.write(f"Unsorted root: {unsorted_root}\n")
+        if total_sets is None:
+            handle.write("Sets analyzed: pending\n\n")
+        else:
+            handle.write(f"Sets analyzed: {total_sets}\n\n")
+        handle.flush()
+
+
+def append_report_set(
+    report_path: Path,
+    set_record: dict[str, Any],
+) -> None:
+    """Append one set report to the plaintext report file.
+
+    Args:
+        report_path: Path to the plaintext report file.
+        set_record: Structured set report payload.
+
+    Returns:
+        ``None``. The function appends one rendered set block to the plaintext report.
+    """
+    with report_path.open("a", encoding="utf-8") as handle:
+        handle.write("\n".join(_build_set_report_lines(set_record)))
+        handle.write("\n\n")
+        handle.flush()
+
+
+def append_change_summary(
+    report_path: Path,
+    changes: dict[str, list[dict[str, Any]]],
+    previous_generated_at: str | None,
+    discrepancies: list[str],
+    reused_sets: int = 0,
+) -> None:
+    """Append a change summary section to the plaintext report.
+
+    Args:
+        report_path: Path to the plaintext report file.
+        changes: Inventory diff payload.
+        previous_generated_at: Timestamp of the previous JSON report, if any.
+        discrepancies: Human-readable discrepancy notes.
+        reused_sets: Number of unchanged set reports copied from the previous JSON.
+
+    Returns:
+        ``None``. The function appends a change-summary block to the plaintext report.
+    """
+    with report_path.open("a", encoding="utf-8") as handle:
+        handle.write("Changes since last scan:\n")
+        if not previous_generated_at:
+            handle.write(
+                "  - No previous JSON report found; baseline created from this run.\n\n"
+            )
+            handle.flush()
+            return
+
+        handle.write(f"Previous JSON report: {previous_generated_at}\n")
+        handle.write(f"Added entries: {len(changes['added'])}\n")
+        handle.write(f"Changed entries: {len(changes['changed'])}\n")
+        handle.write(f"Deleted entries: {len(changes['deleted'])}\n")
+        handle.write(f"Reused unchanged sets: {reused_sets}\n")
+
+        if discrepancies:
+            handle.write("Discrepancies from this scan:\n")
+            for note in discrepancies:
+                handle.write(f"  - {note}\n")
+
+        handle.write("\n")
+        handle.flush()
+
+
+__all__ = [
+    "append_change_summary",
+    "append_report_set",
+    "write_progress_update",
+    "write_report_header",
+]
+
+# End of module.

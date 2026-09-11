@@ -136,7 +136,7 @@ removed from the live database on July 12, 2026. Do not recreate it. Canonical s
 live in PostGIS. To verify or repeat the complete historical archive migration, use:
 
 ```bash
-python -m map.ingestion.cli --store-kind live migrate-gis-reference \
+python -m ingestion.cli --store-kind live migrate-gis-reference \
   --source "GIS/IHV-2026-06-24.kmz" \
   --archive-id ihv-2026-06-24
 ```

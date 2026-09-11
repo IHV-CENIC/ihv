@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from map.ingestion.unsorted_intake import (
+from ingestion.unsorted_intake import (
     build_unsorted_media_intake_report,
     discover_unsorted_media_intake_sets,
 )
-from map.ingestion.unsorted_intake_options import UnsortedIntakeOptions
+from ingestion.unsorted_intake_options import UnsortedIntakeOptions
 from tests.map_ingestion_unsorted_report_support import (
     I360_KEY,
     M3M_JPG_KEY,

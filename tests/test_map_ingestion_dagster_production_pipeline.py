@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from map.ingestion.dagster_guidance import production_pipeline_sequence_markdown
-from map.ingestion.dagster_production_run_config import map_production_ingestion_run_config
-from map.ingestion.dagster_production_sequence import production_pipeline_sequence
+from ingestion.dagster.dagster_guidance import production_pipeline_sequence_markdown
+from ingestion.dagster.dagster_production_run_config import map_production_ingestion_run_config
+from ingestion.dagster.dagster_production_sequence import production_pipeline_sequence
 from tests.map_ingestion_dagster_test_support import (
     dagster_op_config,
     dagster_op_names,
@@ -21,7 +21,7 @@ def test_production_intake_has_no_synthetic_dependency() -> None:
 
     from dagster import AssetKey
 
-    from map.ingestion.dagster_production_assets import map_ingestion_01_unsorted_intake
+    from ingestion.dagster.dagster_production_assets import map_ingestion_01_unsorted_intake
 
     asset_graph = definitions.get_repository_def().asset_graph
     stage_1 = AssetKey(["map_ingestion_01_unsorted_intake"])

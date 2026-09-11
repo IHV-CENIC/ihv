@@ -86,13 +86,13 @@ spec:
                           - pas.hart2.net.internet2.edu
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:7d8c2862126637ac67686ebd0ac383f6d89d681df548b96298ac0f807b50aac8
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:97e52aa3487d8d65736c04cfc3f5b16022abc8572f5f5652839d99d500ae3113
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
                 - -ec
               args:
-                - cp -R /opt/ihv-runtime/scripts/. /runtime/
+                - cp -R /opt/ihv-runtime/. /runtime/
               securityContext:
                 runAsUser: 0
                 runAsGroup: 0
@@ -283,7 +283,7 @@ spec:
             - name: sync
               image: rclone/rclone:1.75.0
               imagePullPolicy: IfNotPresent
-              command: ["/scripts/run_with_rclone_failure_logging.sh", "sh", "-lc"]
+              command: ["/scripts/k8s/run_with_rclone_failure_logging.sh", "sh", "-lc"]
               args:
                 - |
                   set -eu
@@ -354,6 +354,8 @@ spec:
                   mountPath: /scripts
                   readOnly: true
               env:
+                - name: PYTHONPATH
+                  value: "/scripts"
                 - name: PERSIST_FAILURE_LOGS
                   value: "1"
                 - name: POD_NAME
@@ -522,13 +524,13 @@ spec:
                           - pas.hart2.net.internet2.edu
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:7d8c2862126637ac67686ebd0ac383f6d89d681df548b96298ac0f807b50aac8
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:97e52aa3487d8d65736c04cfc3f5b16022abc8572f5f5652839d99d500ae3113
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
                 - -ec
               args:
-                - cp -R /opt/ihv-runtime/scripts/. /runtime/
+                - cp -R /opt/ihv-runtime/. /runtime/
               securityContext:
                 runAsUser: 0
                 runAsGroup: 0
@@ -552,14 +554,7 @@ spec:
               image: python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
               imagePullPolicy: IfNotPresent
               command:
-                [
-                  "python",
-                  "-m",
-                  "scripts.run_with_python_failure_logging",
-                  "--",
-                  "python",
-                  "-c",
-                ]
+                ["python", "-m", "k8s.run_with_python_failure_logging", "--", "python", "-c"]
               args:
                 - |
                   import os
@@ -603,6 +598,8 @@ spec:
                   mountPath: /scripts
                   readOnly: true
               env:
+                - name: PYTHONPATH
+                  value: "/scripts"
                 - name: PERSIST_FAILURE_LOGS
                   value: "1"
                 - name: POD_NAME

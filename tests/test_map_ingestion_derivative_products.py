@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import map.ingestion.derivative_planning as derivative_planning
-import map.ingestion.derivative_products as derivative_products
-from map.ingestion.derivative_products import DerivativeSource, build_derivative_jobs
+import ingestion.derivative_planning as derivative_planning
+import ingestion.derivative_products as derivative_products
+from ingestion.derivative_products import DerivativeSource, build_derivative_jobs
 
 
 def test_i360_product_policy_builds_media_sdk_contract_and_outputs() -> None:

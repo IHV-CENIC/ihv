@@ -41,7 +41,7 @@ def test_cvat_operator_checks_use_the_shared_curl_image_owner() -> None:
         "yolo/scripts/check_cvat.sh",
     ):
         source = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
-        assert 'source "${repo_root}/scripts/k8s_runtime_images.sh"' in source
+        assert 'source "${repo_root}/k8s/k8s_runtime_images.sh"' in source
         assert '--image="${K8S_CURL_IMAGE}"' in source
         assert "curlimages/curl:" not in source
 
@@ -67,7 +67,7 @@ def test_splat_images_have_no_alternate_github_publisher() -> None:
     "relative_path",
     (
         "mcp/Dockerfile.sort-unsorted",
-        "map/k8s/Dockerfile.dagster",
+        "ingestion/dagster/k8s/Dockerfile.dagster",
         "splat/images/splat-trainer/Dockerfile",
     ),
 )
@@ -94,52 +94,58 @@ def test_sam3_mirror_separates_model_download_from_aws_cli_v2() -> None:
 def test_service_images_share_checksum_verified_exiftool_installer() -> None:
     """Keep ExifTool download and installation logic in one repo-level owner."""
 
-    installer = (REPOSITORY_ROOT / "scripts/install_exiftool.sh").read_text(encoding="utf-8")
-    dagster = (REPOSITORY_ROOT / "map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
-    sorter = (REPOSITORY_ROOT / "mcp/Dockerfile.sort-unsorted").read_text(encoding="utf-8")
-    build_script = (REPOSITORY_ROOT / "map/scripts/build_dagster_image_in_k8s.sh").read_text(
+    installer = (REPOSITORY_ROOT / "dev/install_exiftool.sh").read_text(encoding="utf-8")
+    dagster = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text(
         encoding="utf-8"
     )
+    sorter = (REPOSITORY_ROOT / "mcp/Dockerfile.sort-unsorted").read_text(encoding="utf-8")
+    build_script = (
+        REPOSITORY_ROOT / "ingestion/dagster/build_dagster_image_in_k8s.sh"
+    ).read_text(encoding="utf-8")
 
     assert "sha256sum --check --strict" in installer
-    assert dagster.count("scripts/install_exiftool.sh") == 1
-    assert sorter.count("scripts/install_exiftool.sh") == 1
-    assert 'cp "${root}/scripts/install_exiftool.sh"' in build_script
+    assert dagster.count("dev/install_exiftool.sh") == 1
+    assert sorter.count("dev/install_exiftool.sh") == 1
+    assert 'cp "${root}/dev/install_exiftool.sh"' in build_script
     assert "cpanm" not in sorter
 
 
 def test_service_images_share_checksum_verified_aws_cli_installer() -> None:
     """Keep common AWS CLI v2 installation and staged build inputs in one owner."""
 
-    installer = (REPOSITORY_ROOT / "scripts/install_aws_cli.sh").read_text(encoding="utf-8")
-    dagster = (REPOSITORY_ROOT / "map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    installer = (REPOSITORY_ROOT / "dev/install_aws_cli.sh").read_text(encoding="utf-8")
+    dagster = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text(
+        encoding="utf-8"
+    )
     sorter = (REPOSITORY_ROOT / "mcp/Dockerfile.sort-unsorted").read_text(encoding="utf-8")
 
     assert "sha256sum --check --strict" in installer
-    assert dagster.count("scripts/install_aws_cli.sh") == 1
-    assert sorter.count("scripts/install_aws_cli.sh") == 1
+    assert dagster.count("dev/install_aws_cli.sh") == 1
+    assert sorter.count("dev/install_aws_cli.sh") == 1
 
 
 def test_service_image_build_contexts_stage_every_shared_installer() -> None:
     """Keep the canonical in-cluster contexts aligned with Dockerfile COPY inputs."""
 
     dagster_builder = (
-        REPOSITORY_ROOT / "map/scripts/build_dagster_image_in_k8s.sh"
+        REPOSITORY_ROOT / "ingestion/dagster/build_dagster_image_in_k8s.sh"
     ).read_text(encoding="utf-8")
     sorter_builder = (REPOSITORY_ROOT / "mcp/scripts/build_mcp_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
 
     for installer_name in ("install_aws_cli.sh", "install_exiftool.sh"):
-        assert f'cp "${{root}}/scripts/{installer_name}"' in dagster_builder
-        assert f'cp "${{root}}/scripts/{installer_name}"' in sorter_builder
-    assert 'cp "${root}/scripts/install_rclone.sh"' in sorter_builder
+        assert f'cp "${{root}}/dev/{installer_name}"' in dagster_builder
+        assert f'cp "${{root}}/dev/{installer_name}"' in sorter_builder
+    assert 'cp "${root}/dev/install_rclone.sh"' in sorter_builder
 
 
 def test_dagster_uses_rasterio_wheels_without_gdal_build_headers() -> None:
     """Keep the service image free of the unnecessary GDAL compiler package."""
 
-    dagster = (REPOSITORY_ROOT / "map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    dagster = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text(
+        encoding="utf-8"
+    )
 
     assert "gdal-bin" in dagster
     assert "libgdal-dev" not in dagster
@@ -148,11 +154,11 @@ def test_dagster_uses_rasterio_wheels_without_gdal_build_headers() -> None:
 def test_sorter_uses_checksum_verified_current_rclone_installer() -> None:
     """Keep the sorter independent from Debian's lagging rclone package."""
 
-    installer = (REPOSITORY_ROOT / "scripts/install_rclone.sh").read_text(encoding="utf-8")
+    installer = (REPOSITORY_ROOT / "dev/install_rclone.sh").read_text(encoding="utf-8")
     sorter = (REPOSITORY_ROOT / "mcp/Dockerfile.sort-unsorted").read_text(encoding="utf-8")
 
     assert "sha256sum --check --strict" in installer
-    assert sorter.count("scripts/install_rclone.sh") == 1
+    assert sorter.count("dev/install_rclone.sh") == 1
     assert "\n      rclone \\" not in sorter
     assert "RCLONE_VERSION" not in sorter
 
@@ -195,6 +201,6 @@ def test_make_discovers_every_nested_dockerfile() -> None:
     assert paths == expected
     assert "mcp/Dockerfile" in paths
     assert "notebooks/Dockerfile.yolo-jupyterhub" in paths
-    assert "map/k8s/Dockerfile.sensor-ingestion" in paths
+    assert "ingestion/sensors/k8s/Dockerfile.sensor-ingestion" in paths
     assert "map/k8s/Dockerfile.frontend.dockerignore" not in paths
     assert "splat/images/splat-trainer/Dockerfile.patch" not in paths

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from map.ingestion import s3_scanner, sorted_media_scan_contracts
-from map.ingestion.s3_scanner import scan_sorted_media
-from map.ingestion.sorted_media_scan_contracts import (
+from ingestion import s3_scanner, sorted_media_scan_contracts
+from ingestion.s3_scanner import scan_sorted_media
+from ingestion.sorted_media_scan_contracts import (
     DEFAULT_SORTED_MEDIA_URI,
 )
-from map.ingestion.sorted_paths import parse_sorted_set_path
+from ingestion.sorted_paths import parse_sorted_set_path
 
 
 def test_sorted_media_scanner_default_uses_only_the_canonical_prefix() -> None:

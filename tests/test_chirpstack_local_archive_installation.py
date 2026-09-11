@@ -6,24 +6,24 @@ import tomllib
 
 import pytest
 
-from dashboard.chirpstack.local_archive import (
+from sensors.chirpstack.local_archive import (
     cutover as archive_cutover,
     install as archive_install,
     installation_config,
     installation_runtime,
 )
-from dashboard.chirpstack.local_archive.config_edit import (
+from sensors.chirpstack.local_archive.config_edit import (
     patch_chirpstack_config,
     patch_gateway_bridge_config,
     patch_mosquitto_config,
 )
-from dashboard.chirpstack.local_archive.installation_config import (
+from sensors.chirpstack.local_archive.installation_config import (
     CORE_GRANTS_SQL,
     InstallationPaths,
     environment_text,
     postgres_role_sql,
 )
-from dashboard.chirpstack.local_archive.replay import ReplaySettings
+from sensors.chirpstack.local_archive.replay import ReplaySettings
 from tests.chirpstack_local_archive_support import REPO_ROOT
 
 
@@ -104,7 +104,7 @@ servers=["tcp://mosquitto:1883"]
 def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
     """Pin the runtime dependencies and keep both publishers read-only."""
 
-    root = REPO_ROOT / "dashboard/chirpstack/local_archive"
+    root = REPO_ROOT / "sensors/chirpstack/local_archive"
     requirements = (root / "requirements.txt").read_text()
     compose = (root / "docker-compose.local-archive.yml").read_text()
     dockerfile = (root / "Dockerfile").read_text()
@@ -130,12 +130,12 @@ def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
     assert "read_only: true" in compose
     assert "USER archiveworker" in dockerfile
     for dependency in (
-        "dashboard/http_transport.py",
-        "dashboard/chirpstack/sensor_telemetry_safety.py",
-        "scripts/environment.py",
-        "scripts/json_helpers.py",
-        "scripts/numeric_values.py",
-        "scripts/time_helpers.py",
+        "sensors/http_transport.py",
+        "sensors/chirpstack/sensor_telemetry_safety.py",
+        "common/environment.py",
+        "common/json_helpers.py",
+        "common/numeric_values.py",
+        "common/time_helpers.py",
     ):
         assert dependency in dockerfile
         assert f"!{dependency}" in dockerignore
@@ -161,8 +161,7 @@ def test_installer_uses_a_separate_database_and_leaves_replay_off() -> None:
     assert not hasattr(archive_install, "InstallationPaths")
     assert not hasattr(archive_install, "environment_text")
     assert (
-        InstallationPaths.__module__
-        == "dashboard.chirpstack.local_archive.installation_config"
+        InstallationPaths.__module__ == "sensors.chirpstack.local_archive.installation_config"
     )
     assert installation_config.__all__ == [
         "CORE_GRANTS_SQL",

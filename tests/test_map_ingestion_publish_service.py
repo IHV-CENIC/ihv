@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion.cli import main as ingestion_main
-from map.ingestion.pipeline import load_metadata, register_dataset
-from map.ingestion.publish_service import apply_publish_report
-from map.ingestion.store import CatalogStore
+from ingestion.cli import main as ingestion_main
+from ingestion.pipeline import load_metadata, register_dataset
+from ingestion.publish_service import apply_publish_report
+from ingestion.store import CatalogStore
 
 
 FIXTURES = Path("map/fixtures/datasets")

@@ -32,8 +32,8 @@ from GIS.scripts.ugcs_route_summary_values import (
     selected_mapping,
     timestamp_cell,
 )
-from map.ingestion.spatial_kml import BlockPolygons
-from scripts.text_values import stripped_text as _stripped_text
+from ingestion.spatial_kml import BlockPolygons
+from common.text_values import stripped_text as _stripped_text
 
 
 ROUTE_PARAMETER_FIELDS = (

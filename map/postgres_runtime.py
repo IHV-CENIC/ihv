@@ -8,7 +8,7 @@ from functools import partial
 from threading import Lock
 from typing import Any, Protocol
 
-from scripts.environment import bounded_int_env, required_text_env
+from common.environment import bounded_int_env, required_text_env
 
 
 @dataclass(frozen=True)

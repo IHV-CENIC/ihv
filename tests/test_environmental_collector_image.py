@@ -17,13 +17,13 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.mark.parametrize(
     ("module", "option"),
     [
-        ("dashboard.purpleair.sync", "--dry-run"),
-        ("dashboard.thingsboard.weather_gov_observation_sync", "--lookback-days"),
+        ("sensors.purpleair.sync", "--dry-run"),
+        ("sensors.thingsboard.weather_gov_observation_sync", "--lookback-days"),
     ],
 )
 def test_image_sources_run_collectors(tmp_path: Path, module: str, option: str) -> None:
     """Import both commands using only the files staged by the cluster builder."""
-    sources = ROOT / "dashboard/k8s/collector-sources.txt"
+    sources = ROOT / "sensors/k8s/collector-sources.list"
     for relative in sources.read_text().splitlines():
         target = tmp_path / relative
         target.parent.mkdir(parents=True, exist_ok=True)

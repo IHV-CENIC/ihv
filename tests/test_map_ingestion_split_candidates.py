@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from map.ingestion.spatial_capture_context import SpatialCaptureContext
-from map.ingestion.split_candidates import build_split_candidate
+from ingestion.spatial_capture_context import SpatialCaptureContext
+from ingestion.split_candidates import build_split_candidate
 from tests.split_candidate_test_support import boundaries as _boundaries
 from tests.split_candidate_test_support import split_polygons as _split_polygons
 
-from map.ingestion.split_candidate_policy import SplitCandidatePolicy
+from ingestion.split_candidate_policy import SplitCandidatePolicy
 
 
 I360_CONTEXT = SpatialCaptureContext.from_values(

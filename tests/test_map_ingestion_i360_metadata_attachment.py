@@ -6,19 +6,19 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import i360_metadata_attachment as attachment_runtime
-from map.ingestion import i360_metadata_attachment_contracts as attachment_contracts
-from map.ingestion import i360_metadata_attachment_decoder as attachment_decoder
-from map.ingestion import i360_metadata_attachment_encoder as attachment_encoder
-from map.ingestion.i360_metadata_attachment import build_i360_metadata_attachment
-from map.ingestion.i360_metadata_attachment_contracts import (
+from ingestion import i360_metadata_attachment as attachment_runtime
+from ingestion import i360_metadata_attachment_contracts as attachment_contracts
+from ingestion import i360_metadata_attachment_decoder as attachment_decoder
+from ingestion import i360_metadata_attachment_encoder as attachment_encoder
+from ingestion.i360_metadata_attachment import build_i360_metadata_attachment
+from ingestion.i360_metadata_attachment_contracts import (
     I360_METADATA_ATTACHMENT_SCHEMA,
 )
-from map.ingestion.i360_metadata_attachment_decoder import (
+from ingestion.i360_metadata_attachment_decoder import (
     decode_i360_metadata_attachment,
     verify_i360_metadata_readback,
 )
-from scripts import file_hashes
+from common import file_hashes
 
 
 def test_i360_metadata_attachment_round_trips_all_source_metadata(

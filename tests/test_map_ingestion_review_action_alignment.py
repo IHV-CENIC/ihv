@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 import subprocess
 
-import map.ingestion.review_action_alignment as alignment
-import map.ingestion.review_action_alignment_script as alignment_script
-import map.ingestion.review_action_alignment_shell as alignment_shell
-from map.ingestion.review_actions import write_review_action_workflow
+import ingestion.review_action_alignment as alignment
+import ingestion.review_action_alignment_script as alignment_script
+import ingestion.review_action_alignment_shell as alignment_shell
+from ingestion.review_actions import write_review_action_workflow
 from map_ingestion_review_action_support import (
     review_action_workflow_request,
     review_workflow_paths,

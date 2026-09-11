@@ -10,8 +10,8 @@ from urllib.request import Request
 
 import pytest
 
-from dashboard import http_transport
-from dashboard.influxdb import query_transport
+from sensors import http_transport
+from sensors.influxdb import query_transport
 
 
 class _Response(BytesIO):
@@ -100,18 +100,18 @@ def test_flux_query_consumers_use_the_direct_transport_owner() -> None:
 
     repository = Path(__file__).resolve().parents[1]
     for relative_path in (
-        "dashboard/influxdb/fleet_backfill_influx.py",
-        "dashboard/influxdb/replay_primary_device_window.py",
-        "dashboard/purpleair/verify_historical.py",
+        "sensors/influxdb/fleet_backfill_influx.py",
+        "sensors/influxdb/replay_primary_device_window.py",
+        "sensors/purpleair/verify_historical.py",
     ):
         source = (repository / relative_path).read_text(encoding="utf-8")
-        assert "from dashboard.influxdb.query_transport import" in source
+        assert "from sensors.influxdb.query_transport import" in source
         assert "stream_flux_csv_rows" in source
         assert "urlopen" not in source
         assert "csv.DictReader" not in source
         assert '"dialect"' not in source
 
     query_source = Path(query_transport.__file__).read_text(encoding="utf-8")
-    assert "from dashboard.http_transport import open_http_response" in query_source
+    assert "from sensors.http_transport import open_http_response" in query_source
     assert "urlopen" not in query_source
     assert "Request(" not in query_source

@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 from typing import Any
 
-from scripts import kubectl_job_commands
+from k8s import kubectl_job_commands
 
 
 def test_job_commands_share_namespace_and_manifest_transport(monkeypatch) -> None:

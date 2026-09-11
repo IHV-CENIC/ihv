@@ -7,10 +7,10 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-import dashboard.thingsboard.gdd_daily_contract as gdd_daily_contract
-import dashboard.thingsboard.hybrid_gdd_backfill as hybrid_gdd_backfill
-import dashboard.thingsboard.hybrid_gdd_records as hybrid_gdd_records
-from dashboard.thingsboard.gdd_daily_contract import (
+import sensors.thingsboard.gdd_daily_contract as gdd_daily_contract
+import sensors.thingsboard.hybrid_gdd_backfill as hybrid_gdd_backfill
+import sensors.thingsboard.hybrid_gdd_records as hybrid_gdd_records
+from sensors.thingsboard.gdd_daily_contract import (
     AIR_TEMPERATURE_KEY,
     ATMOS_GDD_SEASON_YEARS,
     ATMOS41_DEVICE_ID,
@@ -22,11 +22,11 @@ from dashboard.thingsboard.gdd_daily_contract import (
     local_day_bounds,
     season_bounds,
 )
-from dashboard.thingsboard.hybrid_gdd_backfill import (
+from sensors.thingsboard.hybrid_gdd_backfill import (
     collect_hybrid_temperatures,
     parse_daily_average,
 )
-from dashboard.thingsboard.hybrid_gdd_records import (
+from sensors.thingsboard.hybrid_gdd_records import (
     ATMOS_SOURCE,
     CUMULATIVE_GDD_KEY,
     DAILY_GDD_KEY,
@@ -36,11 +36,11 @@ from dashboard.thingsboard.hybrid_gdd_records import (
     build_hybrid_records,
     build_ksts_gdd_records,
 )
-from dashboard.thingsboard.ksts_archive_normalization import (
+from sensors.thingsboard.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
 )
-from dashboard.thingsboard.thingsboard_telemetry_window_reads import timeseries_path
+from sensors.thingsboard.thingsboard_telemetry_window_reads import timeseries_path
 
 
 def test_gdd_policy_records_and_reads_expose_direct_owner_surfaces() -> None:

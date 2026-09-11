@@ -62,7 +62,7 @@ sed -e "s|__MAP_FIELD_CAPTURE_STT_IMAGE__|${MAP_FIELD_CAPTURE_STT_IMAGE}|g" \
   -e "s|__MAP_FIELD_CAPTURE_WORKER_IMAGE__|${MAP_FIELD_CAPTURE_WORKER_IMAGE}|g" \
   "$repo_root/map/k8s/field-capture-stt.yaml" >"$rendered_field_capture_stt_manifest"
 sed "s|__MAP_SENSOR_INGESTION_IMAGE__|${MAP_SENSOR_INGESTION_IMAGE}|g" \
-  "$repo_root/map/k8s/sensor-ingestion.yaml" >"$rendered_sensor_ingestion_manifest"
+  "$repo_root/ingestion/sensors/k8s/sensor-ingestion.yaml" >"$rendered_sensor_ingestion_manifest"
 
 if grep -Fq '__MAP_FRONTEND_IMAGE__' "$rendered_frontend_manifest"; then
   echo "Frontend manifest image placeholder was not rendered." >&2

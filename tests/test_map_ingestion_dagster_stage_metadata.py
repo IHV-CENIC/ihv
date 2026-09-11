@@ -9,7 +9,7 @@ def test_report_stage_metadata_projects_the_canonical_output() -> None:
     """The shared adapter should preserve the path, summary, and Markdown preview."""
 
     pytest.importorskip("dagster")
-    from map.ingestion.dagster_stage_metadata import report_stage_metadata
+    from ingestion.dagster.dagster_stage_metadata import report_stage_metadata
 
     metadata = report_stage_metadata(
         {
@@ -30,8 +30,8 @@ def test_report_stage_metadata_has_a_narrow_export_and_requires_stage_fields() -
     """The owner should expose one operation and reject incomplete stage payloads."""
 
     pytest.importorskip("dagster")
-    from map.ingestion import dagster_stage_metadata
-    from map.ingestion.dagster_stage_metadata import report_stage_metadata
+    from ingestion.dagster import dagster_stage_metadata
+    from ingestion.dagster.dagster_stage_metadata import report_stage_metadata
 
     assert dagster_stage_metadata.__all__ == ["report_stage_metadata"]
     for private_dependency in ("Any", "Mapping", "MetadataValue"):

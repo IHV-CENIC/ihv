@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from scripts.ihv_sorter.reporting_payload import (
+from ingestion.sorter.reporting_payload import (
     collect_discrepancy_notes,
     previous_generated_at_from_report,
 )

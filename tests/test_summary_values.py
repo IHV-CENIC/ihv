@@ -6,37 +6,37 @@ from importlib import import_module
 from importlib.util import find_spec
 from pathlib import Path
 
-from dashboard.influxdb import (
+from sensors.influxdb import (
     fleet_backfill_reporting,
     fleet_backfill_source_planning,
 )
-from dashboard.thingsboard import (
+from sensors.thingsboard import (
     backfill_hybrid_gdd,
     block_gdd_reporting,
     ksts_archive_source,
 )
-from map.ingestion import review_table_rendering
-from scripts import summary_values
-from scripts.ihv_sorter import report_section_chunks
+from ingestion import review_table_rendering
+from common import summary_values
+from ingestion.sorter import report_section_chunks
 
 
 MAP_COUNT_CONSUMERS = (
-    "map.ingestion.asset_organizer",
-    "map.ingestion.derivative_planning",
-    "map.ingestion.i360_stitch_manifest",
-    "map.ingestion.metadata_set_validation",
-    "map.ingestion.publish_service",
-    "map.ingestion.report_update_helpers",
-    "map.ingestion.review_queue",
-    "map.ingestion.sorted_metadata_report_merge",
-    "map.ingestion.sorted_metadata_report_payload",
-    "map.ingestion.sorted_odm_registration",
-    "map.ingestion.spatial_classifier",
-    "map.ingestion.split_candidate_sections",
-    "map.ingestion.stac_registrar",
-    "map.ingestion.storage_locations",
-    "map.ingestion.unsorted_intake_extracted_metadata",
-    "map.ingestion.unsorted_intake_report_payload",
+    "ingestion.asset_organizer",
+    "ingestion.derivative_planning",
+    "ingestion.i360_stitch_manifest",
+    "ingestion.metadata_set_validation",
+    "ingestion.publish_service",
+    "ingestion.report_update_helpers",
+    "ingestion.review_queue",
+    "ingestion.sorted_metadata_report_merge",
+    "ingestion.sorted_metadata_report_payload",
+    "ingestion.sorted_odm_registration",
+    "ingestion.spatial_classifier",
+    "ingestion.split_candidate_sections",
+    "ingestion.stac_registrar",
+    "ingestion.storage_locations",
+    "ingestion.unsorted_intake_extracted_metadata",
+    "ingestion.unsorted_intake_report_payload",
 )
 
 
@@ -87,7 +87,7 @@ def test_report_consumers_use_shared_count_formatting_directly() -> None:
 def test_map_consumers_use_the_repository_summary_owner() -> None:
     """Retire the map-local module without leaving import or forwarding compatibility."""
 
-    assert find_spec("map.ingestion.summary_helpers") is None
+    assert find_spec("ingestion.summary_helpers") is None
     for module_name in MAP_COUNT_CONSUMERS:
         consumer = import_module(module_name)
         imported_owner = getattr(

@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from map.sensor_ingestion.settings import SensorIngestionSettings
+from ingestion.sensors.settings import SensorIngestionSettings
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]

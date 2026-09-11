@@ -8,12 +8,12 @@ from urllib.error import HTTPError, URLError
 import pytest
 import yaml
 
-from scripts import chirpstack_archive_deadman as deadman
+from sensors.chirpstack import chirpstack_archive_deadman as deadman
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "dashboard/monitoring/chirpstack-archive-deadman.yaml"
-RECONCILER = ROOT / "dashboard/monitoring/reconcile_thingsboard_influxdb_alerts.sh"
+MANIFEST = ROOT / "k8s/monitoring/chirpstack-archive-deadman.yaml"
+RECONCILER = ROOT / "k8s/monitoring/reconcile_thingsboard_influxdb_alerts.sh"
 
 
 def test_heartbeat_evaluation_uses_cluster_received_age() -> None:
@@ -316,12 +316,12 @@ def test_reconciler_copies_only_heartbeat_token_and_uses_deadman_image() -> None
     """Use the deadman image and copy only the heartbeat token into the target namespace."""
 
     source = RECONCILER.read_text(encoding="utf-8")
-    asset_owner = (ROOT / "scripts/failure_logging_asset_paths.sh").read_text(encoding="utf-8")
+    asset_owner = (ROOT / "k8s/failure_logging_asset_paths.sh").read_text(encoding="utf-8")
 
-    builder = (ROOT / "scripts/build_runtime_image_in_k8s.sh").read_text()
+    builder = (ROOT / "k8s/build_runtime_image_in_k8s.sh").read_text()
     assert "chirpstack_archive_deadman.py" in builder
     assert "chirpstack_archive_deadman.py" not in source
-    assert "scripts/environment.py" in asset_owner
+    assert "common/environment.py" in asset_owner
     assert "chirpstack-archive-deadman.yaml" in source
     assert "map-sensor-ingestion-runtime" in source
     assert "ihv-chirpstack-archive-deadman-token" in source

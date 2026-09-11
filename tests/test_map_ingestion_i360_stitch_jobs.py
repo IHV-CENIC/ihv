@@ -9,22 +9,22 @@ from typing import Any
 
 import pytest
 
-import map.ingestion.i360_stitch_manifest as i360_stitch_manifest
-import map.ingestion.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
-from map.ingestion.cli import main as ingestion_main
-from map.ingestion.i360_stitch_job_support import (
+import ingestion.i360_stitch_manifest as i360_stitch_manifest
+import ingestion.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
+from ingestion.cli import main as ingestion_main
+from ingestion.i360_stitch_job_support import (
     I360_STITCH_JOB_NAMESPACE,
     I360_STITCH_SCRATCH_CLAIM,
 )
-from map.ingestion.i360_stitch_process_job import (
+from ingestion.i360_stitch_process_job import (
     build_i360_stitch_process_job,
     i360_stitch_process_job_name,
 )
-from map.ingestion.i360_stitch_transfer_jobs import (
+from ingestion.i360_stitch_transfer_jobs import (
     build_i360_stitch_transfer_job,
     i360_stitch_transfer_job_name,
 )
-from map.ingestion.i360_stitch_manifest import build_i360_stitch_kubernetes_list
+from ingestion.i360_stitch_manifest import build_i360_stitch_kubernetes_list
 
 
 PROCESS_IMAGE = (
@@ -140,11 +140,11 @@ def test_i360_stitch_process_script_uses_media_sdk_contract_and_validates_metada
     assert "--quality" not in script
     assert "ffmpeg -nostdin -hide_banner -y -f concat" in script
     assert "-map 0 -c copy" in script
-    assert "map.ingestion.i360_metadata_attachment build" in script
+    assert "ingestion.i360_metadata_attachment build" in script
     assert "--stabilization" in script
     assert '"-XMP-dc:Description<=${attachment_path}"' in script
-    assert "map.ingestion.i360_metadata_attachment verify" in script
-    assert "python3 -m map.ingestion.i360_stitch_validation" in script
+    assert "ingestion.i360_metadata_attachment verify" in script
+    assert "python3 -m ingestion.i360_stitch_validation" in script
     assert "i360_metadata_attachment_codec" not in script
 
 
@@ -303,9 +303,9 @@ def test_i360_stitch_manifest_composes_direct_stage_owners() -> None:
 
     source = Path(i360_stitch_manifest.__file__).read_text(encoding="utf-8")
 
-    assert find_spec("map.ingestion.i360_stitch_jobs") is None
-    assert "from map.ingestion.i360_stitch_process_job import" in source
-    assert "from map.ingestion.i360_stitch_transfer_jobs import" in source
+    assert find_spec("ingestion.i360_stitch_jobs") is None
+    assert "from ingestion.i360_stitch_process_job import" in source
+    assert "from ingestion.i360_stitch_transfer_jobs import" in source
     assert "i360_stitch_jobs import" not in source
     assert i360_stitch_transfer_jobs.__all__ == [
         "build_i360_stitch_transfer_job",

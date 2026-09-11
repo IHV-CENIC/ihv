@@ -7,18 +7,18 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-import map.ingestion.sorted_odm_planning as sorted_odm_planning
-import map.ingestion.sorted_odm_contracts as sorted_odm_contracts
-import map.ingestion.sorted_odm_publication as sorted_odm_publication
-import map.ingestion.sorted_odm_registration as sorted_odm_registration
-from map.ingestion.sorted_odm_planning import build_sorted_odm_pipeline_report
-from map.ingestion.sorted_odm_registration import (
+import ingestion.sorted_odm_planning as sorted_odm_planning
+import ingestion.sorted_odm_contracts as sorted_odm_contracts
+import ingestion.sorted_odm_publication as sorted_odm_publication
+import ingestion.sorted_odm_registration as sorted_odm_registration
+from ingestion.sorted_odm_planning import build_sorted_odm_pipeline_report
+from ingestion.sorted_odm_registration import (
     register_published_sorted_odm_products,
 )
-from map.ingestion.dagster_sorted_odm_run_config import (
+from ingestion.dagster.dagster_sorted_odm_run_config import (
     map_sorted_odm_pipeline_run_config,
 )
-from map.ingestion.store import CatalogStore
+from ingestion.store import CatalogStore
 
 
 def test_sorted_odm_owners_keep_contracts_planning_and_publication_separate() -> None:
@@ -281,8 +281,8 @@ def test_sorted_odm_dagster_config_uses_the_direct_two_stage_graph() -> None:
         "map_sorted_odm_01_plan",
         "map_sorted_odm_02_stac_registration",
     }
-    assert not Path("map/ingestion/scaleodm_client.py").exists()
-    assert not Path("map/ingestion/scaleodm_submission.py").exists()
+    assert not Path("ingestion/scaleodm_client.py").exists()
+    assert not Path("ingestion/scaleodm_submission.py").exists()
 
 
 def _metadata_report() -> dict[str, object]:

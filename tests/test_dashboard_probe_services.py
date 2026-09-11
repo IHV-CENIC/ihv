@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-import scripts.service_urls as service_urls
-from scripts.service_urls import (
+import common.service_urls as service_urls
+from common.service_urls import (
     normalize_influxdb_base_url,
     normalize_thingsboard_base_url,
 )

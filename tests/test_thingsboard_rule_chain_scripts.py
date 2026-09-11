@@ -9,12 +9,12 @@ from typing import Any
 
 import pytest
 
-from dashboard.thingsboard import sync_atmos41_telemetry_normalizer as normalizer_command
-from dashboard.thingsboard import sync_sensor_telemetry_sanitizer as sanitizer_command
-from dashboard.thingsboard import thingsboard_rule_chain_scripts
-from dashboard.thingsboard.atmos41_normalizer_rule_chain import DEVICE_NAME
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
+from sensors.thingsboard import sync_atmos41_telemetry_normalizer as normalizer_command
+from sensors.thingsboard import sync_sensor_telemetry_sanitizer as sanitizer_command
+from sensors.thingsboard import thingsboard_rule_chain_scripts
+from sensors.thingsboard.atmos41_normalizer_rule_chain import DEVICE_NAME
+from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
+from sensors.thingsboard.thingsboard_rule_chain_scripts import (
     load_rule_chain_script,
     run_update_script_test,
 )

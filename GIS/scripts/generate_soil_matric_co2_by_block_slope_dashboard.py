@@ -9,11 +9,11 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_dashboard_helpers import dashboard_layout_source
-from dashboard.thingsboard.thingsboard_dashboard_templates import (
+from sensors.dashboard.thingsboard.thingsboard_dashboard_helpers import dashboard_layout_source
+from sensors.dashboard.thingsboard.thingsboard_dashboard_templates import (
     chart_widget_template_parts as _chart_widget_template_parts,
 )
-from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
+from sensors.dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     GeneratedDashboardCliExtension as _GeneratedDashboardCliExtension,
     GeneratedDashboardCliInvocation as _GeneratedDashboardCliInvocation,
     GeneratedDashboardJsonInput as _GeneratedDashboardJsonInput,
@@ -21,38 +21,38 @@ from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
     run_generated_dashboard_main as _run_generated_dashboard_main,
 )
-from dashboard.thingsboard.thingsboard_grouped_layout_defaults import (
+from sensors.thingsboard.thingsboard_grouped_layout_defaults import (
     default_layout_positions,
 )
-from dashboard.thingsboard.thingsboard_grouped_layout_exact import (
+from sensors.thingsboard.thingsboard_grouped_layout_exact import (
     exact_layout_positions,
 )
-from dashboard.thingsboard.thingsboard_grouped_layout_order import (
+from sensors.thingsboard.thingsboard_grouped_layout_order import (
     ordered_group_keys,
 )
-from dashboard.thingsboard.thingsboard_grouped_layout_source import (
+from sensors.thingsboard.thingsboard_grouped_layout_source import (
     GROUPED_WIDGET_SIZE,
 )
-from dashboard.thingsboard.thingsboard_widget_shells import clone_layout_cell
-from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
+from sensors.dashboard.thingsboard.thingsboard_widget_shells import clone_layout_cell
+from sensors.dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
     MetricWidgetRenderRequest,
     configure_widget,
     widget_id_for_group,
 )
-from dashboard.thingsboard.thingsboard_metric_entries import (
+from sensors.thingsboard.thingsboard_metric_entries import (
     device_entries,
     group_key_parts,
     grouped_entries,
 )
-from scripts.json_helpers import load_json_object_if_exists
+from common.json_helpers import load_json_object_if_exists
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_TEMPLATE = REPO_ROOT / "dashboard" / "thingsboard" / "soil_sensors_live.json"
-DEFAULT_TELEMETRY = REPO_ROOT / "dashboard" / "thingsboard" / "thingsboard_telemetry_keys.json"
-DEFAULT_MAPPING = REPO_ROOT / "dashboard" / "device_block_map.json"
+DEFAULT_TEMPLATE = REPO_ROOT / "sensors/dashboard/thingsboard/soil_sensors_live.json"
+DEFAULT_TELEMETRY = REPO_ROOT / "sensors/thingsboard/thingsboard_telemetry_keys.json"
+DEFAULT_MAPPING = REPO_ROOT / "sensors/device_block_map.json"
 DEFAULT_BLOCK_LAYOUT_DASHBOARD = (
-    REPO_ROOT / "dashboard" / "thingsboard" / "soil_sensors_by_block.json"
+    REPO_ROOT / "sensors/dashboard/thingsboard/soil_sensors_by_block.json"
 )
 
 
@@ -84,7 +84,7 @@ METRIC_SPECS = {
         description="One soil sensor widget per vineyard block group and slope.",
         group_by_slope=True,
         output_path=(
-            REPO_ROOT / "dashboard" / "thingsboard" / "soil_sensors_by_block_slope.json"
+            REPO_ROOT / "sensors/dashboard/thingsboard/soil_sensors_by_block_slope.json"
         ),
         layout_template_path=DEFAULT_BLOCK_LAYOUT_DASHBOARD,
     ),
@@ -93,7 +93,7 @@ METRIC_SPECS = {
         title="Matric Sensors by Block",
         description="One matric sensor widget per vineyard block group.",
         group_by_slope=False,
-        output_path=(REPO_ROOT / "dashboard" / "thingsboard" / "matric_sensors_by_block.json"),
+        output_path=(REPO_ROOT / "sensors/dashboard/thingsboard/matric_sensors_by_block.json"),
         layout_template_path=DEFAULT_BLOCK_LAYOUT_DASHBOARD,
     ),
     "co2": MetricSpec(
@@ -101,7 +101,7 @@ METRIC_SPECS = {
         title="CO2 by Block",
         description="One CO2 widget per vineyard block group.",
         group_by_slope=False,
-        output_path=REPO_ROOT / "dashboard" / "thingsboard" / "co2_by_block.json",
+        output_path=REPO_ROOT / "sensors/dashboard/thingsboard/co2_by_block.json",
         layout_template_path=DEFAULT_BLOCK_LAYOUT_DASHBOARD,
     ),
 }

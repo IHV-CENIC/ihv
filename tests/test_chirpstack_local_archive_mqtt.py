@@ -7,7 +7,7 @@ from typing import Any, cast
 
 import pytest
 
-from dashboard.chirpstack.local_archive.mqtt_archive import (
+from sensors.chirpstack.local_archive.mqtt_archive import (
     MqttArchiveSettings,
     archive_message,
 )

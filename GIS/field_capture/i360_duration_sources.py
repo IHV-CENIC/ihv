@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.json_helpers import load_json_object
+from common.json_helpers import load_json_object
 
 
 FIELD_CAPTURE_DIR = Path(__file__).resolve().parent

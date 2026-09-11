@@ -6,8 +6,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from dashboard.influxdb import replay_primary_device_window
-from dashboard.influxdb.replay_primary_device_window import (
+from sensors.influxdb import replay_primary_device_window
+from sensors.influxdb.replay_primary_device_window import (
     _counts_by_prefix,
     _day_windows,
     _field_literal,
@@ -16,7 +16,7 @@ from dashboard.influxdb.replay_primary_device_window import (
     _ReplaySettings,
     line_protocol,
 )
-from scripts.time_helpers import parse_rfc3339_ns
+from common.time_helpers import parse_rfc3339_ns
 
 
 def _utc(day: int, hour: int = 0) -> datetime:

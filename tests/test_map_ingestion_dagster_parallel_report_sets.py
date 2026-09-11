@@ -5,13 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from map.ingestion import dagster_parallel_report_sets
-from map.ingestion.dagster_parallel_report_sets import (
+from ingestion.dagster import dagster_parallel_report_sets
+from ingestion.dagster.dagster_parallel_report_sets import (
     emit_report_set_paths,
     extract_report_set,
 )
-from map.ingestion.dagster_report_writers import set_mapping_key
-from scripts.json_helpers import load_json_object
+from ingestion.dagster.dagster_report_writers import set_mapping_key
+from common.json_helpers import load_json_object
 
 
 class _Log:
@@ -117,7 +117,7 @@ def test_extract_report_set_writes_run_isolated_json(tmp_path: Path) -> None:
 def test_parallel_job_adapters_delegate_per_set_mechanics() -> None:
     """Keep both public Dagster adapters off private mapping and persistence copies."""
 
-    ingestion = Path(__file__).resolve().parents[1] / "map" / "ingestion"
+    ingestion = Path(__file__).resolve().parents[1] / "ingestion/dagster"
     for filename in (
         "dagster_sorted_metadata_parallel.py",
         "dagster_unsorted_intake_parallel.py",

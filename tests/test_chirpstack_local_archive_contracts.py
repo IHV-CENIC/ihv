@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from dashboard.chirpstack.local_archive import (
+from sensors.chirpstack.local_archive import (
     contracts as archive_contracts,
     cutover as archive_cutover,
     delivery_contracts,
@@ -18,13 +18,13 @@ from dashboard.chirpstack.local_archive import (
     replay,
     schema as archive_schema,
 )
-from dashboard.chirpstack.local_archive.contracts import application_event, gateway_event
-from dashboard.chirpstack.local_archive.delivery_contracts import (
+from sensors.chirpstack.local_archive.contracts import application_event, gateway_event
+from sensors.chirpstack.local_archive.delivery_contracts import (
     device_integrations_from_row,
     integration_snapshots_from_rows,
     replay_item_from_row,
 )
-from dashboard.chirpstack.local_archive.schema import initialize_archive_schema
+from sensors.chirpstack.local_archive.schema import initialize_archive_schema
 from tests.chirpstack_local_archive_support import (
     APPLICATION_ID,
     EVENT_ID,
@@ -106,7 +106,7 @@ def test_delivery_contract_factories_group_and_unwrap_sink_configuration() -> No
     assert not hasattr(replay, "HttpResult")
     assert not hasattr(replay, "MissingSinkConfiguration")
     assert not hasattr(replay, "deliver")
-    assert not (REPO_ROOT / "dashboard/chirpstack/local_archive/repository.py").exists()
+    assert not (REPO_ROOT / "sensors/chirpstack/local_archive/repository.py").exists()
     assert integration_repository.__all__ == ["ArchiveIntegrationRepository"]
     assert postgres_connection.__all__ == ["open_postgres_connection"]
     assert archive_schema.__all__ == [

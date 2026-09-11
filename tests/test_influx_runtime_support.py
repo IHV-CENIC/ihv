@@ -12,7 +12,7 @@ import urllib.request
 
 import pytest
 
-from dashboard.influxdb.runtime import runtime_support
+from sensors.influxdb.runtime import runtime_support
 
 
 class _Response:

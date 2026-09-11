@@ -2,16 +2,16 @@
 
 import pytest
 
-from dashboard.chirpstack import classify_sensor_store_payload_mismatches as classifier
-from dashboard.chirpstack import sensor_store_sources
+from sensors.chirpstack import classify_sensor_store_payload_mismatches as classifier
+from sensors.chirpstack import sensor_store_sources
 
-from dashboard.chirpstack.classify_sensor_store_payload_mismatches import (
+from sensors.chirpstack.classify_sensor_store_payload_mismatches import (
     classify_sensor_store_payload_mismatches,
 )
-from dashboard.chirpstack.sensor_store_payload_classification import (
+from sensors.chirpstack.sensor_store_payload_classification import (
     classify_matched_payload_values,
 )
-from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
+from sensors.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
 def _pair() -> list[tuple[FrameIdentity, FrameIdentity]]:

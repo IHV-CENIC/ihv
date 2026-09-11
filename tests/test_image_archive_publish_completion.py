@@ -49,7 +49,7 @@ def test_publish_templates_delegate_to_the_shared_publisher() -> None:
 def test_publisher_owns_bounded_direct_and_chunked_completion() -> None:
     """Keep direct and large-archive publication behind one bounded owner."""
 
-    publisher = Path("scripts/k8s/publish_image_archive.sh").read_text(encoding="utf-8")
+    publisher = Path("k8s/images/publish_image_archive.sh").read_text(encoding="utf-8")
 
     assert 'IMAGE_PUBLISH_CHUNK_THRESHOLD_BYTES="${' in publisher
     assert "directory_publisher=/usr/local/bin/publish-image-directory-chunks" in publisher
@@ -70,10 +70,10 @@ def test_publisher_owns_bounded_direct_and_chunked_completion() -> None:
 
 def test_chunked_publisher_uses_distribution_resumable_uploads() -> None:
     """Keep large blobs below registry request-duration ceilings."""
-    chunked_publisher = Path("scripts/k8s/publish_image_directory_chunks.sh").read_text(
+    chunked_publisher = Path("k8s/images/publish_image_directory_chunks.sh").read_text(
         encoding="utf-8"
     )
-    publisher_dockerfile = Path("scripts/k8s/Dockerfile.image-archive-publisher").read_text(
+    publisher_dockerfile = Path("k8s/images/Dockerfile.image-archive-publisher").read_text(
         encoding="utf-8"
     )
     mcp_builder = Path("mcp/scripts/build_mcp_image_in_k8s.sh").read_text(encoding="utf-8")

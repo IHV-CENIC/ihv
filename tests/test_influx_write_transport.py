@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.http_transport import HttpResponse
-from dashboard.influxdb import write_transport
+from sensors.http_transport import HttpResponse
+from sensors.influxdb import write_transport
 
 
 def test_post_payload_owns_authenticated_request_shape(monkeypatch) -> None:
@@ -173,18 +173,18 @@ def test_all_line_write_consumers_use_the_direct_transport_owner() -> None:
 
     repository = Path(__file__).resolve().parents[1]
     bucket_writers = (
-        "dashboard/influxdb/dragino_numeric_mutation.py",
-        "dashboard/influxdb/fleet_backfill_influx.py",
-        "dashboard/influxdb/replay_primary_device_window.py",
+        "sensors/influxdb/dragino_numeric_mutation.py",
+        "sensors/influxdb/fleet_backfill_influx.py",
+        "sensors/influxdb/replay_primary_device_window.py",
     )
     endpoint_owners = (
-        "dashboard/chirpstack/backfill_atmos41_influx.py",
-        "dashboard/chirpstack/sync_influxdb_integration_token.py",
-        "dashboard/purpleair/influxdb_sink.py",
+        "sensors/chirpstack/backfill_atmos41_influx.py",
+        "sensors/chirpstack/sync_influxdb_integration_token.py",
+        "sensors/purpleair/influxdb_sink.py",
     )
     for relative_path in (*bucket_writers, *endpoint_owners):
         source = (repository / relative_path).read_text(encoding="utf-8")
-        assert "from dashboard.influxdb.write_transport import" in source
+        assert "from sensors.influxdb.write_transport import" in source
         assert '"text/plain; charset=utf-8"' not in source
 
     for relative_path in bucket_writers:
@@ -197,15 +197,15 @@ def test_all_line_write_consumers_use_the_direct_transport_owner() -> None:
         source = (repository / relative_path).read_text(encoding="utf-8")
         assert "post_line_protocol" in source
 
-    purpleair_source = (repository / "dashboard/purpleair/influxdb_sink.py").read_text(
+    purpleair_source = (repository / "sensors/purpleair/influxdb_sink.py").read_text(
         encoding="utf-8"
     )
     assert "bucket_write_endpoint" in purpleair_source
     assert "/api/v2/write" not in purpleair_source
 
-    mutation_source = (
-        repository / "dashboard/influxdb/dragino_numeric_mutation.py"
-    ).read_text(encoding="utf-8")
+    mutation_source = (repository / "sensors/influxdb/dragino_numeric_mutation.py").read_text(
+        encoding="utf-8"
+    )
     assert "post_payload" in mutation_source
     assert "urlopen" not in mutation_source
     assert "Request(" not in mutation_source

@@ -14,10 +14,10 @@ root="$(cd "${here}/../.." && pwd)"
 
 # shellcheck source=../../splat/scripts/manifest_rendering.sh
 source "${root}/splat/scripts/manifest_rendering.sh"
-# shellcheck source=../../scripts/k8s_runtime_images.sh
-source "${root}/scripts/k8s_runtime_images.sh"
-# shellcheck source=../../scripts/k8s_image_build_common.sh
-source "${root}/scripts/k8s_image_build_common.sh"
+# shellcheck source=../../k8s/k8s_runtime_images.sh
+source "${root}/k8s/k8s_runtime_images.sh"
+# shellcheck source=../../k8s/k8s_image_build_common.sh
+source "${root}/k8s/k8s_image_build_common.sh"
 
 : "${CVAT_COMPONENT:=server}"
 : "${K8S_NAMESPACE:=ihv-cenic}"
@@ -67,8 +67,8 @@ dockerfile_path="${root}/yolo/k8s/${dockerfile_name}"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
 [[ -f "${dockerfile_path}" ]] || { echo "Missing ${dockerfile_path}" >&2; exit 2; }
 [[ -f "${template_path}" ]] || { echo "Missing ${template_path}" >&2; exit 2; }
-[[ -x "${root}/scripts/wait_job.sh" ]] || {
-    echo "Missing ${root}/scripts/wait_job.sh" >&2
+[[ -x "${root}/k8s/wait_job.sh" ]] || {
+    echo "Missing ${root}/k8s/wait_job.sh" >&2
     exit 2
 }
 
@@ -96,8 +96,8 @@ sam3)
 yolo26)
     cp -R "${root}/yolo/yolo26_shim" "${tmpdir}/context/yolo/yolo26_shim"
     mkdir -p "${tmpdir}/context/scripts"
-    cp "${root}/scripts/__init__.py" "${tmpdir}/context/scripts/__init__.py"
-    cp "${root}/scripts/file_hashes.py" "${tmpdir}/context/scripts/file_hashes.py"
+    cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
+    cp "${root}/common/file_hashes.py" "${tmpdir}/context/common/file_hashes.py"
     ;;
 gateway)
     cp -R "${root}/yolo/serverless_gateway" "${tmpdir}/context/yolo/serverless_gateway"
@@ -151,7 +151,7 @@ render_kaniko_job_template \
 
 kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
 WAIT_TIMEOUT="${WAIT_TIMEOUT:-60m}" \
-    "${root}/scripts/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
+    "${root}/k8s/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
 
 image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
     "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}" "digest")"

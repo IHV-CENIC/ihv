@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.chirpstack.em300_di_audit_contract import DEVICE_NAME, DEV_EUI
-from dashboard.chirpstack.milesight_profile_contracts import MilesightProfileContract
-from dashboard.chirpstack.sync_em300_di_profile import PROFILE_CONTRACT as EM300_CONTRACT
-from dashboard.chirpstack.sync_em500_pp_profile import PROFILE_CONTRACT as EM500_CONTRACT
+from sensors.chirpstack.em300_di_audit_contract import DEVICE_NAME, DEV_EUI
+from sensors.chirpstack.milesight_profile_contracts import MilesightProfileContract
+from sensors.chirpstack.sync_em300_di_profile import PROFILE_CONTRACT as EM300_CONTRACT
+from sensors.chirpstack.sync_em500_pp_profile import PROFILE_CONTRACT as EM500_CONTRACT
 from tests.chirpstack_reconciliation_test_support import assert_no_nested_keys
 
 
@@ -44,7 +44,7 @@ def test_live_rollout_preserves_exact_isolated_profile_evidence(
 ) -> None:
     """Keep each reviewed live mutation and rollback boundary durable."""
 
-    evidence_root = Path("dashboard/chirpstack/reconciliation")
+    evidence_root = Path("sensors/chirpstack/reconciliation")
     report = json.loads(
         (evidence_root / f"{evidence_stem}-profile-rollout.json").read_text(encoding="utf-8")
     )

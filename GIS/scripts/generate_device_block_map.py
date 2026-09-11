@@ -18,13 +18,13 @@ from GIS.scripts.sensor_sheet_command import (
     build_sensor_sheet_command as _build_sensor_sheet_command,
 )
 from GIS.scripts import text_normalization
-from scripts.json_helpers import write_json
-from scripts.text_values import collapsed_text as _collapsed_text
-from dashboard.thingsboard.thingsboard_device_attribute_records import (
+from common.json_helpers import write_json
+from common.text_values import collapsed_text as _collapsed_text
+from sensors.thingsboard.thingsboard_device_attribute_records import (
     load_device_attribute_records,
 )
 
-DEFAULT_OUTPUT = REPO_ROOT / "dashboard" / "device_block_map.json"
+DEFAULT_OUTPUT = REPO_ROOT / "sensors/device_block_map.json"
 DEVICE_BLOCK_ATTRIBUTE_KEYS = ("dev_eui", "application_name", "device_name")
 ALTITUDE_ASL_HEADER = "Altitude ASL (m, NAVD88)"
 

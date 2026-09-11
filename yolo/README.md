@@ -240,7 +240,7 @@ Every staged `model.json` must declare `model_family: "YOLO26"`, the role (`sema
 `instance`), `best.pt` checkpoint name, fixed labels, and a SHA-256 digest. The shim verifies
 that digest before accepting a CVAT invocation, so a task cannot silently use a different
 checkpoint. The sidecar writer uses the repository JSON artifact owner, and it shares the
-streaming `scripts.file_hashes` digest owner with the detector backend and I360 source
+streaming `common.file_hashes` digest owner with the detector backend and I360 source
 attachments. The in-cluster detector build stages that repository owner with the backend so
 generation and runtime validation cannot drift. Generate the sidecar before syncing the
 checkpoint and `model.json` to the matching S3 prefix:
@@ -385,7 +385,7 @@ The import-worker autoscaler runs from the pinned `ihv-operations` image. Its so
 Build the image after changing the autoscaler:
 
 ```bash
-FIELD_CAPTURE_COMPONENT=operations bash scripts/build_runtime_image_in_k8s.sh
+FIELD_CAPTURE_COMPONENT=operations bash k8s/build_runtime_image_in_k8s.sh
 ```
 
 Set `k8s/cvat-import-worker-autoscaler.yaml` to the emitted `IHV_OPERATIONS_IMAGE` digest

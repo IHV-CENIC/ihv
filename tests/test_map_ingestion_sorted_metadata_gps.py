@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Sequence
 
-from map.ingestion.metadata_report import build_sorted_media_metadata_report
-from map.ingestion.metadata_report_options import MetadataReportOptions
+from ingestion.metadata_report import build_sorted_media_metadata_report
+from ingestion.metadata_report_options import MetadataReportOptions
 from tests.map_ingestion_unsorted_report_support import (
     h4_block_polygons,
     recording_embedded_gps_loader,

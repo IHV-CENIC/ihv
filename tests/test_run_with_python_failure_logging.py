@@ -6,8 +6,8 @@ import os
 import sys
 from pathlib import Path
 
-from scripts import failure_log_python_commands as failure_commands
-from scripts import run_with_python_failure_logging as failure_wrapper
+from k8s import failure_log_python_commands as failure_commands
+from k8s import run_with_python_failure_logging as failure_wrapper
 from subprocess_test_support import RecordingTextCommandRunner
 
 
@@ -30,7 +30,7 @@ def test_python_wrapper_persists_with_the_canonical_package_module(
     assert runner.calls[0].args == [
         sys.executable,
         "-m",
-        "scripts.persist_k8s_failure_logs",
+        "k8s.persist_k8s_failure_logs",
         "statefulset",
         "demo-sts",
         "demo-ns",
@@ -65,7 +65,7 @@ def test_python_wrapper_records_alerts_with_the_canonical_package_module(
     assert runner.calls[0].args == [
         sys.executable,
         "-m",
-        "scripts.send_k8s_failure_alert",
+        "k8s.send_k8s_failure_alert",
         "statefulset",
         "demo-sts",
         "demo-ns",
@@ -173,10 +173,10 @@ def test_python_wrapper_keeps_helper_commands_outside_process_lifecycle_owner() 
     assert "FAILURE_ALERT_HELPER" not in source
     assert "class FailureLogTarget" not in source
     assert not hasattr(failure_wrapper, "FailureLogTarget")
-    assert "scripts.persist_k8s_failure_logs" not in source
-    assert "scripts.send_k8s_failure_alert" not in source
-    assert "scripts.persist_k8s_failure_logs" in commands_source
-    assert "scripts.send_k8s_failure_alert" in commands_source
+    assert "k8s.persist_k8s_failure_logs" not in source
+    assert "k8s.send_k8s_failure_alert" not in source
+    assert "k8s.persist_k8s_failure_logs" in commands_source
+    assert "k8s.send_k8s_failure_alert" in commands_source
 
 
 def test_python_wrapper_manifest_consumers_use_the_package_entrypoint() -> None:
@@ -184,7 +184,7 @@ def test_python_wrapper_manifest_consumers_use_the_package_entrypoint() -> None:
 
     repo_root = Path(__file__).resolve().parents[1]
     manifests = [
-        repo_root / "map" / "k8s" / "dagster.yaml",
+        repo_root / "ingestion/dagster/k8s/dagster.yaml",
         repo_root / "mcp" / "k8s" / "qdrant.yaml",
         repo_root / "notebooks" / "k8s" / "failure-log-validation-python-rclone.jobs.yaml",
         repo_root / "notebooks" / "k8s" / "jhub-hub-restart.yaml",
@@ -192,10 +192,10 @@ def test_python_wrapper_manifest_consumers_use_the_package_entrypoint() -> None:
     ]
     for manifest in manifests:
         source = manifest.read_text(encoding="utf-8")
-        assert "/scripts/run_with_python_failure_logging.py" not in source
-        assert "scripts.run_with_python_failure_logging" in source
+        assert "/k8s/run_with_python_failure_logging.py" not in source
+        assert "k8s.run_with_python_failure_logging" in source
 
     for manifest in manifests[1:4:2]:
         source = manifest.read_text(encoding="utf-8")
-        assert "from scripts.k8s_service_account import" in source
+        assert "from k8s.k8s_service_account import" in source
         assert "ctx = build_service_account_ssl_context()" in source

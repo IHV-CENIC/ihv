@@ -5,10 +5,10 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from dashboard.chirpstack.local_archive import delivery_sinks, thingsboard_verification
-from dashboard.chirpstack.local_archive.delivery_contracts import DeviceIntegrations
-from dashboard.chirpstack.local_archive.payloads import thingsboard_telemetry
-from dashboard.http_transport import HttpResponse
+from sensors.chirpstack.local_archive import delivery_sinks, thingsboard_verification
+from sensors.chirpstack.local_archive.delivery_contracts import DeviceIntegrations
+from sensors.chirpstack.local_archive.payloads import thingsboard_telemetry
+from sensors.http_transport import HttpResponse
 from tests.chirpstack_local_archive_support import replay_item
 
 
@@ -142,7 +142,7 @@ def test_renamed_device_uses_verified_stable_identity(monkeypatch):
 
 def test_missing_storage_does_not_block_next_delivery(monkeypatch):
     """Lease each item just before use and retry a missing write independently."""
-    from dashboard.chirpstack.local_archive import replay
+    from sensors.chirpstack.local_archive import replay
     from typing import Any, cast
 
     settings = replay.ReplaySettings.from_env(
@@ -217,7 +217,7 @@ def test_cached_name_does_not_cache_credential_validation(monkeypatch):
 
 def test_post_cutover_snapshot_keeps_current_variables_without_direct_integrations():
     """Removed direct integrations must not freeze device credentials or stable IDs."""
-    from dashboard.chirpstack.local_archive.delivery_contracts import (
+    from sensors.chirpstack.local_archive.delivery_contracts import (
         integration_snapshots_from_rows,
     )
 

@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import scripts.dev.check_k8s_resource_ratio as ratio_command
-from scripts.dev.check_k8s_resource_ratio import (
+import k8s.dev.check_k8s_resource_ratio as ratio_command
+from k8s.dev.check_k8s_resource_ratio import (
     DEFAULT_MANIFEST_DIRS,
     DEFAULT_ROOT,
     main,
 )
-from scripts.dev.k8s_resource_ratio import (
+from k8s.dev.k8s_resource_ratio import (
     find_ratio_violations,
     parse_cpu_to_millicores,
     parse_mem_to_mib,
@@ -189,8 +189,8 @@ def test_command_keeps_scanner_policy_on_its_direct_owner() -> None:
 def test_repo_entrypoints_use_the_package_command() -> None:
     """Keep Make and staged-manifest checks on the import-safe module entrypoint."""
 
-    command = "-m scripts.dev.check_k8s_resource_ratio"
+    command = "-m k8s.dev.check_k8s_resource_ratio"
     for relative_path in ("Makefile", ".githooks/pre-commit"):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert command in source
-        assert "scripts/dev/check_k8s_resource_ratio.py" not in source
+        assert "k8s/dev/check_k8s_resource_ratio.py" not in source

@@ -8,8 +8,8 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_dashboard_helpers import dashboard_layout_source
-from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
+from sensors.dashboard.thingsboard.thingsboard_dashboard_helpers import dashboard_layout_source
+from sensors.dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     GeneratedDashboardCliExtension as _GeneratedDashboardCliExtension,
     GeneratedDashboardCliInvocation as _GeneratedDashboardCliInvocation,
     GeneratedDashboardJsonInput as _GeneratedDashboardJsonInput,
@@ -17,25 +17,25 @@ from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
     run_generated_dashboard_main as _run_generated_dashboard_main,
 )
-from dashboard.thingsboard.thingsboard_soil_block_dashboard_existing import (
+from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_existing import (
     preserve_existing_layout_settings as _preserve_existing_layout_settings,
 )
-from dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (
+from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (
     generated_widget_maps as _generated_widget_maps,
 )
-from dashboard.thingsboard.thingsboard_soil_block_entry_discovery import (
+from sensors.thingsboard.thingsboard_soil_block_entry_discovery import (
     is_supported_soil_entry,
     widget_entries,
 )
-from dashboard.thingsboard.thingsboard_soil_block_quad_entries import quad_entries
-from scripts.json_helpers import load_json_object, load_json_object_if_exists
+from sensors.thingsboard.thingsboard_soil_block_quad_entries import quad_entries
+from common.json_helpers import load_json_object, load_json_object_if_exists
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_TEMPLATE = REPO_ROOT / "dashboard" / "thingsboard" / "soil_sensors_live.json"
-DEFAULT_TELEMETRY = REPO_ROOT / "dashboard" / "thingsboard" / "thingsboard_telemetry_keys.json"
-DEFAULT_MAPPING = REPO_ROOT / "dashboard" / "device_block_map.json"
-DEFAULT_OUTPUT = REPO_ROOT / "dashboard" / "thingsboard" / "soil_sensors_by_block.json"
+DEFAULT_TEMPLATE = REPO_ROOT / "sensors/dashboard/thingsboard/soil_sensors_live.json"
+DEFAULT_TELEMETRY = REPO_ROOT / "sensors/thingsboard/thingsboard_telemetry_keys.json"
+DEFAULT_MAPPING = REPO_ROOT / "sensors/device_block_map.json"
+DEFAULT_OUTPUT = REPO_ROOT / "sensors/dashboard/thingsboard/soil_sensors_by_block.json"
 SOIL_BLOCK_WIDGET_SIZE = (24, 5)
 
 
@@ -67,7 +67,7 @@ def generate_dashboard(
         title="Soil Sensors by Block",
         description=(
             "One soil-sensor line chart per vineyard block using "
-            "dashboard/device_block_map.json, including standard and quad soil sensors only."
+            "sensors/device_block_map.json, including standard and quad soil sensors only."
         ),
         error_prefix="Generated dashboard",
     )

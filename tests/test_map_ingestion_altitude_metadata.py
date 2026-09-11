@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from importlib.util import find_spec
 
-from map.ingestion import altitude_summaries, gps_metadata_summary
-from map.ingestion.altitude_samples import altitude_sample, coerce_altitude_m
-from map.ingestion.altitude_summaries import (
+from ingestion import altitude_summaries, gps_metadata_summary
+from ingestion.altitude_samples import altitude_sample, coerce_altitude_m
+from ingestion.altitude_summaries import (
     aggregate_altitude_summaries,
     altitude_summary_from_samples,
     has_only_altitude_reference,
@@ -184,7 +184,7 @@ def test_gps_evidence_reuses_one_source_selection_for_every_set_projection() -> 
 
 def test_altitude_contract_does_not_restore_the_mixed_compatibility_module() -> None:
     """Keep parsing/provenance and aggregation on their direct owner modules."""
-    assert find_spec("map.ingestion.altitude_metadata") is None
+    assert find_spec("ingestion.altitude_metadata") is None
     assert "altitude_summary" not in altitude_summaries.__dict__
     assert "coerce_altitudes_m" not in altitude_summaries.__dict__
     assert set(altitude_summaries.__all__) == {

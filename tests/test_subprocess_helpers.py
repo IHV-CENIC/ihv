@@ -90,7 +90,7 @@ def test_run_text_command_forwards_an_explicit_timeout(monkeypatch):
 
 def test_retry_k8s_job_uses_shared_job_commands(monkeypatch):
     """Route retry-job kubectl calls through the shared Job command owner."""
-    retry_k8s_job = importlib.import_module("scripts.retry_k8s_job")
+    retry_k8s_job = importlib.import_module("k8s.retry_k8s_job")
     recorded: dict[str, object] = {}
 
     def fake_get(
@@ -123,7 +123,7 @@ def test_retry_k8s_job_uses_shared_job_commands(monkeypatch):
 
 def test_retry_k8s_job_main_accepts_explicit_argv(monkeypatch):
     """Run the retry-job entrypoint with an explicit argument vector."""
-    retry_k8s_job = importlib.import_module("scripts.retry_k8s_job")
+    retry_k8s_job = importlib.import_module("k8s.retry_k8s_job")
     calls: dict[str, object] = {}
     loaded_job = {"metadata": {"name": "source-job"}}
     sanitized_job = {"metadata": {"name": "retry-job"}}
@@ -171,7 +171,7 @@ def test_kmz_source_uses_shared_listing_and_extracts_placemarks(
     monkeypatch,
 ):
     """Use shared paginated listing while preserving placemark extraction."""
-    kmz_source = importlib.import_module("scripts.ihv_sorter.kmz_source")
+    kmz_source = importlib.import_module("ingestion.sorter.kmz_source")
     assert "run_text_command" not in kmz_source.__dict__
     recorded: dict[str, object] = {}
 
@@ -245,7 +245,7 @@ def test_kmz_source_uses_shared_listing_and_extracts_placemarks(
 
 def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
     """Use the shared runner when the registry access helper reads Kubernetes secrets."""
-    check_registry_access = importlib.import_module("scripts.dev.check_registry_access")
+    check_registry_access = importlib.import_module("k8s.dev.check_registry_access")
     secret_payload = {
         "data": {
             ".dockerconfigjson": base64.b64encode(

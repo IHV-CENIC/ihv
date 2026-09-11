@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from map.ingestion.unsorted_intake import build_unsorted_media_intake_report
-from map.ingestion.unsorted_intake_options import UnsortedIntakeOptions
+from ingestion.unsorted_intake import build_unsorted_media_intake_report
+from ingestion.unsorted_intake_options import UnsortedIntakeOptions
 from tests.map_ingestion_unsorted_report_support import (
     H4_FOOTPRINT_GPS_POINTS,
     I360_KEY,

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import map.ingestion.spatial_assignment as spatial_assignment_module
-from map.ingestion import spatial_assignment_contract
-from map.ingestion import spatial_assignment_payload
+import ingestion.spatial_assignment as spatial_assignment_module
+from ingestion import spatial_assignment_contract
+from ingestion import spatial_assignment_payload
 
 
 def test_spatial_assignment_exposes_only_assignment_apis() -> None:
@@ -85,11 +85,11 @@ def test_spatial_assignment_contract_owns_serialization_without_legacy_exports()
     assert payload["boundary_fit"] == {"coverage": 0.75}
     assert payload["reasons"] == ["operator review required"]
 
-    source = Path("map/ingestion/single_block_source_grouping.py").read_text(encoding="utf-8")
-    policy_source = Path("map/ingestion/single_block_source_grouping_policy.py").read_text(
+    source = Path("ingestion/single_block_source_grouping.py").read_text(encoding="utf-8")
+    policy_source = Path("ingestion/single_block_source_grouping_policy.py").read_text(
         encoding="utf-8"
     )
     assert "spatial_assignment_payload import BlockAssignment" not in source + policy_source
     assert "spatial_assignment_contract import" in policy_source
     assert "spatial_assignment_contract import" not in source
-    assert not Path("map/ingestion/sorted_single_block_source_grouping.py").exists()
+    assert not Path("ingestion/sorted_single_block_source_grouping.py").exists()

@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from scripts.json_helpers import load_json_object
+from common.json_helpers import load_json_object
 
 from .preupload_reconcile_rclone import (
     relative_key_under_prefix as _relative_key_under_prefix,

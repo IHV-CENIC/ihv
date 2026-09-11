@@ -9,7 +9,7 @@ import pytest
 def watchdog(monkeypatch):
     """Load the package watchdog with isolated token and reporting lists."""
     monkeypatch.setenv("INFLUX_TOKEN", "test-token")
-    module = importlib.import_module("dashboard.influxdb.runtime.watchdog")
+    module = importlib.import_module("sensors.influxdb.runtime.watchdog")
     monkeypatch.setattr(module, "problems", [])
     monkeypatch.setattr(module, "notes", [])
     return module

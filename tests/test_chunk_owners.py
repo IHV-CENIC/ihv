@@ -15,8 +15,8 @@ from ihv import (
     paper_indexer,
 )
 from ihv.chunk_models import CodeSymbolRecord, ImageTextChunk, PageRecord, VideoTextSegment
-from scripts import time_helpers
-from scripts.ihv_sorter import scan_inventory
+from common import time_helpers
+from ingestion.sorter import scan_inventory
 
 
 def test_chunk_source_prepares_stable_identity_and_display_metadata() -> None:

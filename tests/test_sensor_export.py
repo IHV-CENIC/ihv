@@ -10,7 +10,7 @@ import pytest
 from openpyxl import load_workbook
 from influxdb_client.client.flux_table import FluxRecord
 
-from dashboard.influxdb import sensor_export as export
+from sensors.influxdb import sensor_export as export
 
 
 def test_public_export_combines_filters_without_private_credentials(monkeypatch):

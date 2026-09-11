@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion.review_action_copy_groups import copy_move_groups
+from ingestion.review_action_copy_groups import copy_move_groups
 
 
 def test_copy_move_groups_preserve_source_order_and_delete_only_complete_selection() -> None:

@@ -12,8 +12,8 @@ from uuid import UUID
 from fastapi.testclient import TestClient
 import pytest
 
-from map.sensor_ingestion.api import create_app
-from map.sensor_ingestion.repository import SensorRepository, WatchdogHeartbeatStatus
+from ingestion.sensors.api import create_app
+from ingestion.sensors.repository import SensorRepository, WatchdogHeartbeatStatus
 from tests.sensor_ingestion_support import ingestion_settings, uplink_payload
 
 

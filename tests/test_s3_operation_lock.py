@@ -12,7 +12,7 @@ from typing import Any, Mapping
 
 import pytest
 
-from scripts import time_helpers
+from common import time_helpers
 from storage.scripts import s3_operation_lock, s3_operation_lock_stores
 from storage.scripts.s3_operation_lock import (
     acquire_operation_lock,
@@ -411,7 +411,7 @@ def test_nightly_wait_covers_report_lease_after_job_deadline(
             ["bash", "-c", 'printf "%s" "' + expression[1] + '"'], env=environ, text=True
         )
     )
-    launcher = Path("map/k8s/dagster.yaml").read_text()
+    launcher = Path("ingestion/dagster/k8s/dagster.yaml").read_text()
     configured_lease = re.search(r"IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS=(\d+)", launcher)
     assert configured_lease is not None
     remaining_lease = int(configured_lease[1]) - 5 * 3600

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from map.ingestion.sorted_metadata_report_merge import (
+from ingestion.sorted_metadata_report_merge import (
     merge_sorted_metadata_report_payloads,
 )
 
@@ -196,10 +196,10 @@ def test_merge_sorted_media_metadata_reports_accepts_reciprocal_combo_markers() 
             "present_marker_count": 2,
             "missing_markers": [],
         }
-    merge_source = Path("map/ingestion/sorted_metadata_report_merge.py").read_text(
+    merge_source = Path("ingestion/sorted_metadata_report_merge.py").read_text(
         encoding="utf-8"
     )
-    assert "from map.ingestion.metadata_set_validation_findings import" in merge_source
+    assert "from ingestion.metadata_set_validation_findings import" in merge_source
     assert "relation_findings as _relation_findings" not in merge_source
 
 

@@ -8,12 +8,12 @@ import subprocess
 import yaml
 
 ROOT = Path(__file__).parents[1]
-MANIFEST = ROOT / "dashboard" / "monitoring" / "prometheus-email-bridge.yaml"
-RECONCILER = ROOT / "dashboard" / "monitoring" / "reconcile_thingsboard_influxdb_alerts.sh"
-VALIDATOR = ROOT / "dashboard" / "monitoring" / "validate_prometheus_email_delivery.sh"
+MANIFEST = ROOT / "k8s/monitoring/prometheus-email-bridge.yaml"
+RECONCILER = ROOT / "k8s/monitoring/reconcile_thingsboard_influxdb_alerts.sh"
+VALIDATOR = ROOT / "k8s/monitoring/validate_prometheus_email_delivery.sh"
 MAKEFILE = ROOT / "Makefile"
-ASSET_OWNER = ROOT / "scripts" / "failure_logging_asset_paths.sh"
-AUDIT_QUERY = ROOT / "dashboard" / "monitoring" / "query_alert_delivery_audit.sh"
+ASSET_OWNER = ROOT / "k8s/failure_logging_asset_paths.sh"
+AUDIT_QUERY = ROOT / "k8s/monitoring/query_alert_delivery_audit.sh"
 
 
 def _documents() -> list[dict[str, object]]:
@@ -128,9 +128,9 @@ def test_reconciler_uses_image_harness_and_copies_smtp_secret() -> None:
     asset_owner = ASSET_OWNER.read_text(encoding="utf-8")
 
     assert "failure_alert_asset_paths" not in source
-    assert "scripts/prometheus_alert_contract.py" in asset_owner
-    assert "scripts/prometheus_alert_query.py" in asset_owner
-    assert "scripts/k8s_failure_alert_audit.py" in asset_owner
+    assert "k8s/prometheus_alert_contract.py" in asset_owner
+    assert "k8s/prometheus_alert_query.py" in asset_owner
+    assert "k8s/k8s_failure_alert_audit.py" in asset_owner
     assert "ihv-prometheus-alert-email-scripts" not in source
     assert "jhub-hub-restart-email" in source
     assert "ihv-prometheus-email-smtp" in source
@@ -158,7 +158,7 @@ def test_alert_harness_assets_include_transitive_python_dependencies() -> None:
     )
 
     assert proc.returncode == 0, proc.stderr
-    assert "scripts/time_helpers.py" in proc.stdout.splitlines()
+    assert "common/time_helpers.py" in proc.stdout.splitlines()
 
 
 def test_delivery_audit_query_is_bounded_and_credential_safe() -> None:

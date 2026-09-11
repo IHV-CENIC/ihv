@@ -24,22 +24,22 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
         "k8s_failure_alert_audit.py": "class AlertDeliveryAuditSettings:",
         "k8s_failure_bundle_artifacts.py": "def capture_pod_logs(",
         "k8s_failure_capture.py": "capture_pod_logs as _capture_pod_logs",
-        "persist_k8s_failure_logs.py": "from scripts.k8s_failure_capture import",
+        "persist_k8s_failure_logs.py": "from k8s.k8s_failure_capture import",
         "k8s_failure_alert_notification.py": "class AlertMessageContext:",
         "k8s_failure_alert_smtp.py": "class SmtpSettings:",
         "k8s_failure_alert_state_runtime.py": "def load_transition_state(",
-        "k8s_failure_alert_state.py": "from scripts.json_helpers import (",
+        "k8s_failure_alert_state.py": "from common.json_helpers import (",
         "prometheus_alert_contract.py": "def firing_alerts(",
         "prometheus_alert_email_bridge.py": "def run_bridge(",
-        "send_k8s_failure_alert.py": "from scripts.k8s_failure_alert_state import",
+        "send_k8s_failure_alert.py": "from k8s.k8s_failure_alert_state import",
         "k8s_failure_alert_state_kubernetes.py": (
-            "from scripts.k8s_failure_alert_state import empty_state"
+            "from k8s.k8s_failure_alert_state import empty_state"
         ),
     }
 
     assert find_spec("send_k8s_failure_alert") is None
     for module_name, expected_import in package_imports.items():
-        source = (REPO_ROOT / "scripts" / module_name).read_text(encoding="utf-8")
+        source = (REPO_ROOT / "k8s" / module_name).read_text(encoding="utf-8")
         assert expected_import in source
     assert "  __init__.py: |" in configmap_manifest
     assert "  environment.py: |" in configmap_manifest
@@ -56,7 +56,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
     assert "  k8s_failure_alert_state_runtime.py: |" in configmap_manifest
     assert "  prometheus_alert_email_bridge.py: |" in configmap_manifest
     assert "  prometheus_alert_contract.py: |" in configmap_manifest
-    assert "scripts.send_k8s_failure_alert" in configmap_manifest
+    assert "k8s.send_k8s_failure_alert" in configmap_manifest
     assert "from k8s_failure_alert_state import" not in configmap_manifest
     assert "from k8s_failure_capture import" not in configmap_manifest
     assert "from failure_log_upload import" not in configmap_manifest
@@ -65,7 +65,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
 def test_failure_logging_configmap_matches_every_declared_asset() -> None:
     """Keep the generated runtime byte-aligned with its direct source owners."""
 
-    asset_owner = REPO_ROOT / "scripts" / "failure_logging_asset_paths.sh"
+    asset_owner = REPO_ROOT / "k8s/failure_logging_asset_paths.sh"
     proc = subprocess.run(
         [
             "bash",

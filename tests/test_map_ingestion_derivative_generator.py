@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import derivative_generator
-import map.ingestion.derivative_planning as derivative_planning
-from map.ingestion.cli import main as ingestion_main
-from map.ingestion.derivative_planning import plan_derivatives_for_report
+from ingestion import derivative_generator
+import ingestion.derivative_planning as derivative_planning
+from ingestion.cli import main as ingestion_main
+from ingestion.derivative_planning import plan_derivatives_for_report
 
 
 def test_derivative_generator_exposes_only_the_report_builder() -> None:

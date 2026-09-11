@@ -8,7 +8,7 @@ import subprocess
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-PUBLISHER = REPOSITORY_ROOT / "scripts" / "k8s" / "publish_image_archive.sh"
+PUBLISHER = REPOSITORY_ROOT / "k8s/images/publish_image_archive.sh"
 
 
 def _write_executable(path: Path, source: str) -> None:

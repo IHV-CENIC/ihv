@@ -9,9 +9,9 @@ from urllib.error import HTTPError
 
 import pytest
 
-from dashboard.thingsboard import replace_thingsboard_dashboard as replace_command
-from dashboard.thingsboard import thingsboard_dashboard_command as command_owner
-from dashboard.thingsboard import thingsboard_import_dashboard as import_command
+from sensors.dashboard.thingsboard import replace_thingsboard_dashboard as replace_command
+from sensors.dashboard.thingsboard import thingsboard_dashboard_command as command_owner
+from sensors.dashboard.thingsboard import thingsboard_import_dashboard as import_command
 
 
 def test_shared_command_parses_common_arguments_and_emits_results(

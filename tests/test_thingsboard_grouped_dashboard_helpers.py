@@ -4,17 +4,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from dashboard.thingsboard import thingsboard_dashboard_helpers as dashboard_readers
-from dashboard.thingsboard import thingsboard_grouped_layout_defaults as layout_defaults
-from dashboard.thingsboard import thingsboard_grouped_layout_exact as layout_exact
-from dashboard.thingsboard import thingsboard_grouped_layout_order as layout_order
-from dashboard.thingsboard import thingsboard_grouped_layout_source as layout_source
-from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
+from sensors.dashboard.thingsboard import thingsboard_dashboard_helpers as dashboard_readers
+from sensors.thingsboard import thingsboard_grouped_layout_defaults as layout_defaults
+from sensors.thingsboard import thingsboard_grouped_layout_exact as layout_exact
+from sensors.thingsboard import thingsboard_grouped_layout_order as layout_order
+from sensors.thingsboard import thingsboard_grouped_layout_source as layout_source
+from sensors.dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
     label_without_block,
     member_blocks_for_widget_group,
     widget_group_for_block,
 )
-from dashboard.thingsboard.thingsboard_template_payloads import (
+from sensors.thingsboard.thingsboard_template_payloads import (
     first_datakey,
     first_datasource,
     first_layout_payload,
@@ -51,8 +51,8 @@ def test_grouped_layout_owners_keep_source_order_and_placements_separate() -> No
     for owner in (layout_exact, layout_defaults):
         for name in ("dashboard_layout_source", "ordered_group_keys"):
             assert name not in owner.__dict__
-    assert not Path("dashboard/thingsboard/thingsboard_grouped_layout_placement.py").exists()
-    assert not Path("dashboard/thingsboard/thingsboard_grouped_layout_positions.py").exists()
+    assert not Path("sensors/thingsboard/thingsboard_grouped_layout_placement.py").exists()
+    assert not Path("sensors/thingsboard/thingsboard_grouped_layout_positions.py").exists()
 
     layout_dashboard = {
         "configuration": {

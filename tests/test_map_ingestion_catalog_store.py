@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion.dataset_contracts import validate_dataset_record
-from map.ingestion.pipeline import load_metadata, register_dataset, search_datasets
-from map.ingestion.store import CatalogStore
-from map.ingestion.validation import ValidationError
+from ingestion.dataset_contracts import validate_dataset_record
+from ingestion.pipeline import load_metadata, register_dataset, search_datasets
+from ingestion.store import CatalogStore
+from ingestion.validation import ValidationError
 
 
 FIXTURES = Path("map/fixtures/datasets")

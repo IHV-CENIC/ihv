@@ -1,0 +1,11 @@
+FROM python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/opt/ihv-runtime
+COPY common/ /opt/ihv-runtime/common/
+COPY k8s/ /opt/ihv-runtime/k8s/
+COPY sensors/ /opt/ihv-runtime/sensors/
+RUN python -m compileall -q /opt/ihv-runtime/k8s \
+    && python -c "import k8s.run_with_python_failure_logging; import k8s.prometheus_alert_email_bridge; import sensors.chirpstack.chirpstack_archive_deadman" \
+    && chmod -R a+rX /opt/ihv-runtime/k8s \
+    && chmod a+rx /opt/ihv-runtime/k8s/*.sh

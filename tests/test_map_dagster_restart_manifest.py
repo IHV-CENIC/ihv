@@ -9,7 +9,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "map/k8s/dagster-restart.yaml"
+MANIFEST = ROOT / "ingestion/dagster/k8s/dagster-restart.yaml"
 
 
 def _documents() -> list[dict[str, Any]]:

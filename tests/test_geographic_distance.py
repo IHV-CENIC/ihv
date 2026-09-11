@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from scripts import geographic_distance
+from common import geographic_distance
 
 
 def test_haversine_distance_preserves_meter_and_kilometer_radius_contracts() -> None:

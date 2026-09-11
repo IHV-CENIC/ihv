@@ -1,9 +1,0 @@
-FROM python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
-
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONPATH=/opt/ihv-runtime
-COPY scripts/ /opt/ihv-runtime/scripts/
-RUN python -m compileall -q /opt/ihv-runtime/scripts \
-    && python -c "import scripts.run_with_python_failure_logging; import scripts.prometheus_alert_email_bridge; import scripts.chirpstack_archive_deadman" \
-    && chmod -R a+rX /opt/ihv-runtime/scripts \
-    && chmod a+rx /opt/ihv-runtime/scripts/*.sh

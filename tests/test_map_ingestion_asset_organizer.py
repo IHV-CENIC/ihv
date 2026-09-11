@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import asset_organizer
-from map.ingestion.asset_organizer import organize_unsorted_report_assets
-from map.ingestion.cli import main as ingestion_main
-from map.ingestion.sorting_approval import build_sorting_approval_plan
+from ingestion import asset_organizer
+from ingestion.asset_organizer import organize_unsorted_report_assets
+from ingestion.cli import main as ingestion_main
+from ingestion.sorting_approval import build_sorting_approval_plan
 
 
 def test_asset_organizer_exposes_only_organization_operations() -> None:

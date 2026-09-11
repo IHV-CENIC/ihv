@@ -8,11 +8,11 @@ from urllib.error import HTTPError
 
 import pytest
 
-from dashboard.thingsboard import thingsboard_device_telemetry
-from dashboard.thingsboard import thingsboard_telemetry_batches
-from dashboard.thingsboard import thingsboard_telemetry_writes
-from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
-from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
+from sensors.thingsboard import thingsboard_device_telemetry
+from sensors.thingsboard import thingsboard_telemetry_batches
+from sensors.thingsboard import thingsboard_telemetry_writes
+from sensors.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
+from sensors.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
 
 
 def test_batches_preserve_order_and_accept_an_empty_record_set() -> None:

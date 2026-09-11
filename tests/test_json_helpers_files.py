@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from scripts import json_helpers
-from scripts.json_helpers import (
+from common import json_helpers
+from common.json_helpers import (
     load_json_object,
     load_json_object_if_exists,
     load_json_records,

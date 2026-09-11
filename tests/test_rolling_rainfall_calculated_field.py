@@ -7,11 +7,11 @@ from typing import Any
 
 import pytest
 
-from dashboard.thingsboard import rolling_rainfall_backfill as backfill
-from dashboard.thingsboard import rolling_rainfall_calculated_field as rainfall
-from dashboard.thingsboard import rolling_rainfall_contract as rainfall_contract
-from dashboard.thingsboard.gdd_daily_contract import DAY_MS
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
+from sensors.thingsboard import rolling_rainfall_backfill as backfill
+from sensors.thingsboard import rolling_rainfall_calculated_field as rainfall
+from sensors.thingsboard import rolling_rainfall_contract as rainfall_contract
+from sensors.thingsboard.gdd_daily_contract import DAY_MS
+from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 from tests.thingsboard_test_support import probe_session
 
 

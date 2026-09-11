@@ -6,11 +6,11 @@ import json
 from pathlib import Path
 
 import pytest
-from map.ingestion import spatial_classifier
-from map.ingestion.cli import main as ingestion_main
-from map.ingestion.spatial_boundary_source import POSTGIS_BOUNDARY_SOURCE
-from map.ingestion.spatial_classifier import classify_unsorted_report_spatially
-from map.ingestion.spatial_kml import SpatialBoundaryPolygons
+from ingestion import spatial_classifier
+from ingestion.cli import main as ingestion_main
+from ingestion.spatial_boundary_source import POSTGIS_BOUNDARY_SOURCE
+from ingestion.spatial_classifier import classify_unsorted_report_spatially
+from ingestion.spatial_kml import SpatialBoundaryPolygons
 
 
 def test_spatial_classifier_has_no_report_writer_facade() -> None:
@@ -69,7 +69,7 @@ def test_cli_spatial_classify_writes_augmented_report(
     output_path = tmp_path / "classified.json"
     report_path.write_text(json.dumps(_intake_report()), encoding="utf-8")
     monkeypatch.setattr(
-        "map.ingestion.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
+        "ingestion.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
         lambda: SpatialBoundaryPolygons.vineyard_only(_h4_polygons()),
     )
 

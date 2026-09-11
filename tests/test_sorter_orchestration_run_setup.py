@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from scripts.ihv_sorter.orchestration_run_setup import resolve_sorter_run_setup
+from ingestion.sorter.orchestration_run_setup import resolve_sorter_run_setup
 
 
 def _args(

@@ -213,18 +213,18 @@ Shared repository owners support both route commands:
 
 - `coordinate_parsing.py` owns compact decimal formatting for coordinates and summary cells.
 
-- `scripts.s3_cli` owns AWS command construction, response validation, and paginated raw-object
+- `storage.s3_cli` owns AWS command construction, response validation, and paginated raw-object
   listing.
-- `scripts.numeric_values` owns finite-float conversion.
-- `scripts.text_values` owns present optional text stripping shared with map ingestion, and
+- `common.numeric_values` owns finite-float conversion.
+- `common.text_values` owns present optional text stripping shared with map ingestion, and
   sorted unique non-empty strings shared with dashboard-variable aggregation.
 - `GIS.kmz.kml_tree_mutations` supplies the namespaced child creation and text mutation that
   the boundary KML renderer uses.
 
 The summary-value owner retains blank, scalar, and separator policy. It uses
-`scripts.time_helpers.format_unix_timestamp_ms` for whole-second UTC mission timestamps. The
+`common.time_helpers.format_unix_timestamp_ms` for whole-second UTC mission timestamps. The
 boundary and summary entrypoints retain only command-specific options and rendering. The shared
-route CLI delegates canonical operator output to `scripts.json_helpers.emit_json_report`. No
+route CLI delegates canonical operator output to `common.json_helpers.emit_json_report`. No
 catch-all geometry module sits between them.
 
 ### Sensor sheet enrichment
@@ -271,7 +271,7 @@ CSV. It and `generate_device_block_map` reuse `sensor_sheet_command` for the can
 CSV and ThingsBoard configuration defaults, page-size/output arguments, expected source
 failures, and exit status. Their enrichment, mapping, and output policies remain independent.
 
-Generic surrounding and internal whitespace collapse belongs to `scripts.text_values`.
+Generic surrounding and internal whitespace collapse belongs to `common.text_values`.
 Inventory, KMZ, UgCS, dashboard-attribute, and map-reference code consume it directly. The
 focused `GIS.scripts.text_normalization` owner applies one blank-and-dash placeholder contract
 directly to block and other optional GIS fields. It also owns distinct EUI-hint and fix-label
@@ -283,12 +283,12 @@ primitive.
 `gis.map_catalog_boundaries` and `gis.map_catalog_sensors` are the operational boundary and
 field-GPS projections. `gis.map_catalog_gis_archives`, `gis.map_catalog_gis_features`, and
 `gis.map_catalog_gis_resources` retain the complete June 24 snapshot and its queryable
-placemarks. Use `python -m map.ingestion.cli --store-kind live migrate-gis-reference` only to
+placemarks. Use `python -m ingestion.cli --store-kind live migrate-gis-reference` only to
 repeat or verify the historical migration. Downstream workflows read PostGIS.
 
 Five modules own the archive contract:
 
-- `map.ingestion.gis_reference_archive` owns KMZ integrity, entry manifests, original binary
+- `ingestion.gis_reference_archive` owns KMZ integrity, entry manifests, original binary
   payloads, and embedded-resource retention.
 - `gis_reference_kml` parses retained payloads and composes their summary.
 - `gis_reference_kml_queries` owns document and definition queries over the shared XML
@@ -348,7 +348,7 @@ Superseded GIS assets kept for historical reference:
 
 ## Related
 
-- `scripts/ihv_sorter/`: pipeline that materializes transient parser input from live PostGIS
+- `ingestion/sorter/`: pipeline that materializes transient parser input from live PostGIS
   boundaries for GPS-based media assignment.
 - `metadata/I360_EMBEDDED.csv`: embedded camera metadata cross-referenced with GIS data.
 - `field_capture/README.md`: index of the field-capture planning helper, cached inputs,

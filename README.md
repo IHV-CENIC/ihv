@@ -16,41 +16,42 @@ The main workstreams are:
 
 ## Repository Layout
 
-- `dashboard/` - ThingsBoard exports, ChirpStack recovery tooling, variable inventories, a
-  generated device/block mapping artifact for block-aware dashboards, shared reliability
-  monitoring and alert delivery, plus InfluxDB API notes and dashboard planning documents
+- `sensors/` - sensor integrations, recovery tools, and catalogs. Dashboard content lives in
+  `sensors/dashboard/`; sensor reference material lives in `sensors/reference/`.
+- `ingestion/` - intake, classification, sorting, and review workflows; Dagster lives in
+  `ingestion/dagster/`.
+- `common/` - Python primitives shared by multiple subsystems.
+- `dev/` - development, validation, and regression-comparison tools.
 - `coder/` - NRP Coder Helm values, PostgreSQL and owner-bootstrap manifests, deployment
   automation, and runtime verification
 - `mcp/` - MCP/Qdrant services, retrieval indexers, Kubernetes manifests, and runbooks
 - `sage/` - the ChirpStack-to-Sage forwarder that runs on the H02A node
 - `storage/` - S3, CephFS, WebDAV, and macOS/Windows backup and mount resources
-- `scripts/` - shared operational helpers, including the unsorted-media sorter
 - `splat/` - Gaussian splatting pipeline configs, jobs, scripts, and docs
 - `yolo/` - vineyard vision workflow notes plus the in-cluster CVAT labeling deployment
 - `notebooks/` - shared JupyterHub configuration and notebook setup notes
 - `GIS/` - KML, QGIS, and block geometry assets used by map and sorter workflows
-- `map/` - planning docs, ingestion scaffolds, and PostGIS/pgSTAC resources for the map app
+- `map/` - map application, frontend, planning docs, and PostGIS/pgSTAC resources
 - `glasses/` - notes on capturing stills and video with Meta glasses for the map interface
-- `k8s/` - cluster RBAC bindings for shared dashboard and notebook access
+- `k8s/` - general cluster operations, shared runtime images, configuration, and monitoring
 - `metadata/` - capture-hardware reference tables and vendor SDK archives
-- `reference/` - vendor sensor and hardware manuals, excluded from formatting and lint
 - `security/` - the credential-free evidence retained by the audits in `SECURITY.md`
 - `tests/` - first-party pytest coverage for shared helpers and operational behavior
-- `tmp/` - scratch workspace for one-off helpers and data artifacts
+- `tmp/` - logs and historical data only; keep all code with its owner.
 
 ## Start Here
 
-- Dashboard planning and access notes: [dashboard/README.md](dashboard/README.md)
+- Dashboard planning and access notes:
+  [sensors/dashboard/README.md](sensors/dashboard/README.md)
 - ThingsBoard upgrade, backup, and rollback runbook:
-  [dashboard/thingsboard/UPGRADE.md](dashboard/thingsboard/UPGRADE.md)
-- ChirpStack implementation and outage recovery:
-  [dashboard/CHIRPSTACK.md](dashboard/CHIRPSTACK.md)
+  [sensors/thingsboard/UPGRADE.md](sensors/thingsboard/UPGRADE.md)
+- ChirpStack implementation and outage recovery: [sensors/CHIRPSTACK.md](sensors/CHIRPSTACK.md)
 - MCP stack: [mcp/README.md](mcp/README.md)
 - Sage ChirpStack forwarder:
   [sage/ihv_chirpstack_forwarder/README.md](sage/ihv_chirpstack_forwarder/README.md)
 - Field data storage and backup flow: [storage/README.md](storage/README.md)
-- Shared scripts and operational helpers: [scripts/README.md](scripts/README.md)
-- Unsorted media sorter: [scripts/ihv_sorter/README.md](scripts/ihv_sorter/README.md)
+- Shared scripts and operational helpers: [k8s/README.md](k8s/README.md)
+- Unsorted media sorter: [ingestion/sorter/README.md](ingestion/sorter/README.md)
 - Gaussian splatting pipeline: [splat/README.md](splat/README.md)
 - YOLO labeling and CVAT deployment: [yolo/README.md](yolo/README.md)
 - Notebook setup and JupyterHub access: [notebooks/README.md](notebooks/README.md)
@@ -169,14 +170,21 @@ from the maintainability inventory, excluding tests, vendor code, reference mate
 runtime data. Stage new Python files before the final gate so Git discovery includes them.
 Tests remain covered by the general and isolated Dagster pytest gates.
 
+The type gate checks Dagster diagnostics with `map/.venv/bin/python`; set `DAGSTER_PYTHON` to
+select another installed Dagster environment. Shared source owners remain in the main
+type-check group. The GDAL map diagnostic uses the base Python environment for `osgeo`; set
+`GIS_PYTHON` to a Python executable with GDAL installed when that differs from the base
+interpreter. Missing runtime dependencies fail validation.
+
 Development dependencies supply S3, YAML, Django, pandas, protobuf, and gRPC stubs, plus the
 sensor notebook, MQTT, Waggle, and Kubernetes libraries. Mypy follows installed source for the
-untyped InfluxDB client, ChirpStack API, Waggle, and Kubernetes packages. Dagster stays in
-`map/.venv` because of its Protobuf constraint. CVAT server models and GPU inference libraries
-stay in their deployment images. Their exact imports have `import-not-found` allowances,
-following the existing Dagster convention. These allowances do not suppress first-party body
-errors or exclude any first-party modules. Runtime tests cover the adapters with injected
-clients and models. The root type gate does not verify deployment-only package APIs.
+untyped InfluxDB client, ChirpStack API, Waggle, Kubernetes, and JupyterHub packages. Dagster
+stays in `map/.venv` because of its Protobuf constraint. CVAT server models and GPU inference
+libraries stay in their deployment images. Their exact imports have `import-not-found`
+allowances, following the existing Dagster convention. These allowances do not suppress
+first-party body errors or exclude any first-party modules. Runtime tests cover the adapters
+with injected clients and models. The root type gate does not verify deployment-only package
+APIs.
 
 Reload the VS Code window after replacing an environment so extension processes release the old
 interpreter before rediscovery.
@@ -191,7 +199,7 @@ vendored sources. ShellCheck discovers only tracked first-party shell scripts.
 - Copy `.env.example` to `.env` to start. The template covers the Qdrant, MCP, embedding,
   S3/Ceph, and GitLab keys. One `.env` serves every subsystem, so add the SMTP, ChirpStack,
   PurpleAir, and InfluxDB keys that each subsystem README documents when you need them.
-  `scripts/gitlab_push_https.sh` also needs `GITLAB_TOKEN`, which the template does not carry.
+  `dev/gitlab_push_https.sh` also needs `GITLAB_TOKEN`, which the template does not carry.
   `make coder-deploy` reads `CODER_USER` and `CODER_EMAIL`, generates `CODER_PASS` when that
   key is empty, and restricts the file to mode `0600`.
 - Create `mcp/.env` with the MCP/Qdrant settings you need when you want local MCP/Qdrant
@@ -210,7 +218,7 @@ files:
 
 - MCP and retrieval operations in `mcp/README.md`
 - storage and backup operations in `storage/README.md`
-- shared helper scripts in `scripts/README.md`
-- sorter behavior and run commands in `scripts/ihv_sorter/README.md`
+- shared helper scripts in `k8s/README.md`
+- sorter behavior and run commands in `ingestion/sorter/README.md`
 - map planning context in `map/README.md`
 - testing conventions in `tests/README.md`

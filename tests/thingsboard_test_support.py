@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
+from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 
 
 @dataclass

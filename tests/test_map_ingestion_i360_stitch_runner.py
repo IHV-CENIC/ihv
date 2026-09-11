@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from map.ingestion import i360_stitch_execution_plan, i360_stitch_runner
-from map.ingestion.i360_stitch_execution_plan import plan_i360_stitch_jobs
-from map.ingestion.i360_stitch_runner import run_i360_stitch_jobs
+from ingestion import i360_stitch_execution_plan, i360_stitch_runner
+from ingestion.i360_stitch_execution_plan import plan_i360_stitch_jobs
+from ingestion.i360_stitch_runner import run_i360_stitch_jobs
 
 
 def _job(stage: str, *, dataset: str = "i360-proof") -> dict[str, object]:

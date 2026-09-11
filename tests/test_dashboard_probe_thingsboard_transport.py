@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from dashboard.thingsboard import thingsboard_auth, thingsboard_transport
+from sensors.thingsboard import thingsboard_auth, thingsboard_transport
 from tests.thingsboard_test_support import (
     RecordingThingsBoardSessionRequest,
     patch_function_globals,

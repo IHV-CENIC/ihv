@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from map.ingestion import s3_media_objects, s3_scanner
-from map.ingestion.s3_media_objects import S3MediaObject
+from ingestion import s3_media_objects, s3_scanner
+from ingestion.s3_media_objects import S3MediaObject
 
 
 def test_s3_media_object_normalizes_listing_metadata() -> None:

@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from scripts import k8s_failure_alert_delivery as alert_delivery
-from scripts import k8s_failure_alert_notification as notification_policy
-from scripts import k8s_failure_alert_smtp as smtp_transport
-from scripts import send_k8s_failure_alert
+from k8s import k8s_failure_alert_delivery as alert_delivery
+from k8s import k8s_failure_alert_notification as notification_policy
+from k8s import k8s_failure_alert_smtp as smtp_transport
+from k8s import send_k8s_failure_alert
 
 
 def _environment(**overrides: str) -> dict[str, str]:

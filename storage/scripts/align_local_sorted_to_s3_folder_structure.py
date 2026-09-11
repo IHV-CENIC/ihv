@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.s3_object_metadata import is_ignored_s3_object_path as _is_ignored_s3_object_path
+from storage.s3_object_metadata import is_ignored_s3_object_path as _is_ignored_s3_object_path
 
 from .align_local_sorted_to_s3_inventory import ObjectEntry
 

@@ -6,7 +6,7 @@ from collections import Counter
 
 from GIS.scripts.sensor_inventory_names import family_key, inventory_base_name
 from GIS.scripts.text_normalization import normalize_eui_hint
-from scripts.text_values import collapsed_text as _collapsed_text
+from common.text_values import collapsed_text as _collapsed_text
 
 
 def unique_inventory_name_map(records: list[dict[str, str]]) -> dict[str, dict[str, str]]:

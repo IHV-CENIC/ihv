@@ -15,7 +15,7 @@ from GIS.kmz.kml_text_helpers import (
     extract_description_euid,
     extract_fix_quality,
 )
-from scripts.text_values import collapsed_text as _collapsed_text
+from common.text_values import collapsed_text as _collapsed_text
 
 SLOPE_RE = re.compile(r"^(upslope|downslope|flat)$", re.IGNORECASE)
 

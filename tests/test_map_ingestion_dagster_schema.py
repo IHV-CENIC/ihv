@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
-from map.ingestion import dagster_schema
-from map.ingestion.dagster_schema import (
+from ingestion.dagster import dagster_schema
+from ingestion.dagster.dagster_schema import (
     config_schema_from_defaults,
     runtime_config_from_defaults,
 )
@@ -129,14 +129,14 @@ def test_dagster_asset_modules_share_runtime_config_precedence() -> None:
 
     repo_root = Path(__file__).parents[1]
     for relative_path in (
-        "map/ingestion/dagster_direct_odm_batch_assets.py",
-        "map/ingestion/dagster_operator_review_assets.py",
-        "map/ingestion/dagster_production_assets.py",
-        "map/ingestion/dagster_sorted_extractor_assets.py",
-        "map/ingestion/dagster_sorted_metadata_parallel.py",
-        "map/ingestion/dagster_sorted_odm_assets.py",
-        "map/ingestion/dagster_standalone_sorted_assets.py",
-        "map/ingestion/dagster_unsorted_intake_parallel.py",
+        "ingestion/dagster/dagster_direct_odm_batch_assets.py",
+        "ingestion/dagster/dagster_operator_review_assets.py",
+        "ingestion/dagster/dagster_production_assets.py",
+        "ingestion/dagster/dagster_sorted_extractor_assets.py",
+        "ingestion/dagster/dagster_sorted_metadata_parallel.py",
+        "ingestion/dagster/dagster_sorted_odm_assets.py",
+        "ingestion/dagster/dagster_standalone_sorted_assets.py",
+        "ingestion/dagster/dagster_unsorted_intake_parallel.py",
     ):
         source = (repo_root / relative_path).read_text(encoding="utf-8")
 
@@ -145,8 +145,8 @@ def test_dagster_asset_modules_share_runtime_config_precedence() -> None:
         assert "**dict(op_config)" not in source
 
     for relative_path in (
-        "map/ingestion/dagster_sorted_metadata_parallel.py",
-        "map/ingestion/dagster_unsorted_intake_parallel.py",
+        "ingestion/dagster/dagster_sorted_metadata_parallel.py",
+        "ingestion/dagster/dagster_unsorted_intake_parallel.py",
     ):
         source = (repo_root / relative_path).read_text(encoding="utf-8")
         assert "from functools import partial" in source
@@ -154,9 +154,9 @@ def test_dagster_asset_modules_share_runtime_config_precedence() -> None:
         assert "def _sorted_metadata_config(" not in source
         assert "def _unsorted_review_config(" not in source
 
-    production_context = (repo_root / "map/ingestion/dagster_production_context.py").read_text(
-        encoding="utf-8"
-    )
+    production_context = (
+        repo_root / "ingestion/dagster/dagster_production_context.py"
+    ).read_text(encoding="utf-8")
     assert "def production_config_from_context(" not in production_context
 
 
@@ -165,9 +165,9 @@ def test_specialized_assets_do_not_restore_private_default_to_field_adapters() -
 
     repo_root = Path(__file__).parents[1]
     for relative_path in (
-        "map/ingestion/dagster_direct_odm_batch_assets.py",
-        "map/ingestion/dagster_sorted_odm_assets.py",
-        "map/ingestion/dagster_sorted_extractor_assets.py",
+        "ingestion/dagster/dagster_direct_odm_batch_assets.py",
+        "ingestion/dagster/dagster_sorted_odm_assets.py",
+        "ingestion/dagster/dagster_sorted_extractor_assets.py",
     ):
         source = (repo_root / relative_path).read_text(encoding="utf-8")
 
@@ -189,9 +189,9 @@ def test_specialized_assets_keep_their_dagster_schema_contracts_without_dagster(
     fake_dagster.String = "String"
     fake_dagster.asset = _fake_asset
     module_names = (
-        "map.ingestion.dagster_direct_odm_batch_assets",
-        "map.ingestion.dagster_sorted_odm_assets",
-        "map.ingestion.dagster_sorted_extractor_assets",
+        "ingestion.dagster.dagster_direct_odm_batch_assets",
+        "ingestion.dagster.dagster_sorted_odm_assets",
+        "ingestion.dagster.dagster_sorted_extractor_assets",
     )
 
     with monkeypatch.context() as isolated_modules:

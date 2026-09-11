@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from dashboard.thingsboard.compare_thingsboard_dashboard_exports import (
+from sensors.dashboard.thingsboard.compare_thingsboard_dashboard_exports import (
     compare_dashboards,
 )
 

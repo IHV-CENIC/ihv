@@ -8,25 +8,25 @@ from pathlib import Path
 import pytest
 import yaml
 
-import map.ingestion.dagster_upload_watcher_scaling as watcher_scaling
-import map.ingestion.dagster_upload_watcher_settings as watcher_settings
-import map.ingestion.dagster_upload_watcher_snapshot as watcher_snapshot
-import map.ingestion.dagster_upload_watcher_state as watcher_state
-from map.ingestion.dagster_upload_watcher_settings import UploadWatcherSettings
-from map.ingestion.dagster_upload_watcher_state import (
+import ingestion.dagster.dagster_upload_watcher_scaling as watcher_scaling
+import ingestion.dagster.dagster_upload_watcher_settings as watcher_settings
+import ingestion.dagster.dagster_upload_watcher_snapshot as watcher_snapshot
+import ingestion.dagster.dagster_upload_watcher_state as watcher_state
+from ingestion.dagster.dagster_upload_watcher_settings import UploadWatcherSettings
+from ingestion.dagster.dagster_upload_watcher_state import (
     MediaQueueCounts,
     ScaleDecision,
     UploadWatcherState,
     next_watcher_state,
 )
-from map.ingestion.dagster_upload_watcher_snapshot import (
+from ingestion.dagster.dagster_upload_watcher_snapshot import (
     UploadSnapshot,
     stable_upload_snapshot,
 )
-from map.ingestion.dagster_upload_watcher_scaling import (
+from ingestion.dagster.dagster_upload_watcher_scaling import (
     apply_scale_decision,
 )
-from scripts.text_values import nonempty_string_or_none
+from common.text_values import nonempty_string_or_none
 
 
 class _S3Client:
@@ -312,7 +312,9 @@ def test_dagster_daemon_has_only_the_watcher_scale_permission() -> None:
 
     documents = [
         document
-        for document in yaml.safe_load_all(Path("map/k8s/dagster.yaml").read_text())
+        for document in yaml.safe_load_all(
+            Path("ingestion/dagster/k8s/dagster.yaml").read_text()
+        )
         if document
     ]
     daemon = next(

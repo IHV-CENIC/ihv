@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from scripts.ihv_sorter import (
+from ingestion.sorter import (
     set_report_assignment_summary,
     set_report_block_mix,
     set_report_chunks,

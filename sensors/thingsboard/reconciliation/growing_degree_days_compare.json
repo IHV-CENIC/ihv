@@ -1,0 +1,5 @@
+{
+  "tracked": "sensors/dashboard/thingsboard/growing_degree_days.json",
+  "live": "sensors/thingsboard/reconciliation/growing_degree_days_live.json",
+  "matches": true
+}

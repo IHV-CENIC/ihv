@@ -4,21 +4,21 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from dashboard.thingsboard import (
+from sensors.dashboard.thingsboard import (
     weather_station_dashboard_generation as weather_dashboard_generation,
 )
-from dashboard.thingsboard.weather_station_dashboard_generation import (
+from sensors.dashboard.thingsboard.weather_station_dashboard_generation import (
     build_weather_station_dashboard,
 )
-from dashboard.thingsboard.gdd_daily_contract import KSTS_DEVICE_ID
-from dashboard.thingsboard.weather_station_chart_specs import (
+from sensors.thingsboard.gdd_daily_contract import KSTS_DEVICE_ID
+from sensors.dashboard.thingsboard.weather_station_chart_specs import (
     CELSIUS_TO_FAHRENHEIT_POST_FUNC,
     KILOMETERS_TO_MILES_POST_FUNC,
     KILOPASCALS_TO_INHG_POST_FUNC,
     METERS_PER_SECOND_TO_MPH_POST_FUNC,
     MILLIMETERS_TO_INCHES_POST_FUNC,
 )
-from dashboard.thingsboard.weather_station_dashboard_widgets import (
+from sensors.dashboard.thingsboard.weather_station_dashboard_widgets import (
     APOGEE_UV_DEVICE_ID,
     ORIENTATION_WIDGET_ID,
     PRESSURE_HUMIDITY_WIDGET_ID,
@@ -30,16 +30,16 @@ from dashboard.thingsboard.weather_station_dashboard_widgets import (
     WIND_WIDGET_ID,
     build_weather_station_widgets,
 )
-from dashboard.thingsboard.gdd_daily_contract import (
+from sensors.thingsboard.gdd_daily_contract import (
     ATMOS41_DEVICE_ID as WEATHER_STATION_DEVICE_ID,
 )
-from scripts.json_helpers import load_json_object
+from common.json_helpers import load_json_object
 from tests.thingsboard_test_support import dashboard_widget_by_title
 
 
 def test_weather_station_dashboard_uses_server_calculated_rolling_rainfall() -> None:
     """Keep interval rain distinct from both server-calculated rolling totals."""
-    payload = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
+    payload = load_json_object(Path("sensors/dashboard/thingsboard/weather_station.json"))
     widget = dashboard_widget_by_title(payload, "Rainfall")
     config = widget["config"]
     assert isinstance(config, dict)
@@ -83,7 +83,7 @@ def test_weather_station_dashboard_uses_server_calculated_rolling_rainfall() -> 
 def test_weather_station_dashboard_converts_metric_telemetry_to_imperial_units() -> None:
     """Convert values as well as labels while keeping the stored telemetry metric."""
 
-    payload = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
+    payload = load_json_object(Path("sensors/dashboard/thingsboard/weather_station.json"))
     widgets = payload["configuration"]["widgets"]
 
     temperature_sources = widgets[WEATHER_WIDGET_ID]["config"]["datasources"]
@@ -137,7 +137,7 @@ def test_weather_station_dashboard_converts_metric_telemetry_to_imperial_units()
 
 def test_weather_station_dashboard_surfaces_normalized_and_derived_atmos41_fields() -> None:
     """Keep source telemetry plus the declared rolling-rainfall derivative visible."""
-    payload = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
+    payload = load_json_object(Path("sensors/dashboard/thingsboard/weather_station.json"))
     widgets = payload["configuration"]["widgets"]
     assert all(widget["id"] == widget_id for widget_id, widget in widgets.items())
     assert all(
@@ -189,7 +189,7 @@ def test_weather_station_dashboard_surfaces_normalized_and_derived_atmos41_field
 def test_weather_station_dashboard_compares_broadband_and_uv_a_solar_radiation() -> None:
     """Compare the co-mounted sensors without implying that they measure the same band."""
 
-    payload = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
+    payload = load_json_object(Path("sensors/dashboard/thingsboard/weather_station.json"))
     widget = payload["configuration"]["widgets"][SOLAR_WIDGET_ID]
     assert widget["config"]["title"] == "Solar Radiation"
     assert widget["typeFullFqn"] == "system.line_chart"
@@ -230,7 +230,7 @@ def test_weather_station_dashboard_compares_broadband_and_uv_a_solar_radiation()
 def test_weather_dashboard_generator_replaces_stale_widgets_with_canonical_devices() -> None:
     """Generate the full dashboard from the exported device-bound weather template."""
     generated = build_weather_station_dashboard(
-        load_json_object(Path("dashboard/thingsboard/weather_station.json"))
+        load_json_object(Path("sensors/dashboard/thingsboard/weather_station.json"))
     )
     widgets = generated["configuration"]["widgets"]
     assert len(widgets) == 8
@@ -246,7 +246,7 @@ def test_weather_dashboard_generator_replaces_stale_widgets_with_canonical_devic
 def test_weather_dashboard_generator_is_idempotent_for_the_tracked_export() -> None:
     """Keep the complete checked-in dashboard payload stable across regeneration."""
 
-    source = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
+    source = load_json_object(Path("sensors/dashboard/thingsboard/weather_station.json"))
 
     assert build_weather_station_dashboard(source) == source
 
@@ -254,7 +254,7 @@ def test_weather_dashboard_generator_is_idempotent_for_the_tracked_export() -> N
 def test_weather_widget_owner_builds_the_complete_device_bound_widget_set() -> None:
     """Build weather content through its direct owner without export composition."""
 
-    source = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
+    source = load_json_object(Path("sensors/dashboard/thingsboard/weather_station.json"))
     source_widgets = source["configuration"]["widgets"]
 
     widgets = build_weather_station_widgets(
@@ -304,7 +304,7 @@ def test_weather_dashboard_generator_does_not_reexport_widget_owner_contract() -
 
 def test_weather_dashboard_generator_preserves_saved_widget_layout() -> None:
     """Do not overwrite a user-arranged Weather Station dashboard layout."""
-    source = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
+    source = load_json_object(Path("sensors/dashboard/thingsboard/weather_station.json"))
     expected = {"sizeX": 8, "sizeY": 9, "mobileHeight": 4, "row": 42, "col": 15}
     source["configuration"]["states"]["default"]["layouts"]["main"]["widgets"][
         RAINFALL_WIDGET_ID

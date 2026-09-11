@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from dashboard.chirpstack import reconcile_postgres_payload_fields as reconciler
-from dashboard.chirpstack import sensor_store_sources
-from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
+from sensors.chirpstack import reconcile_postgres_payload_fields as reconciler
+from sensors.chirpstack import sensor_store_sources
+from sensors.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
 CONFIG = Path("/nonexistent/thingsboard.env")

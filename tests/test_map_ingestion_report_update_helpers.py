@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion.report_update_helpers import (
+from ingestion.report_update_helpers import (
     updated_report_payload,
     updated_review_queue_report_payload,
 )

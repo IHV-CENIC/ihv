@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from scripts.ihv_sorter.orchestration_support import load_block_context
+from ingestion.sorter.orchestration_support import load_block_context
 
 
 def test_load_block_context_reads_only_postgis_vineyard_blocks(monkeypatch) -> None:
     """The fixed typed query cannot promote a UgCS route envelope to a block."""
 
     monkeypatch.setattr(
-        "scripts.ihv_sorter.orchestration_support.load_postgis_block_polygons",
+        "ingestion.sorter.orchestration_support.load_postgis_block_polygons",
         lambda: {"Ca": [[(-122.0, 38.0), (-121.0, 38.0), (-121.0, 39.0)]]},
     )
 

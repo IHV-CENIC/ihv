@@ -10,7 +10,7 @@ from typing import Any, cast
 
 import pytest
 
-from map.sensor_ingestion import (
+from ingestion.sensors import (
     backfill_influx as sensor_backfill,
     backfill_reports,
     backfill_windows,
@@ -18,8 +18,8 @@ from map.sensor_ingestion import (
     influx_history_queries,
     merge_backfill_reports,
 )
-from map.sensor_ingestion.backfill_reports import merge_report_parts
-from map.sensor_ingestion.influx_history import count_influx_uplinks, read_influx_window
+from ingestion.sensors.backfill_reports import merge_report_parts
+from ingestion.sensors.influx_history import count_influx_uplinks, read_influx_window
 
 
 def test_influx_window_merges_typed_payload_with_metadata(
@@ -62,7 +62,7 @@ def test_influx_window_merges_typed_payload_with_metadata(
             }
 
     monkeypatch.setattr(
-        "map.sensor_ingestion.influx_history.stream_flux_csv_rows",
+        "ingestion.sensors.influx_history.stream_flux_csv_rows",
         fake_rows,
     )
 
@@ -159,7 +159,7 @@ def test_influx_window_preserves_fport_without_decoded_payload(
         }
 
     monkeypatch.setattr(
-        "map.sensor_ingestion.influx_history.stream_flux_csv_rows",
+        "ingestion.sensors.influx_history.stream_flux_csv_rows",
         fake_rows,
     )
 
@@ -201,7 +201,7 @@ def test_influx_count_uses_one_grouped_source_value(
         yield {"count": "42"}
 
     monkeypatch.setattr(
-        "map.sensor_ingestion.influx_history.stream_flux_csv_rows",
+        "ingestion.sensors.influx_history.stream_flux_csv_rows",
         fake_rows,
     )
 

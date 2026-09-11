@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.s3_object_metadata import (
+from storage.s3_object_metadata import (
     is_ignored_s3_object_path,
     is_scannable_s3_object_key,
     normalize_s3_etag,
@@ -61,15 +61,15 @@ def test_operational_callers_do_not_restore_local_s3_metadata_helpers() -> None:
     """Keep map, sorter, review-action, and storage callers on the shared direct owner."""
 
     etag_callers = (
-        "map/ingestion/processed_unsorted_sources.py",
-        "map/ingestion/review_action_copy_execution.py",
-        "map/ingestion/review_action_s3_operations.py",
-        "map/ingestion/review_action_s3_transport.py",
-        "map/ingestion/review_action_s3_destinations.py",
-        "map/ingestion/s3_scanner.py",
-        "map/ingestion/sorted_mismatch_contracts.py",
-        "scripts/ihv_sorter/scan_inventory.py",
-        "scripts/ihv_sorter/set_reuse_fingerprints.py",
+        "ingestion/processed_unsorted_sources.py",
+        "ingestion/review_action_copy_execution.py",
+        "ingestion/review_action_s3_operations.py",
+        "ingestion/review_action_s3_transport.py",
+        "ingestion/review_action_s3_destinations.py",
+        "ingestion/s3_scanner.py",
+        "ingestion/sorted_mismatch_contracts.py",
+        "ingestion/sorter/scan_inventory.py",
+        "ingestion/sorter/set_reuse_fingerprints.py",
     )
     for relative_path in etag_callers:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
@@ -78,11 +78,11 @@ def test_operational_callers_do_not_restore_local_s3_metadata_helpers() -> None:
         assert ".strip('\"')" not in source
 
     ignored_path_callers = (
-        "map/ingestion/s3_scanner.py",
-        "map/ingestion/sorted_metadata_report_inventory.py",
-        "map/ingestion/unsorted_intake_sets.py",
-        "scripts/s3_cli.py",
-        "scripts/ihv_sorter/runtime_s3.py",
+        "ingestion/s3_scanner.py",
+        "ingestion/sorted_metadata_report_inventory.py",
+        "ingestion/unsorted_intake_sets.py",
+        "storage/s3_cli.py",
+        "ingestion/sorter/runtime_s3.py",
         "storage/scripts/align_local_sorted_to_s3_folder_structure.py",
         "storage/scripts/align_local_sorted_to_s3_inventory.py",
     )

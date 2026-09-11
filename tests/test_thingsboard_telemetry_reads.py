@@ -6,11 +6,11 @@ from importlib.util import find_spec
 
 import pytest
 
-from dashboard.thingsboard import (
+from sensors.thingsboard import (
     thingsboard_telemetry_snapshot_reads,
     thingsboard_telemetry_window_reads,
 )
-from dashboard.thingsboard.thingsboard_telemetry_window_reads import (
+from sensors.thingsboard.thingsboard_telemetry_window_reads import (
     inclusive_time_ranges,
     timeseries_path,
 )
@@ -168,4 +168,4 @@ def test_timeseries_read_owners_export_only_their_direct_contracts() -> None:
     ]
     assert not hasattr(thingsboard_telemetry_snapshot_reads, "fetch_timeseries_rows")
     assert not hasattr(thingsboard_telemetry_window_reads, "fetch_timeseries_keys")
-    assert find_spec("dashboard.thingsboard.thingsboard_telemetry_reads") is None
+    assert find_spec("sensors.thingsboard.thingsboard_telemetry_reads") is None

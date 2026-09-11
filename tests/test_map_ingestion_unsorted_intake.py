@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import unsorted_intake, unsorted_intake_options
-from map.ingestion.cli import main as ingestion_main
-from map.ingestion.unsorted_intake import (
+from ingestion import unsorted_intake, unsorted_intake_options
+from ingestion.cli import main as ingestion_main
+from ingestion.unsorted_intake import (
     build_unsorted_media_intake_report,
     build_unsorted_media_intake_report_for_set,
     discover_unsorted_media_intake_sets,
 )
-from map.ingestion.unsorted_intake_options import UnsortedIntakeOptions
+from ingestion.unsorted_intake_options import UnsortedIntakeOptions
 
 
 def _s3_object(key: str, *, size: int) -> dict[str, object]:
@@ -215,7 +215,7 @@ def test_cli_unsorted_intake_writes_output(
         return report
 
     monkeypatch.setattr(
-        "map.ingestion.cli_unsorted_intake_commands._build_unsorted_media_intake_report",
+        "ingestion.cli_unsorted_intake_commands._build_unsorted_media_intake_report",
         fake_report,
     )
 

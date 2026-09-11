@@ -4,16 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from map.ingestion import (
+from ingestion import (
     spatial_boundary_fit,
     spatial_boundary_geometry,
     spatial_capture_geometry,
     spatial_footprint_geometry,
     spatial_record_candidates,
 )
-from map.ingestion.spatial_boundary_fit import build_boundary_fit_analysis
-from map.ingestion.spatial_capture_geometry import build_capture_geometry
-from map.ingestion.spatial_kml import SpatialBoundaryPolygons
+from ingestion.spatial_boundary_fit import build_boundary_fit_analysis
+from ingestion.spatial_capture_geometry import build_capture_geometry
+from ingestion.spatial_kml import SpatialBoundaryPolygons
 
 
 def test_spatial_geometry_owners_are_direct() -> None:
@@ -54,22 +54,22 @@ def test_spatial_geometry_owners_are_direct() -> None:
     assert "build_capture_geometry" not in spatial_record_candidates.__dict__
     assert "spatial_asset_id" not in spatial_record_candidates.__dict__
     capture_source = Path(spatial_capture_geometry.__file__).read_text(encoding="utf-8")
-    assert "from map.ingestion.spatial_footprint_geometry import" in capture_source
-    assert "from map.ingestion.spatial_boundary_fit import" not in capture_source
-    assert not Path("map/ingestion/spatial_geometry.py").exists()
+    assert "from ingestion.spatial_footprint_geometry import" in capture_source
+    assert "from ingestion.spatial_boundary_fit import" not in capture_source
+    assert not Path("ingestion/spatial_geometry.py").exists()
 
     direct_consumers = {
-        "map/ingestion/single_block_source_grouping.py": "spatial_capture_geometry",
-        "map/ingestion/unsorted_intake_set_record_analysis.py": "spatial_capture_geometry",
-        "map/ingestion/unsorted_intake_extracted_metadata.py": "spatial_record_candidates",
+        "ingestion/single_block_source_grouping.py": "spatial_capture_geometry",
+        "ingestion/unsorted_intake_set_record_analysis.py": "spatial_capture_geometry",
+        "ingestion/unsorted_intake_extracted_metadata.py": "spatial_record_candidates",
     }
     for path, owner in direct_consumers.items():
         source = Path(path).read_text(encoding="utf-8")
-        assert f"from map.ingestion.{owner} import" in source
+        assert f"from ingestion.{owner} import" in source
         assert "spatial_geometry" not in source
-    classifier_source = Path("map/ingestion/spatial_classifier.py").read_text(encoding="utf-8")
-    assert "from map.ingestion.spatial_capture_geometry import" in classifier_source
-    assert "from map.ingestion.spatial_record_candidates import" in classifier_source
+    classifier_source = Path("ingestion/spatial_classifier.py").read_text(encoding="utf-8")
+    assert "from ingestion.spatial_capture_geometry import" in classifier_source
+    assert "from ingestion.spatial_record_candidates import" in classifier_source
     assert "spatial_geometry" not in classifier_source
 
 

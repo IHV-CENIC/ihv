@@ -7,11 +7,11 @@ from typing import Any, cast
 
 import pytest
 
-from dashboard.thingsboard import apogee_uv_backfill as backfill
-from dashboard.thingsboard import apogee_uv_records as records
-from dashboard.thingsboard import apogee_uv_replay_sources as replay_sources
-from dashboard.thingsboard import backfill_apogee_uv as command
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
+from sensors.thingsboard import apogee_uv_backfill as backfill
+from sensors.thingsboard import apogee_uv_records as records
+from sensors.thingsboard import apogee_uv_replay_sources as replay_sources
+from sensors.thingsboard import backfill_apogee_uv as command
+from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 
 
 @pytest.mark.parametrize(
@@ -170,6 +170,6 @@ def test_apogee_replay_uses_direct_record_source_and_runtime_owners() -> None:
     assert "def plan_missing_records(" not in runtime_source
     assert "def plan_replay_chunk(" not in runtime_source
     assert "apogee_uv_records.plan_missing_records(" in source_owner
-    assert "from dashboard.thingsboard.apogee_uv_replay_sources import (" in command_source
+    assert "from sensors.thingsboard.apogee_uv_replay_sources import (" in command_source
     assert "settings: ApogeeBackfillSettings" in runtime_source
     assert "settings=ApogeeBackfillSettings(" in command_source

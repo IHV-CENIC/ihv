@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from importlib import import_module
 
-from map.ingestion.stac_query import CatalogSearchQuery, query_payload
+from ingestion.stac_query import CatalogSearchQuery, query_payload
 
 
 def test_query_payload_round_trips_normalized_filters() -> None:
@@ -29,7 +29,7 @@ def test_query_payload_round_trips_normalized_filters() -> None:
 def test_stac_search_owner_does_not_reexport_query_contract() -> None:
     """Record matching should not publish query schema implementation helpers."""
 
-    module = import_module("map.ingestion.stac")
+    module = import_module("ingestion.stac")
 
     assert module.__all__ == ["matches_catalog_query", "search_feature_collection"]
     assert not hasattr(module, "CatalogSearchQuery")

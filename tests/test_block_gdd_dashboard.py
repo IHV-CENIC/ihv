@@ -5,48 +5,48 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import dashboard.thingsboard.block_gdd_dashboard_detail as detail_owner
-import dashboard.thingsboard.block_gdd_dashboard_generation as generation_owner
-import dashboard.thingsboard.block_gdd_dashboard_guide as guide_owner
-import dashboard.thingsboard.block_gdd_dashboard_overview as overview_owner
-import dashboard.thingsboard.block_gdd_dashboard_widgets as composition_owner
-from dashboard.thingsboard.block_gdd_materialization import (
+import sensors.dashboard.thingsboard.block_gdd_dashboard_detail as detail_owner
+import sensors.dashboard.thingsboard.block_gdd_dashboard_generation as generation_owner
+import sensors.dashboard.thingsboard.block_gdd_dashboard_guide as guide_owner
+import sensors.dashboard.thingsboard.block_gdd_dashboard_overview as overview_owner
+import sensors.dashboard.thingsboard.block_gdd_dashboard_widgets as composition_owner
+from sensors.thingsboard.block_gdd_materialization import (
     BLOCK_CUMULATIVE_GDD_KEY,
     BLOCK_SOIL_CUMULATIVE_GDD_KEY,
     SOIL_CUMULATIVE_GDD_KEY,
 )
-from dashboard.thingsboard.block_gdd_dashboard_generation import (
+from sensors.dashboard.thingsboard.block_gdd_dashboard_generation import (
     DASHBOARD_DESCRIPTION,
     build_block_gdd_dashboard,
 )
-from dashboard.thingsboard.block_gdd_dashboard_detail import block_widget_id
-from dashboard.thingsboard.block_gdd_dashboard_overview import (
+from sensors.dashboard.thingsboard.block_gdd_dashboard_detail import block_widget_id
+from sensors.dashboard.thingsboard.block_gdd_dashboard_overview import (
     OVERVIEW_WIDGET_ID,
     SOIL_OVERVIEW_WIDGET_ID,
 )
-from dashboard.thingsboard.block_gdd_dashboard_guide import (
+from sensors.dashboard.thingsboard.block_gdd_dashboard_guide import (
     CORRECTION_GUIDE_HTML,
     CORRECTION_GUIDE_WIDGET_ID,
 )
-from dashboard.thingsboard.gdd_daily_contract import (
+from sensors.thingsboard.gdd_daily_contract import (
     ATMOS41_DEVICE_ID,
     DAY_MS,
     KSTS_DEVICE_ID,
     LATEST_GDD_SEASON_YEAR,
     season_bounds,
 )
-from dashboard.thingsboard.hybrid_gdd_records import CUMULATIVE_GDD_KEY
-from dashboard.thingsboard.ksts_archive_normalization import (
+from sensors.thingsboard.hybrid_gdd_records import CUMULATIVE_GDD_KEY
+from sensors.thingsboard.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
 )
-from scripts.json_helpers import load_json_object
+from common.json_helpers import load_json_object
 from tests.thingsboard_test_support import dashboard_widget_by_id
 
 
-DASHBOARD_PATH = Path("dashboard/thingsboard/block_growing_degree_days.json")
-SOURCE_PATH = Path("dashboard/thingsboard/growing_degree_days.json")
-INVENTORY_PATH = Path("dashboard/thingsboard/thingsboard_telemetry_keys.json")
-MAPPING_PATH = Path("dashboard/device_block_map.json")
+DASHBOARD_PATH = Path("sensors/dashboard/thingsboard/block_growing_degree_days.json")
+SOURCE_PATH = Path("sensors/dashboard/thingsboard/growing_degree_days.json")
+INVENTORY_PATH = Path("sensors/thingsboard/thingsboard_telemetry_keys.json")
+MAPPING_PATH = Path("sensors/device_block_map.json")
 
 
 def test_block_gdd_dashboard_modules_expose_direct_owner_surfaces() -> None:

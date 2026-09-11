@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from scripts import prometheus_alert_query
+from k8s import prometheus_alert_query
 from tests.prometheus_alert_test_support import firing_alert
 
 

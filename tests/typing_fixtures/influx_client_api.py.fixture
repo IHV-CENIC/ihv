@@ -1,0 +1,4 @@
+from influxdb_client import InfluxDBClient
+
+client = InfluxDBClient(url="http://127.0.0.1:8086", token="test", org="test")
+client.missing_notebook_api()

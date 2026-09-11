@@ -83,15 +83,15 @@ Both deployments run ECR version `0.2.5`:
 - The Tracker deployment reconciled all 27 enabled ChirpStack devices at startup. It holds zero
   restarts and current H02A connection timestamps.
 
-[dashboard/CHIRPSTACK.md](../../dashboard/CHIRPSTACK.md) records the digests, canary results,
-and cross-system audit behind that state.
+[sensors/CHIRPSTACK.md](../../sensors/CHIRPSTACK.md) records the digests, canary results, and
+cross-system audit behind that state.
 
 ## References
 
 - [Canonical IHV-CENIC Sage LoRaWAN project](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan)
 - [Canonical app README](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan/-/blob/main/README.md)
 - [IHV-CENIC project overview](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/main/README.md)
-- [IHV-CENIC ChirpStack architecture](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/main/dashboard/CHIRPSTACK.md)
+- [IHV-CENIC ChirpStack architecture](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/main/sensors/CHIRPSTACK.md)
 - [Sage LoRaWAN reference](https://sagecontinuum.org/docs/reference-guides/lorawan)
 - [Official Sage ChirpStack Tracker](https://github.com/waggle-sensor/wes-chirpstack-tracker)
 - [Sage external-ChirpStack deployment reference](https://github.com/waggle-sensor/waggle-edge-stack/tree/main/kubernetes/wes-chirpstack-external)

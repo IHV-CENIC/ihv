@@ -10,7 +10,7 @@ from shell_script_test_support import read_lines, write_arg_logger_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-HELPER = REPO_ROOT / "scripts" / "cronjob_manual_trigger_common.sh"
+HELPER = REPO_ROOT / "k8s/cronjob_manual_trigger_common.sh"
 TRIGGER = REPO_ROOT / "storage" / "scripts" / "trigger_s3_to_cephfs_now.sh"
 
 
@@ -60,7 +60,7 @@ def test_storage_trigger_uses_shared_manual_cronjob_helper(tmp_path: Path) -> No
     """Keep the storage trigger wrapper on the shared manual CronJob trigger path."""
     temp_repo = tmp_path / "repo"
     storage_scripts_dir = temp_repo / "storage" / "scripts"
-    shared_scripts_dir = temp_repo / "scripts"
+    shared_scripts_dir = temp_repo / "k8s"
     storage_scripts_dir.mkdir(parents=True)
     shared_scripts_dir.mkdir(parents=True)
 

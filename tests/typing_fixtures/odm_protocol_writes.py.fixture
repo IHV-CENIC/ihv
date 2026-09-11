@@ -1,0 +1,81 @@
+from ingestion.direct_odm_batch_transitions import _TransitionContext
+
+
+def reject__TransitionContext(value: _TransitionContext) -> None:
+    value.report_directory = value.report_directory
+    value.batch_id = value.batch_id
+    value.submit = value.submit
+    value.store_kind = value.store_kind
+    value.store_root = value.store_root
+    value.titiler_url = value.titiler_url
+    value.batch_api = value.batch_api
+
+
+from ingestion.direct_odm_batch_publication import _PublicationContext
+
+
+def reject__PublicationContext(value: _PublicationContext) -> None:
+    value.report_directory = value.report_directory
+    value.batch_id = value.batch_id
+    value.submit = value.submit
+    value.store_kind = value.store_kind
+    value.store_root = value.store_root
+    value.titiler_url = value.titiler_url
+    value.batch_api = value.batch_api
+
+
+from ingestion.direct_odm_batch_publication import _PublicationTransition
+
+
+def reject__PublicationTransition(value: _PublicationTransition) -> None:
+    value.entry = value.entry
+    value.execution = value.execution
+    value.plan = value.plan
+    value.product = value.product
+    value.context = value.context
+    value.dataset_id = value.dataset_id
+    value.state = value.state
+
+
+from ingestion.direct_odm_batch_publication_retries import _PublicationRetryContext
+
+
+def reject__PublicationRetryContext(value: _PublicationRetryContext) -> None:
+    value.batch_id = value.batch_id
+    value.submit = value.submit
+    value.batch_api = value.batch_api
+
+
+from ingestion.direct_odm_batch_publication_retries import _PublicationRetryTransition
+
+
+def reject__PublicationRetryTransition(value: _PublicationRetryTransition) -> None:
+    value.entry = value.entry
+    value.execution = value.execution
+    value.product = value.product
+    value.context = value.context
+    value.dataset_id = value.dataset_id
+    value.state = value.state
+
+
+from ingestion.direct_odm_batch_registration import _PublicationRegistrationContext
+
+
+def reject__PublicationRegistrationContext(value: _PublicationRegistrationContext) -> None:
+    value.report_directory = value.report_directory
+    value.store_kind = value.store_kind
+    value.store_root = value.store_root
+    value.titiler_url = value.titiler_url
+
+
+from ingestion.direct_odm_batch_registration import _PublicationRegistrationTransition
+
+
+def reject__PublicationRegistrationTransition(
+    value: _PublicationRegistrationTransition,
+) -> None:
+    value.execution = value.execution
+    value.plan = value.plan
+    value.product = value.product
+    value.context = value.context
+    value.dataset_id = value.dataset_id

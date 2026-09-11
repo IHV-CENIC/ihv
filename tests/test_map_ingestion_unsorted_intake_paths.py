@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from map.ingestion.unsorted_intake_inventory import set_listing_prefix
-from map.ingestion.unsorted_intake_paths import capture_date_for_set, source_from_path
-from map.ingestion.s3_media_objects import S3MediaObject
+from ingestion.unsorted_intake_inventory import set_listing_prefix
+from ingestion.unsorted_intake_paths import capture_date_for_set, source_from_path
+from ingestion.s3_media_objects import S3MediaObject
 
 
 @pytest.mark.parametrize(

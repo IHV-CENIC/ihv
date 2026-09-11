@@ -9,15 +9,15 @@ import subprocess
 
 import pytest
 
-from dashboard import inventory_command
-from dashboard.thingsboard import (
+from sensors import inventory_command
+from sensors.thingsboard import (
     thingsboard_auth,
-    thingsboard_dashboards,
     thingsboard_entities,
     thingsboard_inventory,
     thingsboard_telemetry_keys,
     thingsboard_transport,
 )
+from sensors.dashboard.thingsboard import thingsboard_dashboards
 
 
 def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
@@ -43,9 +43,9 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
         "build_variable_inventory_command",
     ]
 
-    assert find_spec("dashboard.thingsboard.thingsboard_api") is None
-    assert find_spec("dashboard.thingsboard.thingsboard_inventory_command") is None
-    assert find_spec("dashboard.variable_inventory_command") is None
+    assert find_spec("sensors.thingsboard.thingsboard_api") is None
+    assert find_spec("sensors.thingsboard.thingsboard_inventory_command") is None
+    assert find_spec("sensors.dashboard.variable_inventory_command") is None
     for name in (
         "ThingsBoardSession",
         "api_request",
@@ -178,16 +178,18 @@ def test_thingsboard_inventory_commands_keep_domain_arguments(
 def test_credential_file_locations_have_exactly_one_declaration_each() -> None:
     """Keep each credentials path on its loading owner so a move is a one-line change."""
 
-    from dashboard.influxdb.influxdb_auth import INFLUXDB_CREDENTIALS_PATH
+    from sensors.influxdb.influxdb_auth import INFLUXDB_CREDENTIALS_PATH
 
     assert thingsboard_auth.THINGSBOARD_CREDENTIALS_PATH == Path(
-        "dashboard/thingsboard-credentials.secret.yaml"
+        "_private/credentials/thingsboard-credentials.secret.yaml"
     )
-    assert INFLUXDB_CREDENTIALS_PATH == Path("dashboard/influxdb-credentials.secret.yaml")
+    assert INFLUXDB_CREDENTIALS_PATH == Path(
+        "_private/credentials/influxdb-credentials.secret.yaml"
+    )
 
     owners = {
-        "thingsboard-credentials.secret.yaml": "dashboard/thingsboard/thingsboard_auth.py",
-        "influxdb-credentials.secret.yaml": "dashboard/influxdb/influxdb_auth.py",
+        "thingsboard-credentials.secret.yaml": "sensors/thingsboard/thingsboard_auth.py",
+        "influxdb-credentials.secret.yaml": "sensors/influxdb/influxdb_auth.py",
     }
     tracked = subprocess.run(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "*.py"],

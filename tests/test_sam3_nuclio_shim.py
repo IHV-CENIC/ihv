@@ -149,8 +149,8 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     )
     assert "COPY yolo/cvat_shim_support.py /app/yolo/cvat_shim_support.py" in sam3_dockerfile
     assert "COPY yolo/cvat_shim_support.py /app/yolo/cvat_shim_support.py" in yolo26_dockerfile
-    assert "COPY scripts/__init__.py /app/scripts/__init__.py" in yolo26_dockerfile
-    assert "COPY scripts/file_hashes.py /app/scripts/file_hashes.py" in yolo26_dockerfile
+    assert "COPY common/__init__.py /app/common/__init__.py" in yolo26_dockerfile
+    assert "COPY common/file_hashes.py /app/common/file_hashes.py" in yolo26_dockerfile
     assert (
         "COPY yolo/cvat_shim_contracts.py /app/yolo/cvat_shim_contracts.py" in sam3_dockerfile
     )

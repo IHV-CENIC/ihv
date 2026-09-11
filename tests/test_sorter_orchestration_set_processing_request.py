@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from scripts.ihv_sorter.gps_assignment_sets import GpsAssignmentSettings
-from scripts.ihv_sorter.models import SorterOutputPaths
-from scripts.ihv_sorter.orchestration_set_processing import build_set_processing_request
-from scripts.ihv_sorter.orchestration_support import SorterProgressTracker
+from ingestion.sorter.gps_assignment_sets import GpsAssignmentSettings
+from ingestion.sorter.models import SorterOutputPaths
+from ingestion.sorter.orchestration_set_processing import build_set_processing_request
+from ingestion.sorter.orchestration_support import SorterProgressTracker
 
 
 def test_build_set_processing_request_maps_resolved_run_state(tmp_path: Path) -> None:

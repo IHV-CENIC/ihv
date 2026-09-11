@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from map.ingestion import embedded_gps_exiftool
-from map.ingestion.altitude_samples import AltitudeSample
-from map.ingestion.embedded_gps_exiftool import (
+from ingestion import embedded_gps_exiftool
+from ingestion.altitude_samples import AltitudeSample
+from ingestion.embedded_gps_exiftool import (
     parse_exiftool_gps_metadata_csv,
 )
 

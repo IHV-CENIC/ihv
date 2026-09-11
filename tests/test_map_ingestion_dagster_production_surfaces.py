@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import (
+from ingestion.dagster import (
     dagster_cluster_smoke,
     dagster_cluster_smoke_payloads,
     dagster_production_payloads,
@@ -41,7 +41,7 @@ def test_dagster_production_payloads_exposes_only_stage_operations() -> None:
 def test_dagster_production_workflow_and_results_have_direct_owners() -> None:
     """Keep effectful stage execution separate from pure final-result shaping."""
 
-    from map.ingestion import dagster_production_results, dagster_production_workflow
+    from ingestion.dagster import dagster_production_results, dagster_production_workflow
 
     for name in (
         "asset_organization_report_output",
@@ -75,13 +75,13 @@ def test_dagster_production_workflow_and_results_have_direct_owners() -> None:
     ):
         assert name not in dagster_production_workflow.__dict__
     assert dagster_production_workflow.__all__ == ["production_ingestion_result"]
-    assert not Path("map/ingestion/dagster_pipeline_results.py").exists()
+    assert not Path("ingestion/dagster_pipeline_results.py").exists()
 
 
 def test_dagster_guidance_exposes_only_guidance_operations() -> None:
     """Guidance rendering should not re-export the canonical pipeline sequence helpers."""
 
-    from map.ingestion import dagster_guidance
+    from ingestion.dagster import dagster_guidance
 
     for name in (
         "PRODUCTION_PIPELINE_STAGES",
@@ -100,7 +100,7 @@ def test_dagster_guidance_exposes_only_guidance_operations() -> None:
 def test_dagster_production_config_exposes_only_defaults_and_paths() -> None:
     """Production config should not re-export environment or source-default helpers."""
 
-    from map.ingestion import dagster_production_config
+    from ingestion.dagster import dagster_production_config
 
     for name in (
         "os",
@@ -122,7 +122,7 @@ def test_dagster_production_config_exposes_only_defaults_and_paths() -> None:
 def test_dagster_production_run_config_exposes_only_the_builder() -> None:
     """The production run-config owner should not re-export assembly dependencies."""
 
-    from map.ingestion import dagster_production_run_config
+    from ingestion.dagster import dagster_production_run_config
 
     for name in (
         "os",
@@ -142,7 +142,7 @@ def test_dagster_production_stage_schemas_exposes_only_schema_constants() -> Non
     """The stage-schema owner should not re-export schema assembly dependencies."""
 
     pytest.importorskip("dagster")
-    from map.ingestion import dagster_production_stage_schemas
+    from ingestion.dagster import dagster_production_stage_schemas
 
     for name in (
         "Any",
@@ -175,7 +175,7 @@ def test_dagster_production_assets_exposes_only_asset_declarations() -> None:
     """Keep production asset declarations separate from imported implementation helpers."""
 
     pytest.importorskip("dagster")
-    from map.ingestion import dagster_production_assets
+    from ingestion.dagster import dagster_production_assets
 
     for name in (
         "unsorted_intake_report_output",
@@ -217,7 +217,7 @@ def test_dagster_production_outputs_exposes_only_output_helpers() -> None:
     """Production output helpers should not re-export pipeline implementation primitives."""
 
     pytest.importorskip("dagster")
-    from map.ingestion import dagster_production_outputs
+    from ingestion.dagster import dagster_production_outputs
 
     for name in (
         "production_pipeline_sequence_markdown",
@@ -246,7 +246,7 @@ def test_dagster_production_summary_exposes_only_the_stage_eight_asset() -> None
     """The summary adapter should not re-export result-shaping implementation helpers."""
 
     pytest.importorskip("dagster")
-    from map.ingestion import dagster_production_summary_asset
+    from ingestion.dagster import dagster_production_summary_asset
 
     for name in (
         "production_ingestion_preview",

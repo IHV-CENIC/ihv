@@ -12,10 +12,10 @@ from shell_script_test_support import write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-COMMON_SH = REPO_ROOT / "scripts/k8s_image_build_common.sh"
+COMMON_SH = REPO_ROOT / "k8s/k8s_image_build_common.sh"
 BUILDERS = (
-    "scripts/build_runtime_image_in_k8s.sh",
-    "map/scripts/build_dagster_image_in_k8s.sh",
+    "k8s/build_runtime_image_in_k8s.sh",
+    "ingestion/dagster/build_dagster_image_in_k8s.sh",
     "map/scripts/build_frontend_image_in_k8s.sh",
     "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
     "mcp/scripts/build_mcp_image_in_k8s.sh",
@@ -135,7 +135,7 @@ def test_registry_digest_preserves_probe_contract(
     assert log.read_text().splitlines() == [
         f"{checkout}:{checkout}/mcp/src" + (f":{inherited_path}" if inherited_path else ""),
         "-m",
-        "scripts.dev.gitlab_registry_v2_probe",
+        "k8s.dev.gitlab_registry_v2_probe",
         "--registry-host",
         "registry.example:5000",
         "--registry-repo",

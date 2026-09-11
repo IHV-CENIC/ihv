@@ -6,14 +6,14 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from scripts.ihv_sorter.models import SorterOutputPaths
-from scripts.ihv_sorter.orchestration_final_outputs import (
+from ingestion.sorter.models import SorterOutputPaths
+from ingestion.sorter.orchestration_final_outputs import (
     FinalSorterOutputRequest,
     write_final_sorter_outputs,
 )
-from scripts.ihv_sorter.orchestration_support import SorterProgressTracker
-from scripts.ihv_sorter.reporting_payload import build_json_report_payload
-from scripts.ihv_sorter.reporting_paths import build_source_payload, resolve_output_paths
+from ingestion.sorter.orchestration_support import SorterProgressTracker
+from ingestion.sorter.reporting_payload import build_json_report_payload
+from ingestion.sorter.reporting_paths import build_source_payload, resolve_output_paths
 
 
 def _args(**kwargs: object) -> SimpleNamespace:

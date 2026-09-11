@@ -9,17 +9,17 @@ from uuid import UUID
 import pytest
 
 from map.postgres_runtime import PostgresSettings
-from map.sensor_ingestion import repository as sensor_repository
-from map.sensor_ingestion.contracts import uplink_from_http_event
-from map.sensor_ingestion.event_records import project_event, reconcile_uplink_identities
-from map.sensor_ingestion.repository import SensorRepository
-from map.sensor_ingestion.repository_writes import (
+from ingestion.sensors import repository as sensor_repository
+from ingestion.sensors.contracts import uplink_from_http_event
+from ingestion.sensors.event_records import project_event, reconcile_uplink_identities
+from ingestion.sensors.repository import SensorRepository
+from ingestion.sensors.repository_writes import (
     reuse_existing_deduplication_ids,
     write_event,
     write_events,
     write_uplinks,
 )
-from map.sensor_ingestion.schema import initialize_sensor_schema
+from ingestion.sensors.schema import initialize_sensor_schema
 from tests.sensor_ingestion_support import ingestion_settings, uplink_payload
 
 

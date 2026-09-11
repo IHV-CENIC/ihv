@@ -220,7 +220,7 @@ Map-specific source and schema notes:
 ### iPhone Captures
 
 - iPhone videos, stills, and explicit time-lapse exports are map-visible RGB captures.
-- `map.ingestion` normalizes folders such as `iphone16` to the stable `iphone` source and keeps
+- `ingestion` normalizes folders such as `iphone16` to the stable `iphone` source and keeps
   `timelapse` as a modality for explicitly labelled time-lapse videos.
 
 ### Sony A7CR Captures

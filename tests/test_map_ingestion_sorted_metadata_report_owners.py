@@ -5,17 +5,17 @@ from __future__ import annotations
 import importlib.util
 
 import pytest
-from map.ingestion import (
+from ingestion import (
     metadata_report,
     metadata_report_files,
     sorted_metadata_report_builder,
     sorted_metadata_report_fanout,
 )
-from map.ingestion import (
+from ingestion import (
     sorted_metadata_report_adaptation,
     sorted_metadata_report_assembly,
 )
-from map.ingestion.s3_text_objects import load_s3_text_object
+from ingestion.s3_text_objects import load_s3_text_object
 
 
 def test_metadata_report_owners_expose_only_direct_operations() -> None:
@@ -55,7 +55,7 @@ def test_metadata_report_owners_expose_only_direct_operations() -> None:
 def test_metadata_report_options_exposes_only_the_configuration_contract() -> None:
     """Consumers should import the sorted-report options from its direct owner."""
 
-    from map.ingestion import metadata_report_options
+    from ingestion import metadata_report_options
 
     for name in ("DEFAULT_SORTED_MEDIA_URI", "dataclass"):
         assert name not in metadata_report_options.__dict__
@@ -65,7 +65,7 @@ def test_metadata_report_options_exposes_only_the_configuration_contract() -> No
 def test_sorted_metadata_report_owners_are_direct_and_bounded() -> None:
     """Assembly and adaptation are separate direct owners with no mixed facade."""
 
-    assert importlib.util.find_spec("map.ingestion.sorted_metadata_report_records") is None
+    assert importlib.util.find_spec("ingestion.sorted_metadata_report_records") is None
     assert sorted_metadata_report_assembly.__all__ == ["build_sorted_set_records"]
     assert sorted_metadata_report_adaptation.__all__ == [
         "adapt_sorted_set_record_for_validation"
@@ -100,7 +100,7 @@ def test_load_s3_text_object_uses_configured_aws_cli(
         commands.append(command)
         return FakeProc()
 
-    monkeypatch.setattr("map.ingestion.s3_text_objects._s3_cli.run_aws_cli_bytes", fake_run)
+    monkeypatch.setattr("ingestion.s3_text_objects._s3_cli.run_aws_cli_bytes", fake_run)
 
     assert (
         load_s3_text_object(

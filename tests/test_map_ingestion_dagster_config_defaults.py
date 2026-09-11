@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import (
+from ingestion.dagster import (
     dagster_artifact_config,
     dagster_direct_odm_batch_run_config,
     dagster_media_environment,
@@ -20,11 +20,11 @@ from map.ingestion import (
     dagster_sorted_odm_run_config,
     dagster_unsorted_media_defaults,
 )
-from map.ingestion.dagster_artifact_config import (
+from ingestion.dagster.dagster_artifact_config import (
     DEFAULT_DAGSTER_S3_ARTIFACT_ROOT,
 )
-from map.ingestion.dagster_production_config import map_production_ingestion_defaults
-from map.ingestion.dagster_run_config import (
+from ingestion.dagster.dagster_production_config import map_production_ingestion_defaults
+from ingestion.dagster.dagster_run_config import (
     sorted_media_metadata_run_config,
     unsorted_media_review_table_run_config,
 )
@@ -40,13 +40,13 @@ def test_dagster_run_config_regressions_remain_split_by_direct_owner() -> None:
         Path("tests/test_map_ingestion_dagster_job_run_config.py"),
     )
     direct_default_owners = (
-        Path("map/ingestion/dagster_media_environment.py"),
-        Path("map/ingestion/dagster_sorted_media_defaults.py"),
-        Path("map/ingestion/dagster_unsorted_media_defaults.py"),
+        Path("ingestion/dagster/dagster_media_environment.py"),
+        Path("ingestion/dagster/dagster_sorted_media_defaults.py"),
+        Path("ingestion/dagster/dagster_unsorted_media_defaults.py"),
     )
 
     assert not Path("tests/test_map_ingestion_dagster_run_config.py").exists()
-    assert not Path("map/ingestion/dagster_media_defaults.py").exists()
+    assert not Path("ingestion/dagster_media_defaults.py").exists()
     assert all(module.exists() for module in focused_modules)
     assert all(
         len(module.read_text(encoding="utf-8").splitlines()) < 500
@@ -134,8 +134,8 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
     for module, exports in module_exports.items():
         assert set(module.__all__) == exports
         assert not (private_names - exports).intersection(module.__dict__)
-    assert find_spec("map.ingestion.dagster_config") is None
-    assert find_spec("map.ingestion.dagster_media_defaults") is None
+    assert find_spec("ingestion.dagster_config") is None
+    assert find_spec("ingestion.dagster_media_defaults") is None
 
 
 def test_dagster_defaults_put_intermediate_artifacts_on_s3() -> None:

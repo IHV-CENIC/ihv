@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from map.ingestion import spatial_route_continuations
-from map.ingestion.spatial_set_relations import annotate_spatial_set_relations
+from ingestion import spatial_route_continuations
+from ingestion.spatial_set_relations import annotate_spatial_set_relations
 
 
 def test_route_continuation_owner_exports_thresholds_and_annotation() -> None:

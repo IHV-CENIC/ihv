@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts import s3_cli
-from scripts.ihv_sorter import sorter_cli
-from scripts.ihv_sorter.sorter_cli import (
+from storage import s3_cli
+from ingestion.sorter import sorter_cli
+from ingestion.sorter.sorter_cli import (
     build_argument_parser,
     default_unsorted_root,
 )
-from scripts.ihv_sorter.runtime_s3 import resolve_sorter_input_context
+from ingestion.sorter.runtime_s3 import resolve_sorter_input_context
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -82,14 +82,14 @@ def test_sorter_parser_preserves_operational_cli_contract() -> None:
 def test_sorter_uses_direct_runtime_owners() -> None:
     """Prevent the retired mixed runtime module and record from returning."""
 
-    assert not (REPO_ROOT / "scripts/ihv_sorter/runtime.py").exists()
+    assert not (REPO_ROOT / "ingestion/sorter/runtime.py").exists()
     entrypoint_source = (
-        REPO_ROOT / "scripts/ihv_sorter/sort_unsorted_media_by_block.py"
+        REPO_ROOT / "ingestion/sorter/sort_unsorted_media_by_block.py"
     ).read_text(encoding="utf-8")
-    models_source = (REPO_ROOT / "scripts/ihv_sorter/models.py").read_text(encoding="utf-8")
+    models_source = (REPO_ROOT / "ingestion/sorter/models.py").read_text(encoding="utf-8")
 
-    assert "scripts.ihv_sorter.sorter_cli import parse_args" in entrypoint_source
-    assert "scripts.ihv_sorter.runtime import" not in entrypoint_source
+    assert "ingestion.sorter.sorter_cli import parse_args" in entrypoint_source
+    assert "ingestion.sorter.runtime import" not in entrypoint_source
     assert "class ExiftoolRuntime" not in models_source
 
 

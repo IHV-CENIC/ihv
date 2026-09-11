@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion.direct_odm_batch_profiles import direct_odm_resource_profile
-import map.ingestion.direct_odm_orthophoto_tiled as direct_odm_orthophoto_tiled
-from map.ingestion.direct_odm_orthophoto_recovery import build_recovery_process_script
+from ingestion.direct_odm_batch_profiles import direct_odm_resource_profile
+import ingestion.direct_odm_orthophoto_tiled as direct_odm_orthophoto_tiled
+from ingestion.direct_odm_orthophoto_recovery import build_recovery_process_script
 
 
 def test_sequential_band_recovery_avoids_four_band_renderer_memory() -> None:

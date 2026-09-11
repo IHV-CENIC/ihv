@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from map.ingestion.dagster_sorted_extractor_run_config import (
+from ingestion.dagster.dagster_sorted_extractor_run_config import (
     map_sorted_extractor_run_config,
 )
-from map.ingestion.metadata_report_options import MetadataReportOptions
-from map.ingestion.sorted_extractor import build_selected_sorted_extractor_report
+from ingestion.metadata_report_options import MetadataReportOptions
+from ingestion.sorted_extractor import build_selected_sorted_extractor_report
 from subprocess_test_support import RecordingTextCommandRunner
 
 

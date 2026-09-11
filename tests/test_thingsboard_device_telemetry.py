@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from dashboard.thingsboard import thingsboard_device_telemetry as device_telemetry
+from sensors.thingsboard import thingsboard_device_telemetry as device_telemetry
 
 
 def test_upload_uses_device_scoped_timestamped_batches(

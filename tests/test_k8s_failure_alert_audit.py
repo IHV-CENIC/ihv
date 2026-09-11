@@ -10,9 +10,9 @@ import urllib.error
 
 import pytest
 
-from scripts import k8s_failure_alert_audit as audit
-from scripts import k8s_failure_alert_smtp as smtp
-from scripts import send_k8s_failure_alert as sender
+from k8s import k8s_failure_alert_audit as audit
+from k8s import k8s_failure_alert_smtp as smtp
+from k8s import send_k8s_failure_alert as sender
 
 
 def _audit_environment(**overrides: str) -> dict[str, str]:

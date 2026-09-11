@@ -6,8 +6,8 @@ from pathlib import Path
 
 import yaml
 
-from dashboard import kubectl_transport
-from dashboard.purpleair import deployment
+from sensors import kubectl_transport
+from sensors.purpleair import deployment
 
 
 def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> None:
@@ -29,7 +29,7 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
     assert container["command"] == [
         "python",
         "-m",
-        "dashboard.purpleair.sync",
+        "sensors.purpleair.sync",
     ]
     assert container["envFrom"] == [{"secretRef": {"name": deployment.SECRET_NAME}}]
     assert container["securityContext"]["readOnlyRootFilesystem"] is True

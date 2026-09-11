@@ -9,11 +9,11 @@ import sys
 
 import pytest
 
-from dashboard.thingsboard import weather_gov_observations as observations
-from dashboard.thingsboard import weather_gov_observation_sync as sync
-from dashboard.thingsboard import weather_gov_station as station_policy
-from dashboard.thingsboard import weather_gov_telemetry as telemetry
-from scripts import time_helpers
+from sensors.thingsboard import weather_gov_observations as observations
+from sensors.thingsboard import weather_gov_observation_sync as sync
+from sensors.thingsboard import weather_gov_station as station_policy
+from sensors.thingsboard import weather_gov_telemetry as telemetry
+from common import time_helpers
 
 
 def test_collector_cli_preserves_dry_run_report_contract(

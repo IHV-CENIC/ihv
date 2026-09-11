@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from dashboard.chirpstack.milesight_reliability_policy import EM500_CO2_TARGETS
+from sensors.chirpstack.milesight_reliability_policy import EM500_CO2_TARGETS
 from tests.chirpstack_reconciliation_test_support import assert_no_nested_keys
 
 
-REPORT_PATH = Path("dashboard/chirpstack/reconciliation/em500-co2-toolbox-calibration.json")
+REPORT_PATH = Path("sensors/chirpstack/reconciliation/em500-co2-toolbox-calibration.json")
 
 
 def test_physical_calibration_evidence_covers_the_exact_co2_fleet() -> None:

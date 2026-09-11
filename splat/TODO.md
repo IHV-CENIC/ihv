@@ -30,7 +30,7 @@ This doc only tracks remaining work. CHANGELOG.md records completed milestones.
   `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260417-rebuild4`, and the
   train-only rerun for `20260416-205244` has been recreated with that tag.
 
-Helper: use `./scripts/check_job.sh <job> <ns>` for quick status/log tails.
+Helper: use `./k8s/check_job.sh <job> <ns>` for quick status/log tails.
 
 ## Priority Tasks
 
@@ -42,9 +42,9 @@ Helper: use `./scripts/check_job.sh <job> <ns>` for quick status/log tails.
   - [x] align checked-in splat scene/storage defaults and README examples with the active
         `ihv-cenic` bucket so fresh validation renders target the documented P-block S3 paths
   - [x] add a reusable in-cluster image-tar relay recovery path for stalled `image-publish`
-        builds via `scripts/push_image_from_pod.sh` plus the companion relay Job/RBAC
-        manifests, so completed `/workspace/image.tar` artifacts can be re-pushed without
-        routing the payload through the operator laptop
+        builds via `k8s/push_image_from_pod.sh` plus the companion relay Job/RBAC manifests, so
+        completed `/workspace/image.tar` artifacts can be re-pushed without routing the payload
+        through the operator laptop
   - [x] align the server-side scene runner's embedded COLMAP/trainer memory limits with the
         policy-safe `19660Mi` value so `submit_scene.sh --server` stops emitting the Gatekeeper
         1.2 ratio warning

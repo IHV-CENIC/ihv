@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import single_block_source_grouping, single_block_source_grouping_policy
+from ingestion import single_block_source_grouping, single_block_source_grouping_policy
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -160,7 +160,7 @@ def test_grouping_owners_expose_direct_surfaces_and_retire_duplicate_module() ->
         "group_sorted_single_block_source_sets",
         "replace_grouped_file_parents",
     ]
-    assert not (REPO_ROOT / "map/ingestion/sorted_single_block_source_grouping.py").exists()
+    assert not (REPO_ROOT / "ingestion/sorted_single_block_source_grouping.py").exists()
     source = Path(single_block_source_grouping.__file__).read_text(encoding="utf-8")
     assert "single_block_source_grouping_policy import" in source
     for moved_name in single_block_source_grouping_policy.__all__:

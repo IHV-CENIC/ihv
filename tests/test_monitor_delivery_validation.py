@@ -5,9 +5,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from dashboard.chirpstack.local_archive import watchdog
-from scripts import external_cluster_monitor as monitor
-from scripts.send_k8s_failure_alert import AlertTransition
+from sensors.chirpstack.local_archive import watchdog
+from k8s import external_cluster_monitor as monitor
+from k8s.send_k8s_failure_alert import AlertTransition
 
 
 @pytest.mark.parametrize(

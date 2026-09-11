@@ -5,8 +5,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from map.ingestion import cli as ingestion_cli
-from map.ingestion import (
+from ingestion import cli as ingestion_cli
+from ingestion import (
     cli_catalog_report_commands,
     cli_dataset_commands,
     cli_derivative_commands,
@@ -15,7 +15,7 @@ from map.ingestion import (
     cli_sorted_media_commands,
     cli_unsorted_intake_commands,
 )
-from map.ingestion import cli_commands, cli_output, cli_parser, cli_report_parser
+from ingestion import cli_commands, cli_output, cli_parser, cli_report_parser
 
 
 def test_cli_exposes_only_entrypoint_operations() -> None:
@@ -125,9 +125,9 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
         assert set(owner.POST_CATALOG_COMMANDS) == expected_commands
         assert all(name not in owner.__dict__ for name in ("Any", "Callable", "argparse"))
 
-    assert not Path("map/ingestion/cli_catalog_commands.py").exists()
-    assert not Path("map/ingestion/cli_intake_commands.py").exists()
-    assert not Path("map/ingestion/cli_report_commands.py").exists()
+    assert not Path("ingestion/cli_catalog_commands.py").exists()
+    assert not Path("ingestion/cli_intake_commands.py").exists()
+    assert not Path("ingestion/cli_report_commands.py").exists()
     cli_source = Path(ingestion_cli.__file__).read_text(encoding="utf-8")
     parser_source = Path(cli_parser.__file__).read_text(encoding="utf-8")
     assert "if args.command" not in cli_source

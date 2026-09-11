@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from GIS.scripts import generate_device_health_dashboard as dashboard_command
-from dashboard.thingsboard.thingsboard_device_health_generation import generate_dashboard
+from sensors.thingsboard.thingsboard_device_health_generation import generate_dashboard
 
 
 def test_generate_device_health_dashboard_uses_shared_data_key_builder() -> None:

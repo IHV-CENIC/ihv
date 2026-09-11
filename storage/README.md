@@ -308,7 +308,7 @@ the repository strict timezone-aware RFC 3339 parser. A timezone-less lease time
 becomes a local time.
 
 The AWS CLI fallback shares endpoint-aware command construction and captured text execution
-with `scripts.s3_cli`. The boto3 and CLI stores also share candidate-key filtering,
+with `storage.s3_cli`. The boto3 and CLI stores also share candidate-key filtering,
 current-payload reads, missing-object filtering, and server-timestamp enrichment. Pagination,
 token/version handling, command failures, and operation-specific errors remain with their
 backend owners.
@@ -386,7 +386,7 @@ environment, URI, S3-prefix, and subprocess policy remain in `preupload_reconcil
 All three are installed with the nightly `storage.scripts` payload.
 
 The workflow-specific modules do not forward the shared filesystem APIs. The alignment-report
-and rclone adapters reuse `scripts.s3_uri` for S3 scheme, bucket, and key normalization. They
+and rclone adapters reuse `storage.s3_uri` for S3 scheme, bucket, and key normalization. They
 apply their own root validation or rclone syntax after that. No aggregate reconcile module sits
 between them.
 
@@ -494,10 +494,10 @@ them, then run
 execution or copying of loose sibling Python files is not a supported runtime.
 
 The alignment package keeps its immutable `MovePlan` in the contracts module. Planning owns
-only S3/local target selection, while repository-wide `scripts.s3_cli` owns AWS command
+only S3/local target selection, while repository-wide `storage.s3_cli` owns AWS command
 construction, checked JSON decoding, and paginated raw-object listing. The inventory module
 adapts those raw objects into sorted-root entries. The report module owns correction-report
-policy plus CSV/count audit output while repository-wide `scripts.json_helpers` owns its
+policy plus CSV/count audit output while repository-wide `common.json_helpers` owns its
 object-shaped file boundary. Execution owns local filesystem identity and mutation, and the
 shell module owns standalone script rendering. The CLI and pre-upload reconciler compose those
 direct owners, with the composed audit persisted through the repository JSON artifact writer.
@@ -545,7 +545,7 @@ chasing the installed plist templates first.
 The nightly uploader and `IHV-UPLOAD` bisync agent share one installed
 `storage.scripts.local_operation_lock` runtime. Both wrappers expose the installed payload root
 through `PYTHONPATH` and invoke that package owner directly. The installer stages its
-`scripts.time_helpers` dependency so lock metadata retains explicit `+00:00` timestamps even
+`common.time_helpers` dependency so lock metadata retains explicit `+00:00` timestamps even
 when only the bisync agent is installed.
 
 ### Keep the external and NVMe `IHV-UPLOAD` folders synchronized
@@ -683,8 +683,8 @@ storage/macos/install.sh --only-nightly --install-rclone
 ```
 
 This installs only `com.ihv.nightly-upload`, `run-nightly-upload.sh`, `upload_ihv_data.sh`, the
-required `storage.scripts` package modules, and the shared `scripts.s3_cli`, `scripts.s3_uri`,
-`scripts.s3_object_metadata`, `scripts.json_helpers`, and `scripts.time_helpers` owners. The
+required `storage.scripts` package modules, and the shared `storage.s3_cli`, `storage.s3_uri`,
+`storage.s3_object_metadata`, `common.json_helpers`, and `common.time_helpers` owners. The
 launcher invokes the package reconcile and nightly-state entrypoints directly. Report
 retrieval, processed-unsorted reconciliation, sorted-prefix alignment, and watchdog state
 therefore keep their explicit module dependencies. It creates `~/.config/ihv/upload.env` if
@@ -726,3 +726,13 @@ $env:WEBDAV_PASS = "..."
 the WebDAV endpoint for the `ihv-data-cephfs` PVC at `Z:` and labels the drive `ihv-cephfs`.
 Both scripts run foreground `rclone mount` processes. Keep the PowerShell window open until you
 unmount the drive.
+
+## Shared S3 helpers
+
+`storage.s3_cli`, `storage.s3_uri`, and `storage.s3_object_metadata` own the shared S3
+boundary. That boundary covers canonical AWS CLI command/JSON/paginated raw-listing transport,
+S3 URI classification/construction/parsing, ETag normalization, and
+Finder/repository-placeholder filtering. Map ingestion, GIS, the sorter, and storage
+reconciliation share it. Raw listing does not hide placeholders. Each workflow applies the
+shared metadata predicate at its own inventory boundary. Callers with bounded AWS runtime
+policy can pass global CLI options without restoring local pagination or URI rendering.

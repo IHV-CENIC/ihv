@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from scripts.ihv_sorter import gps_assignment
-from scripts.ihv_sorter.gps_sidecar import SidecarExtraction
+from ingestion.sorter import gps_assignment
+from ingestion.sorter.gps_sidecar import SidecarExtraction
 
 
 def test_assign_file_to_block_skips_exiftool_when_sidecar_points_exist(

@@ -6,12 +6,12 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 from GIS.scripts.xml_namespaces import local_name
-from map.ingestion import gis_reference_feature_records, gis_reference_kml_queries
-from map.ingestion.gis_reference_feature_records import (
+from ingestion import gis_reference_feature_records, gis_reference_kml_queries
+from ingestion.gis_reference_feature_records import (
     feature_records,
     normalize_kmz_resource_path,
 )
-from map.ingestion.gis_reference_kml_queries import (
+from ingestion.gis_reference_kml_queries import (
     direct_text,
     document,
     serialized_elements,
@@ -19,7 +19,7 @@ from map.ingestion.gis_reference_kml_queries import (
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-KML_MODULE = REPO_ROOT / "map" / "ingestion" / "gis_reference_kml.py"
+KML_MODULE = REPO_ROOT / "ingestion/gis_reference_kml.py"
 
 
 def _root() -> ET.Element:

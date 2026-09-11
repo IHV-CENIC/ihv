@@ -404,7 +404,7 @@ the connection details a test does not care about stay out of the test body whil
 request calls still compare the session by value. Pass `token=None` for a session with no
 headers, which suits a test that replaces the transport itself.
 
-The JSON helper suites separate what `scripts.json_helpers` does from who uses it. Decoding,
+The JSON helper suites separate what `common.json_helpers` does from who uses it. Decoding,
 file persistence, and report emission each have their own behavior suite.
 `test_json_helper_adoption.py` owns the manifests naming every first-party consumer of a JSON
 responsibility and reads those files through one `repository_sources()` helper, so a renamed or
@@ -631,12 +631,12 @@ behavior.
 
 The Python-native failure-log path keeps environment, credential, and object-prefix policy in
 `failure_log_upload_settings.py`. `failure_log_upload.py` owns only direct path-style SigV4
-transport. `scripts.k8s_service_account` owns the JSON/text API client reused by failure
-capture and annotation-backed alert state, `k8s_failure_bundle_artifacts.py` owns log text and
-per-Pod logs, `scripts.json_helpers` owns stable JSON artifacts, and `k8s_failure_capture.py`
-owns typed Job/controller selection plus one shared selected-Pod traversal. Ownership
-regressions preserve the selector-free controller boundary and verify that the generated
-ConfigMap stages the shared transport and JSON owners without the retired capture-only client.
+transport. `k8s.k8s_service_account` owns the JSON/text API client reused by failure capture
+and annotation-backed alert state, `k8s_failure_bundle_artifacts.py` owns log text and per-Pod
+logs, `common.json_helpers` owns stable JSON artifacts, and `k8s_failure_capture.py` owns typed
+Job/controller selection plus one shared selected-Pod traversal. Ownership regressions preserve
+the selector-free controller boundary and verify that the generated ConfigMap stages the shared
+transport and JSON owners without the retired capture-only client.
 
 ChirpStack event-driven direct-owner tests share JSON event objects, cancellable deterministic
 streams, bounded-timeout client playback, and queue counts through

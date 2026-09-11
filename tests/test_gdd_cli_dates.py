@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard.gdd_cli_dates import (
+from sensors.thingsboard.gdd_cli_dates import (
     last_complete_vineyard_date,
     parse_iso_date_argument,
     validate_season_window,
@@ -38,8 +38,8 @@ def test_season_window_arguments_are_shared_by_both_backfills() -> None:
     """Keep both season backfills on one option set rather than two copies."""
     repository = Path(__file__).resolve().parents[1]
     commands = (
-        "dashboard/thingsboard/backfill_block_gdd.py",
-        "dashboard/thingsboard/backfill_ksts_daily_summary_gaps.py",
+        "sensors/thingsboard/backfill_block_gdd.py",
+        "sensors/thingsboard/backfill_ksts_daily_summary_gaps.py",
     )
 
     for relative_path in commands:

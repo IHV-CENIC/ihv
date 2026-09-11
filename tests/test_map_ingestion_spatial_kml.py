@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from zipfile import ZipFile
 
-from map.ingestion.spatial_kml import parse_kml_polygons, parse_spatial_boundary_polygons
-from scripts.ihv_sorter.block_polygon_lookup import blocks_for_point
+from ingestion.spatial_kml import parse_kml_polygons, parse_spatial_boundary_polygons
+from ingestion.sorter.block_polygon_lookup import blocks_for_point
 
 
 def test_parse_kml_polygons_loads_block_files(tmp_path: Path) -> None:

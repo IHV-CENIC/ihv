@@ -10,7 +10,7 @@ import inspect
 def test_live_catalog_exposes_only_the_store_owner() -> None:
     """Keep SQL, schema, dataset, and pgSTAC helpers private to their owners."""
 
-    module = import_module("map.ingestion.live_catalog")
+    module = import_module("ingestion.live_catalog")
 
     assert module.__all__ == ["LiveCatalogStore"]
     for name in (
@@ -38,10 +38,10 @@ def test_live_catalog_exposes_only_the_store_owner() -> None:
 def test_live_catalog_dataset_owners_have_direct_surfaces() -> None:
     """Keep dataset reads separate from audited SQL and review mutations."""
 
-    query_module = import_module("map.ingestion.live_catalog_dataset_queries")
-    write_module = import_module("map.ingestion.live_catalog_dataset_writes")
+    query_module = import_module("ingestion.live_catalog_dataset_queries")
+    write_module = import_module("ingestion.live_catalog_dataset_writes")
 
-    assert find_spec("map.ingestion.live_catalog_datasets") is None
+    assert find_spec("ingestion.live_catalog_datasets") is None
     assert query_module.__all__ == ["LiveDatasetQuery"]
     assert write_module.__all__ == ["LiveDatasetWriter"]
     for name in (
@@ -63,7 +63,7 @@ def test_live_catalog_dataset_owners_have_direct_surfaces() -> None:
 def test_live_catalog_stac_writer_exposes_only_its_operations() -> None:
     """Keep shared pgSTAC reads private and expose only typed operations."""
 
-    module = import_module("map.ingestion.live_catalog_stac")
+    module = import_module("ingestion.live_catalog_stac")
 
     assert module.__all__ == [
         "LiveStacCatalog",

@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from dashboard.thingsboard import thingsboard_reference_device as reference_device
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
+from sensors.thingsboard import thingsboard_reference_device as reference_device
+from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 from tests.thingsboard_test_support import probe_session
 
 

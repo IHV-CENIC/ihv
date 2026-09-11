@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from dashboard.thingsboard import (
+from sensors.thingsboard import (
     thingsboard_variable_inventory,
     thingsboard_variable_summary,
 )
-from dashboard.thingsboard.thingsboard_variable_inventory import collect_global_values
+from sensors.thingsboard.thingsboard_variable_inventory import collect_global_values
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-VARIABLE_COMMAND = REPO_ROOT / "dashboard" / "thingsboard" / "thingsboard_variables.py"
+VARIABLE_COMMAND = REPO_ROOT / "sensors/thingsboard/thingsboard_variables.py"
 
 
 def test_inventory_owner_collects_stable_global_alias_and_data_key_values() -> None:

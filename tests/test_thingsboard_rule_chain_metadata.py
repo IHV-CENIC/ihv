@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
+from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
+from sensors.thingsboard.thingsboard_rule_chain_metadata import (
     append_missing_connections,
     fetch_root_rule_chain_metadata,
     rule_chain_connection_exists,
@@ -112,26 +112,26 @@ def test_fetch_root_rule_chain_metadata_uses_the_authenticated_session_transport
 
 def test_synchronizers_use_the_shared_rule_chain_owners() -> None:
     """Prevent local graph, reconciliation, and cross-synchronizer owners from returning."""
-    owner_source = Path("dashboard/thingsboard/thingsboard_rule_chain_metadata.py").read_text(
+    owner_source = Path("sensors/thingsboard/thingsboard_rule_chain_metadata.py").read_text(
         encoding="utf-8"
     )
     reconciliation_source = Path(
-        "dashboard/thingsboard/thingsboard_rule_chain_reconciliation.py"
+        "sensors/thingsboard/thingsboard_rule_chain_reconciliation.py"
     ).read_text(encoding="utf-8")
     command_owner_source = Path(
-        "dashboard/thingsboard/thingsboard_rule_chain_command.py"
+        "sensors/thingsboard/thingsboard_rule_chain_command.py"
     ).read_text(encoding="utf-8")
     normalizer_plan_source = Path(
-        "dashboard/thingsboard/atmos41_normalizer_rule_chain.py"
+        "sensors/thingsboard/atmos41_normalizer_rule_chain.py"
     ).read_text(encoding="utf-8")
     normalizer_command_source = Path(
-        "dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py"
+        "sensors/thingsboard/sync_atmos41_telemetry_normalizer.py"
     ).read_text(encoding="utf-8")
     sanitizer_plan_source = Path(
-        "dashboard/thingsboard/sensor_telemetry_sanitizer_rule_chain.py"
+        "sensors/thingsboard/sensor_telemetry_sanitizer_rule_chain.py"
     ).read_text(encoding="utf-8")
     sanitizer_command_source = Path(
-        "dashboard/thingsboard/sync_sensor_telemetry_sanitizer.py"
+        "sensors/thingsboard/sync_sensor_telemetry_sanitizer.py"
     ).read_text(encoding="utf-8")
 
     for source in (normalizer_plan_source, sanitizer_plan_source):

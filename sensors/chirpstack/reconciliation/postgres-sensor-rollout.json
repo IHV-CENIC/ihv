@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-08-20T18:58:18Z",
+  "credentials_in_report": false,
+  "deployment": {
+    "namespace": "ihv-cenic",
+    "name": "map-sensor-ingestion",
+    "generation": 5,
+    "observed_generation": 5,
+    "available_replicas": 1,
+    "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-sensor-ingestion@sha256:0b47801d3e1de85a91f62ba1cc3dbd194f8e02e942fb3f496358d176359626c2",
+    "init_container_image_verified": true,
+    "api_container_image_verified": true,
+    "health_status": 200,
+    "unauthenticated_preflight_status": 401,
+    "authenticated_preflight_status": 204
+  },
+  "integrations": {
+    "application_count": 11,
+    "verified_count": 11,
+    "created_count": 0,
+    "updated_count": 0,
+    "preflight_status": 204,
+    "preserved_types": ["HTTP", "INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"]
+  },
+  "historical_backfill": {
+    "report": "sensors/chirpstack/reconciliation/postgres-sensor-backfill.json",
+    "window_start": "2026-01-22T00:00:00Z",
+    "window_end": "2026-08-20T18:00:00Z",
+    "source_uplink_count": 3960740,
+    "persisted_uplink_count": 3960740,
+    "uplinks_with_decoded_payload_count": 3960417,
+    "uplinks_without_decoded_payload_count": 323,
+    "distinct_device_count": 26
+  },
+  "empty_payload_investigation": {
+    "without_raw_payload_or_fport_count": 320,
+    "recoverable_se01_fport3_count": 3,
+    "recoverable_se01_record_count": 4,
+    "largest_synchronized_minute_cluster_count": 83,
+    "largest_synchronized_minute_cluster_device_count": 21,
+    "largest_synchronized_minute_cluster": "2026-05-22T04:51:00Z",
+    "conclusion": "320 rows preserve an Influx frame-counter observation without raw bytes or decoded fields; only three retained SE01 FPort 3 radio frames were codec misses"
+  },
+  "overlap_deduplication": {
+    "match_contract": "exact device/timestamp, otherwise one HTTP row with the same DevEUI and frame counter within five seconds",
+    "matched_before_count": 992,
+    "merged_count": 992,
+    "remaining_overlap_duplicate_count": 0,
+    "median_timestamp_delta_seconds": 0.112884,
+    "maximum_timestamp_delta_seconds": 2.036963,
+    "ambiguous_match_count": 0,
+    "merged_source_row_count": 992
+  },
+  "live_http_readback": {
+    "row_count": 1148,
+    "distinct_device_count": 25,
+    "latest_observed_at": "2026-08-20T18:57:23.534538+00:00"
+  },
+  "se01_fport3_codec": {
+    "device_profile": "SE01-LS",
+    "assigned_device_count": 4,
+    "before_sha256": "365ba5923fb674a25a059107102094742adbb2c0434e10754d36f2bc717dd077",
+    "after_sha256": "0d0176481699e2cf0ad575e6ad41bb78975e998be93607724c3bacebebf9169d",
+    "strict_mode_accumulator_declared": true,
+    "profile_reread_verified": true,
+    "retained_raw_frame_count": 3,
+    "retained_decoded_record_count": 4,
+    "strict_runtime_fields": ["DATALOG", "Node_type", "PNACKMD"],
+    "embedded_timestamp_fields": ["water_SOIL", "temp_SOIL", "conduct_SOIL"]
+  }
+}

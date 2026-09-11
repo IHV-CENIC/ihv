@@ -22,7 +22,7 @@ from GIS.scripts.enrich_sensor_sheet_rows import (
 )
 from GIS.scripts.enrich_sensor_sheet_blocks import infer_block_from_coords
 from GIS.scripts.enrich_sensor_sheet_reference import SensorSheetEnrichmentReference
-from map.ingestion.spatial_kml import parse_kml_polygons
+from ingestion.spatial_kml import parse_kml_polygons
 
 
 CURRENT_SENSOR_CSV_HEADERS = [

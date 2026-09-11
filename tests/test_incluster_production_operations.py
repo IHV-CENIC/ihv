@@ -8,7 +8,7 @@ import json
 import pytest
 import yaml
 
-from scripts.incluster_runtime import require_incluster_runtime
+from k8s.incluster_runtime import require_incluster_runtime
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,11 +44,11 @@ def test_heavy_reconciliation_modules_have_no_standalone_cli() -> None:
     """Keep every heavy reconciliation module free of a CLI entry point and localhost."""
 
     for relative_path in (
-        "dashboard/chirpstack/sensor_store_parity.py",
-        "dashboard/chirpstack/reconcile_sensor_store_parity.py",
-        "dashboard/chirpstack/reconcile_postgres_payload_fields.py",
-        "dashboard/chirpstack/reconcile_thingsboard_payload_fields.py",
-        "dashboard/chirpstack/reconcile_thingsboard_only_frames.py",
+        "sensors/chirpstack/sensor_store_parity.py",
+        "sensors/chirpstack/reconcile_sensor_store_parity.py",
+        "sensors/chirpstack/reconcile_postgres_payload_fields.py",
+        "sensors/chirpstack/reconcile_thingsboard_payload_fields.py",
+        "sensors/chirpstack/reconcile_thingsboard_only_frames.py",
     ):
         source = (ROOT / relative_path).read_text(encoding="utf-8")
         assert 'if __name__ == "__main__":' not in source
@@ -58,10 +58,10 @@ def test_heavy_reconciliation_modules_have_no_standalone_cli() -> None:
 def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
     """Run the reconciliation Job in cluster with approval hashes and apply turned off."""
 
-    source = (ROOT / "dashboard/chirpstack/sensor_store_reconciliation_job.py").read_text(
+    source = (ROOT / "sensors/chirpstack/sensor_store_reconciliation_job.py").read_text(
         encoding="utf-8"
     )
-    manifest = _documents("dashboard/chirpstack/k8s/sensor-store-reconciliation.job.yaml")[0]
+    manifest = _documents("sensors/chirpstack/k8s/sensor-store-reconciliation.job.yaml")[0]
 
     assert "require_incluster_runtime" in source
     assert "RECONCILIATION_APPROVED_REPORT_SHA256" in source
@@ -86,7 +86,7 @@ def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
 def test_cross_namespace_secret_sync_is_exactly_scoped() -> None:
     """Scope each secret-sync Role to one named secret, with read-only access at the source."""
 
-    documents = _documents("dashboard/chirpstack/k8s/reconciliation-rbac.yaml")
+    documents = _documents("sensors/chirpstack/k8s/reconciliation-rbac.yaml")
     roles = [item for item in documents if item["kind"] == "Role"]
     assert len(roles) == 2
     for role in roles:
@@ -124,12 +124,12 @@ def test_local_runtime_audit_has_only_narrow_exceptions() -> None:
     assert audit["installed_cleanup"]["remaining_ihv_map_port_forward_processes"] == 0
     owners = {item["owner"] for item in audit["retained_local_exceptions"]}
     assert owners == {
-        "dashboard/chirpstack/local_archive/ and "
-        "dashboard/chirpstack/deploy_local_archive_watchdog.sh",
-        "dashboard/thingsboard/UPGRADE.md",
+        "sensors/chirpstack/local_archive/ and "
+        "sensors/chirpstack/deploy_local_archive_watchdog.sh",
+        "sensors/thingsboard/UPGRADE.md",
         "map/QGIS.md",
         "map/docker-compose.yml and mcp/Dockerfile.combined",
-        "scripts/ihv_sorter/",
+        "ingestion/sorter/",
         "splat/scripts/expose_nerfstudio_viewer.sh",
         "storage/macos/",
     }

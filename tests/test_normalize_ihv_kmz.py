@@ -32,7 +32,7 @@ from GIS.scripts.se0x_names import (
     se0x_parent_name,
     se0x_sensor_number,
 )
-from scripts.text_values import collapsed_text
+from common.text_values import collapsed_text
 from tests.kmz_test_support import write_kmz_doc
 
 

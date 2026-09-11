@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 import subprocess
 
-import dashboard.thingsboard.gdd_year_selector_widget as widget_owner
-from dashboard.thingsboard.gdd_daily_contract import (
+import sensors.dashboard.thingsboard.gdd_year_selector_widget as widget_owner
+from sensors.thingsboard.gdd_daily_contract import (
     FIRST_GDD_SEASON_YEAR,
     LATEST_GDD_SEASON_YEAR,
     season_bounds,
 )
-from dashboard.thingsboard.gdd_year_selector_widget import (
+from sensors.dashboard.thingsboard.gdd_year_selector_widget import (
     CONTROLLER_SCRIPT,
     TEMPLATE_CSS,
     TEMPLATE_HTML,
@@ -23,7 +23,7 @@ from dashboard.thingsboard.gdd_year_selector_widget import (
     default_widget_config,
     year_windows,
 )
-from dashboard.thingsboard.widget_type_payloads import build_widget_type_payload
+from sensors.dashboard.thingsboard.widget_type_payloads import build_widget_type_payload
 
 
 def test_year_windows_are_exact_vineyard_seasons_from_2020_through_2026() -> None:

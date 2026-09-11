@@ -1,0 +1,190 @@
+"""Render direct-ODM source-download and workspace-publication transfer Jobs.
+
+One stage-parameterized owner selects the two low-resource rclone stages while retaining their
+distinct containers, labels, and resource policy. The high-resource processor remains separate;
+the shared namespace and scratch PVC belong to
+:mod:`ingestion.direct_odm_batch_job_support`.
+"""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, Literal
+
+from ingestion.direct_odm_batch_job_support import (
+    DIRECT_ODM_JOB_NAMESPACE,
+    direct_odm_scratch_workspace_volume,
+)
+from ingestion.direct_odm_batch_profiles import (
+    DirectOdmResourceProfile,
+    direct_odm_resource_profile,
+)
+from ingestion.kubernetes_job_identity import (
+    bounded_kubernetes_job_name,
+    kubernetes_stage_labels,
+)
+from ingestion.kubernetes_job_manifest import (
+    kubernetes_job_resources,
+    volume_mounts,
+)
+from ingestion.kubernetes_rclone_container import (
+    build_rclone_container,
+    build_rclone_source_download_script,
+    build_rclone_transfer_job,
+)
+from common.text_values import identifier_slug as _identifier_slug
+
+_DIRECT_ODM_SOURCE_PATTERNS = (
+    "*.jpg",
+    "*.jpeg",
+    "*.JPG",
+    "*.JPEG",
+    "*.tiff",
+    "*.tif",
+    "*.TIFF",
+    "*.TIF",
+)
+_DirectOdmTransferStage = Literal["source-download", "workspace-upload"]
+_DIRECT_ODM_TRANSFER_JOB_PREFIXES: dict[_DirectOdmTransferStage, str] = {
+    "source-download": "map-download",
+    "workspace-upload": "map-upload",
+}
+
+
+def direct_odm_transfer_job_name(
+    dataset_id: str,
+    *,
+    stage: _DirectOdmTransferStage,
+) -> str:
+    """Return the bounded name for one direct-ODM transfer stage.
+
+    Args:
+        dataset_id: Stable direct-ODM dataset identifier.
+        stage: Source-download or workspace-upload stage.
+
+    Returns:
+        Deterministic Kubernetes Job name no longer than 63 characters.
+
+    Raises:
+        ValueError: If ``stage`` is not a supported direct-ODM transfer stage.
+    """
+
+    try:
+        prefix = _DIRECT_ODM_TRANSFER_JOB_PREFIXES[stage]
+    except KeyError as error:
+        raise ValueError(f"unsupported direct-ODM transfer stage: {stage}") from error
+    return bounded_kubernetes_job_name(prefix, dataset_id)
+
+
+def build_direct_odm_transfer_job(
+    entry: Mapping[str, Any],
+    *,
+    stage: _DirectOdmTransferStage,
+    batch_id: str,
+) -> dict[str, Any]:
+    """Build one direct-ODM source-download or workspace-upload Job.
+
+    Args:
+        entry: Approved direct-ODM dataset entry.
+        stage: Source-download or workspace-upload stage to render.
+        batch_id: Durable ID of the manifest batch that owns the Job.
+
+    Returns:
+        Kubernetes Job manifest for source transfer or workspace publication and cleanup.
+
+    Raises:
+        ValueError: If ``stage`` is not a supported direct-ODM transfer stage.
+    """
+
+    dataset_id = str(entry["dataset_id"])
+    job_id = f"odm-{_identifier_slug(dataset_id)}"
+    name = direct_odm_transfer_job_name(dataset_id, stage=stage)
+    resource_profile = None
+    if stage == "source-download":
+        profile = direct_odm_resource_profile(entry)
+        resource_profile = profile.name
+        container = _download_container(
+            str(entry["set_prefix"]).strip("/"),
+            f"/workspace/{job_id}",
+            profile,
+        )
+    else:
+        container = _workspace_upload_container(
+            str(entry["set_prefix"]).strip("/"),
+            f"/workspace/{job_id}",
+        )
+    return build_rclone_transfer_job(
+        name=name,
+        namespace=DIRECT_ODM_JOB_NAMESPACE,
+        labels=kubernetes_stage_labels(
+            "map-direct-odm-batch",
+            batch_id,
+            dataset_id,
+            stage,
+            resource_profile=resource_profile,
+        ),
+        container=container,
+        workspace_volume=direct_odm_scratch_workspace_volume(),
+    )
+
+
+def _download_container(
+    source_prefix: str,
+    workdir: str,
+    profile: DirectOdmResourceProfile,
+) -> dict[str, Any]:
+    """Build the rclone container that copies supported source imagery.
+
+    Args:
+        source_prefix: Canonical S3 prefix containing the approved source set.
+        workdir: Batch-isolated CephFS workspace for downloaded imagery.
+        profile: Selected resource profile supplying download reservations.
+
+    Returns:
+        Low-resource rclone container with image-only filters and a nonempty-source guard.
+    """
+
+    return build_rclone_container(
+        name="download",
+        script=build_rclone_source_download_script(
+            source_prefix=source_prefix,
+            workdir=workdir,
+            destination_name="images",
+            include_patterns=_DIRECT_ODM_SOURCE_PATTERNS,
+        ),
+        resources=kubernetes_job_resources(
+            cpu=profile.download_cpu,
+            memory=profile.download_memory,
+            ephemeral_request=profile.download_ephemeral_request,
+            ephemeral_limit=profile.download_ephemeral_limit,
+        ),
+        volume_mounts=volume_mounts("workspace", "/workspace"),
+    )
+
+
+def _workspace_upload_container(source_prefix: str, workdir: str) -> dict[str, Any]:
+    """Build the rclone container that publishes and removes a completed workspace.
+
+    Args:
+        source_prefix: Canonical S3 prefix that owns the derivative output.
+        workdir: Completed CephFS workspace to publish and remove.
+
+    Returns:
+        Low-resource rclone container with source-image exclusion and post-copy cleanup.
+    """
+
+    return build_rclone_container(
+        name="upload",
+        script=(
+            f"test -d '{workdir}'\n"
+            + f"rm -rf '{workdir}/images'\n"
+            + f"rclone copy '{workdir}' 's3:ihv-cenic/{source_prefix}/derivatives/odm/' \\\n  --config /config/rclone/rclone.conf \\\n  --exclude 'images/**'\n"
+            + f"rm -rf '{workdir}'\n"
+        ),
+        volume_mounts=volume_mounts("workspace", "/workspace"),
+    )
+
+
+__all__ = ["build_direct_odm_transfer_job", "direct_odm_transfer_job_name"]

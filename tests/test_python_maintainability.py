@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from scripts.dev import audit_python_maintainability as command
-from scripts.dev.python_maintainability import analyze_python_files, render_report
+from dev import audit_python_maintainability as command
+from dev.python_maintainability import analyze_python_files, render_report
 
 
 def _write(path: Path, source: str) -> Path:

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.ihv_sorter.models import S3Context
-from scripts.ihv_sorter.scan_discovery_media import (
+from ingestion.sorter.models import S3Context
+from ingestion.sorter.scan_discovery_media import (
     folder_media_files,
     media_paths_from_s3_keys,
     source_media_groups,

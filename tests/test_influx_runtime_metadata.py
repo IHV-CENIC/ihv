@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from dashboard.influxdb.runtime import metadata_payload
+from sensors.influxdb.runtime import metadata_payload
 from tests.influx_runtime_test_support import watchdog as watchdog
 
 
@@ -88,7 +88,7 @@ def test_watchdog_rejects_zeroed_kv_despite_large_sql_part(watchdog, monkeypatch
 
 
 def test_watchdog_and_snapshot_share_raw_contract(watchdog, monkeypatch, tmp_path):
-    snapshot = importlib.import_module("dashboard.influxdb.runtime.snapshot_metadata")
+    snapshot = importlib.import_module("sensors.influxdb.runtime.snapshot_metadata")
     monkeypatch.setattr(snapshot, "fetch_metadata", lambda *args: {"kv": valid_bolt(4095)})
     monkeypatch.setattr(snapshot, "DESTS", [str(tmp_path)])
     with pytest.raises(RuntimeError, match="small"):

@@ -1,0 +1,69 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ihv-purpleair-sync
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-purpleair-sync
+    app.kubernetes.io/component: telemetry-ingestion
+spec:
+  schedule: "*/10 * * * *"
+  timeZone: America/Los_Angeles
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 300
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: ihv-purpleair-sync
+            app.kubernetes.io/component: telemetry-ingestion
+        spec:
+          restartPolicy: Never
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: purpleair
+                          - pas.hart2.net.internet2.edu
+                          - hcc-nrp-sec-c1109.unl.edu
+                          - hcc-nrp-pki-c1703.unl.edu
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sync
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:7665abc10268a2748db70944e1790dcce925cf6fe8c5c597eb68b7da19c5f71d
+              imagePullPolicy: IfNotPresent
+              workingDir: /app
+              command:
+                - python
+                - -m
+                - sensors.purpleair.sync
+              envFrom:
+                - secretRef:
+                    name: ihv-purpleair-sync
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 32Mi
+                limits:
+                  cpu: 30m
+                  memory: 38Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true

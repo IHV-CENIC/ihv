@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.chirpstack.concurrent_targets import collect_target_results
+from sensors.chirpstack.concurrent_targets import collect_target_results
 
 
 def test_target_results_capture_operational_errors_and_sort_by_name() -> None:
@@ -50,7 +50,7 @@ def test_target_results_propagate_unhandled_failures() -> None:
 def test_fleet_orchestrators_use_the_shared_target_collector() -> None:
     """Prevent duplicated executor and future collection loops from returning."""
 
-    root = Path(__file__).parents[1] / "dashboard" / "chirpstack"
+    root = Path(__file__).parents[1] / "sensors/chirpstack"
     for module_name in (
         "em500_local_history_resume.py",
         "milesight_reliability_rollout.py",

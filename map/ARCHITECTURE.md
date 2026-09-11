@@ -149,7 +149,7 @@ independent sources of truth.
 
 ## Ingestion and publication pipeline
 
-`scripts.environment` is the direct owner for generic process-environment normalization shared
+`common.environment` is the direct owner for generic process-environment normalization shared
 by Dagster configuration, guarded S3 clients, Field Capture, and sensor ingestion. Boolean and
 general integer readers retain strict run-config behavior. Bounded readers preserve each
 service's public configuration exception, and the positive-integer reader can deliberately
@@ -158,7 +158,7 @@ Comma-separated process lists and exact required database credentials use the sa
 owner without normalizing password bytes. The sorted-media configuration owner retains only its
 domain-specific `MAP_INGESTION_STORE_ROOT` default. There is no map-wide, ingestion-specific,
 Dagster-specific, or per-runtime environment facade. Dagster, Field Capture, sensor-ingestion,
-and sorter images stage `scripts.environment` directly.
+and sorter images stage `common.environment` directly.
 
 `map.s3_client` is the direct boto3 construction owner shared by Field Capture, embedded-GPS
 cache transport, and review actions. Each consumer retains its own environment, credential,
@@ -220,12 +220,12 @@ The separate `map_unified_upload_watcher` Dagster sensor is not an S3 event list
 owns durable cursor decoding plus pure queue-count and replica decisions, and
 `dagster_upload_watcher_scaling` owns Postgres queue access and Kubernetes scale-subresource
 transport. Snapshot and cursor decoding share strict optional-string normalization directly
-from `scripts.text_values` without sharing provider or state policy. The sensor checks
-immutable ready markers under `IHV_UPLOAD/_watch/` every 15 seconds, records the settled
-starting snapshot without replaying historic uploads, and starts a catalog-only production
-pipeline only when a later complete-batch marker appears. It also scales the private
-field-capture worker and STT Deployment from the durable media-job queue. Uploaders must write
-a ready marker only after the batch is complete.
+from `common.text_values` without sharing provider or state policy. The sensor checks immutable
+ready markers under `IHV_UPLOAD/_watch/` every 15 seconds, records the settled starting
+snapshot without replaying historic uploads, and starts a catalog-only production pipeline only
+when a later complete-batch marker appears. It also scales the private field-capture worker and
+STT Deployment from the durable media-job queue. Uploaders must write a ready marker only after
+the batch is complete.
 
 An intake or report run is safe to launch only when it is configured for report-local catalog
 state and no-copy actions. Any production copy, tag, delete, derivative, or live-catalog action
@@ -334,7 +334,7 @@ makes the deletion recoverable but does not provide a separate move operation.
 
 | Capability                                                            | State                                         | Notes                                                                                                                                                       |
 | --------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Inventory, path parsing, grouping, classification, and review records | Current                                       | Implemented in `map.ingestion` and surfaced through Dagster reports/jobs.                                                                                   |
+| Inventory, path parsing, grouping, classification, and review records | Current                                       | Implemented in `ingestion` and surfaced through Dagster reports/jobs.                                                                                       |
 | Live spatial/catalog registration                                     | Current when deliberately selected            | Writes explicit PostGIS spatial tables and pgSTAC/STAC records.                                                                                             |
 | Review-gated copy/tagging                                             | Current                                       | Requires an approved decision/manifest. Default workflows are non-destructive.                                                                              |
 | Direct ODM, COG publication, and derived STAC registration            | Current for explicitly selected approved sets | Resource-heavy processing is not an automatic consequence of a scan.                                                                                        |
@@ -402,7 +402,7 @@ JWT, not its auth cookie, for protected field-capture requests.
 The React application gets boundaries and sensors from static GeoJSON packaged in the frontend
 image. The two exporters share FeatureCollection extent aggregation through
 `map.scripts.frontend_geojson` and compact, newline-terminated persistence through
-`scripts.json_helpers.write_json`. The application gets map-loadable imagery by searching STAC
+`common.json_helpers.write_json`. The application gets map-loadable imagery by searching STAC
 for HTTP(S) GeoTIFF assets and asks TiTiler to render those explicit COG URLs. MapLibre owns
 map presentation. It does not access PostGIS, S3, or InfluxDB directly.
 
@@ -590,13 +590,13 @@ Use the checked-in helpers rather than a local Docker build or a direct Kaniko r
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
-  scripts/build_runtime_image_in_k8s.sh)"
+  k8s/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=api TAG=field-capture-api bash \
-  scripts/build_runtime_image_in_k8s.sh)"
+  k8s/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=field-capture-stt bash \
-  scripts/build_runtime_image_in_k8s.sh)"
+  k8s/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=sensor-ingestion bash \
-  scripts/build_runtime_image_in_k8s.sh)"
+  k8s/build_runtime_image_in_k8s.sh)"
 eval "$(TAG=map-frontend bash map/scripts/build_frontend_image_in_k8s.sh)"
 MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" \
   MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
@@ -721,7 +721,7 @@ use the report/manifest for a data-processing claim.
 | Public Scout controls and layer               | `ScoutPublicMapControls.tsx`, `useScoutPublicRecords.ts`, `useScoutPublicMapLayer.ts`                                                                                                                                                                                                                                                                                                                                      | Public visibility-gated field-capture API.                                                  |
 | Private workspace and capture client          | `useFieldCaptureAccount.ts`, `FieldCaptureAccountCard.tsx`, `FieldCaptureWorkspace.tsx`, `useFieldCaptureSubmission.ts`, `useFieldCaptureLocation.ts`, `useFieldCaptureUploads.ts`, `useScoutMode.ts`, `useScoutMediaRecording.ts`, `ScoutRecordsPanel.tsx`, `useScoutPrivateRecords.ts`, `fieldCaptureContracts.ts`, `fieldCaptureTransport.ts`, `fieldCaptureCaptureApi.ts`, `fieldCaptureScoutApi.ts`, `field_capture/` | Better Auth JWT and PostGIS/S3 media contract.                                              |
 | Frontend styling                              | `map/frontend/src/styles.css` (import manifest) and `map/frontend/src/styles/` partials                                                                                                                                                                                                                                                                                                                                    | Cascade order is the import order. `tests/map_frontend_support.py` reads them as one sheet. |
-| Ingestion and registration                    | `map/ingestion/`                                                                                                                                                                                                                                                                                                                                                                                                           | [SORTING.md](SORTING.md), [SCHEMA.md](SCHEMA.md), and Dagster definitions.                  |
+| Ingestion and registration                    | `ingestion/`                                                                                                                                                                                                                                                                                                                                                                                                               | [SORTING.md](SORTING.md), [SCHEMA.md](SCHEMA.md), and Dagster definitions.                  |
 | Kubernetes stack                              | `map/k8s/`                                                                                                                                                                                                                                                                                                                                                                                                                 | Secrets, ServiceAccounts, immutable image policy, and namespace resources.                  |
 | Image/deployment helpers                      | `map/scripts/`                                                                                                                                                                                                                                                                                                                                                                                                             | In-cluster build and digest rollout contract.                                               |
 
@@ -741,7 +741,7 @@ transfer, same-parent batch downloads, final report publication, endpoint select
 bounded AWS CLI retries. Review-action, mismatch-correction, and parallel report publishers
 import that transport directly instead of routing publication through the generic IO owner.
 File-backed ingestion report, approval, manifest, and summary consumers use repository-wide
-`scripts.json_helpers.load_json_object`, so every local workflow rejects a non-object document
+`common.json_helpers.load_json_object`, so every local workflow rejects a non-object document
 at the same boundary before applying report-specific policy. Its non-copying `mapping_or_empty`
 adapter owns tolerant nested-object traversal for ingestion reports, all five Dagster previews,
 sensor-event projection, reviewed split planning, capture grouping, and local-archive Compose
@@ -749,7 +749,7 @@ state. Those callers retain their report text, event identity, split-policy, and
 decisions. Review-action report and split-set mutation also reuse the owner's JSON-round-trip
 object clone rather than retaining map-only cloning or mapping surfaces. The Dagster and sensor
 images plus the generated failure-logging ConfigMap and local-archive bundle stage this direct
-dependency. Repository-wide `scripts.s3_cli` owns AWS executable/endpoint selection, captured
+dependency. Repository-wide `storage.s3_cli` owns AWS executable/endpoint selection, captured
 text and byte execution, object-shaped JSON validation, and paginated raw-object listing shared
 by map, GIS, sorter, and storage workflows. Sorted sidecar loading retains maximum-size and
 decode policy while reusing that byte runner. Sorted-mismatch corrections pass their bounded
@@ -773,7 +773,7 @@ boundary, sensor, and complete GIS archive loaders separate from dataset catalog
 owners provide thin request adapters consumed by `cli_commands.py` in its established early,
 live-source, catalog, and post-catalog phases. `cli_output.py` owns the shared full-payload
 versus summary-only JSON result policy. The thin `cli.py` process owner delegates canonical
-sorted pretty JSON stdout rendering to `scripts.json_helpers` while retaining parser dispatch
+sorted pretty JSON stdout rendering to `common.json_helpers` while retaining parser dispatch
 and exit policy. `media_inspection_options.py` owns the embedded-GPS, cache, and extractor
 fields shared by the sorted and unsorted report contracts, along with their common CLI
 registration and Dagster/namespace translation.
@@ -831,10 +831,10 @@ while `i360_metadata_attachment_decoder.py` owns attachment integrity checks and
 readback parity. `i360_metadata_attachment.py` retains command orchestration while using the
 repository file-digest and JSON document owners. The generated processor imports the decoder
 directly, and the MediaSDK image packages every direct dependency, including
-`scripts.file_hashes` and `scripts.json_helpers`. The generated processor script emits only
+`common.file_hashes` and `common.json_helpers`. The generated processor script emits only
 options consumed by this active contract. `derivative_planning.py` retains set eligibility,
 canonical source extraction, report metadata, events, and summaries without re-exporting the
-product-policy surface. `scripts.text_values` owns surrounding and internal whitespace collapse
+product-policy surface. `common.text_values` owns surrounding and internal whitespace collapse
 shared by GIS, dashboard, and map sensor/reference adapters. Present optional conversion,
 optional stripped text, strict nonempty provider strings, and first-seen stripped-text
 deduplication shared by catalog, S3 inventory, spatial, metadata, review/publish, and
@@ -843,15 +843,15 @@ tags/labels, and capture-source alias matching, and false-like report text, lowe
 identifier slugs, and Markdown report-cell escaping shared by map dataset identity, lineage,
 split-planning, and mismatch artifacts. Map and sorter callers retain placeholder,
 field-selection, format-parsing, source-classification, fallback, stable-ID length, and report
-policy. `scripts.summary_values` owns string coercion, counting, and lexical key order shared
-by map report summaries and dashboard evidence. The Dagster image stages that direct
-dependency. `scripts.numeric_values` owns finite-float, exact-integer, invalid-as-default,
-loose non-negative, zero-clamping positive, and guarded one-decimal percentage normalization
-shared by bounded sensor-history reconstruction, dashboard source adapters, altitude and I360
-count projections, sorter persisted assignment versions, direct-ODM inventory facts, split
-planning, mismatch artifacts, and spatial analysis. Those consumers retain raw conversion
-diagnostics, resource tiers, report decisions, refresh policy, and unavailable-total rendering.
-The Dagster, sensor-ingestion, and sorter images stage the direct owner.
+policy. `common.summary_values` owns string coercion, counting, and lexical key order shared by
+map report summaries and dashboard evidence. The Dagster image stages that direct dependency.
+`common.numeric_values` owns finite-float, exact-integer, invalid-as-default, loose
+non-negative, zero-clamping positive, and guarded one-decimal percentage normalization shared
+by bounded sensor-history reconstruction, dashboard source adapters, altitude and I360 count
+projections, sorter persisted assignment versions, direct-ODM inventory facts, split planning,
+mismatch artifacts, and spatial analysis. Those consumers retain raw conversion diagnostics,
+resource tiers, report decisions, refresh policy, and unavailable-total rendering. The Dagster,
+sensor-ingestion, and sorter images stage the direct owner.
 
 `path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
 unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,

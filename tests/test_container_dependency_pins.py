@@ -60,7 +60,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             ("setuptools==84.0.0",),
         ),
         (
-            "scripts/k8s_runtime_images.sh",
+            "k8s/k8s_runtime_images.sh",
             (
                 "curlimages/curl:8.21.0@sha256:7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13",
                 "alpine/git:2.54.0@sha256:a299a963fbe31628ab481ca42907bcf0691d004f86734c02638abdf513691d42",
@@ -79,12 +79,12 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         ("splat/scripts/kubectl_runtime.sh", ("v1.34.10",)),
         ("splat/configs/scene.yaml", ("alpine/k8s:1.34.9",)),
         (
-            "scripts/k8s/Dockerfile.image-archive-publisher",
+            "k8s/images/Dockerfile.image-archive-publisher",
             (
                 "quay.io/skopeo/stable:v1.22.2-immutable@sha256:4a16d57b37617a04b3d643079a477a2848efe892dffcdf0ce56df4262b65f810",
             ),
         ),
-        ("scripts/push_image_from_pod.sh", ("alpine/k8s:1.34.9",)),
+        ("k8s/push_image_from_pod.sh", ("alpine/k8s:1.34.9",)),
         ("splat/scripts/submit_scene_rendering.sh", ("alpine/k8s:1.34.9",)),
         ("notebooks/README.md", ("--version=4.4.1",)),
         (
@@ -121,9 +121,9 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
                 "ubuntu:26.04@sha256:678c6550cc43645e08669028bc177f50be4e7c5b8cca677067b1914d4afc7a03",
             ),
         ),
-        ("map/ingestion/kubernetes_rclone_container.py", ("rclone/rclone:1.75.0",)),
+        ("ingestion/kubernetes_rclone_container.py", ("rclone/rclone:1.75.0",)),
         (
-            "dashboard/k8s/Dockerfile.collectors",
+            "sensors/k8s/Dockerfile.collectors",
             (
                 "python:3.14.7-alpine3.24@"
                 "sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc",
@@ -140,9 +140,9 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             "yolo/k8s/cvat-sam3-shim.yaml",
             ("amazon/aws-cli:2.36.25", "busybox:1.37.0"),
         ),
-        ("scripts/apply_restart_failure_logging_manifests.sh", ("mcp/k8s/mcp-gpu.yaml",)),
+        ("k8s/apply_restart_failure_logging_manifests.sh", ("mcp/k8s/mcp-gpu.yaml",)),
         (
-            "map/ingestion/direct_odm_batch_process_job.py",
+            "ingestion/direct_odm_batch_process_job.py",
             ("opendronemap/odm:3.6.2",),
         ),
         ("map/k8s/scaleodm-direct-odm-job.yaml", ("opendronemap/odm:3.6.2-gpu",)),
@@ -194,7 +194,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             ),
         ),
         (
-            "map/k8s/Dockerfile.dagster",
+            "ingestion/dagster/k8s/Dockerfile.dagster",
             (
                 "python:3.14.7-slim-trixie@"
                 "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4",
@@ -251,7 +251,7 @@ def test_third_party_runtime_images_do_not_use_unreviewed_latest_tags() -> None:
         "splat/scripts/submit_nerfstudio_job.sh",
         "splat/scripts/submit_nerfstudio_viewer_job.sh",
         "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",
-        "scripts/push_image_from_pod.sh",
+        "k8s/push_image_from_pod.sh",
         "splat/scripts/submit_scene_rendering.sh",
         "splat/configs/scene.yaml",
     )

@@ -9,16 +9,16 @@ import subprocess
 import pytest
 from chirpstack_api.api import device_pb2, device_profile_pb2
 
-from dashboard.chirpstack import milesight_dr2_pilot_planning
-from dashboard.chirpstack import milesight_dr2_pilot_reporting
-from dashboard.chirpstack.milesight_dr2_pilot_execution import apply_dr2_pilot
-from dashboard.chirpstack.milesight_dr2_pilot_planning import (
+from sensors.chirpstack import milesight_dr2_pilot_planning
+from sensors.chirpstack import milesight_dr2_pilot_reporting
+from sensors.chirpstack.milesight_dr2_pilot_execution import apply_dr2_pilot
+from sensors.chirpstack.milesight_dr2_pilot_planning import (
     PILOT_ADR_ALGORITHM_ID,
     PILOT_CANDIDATES,
     PILOT_PROFILE_NAME,
     PILOT_TARGET,
 )
-from dashboard.chirpstack.milesight_reliability_policy import EM500_CO2_TARGETS, TARGETS
+from sensors.chirpstack.milesight_reliability_policy import EM500_CO2_TARGETS, TARGETS
 
 
 class FakeDR2PilotManager:
@@ -273,7 +273,7 @@ def test_dr2_pilot_restores_a_reconciled_profile_after_failed_extension() -> Non
 
 def test_custom_adr_plugin_caps_only_adr_enabled_requests_at_dr2() -> None:
     """Execute the deployed module contract instead of trusting its source text."""
-    plugin = Path("dashboard/chirpstack/adr_plugins/default_dr2_cap.js")
+    plugin = Path("sensors/chirpstack/adr_plugins/default_dr2_cap.js")
     assert "Re-audit the complete algorithm" in plugin.read_text(encoding="utf-8")
     runner = """
 import fs from 'node:fs';

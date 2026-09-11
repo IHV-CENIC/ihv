@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from dashboard.thingsboard import backfill_block_gdd as command
+from sensors.thingsboard import backfill_block_gdd as command
 
 
 def _plan(records_by_device: dict[str, list[dict[str, Any]]]) -> SimpleNamespace:

@@ -2,6 +2,15 @@
 
 ## 2026-09-10
 
+- Reorganize retained code by subsystem and retire the root `scripts/` directory. Remove
+  superseded edit scripts and source copies; keep logs and historical data in `tmp/`.
+  Parameterize Prometheus, BM25, gateway terrain analysis, documentation edits, and Dagster
+  admission diagnostics. Promote retained numeric, type-contract, and notebook checks to tests.
+  Add preview commands for cron probes and retries, with exact recovery identities. Move unique
+  SQL and Java diagnostics to sensor owners and remove duplicate query and source snapshots.
+  Check diagnostics in their required Python environments. Build and publish seven images for
+  the new layout and update manifest pins. Production workloads are not rolled out.
+
 - Reproduce node-specific image pull and DNS failures with bounded probes. Record Ceph
   slow-operation and runtime evidence. Extend scoped placement exclusions for affected monitors
   and workers, and retain the unresolved platform repairs.
@@ -142,9 +151,9 @@
   `make lint` runs the target last, so a clean tree checks nothing.
 
   The scoring code is vendored from the MIT-licensed `asd-ste100` skill under
-  `scripts/dev/_vendor/asd_ste100/`, byte-for-byte, so the repository no longer needs that
-  skill installed. Ruff excludes the directory, and the maintainability audit already skipped
-  every `_vendor` path. The first run measured fifteen of thirty-six Markdown files above the
+  `dev/_vendor/asd_ste100/`, byte-for-byte, so the repository no longer needs that skill
+  installed. Ruff excludes the directory, and the maintainability audit already skipped every
+  `_vendor` path. The first run measured fifteen of thirty-six Markdown files above the
   threshold and eight holding em dashes, recorded in `TODO.md`.
 
 - Document the InfluxDB runtime programs. Sixteen functions across `watchdog.py`,
@@ -165,7 +174,7 @@
   persistence-helper expectations.
 
 - Share one support module across the InfluxDB runtime programs. Added
-  `dashboard/influxdb/runtime/runtime_support.py` with the operator log line, the whole-second
+  `sensors/influxdb/runtime/runtime_support.py` with the operator log line, the whole-second
   UTC stamp, and one InfluxDB HTTP API client. Removed three copies of the log line and both
   earlier clients.
 
@@ -757,7 +766,7 @@
   structure. Renamed the shared runtime builder and reused its source-copy loop. Pinned eight
   restart application references to the existing tag's registry digest.
 
-- Centralized workload node exclusions in `config/cluster-node-exclusions.json`. Added
+- Centralized workload node exclusions in `k8s/k8s/config/cluster-node-exclusions.json`. Added
   generated-manifest drift checks and a weekly review CronJob with evidence and deadline
   records. Preserved existing scheduling scopes and temporary retry overrides.
 
@@ -852,7 +861,7 @@
   template, so onboarding read the root README's `.env` guidance as the whole contract. That
   guidance covered only the GitLab and Coder keys, while the live file holds 39 keys across
   nine subsystems. The README now names the template, states which key families it covers, and
-  warns that `scripts/gitlab_push_https.sh` needs a `GITLAB_TOKEN` the template does not carry.
+  warns that `dev/gitlab_push_https.sh` needs a `GITLAB_TOKEN` the template does not carry.
   Thirty of the 39 keys are already documented by the subsystem README that owns each one,
   which is where the repository's documentation boundary puts them. `EMBEDDING_MODEL` was the
   one gap that tracked code reads: `mcp/README.md` listed four `EMBEDDING_*` variables and
@@ -871,22 +880,22 @@
   the checked-in definitions assemble 10 explicit named jobs, 20 assets, 3 schedules, and 1
   sensor, and that the latest scheduled sorted-media report contained 78,848 objects across 130
   sets with 0 extractor outputs. Those counts are still exact, checked by loading
-  `map.ingestion.dagster_defs` in the isolated Dagster environment, so the document keeps them
-  in the present tense and the report observation is recorded here. On 2026-08-14 all 13
+  `ingestion.dagster.dagster_defs` in the isolated Dagster environment, so the document keeps
+  them in the present tense and the report observation is recorded here. On 2026-08-14 all 13
   generated sensor notebooks executed top-to-bottom through the public InfluxDB route with
   non-empty live results, ranging from 335 rows for `SenseCAP-S2103-CO2-2` to 3,900 rows for
   the combined EM500 notebook, with the ATMOS notebook decoding 498 raw rows into 19 columns;
-  that audit moved here out of `dashboard/sensor-notebooks/README.md`. The ThingsBoard exports
-  `dashboard/thingsboard/sensors_map.json` and `dashboard/thingsboard/soil_sensors.json` left
-  the tree, which `dashboard/README.md` recorded in two places that contradicted each other, so
-  its stale `Export Alignment` subsection went away and its baseline section now names the
-  export it actually uses. `notebooks/k8s/README.failure-logging.md` kept a
+  that audit moved here out of `notebooks/sensor-notebooks/README.md`. The ThingsBoard exports
+  `sensors/thingsboard/sensors_map.json` and `sensors/thingsboard/soil_sensors.json` left the
+  tree, which `sensors/dashboard/README.md` recorded in two places that contradicted each
+  other, so its stale `Export Alignment` subsection went away and its baseline section now
+  names the export it actually uses. `notebooks/k8s/README.failure-logging.md` kept a
   `Live Rollout Status` section whose validation and restart-tools replacement this changelog
   already recorded, so that section became a plain runtime description.
 
 - Corrected three reference-document claims that named a file the tree does not hold.
-  `dashboard/CHIRPSTACK.md` said twice that
-  `dashboard/chirpstack/reconciliation/dragino-interval-rollout.json` retains the 2026-08-20
+  `sensors/CHIRPSTACK.md` said twice that
+  `sensors/chirpstack/reconciliation/dragino-interval-rollout.json` retains the 2026-08-20
   interval rollout evidence. That file was never tracked, so the prose now states the observed
   evidence and says the rollout has no checked-in artifact. `splat/README.md` offered
   `splat/k8s/secrets/image-pull-secret.yaml.example` and
@@ -894,7 +903,7 @@
   templates. Neither exists, and `.gitignore` excludes the second, so both passages now point
   at the `kubectl create secret docker-registry` command that already stands beside them.
 
-- Moved the `Future Enhancements` section of `scripts/FAILURE_LOGGING_IMPLEMENTATION.md` into
+- Moved the `Future Enhancements` section of `k8s/FAILURE_LOGGING_IMPLEMENTATION.md` into
   `TODO.md`, which owns project tracking. The same document described the act of building the
   infrastructure rather than what runs, so its summary, component, and CronJob headings are now
   present tense.
@@ -911,24 +920,25 @@
 
 - Repaired every unresolved Markdown link in the tracked documentation. Seventeen links across
   nine files pointed at files that had moved. `CHIRPSTACK.md` now lives under `dashboard/`, so
-  the root README, `TODO.md`, and two places in `dashboard/README.md` were still calling it a
-  root document. `Field Capture Schedule.md` moved into `GIS/_archive/`, which broke the GIS
-  README's top-level file list, the `field_capture/` README, the `metadata/` README, and the
-  eight repository links inside the archived document itself. `TODO.md` also carried an
-  absolute workstation path with a line number that no longer matched its subject, replaced by
-  a repository-relative link to the Dragino and SenseCAP guardrails section. Two links in
-  `splat/TODO.md` were written from the repository root instead of from `splat/`. All 50
-  tracked Markdown files now resolve every relative link.
+  the root README, `TODO.md`, and two places in `sensors/dashboard/README.md` were still
+  calling it a root document. `Field Capture Schedule.md` moved into `GIS/_archive/`, which
+  broke the GIS README's top-level file list, the `field_capture/` README, the `metadata/`
+  README, and the eight repository links inside the archived document itself. `TODO.md` also
+  carried an absolute workstation path with a line number that no longer matched its subject,
+  replaced by a repository-relative link to the Dragino and SenseCAP guardrails section. Two
+  links in `splat/TODO.md` were written from the repository root instead of from `splat/`. All
+  50 tracked Markdown files now resolve every relative link.
 
 - Removed retired-module history from the remaining reference documents, applying the same rule
   as the `map/ARCHITECTURE.md` entry. Twenty statements across `map/README.md`,
   `mcp/README.md`, `splat/README.md`, `map/EXTRACTION.md`, `map/SORTING.md`, `GIS/README.md`,
-  `storage/README.md`, and `dashboard/README.md` said that a module had been retired or was not
-  a compatibility surface. Those that also carried a live rule keep it in the present tense,
-  such as no GitHub image workflow may be added. No reference document now names a module a
-  reader cannot find. `tests/README.md` keeps its mentions, because there the tests assert that
-  each named module stays absent, so the sentence describes live coverage. Plans, runbooks,
-  trackers, and `SECURITY.md` keep theirs too, because in those the retirement is the subject.
+  `storage/README.md`, and `sensors/dashboard/README.md` said that a module had been retired or
+  was not a compatibility surface. Those that also carried a live rule keep it in the present
+  tense, such as no GitHub image workflow may be added. No reference document now names a
+  module a reader cannot find. `tests/README.md` keeps its mentions, because there the tests
+  assert that each named module stays absent, so the sentence describes live coverage. Plans,
+  runbooks, trackers, and `SECURITY.md` keep theirs too, because in those the retirement is the
+  subject.
 
 - Removed retired-module history from `map/ARCHITECTURE.md`. The document describes the current
   design, but 21 sentences recorded that a module had been retired or was not a compatibility
@@ -1057,7 +1067,7 @@
   definitions keep identical logic, with 16 tests collected before and after.
 
 - Split the 672-line `tests/test_json_helpers.py` along the line between what
-  `scripts.json_helpers` does and who uses it. Decoding, file persistence, and report emission
+  `common.json_helpers` does and who uses it. Decoding, file persistence, and report emission
   each became their own behavior suite. The 11 repository adoption manifests and their 13
   consumer tests moved to `tests/test_json_helper_adoption.py`, where one
   `repository_sources()` reader replaced the repository-root lookup and read loop that was
@@ -1180,7 +1190,7 @@
   reported the two `_parse_args` functions in `backfill_block_gdd` and
   `backfill_ksts_daily_summary_gaps` at 0.878 similarity. Both were written earlier in this
   maintenance pass, so the audit caught a regression this pass introduced.
-  `dashboard.thingsboard.gdd_cli_dates` now owns `add_credentials_argument`,
+  `sensors.thingsboard.gdd_cli_dates` now owns `add_credentials_argument`,
   `add_season_window_arguments`, and `validate_season_window`. The credential option stays
   separate from the season options, so a command can place its own source-file options between
   them and keep its help output in its own order. Both commands print the same usage as before.
@@ -1220,7 +1230,7 @@
   one. The new `_scrolled_docs` owns the paged scroll. It requests only the three payload
   fields BM25 needs, and no vectors. A full refresh therefore skips embeddings it will not use.
 
-- Documented the `map/ingestion` modules. That closes every docstring gap in the package.
+- Documented the `ingestion` modules. That closes every docstring gap in the package.
   Thirty-six definitions had no docstring. The spatial helpers now record the rules a reader
   cannot infer. A flight starts and ends at the home point, so those points describe transit
   rather than surveyed ground. Consecutive captures sit metres apart, so a much larger step
@@ -1231,17 +1241,17 @@
   files. They also record why an inventory comparison excludes those markers, which is that the
   tooling writes them. The diff adds only documentation lines. Mypy is unchanged.
 
-- Documented the rest of `dashboard/chirpstack`, which closes every docstring gap in the
-  package. Twenty-seven definitions had no docstring, including the whole `_ProfileManager`
-  protocol and every sensor-telemetry sanitizer. The sanitizer docs now name the sentinel each
-  one removes and why it matters. A fixed 7.2 volt SDI-12 reading is a placeholder that reads
-  downstream as a healthy battery, a 327.6 degree Dragino reading is a disconnected probe, and
-  the TEROS-22 and EM500 faults arrive as in-range numbers. The job settings record their own
-  safety reasons. A secret is preferred from a file because that is what a Kubernetes mount
-  provides, a planning run connects read-only so a coding mistake cannot write during a
-  preview, and the approved report digest is configured separately so a report replaced after
-  review cannot drive a mutation. Only documentation lines changed, apart from five protocol
-  stubs whose `...` body became a docstring, and Mypy is unchanged at 58 errors.
+- Documented the rest of `sensors/chirpstack`, which closes every docstring gap in the package.
+  Twenty-seven definitions had no docstring, including the whole `_ProfileManager` protocol and
+  every sensor-telemetry sanitizer. The sanitizer docs now name the sentinel each one removes
+  and why it matters. A fixed 7.2 volt SDI-12 reading is a placeholder that reads downstream as
+  a healthy battery, a 327.6 degree Dragino reading is a disconnected probe, and the TEROS-22
+  and EM500 faults arrive as in-range numbers. The job settings record their own safety
+  reasons. A secret is preferred from a file because that is what a Kubernetes mount provides,
+  a planning run connects read-only so a coding mistake cannot write during a preview, and the
+  approved report digest is configured separately so a report replaced after review cannot
+  drive a mutation. Only documentation lines changed, apart from five protocol stubs whose
+  `...` body became a docstring, and Mypy is unchanged at 58 errors.
 
 - Decomposed `_apply_postgres_payload_repairs`, the deepest first-party function left. It drops
   from 59 lines at four levels of nesting to 27 at three. A thirty-line statement sat inside
@@ -1254,7 +1264,7 @@
   from indentation, and the existing tests for the applier and its concurrency guard pass
   unchanged.
 
-- Documented the `dashboard/chirpstack/local_archive` package. Thirty-one definitions across
+- Documented the `sensors/chirpstack/local_archive` package. Thirty-one definitions across
   eleven modules had no docstring. The new text records the reasons behind the safety choices,
   which the code alone does not state. The MQTT message handler withholds the acknowledgement
   on failure, so the broker redelivers an uplink the archive never stored. The connect handler
@@ -1265,16 +1275,16 @@
   restarts on an unusable or future timestamp, so a bad prior report cannot confirm an orphan
   early. The diff adds only documentation lines, and Mypy is unchanged at six errors.
 
-- Documented the `map/sensor_ingestion` package. Thirty-three definitions across six modules
-  had no docstring, including every FastAPI route handler. The route docs now state each
-  route's status codes and why they exist. The preflight route answers because ChirpStack
-  refuses to save an integration whose endpoint does not answer. The heartbeat read validates
-  the stored payload again, so a heartbeat written before a contract change cannot report as
-  healthy. The parsing helpers record the rules a reader cannot infer. A boolean is rejected in
-  a numeric field because it means the producer sent the wrong field, a DevEUI is lowercased
-  because the two stores disagree on case, and `_HistoricalUplink` exists because Influx
-  returns one row per field. The diff adds only documentation lines, and Mypy is unchanged at
-  its six pre-existing errors.
+- Documented the `ingestion/sensors` package. Thirty-three definitions across six modules had
+  no docstring, including every FastAPI route handler. The route docs now state each route's
+  status codes and why they exist. The preflight route answers because ChirpStack refuses to
+  save an integration whose endpoint does not answer. The heartbeat read validates the stored
+  payload again, so a heartbeat written before a contract change cannot report as healthy. The
+  parsing helpers record the rules a reader cannot infer. A boolean is rejected in a numeric
+  field because it means the producer sent the wrong field, a DevEUI is lowercased because the
+  two stores disagree on case, and `_HistoricalUplink` exists because Influx returns one row
+  per field. The diff adds only documentation lines, and Mypy is unchanged at its six
+  pre-existing errors.
 
 - Decomposed the KSTS daily-summary gap backfill, which held the longest and one of the deepest
   first-party functions left. `main` drops from 91 lines at three levels of nesting to 32 at
@@ -1366,7 +1376,7 @@
 - Gave the ThingsBoard source lookup one owner. Five sensor-store reconcilers each built the
   same DevEUI and name indexes from `read_thingsboard_devices`, and each repeated the same
   `ThingsBoard source is missing for` failure. Four also repeated the `f_cnt` key-dictionary
-  read and its failure. The new `dashboard.chirpstack.sensor_store_sources` holds both.
+  read and its failure. The new `sensors.chirpstack.sensor_store_sources` holds both.
   `ThingsBoardSourceIndex.match` records why DevEUI is tried before the name, which is that a
   device can be renamed in ThingsBoard without its DevEUI attribute changing, and the name is
   the fallback for a device whose DevEUI was never recorded. `frame_counter_key_id` records
@@ -1476,7 +1486,7 @@
 - Gave the InfluxDB bucket write one owner. Four modules built the `/api/v2/write` URL from a
   stripped base URL and an encoded org, bucket, and precision. Three of them then repeated the
   same accepted-status check, which raises on any status other than 204 and truncates the
-  rejection body to 500 characters. `dashboard.influxdb.write_transport` now owns both.
+  rejection body to 500 characters. `sensors.influxdb.write_transport` now owns both.
   `bucket_write_endpoint` builds the URL, and `write_bucket_lines` adds the nanosecond write
   and its accepted-status policy. The numeric-history mutation, fleet backfill, and
   primary-device replay call `write_bucket_lines`. The PurpleAir collector calls only

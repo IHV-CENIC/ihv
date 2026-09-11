@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.dataset_contracts import validate_dataset_record
-from map.ingestion.live_catalog import LiveCatalogStore
-from map.ingestion.pipeline import load_metadata
-from map.ingestion.stac_items import dataset_to_stac_item
+from ingestion.dataset_contracts import validate_dataset_record
+from ingestion.live_catalog import LiveCatalogStore
+from ingestion.pipeline import load_metadata
+from ingestion.stac_items import dataset_to_stac_item
 
 
 FIXTURES = Path("map/fixtures/datasets")

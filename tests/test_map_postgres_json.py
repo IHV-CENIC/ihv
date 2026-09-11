@@ -10,7 +10,7 @@ import pytest
 
 from map import postgres_json
 from map.field_capture import persistence as field_capture_persistence
-from map.ingestion import live_catalog_sql_params
+from ingestion import live_catalog_sql_params
 
 
 def test_json_adapter_requires_the_packaged_psycopg_driver(

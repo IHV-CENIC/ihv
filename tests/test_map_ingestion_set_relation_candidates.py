@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from map.ingestion import set_relation_candidates
-from map.ingestion.set_relation_candidates import append_unique_set_candidate
+from ingestion import set_relation_candidates
+from ingestion.set_relation_candidates import append_unique_set_candidate
 
 
 def test_relation_candidate_owner_only_exports_the_append_policy() -> None:

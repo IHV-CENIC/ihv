@@ -8,8 +8,8 @@ from collections.abc import Sequence
 import os
 from pathlib import Path
 
-from scripts.json_helpers import write_json_object_atomically
-from scripts.time_helpers import parse_aware_rfc3339_utc, utc_now_iso
+from common.json_helpers import write_json_object_atomically
+from common.time_helpers import parse_aware_rfc3339_utc, utc_now_iso
 
 
 STATUSES = ("running", "ok", "failing")

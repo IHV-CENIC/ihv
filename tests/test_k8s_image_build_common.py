@@ -10,7 +10,7 @@ from shell_script_test_support import run_shell
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-COMMON_SH = REPO_ROOT / "scripts" / "k8s_image_build_common.sh"
+COMMON_SH = REPO_ROOT / "k8s/k8s_image_build_common.sh"
 SPLAT_IMAGE_BUILDER = REPO_ROOT / "splat" / "images" / "build_images_in_k8s.sh"
 SPLAT_BUILD_CONTEXT = REPO_ROOT / "splat" / "images" / "splat_image_build_context.sh"
 SPLAT_BUILD_MANIFEST = REPO_ROOT / "splat" / "images" / "splat_image_build_manifest.sh"

@@ -6,9 +6,9 @@ from datetime import date, datetime
 
 import pytest
 
-from dashboard.thingsboard.gdd_daily_contract import TIMEZONE
-from dashboard.thingsboard.ksts_archive_normalization import AIR_TEMPERATURE_KEY
-from dashboard.thingsboard.ksts_daily_summary_gaps import (
+from sensors.thingsboard.gdd_daily_contract import TIMEZONE
+from sensors.thingsboard.ksts_archive_normalization import AIR_TEMPERATURE_KEY
+from sensors.thingsboard.ksts_daily_summary_gaps import (
     KSTS_STATION_ID,
     SOURCE_KEY,
     daily_summary_url,

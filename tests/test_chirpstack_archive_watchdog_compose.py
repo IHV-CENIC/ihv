@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.chirpstack.local_archive import watchdog_compose_checks
+from sensors.chirpstack.local_archive import watchdog_compose_checks
 from tests.chirpstack_watchdog_test_support import StaticRunner, watchdog_config
 
 

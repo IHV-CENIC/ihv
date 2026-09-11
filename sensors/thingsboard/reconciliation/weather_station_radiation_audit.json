@@ -1,0 +1,78 @@
+{
+  "devices": {
+    "apogee": {
+      "deviceId": "4fdaf9f0-5ad9-11f1-8f07-39f8212df08f",
+      "deviceName": "Apogee SU-221 UV",
+      "key": "data_uv_a_irradiance_w_m2",
+      "quantity": "UV-A irradiance",
+      "spectralRangeNm": [305, 390],
+      "units": "W/m²"
+    },
+    "atmos": {
+      "deviceId": "a4302a80-afca-11f0-b774-495d95d2e440",
+      "deviceName": "SDI-12-LS-US915-3",
+      "key": "Solar",
+      "quantity": "broadband total incoming solar radiation",
+      "spectralRangeNm": [360, 1120],
+      "units": "W/m²"
+    }
+  },
+  "interpretation": {
+    "comparableUnits": true,
+    "equivalentQuantities": false,
+    "result": "Expected wavelength-band difference, not a decoding or unit error",
+    "summary": "Both sensors report radiant energy flux in W/m², but the ATMOS pyranometer integrates broadband direct and diffuse solar radiation while the SU-221 integrates only UV-A. Co-location should produce correlated shapes, not equal magnitudes."
+  },
+  "liveReadback": {
+    "alignment": {
+      "daylightFilter": "ATMOS Solar >= 50 W/m² and SU-221 UV-A > 0 W/m²",
+      "maximumAbsolutePairDeltaSeconds": 34.125,
+      "nearestPairToleranceSeconds": 360
+    },
+    "daylightPairs": 235,
+    "decodeVerification": {
+      "apogeeCanonicalMatchesRaw": 491,
+      "apogeeRawChecked": 491,
+      "atmosCanonicalMatchesRaw": 498,
+      "atmosRawChecked": 498
+    },
+    "daylightStatistics": {
+      "apogeeUvAWm2": {
+        "maximum": 60.4063,
+        "median": 22.5661,
+        "minimum": 2.4798
+      },
+      "atmosBroadbandWm2": {
+        "maximum": 996.0,
+        "median": 467.2,
+        "minimum": 50.0
+      },
+      "pearsonCorrelation": 0.9672856134199675,
+      "uvAFractionOfBroadband": {
+        "maximum": 0.07768718049547778,
+        "median": 0.05020710059171598,
+        "minimum": 0.02708909952606635
+      }
+    },
+    "latest": {
+      "apogeeUvAWm2": {
+        "timestamp": 1787095236897,
+        "value": 34.0902
+      },
+      "atmosBroadbandWm2": {
+        "timestamp": 1787095217659,
+        "value": 698.9
+      }
+    },
+    "pairedSamples": 487,
+    "window": {
+      "end": "2026-08-18T23:23:43.688050+00:00",
+      "start": "2026-08-11T23:23:43.688050+00:00"
+    }
+  },
+  "references": [
+    "https://publications.metergroup.com/Manuals/20937_ATMOS41_Gen2_Manual_Web.pdf",
+    "https://www.apogeeinstruments.com/content/SU-221-SS.pdf",
+    "sensors/reference/ATMOS 41 weather station/18036 ATMOS 41 Gen2 Integrator Guide.pdf"
+  ]
+}

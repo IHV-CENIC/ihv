@@ -9,18 +9,18 @@ from unittest.mock import Mock
 import pytest
 from chirpstack_api.api import application_pb2
 
-from dashboard.chirpstack import (
+from sensors.chirpstack import (
     application_integration_command as integration_command,
     application_integrations as integration_client,
     client as chirpstack_client,
     sync_influxdb_integration_token as influx_sync,
     sync_postgres_http_integration as http_sync,
 )
-from dashboard.chirpstack.application_integrations import (
+from sensors.chirpstack.application_integrations import (
     ApplicationIntegrationInventory,
     ChirpStackIntegrationClient,
 )
-from dashboard.chirpstack.client import ChirpStackSettings
+from sensors.chirpstack.client import ChirpStackSettings
 
 
 class FakeInfluxIntegrationSynchronizer:
@@ -457,7 +457,7 @@ def test_influx_token_creation_attempt_records_no_partial_mutation() -> None:
     """Preserve the failed least-privilege attempt without retaining a token."""
     proof = json.loads(
         Path(
-            "dashboard/chirpstack/reconciliation/influxdb-token-creation-attempt.json"
+            "sensors/chirpstack/reconciliation/influxdb-token-creation-attempt.json"
         ).read_text(encoding="utf-8")
     )
 

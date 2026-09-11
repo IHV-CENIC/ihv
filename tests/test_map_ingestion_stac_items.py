@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import stac_collections, stac_items
-from map.ingestion.dataset_contracts import validate_dataset_record
-from map.ingestion.pipeline import load_metadata
-from map.ingestion.stac_items import dataset_to_stac_item
+from ingestion import stac_collections, stac_items
+from ingestion.dataset_contracts import validate_dataset_record
+from ingestion.pipeline import load_metadata
+from ingestion.stac_items import dataset_to_stac_item
 
 
 FIXTURES = Path("map/fixtures/datasets")
@@ -33,14 +33,14 @@ def test_stac_collections_and_items_have_direct_owners() -> None:
         assert name not in stac_items.__dict__
     assert "ASSET_CLASS_COLLECTIONS" not in stac_collections.__dict__
     assert "COLLECTION_TITLES" not in stac_collections.__dict__
-    assert not Path("map/ingestion/stac_serialization.py").exists()
+    assert not Path("ingestion/stac_serialization.py").exists()
 
-    pipeline_source = Path("map/ingestion/pipeline.py").read_text(encoding="utf-8")
-    search_source = Path("map/ingestion/stac.py").read_text(encoding="utf-8")
-    assert "from map.ingestion.stac_collections import" in pipeline_source
-    assert "from map.ingestion.stac_items import" in pipeline_source
-    assert "from map.ingestion.stac_collections import" in search_source
-    assert "from map.ingestion.stac_items import" in search_source
+    pipeline_source = Path("ingestion/pipeline.py").read_text(encoding="utf-8")
+    search_source = Path("ingestion/stac.py").read_text(encoding="utf-8")
+    assert "from ingestion.stac_collections import" in pipeline_source
+    assert "from ingestion.stac_items import" in pipeline_source
+    assert "from ingestion.stac_collections import" in search_source
+    assert "from ingestion.stac_items import" in search_source
     assert "stac_serialization" not in pipeline_source
     assert "stac_serialization" not in search_source
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion.spatial_best_fit import (
+from ingestion.spatial_best_fit import (
     best_fit_block_suggestion,
     build_best_fit_analysis,
     is_weak_route_boundary_best_fit,

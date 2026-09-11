@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from map.ingestion import i360_stitch_validation
+from ingestion import i360_stitch_validation
 
 
 def test_stitch_validator_streams_output_digest(

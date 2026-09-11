@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from scripts.ihv_sorter import set_report_gps_seam, set_report_seam_analysis
-from scripts.ihv_sorter.models import FileAssignment
-from scripts.ihv_sorter.set_report_gps_seam import build_folder_gps_seam_summary
-from scripts.ihv_sorter.set_report_seam_analysis import locate_seam_boundary
+from ingestion.sorter import set_report_gps_seam, set_report_seam_analysis
+from ingestion.sorter.models import FileAssignment
+from ingestion.sorter.set_report_gps_seam import build_folder_gps_seam_summary
+from ingestion.sorter.set_report_seam_analysis import locate_seam_boundary
 
 
 # ---------------------------------------------------------------------------

@@ -60,7 +60,7 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
     assert "'*.md.bak'" in format_run.stdout
     assert "prettier --write --parser markdown" in format_run.stdout
     assert "markdownlint-cli2 --fix" in format_run.stdout
-    assert "scripts/dev/check_powershell.ps1 -Write" in format_run.stdout
+    assert "dev/check_powershell.ps1 -Write" in format_run.stdout
     assert "-m ruff format ." in format_run.stdout
     assert lint_run.returncode == 0, lint_run.stderr
     assert "npm run format:check" in lint_run.stdout
@@ -74,11 +74,11 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
         "actionlint",
         "node --check",
         "hadolint",
-        "scripts/dev/check_powershell.ps1",
+        "dev/check_powershell.ps1",
         "xmllint --noout",
         "plutil -lint",
-        "scripts.dev.check_ini_files",
-        "scripts.dev.check_nginx_config",
+        "dev.check_ini_files",
+        "dev.check_nginx_config",
     ):
         assert command in lint_run.stdout
     assert "':(glob)**/Dockerfile*'" in lint_run.stdout
@@ -118,12 +118,12 @@ def test_formatter_and_linter_exclude_external_trees() -> None:
         "metadata/iOS_v1.9.2/",
         "metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1/",
         "metadata/sdk_demo_1.9.11/",
-        "dashboard/influxdb/influxdb-oss-v2-api.yml",
+        "sensors/influxdb/influxdb-oss-v2-api.yml",
     }
     expected_ruff = {
         path.rstrip("/")
         for path in expected_prettier
-        if path != "dashboard/influxdb/influxdb-oss-v2-api.yml"
+        if path != "sensors/influxdb/influxdb-oss-v2-api.yml"
     }
 
     assert expected_prettier <= prettier_ignores

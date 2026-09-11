@@ -28,7 +28,7 @@
 - `drone_schedule_inputs.json` is the cached planning payload for the field-capture notes.
 
 - `metadata_dumps/` stores the checked-in ExifTool and ffprobe samples for the planning helper
-  and `scripts/ihv_sorter/build_i360_embedded_table.py`. The sample paths use the repo-relative
+  and `ingestion/sorter/build_i360_embedded_table.py`. The sample paths use the repo-relative
   canonical `splat/s3-mount/ihv-cenic/...` naming so derived tables stay machine-agnostic.
 
 - `roundtrip/` stores historical KML roundtrip validation artifacts that previously lived under
@@ -39,7 +39,7 @@
 The `.exiftool.txt` samples are ordinary header/QuickTime reads and intentionally show the
 ExifTool warning that the large Insta360 `inst` trailer requires embedded extraction. The
 timed-metadata command in the
-[sorter extraction guide](../../scripts/ihv_sorter/README.md#insta360-timed-metadata-and-accelerometer-extraction)
+[sorter extraction guide](../../ingestion/sorter/README.md#insta360-timed-metadata-and-accelerometer-extraction)
 produces the corresponding `.exiftool.embedded.txt` samples:
 
 ```bash

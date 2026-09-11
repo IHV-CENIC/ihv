@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard import sync_thingsboard_device_blocks, thingsboard_telemetry_keys
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from dashboard.thingsboard.thingsboard_device_attribute_records import (
+from sensors.thingsboard import sync_thingsboard_device_blocks, thingsboard_telemetry_keys
+from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
+from sensors.thingsboard.thingsboard_device_attribute_records import (
     load_device_attribute_records,
 )
-from dashboard.thingsboard.thingsboard_device_queries import DeviceSnapshot
+from sensors.thingsboard.thingsboard_device_queries import DeviceSnapshot
 from GIS.scripts.coordinate_parsing import (
     parse_canonical_lon_lat_pairs,
     parse_first_canonical_coordinate_pair,
@@ -25,7 +25,7 @@ from GIS.scripts.generate_device_block_map import (
     load_live_devices,
 )
 from GIS.scripts.text_normalization import normalize_eui_hint, normalize_optional_text
-from scripts.text_values import collapsed_text
+from common.text_values import collapsed_text
 from tests.thingsboard_test_support import patch_function_globals, probe_session
 
 
@@ -102,7 +102,7 @@ def test_shared_attribute_record_loader_accepts_key_contracts(
         page_size: int,
     ) -> DeviceSnapshot:
         """Stub inventory loader with one authenticated ThingsBoard device."""
-        assert config_path == Path("dashboard/thingsboard-credentials.secret.yaml")
+        assert config_path == Path("sensors/thingsboard-credentials.secret.yaml")
         assert page_size == 50
         return DeviceSnapshot(
             session=probe_session(base_url="https://example.test", auth_mode="access-token"),
@@ -119,12 +119,12 @@ def test_shared_attribute_record_loader_accepts_key_contracts(
     )
 
     device_map_records = load_device_attribute_records(
-        Path("dashboard/thingsboard-credentials.secret.yaml"),
+        Path("sensors/thingsboard-credentials.secret.yaml"),
         50,
         attribute_keys=device_map_attribute_keys,
     )
     enrich_records = load_device_attribute_records(
-        Path("dashboard/thingsboard-credentials.secret.yaml"),
+        Path("sensors/thingsboard-credentials.secret.yaml"),
         50,
         attribute_keys=enrich_attribute_keys,
     )
@@ -215,7 +215,7 @@ def test_device_loader_callers_use_canonical_shared_helpers(
             ),
         },
     )
-    config_path = Path("dashboard/thingsboard-credentials.secret.yaml")
+    config_path = Path("sensors/thingsboard-credentials.secret.yaml")
     device_map_devices = load_live_devices(config_path, 50)
     enrich_by_name, enrich_by_dev_eui = enrich_load_thingsboard_devices(
         config_path,

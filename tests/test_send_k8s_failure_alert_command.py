@@ -9,9 +9,9 @@ import sys
 from email.message import EmailMessage
 from pathlib import Path
 
-from scripts import k8s_failure_alert_smtp
-from scripts import k8s_failure_alert_state_runtime
-from scripts import send_k8s_failure_alert
+from k8s import k8s_failure_alert_smtp
+from k8s import k8s_failure_alert_state_runtime
+from k8s import send_k8s_failure_alert
 from tests.k8s_failure_alert_test_support import (
     RecordingAlertStateStoreFactory,
     set_required_smtp_env,
@@ -33,7 +33,7 @@ def test_alert_helper_skips_when_smtp_env_is_missing(tmp_path: Path) -> None:
         [
             sys.executable,
             "-m",
-            "scripts.send_k8s_failure_alert",
+            "k8s.send_k8s_failure_alert",
             "job",
             "demo-job",
             "demo-ns",

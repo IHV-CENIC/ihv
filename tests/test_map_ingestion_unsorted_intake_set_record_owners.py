@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from map.ingestion import unsorted_intake_set_record_analysis
-from map.ingestion import unsorted_intake_set_record_files
-from map.ingestion import unsorted_intake_set_records
-from map.ingestion import unsorted_intake_sets
+from ingestion import unsorted_intake_set_record_analysis
+from ingestion import unsorted_intake_set_record_files
+from ingestion import unsorted_intake_set_records
+from ingestion import unsorted_intake_sets
 
 
 def test_set_record_assembler_keeps_file_enrichment_and_analysis_direct() -> None:

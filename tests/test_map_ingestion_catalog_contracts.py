@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import contract_validation, source_normalization
-from map.ingestion.dataset_contracts import validate_dataset_record
-from map.ingestion.note_contracts import validate_note_record
-from map.ingestion.pipeline import load_metadata
-from map.ingestion.prefixes import dataset_storage_prefix, processed_prefix, sorted_set_prefix
-from map.ingestion.validation import ValidationError
+from ingestion import contract_validation, source_normalization
+from ingestion.dataset_contracts import validate_dataset_record
+from ingestion.note_contracts import validate_note_record
+from ingestion.pipeline import load_metadata
+from ingestion.prefixes import dataset_storage_prefix, processed_prefix, sorted_set_prefix
+from ingestion.validation import ValidationError
 
 
 FIXTURES = Path("map/fixtures/datasets")
@@ -43,8 +43,8 @@ def test_contract_field_validation_has_one_direct_owner() -> None:
         contract_validation.validate_timestamp("observed_at", "not-a-timestamp")
 
     for source_path in (
-        "map/ingestion/dataset_contracts.py",
-        "map/ingestion/note_contracts.py",
+        "ingestion/dataset_contracts.py",
+        "ingestion/note_contracts.py",
     ):
         source = Path(source_path).read_text(encoding="utf-8")
         assert "def _validate_required_fields" not in source
@@ -58,13 +58,13 @@ def test_i360_source_alias_stays_absent_from_map_policy_owners() -> None:
     assert source_normalization.normalize_source("I360") == "i360"
     assert source_normalization.normalize_source("Insta360") == "insta360"
     source_paths = (
-        "map/ingestion/dataset_contracts.py",
-        "map/ingestion/i360_embedded_metadata.py",
-        "map/ingestion/spatial_capture_boundary_policy.py",
-        "map/ingestion/unsorted_intake_extracted_metadata.py",
-        "map/ingestion/unsorted_intake_set_record_analysis.py",
-        "map/ingestion/review_table_split_rows.py",
-        "map/ingestion/split_candidates.py",
+        "ingestion/dataset_contracts.py",
+        "ingestion/i360_embedded_metadata.py",
+        "ingestion/spatial_capture_boundary_policy.py",
+        "ingestion/unsorted_intake_extracted_metadata.py",
+        "ingestion/unsorted_intake_set_record_analysis.py",
+        "ingestion/review_table_split_rows.py",
+        "ingestion/split_candidates.py",
     )
     for source_path in source_paths:
         assert "insta360" not in Path(source_path).read_text(encoding="utf-8")

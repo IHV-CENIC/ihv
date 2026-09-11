@@ -11,7 +11,7 @@ import pytest
 def recovery():
     """Load the SDK-backed recovery owner in the Dagster test environment."""
     pytest.importorskip("dagster_k8s")
-    from map.ingestion.dagster_k8s_executor import retry_stalled_mount_pods
+    from ingestion.dagster.dagster_k8s_executor import retry_stalled_mount_pods
 
     return retry_stalled_mount_pods
 
@@ -94,7 +94,9 @@ def test_recovery_tolerates_pod_replacement_races(recovery, client, status):
 
 def test_step_health_drives_mount_retry_before_terminal_failure(recovery, client):
     """The executor keeps the step alive while Kubernetes replaces a stalled pod."""
-    from map.ingestion.dagster_k8s_executor import _check_step_health_after_kubernetes_retries
+    from ingestion.dagster.dagster_k8s_executor import (
+        _check_step_health_after_kubernetes_retries,
+    )
 
     client.get_job_status.return_value = NS(conditions=[], succeeded=0, failed=0)
     handler = Mock()

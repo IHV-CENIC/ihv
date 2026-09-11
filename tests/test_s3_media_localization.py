@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from scripts.ihv_sorter import gps_localization, s3_media_localization as localization
-from scripts.ihv_sorter.models import S3Context
+from ingestion.sorter import gps_localization, s3_media_localization as localization
+from ingestion.sorter.models import S3Context
 
 
 @pytest.fixture

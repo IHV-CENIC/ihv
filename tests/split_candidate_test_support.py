@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion.spatial_kml import SpatialBoundaryPolygons
+from ingestion.spatial_kml import SpatialBoundaryPolygons
 
 
 def split_polygons() -> dict[str, list[list[tuple[float, float]]]]:

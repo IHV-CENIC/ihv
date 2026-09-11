@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-import dashboard.thingsboard.weather_station_chart_policy as policy
-import dashboard.thingsboard.weather_station_chart_specs as specs
-import dashboard.thingsboard.weather_station_dashboard_widgets as widgets
+import sensors.dashboard.thingsboard.weather_station_chart_policy as policy
+import sensors.dashboard.thingsboard.weather_station_chart_specs as specs
+import sensors.dashboard.thingsboard.weather_station_dashboard_widgets as widgets
 
 
 def _data_key_template() -> dict[str, object]:

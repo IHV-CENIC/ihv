@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from map.ingestion import dagster_sorted_mismatch_corrections as corrections
+from ingestion.dagster import dagster_sorted_mismatch_corrections as corrections
 
 
 def test_publish_sorted_mismatch_apply_report_uses_stable_s3_report_root(

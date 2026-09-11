@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from map.ingestion import report_sets, sorted_combination_lineage, sorted_set_duplicate_lineage
-from map.ingestion.report_sets import report_file_name
-from map.ingestion.sorted_set_duplicate_lineage import annotate_sorted_set_duplicates
+from ingestion import report_sets, sorted_combination_lineage, sorted_set_duplicate_lineage
+from ingestion.report_sets import report_file_name
+from ingestion.sorted_set_duplicate_lineage import annotate_sorted_set_duplicates
 
 
 def test_lineage_owners_share_report_file_name_projection() -> None:

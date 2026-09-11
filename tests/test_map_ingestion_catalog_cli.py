@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion.cli import main as ingestion_main
-from map.ingestion.cli_parser import build_parser
+from ingestion.cli import main as ingestion_main
+from ingestion.cli_parser import build_parser
 
 
 FIXTURES = Path("map/fixtures/datasets")

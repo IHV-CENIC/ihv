@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from dashboard.chirpstack.local_archive import watchdog
+from sensors.chirpstack.local_archive import watchdog
 
 __all__ = ["StaticRunner", "watchdog_config"]
 

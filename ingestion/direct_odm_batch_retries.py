@@ -1,0 +1,181 @@
+"""Orchestrate operator-selected direct-ODM retries while retaining failed-job evidence.
+
+This owner validates retry policy and writes the audit report while the shared Kubernetes owner
+submits and records the replacement Job identity. It does not copy the CephFS workspace; the
+batch tick later advances the replacement normally.
+"""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from ingestion import direct_odm_batch_kubernetes as _kubernetes
+from ingestion.direct_odm_batch_job_support import (
+    DIRECT_ODM_JOB_NAMESPACE as _DIRECT_ODM_JOB_NAMESPACE,
+    direct_odm_retry_job_name as _direct_retry_job_name,
+)
+from ingestion.direct_odm_batch_process_job import (
+    build_direct_odm_job as _build_direct_job,
+)
+from common.json_helpers import load_json_object as _load_json_object
+from common.json_helpers import write_json_object_atomically as _write_json_object_atomically
+from common.time_helpers import utc_now_iso as _utc_now_iso
+
+
+def retry_failed_direct_odm_entry(
+    *,
+    approval_manifest_path: str | Path,
+    report_root: str | Path,
+    dataset_id: str,
+    retry_token: str,
+    reason: str,
+    batch_api: Any | None = None,
+    retried_at: str | None = None,
+) -> dict[str, str]:
+    """Submit one explicit direct-ODM retry without re-copying its CephFS workspace.
+
+    Direct processors are costly, so this is intentionally operator-selected rather than an
+    automatic retry. The completed or failed source Job remains available for diagnostics while
+    the manifest records a distinct replacement Job that the normal batch tick can advance.
+
+    Args:
+        approval_manifest_path: Durable approval manifest to update.
+        report_root: Root directory for the retry audit artifact.
+        dataset_id: Durable ID of the failed candidate to retry.
+        retry_token: Operator-selected token included in the replacement Job name.
+        reason: Auditable explanation for the explicit retry.
+        batch_api: Optional Kubernetes BatchV1 API-compatible client.
+        retried_at: Optional UTC timestamp for deterministic audit output.
+
+    Returns:
+        Dataset ID, replacement Job name, and the ``odm_submitted`` state.
+
+    Raises:
+        ValueError: If the selected manifest entry is absent, not terminally failed, or has no
+            recorded direct-ODM Job.
+    """
+
+    manifest_path = Path(approval_manifest_path)
+    manifest = _load_json_object(manifest_path)
+    entry = _manifest_entry(manifest, dataset_id)
+    execution = entry.setdefault("execution", {})
+    if str(execution.get("state") or "") != "failed":
+        raise ValueError(f"direct ODM retry requires a failed entry: {dataset_id}")
+    previous_job_name = str(execution.get("direct_odm_job_name") or "")
+    if not previous_job_name:
+        raise ValueError(f"failed entry has no direct ODM Job: {dataset_id}")
+    previous_job_namespace = _kubernetes.job_namespace(execution, "direct_odm_job_namespace")
+    retry_token = retry_token.strip()
+    reason = reason.strip()
+    if not retry_token or not reason:
+        raise ValueError("direct ODM retry requires non-empty retry_token and reason")
+
+    client = batch_api or _kubernetes.batch_api()
+    retry_name = _direct_retry_job_name(dataset_id, retry_token)
+    retry_namespace = _DIRECT_ODM_JOB_NAMESPACE
+    if _kubernetes.job_state(client, retry_name, namespace=retry_namespace) != "missing":
+        raise ValueError(f"direct ODM retry Job already exists: {retry_name}")
+
+    job = _build_direct_job(entry, batch_id=f"direct-retry-{retry_token}")
+    labels = dict(job["metadata"]["labels"])
+    labels.update(
+        {
+            "ihv.cenic/retry-of": _slug_label(previous_job_name),
+            "ihv.cenic/retry-token": _slug_label(retry_token),
+        }
+    )
+    job["metadata"]["name"] = retry_name
+    job["metadata"]["labels"] = labels
+    job["spec"]["template"]["metadata"]["labels"] = labels
+    previous_execution = deepcopy(execution)
+    submitted_job = _kubernetes.submit_job(
+        client,
+        job,
+        execution,
+        stage="direct_odm",
+    )
+    retry_name = submitted_job.name
+    retry_namespace = submitted_job.namespace
+
+    retry_at = retried_at or _utc_now_iso(timespec="seconds")
+    execution["requeue_reason"] = reason
+    execution["requeued_at"] = retry_at
+    execution["state"] = "odm_submitted"
+    execution.pop("reason", None)
+    execution.setdefault("retry_history", []).append(
+        {
+            "at": retry_at,
+            "job_name": retry_name,
+            "job_namespace": retry_namespace,
+            "previous_job_name": previous_job_name,
+            "previous_job_namespace": previous_job_namespace,
+            "previous_reason": previous_execution.get("reason"),
+            "previous_state": previous_execution.get("state"),
+            "reason": reason,
+            "retry_token": retry_token,
+            "reused_cephfs_workspace": True,
+        }
+    )
+    _write_json_object_atomically(manifest_path, manifest)
+    audit_timestamp = retry_at.replace(":", "").replace("+00:00", "Z")
+    audit_filename = f"{audit_timestamp}-{_slug_label(retry_token)}.json"
+    audit_path = Path(report_root) / "direct-odm-batch" / "retry-audits" / audit_filename
+    _write_json_object_atomically(
+        audit_path,
+        {
+            "at": retry_at,
+            "created_job": retry_name,
+            "dataset_id": dataset_id,
+            "manifest": str(manifest_path),
+            "operation": "targeted_direct_odm_retry",
+            "previous_job": previous_job_name,
+            "reason": reason,
+            "retry_token": retry_token,
+            "status": "submitted",
+        },
+    )
+    return {"dataset_id": dataset_id, "job_name": retry_name, "state": "odm_submitted"}
+
+
+def _manifest_entry(manifest: Mapping[str, Any], dataset_id: str) -> dict[str, Any]:
+    """Return exactly one mutable manifest candidate selected by durable dataset ID.
+
+    Args:
+        manifest: Direct-ODM approval manifest with candidate entries.
+        dataset_id: Durable candidate identifier selected for retry.
+
+    Returns:
+        Exactly one mutable matching candidate.
+
+    Raises:
+        ValueError: If the manifest does not contain exactly one matching candidate.
+    """
+
+    entries = [
+        entry
+        for entry in manifest.get("candidates", [])
+        if isinstance(entry, dict) and entry.get("dataset_id") == dataset_id
+    ]
+    if len(entries) != 1:
+        raise ValueError(f"direct ODM retry needs exactly one matching entry: {dataset_id}")
+    return entries[0]
+
+
+def _slug_label(value: str) -> str:
+    """Return a non-empty Kubernetes label value for retry audit metadata.
+
+    Args:
+        value: Source Job name or operator retry token.
+
+    Returns:
+        Lowercase alphanumeric-and-hyphen label capped at 63 characters.
+    """
+
+    normalized = "".join(char if char.isalnum() else "-" for char in value.lower()).strip("-")
+    return normalized[:63] or "retry"
+
+
+__all__ = ["retry_failed_direct_odm_entry"]

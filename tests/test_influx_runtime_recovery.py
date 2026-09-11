@@ -14,7 +14,7 @@ from unittest.mock import MagicMock
 import psycopg2
 import pytest
 
-from dashboard.influxdb.runtime import bridge, bridge_mapping, bridge_store
+from sensors.influxdb.runtime import bridge, bridge_mapping, bridge_store
 from tests.influx_runtime_test_support import watchdog as watchdog
 
 
@@ -384,7 +384,7 @@ def test_all_standalone_programs_import_from_image_layout(tmp_path):
     import sys
 
     root = Path(bridge.__file__).parent
-    for relative in (root / "image-sources.txt").read_text().splitlines():
+    for relative in (root / "image-sources.list").read_text().splitlines():
         if relative.endswith(".py"):
             shutil.copy2(root.parents[2] / relative, tmp_path)
     subprocess.run(

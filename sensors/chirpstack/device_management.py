@@ -1,0 +1,198 @@
+"""Provide direct ChirpStack device and profile management operations.
+
+This module owns the authenticated gRPC resource boundary shared by fleet-specific
+commands and profile-maintenance tools. Policy such as target allowlists and mutation
+plans belongs to the calling module.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+from chirpstack_api.api import device_pb2
+from chirpstack_api.api import device_profile_pb2
+from google.protobuf import empty_pb2
+
+from sensors.chirpstack.client import ChirpStackDeviceProfileClient
+
+
+class ChirpStackDeviceManager(ChirpStackDeviceProfileClient):
+    """Read and mutate tenant devices and device profiles through ChirpStack gRPC.
+
+    The manager preserves complete protobuf resources during updates. Callers own
+    target selection, safety policy, rollback, and post-mutation verification.
+
+    Args:
+        settings: Authenticated ChirpStack endpoint and tenant configuration.
+    """
+
+    def inventory(
+        self,
+        expected_devices: Mapping[str, str],
+    ) -> dict[str, device_pb2.Device]:
+        """Return complete devices after validating an exact name-to-DevEUI contract.
+
+        Args:
+            expected_devices: Device display names mapped to their required DevEUIs.
+
+        Returns:
+            Complete device resources keyed by display name.
+
+        Raises:
+            ValueError: If a named device has a different DevEUI or is missing.
+        """
+
+        found: dict[str, device_pb2.Device] = {}
+        for _application, item in self.application_device_items():
+            expected_dev_eui = expected_devices.get(item.name)
+            if expected_dev_eui is None:
+                continue
+            if item.dev_eui != expected_dev_eui:
+                raise ValueError(f"DevEUI mismatch for {item.name}")
+            found[item.name] = self.get_device(item.dev_eui)
+        missing = sorted(set(expected_devices) - set(found))
+        if missing:
+            raise ValueError(f"Missing ChirpStack targets: {', '.join(missing)}")
+        return found
+
+    def tenant_identity(self) -> dict[str, str]:
+        """Return the configured tenant's stable identifier and display name."""
+
+        tenant = self.tenant()
+        return {"id": tenant.id, "name": tenant.name}
+
+    def assigned_devices(self, profile_id: str) -> list[dict[str, str]]:
+        """Return every tenant device assigned to one profile.
+
+        Args:
+            profile_id: Device-profile identifier to match.
+
+        Returns:
+            Application, device, and DevEUI records sorted by DevEUI.
+        """
+
+        assigned = [
+            {
+                "application_name": application.name,
+                "device_name": device.name,
+                "dev_eui": device.dev_eui,
+            }
+            for application, device in self.application_device_items()
+            if device.device_profile_id == profile_id
+        ]
+        return sorted(assigned, key=lambda item: item["dev_eui"])
+
+    def profile_response(
+        self,
+        profile_name: str,
+    ) -> device_profile_pb2.GetDeviceProfileResponse:
+        """Return the sole exact-name profile with its server timestamps.
+
+        Args:
+            profile_name: Exact device-profile display name.
+
+        Returns:
+            Complete profile response, including creation and update timestamps.
+
+        Raises:
+            ValueError: If the tenant does not expose exactly one matching profile.
+        """
+
+        matches = self._named_profile_summaries(profile_name)
+        if len(matches) != 1:
+            raise ValueError(f"Expected one {profile_name} profile, found {len(matches)}")
+        return self.call_rpc(
+            self.profiles.Get,
+            device_profile_pb2.GetDeviceProfileRequest(id=matches[0].id),
+        )
+
+    def _named_profile_summaries(
+        self,
+        name: str,
+    ) -> list[device_profile_pb2.DeviceProfileListItem]:
+        """Return exact-name profile summaries in ChirpStack response order."""
+
+        listed = self.call_rpc(
+            self.profiles.List,
+            device_profile_pb2.ListDeviceProfilesRequest(
+                limit=100,
+                tenant_id=self.settings.tenant_id,
+                search=name,
+            ),
+        )
+        return [item for item in listed.result if item.name == name]
+
+    def named_profiles(self, name: str) -> list[device_profile_pb2.DeviceProfile]:
+        """Return tenant profiles whose names exactly match a display name.
+
+        Args:
+            name: Exact profile display name to match after server-side search.
+
+        Returns:
+            Complete matching profiles in ChirpStack response order.
+        """
+
+        return [self.get_profile(item.id) for item in self._named_profile_summaries(name)]
+
+    def adr_algorithms(self) -> dict[str, str]:
+        """Return registered ADR algorithm IDs mapped to display names."""
+
+        response = self.call_rpc(
+            self.profiles.ListAdrAlgorithms,
+            empty_pb2.Empty(),
+        )
+        return {item.id: item.name for item in response.result}
+
+    def create_profile(self, profile: device_profile_pb2.DeviceProfile) -> str:
+        """Create a complete device-profile resource.
+
+        Args:
+            profile: Fully populated profile to persist.
+
+        Returns:
+            Identifier assigned to the new profile.
+        """
+
+        return self.call_rpc(
+            self.profiles.Create,
+            device_profile_pb2.CreateDeviceProfileRequest(device_profile=profile),
+        ).id
+
+    def update_profile(self, profile: device_profile_pb2.DeviceProfile) -> None:
+        """Replace a complete device profile without dropping codec fields.
+
+        Args:
+            profile: Fully populated profile containing the identifier to update.
+        """
+
+        self.call_rpc(
+            self.profiles.Update,
+            device_profile_pb2.UpdateDeviceProfileRequest(device_profile=profile),
+        )
+
+    def delete_profile(self, profile_id: str) -> None:
+        """Delete one exact device profile.
+
+        Args:
+            profile_id: Identifier of the profile to delete.
+        """
+
+        self.call_rpc(
+            self.profiles.Delete,
+            device_profile_pb2.DeleteDeviceProfileRequest(id=profile_id),
+        )
+
+    def update_device(self, device: device_pb2.Device) -> None:
+        """Replace a complete device resource.
+
+        Args:
+            device: Fully populated device containing the DevEUI to update.
+        """
+
+        self.call_rpc(
+            self.devices.Update,
+            device_pb2.UpdateDeviceRequest(device=device),
+        )
+
+
+__all__ = ["ChirpStackDeviceManager"]

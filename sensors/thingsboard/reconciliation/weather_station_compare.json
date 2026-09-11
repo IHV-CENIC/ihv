@@ -1,0 +1,5 @@
+{
+  "tracked": "sensors/dashboard/thingsboard/weather_station.json",
+  "live": "sensors/thingsboard/reconciliation/weather_station_live.json",
+  "matches": true
+}

@@ -7,13 +7,13 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.sensors import (
+from ingestion.sensor_catalog import (
     DEFAULT_INFLUX_DEVICE_SOURCE,
     DEFAULT_SENSOR_SOURCE,
     sensor_records_from_csv,
 )
 from map.scripts.frontend_geojson import build_feature_collection
-from scripts.json_helpers import write_json
+from common.json_helpers import write_json
 
 
 def _feature(record: dict[str, Any]) -> dict[str, Any]:

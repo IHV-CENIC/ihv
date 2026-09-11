@@ -2,15 +2,15 @@
 
 import pytest
 
-from dashboard.influxdb.fleet_backfill_packets import (
+from sensors.influxdb.fleet_backfill_packets import (
     ChirpStackTarget,
     SourcePacket,
     SourceValue,
     build_packets,
 )
-from dashboard.influxdb.fleet_backfill_planning import PlannedPoint, plan_missing_points
-from dashboard.influxdb.fleet_backfill_serialization import line_protocol
-from dashboard.influxdb.fleet_backfill_sources import match_sources
+from sensors.influxdb.fleet_backfill_planning import PlannedPoint, plan_missing_points
+from sensors.influxdb.fleet_backfill_serialization import line_protocol
+from sensors.influxdb.fleet_backfill_sources import match_sources
 
 
 TARGET = ChirpStackTarget("soil-app", "soil-1", "a840410000000001")

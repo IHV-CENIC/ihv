@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from dashboard.thingsboard import (
-    thingsboard_dashboards,
+from sensors.dashboard.thingsboard import thingsboard_dashboards
+from sensors.thingsboard import (
     thingsboard_entities,
     thingsboard_inventory,
     thingsboard_variables,

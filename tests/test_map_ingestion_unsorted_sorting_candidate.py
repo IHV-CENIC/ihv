@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion.unsorted_sorting_candidate import build_sorting_candidate
+from ingestion.unsorted_sorting_candidate import build_sorting_candidate
 
 
 def test_build_sorting_candidate_uses_review_segments_when_block_or_date_missing() -> None:

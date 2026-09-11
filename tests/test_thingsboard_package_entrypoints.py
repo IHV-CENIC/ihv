@@ -7,23 +7,23 @@ from pathlib import Path
 
 
 THINGSBOARD_MODULES_WITH_RETIRED_BOOTSTRAPS = (
-    "dashboard.thingsboard.compare_thingsboard_dashboard_exports",
-    "dashboard.thingsboard.replace_thingsboard_dashboard",
-    "dashboard.thingsboard.sync_thingsboard_device_blocks",
-    "dashboard.thingsboard.thingsboard_export_dashboard",
-    "dashboard.thingsboard.thingsboard_import_dashboard",
-    "dashboard.thingsboard.thingsboard_inventory",
-    "dashboard.thingsboard.thingsboard_telemetry_keys",
-    "dashboard.thingsboard.thingsboard_variable_inventory",
-    "dashboard.thingsboard.thingsboard_variable_summary",
-    "dashboard.thingsboard.thingsboard_variables",
+    "sensors.dashboard.thingsboard.compare_thingsboard_dashboard_exports",
+    "sensors.dashboard.thingsboard.replace_thingsboard_dashboard",
+    "sensors.thingsboard.sync_thingsboard_device_blocks",
+    "sensors.dashboard.thingsboard.thingsboard_export_dashboard",
+    "sensors.dashboard.thingsboard.thingsboard_import_dashboard",
+    "sensors.thingsboard.thingsboard_inventory",
+    "sensors.thingsboard.thingsboard_telemetry_keys",
+    "sensors.thingsboard.thingsboard_variable_inventory",
+    "sensors.thingsboard.thingsboard_variable_summary",
+    "sensors.thingsboard.thingsboard_variables",
 )
 
 
 def test_thingsboard_modules_do_not_restore_direct_execution_bootstrap() -> None:
     """Keep ThingsBoard modules on package imports without path-mutating fallback code."""
 
-    assert find_spec("dashboard.thingsboard.direct_script_bootstrap") is None
+    assert find_spec("sensors.thingsboard.direct_script_bootstrap") is None
 
     for module_name in THINGSBOARD_MODULES_WITH_RETIRED_BOOTSTRAPS:
         module_spec = find_spec(module_name)

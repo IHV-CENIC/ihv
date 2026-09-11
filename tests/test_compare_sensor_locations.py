@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from dashboard import compare_sensor_locations, sensor_location_comparison
-from dashboard.sensor_location_comparison import compare_locations
+from sensors import compare_sensor_locations, sensor_location_comparison
+from sensors.sensor_location_comparison import compare_locations
 
 
 def test_compare_locations_resolves_live_aliases_by_dev_eui() -> None:

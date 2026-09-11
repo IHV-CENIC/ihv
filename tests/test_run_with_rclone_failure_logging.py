@@ -20,7 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 def test_rclone_wrapper_uploads_bundle_on_failure(tmp_path: Path) -> None:
     """Mirror child output and invoke rclone on nonzero exit."""
 
-    wrapper = REPO_ROOT / "scripts" / "run_with_rclone_failure_logging.sh"
+    wrapper = REPO_ROOT / "k8s/run_with_rclone_failure_logging.sh"
     alert_harness = setup_alert_module_python_harness(tmp_path)
     rclone_harness = setup_shell_arg_logger_harness(
         tmp_path,
@@ -78,7 +78,7 @@ def test_rclone_wrapper_uploads_bundle_on_failure(tmp_path: Path) -> None:
 def test_rclone_wrapper_skips_upload_on_success(tmp_path: Path) -> None:
     """Successful commands do not invoke rclone."""
 
-    wrapper = REPO_ROOT / "scripts" / "run_with_rclone_failure_logging.sh"
+    wrapper = REPO_ROOT / "k8s/run_with_rclone_failure_logging.sh"
     alert_harness = setup_alert_module_python_harness(tmp_path)
     rclone_harness = setup_shell_arg_logger_harness(
         tmp_path,
@@ -114,7 +114,7 @@ def test_rclone_wrapper_skips_upload_on_success(tmp_path: Path) -> None:
 def test_rclone_wrapper_ignores_removed_compatibility_aliases(tmp_path: Path) -> None:
     """Use canonical defaults instead of removed job and namespace aliases."""
 
-    wrapper = REPO_ROOT / "scripts" / "run_with_rclone_failure_logging.sh"
+    wrapper = REPO_ROOT / "k8s/run_with_rclone_failure_logging.sh"
     rclone_harness = setup_shell_arg_logger_harness(
         tmp_path,
         executable_path=tmp_path / "bin" / "rclone",

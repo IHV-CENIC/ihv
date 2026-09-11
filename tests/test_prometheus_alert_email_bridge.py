@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 
-from scripts.k8s_failure_alert_state import resource_key
-from scripts import prometheus_alert_contract
-from scripts import prometheus_alert_email_bridge as bridge
+from k8s.k8s_failure_alert_state import resource_key
+from k8s import prometheus_alert_contract
+from k8s import prometheus_alert_email_bridge as bridge
 from tests.prometheus_alert_test_support import firing_alert
 
 

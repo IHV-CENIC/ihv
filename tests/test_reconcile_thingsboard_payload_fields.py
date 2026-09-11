@@ -6,15 +6,15 @@ from typing import Any
 
 import pytest
 
-import dashboard.chirpstack.reconcile_thingsboard_payload_fields as repair
-import dashboard.chirpstack.thingsboard_payload_repair_plan as repair_plan
-import dashboard.chirpstack.thingsboard_payload_repair_writes as repair_writes
-from dashboard.chirpstack.thingsboard_payload_repair_plan import (
+import sensors.chirpstack.reconcile_thingsboard_payload_fields as repair
+import sensors.chirpstack.thingsboard_payload_repair_plan as repair_plan
+import sensors.chirpstack.thingsboard_payload_repair_writes as repair_writes
+from sensors.chirpstack.thingsboard_payload_repair_plan import (
     PostgresPayloadRepairCandidate,
     PostgresPayloadRow,
     plan_postgres_payload_repairs,
 )
-from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
+from sensors.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
 def test_plan_adds_only_missing_postgres_scalar_on_exact_packet() -> None:

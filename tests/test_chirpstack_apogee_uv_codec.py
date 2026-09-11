@@ -8,16 +8,16 @@ from typing import Any
 
 import pytest
 
-import dashboard.chirpstack.apogee_uv_runtime_sources as runtime_sources
-import dashboard.chirpstack.audit_apogee_uv as audit_owner
-import dashboard.chirpstack.retained_uplinks as retained_uplinks
-from dashboard.chirpstack.apogee_uv_contract import (
+import sensors.chirpstack.apogee_uv_runtime_sources as runtime_sources
+import sensors.chirpstack.audit_apogee_uv as audit_owner
+import sensors.chirpstack.retained_uplinks as retained_uplinks
+from sensors.chirpstack.apogee_uv_contract import (
     CHIRPSTACK_DEVICE_NAME,
     CHIRPSTACK_DEV_EUI,
     THINGSBOARD_DEVICE_NAME,
     UV_FIELD,
 )
-from dashboard.chirpstack.audit_apogee_uv import (
+from sensors.chirpstack.audit_apogee_uv import (
     INFLUX_MEASUREMENT,
     THINGSBOARD_FIELD,
     correlate_runtime,
@@ -28,8 +28,8 @@ def test_deployed_codec_migration_helpers_stay_absent() -> None:
     """Keep completed SE0X and Apogee old-codec transformations retired."""
 
     retired_sources = (
-        Path("dashboard/chirpstack/se0x_codec_compatibility.py"),
-        Path("dashboard/chirpstack/sync_apogee_uv_codec.py"),
+        Path("sensors/chirpstack/se0x_codec_compatibility.py"),
+        Path("sensors/chirpstack/sync_apogee_uv_codec.py"),
     )
 
     assert all(not source.exists() for source in retired_sources)

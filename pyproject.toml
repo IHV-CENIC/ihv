@@ -5,13 +5,16 @@ indent-width = 4
 # Keep Ruff scoped to our code by default.
 src = [
   "GIS",
-  "dashboard",
+  "sensors",
+  "ingestion",
+  "common",
+  "dev",
+  "k8s",
   "map",
   "mcp/src",
   "mcp/scripts",
   "notebooks",
   "sage",
-  "scripts",
   "splat",
   "storage",
   "tests",
@@ -40,7 +43,7 @@ exclude = [
   "output",
   ".playwright-cli",
   "splat/_vendor",
-  "scripts/dev/_vendor",
+  "dev/_vendor",
   "metadata/iOS_v1.9.2",
   "metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1",
   "metadata/sdk_demo_1.9.11",
@@ -58,7 +61,7 @@ select = ["E", "F"]
 "notebooks/yolov8_custom_object_detection_workflow.ipynb" = ["E501"]
 "notebooks/ultralytics_yolov8_quickstart_workflow.ipynb" = ["E501"]
 "notebooks/sam3_training_inference_workflow.ipynb" = ["E501"]
-"scripts/*.py" = ["E402"]
+"k8s/*.py" = ["E402"]
 
 [tool.ruff.format]
 line-ending = "auto"

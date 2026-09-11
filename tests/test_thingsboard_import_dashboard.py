@@ -7,23 +7,23 @@ from types import SimpleNamespace
 
 import pytest
 
-from dashboard.thingsboard import (
+from sensors.dashboard.thingsboard import (
     compare_thingsboard_dashboard_exports,
     replace_thingsboard_dashboard,
     thingsboard_dashboard_payloads,
     thingsboard_dashboard_reconciliation,
     thingsboard_import_dashboard,
 )
-from dashboard.thingsboard.thingsboard_dashboard_reconciliation import DashboardExport
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from dashboard.thingsboard.thingsboard_dashboard_payloads import (
+from sensors.dashboard.thingsboard.thingsboard_dashboard_reconciliation import DashboardExport
+from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
+from sensors.dashboard.thingsboard.thingsboard_dashboard_payloads import (
     prepare_dashboard_payload,
 )
-from dashboard.thingsboard.thingsboard_dashboards import (
+from sensors.dashboard.thingsboard.thingsboard_dashboards import (
     find_dashboard_id_by_title,
     save_dashboard,
 )
-from dashboard.thingsboard.thingsboard_import_dashboard import (
+from sensors.dashboard.thingsboard.thingsboard_import_dashboard import (
     import_dashboard,
 )
 from tests.thingsboard_test_support import patch_function_globals, probe_session

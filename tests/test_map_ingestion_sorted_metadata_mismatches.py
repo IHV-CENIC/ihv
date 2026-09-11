@@ -6,10 +6,10 @@ import csv
 import json
 from pathlib import Path
 
-from map.ingestion.metadata_report import build_sorted_media_metadata_report
-from map.ingestion.metadata_report_options import MetadataReportOptions
-from map.ingestion.metadata_set_validation import build_sorted_set_validation
-from map.ingestion.sorted_media_tag_mismatches import (
+from ingestion.metadata_report import build_sorted_media_metadata_report
+from ingestion.metadata_report_options import MetadataReportOptions
+from ingestion.metadata_set_validation import build_sorted_set_validation
+from ingestion.sorted_media_tag_mismatches import (
     build_sorted_media_tag_mismatch_report,
     write_sorted_media_tag_mismatch_reports,
 )

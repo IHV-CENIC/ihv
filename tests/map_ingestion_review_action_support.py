@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.review_action_requests import ReviewActionWorkflowRequest
+from ingestion.review_action_requests import ReviewActionWorkflowRequest
 from test_map_ingestion_sorting_approval import intake_report
 
 

@@ -7,9 +7,9 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.postgis_reference import load_postgis_boundary_records
+from ingestion.postgis_reference import load_postgis_boundary_records
 from map.scripts.frontend_geojson import build_feature_collection
-from scripts.json_helpers import write_json
+from common.json_helpers import write_json
 
 
 def _feature(record: dict[str, Any]) -> dict[str, Any]:

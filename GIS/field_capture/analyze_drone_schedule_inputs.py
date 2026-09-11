@@ -22,7 +22,7 @@ from GIS.field_capture.drone_schedule_cadence import (
 )
 from GIS.field_capture.drone_schedule_inputs_sources import parse_blocks, parse_sensor_blocks
 from GIS.field_capture.i360_calibration import build_i360_calibration
-from scripts.json_helpers import write_json
+from common.json_helpers import write_json
 
 OUTPUT_JSON = Path(__file__).resolve().parent / "drone_schedule_inputs.json"
 

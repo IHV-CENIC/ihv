@@ -5,12 +5,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from scripts.ihv_sorter.models import SorterOutputPaths
-from scripts.ihv_sorter.orchestration_initial_outputs import (
+from ingestion.sorter.models import SorterOutputPaths
+from ingestion.sorter.orchestration_initial_outputs import (
     initialize_sorter_outputs,
     write_discovered_sets_output,
 )
-from scripts.ihv_sorter.orchestration_support import SorterProgressTracker
+from ingestion.sorter.orchestration_support import SorterProgressTracker
 
 
 def _output_paths(tmp_path: Path, *, previous_json_path: Path | None) -> SorterOutputPaths:

@@ -6,11 +6,11 @@ import base64
 import json
 from pathlib import Path
 
-from scripts.dev import gitlab_registry_v2_probe as probe
-from scripts.dev import gitlab_registry_challenge as challenge
-from scripts.dev import gitlab_registry_v2_probe_report as probe_report
-from scripts.dev.registry_secret_helpers import extract_registry_credentials
-from scripts.dev.gitlab_registry_v2_probe_helpers import (
+from k8s.dev import gitlab_registry_v2_probe as probe
+from k8s.dev import gitlab_registry_challenge as challenge
+from k8s.dev import gitlab_registry_v2_probe_report as probe_report
+from k8s.dev.registry_secret_helpers import extract_registry_credentials
+from k8s.dev.gitlab_registry_v2_probe_helpers import (
     build_basic_auth_header,
     build_manifest_url,
     build_parser,

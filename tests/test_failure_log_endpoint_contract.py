@@ -14,7 +14,7 @@ from shell_script_test_support import write_executable
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_MANIFESTS = (
-    "map/k8s/dagster.yaml",
+    "ingestion/dagster/k8s/dagster.yaml",
     "mcp/k8s/qdrant.yaml",
     "mcp/k8s/sort-unsorted-cronjob.yaml",
     "mcp/k8s/sort-unsorted-job.yaml",
@@ -23,11 +23,11 @@ RUNTIME_MANIFESTS = (
     "storage/k8s/s3-to-cephfs-cronjob.yaml",
 )
 FAILURE_LOG_OWNERS = (
-    "scripts/check_failure_logs_s3.sh",
-    "scripts/failure_log_upload.py",
-    "scripts/failure_log_upload_settings.py",
-    "scripts/persist_k8s_failure_logs.sh",
-    "scripts/run_with_rclone_failure_logging.sh",
+    "k8s/check_failure_logs_s3.sh",
+    "k8s/failure_log_upload.py",
+    "k8s/failure_log_upload_settings.py",
+    "k8s/persist_k8s_failure_logs.sh",
+    "k8s/run_with_rclone_failure_logging.sh",
 )
 
 
@@ -97,7 +97,7 @@ def test_failure_log_owners_do_not_read_generic_s3_environment_names() -> None:
 def test_manual_failure_log_inspection_reuses_the_shared_credential_owner() -> None:
     """Keep manual S3 inspection aligned with capture credential loading semantics."""
 
-    source = (REPO_ROOT / "scripts/check_failure_logs_s3.sh").read_text(encoding="utf-8")
+    source = (REPO_ROOT / "k8s/check_failure_logs_s3.sh").read_text(encoding="utf-8")
 
     assert 'source "${script_dir}/failure_log_k8s_credentials.sh"' in source
     assert "failure_log_load_k8s_s3_credentials" in source
@@ -120,7 +120,7 @@ def test_shared_credential_owner_maps_the_secret_endpoint_to_the_log_setting(
         "  *S3_ENDPOINT_URL*) printf 'aHR0cHM6Ly9sb2dzLmV4YW1wbGUudGVzdA==' ;;\n"
         "esac\n",
     )
-    credentials = REPO_ROOT / "scripts" / "failure_log_k8s_credentials.sh"
+    credentials = REPO_ROOT / "k8s/failure_log_k8s_credentials.sh"
     env = {"PATH": f"{fake_bin}:/usr/bin:/bin"}
 
     proc = subprocess.run(

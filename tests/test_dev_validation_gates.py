@@ -9,7 +9,7 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from scripts.dev import check_ini_files, check_nginx_config
+from dev import check_ini_files, check_nginx_config
 
 
 def test_vscode_python_tools_use_the_maintained_environments() -> None:
@@ -57,7 +57,7 @@ def test_file_validator_commands_bind_shared_path_owner(
 ) -> None:
     """Bind each concrete validator and description directly to shared path dispatch."""
 
-    assert module.main.func.__module__ == "scripts.dev.path_validation"
+    assert module.main.func.__module__ == "dev.path_validation"
     assert module.main.args == ()
     assert module.main.keywords == {
         "description": module.__doc__,

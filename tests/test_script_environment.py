@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from scripts import environment
-from scripts.environment import (
+from common import environment
+from common.environment import (
     FALSY_ENV_VALUES,
     TRUTHY_ENV_VALUES,
     bool_env,
@@ -101,12 +101,12 @@ def test_runtime_list_settings_use_the_shared_environment_owner() -> None:
     """Keep repository runtimes and their isolated images on the shared list parser."""
 
     consumers = (
-        Path("scripts/prometheus_alert_email_bridge.py"),
+        Path("k8s/prometheus_alert_email_bridge.py"),
         Path("map/field_capture/settings.py"),
-        Path("map/ingestion/dagster_step_config.py"),
-        Path("dashboard/chirpstack/local_archive/mqtt_archive.py"),
-        Path("dashboard/chirpstack/local_archive/replay.py"),
-        Path("dashboard/chirpstack/sensor_store_reconciliation_job.py"),
+        Path("ingestion/dagster/dagster_step_config.py"),
+        Path("sensors/chirpstack/local_archive/mqtt_archive.py"),
+        Path("sensors/chirpstack/local_archive/replay.py"),
+        Path("sensors/chirpstack/sensor_store_reconciliation_job.py"),
     )
     for path in consumers:
         source = path.read_text(encoding="utf-8")
@@ -114,12 +114,12 @@ def test_runtime_list_settings_use_the_shared_environment_owner() -> None:
         assert '.split(",")' not in source
 
     for path in (
-        Path("map/k8s/Dockerfile.dagster"),
+        Path("ingestion/dagster/k8s/Dockerfile.dagster"),
         Path("map/k8s/Dockerfile.field-capture"),
         Path("map/k8s/Dockerfile.field-capture-stt"),
-        Path("map/k8s/Dockerfile.sensor-ingestion"),
+        Path("ingestion/sensors/k8s/Dockerfile.sensor-ingestion"),
     ):
-        assert "scripts/environment.py" in path.read_text(encoding="utf-8")
+        assert "common/environment.py" in path.read_text(encoding="utf-8")
 
 
 def test_text_env_strips_explicit_values_and_preserves_default_selection() -> None:
@@ -214,14 +214,14 @@ def test_exact_environment_consumers_use_the_shared_owner() -> None:
     """Retire command-local secret and DSN requirement helpers."""
 
     consumers = (
-        Path("dashboard/chirpstack/application_integration_command.py"),
-        Path("dashboard/chirpstack/local_archive/mqtt_archive.py"),
-        Path("dashboard/chirpstack/local_archive/status.py"),
-        Path("dashboard/chirpstack/sensor_store_reconciliation_job.py"),
-        Path("dashboard/influxdb/backfill_thingsboard_fleet.py"),
-        Path("dashboard/influxdb/rebuild_dragino_numeric_history.py"),
-        Path("dashboard/influxdb/replay_primary_device_window.py"),
-        Path("map/sensor_ingestion/merge_backfill_reports.py"),
+        Path("sensors/chirpstack/application_integration_command.py"),
+        Path("sensors/chirpstack/local_archive/mqtt_archive.py"),
+        Path("sensors/chirpstack/local_archive/status.py"),
+        Path("sensors/chirpstack/sensor_store_reconciliation_job.py"),
+        Path("sensors/influxdb/backfill_thingsboard_fleet.py"),
+        Path("sensors/influxdb/rebuild_dragino_numeric_history.py"),
+        Path("sensors/influxdb/replay_primary_device_window.py"),
+        Path("ingestion/sensors/merge_backfill_reports.py"),
     )
     for path in consumers:
         source = path.read_text(encoding="utf-8")
@@ -298,9 +298,9 @@ def test_positive_int_env_can_restore_bounded_defaults(value: str) -> None:
 def test_monitoring_entrypoints_do_not_retain_private_environment_parsers() -> None:
     """Keep monitoring consumers on direct imports from the shared environment owner."""
 
-    from dashboard.chirpstack.local_archive import watchdog
-    from scripts import (
-        chirpstack_archive_deadman,
+    from sensors.chirpstack.local_archive import watchdog
+    from sensors.chirpstack import chirpstack_archive_deadman
+    from k8s import (
         external_cluster_monitor,
         prometheus_alert_email_bridge,
         prometheus_alert_query,

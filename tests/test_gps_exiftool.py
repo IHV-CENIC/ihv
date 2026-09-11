@@ -6,9 +6,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from scripts.ihv_sorter import gps_exiftool
-from scripts.ihv_sorter import gps_exiftool_track_policy as track_policy
-from scripts.ihv_sorter.scan_discovery_sources import VIDEO_EXTS
+from ingestion.sorter import gps_exiftool
+from ingestion.sorter import gps_exiftool_track_policy as track_policy
+from ingestion.sorter.scan_discovery_sources import VIDEO_EXTS
 from subprocess_test_support import (
     RecordingTextCommandRunner,
     SequencedTextCommandRunner,

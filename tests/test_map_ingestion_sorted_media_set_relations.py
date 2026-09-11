@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import json
 
-from map.ingestion.sorted_media_set_relations import (
+from ingestion.sorted_media_set_relations import (
     build_sorted_media_set_relation_report,
     write_sorted_media_set_relation_reports,
 )

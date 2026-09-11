@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from map.ingestion import unsorted_intake_sidecar_altitude
-from map.ingestion.altitude_samples import AltitudeSample
-from map.ingestion.unsorted_intake_sidecar_altitude import (
+from ingestion import unsorted_intake_sidecar_altitude
+from ingestion.altitude_samples import AltitudeSample
+from ingestion.unsorted_intake_sidecar_altitude import (
     parse_sidecar_altitude_samples_text,
 )
 

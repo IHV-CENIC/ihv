@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion.dagster_cluster_smoke import ready_sorting_candidate_ids
-from map.ingestion.dagster_cluster_smoke_payloads import cluster_smoke_preview
-from map.ingestion.dagster_production_workflow import production_ingestion_result
+from ingestion.dagster.dagster_cluster_smoke import ready_sorting_candidate_ids
+from ingestion.dagster.dagster_cluster_smoke_payloads import cluster_smoke_preview
+from ingestion.dagster.dagster_production_workflow import production_ingestion_result
 
 
 def test_cluster_smoke_payload_helpers_are_readable(tmp_path: Path) -> None:
@@ -148,27 +148,27 @@ def test_production_ingestion_payload_writes_intermediate_reports(
         }
 
     monkeypatch.setattr(
-        "map.ingestion.spatial_classifier.build_spatial_classification_report",
+        "ingestion.spatial_classifier.build_spatial_classification_report",
         fake_spatial,
     )
     monkeypatch.setattr(
-        "map.ingestion.asset_organizer.build_asset_organization_report",
+        "ingestion.asset_organizer.build_asset_organization_report",
         fake_organize,
     )
     monkeypatch.setattr(
-        "map.ingestion.derivative_generator.build_derivative_generation_report",
+        "ingestion.derivative_generator.build_derivative_generation_report",
         fake_derivatives,
     )
     monkeypatch.setattr(
-        "map.ingestion.storage_locations.build_storage_location_report",
+        "ingestion.storage_locations.build_storage_location_report",
         fake_storage,
     )
     monkeypatch.setattr(
-        "map.ingestion.stac_registrar.register_report_stac_items_from_path",
+        "ingestion.stac_registrar.register_report_stac_items_from_path",
         fake_register,
     )
     monkeypatch.setattr(
-        "map.ingestion.publish_service.apply_publish_report",
+        "ingestion.publish_service.apply_publish_report",
         fake_publish,
     )
 

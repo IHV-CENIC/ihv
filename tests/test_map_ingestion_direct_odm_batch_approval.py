@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from map.ingestion.direct_odm_batch_approval import (
+from ingestion.direct_odm_batch_approval import (
     build_direct_odm_batch_approval_manifest,
 )
 

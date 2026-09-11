@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import dagster_sorted_media_defaults, dagster_unsorted_media_defaults
+from ingestion.dagster import dagster_sorted_media_defaults, dagster_unsorted_media_defaults
 
 
 def test_sorted_registration_uses_the_canonical_sorted_media_source(

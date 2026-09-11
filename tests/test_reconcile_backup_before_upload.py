@@ -92,8 +92,8 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
         "s3_operation_lock_stores.py",
     ):
         assert helper in installer
-    assert '"${MACOS_INSTALL_REPO_ROOT}/scripts/json_helpers.py"' in installer
-    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/scripts/json_helpers.py"' in installer
+    assert '"${MACOS_INSTALL_REPO_ROOT}/common/json_helpers.py"' in installer
+    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/common/json_helpers.py"' in installer
     assert "preupload_reconcile_runtime.py" not in installer
     assert "scripts/preupload_reconcile_unsorted.py" not in installer
     assert "preupload_reconcile_actions.py" not in installer

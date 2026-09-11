@@ -7,20 +7,20 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion.dagster_asset_payloads import (
+from ingestion.dagster.dagster_asset_payloads import (
     sorted_metadata_report_output,
     unsorted_intake_report_output,
 )
-from map.ingestion.dagster_outputs import (
+from ingestion.dagster.dagster_outputs import (
     json_report_output,
     review_table_output,
     sorted_registration_output,
 )
-from map.ingestion.dagster_media_report_previews import (
+from ingestion.dagster.dagster_media_report_previews import (
     unsorted_media_intake_preview,
 )
-from map.ingestion.dagster_registration_preview import sorted_media_registration_preview
-from map.ingestion.dagster_validation_preview import map_validation_reports_preview
+from ingestion.dagster.dagster_registration_preview import sorted_media_registration_preview
+from ingestion.dagster.dagster_validation_preview import map_validation_reports_preview
 
 
 def test_asset_payload_report_helpers_write_json(
@@ -50,11 +50,11 @@ def test_asset_payload_report_helpers_write_json(
         return {"summary": {"set_count": 2}, "sets": []}
 
     monkeypatch.setattr(
-        "map.ingestion.metadata_report.build_sorted_media_metadata_report",
+        "ingestion.metadata_report.build_sorted_media_metadata_report",
         fake_sorted_report,
     )
     monkeypatch.setattr(
-        "map.ingestion.unsorted_intake.build_unsorted_media_intake_report",
+        "ingestion.unsorted_intake.build_unsorted_media_intake_report",
         fake_unsorted_report,
     )
 

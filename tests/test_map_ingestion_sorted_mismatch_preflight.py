@@ -5,14 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from map.ingestion import (
+from ingestion import (
     sorted_mismatch_contracts,
     sorted_mismatch_destination_preflight,
     sorted_mismatch_execution_context,
     sorted_mismatch_s3_transport as s3_transport,
     sorted_mismatch_s3_verification as s3_verification,
 )
-from map.ingestion.sorted_mismatch_contracts import SortedMismatchS3Root
+from ingestion.sorted_mismatch_contracts import SortedMismatchS3Root
 
 
 @pytest.mark.parametrize(

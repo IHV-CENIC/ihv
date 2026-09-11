@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-import dashboard.thingsboard.weather_station_chart_policy as policy
-import dashboard.thingsboard.weather_station_chart_specs as specs
+import sensors.dashboard.thingsboard.weather_station_chart_policy as policy
+import sensors.dashboard.thingsboard.weather_station_chart_specs as specs
 
 
 def test_series_catalog_preserves_dashboard_groups_and_immutable_records() -> None:

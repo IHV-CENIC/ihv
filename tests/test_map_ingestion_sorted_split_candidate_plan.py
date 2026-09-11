@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from map.ingestion import sorted_split_candidate_plan, sorted_split_media_assignment
-from map.ingestion.sorted_split_candidate_plan import build_split_candidate_plan
-from map.ingestion.sorted_split_media_assignment import (
+from ingestion import sorted_split_candidate_plan, sorted_split_media_assignment
+from ingestion.sorted_split_candidate_plan import build_split_candidate_plan
+from ingestion.sorted_split_media_assignment import (
     SplitMediaAssignment,
     assign_split_media,
 )

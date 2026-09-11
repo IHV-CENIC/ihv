@@ -13,8 +13,8 @@ from field_capture_settings_test_support import field_capture_settings_values
 from map.field_capture.settings import ConfigurationError, FieldCaptureSettings
 from map.field_capture.stt_runtime import CanarySettings, SttConfigurationError
 from map.field_capture.worker import MediaWorkerError, MediaWorkerSettings
-from map.ingestion import dagster_sorted_media_defaults
-from scripts import environment
+from ingestion.dagster import dagster_sorted_media_defaults
+from common import environment
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -159,7 +159,7 @@ def test_map_consumers_use_repository_environment_owner_without_facades() -> Non
     """Keep generic environment parsing in one repository owner without map facades."""
 
     map_root = REPO_ROOT / "map"
-    ingestion_root = REPO_ROOT / "map/ingestion"
+    ingestion_root = REPO_ROOT / "ingestion"
 
     assert set(environment.__all__) == {
         "bool_env",
@@ -176,7 +176,7 @@ def test_map_consumers_use_repository_environment_owner_without_facades() -> Non
     assert not (ingestion_root / "environment.py").exists()
     assert not (ingestion_root / "dagster_env.py").exists()
     assert all(
-        "map.ingestion.dagster_env" not in path.read_text(encoding="utf-8")
+        "ingestion.dagster_env" not in path.read_text(encoding="utf-8")
         for path in ingestion_root.glob("*.py")
     )
     assert all(
@@ -185,10 +185,10 @@ def test_map_consumers_use_repository_environment_owner_without_facades() -> Non
     )
     for relative_path in (
         "map/field_capture/settings.py",
-        "map/sensor_ingestion/settings.py",
+        "ingestion/sensors/settings.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert "from scripts.environment import" in source
+        assert "from common.environment import" in source
         assert "bounded_int_env" in source
         assert "required_text_env" in source
         assert "def _required" not in source
@@ -196,38 +196,38 @@ def test_map_consumers_use_repository_environment_owner_without_facades() -> Non
         "map/field_capture/settings.py",
         "map/field_capture/stt_runtime.py",
         "map/field_capture/worker.py",
-        "map/ingestion/dagster_upload_watcher_settings.py",
+        "ingestion/dagster/dagster_upload_watcher_settings.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert "from scripts.environment import" in source
+        assert "from common.environment import" in source
         assert "bounded_int_env" in source
         assert "def _bounded_int" not in source
 
     generic_reader_consumers = (
-        "map/ingestion/dagster_direct_odm_batch_config.py",
-        "map/ingestion/dagster_media_environment.py",
-        "map/ingestion/dagster_operational_config.py",
-        "map/ingestion/dagster_production_config.py",
-        "map/ingestion/dagster_production_run_config.py",
-        "map/ingestion/dagster_run_config.py",
-        "map/ingestion/dagster_run_config_helpers.py",
-        "map/ingestion/dagster_sorted_extractor_config.py",
-        "map/ingestion/dagster_sorted_media_defaults.py",
-        "map/ingestion/dagster_step_config.py",
-        "map/ingestion/dagster_unsorted_media_defaults.py",
-        "map/ingestion/embedded_gps_cache_s3.py",
-        "map/ingestion/review_action_s3_config.py",
+        "ingestion/dagster/dagster_direct_odm_batch_config.py",
+        "ingestion/dagster/dagster_media_environment.py",
+        "ingestion/dagster/dagster_operational_config.py",
+        "ingestion/dagster/dagster_production_config.py",
+        "ingestion/dagster/dagster_production_run_config.py",
+        "ingestion/dagster/dagster_run_config.py",
+        "ingestion/dagster/dagster_run_config_helpers.py",
+        "ingestion/dagster/dagster_sorted_extractor_config.py",
+        "ingestion/dagster/dagster_sorted_media_defaults.py",
+        "ingestion/dagster/dagster_step_config.py",
+        "ingestion/dagster/dagster_unsorted_media_defaults.py",
+        "ingestion/embedded_gps_cache_s3.py",
+        "ingestion/review_action_s3_config.py",
     )
     for relative_path in generic_reader_consumers:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert "from scripts.environment import" in source
+        assert "from common.environment import" in source
         assert "from map.environment import" not in source
 
 
 def test_live_catalog_uses_only_canonical_postgres_settings(monkeypatch) -> None:
     """Keep live catalog connections independent of libpq compatibility aliases."""
 
-    module = import_module("map.ingestion.live_catalog")
+    module = import_module("ingestion.live_catalog")
     captured: dict[str, object] = {}
     connection = object()
     monkeypatch.setattr(
@@ -276,7 +276,7 @@ def test_live_catalog_uses_only_canonical_postgres_settings(monkeypatch) -> None
 def test_sorter_boundary_export_uses_only_canonical_postgres_settings(monkeypatch) -> None:
     """Keep sorter boundary export aligned with the deployed Postgres contract."""
 
-    module = import_module("scripts.ihv_sorter.postgis_boundaries")
+    module = import_module("ingestion.sorter.postgis_boundaries")
     captured: dict[str, object] = {}
     connection = object()
     monkeypatch.setitem(
@@ -321,7 +321,7 @@ def test_sorter_boundary_export_uses_only_canonical_postgres_settings(monkeypatc
 def test_dagster_artifact_endpoint_ignores_the_retired_aws_alias(monkeypatch) -> None:
     """Retain only the S3 endpoint name mapped by the Dagster manifests."""
 
-    module = import_module("map.ingestion.dagster_artifact_s3")
+    module = import_module("ingestion.dagster.dagster_artifact_s3")
     monkeypatch.delenv("S3_ENDPOINT_URL", raising=False)
     monkeypatch.setenv("AWS_ENDPOINT_URL", "https://legacy.example.test")
 
@@ -336,21 +336,21 @@ def test_map_owned_environment_readers_do_not_restore_generic_aliases() -> None:
     """Keep retired aliases out of the direct runtime owners after this migration."""
 
     sources = {
-        "map/ingestion/live_catalog.py": (
+        "ingestion/live_catalog.py": (
             "PGHOST",
             "PGPORT",
             "PGDATABASE",
             "PGUSER",
             "PGPASSWORD",
         ),
-        "scripts/ihv_sorter/postgis_boundaries.py": (
+        "ingestion/sorter/postgis_boundaries.py": (
             "PGHOST",
             "PGPORT",
             "PGDATABASE",
             "PGUSER",
             "PGPASSWORD",
         ),
-        "map/ingestion/dagster_artifact_s3.py": ("AWS_ENDPOINT_URL",),
+        "ingestion/dagster/dagster_artifact_s3.py": ("AWS_ENDPOINT_URL",),
     }
 
     for relative_path, retired_names in sources.items():

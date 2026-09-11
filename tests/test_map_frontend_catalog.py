@@ -10,10 +10,10 @@ import subprocess
 
 import pytest
 
-from map.ingestion.sensors import sensor_records_from_csv
+from ingestion.sensor_catalog import sensor_records_from_csv
 from map.scripts import export_boundary_geojson, export_sensor_geojson
 from map.scripts import frontend_geojson
-from scripts.json_helpers import write_json
+from common.json_helpers import write_json
 
 
 ROOT = Path(__file__).parents[1]

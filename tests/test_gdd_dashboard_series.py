@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-import dashboard.thingsboard.gdd_dashboard_series as series
-import dashboard.thingsboard.gdd_dashboard_widgets as widgets
+import sensors.dashboard.thingsboard.gdd_dashboard_series as series
+import sensors.dashboard.thingsboard.gdd_dashboard_widgets as widgets
 
 
 def _data_key_template() -> dict[str, object]:

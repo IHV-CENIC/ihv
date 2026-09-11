@@ -6,8 +6,8 @@ import yaml
 
 
 ROOT = Path(__file__).parents[1]
-MANIFEST = ROOT / "dashboard/monitoring/thingsboard-influxdb-alerts.yaml"
-READ_PROXY_CONFIG = ROOT / "dashboard/influxdb/influx-read-proxy.configmap.yaml"
+MANIFEST = ROOT / "k8s/monitoring/thingsboard-influxdb-alerts.yaml"
+READ_PROXY_CONFIG = ROOT / "sensors/influxdb/influx-read-proxy.configmap.yaml"
 
 
 def _documents() -> list[dict[str, object]]:
@@ -165,7 +165,7 @@ def test_timescaledb_memory_warning_with_real_prometheus(tmp_path: Path) -> None
     rules = next(doc for doc in _documents() if doc["kind"] == "PrometheusRule")
     rule_file = tmp_path / "rules.yaml"
     resource_rules = yaml.safe_load(
-        (ROOT / "dashboard/monitoring/pod-resource-alerts.yaml").read_text()
+        (ROOT / "k8s/monitoring/pod-resource-alerts.yaml").read_text()
     )
     rule_file.write_text(
         yaml.safe_dump({"groups": resource_rules["spec"]["groups"] + rules["spec"]["groups"]})

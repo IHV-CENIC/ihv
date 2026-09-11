@@ -17,7 +17,7 @@ from dagster._core.remote_origin import (
     RemoteJobOrigin,
 )
 from dagster._utils.tags import TagConcurrencyLimitsCounter
-from map.ingestion import dagster_report_queue as queue
+from ingestion.dagster import dagster_report_queue as queue
 
 
 class Store:
@@ -125,7 +125,7 @@ def test_unrelated_jobs_do_not_enter_inventory_queue():
 
 
 def test_admitted_step_uses_ticket_without_waiting(monkeypatch):
-    from map.ingestion import dagster_report_coordination as coordination
+    from ingestion.dagster import dagster_report_coordination as coordination
 
     store = Store()
     token = "owned"
@@ -242,7 +242,7 @@ def test_admission_deadline_preserves_processing_time_near_lease_expiry():
 
 def test_delayed_worker_rejects_expired_slot_deadline(monkeypatch):
     """A launch racing the timeout cannot start media work with a still-valid lease."""
-    from map.ingestion import dagster_report_coordination as coordination
+    from ingestion.dagster import dagster_report_coordination as coordination
 
     store = Store()
     now = datetime.now(timezone.utc)

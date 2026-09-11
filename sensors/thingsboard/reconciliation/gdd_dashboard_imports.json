@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Growing Degree Days",
+    "dashboard_id": "7268efb0-8b6a-11f1-8f07-39f8212df08f",
+    "action": "updated",
+    "source_file": "sensors/dashboard/thingsboard/growing_degree_days.json"
+  },
+  {
+    "title": "Block Growing Degree Days",
+    "dashboard_id": "491eb6e0-90eb-11f1-8f07-39f8212df08f",
+    "action": "updated",
+    "source_file": "sensors/dashboard/thingsboard/block_growing_degree_days.json"
+  }
+]

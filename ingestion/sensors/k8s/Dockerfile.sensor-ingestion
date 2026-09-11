@@ -1,0 +1,31 @@
+FROM python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN useradd --create-home --uid 10001 sensoringestion
+
+RUN python -m pip install --disable-pip-version-check --no-cache-dir \
+      "fastapi>=0.141.1,<1" \
+      "psycopg2-binary>=2.9.12,<3" \
+      "uvicorn[standard]>=0.52.3,<1"
+
+WORKDIR /workspace
+COPY sensors/http_transport.py /workspace/sensors/http_transport.py
+COPY sensors/influxdb/query_transport.py /workspace/sensors/influxdb/query_transport.py
+COPY sensors/influxdb/sensor_notebook.py /workspace/sensors/influxdb/sensor_notebook.py
+COPY sensors/influxdb/sensor_notebook_sources.py /workspace/sensors/influxdb/sensor_notebook_sources.py
+COPY map/__init__.py /workspace/map/__init__.py
+COPY map/postgres_json.py /workspace/map/postgres_json.py
+COPY map/postgres_runtime.py /workspace/map/postgres_runtime.py
+COPY ingestion/sensors/ /workspace/ingestion/sensors/
+COPY common/__init__.py common/environment.py /workspace/common/
+COPY common/json_helpers.py /workspace/common/json_helpers.py
+COPY common/numeric_values.py /workspace/common/numeric_values.py
+COPY common/time_helpers.py /workspace/common/time_helpers.py
+COPY k8s/incluster_runtime.py /workspace/k8s/incluster_runtime.py
+RUN python -c "import importlib.util; import ingestion.sensors.api; import ingestion.sensors.backfill_influx; assert importlib.util.find_spec('ingestion.sensors.main')"
+
+USER sensoringestion
+EXPOSE 8080
+CMD ["uvicorn", "ingestion.sensors.main:app", "--host", "0.0.0.0", "--port", "8080"]

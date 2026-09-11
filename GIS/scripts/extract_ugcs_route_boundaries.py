@@ -29,7 +29,7 @@ from GIS.scripts.ugcs_route_cli import (
 )
 from GIS.scripts.ugcs_route_outputs import plan_route_boundary_outputs
 from GIS.scripts.ugcs_route_sources import SourcePayload
-from scripts.json_helpers import write_json
+from common.json_helpers import write_json
 
 
 def write_route_boundary_kml(route: UgcsRouteBoundaries, output_path: Path) -> None:

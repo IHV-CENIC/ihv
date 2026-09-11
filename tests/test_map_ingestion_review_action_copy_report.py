@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from importlib.util import find_spec
 
-from map.ingestion import (
+from ingestion import (
     review_action_copy_execution,
     review_action_copy_report,
     review_action_copy_requests,
@@ -12,7 +12,7 @@ from map.ingestion import (
     review_action_rollback_requests,
     s3_operation_reports,
 )
-from map.ingestion.review_action_copy_report import copy_move_summary, copy_result_row
+from ingestion.review_action_copy_report import copy_move_summary, copy_result_row
 
 
 def test_copy_result_row_keeps_stable_required_and_optional_fields() -> None:
@@ -132,7 +132,7 @@ def test_copy_move_summary_keeps_untriggered_selection_zero() -> None:
 def test_copy_and_rollback_request_owners_have_direct_surfaces() -> None:
     """Keep direct request policy separate from grouped S3 mutations and artifact writes."""
 
-    assert find_spec("map.ingestion.review_action_copy_move") is None
+    assert find_spec("ingestion.review_action_copy_move") is None
     assert review_action_copy_report.__all__ == ["copy_move_summary", "copy_result_row"]
     assert review_action_copy_execution.__all__ == [
         "copy_worker_count",

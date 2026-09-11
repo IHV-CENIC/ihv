@@ -5,12 +5,12 @@ from __future__ import annotations
 from argparse import ArgumentParser
 from pathlib import Path
 
-from map.ingestion.media_inspection_options import (
+from ingestion.media_inspection_options import (
     MediaInspectionOptions,
     add_media_inspection_arguments,
 )
-from map.ingestion.metadata_report_options import MetadataReportOptions
-from map.ingestion.unsorted_intake_options import UnsortedIntakeOptions
+from ingestion.metadata_report_options import MetadataReportOptions
+from ingestion.unsorted_intake_options import UnsortedIntakeOptions
 
 
 def test_shared_cli_arguments_build_media_inspection_options() -> None:
@@ -86,11 +86,11 @@ def test_report_contracts_inherit_the_direct_media_inspection_owner() -> None:
 def test_media_inspection_flags_have_one_production_owner() -> None:
     """Prevent CLI and Dagster adapters from restoring parallel settings blocks."""
 
-    owner = Path("map/ingestion/media_inspection_options.py")
+    owner = Path("ingestion/media_inspection_options.py")
     adapter_paths = (
-        Path("map/ingestion/cli_sorted_media_commands.py"),
-        Path("map/ingestion/cli_unsorted_intake_commands.py"),
-        Path("map/ingestion/dagster_asset_payloads.py"),
+        Path("ingestion/cli_sorted_media_commands.py"),
+        Path("ingestion/cli_unsorted_intake_commands.py"),
+        Path("ingestion/dagster/dagster_asset_payloads.py"),
     )
     owner_source = owner.read_text(encoding="utf-8")
 

@@ -10,18 +10,18 @@ from uuid import UUID
 
 import pytest
 
-from dashboard.chirpstack.local_archive import (
+from sensors.chirpstack.local_archive import (
     cutover as archive_cutover,
     install as archive_install,
     installation_runtime,
     schema as archive_schema,
 )
-from dashboard.chirpstack.local_archive.cutover import (
+from sensors.chirpstack.local_archive.cutover import (
     parse_cutoff,
     set_replay_enabled,
     validate_integration_rows,
 )
-from dashboard.chirpstack.local_archive.installation_config import InstallationPaths
+from sensors.chirpstack.local_archive.installation_config import InstallationPaths
 from tests.chirpstack_local_archive_support import REPO_ROOT
 
 
@@ -161,20 +161,20 @@ def test_cutover_requires_complete_integrations_and_owner_only_replay_switch(
 def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path() -> None:
     """Deploy over the known SSH alias with an explicit remote path and staged assets."""
 
-    deployer = (REPO_ROOT / "dashboard/chirpstack/deploy_local_archive.sh").read_text()
+    deployer = (REPO_ROOT / "sensors/chirpstack/deploy_local_archive.sh").read_text()
 
     assert "IHV_CHIRPSTACK_SSH_HOST:-ihv-mac-studio}" in deployer
     assert "IHV_CHIRPSTACK_SSH_BIND_ADDRESS" in deployer
     assert "remote_path=/opt/homebrew/bin:/usr/local/bin:" in deployer
     assert "IHV_ARCHIVE_REPLAY_ENABLED" in deployer
-    assert "dashboard/chirpstack/local_archive" in deployer
-    assert "source scripts/failure_logging_asset_paths.sh" in deployer
+    assert "sensors/chirpstack/local_archive" in deployer
+    assert "source k8s/failure_logging_asset_paths.sh" in deployer
     assert "done < <(failure_alert_asset_paths)" in deployer
     assert '"${alert_assets[@]}"' in deployer
     for dependency in (
-        "dashboard/http_transport.py",
-        "dashboard/chirpstack/sensor_telemetry_safety.py",
-        "scripts/numeric_values.py",
+        "sensors/http_transport.py",
+        "sensors/chirpstack/sensor_telemetry_safety.py",
+        "common/numeric_values.py",
     ):
         assert dependency in deployer
 
@@ -375,7 +375,7 @@ def test_live_rollout_report_retains_durability_and_verified_cutover_proof() -> 
 
     report = json.loads(
         (
-            REPO_ROOT / "dashboard/chirpstack/reconciliation/local-archive-rollout.json"
+            REPO_ROOT / "sensors/chirpstack/reconciliation/local-archive-rollout.json"
         ).read_text()
     )
 
@@ -402,7 +402,7 @@ def test_live_sink_parity_report_proves_frozen_and_post_cutover_delivery() -> No
 
     report = json.loads(
         (
-            REPO_ROOT / "dashboard/chirpstack/reconciliation/local-archive-sink-parity.json"
+            REPO_ROOT / "sensors/chirpstack/reconciliation/local-archive-sink-parity.json"
         ).read_text()
     )
 

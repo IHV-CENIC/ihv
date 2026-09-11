@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from dashboard.chirpstack import sensor_store_sources
-from dashboard.chirpstack.sensor_store_sources import (
+from sensors.chirpstack import sensor_store_sources
+from sensors.chirpstack.sensor_store_sources import (
     ThingsBoardSourceIndex,
     frame_counter_key_id,
 )
@@ -17,12 +17,12 @@ from dashboard.chirpstack.sensor_store_sources import (
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 RECONCILERS = (
-    "dashboard/chirpstack/classify_sensor_store_payload_mismatches.py",
-    "dashboard/chirpstack/sensor_store_parity.py",
-    "dashboard/chirpstack/reconcile_postgres_payload_fields.py",
-    "dashboard/chirpstack/reconcile_sensor_store_parity.py",
-    "dashboard/chirpstack/reconcile_thingsboard_only_frames.py",
-    "dashboard/chirpstack/reconcile_thingsboard_payload_fields.py",
+    "sensors/chirpstack/classify_sensor_store_payload_mismatches.py",
+    "sensors/chirpstack/sensor_store_parity.py",
+    "sensors/chirpstack/reconcile_postgres_payload_fields.py",
+    "sensors/chirpstack/reconcile_sensor_store_parity.py",
+    "sensors/chirpstack/reconcile_thingsboard_only_frames.py",
+    "sensors/chirpstack/reconcile_thingsboard_payload_fields.py",
 )
 
 

@@ -74,7 +74,7 @@ def wrapped_command_ok_alert_args(
 def alert_module_call(args: list[str]) -> str:
     """Return the canonical Python module command with the supplied alert arguments."""
 
-    return " ".join(["-m", "scripts.send_k8s_failure_alert", *args])
+    return " ".join(["-m", "k8s.send_k8s_failure_alert", *args])
 
 
 @dataclass(frozen=True)
@@ -183,7 +183,7 @@ def setup_alert_module_python_harness(
     """Stage a fake Python binary that records the canonical alert module invocation.
 
     The fake replaces ``python3`` through ``PATH`` only in shell-wrapper tests. Production
-    wrappers still invoke ``scripts.send_k8s_failure_alert`` directly, so test setup cannot
+    wrappers still invoke ``k8s.send_k8s_failure_alert`` directly, so test setup cannot
     exercise a retired helper-path override.
 
     Args:

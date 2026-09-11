@@ -11,15 +11,15 @@ from pathlib import Path
 import pytest
 
 from jwt_test_support import unsigned_jwt
-from map.scripts import dagster_run_pod_freshness as freshness
-from map.scripts import dagster_run_pod_health as health
+from ingestion.dagster import dagster_run_pod_freshness as freshness
+from ingestion.dagster import dagster_run_pod_health as health
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SHELL_WRAPPER = REPO_ROOT / "map" / "scripts" / "check_dagster_run_pods.sh"
-FRESHNESS_ANALYZER = REPO_ROOT / "map" / "scripts" / "dagster_run_pod_freshness.py"
-HEALTH_ANALYZER = REPO_ROOT / "map" / "scripts" / "dagster_run_pod_health.py"
-HEALTH_CLI = REPO_ROOT / "map" / "scripts" / "dagster_run_pod_health_cli.py"
+SHELL_WRAPPER = REPO_ROOT / "ingestion/dagster/check_dagster_run_pods.sh"
+FRESHNESS_ANALYZER = REPO_ROOT / "ingestion/dagster/dagster_run_pod_freshness.py"
+HEALTH_ANALYZER = REPO_ROOT / "ingestion/dagster/dagster_run_pod_health.py"
+HEALTH_CLI = REPO_ROOT / "ingestion/dagster/dagster_run_pod_health_cli.py"
 
 
 def test_dagster_health_suites_share_unsigned_jwt_support() -> None:

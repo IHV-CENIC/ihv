@@ -31,7 +31,7 @@ def test_trigger_sort_unsorted_job_uses_shared_render_apply_helper(
     proc = subprocess.run(
         [
             "/bin/bash",
-            str(harness.temp_repo / "scripts" / "trigger_sort_unsorted_job.sh"),
+            str(harness.temp_repo / "ingestion/trigger_sort_unsorted_job.sh"),
         ],
         check=False,
         capture_output=True,
@@ -95,7 +95,7 @@ def test_trigger_sort_unsorted_job_can_patch_node_avoidance(
     proc = subprocess.run(
         [
             "/bin/bash",
-            str(harness.temp_repo / "scripts" / "trigger_sort_unsorted_job.sh"),
+            str(harness.temp_repo / "ingestion/trigger_sort_unsorted_job.sh"),
         ],
         check=False,
         capture_output=True,
@@ -128,7 +128,7 @@ def test_trigger_sort_unsorted_job_stops_when_manifest_apply_fails(
     proc = subprocess.run(
         [
             "/bin/bash",
-            str(harness.temp_repo / "scripts" / "trigger_sort_unsorted_job.sh"),
+            str(harness.temp_repo / "ingestion/trigger_sort_unsorted_job.sh"),
         ],
         check=False,
         capture_output=True,
@@ -157,7 +157,7 @@ def test_trigger_sort_unsorted_job_requires_kubectl(tmp_path: Path) -> None:
     proc = subprocess.run(
         [
             "/bin/bash",
-            str(harness.temp_repo / "scripts" / "trigger_sort_unsorted_job.sh"),
+            str(harness.temp_repo / "ingestion/trigger_sort_unsorted_job.sh"),
         ],
         check=False,
         capture_output=True,

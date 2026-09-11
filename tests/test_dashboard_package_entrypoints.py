@@ -6,14 +6,14 @@ from importlib.util import find_spec
 from pathlib import Path
 
 
-DASHBOARD_COORDINATE_MODULES = ("dashboard.compare_sensor_locations",)
+DASHBOARD_COORDINATE_MODULES = ("sensors.compare_sensor_locations",)
 
 
 def test_dashboard_coordinate_modules_do_not_restore_direct_execution_bootstraps() -> None:
     """Keep dashboard coordinate commands on package imports without path mutation."""
 
-    assert find_spec("dashboard.direct_script_bootstrap") is None
-    assert find_spec("dashboard.update_csv_locations") is None
+    assert find_spec("sensors.dashboard.direct_script_bootstrap") is None
+    assert find_spec("sensors.dashboard.update_csv_locations") is None
 
     for module_name in DASHBOARD_COORDINATE_MODULES:
         module_spec = find_spec(module_name)

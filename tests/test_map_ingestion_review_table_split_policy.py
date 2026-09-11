@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from map.ingestion.review_queue import build_unsorted_review_queue
-from map.ingestion.review_table import build_unsorted_review_table
+from ingestion.review_queue import build_unsorted_review_queue
+from ingestion.review_table import build_unsorted_review_table
 from test_map_ingestion_review_table_support import split_payload_report
 
 

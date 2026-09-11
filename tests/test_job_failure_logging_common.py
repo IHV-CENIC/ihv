@@ -10,8 +10,8 @@ from shell_script_test_support import read_lines, run_shell, write_arg_logger_ex
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-HELPER_SH = REPO_ROOT / "scripts" / "job_failure_logging_common.sh"
-PATH_HELPER_SH = REPO_ROOT / "scripts" / "failure_logging_path_common.sh"
+HELPER_SH = REPO_ROOT / "k8s/job_failure_logging_common.sh"
+PATH_HELPER_SH = REPO_ROOT / "k8s/failure_logging_path_common.sh"
 
 
 def test_common_helper_owns_the_colocated_persistence_entrypoint() -> None:

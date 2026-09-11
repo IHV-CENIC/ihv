@@ -14,19 +14,19 @@
     "mcp/scripts/uninstall_launchagent.sh"
   ],
   "incluster_only_operations": [
-    "dashboard/chirpstack/sensor_store_reconciliation_job.py",
-    "dashboard/influxdb/backfill_thingsboard_fleet.py",
-    "dashboard/influxdb/rebuild_dragino_numeric_history.py",
-    "dashboard/influxdb/replay_primary_device_window.py",
-    "dashboard/purpleair/backfill_historical.py",
-    "dashboard/purpleair/verify_historical.py",
-    "map/ingestion/live_catalog.py",
-    "map/sensor_ingestion/backfill_influx.py",
-    "map/sensor_ingestion/merge_backfill_reports.py"
+    "sensors/chirpstack/sensor_store_reconciliation_job.py",
+    "sensors/influxdb/backfill_thingsboard_fleet.py",
+    "sensors/influxdb/rebuild_dragino_numeric_history.py",
+    "sensors/influxdb/replay_primary_device_window.py",
+    "sensors/purpleair/backfill_historical.py",
+    "sensors/purpleair/verify_historical.py",
+    "ingestion/live_catalog.py",
+    "ingestion/sensors/backfill_influx.py",
+    "ingestion/sensors/merge_backfill_reports.py"
   ],
   "retained_local_exceptions": [
     {
-      "owner": "dashboard/chirpstack/local_archive/ and dashboard/chirpstack/deploy_local_archive_watchdog.sh",
+      "owner": "sensors/chirpstack/local_archive/ and sensors/chirpstack/deploy_local_archive_watchdog.sh",
       "reason": "The feature is an off-cluster backup whose destination is physically on the Mac Studio."
     },
     {
@@ -34,7 +34,7 @@
       "reason": "The mount and upload agents expose or synchronize files physically attached to the Mac."
     },
     {
-      "owner": "scripts/ihv_sorter/",
+      "owner": "ingestion/sorter/",
       "reason": "The sorter operates on source media physically attached to the workstation."
     },
     {
@@ -46,7 +46,7 @@
       "reason": "The unauthenticated viewer permits only an attached foreground tunnel for an interactive browser session."
     },
     {
-      "owner": "dashboard/thingsboard/UPGRADE.md",
+      "owner": "sensors/thingsboard/UPGRADE.md",
       "reason": "The isolated staging UI permits an attached foreground tunnel only for interactive migration review."
     },
     {

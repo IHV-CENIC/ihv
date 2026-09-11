@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from scripts import file_hashes
+from common import file_hashes
 from yolo.serverless_gateway.registry import discover
 from yolo.scripts import write_yolo26_cvat_provenance as provenance_writer
 from yolo.yolo26_shim import backends, cvat
@@ -129,8 +129,8 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
     assert 'image_name="cvat-serverless-gateway"' in build_script
     assert 'cp -R "${root}/yolo/yolo26_shim"' in build_script
     assert 'cp -R "${root}/yolo/serverless_gateway"' in build_script
-    assert 'cp "${root}/scripts/__init__.py"' in build_script
-    assert 'cp "${root}/scripts/file_hashes.py"' in build_script
+    assert 'cp "${root}/common/__init__.py"' in build_script
+    assert 'cp "${root}/common/file_hashes.py"' in build_script
     assert 'cp "${root}/yolo/cvat_shim_support.py"' in build_script
     assert 'cp "${root}/yolo/cvat_shim_contracts.py"' in build_script
     assert 'cp "${root}/yolo/cvat_shim_routes.py"' in build_script

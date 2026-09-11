@@ -6,18 +6,18 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-import dashboard.thingsboard.block_gdd as core_owner
-import dashboard.thingsboard.block_gdd_materialization as materialization_owner
-import dashboard.thingsboard.block_gdd_plan as plan_owner
-import dashboard.thingsboard.block_gdd_reporting as reporting_owner
+import sensors.thingsboard.block_gdd as core_owner
+import sensors.thingsboard.block_gdd_materialization as materialization_owner
+import sensors.thingsboard.block_gdd_plan as plan_owner
+import sensors.thingsboard.block_gdd_reporting as reporting_owner
 import pytest
-from dashboard.thingsboard import backfill_block_gdd as backfill_command
-from dashboard.thingsboard.block_gdd import (
+from sensors.thingsboard import backfill_block_gdd as backfill_command
+from sensors.thingsboard.block_gdd import (
     build_corrected_gdd_series,
     build_ksts_fallback,
     ksts_fallback_spec,
 )
-from dashboard.thingsboard.block_gdd_materialization import (
+from sensors.thingsboard.block_gdd_materialization import (
     BLOCK_CUMULATIVE_GDD_KEY,
     BLOCK_SOIL_CUMULATIVE_GDD_KEY,
     BLOCK_TEMPERATURE_SOURCE_KEY,
@@ -25,31 +25,31 @@ from dashboard.thingsboard.block_gdd_materialization import (
     SOIL_MEAN_TEMPERATURE_KEY,
     SOIL_TEMPERATURE_SOURCE_KEY,
 )
-from dashboard.thingsboard.block_gdd_plan import build_block_gdd_plan
-from dashboard.thingsboard.block_gdd_reporting import (
+from sensors.thingsboard.block_gdd_plan import build_block_gdd_plan
+from sensors.thingsboard.block_gdd_reporting import (
     build_block_gdd_report,
     build_co2_coverage_report,
 )
-from dashboard.thingsboard.block_gdd_sources import (
+from sensors.thingsboard.block_gdd_sources import (
     BlockGddSources,
     TemperatureDevice,
     resolve_block_gdd_sources,
 )
-from dashboard.thingsboard.block_gdd_telemetry import (
+from sensors.thingsboard.block_gdd_telemetry import (
     daily_means_from_rows,
     ksts_daily_means_from_rows,
 )
-from dashboard.thingsboard.gdd_daily_contract import TIMEZONE
-from dashboard.thingsboard.hybrid_gdd_records import (
+from sensors.thingsboard.gdd_daily_contract import TIMEZONE
+from sensors.thingsboard.hybrid_gdd_records import (
     CUMULATIVE_GDD_KEY,
     TEMPERATURE_SOURCE_KEY,
 )
-from scripts.json_helpers import load_json_object
+from common.json_helpers import load_json_object
 
-BLOCK_GDD_CORE = Path("dashboard/thingsboard/block_gdd.py")
-BLOCK_GDD_PLAN = Path("dashboard/thingsboard/block_gdd_plan.py")
-BLOCK_GDD_REPORTING = Path("dashboard/thingsboard/block_gdd_reporting.py")
-BLOCK_GDD_COMMAND = Path("dashboard/thingsboard/backfill_block_gdd.py")
+BLOCK_GDD_CORE = Path("sensors/thingsboard/block_gdd.py")
+BLOCK_GDD_PLAN = Path("sensors/thingsboard/block_gdd_plan.py")
+BLOCK_GDD_REPORTING = Path("sensors/thingsboard/block_gdd_reporting.py")
+BLOCK_GDD_COMMAND = Path("sensors/thingsboard/backfill_block_gdd.py")
 
 
 def test_corrected_series_core_excludes_materialization_ownership() -> None:
@@ -154,8 +154,8 @@ def test_tracked_inventory_resolves_exact_block_temperature_sources() -> None:
     """Protect the current two-air-plus-one-quad source contract for every block."""
 
     sources = resolve_block_gdd_sources(
-        load_json_object(Path("dashboard/thingsboard/thingsboard_telemetry_keys.json")),
-        load_json_object(Path("dashboard/device_block_map.json")),
+        load_json_object(Path("sensors/thingsboard/thingsboard_telemetry_keys.json")),
+        load_json_object(Path("sensors/device_block_map.json")),
     )
 
     assert [source.block for source in sources] == ["B North", "F", "Ca-Cc", "P"]

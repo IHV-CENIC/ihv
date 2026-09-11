@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from dashboard.thingsboard import backfill_ksts_daily_summary_gaps as command
-from dashboard.thingsboard.gdd_daily_contract import AIR_TEMPERATURE_KEY
-from dashboard.thingsboard.ksts_daily_summary_gaps import SOURCE_KEY
+from sensors.thingsboard import backfill_ksts_daily_summary_gaps as command
+from sensors.thingsboard.gdd_daily_contract import AIR_TEMPERATURE_KEY
+from sensors.thingsboard.ksts_daily_summary_gaps import SOURCE_KEY
 
 
 def _record(timestamp_ms: int, temperature: float, source: str = "ncei") -> dict[str, Any]:

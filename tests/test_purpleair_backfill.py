@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from dashboard.purpleair import (
+from sensors.purpleair import (
     api_telemetry,
     backfill_historical,
     historical_cache,

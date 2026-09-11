@@ -23,9 +23,9 @@ from GIS.scripts.ugcs_route_cli import (
 from GIS.scripts.ugcs_route_outputs import plan_route_boundary_outputs
 from GIS.scripts.ugcs_route_summary_rows import route_summary_rows
 from GIS.scripts.ugcs_route_sources import SourcePayload
-from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
-from map.ingestion.postgis_reference import load_postgis_block_polygons
-from scripts.json_helpers import write_json
+from ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
+from ingestion.postgis_reference import load_postgis_block_polygons
+from common.json_helpers import write_json
 
 
 CSV_COLUMNS = (

@@ -12,13 +12,13 @@ spec:
       restartPolicy: Never
       initContainers:
         - name: install-runtime-scripts
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:7d8c2862126637ac67686ebd0ac383f6d89d681df548b96298ac0f807b50aac8
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:97e52aa3487d8d65736c04cfc3f5b16022abc8572f5f5652839d99d500ae3113
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
             - -ec
           args:
-            - cp -R /opt/ihv-runtime/scripts/. /runtime/
+            - cp -R /opt/ihv-runtime/. /runtime/
           securityContext:
             runAsUser: 0
             runAsGroup: 0
@@ -43,7 +43,7 @@ spec:
           command:
             - python
             - -m
-            - scripts.run_with_python_failure_logging
+            - k8s.run_with_python_failure_logging
             - --
             - python
             - -c
@@ -53,6 +53,8 @@ spec:
               print("python validation stderr", file=sys.stderr)
               raise SystemExit(17)
           env:
+            - name: PYTHONPATH
+              value: "/scripts"
             - name: PERSIST_FAILURE_LOGS
               value: "1"
             - name: POD_NAME
@@ -108,13 +110,13 @@ spec:
       restartPolicy: Never
       initContainers:
         - name: install-runtime-scripts
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:7d8c2862126637ac67686ebd0ac383f6d89d681df548b96298ac0f807b50aac8
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:97e52aa3487d8d65736c04cfc3f5b16022abc8572f5f5652839d99d500ae3113
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
             - -ec
           args:
-            - cp -R /opt/ihv-runtime/scripts/. /runtime/
+            - cp -R /opt/ihv-runtime/. /runtime/
           securityContext:
             runAsUser: 0
             runAsGroup: 0
@@ -137,7 +139,7 @@ spec:
         - name: validation
           image: rclone/rclone:1.75.0
           command:
-            - /scripts/run_with_rclone_failure_logging.sh
+            - /scripts/k8s/run_with_rclone_failure_logging.sh
             - sh
             - -lc
           args:
@@ -146,6 +148,8 @@ spec:
               echo "rclone validation stderr" >&2
               exit 23
           env:
+            - name: PYTHONPATH
+              value: "/scripts"
             - name: PERSIST_FAILURE_LOGS
               value: "1"
             - name: POD_NAME

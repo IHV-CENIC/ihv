@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from scripts.ihv_sorter import gps_exiftool_parsing
-from scripts.ihv_sorter.gps_exiftool_parsing import (
+from ingestion.sorter import gps_exiftool_parsing
+from ingestion.sorter.gps_exiftool_parsing import (
     parse_exiftool_latlon_lines,
     parse_insta360_embedded_gps_text,
 )
-from scripts.ihv_sorter.gps_coordinates import is_zero_gps_point
+from ingestion.sorter.gps_coordinates import is_zero_gps_point
 
 
 def test_parse_insta360_embedded_gps_text_reads_expanded_blocks() -> None:

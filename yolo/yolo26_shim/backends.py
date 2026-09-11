@@ -9,7 +9,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, Protocol
 
-from scripts.file_hashes import sha256_file as _sha256_file
+from common.file_hashes import sha256_file as _sha256_file
 from yolo.cvat_shim_support import (
     backend_factory_from_environment as _backend_factory_from_environment,
 )

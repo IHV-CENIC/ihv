@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import (
+from ingestion import (
     review_action_candidate_updates,
     review_action_split_sets,
     review_action_updates,
 )
-from map.ingestion.review_action_requests import ReviewActionWorkflowRequest
-from map.ingestion.review_action_updates import apply_review_actions
-from map.ingestion.review_actions import write_review_action_workflow
+from ingestion.review_action_requests import ReviewActionWorkflowRequest
+from ingestion.review_action_updates import apply_review_actions
+from ingestion.review_actions import write_review_action_workflow
 from map_ingestion_review_action_support import (
     review_action_workflow_request,
     review_workflow_paths,

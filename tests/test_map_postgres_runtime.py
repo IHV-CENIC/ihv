@@ -18,7 +18,7 @@ from map.postgres_runtime import (
     open_postgres_connection,
     postgres_settings_from_environment,
 )
-from map.sensor_ingestion import settings as sensor_ingestion_settings
+from ingestion.sensors import settings as sensor_ingestion_settings
 from tests.postgres_test_support import install_recording_psycopg_modules
 
 
@@ -258,7 +258,7 @@ def test_service_migrations_use_the_shared_environment_bootstrap() -> None:
             "settings_factory=lambda: FieldCaptureSettings.from_env()",
             "repository_factory=FieldCaptureRepository.from_settings",
         ),
-        Path("map/sensor_ingestion/migrate.py"): (
+        Path("ingestion/sensors/migrate.py"): (
             "settings_factory=lambda: SensorIngestionSettings.from_env()",
             "repository_factory=SensorRepository.from_settings",
         ),

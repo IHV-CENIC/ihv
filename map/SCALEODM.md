@@ -73,7 +73,7 @@ failed Job. It reuses the existing CephFS workspace. It records both the replace
 in the approval manifest/report directory:
 
 ```bash
-PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.retry_direct_odm_batch \
+PYTHONPATH=mcp/src ./.venv/bin/python -m ingestion.retry_direct_odm_batch \
   --manifest ~/mnt/map-dagster-reports/direct-odm-batch-approval.json \
   --report-root ~/mnt/map-dagster-reports \
   --dataset-id <failed-dataset-id> \
@@ -101,7 +101,7 @@ HTTP range, TiTiler, and spatial COG evidence comes directly from `sorted_odm_pu
 approved execution path without contacting ScaleODM:
 
 ```bash
-./.venv/bin/python -m map.ingestion.cli derivative-plan \
+./.venv/bin/python -m ingestion.cli derivative-plan \
   --report organized-report.json --output derivative-report.json
 ```
 

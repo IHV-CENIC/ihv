@@ -18,7 +18,7 @@ from GIS.scripts.ugcs_route_summary_values import (
     clean_mapping,
     scalar_cell,
 )
-from scripts.text_values import stripped_text as _stripped_text
+from common.text_values import stripped_text as _stripped_text
 
 
 @dataclass(frozen=True)

@@ -69,9 +69,9 @@ exceptions. Catalog raster sources and the MapLibre camera request TiTiler tiles
 zoom 24. This avoids the default zoom-22 ceiling for close inspection of published imagery.
 
 Map-domain parsing, metadata extraction, sorting candidates, classification, spatial
-assignment, and catalog registration remain in modular `map.ingestion` components. Shared
-workflows may import those modules when they need the same map rules. The standalone sorter is
-an operational comparison path, not the long-term owner of new map logic.
+assignment, and catalog registration remain in modular `ingestion` components. Shared workflows
+may import those modules when they need the same map rules. The standalone sorter is an
+operational comparison path, not the long-term owner of new map logic.
 
 ### Protected field-capture API
 
@@ -178,7 +178,7 @@ and live-catalog writers.
 `map.s3_client` likewise owns typed botocore configuration and boto3 client construction. Field
 Capture retains explicit credential and presigning policy.
 
-`map.sensor_ingestion` owns the separate ChirpStack HTTP boundary, additive schema, idempotent
+`ingestion.sensors` owns the separate ChirpStack HTTP boundary, additive schema, idempotent
 event/uplink writes, and bounded Influx history reconstruction.
 
 `event_records` owns searchable raw-event projection, reconstructed replay payloads, and
@@ -188,7 +188,7 @@ historical/live identity reconciliation.
 source-count Flux contracts.
 
 `influx_history` retains HTTP streaming, typed row merging, source-specific numeric conversion
-and diagnostics, and canonical uplink materialization. It reuses `scripts.numeric_values` for
+and diagnostics, and canonical uplink materialization. It reuses `common.numeric_values` for
 finite-float and exact-integer validation.
 
 `backfill_reports` owns schema-v1 window and report construction, persisted-range projection,
@@ -206,10 +206,11 @@ merging, and stored-identity reuse.
 direct write owner. Its historical aggregate readers share one half-open Influx-source window
 and optional device scope while retaining independent projections and result normalization.
 Build its immutable image with
-`FIELD_CAPTURE_COMPONENT=sensor scripts/build_runtime_image_in_k8s.sh`, create the dedicated
-runtime token Secret documented in `map/k8s/sensor-ingestion.yaml`, and deploy the rendered
-manifest. The public path accepts only the configured Bearer token. The ClusterIP-only `/livez`
-endpoint proves that the HTTP process can serve requests without touching PostgreSQL.
+`FIELD_CAPTURE_COMPONENT=sensor k8s/build_runtime_image_in_k8s.sh`, create the dedicated
+runtime token Secret documented in `ingestion/sensors/k8s/sensor-ingestion.yaml`, and deploy
+the rendered manifest. The public path accepts only the configured Bearer token. The
+ClusterIP-only `/livez` endpoint proves that the HTTP process can serve requests without
+touching PostgreSQL.
 
 `sensor_ingestion.api` owns application lifecycle and integration routes. `api_watchdog` owns
 heartbeat writes, status reads, and heartbeat validation. Both use `api_requests` for the same
@@ -233,7 +234,7 @@ workstation execution before opening either database:
 
 ```bash
 kubectl -n ihv-cenic apply \
-  -f dashboard/chirpstack/k8s/sensor-history-backfill.job.yaml
+  -f sensors/chirpstack/k8s/sensor-history-backfill.job.yaml
 ```
 
 The command defaults to the checked-in read-only Influx route, persists a credential-free
@@ -286,22 +287,22 @@ respective schema before accepting traffic.
 
 Build and push only through the checked-in in-cluster workflow: Kaniko writes an image tarball
 without pushing. The Job Skopeo sidecar pushes that tarball to the private registry. The
-package-owned `scripts.dev.gitlab_registry_v2_probe` command resolves its immutable digest. Do
-not use a local Docker build or the Kaniko direct registry push path.
+package-owned `k8s.dev.gitlab_registry_v2_probe` command resolves its immutable digest. Do not
+use a local Docker build or the Kaniko direct registry push path.
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
-  scripts/build_runtime_image_in_k8s.sh)"
+  k8s/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=api TAG=field-capture-api bash \
-  scripts/build_runtime_image_in_k8s.sh)"
+  k8s/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=sensor-ingestion bash \
-  scripts/build_runtime_image_in_k8s.sh)"
+  k8s/build_runtime_image_in_k8s.sh)"
 sed "s|__MAP_BETTER_AUTH_IMAGE__|$MAP_BETTER_AUTH_IMAGE|g" \
   map/k8s/better-auth.yaml | kubectl -n ihv-cenic apply -f -
 sed "s|__MAP_FIELD_CAPTURE_IMAGE__|$MAP_FIELD_CAPTURE_IMAGE|g" \
   map/k8s/field-capture.yaml | kubectl -n ihv-cenic apply -f -
 sed "s|__MAP_SENSOR_INGESTION_IMAGE__|$MAP_SENSOR_INGESTION_IMAGE|g" \
-  map/k8s/sensor-ingestion.yaml | kubectl -n ihv-cenic apply -f -
+  ingestion/sensors/k8s/sensor-ingestion.yaml | kubectl -n ihv-cenic apply -f -
 ```
 
 Before deployment, create `map-better-auth-runtime`, the broker-only `map-better-auth-email`,
@@ -536,13 +537,13 @@ its immutable manifest digest with:
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=20260718-field-capture-auth bash \
-  scripts/build_runtime_image_in_k8s.sh)"
+  k8s/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=api TAG=20260718-field-capture-api bash \
-  scripts/build_runtime_image_in_k8s.sh)"
+  k8s/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=20260718-field-capture-stt bash \
-  scripts/build_runtime_image_in_k8s.sh)"
+  k8s/build_runtime_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=20260820-sensor bash \
-  scripts/build_runtime_image_in_k8s.sh)"
+  k8s/build_runtime_image_in_k8s.sh)"
 eval "$(TAG=20260716-frontend-image bash map/scripts/build_frontend_image_in_k8s.sh)"
 MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
   MAP_FIELD_CAPTURE_STT_IMAGE="$MAP_FIELD_CAPTURE_STT_IMAGE" \
@@ -694,11 +695,11 @@ extractor outputs from local files. It does not execute those external extractor
 media files by default or automatically execute derivative processors.
 
 Injectable runner and Rasterio-reader typing lives in
-`map.ingestion.extractor_execution_contracts`. Local command and output-normalization policy
-lives in `map.ingestion.extractor_execution`. Pure report aggregation lives in
-`map.ingestion.extractor_output_summary`. Immutable recording options and materializer typing
-live in `map.ingestion.extractor_recording_config`. Mounted/S3-temporary per-object recording
-lives in `map.ingestion.extractor_object_recording`.
+`ingestion.extractor_execution_contracts`. Local command and output-normalization policy lives
+in `ingestion.extractor_execution`. Pure report aggregation lives in
+`ingestion.extractor_output_summary`. Immutable recording options and materializer typing live
+in `ingestion.extractor_recording_config`. Mounted/S3-temporary per-object recording lives in
+`ingestion.extractor_object_recording`.
 
 The pipeline can now write a derivative-generation plan for ready organized sets. The
 `map_ingestion_production_pipeline_job` materializes the production path as numbered Dagster
@@ -765,7 +766,7 @@ Current limitations:
 
 - Complex M3M folders are still coarse parent-prefix groups. They are not yet split into linked
   RGB still, RGB/video, multispectral source, NDVI/derived raster, and spatial-footprint
-  records. New splitting rules should live under `map.ingestion`.
+  records. New splitting rules should live under `ingestion`.
 - Sidecar GPS points and bounded embedded-media GPS samples can now be intersected with typed
   PostGIS block polygons for single-block assignments. Those samples also derive GeoJSON
   `capture_path`, `footprint`, and `spatial_record_candidates` payloads. The live catalog
@@ -773,12 +774,12 @@ Current limitations:
   fields are present.
 
   `GIS.kmz.kml_polygon_geometry` owns GeoJSON-ordered coordinate bounds.
-  `scripts.ihv_sorter.block_polygon_lookup` groups those bounds for named-polygon point lookup,
+  `ingestion.sorter.block_polygon_lookup` groups those bounds for named-polygon point lookup,
   while `block_hit_summaries` owns shared hit counting, ranking, and report ordering.
 
   `spatial_footprint_geometry.py` owns segmented convex-footprint construction,
   `spatial_boundary_geometry.py` owns polygon coverage and field adjacency, and
-  `spatial_boundary_fit.py` composes the stable fit report. `map.ingestion.spatial_assignment`
+  `spatial_boundary_fit.py` composes the stable fit report. `ingestion.spatial_assignment`
   delegates drone containment policy to `spatial_footprint_assignment.py`, ordinary and
   single-block point voting to `spatial_point_assignment.py`, immutable report contracts and
   serialization to `spatial_assignment_contract.py`, and decision builders to
@@ -793,11 +794,11 @@ Current limitations:
 The first ingestion slice lives in [ingestion/](ingestion/). It has:
 
 - Dataset metadata validation against the fields in [SCHEMA.md](SCHEMA.md). Dataset
-  registration and STAC code import `map.ingestion.dataset_contracts` directly.
+  registration and STAC code import `ingestion.dataset_contracts` directly.
 
   `source_normalization.py` owns capture-source path normalization, and
   `dataset_review_policy.py` owns review-queue reasons. Operator observations use the
-  independent `map.ingestion.note_contracts` schema, while `contract_validation.py` owns their
+  independent `ingestion.note_contracts` schema, while `contract_validation.py` owns their
   common required-field, enum, and timestamp checks and `validation.py` owns the shared error
   and clock primitives.
 
@@ -809,7 +810,7 @@ The first ingestion slice lives in [ingestion/](ingestion/). It has:
 - Local JSON persistence for development, split into direct dataset and related-record query
   and write owners plus STAC and event/audit owners.
 
-  `map.ingestion.store.CatalogStore` composes those owners through `dataset_queries`,
+  `ingestion.store.CatalogStore` composes those owners through `dataset_queries`,
   `dataset_writes`, `related_record_queries`, `related_record_writes`, `stac`, and `audit`
   properties rather than forwarding an aggregate save/load API.
 
@@ -818,25 +819,26 @@ The first ingestion slice lives in [ingestion/](ingestion/). It has:
   record mutation.
 - Local STAC collection/item JSON and a search command that mirrors the planned stac-fastapi
   query contract.
-- An opt-in live catalog backend, `map.ingestion.live_catalog.LiveCatalogStore`, that exposes
-  the same six typed components, writes dataset rows into PostGIS, mirrors dataset
-  `capture_path` and `footprint` GeoJSON into dedicated spatial tables, upserts STAC
-  collections/items through pgSTAC, and writes the same append-only audit payloads into
-  `gis.map_catalog_audit`. The public collection/item readers retain their distinct pgSTAC SQL
-  and key order while sharing one private JSON-cell read lifecycle. Fixture-free owner tests
-  guard the aggregate, dataset query/write, and pgSTAC public surfaces. Fake-connection
-  integration tests separately cover schema creation, audited SQL, persistence, reads, and
-  geometry parameters.
+- An opt-in live catalog backend, `ingestion.live_catalog.LiveCatalogStore`, that exposes the
+  same six typed components, writes dataset rows into PostGIS, mirrors dataset `capture_path`
+  and `footprint` GeoJSON into dedicated spatial tables, upserts STAC collections/items through
+  pgSTAC, and writes the same append-only audit payloads into `gis.map_catalog_audit`. The
+  public collection/item readers retain their distinct pgSTAC SQL and key order while sharing
+  one private JSON-cell read lifecycle. Fixture-free owner tests guard the aggregate, dataset
+  query/write, and pgSTAC public surfaces. Fake-connection integration tests separately cover
+  schema creation, audited SQL, persistence, reads, and geometry parameters.
 - CLI-equivalent commands for `register`, `assets`, `process`, and `publish`.
-- Optional Dagster assets, jobs, and schedules in `map.ingestion.dagster_defs`, with
-  intermediate S3-root policy in `map.ingestion.dagster_artifact_config`, shared embedded-GPS
-  environment policy in `map.ingestion.dagster_media_environment`, direct sorted-media and
-  unsorted-intake defaults in `map.ingestion.dagster_sorted_media_defaults` and
-  `map.ingestion.dagster_unsorted_media_defaults`, validation/review/smoke defaults in
-  `map.ingestion.dagster_operational_config`, job launch config in
-  `map.ingestion.dagster_run_config`, and direct materialization preview renderers in
-  `map.ingestion.dagster_media_report_previews`, `map.ingestion.dagster_registration_preview`,
-  and `map.ingestion.dagster_validation_preview`.
+- Optional Dagster assets, jobs, and schedules in `ingestion.dagster.dagster_defs`, with
+  intermediate S3-root policy in `ingestion.dagster.dagster_artifact_config`, shared
+  embedded-GPS environment policy in `ingestion.dagster.dagster_media_environment`, direct
+  sorted-media and unsorted-intake defaults in
+  `ingestion.dagster.dagster_sorted_media_defaults` and
+  `ingestion.dagster.dagster_unsorted_media_defaults`, validation/review/smoke defaults in
+  `ingestion.dagster.dagster_operational_config`, job launch config in
+  `ingestion.dagster.dagster_run_config`, and direct materialization preview renderers in
+  `ingestion.dagster.dagster_media_report_previews`,
+  `ingestion.dagster.dagster_registration_preview`, and
+  `ingestion.dagster.dagster_validation_preview`.
 - Fixture datasets in [fixtures/datasets/](fixtures/datasets/) for tests and local smoke runs.
 
 The map ingestion workflow owns the raw-upload intake and sorted registration as separate
@@ -852,13 +854,13 @@ Pipeline details live in [EXTRACTION.md](EXTRACTION.md) and
 Example local smoke flow:
 
 ```bash
-python -m map.ingestion.cli --store-root tmp/map-ingestion register \
+python -m ingestion.cli --store-root tmp/map-ingestion register \
   map/fixtures/datasets/i360_h4_20260107.json
-python -m map.ingestion.cli --store-root tmp/map-ingestion process \
+python -m ingestion.cli --store-root tmp/map-ingestion process \
   i360-20260107-h4-vid-022 preview
-python -m map.ingestion.cli --store-root tmp/map-ingestion publish \
+python -m ingestion.cli --store-root tmp/map-ingestion publish \
   i360-20260107-h4-vid-022
-python -m map.ingestion.cli --store-root tmp/map-ingestion search \
+python -m ingestion.cli --store-root tmp/map-ingestion search \
   --block-id H4 --modality i360 --processing-state published
 ```
 
@@ -875,7 +877,7 @@ geometry fields when present, and uses pgSTAC for collection/item upserts. Do no
 production backend from a workstation.
 
 ```bash
-python -m map.ingestion.cli --store-kind live register \
+python -m ingestion.cli --store-kind live register \
   map/fixtures/datasets/i360_h4_20260107.json
 ```
 
@@ -898,7 +900,7 @@ time-window query remain Phase 4 work.
 Migrate the complete historical GIS snapshot after the live catalog is reachable:
 
 ```bash
-python -m map.ingestion.cli --store-kind live migrate-gis-reference \
+python -m ingestion.cli --store-kind live migrate-gis-reference \
   --source "GIS/IHV-2026-06-24.kmz" \
   --archive-id ihv-2026-06-24
 ```
@@ -924,7 +926,7 @@ Load the enriched sensor sheet into PostGIS after copying it into the shared rep
 running locally from the repo root:
 
 ```bash
-python -m map.ingestion.cli --store-kind live load-sensors \
+python -m ingestion.cli --store-kind live load-sensors \
   --source "GIS/IHV Sensors.csv" \
   --influx-device-source "metadata/influxdb device query.csv"
 ```
@@ -946,16 +948,16 @@ parent media-set prefix. The non-block `IHV/SORTED/OFFICE` and `IHV/SORTED/CREEK
 are sibling roots and are intentionally outside this block metadata scan:
 
 ```bash
-python -m map.ingestion.cli scan-s3 \
+python -m ingestion.cli scan-s3 \
   --s3-uri s3://ihv-cenic/IHV/SORTED/BLOCKS/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --set-limit 25
 ```
 
-`map.ingestion.sorted_media_scan_contracts` owns the canonical source URI and immutable scan
+`ingestion.sorted_media_scan_contracts` owns the canonical source URI and immutable scan
 records consumed by configuration, classification, path parsing, and validation.
 
-`map.ingestion.s3_scanner` alone owns S3 listing, object filtering, grouping, and scan-result
+`ingestion.s3_scanner` alone owns S3 listing, object filtering, grouping, and scan-result
 construction, so contract-only consumers do not import the transport stack.
 
 This first scanner pass reports object totals, total bytes, and discovered parent prefixes. The
@@ -971,7 +973,7 @@ Matching A7CR `.ARW`/`.HIF` stems remain one logical still capture.
 To run a bounded batch registration pass against the sorted prefix:
 
 ```bash
-python -m map.ingestion.cli --store-root tmp/map-ingestion ingest-sorted-s3 \
+python -m ingestion.cli --store-root tmp/map-ingestion ingest-sorted-s3 \
   --s3-uri s3://ihv-cenic/IHV/SORTED/BLOCKS/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --max-sets 10
@@ -987,7 +989,7 @@ reports from the sorted and unsorted S3 prefixes instead.
 Before sorted registration, run unsorted intake against the upload prefix:
 
 ```bash
-python -m map.ingestion.cli unsorted-intake \
+python -m ingestion.cli unsorted-intake \
   --s3-uri s3://ihv-cenic/IHV_UPLOAD/_unsorted/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --max-sets 10 \
@@ -1001,12 +1003,12 @@ python -m map.ingestion.cli unsorted-intake \
   --output tmp/unsorted-media-intake-report.json
 ```
 
-`map.ingestion.unsorted_intake_options` owns the source URI, sorted-prefix defaults, and
-immutable extraction/cache settings shared by CLI, Dagster, spatial, and report consumers.
-`map.ingestion.unsorted_intake` uses that contract to orchestrate S3 discovery, per-set
-assembly, cache reads and writes, and report merging without re-exporting the options surface.
+`ingestion.unsorted_intake_options` owns the source URI, sorted-prefix defaults, and immutable
+extraction/cache settings shared by CLI, Dagster, spatial, and report consumers.
+`ingestion.unsorted_intake` uses that contract to orchestrate S3 discovery, per-set assembly,
+cache reads and writes, and report merging without re-exporting the options surface.
 
-`map.ingestion.media_inspection_options` owns the embedded-GPS, cache, and bounded-extractor
+`ingestion.media_inspection_options` owns the embedded-GPS, cache, and bounded-extractor
 settings inherited by both sorted and unsorted report contracts, including their shared CLI
 flags and Dagster mapping. Existing command invocations retain the same defaults. Use
 `--extract-embedded-gps-with-sidecars` only when embedded tracks should be inspected even after
@@ -1095,7 +1097,7 @@ durable per-set plan/registration reports. The runner records the canonical Job 
 each state transition. COG conversion is an init stage ahead of the uploader. An OOM or
 conversion error fails its Job instead of leaving an upload sidecar waiting for an unwritten
 status marker. COG conversion uses a bounded eight-thread GDAL profile with a 64-GiB memory
-reservation and 8-GiB GDAL cache. Its download and publication adapters reuse `scripts.s3_uri`
+reservation and 8-GiB GDAL cache. Its download and publication adapters reuse `storage.s3_uri`
 for scheme, bucket, and key normalization, then enforce the map-specific `ihv-cenic` bucket
 policy before rendering rclone paths. The runner automatically replaces a failed or missing
 workspace-upload or COG Job up to twice. Expensive direct-ODM Jobs remain terminal after a
@@ -1118,7 +1120,7 @@ block and route assignment, run the standalone spatial classifier against the re
 GIS boundary source:
 
 ```bash
-python -m map.ingestion.cli spatial-classify \
+python -m ingestion.cli spatial-classify \
   --report tmp/unsorted-media-intake-report.json \
   --boundary-source postgis://gis/map_catalog_boundaries \
   --output tmp/unsorted-media-intake-spatial.json
@@ -1133,7 +1135,7 @@ After spatial classification has produced ready candidates, rewrite the report t
 `IHV/SORTED/BLOCKS/...` organization layout:
 
 ```bash
-python -m map.ingestion.cli asset-organize \
+python -m ingestion.cli asset-organize \
   --report tmp/unsorted-media-intake-spatial.json \
   --output tmp/unsorted-media-intake-organized.json
 ```
@@ -1147,7 +1149,7 @@ Once an organized report has ready sorted destinations, plan derivative products
 supported source classes:
 
 ```bash
-python -m map.ingestion.cli derivative-plan \
+python -m ingestion.cli derivative-plan \
   --report tmp/unsorted-media-intake-organized.json \
   --output tmp/unsorted-media-intake-derivatives.json
 ```
@@ -1175,7 +1177,7 @@ prints the immutable `MAP_I360_STITCH_IMAGE` export:
 ```bash
 eval "$(TAG=20260726-i360-mediasdk bash map/scripts/build_i360_media_sdk_image_in_k8s.sh)"
 
-python -m map.ingestion.cli i360-stitch-jobs \
+python -m ingestion.cli i360-stitch-jobs \
   --report tmp/unsorted-media-intake-derivatives.json \
   --output tmp/i360-stitch-jobs.json \
   --batch-id 20260726-i360-stitch \
@@ -1209,8 +1211,8 @@ which metadata categories were present. A source without GPS does not fabricate 
 Any available GPS, accelerometer, gyroscope, timecode, exposure, or magnetometer fields remain
 attached.
 
-The final validation command is `python3 -m map.ingestion.i360_stitch_validation`. It checks
-video geometry and attachment source counts, streams the output hash, and writes the validation
+The final validation command is `python3 -m ingestion.i360_stitch_validation`. It checks video
+geometry and attachment source counts, streams the output hash, and writes the validation
 manifest. The processor image must include this module; rebuild it before deploying generated
 Jobs that use the command.
 
@@ -1245,7 +1247,7 @@ Before registration or processor execution, locate the raw source files, sorted-
 destinations, and processed-output targets in one storage report:
 
 ```bash
-python -m map.ingestion.cli storage-locations \
+python -m ingestion.cli storage-locations \
   --report tmp/unsorted-media-intake-derivatives.json \
   --output tmp/storage-location-report.json
 ```
@@ -1259,7 +1261,7 @@ Register ready report sets into the selected catalog store after review, organiz
 optional derivative planning:
 
 ```bash
-python -m map.ingestion.cli --store-root tmp/map-ingestion stac-register \
+python -m ingestion.cli --store-root tmp/map-ingestion stac-register \
   --report tmp/unsorted-media-intake-derivatives.json \
   --output tmp/stac-registration-report.json
 ```
@@ -1267,7 +1269,7 @@ python -m map.ingestion.cli --store-root tmp/map-ingestion stac-register \
 For live PostGIS/pgSTAC registration, use the same report with the live store backend:
 
 ```bash
-python -m map.ingestion.cli --store-kind live stac-register \
+python -m ingestion.cli --store-kind live stac-register \
   --report /var/lib/map-ingestion/reports/unsorted-media-intake-derivatives.json \
   --output /var/lib/map-ingestion/reports/stac-registration-report.json
 ```
@@ -1282,7 +1284,7 @@ registered dataset IDs as `published`, refreshes their STAC items, and makes the
 frontend searches that include published data:
 
 ```bash
-python -m map.ingestion.cli --store-root tmp/map-ingestion publish-report \
+python -m ingestion.cli --store-root tmp/map-ingestion publish-report \
   --report tmp/stac-registration-report.json \
   --output tmp/publish-report.json
 ```
@@ -1291,7 +1293,7 @@ When frontend features are not ready for a dataset class yet, keep the same regi
 catalog-only and record the decision in catalog audit history:
 
 ```bash
-python -m map.ingestion.cli --store-kind live publish-report \
+python -m ingestion.cli --store-kind live publish-report \
   --report /var/lib/map-ingestion/reports/stac-registration-report.json \
   --catalog-only \
   --output /var/lib/map-ingestion/reports/publish-report.json
@@ -1428,7 +1430,7 @@ approval workflow is intentionally separate from the scanner:
 3. Generate an approval manifest and rollback manifest:
 
    ```bash
-   python -m map.ingestion.cli sorting-approval-plan \
+   python -m ingestion.cli sorting-approval-plan \
      --report /var/lib/map-ingestion/reports/unsorted-media-intake-organized.json \
      --output /var/lib/map-ingestion/reports/sorting-approval-manifest.json \
      --rollback-output /var/lib/map-ingestion/reports/sorting-rollback-manifest.json
@@ -1442,13 +1444,13 @@ approval workflow is intentionally separate from the scanner:
 6. If a copied destination needs rollback, use the generated rollback manifest to delete only
    the approved destination copies. The rollback plan never deletes source objects.
 
-`map.ingestion.sorting_approval_candidates` owns ready-candidate construction and the ordered
+`ingestion.sorting_approval_candidates` owns ready-candidate construction and the ordered
 approved-status selector reused by approval summaries, rollback planning, review-action copy
 requests, and local alignment.
 
-`map.ingestion.sorting_approval` owns the inert approval and rollback payload policy.
+`ingestion.sorting_approval` owns the inert approval and rollback payload policy.
 
-`map.ingestion.sorting_approval_workflow` owns report loading and manifest filesystem writes.
+`ingestion.sorting_approval_workflow` owns report loading and manifest filesystem writes.
 
 ### Review Table Artifacts
 
@@ -1479,7 +1481,7 @@ Review-table and validation runs parse GPS sidecars with a 4 MB default cap
 captures usually have no text sidecar in `_unsorted`, so these jobs also enable embedded media
 GPS extraction by default. The extraction covers supported video plus A7CR ARW/HIF, glasses
 HEIC/HEIF, and other declared image formats. It also retains Exif capture time and camera
-make/model. It reuses `scripts/ihv_sorter` ExifTool behavior and only runs for sets that still
+make/model. It reuses `ingestion/sorter` ExifTool behavior and only runs for sets that still
 have zero parsed sidecar GPS points. Set
 `MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_FILES_PER_SET` or
 `MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_SETS` to a positive value only for a deliberately
@@ -1616,10 +1618,10 @@ operator-facing JSON/CSV/Markdown reports still write to `/var/lib/map-ingestion
 they remain available through the reports PVC/WebDAV mount.
 
 File-backed ingestion reports, approvals, manifests, and summary artifacts are object-shaped
-JSON contracts. Their consumers use repository-wide `scripts.json_helpers.load_json_object`,
+JSON contracts. Their consumers use repository-wide `common.json_helpers.load_json_object`,
 which rejects array and scalar documents before workflow-specific planning or mutation starts.
 
-Repository-wide `scripts.s3_cli` owns AWS executable and endpoint selection, captured text
+Repository-wide `storage.s3_cli` owns AWS executable and endpoint selection, captured text
 execution, checked object-shaped JSON decoding, and paginated raw-object listing for map, GIS,
 sorter, and storage workflows. It uses `MAP_AWS_CLI` when the runtime supplies an explicit
 executable. Local commands otherwise resolve `aws` from `PATH`. Dagster run pods set
@@ -1640,7 +1642,7 @@ look like a safe all-purpose launch point:
 - `production_pipeline`: numbered production pipeline stages.
 
 ```bash
-python -m map.ingestion.cli metadata-report \
+python -m ingestion.cli metadata-report \
   --s3-uri s3://ihv-cenic/IHV/SORTED/BLOCKS/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --output tmp/sorted-media-metadata-report.json
@@ -1721,7 +1723,7 @@ inventory and conflict backups to `sorted_mismatch_destination_preflight.py`, an
 copy/verify/delete sequence to `sorted_mismatch_execution.py`. Operation-specific object
 mutation belongs to `sorted_mismatch_s3_transport.py`, while common AWS command construction,
 captured execution, object-response decoding, and paginated raw listing come from
-`scripts.s3_cli`. The correction transport passes its bounded connect/read timeout options and
+`storage.s3_cli`. The correction transport passes its bounded connect/read timeout options and
 adds operation-specific failure context. Destination evidence belongs to
 `sorted_mismatch_s3_verification.py`. That sequence is one logical move: general-purpose S3 has
 no separate move operation, so both versioned and non-versioned buckets copy and verify before
@@ -1792,45 +1794,43 @@ bounded S3 header range before falling back to a full object download. Within ea
 the selected local range/full downloads are parsed through batched ExifTool calls instead of
 one ExifTool process per media file.
 
-`map.ingestion.metadata_report` owns the full-inventory entrypoint,
-`map.ingestion.sorted_metadata_report_fanout` owns per-set discovery, cache routing,
-construction, and merging, and `map.ingestion.sorted_metadata_report_builder` owns shared
-object-to-envelope assembly.
+`ingestion.metadata_report` owns the full-inventory entrypoint,
+`ingestion.sorted_metadata_report_fanout` owns per-set discovery, cache routing, construction,
+and merging, and `ingestion.sorted_metadata_report_builder` owns shared object-to-envelope
+assembly.
 
-`map.ingestion.metadata_report_options` owns the immutable sorted-report configuration shared
-by the CLI, Dagster, inventory, and record assembly.
+`ingestion.metadata_report_options` owns the immutable sorted-report configuration shared by
+the CLI, Dagster, inventory, and record assembly.
 
-`map.ingestion.metadata_set_validation_findings` owns all sorted-set review finding
-construction, including cross-set combination and mixed split evidence.
-`map.ingestion.spatial_set_relations` only discovers and annotates those relationships.
+`ingestion.metadata_set_validation_findings` owns all sorted-set review finding construction,
+including cross-set combination and mixed split evidence. `ingestion.spatial_set_relations`
+only discovers and annotates those relationships.
 `tests/test_map_ingestion_sorted_set_findings.py` guards that direct policy separately from
 full report assembly and mismatch artifact coverage.
 
-`map.ingestion.unsorted_intake_options` owns the corresponding unsorted source and extraction
-contract without importing S3 orchestration. `map.ingestion.sorted_metadata_report_assembly`
-adapts sorted-report options to the maintained unsorted-intake assembly and preserves
-embedded-GPS cache status. Its output passes through
-`map.ingestion.sorted_metadata_report_adaptation` for sorted-path, sidecar, and coordinate
-evidence.
+`ingestion.unsorted_intake_options` owns the corresponding unsorted source and extraction
+contract without importing S3 orchestration. `ingestion.sorted_metadata_report_assembly` adapts
+sorted-report options to the maintained unsorted-intake assembly and preserves embedded-GPS
+cache status. Its output passes through `ingestion.sorted_metadata_report_adaptation` for
+sorted-path, sidecar, and coordinate evidence.
 
-`map.ingestion.metadata_file_contracts` owns shared extensions, sidecar-loader typing, and file
+`ingestion.metadata_file_contracts` owns shared extensions, sidecar-loader typing, and file
 role/kind policy without importing extractor execution.
 
-`map.ingestion.metadata_report_files` owns extractor-backed file records and sidecar relation
+`ingestion.metadata_report_files` owns extractor-backed file records and sidecar relation
 payloads. The shared intake owns extraction, cache identity, sidecar-skip payloads, and M3M
 band reuse.
 
-`map.ingestion.sorted_metadata_report_merge` owns partial file/set deduplication and the
-ordered spatial-relation, combination-lineage, source-grouping, sibling-split, and
-duplicate-lineage reconciliation pipeline. It passes final records to
-`map.ingestion.sorted_metadata_report_payload`, which owns only the versioned source envelope
-and aggregate file/set summary.
+`ingestion.sorted_metadata_report_merge` owns partial file/set deduplication and the ordered
+spatial-relation, combination-lineage, source-grouping, sibling-split, and duplicate-lineage
+reconciliation pipeline. It passes final records to `ingestion.sorted_metadata_report_payload`,
+which owns only the versioned source envelope and aggregate file/set summary.
 
-`map.ingestion.report_sets` owns stable report source, set, path, and filename projection.
+`ingestion.report_sets` owns stable report source, set, path, and filename projection.
 Combination and duplicate-lineage owners share its explicit or path-derived filename contract
 while retaining their marker and inventory policy. Relative-parent normalization used by sorted
 report files, inventories, scanners, and unsorted capture grouping comes directly from
-`map.ingestion.path_helpers`. Focused tests mirror that boundary: fanout discovery, per-set
+`ingestion.path_helpers`. Focused tests mirror that boundary: fanout discovery, per-set
 assembly, wrapper deduplication, and daily i360 grouping stay separate from direct
 reconciliation and final payload-summary coverage. Fixture-free owner tests separately guard
 the report module surfaces and configured S3 text transport. Builder integration tests retain
@@ -1870,13 +1870,13 @@ route samples unseen. Both verification paths use only the pinned image digest a
 their current reports under
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/`.
 
-Build the packaged Dagster runtime image whenever `map.ingestion` product code, a Python
-package, a system package, or an extractor binary changes. The canonical path is an in-cluster
-Kaniko + shared-publisher build through
+Build the packaged Dagster runtime image whenever `ingestion` product code, a Python package, a
+system package, or an extractor binary changes. The canonical path is an in-cluster Kaniko +
+shared-publisher build through
 [scripts/build_dagster_image_in_k8s.sh](scripts/build_dagster_image_in_k8s.sh):
 
 ```bash
-TAG=20260625-exiftool-1359-cache-bump bash map/scripts/build_dagster_image_in_k8s.sh
+TAG=20260625-exiftool-1359-cache-bump bash ingestion/dagster/build_dagster_image_in_k8s.sh
 ```
 
 Prerequisites for that command:
@@ -1894,7 +1894,7 @@ Prerequisites for that command:
 
 The image is built from [k8s/Dockerfile.dagster](k8s/Dockerfile.dagster) and carries ExifTool,
 ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s, dagster-postgres,
-dagster-webserver, `psycopg2-binary`, checksum-pinned AWS CLI v2, the complete `map.ingestion`
+dagster-webserver, `psycopg2-binary`, checksum-pinned AWS CLI v2, the complete `ingestion`
 workspace, shared `map.postgres_json`, `ihv`, and geographic-distance helpers, sorter/GIS
 packages, and immutable dataset fixtures. The runtime owns `/workspace` on `PYTHONPATH`. Its
 build smoke-imports the spatial boundary-fit path with bytecode disabled so the Kaniko new-run
@@ -1918,16 +1918,17 @@ The build script performs these steps:
 3. Renders
    [../splat/k8s/jobs/build-train-image.job.yaml](../splat/k8s/jobs/build-train-image.job.yaml)
    as a one-off Kaniko + archive-publisher Job named `build-ihv-map-dagster-<tag>-<time>`.
-4. Kaniko builds an image tarball from `/workspace/map/k8s/Dockerfile.dagster`. Skopeo pushes
-   that tarball to `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:<tag>`.
-5. [../scripts/wait_job.sh](../scripts/wait_job.sh) waits for the build Job to complete.
+4. Kaniko builds an image tarball from `/workspace/ingestion/dagster/k8s/Dockerfile.dagster`.
+   Skopeo pushes that tarball to
+   `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:<tag>`.
+5. [../k8s/wait_job.sh](../k8s/wait_job.sh) waits for the build Job to complete.
 6. The script verifies the pushed manifest and prints immutable `MAP_DAGSTER_IMAGE`, audit-tag
    `MAP_DAGSTER_IMAGE_TAG`, and `MAP_DAGSTER_BUILD_JOB` exports on stdout.
 
 For a build where you want to keep the emitted variables in the current shell, run:
 
 ```bash
-eval "$(TAG=20260625-exiftool-1359-cache-bump bash map/scripts/build_dagster_image_in_k8s.sh)"
+eval "$(TAG=20260625-exiftool-1359-cache-bump bash ingestion/dagster/build_dagster_image_in_k8s.sh)"
 kubectl -n ihv-cenic get job "$MAP_DAGSTER_BUILD_JOB"
 ```
 
@@ -1935,7 +1936,7 @@ The builder performs the registry verification automatically. To inspect the mut
 again before rollout:
 
 ```bash
-PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.dev.gitlab_registry_v2_probe \
+PYTHONPATH=mcp/src ./.venv/bin/python -m k8s.dev.gitlab_registry_v2_probe \
   --registry-repo ihv-cenic1/ihv/ihv-map-dagster \
   --tag "${MAP_DAGSTER_IMAGE_TAG##*:}" \
   --layer-limit 0
@@ -1962,14 +1963,14 @@ After the image exists, update [k8s/dagster.yaml](k8s/dagster.yaml) with its imm
 then apply the service. Build the operations image when health scripts change:
 
 ```bash
-FIELD_CAPTURE_COMPONENT=operations bash scripts/build_runtime_image_in_k8s.sh
+FIELD_CAPTURE_COMPONENT=operations bash k8s/build_runtime_image_in_k8s.sh
 # Set the health CronJob image to the emitted IHV_OPERATIONS_IMAGE digest before applying.
-kubectl -n ihv-cenic apply -f map/k8s/dagster.yaml
+kubectl -n ihv-cenic apply -f ingestion/dagster/k8s/dagster.yaml
 kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
 kubectl -n ihv-cenic rollout status deploy/map-dagster-daemon
 ```
 
-The daemon evaluates the schedules defined in `map.ingestion.dagster_defs`: the full sorted
+The daemon evaluates the schedules defined in `ingestion.dagster.dagster_defs`: the full sorted
 metadata report refreshes nightly at `03:00 UTC`, and the full unsorted intake report refreshes
 nightly at `04:00 UTC`. These are inventory/report refreshes rather than event-driven S3
 notifications, and they do not perform automatic S3 copy/tagging or derivative processing.
@@ -2113,7 +2114,7 @@ The June 11, 2026 launcher smoke run `10ac2092-ddad-4b04-89e8-13d0151107de` comp
 `/var/lib/map-ingestion/reports/k8s-run-launcher-smoke.json`.
 
 The Dagster pods also mount the minimal `scripts` package because the ingestion store reuses
-`scripts/json_helpers.py` for local JSON persistence.
+`common/json_helpers.py` for local JSON persistence.
 
 The webserver, daemon, and run pods store Dagster run/event/schedule metadata in `map-postgis`
 through `dagster-postgres`. Runtime dependencies now come from the packaged image and its
@@ -2208,8 +2209,8 @@ catalog records, set the asset config `store_kind: live` or
 Map planning should reuse existing project assets instead of defining parallel sources:
 
 - GIS block boundaries from `GIS/`
-- current standalone sorter behavior from `scripts/ihv_sorter/`, used as an operational
-  comparison source while map-owned `map.ingestion` modules become the reusable API
+- current standalone sorter behavior from `ingestion/sorter/`, used as an operational
+  comparison source while map-owned `ingestion` modules become the reusable API
 - field data availability from the `storage/` local -> S3 -> CephFS flow
 - notebooks and experiments from `notebooks/`
 - retrieval/indexing concepts from `mcp/` where map search needs overlap

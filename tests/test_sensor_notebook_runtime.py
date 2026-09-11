@@ -7,18 +7,18 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.influxdb import sensor_notebook, sensor_notebook_sources
-from dashboard.influxdb.generate_sensor_notebooks import (
+from sensors.influxdb import sensor_notebook, sensor_notebook_sources
+from sensors.influxdb.generate_sensor_notebooks import (
     DEFINITIONS,
     EXPORT_FILENAME,
     render_notebook,
     render_export_notebook,
 )
-from dashboard.influxdb.sensor_notebook import (
+from sensors.influxdb.sensor_notebook import (
     PUBLIC_READ_TOKEN,
     build_flux_query,
 )
-from dashboard.influxdb.sensor_notebook_sources import (
+from sensors.influxdb.sensor_notebook_sources import (
     ATMOS41_DEVICE,
     ATMOS41_RAW_MEASUREMENT,
     SensorNotebookKind,
@@ -196,7 +196,7 @@ def test_atmos_decoder_omits_error_codes_and_rejects_short_responses() -> None:
 
 def test_checked_in_sensor_notebooks_match_the_audited_generator() -> None:
     """Keep every clean notebook synchronized with its tested source definition."""
-    notebook_dir = Path("dashboard/sensor-notebooks")
+    notebook_dir = Path("notebooks/sensor-notebooks")
     expected_names = {definition.filename for definition in DEFINITIONS} | {EXPORT_FILENAME}
 
     assert {path.name for path in notebook_dir.glob("*.ipynb")} == expected_names
@@ -211,5 +211,5 @@ def test_checked_in_sensor_notebooks_match_the_audited_generator() -> None:
 
 
 def test_export_notebook_matches_generator() -> None:
-    path = Path("dashboard/sensor-notebooks") / EXPORT_FILENAME
+    path = Path("notebooks/sensor-notebooks") / EXPORT_FILENAME
     assert json.loads(path.read_text()) == render_export_notebook()

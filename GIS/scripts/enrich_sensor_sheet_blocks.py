@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from GIS.scripts.coordinate_parsing import parse_canonical_lon_lat_pairs
 from GIS.scripts.sensor_inventory_names import inventory_base_name
-from scripts.ihv_sorter.block_polygon_lookup import (
+from ingestion.sorter.block_polygon_lookup import (
     blocks_for_point,
 )
-from scripts.ihv_sorter.kml_distance import nearest_block_across_points
-from scripts.text_values import collapsed_text as _collapsed_text
+from ingestion.sorter.kml_distance import nearest_block_across_points
+from common.text_values import collapsed_text as _collapsed_text
 
 
 def containing_block_hits(

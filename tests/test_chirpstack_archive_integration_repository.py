@@ -8,8 +8,8 @@ from uuid import uuid4
 
 import pytest
 
-from dashboard.chirpstack.local_archive import postgres_connection
-from dashboard.chirpstack.local_archive.integration_repository import (
+from sensors.chirpstack.local_archive import postgres_connection
+from sensors.chirpstack.local_archive.integration_repository import (
     ArchiveIntegrationRepository,
 )
 

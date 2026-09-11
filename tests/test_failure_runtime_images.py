@@ -22,12 +22,13 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
     """Preserve unique storage volumes and install executable code before other init jobs."""
     count = 0
     for directory in (
-        "dashboard/monitoring",
+        "k8s/monitoring",
         "map/k8s",
+        "ingestion/dagster/k8s",
         "mcp/k8s",
         "notebooks/k8s",
         "storage/k8s",
-        "scripts/ihv_sorter",
+        "ingestion/sorter",
     ):
         for path in (ROOT / directory).glob("*.yaml"):
             if path.name.endswith(".configmap.yaml"):
@@ -57,7 +58,7 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
                     assert installer["image"].startswith(
                         "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
                     )
-                    assert installer["args"] == ["cp -R /opt/ihv-runtime/scripts/. /runtime/"]
+                    assert installer["args"] == ["cp -R /opt/ihv-runtime/. /runtime/"]
                     volume_name = installer["volumeMounts"][0]["name"]
                     assert volumes[volume_name]["emptyDir"] == {}
                     assert any(
@@ -76,7 +77,7 @@ def test_release_update_preserves_every_other_byte(tmp_path: Path) -> None:
     """A release changes only image values and can be repeated without changes."""
     import shutil
 
-    from scripts.update_failure_runtime_image import (
+    from k8s.update_failure_runtime_image import (
         DIRECTORIES,
         IMAGE_REPOSITORY,
         update_image,
@@ -103,7 +104,7 @@ def test_release_update_rejects_invalid_or_missing_references(tmp_path: Path) ->
     """Invalid release inputs and incomplete inventories fail before writes."""
     import pytest
 
-    from scripts.update_failure_runtime_image import IMAGE_REPOSITORY, update_image
+    from k8s.update_failure_runtime_image import IMAGE_REPOSITORY, update_image
 
     with pytest.raises(ValueError, match="full sha256"):
         update_image(IMAGE_REPOSITORY + ":latest", root=tmp_path)
@@ -130,13 +131,13 @@ def test_runtime_image_makes_copied_shell_entrypoints_executable(tmp_path: Path)
     entry = scripts / "run_with_rclone_failure_logging.sh"
     entry.write_text("#!/bin/sh\nprintf entrypoint-ok\n")
     entry.chmod(0o644)
-    dockerfile = (ROOT / "scripts/k8s/Dockerfile.failure-runtime").read_text()
+    dockerfile = (ROOT / "k8s/images/Dockerfile.failure-runtime").read_text()
     for command in re.findall(r"&& (chmod [^\n]+)", dockerfile):
         subprocess.run(
             [
                 "sh",
                 "-c",
-                command.replace("/opt/ihv-runtime/scripts", str(scripts)).rstrip(" \\"),
+                command.replace("/opt/ihv-runtime/k8s", str(scripts)).rstrip(" \\"),
             ],
             check=True,
         )
@@ -149,7 +150,7 @@ def test_runtime_image_makes_copied_shell_entrypoints_executable(tmp_path: Path)
 
 def test_deadman_runs_from_one_image_without_copy_or_second_pull() -> None:
     """Keep the minute check independent of a second image pull queue."""
-    manifest = ROOT / "dashboard/monitoring/chirpstack-archive-deadman.yaml"
+    manifest = ROOT / "k8s/monitoring/chirpstack-archive-deadman.yaml"
     job = next(d for d in yaml.safe_load_all(manifest.read_text()) if d["kind"] == "CronJob")
     pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
     container = pod["containers"][0]
@@ -158,6 +159,10 @@ def test_deadman_runs_from_one_image_without_copy_or_second_pull() -> None:
         "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
     )
     assert container["workingDir"] == "/opt/ihv-runtime"
-    assert container["command"] == ["python3", "-m", "scripts.chirpstack_archive_deadman"]
+    assert container["command"] == [
+        "python3",
+        "-m",
+        "sensors.chirpstack.chirpstack_archive_deadman",
+    ]
     assert {v["name"] for v in pod["volumes"]} == {"temporary"}
     assert container["volumeMounts"] == [{"name": "temporary", "mountPath": "/tmp"}]

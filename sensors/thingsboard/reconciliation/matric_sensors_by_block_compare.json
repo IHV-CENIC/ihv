@@ -1,0 +1,5 @@
+{
+  "tracked": "sensors/dashboard/thingsboard/matric_sensors_by_block.json",
+  "live": "sensors/thingsboard/reconciliation/matric_sensors_by_block_live.json",
+  "matches": true
+}

@@ -8,9 +8,9 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "dashboard/monitoring/ihv-cronjob-alerts.yaml"
-COVERAGE = ROOT / "dashboard/monitoring/MONITOR_COVERAGE.md"
-RECONCILER = ROOT / "dashboard/monitoring/reconcile_thingsboard_influxdb_alerts.sh"
+MANIFEST = ROOT / "k8s/monitoring/ihv-cronjob-alerts.yaml"
+COVERAGE = ROOT / "k8s/monitoring/MONITOR_COVERAGE.md"
+RECONCILER = ROOT / "k8s/monitoring/reconcile_thingsboard_influxdb_alerts.sh"
 
 EXPECTED_CRONJOBS = {
     "cephfs-webdav-restart",
@@ -183,7 +183,7 @@ def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> N
 def test_existing_thingsboard_rules_use_the_same_runbook_contract() -> None:
     """Keep the ThingsBoard and InfluxDB alerts on the same runbook label."""
 
-    manifest = ROOT / "dashboard/monitoring/thingsboard-influxdb-alerts.yaml"
+    manifest = ROOT / "k8s/monitoring/thingsboard-influxdb-alerts.yaml"
     documents = [item for item in yaml.safe_load_all(manifest.read_text()) if item]
     prometheus_rule = next(item for item in documents if item["kind"] == "PrometheusRule")
     alerts = [

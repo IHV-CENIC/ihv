@@ -8,18 +8,20 @@ from types import ModuleType
 
 import pytest
 
-from dashboard.thingsboard import thingsboard_dashboard_helpers as dashboard_readers
-from dashboard.thingsboard import thingsboard_dashboard_templates as dashboard_templates
-from dashboard.thingsboard import thingsboard_datasource_payloads as datasource_payloads
-from dashboard.thingsboard import thingsboard_template_payloads as template_payloads
-from dashboard.thingsboard import thingsboard_widget_shells as widget_shells
-from dashboard.thingsboard import (
+from sensors.dashboard.thingsboard import thingsboard_dashboard_helpers as dashboard_readers
+from sensors.dashboard.thingsboard import (
+    thingsboard_dashboard_templates as dashboard_templates,
+)
+from sensors.thingsboard import thingsboard_datasource_payloads as datasource_payloads
+from sensors.thingsboard import thingsboard_template_payloads as template_payloads
+from sensors.dashboard.thingsboard import thingsboard_widget_shells as widget_shells
+from sensors.dashboard.thingsboard import (
     thingsboard_generated_dashboard_export as generated_exports,
 )
-from dashboard.thingsboard import (
+from sensors.dashboard.thingsboard import (
     growing_degree_days_dashboard_generation as gdd_generation,
 )
-from dashboard.thingsboard import (
+from sensors.dashboard.thingsboard import (
     weather_station_dashboard_generation as weather_generation,
 )
 
@@ -64,7 +66,7 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
         assert name not in dashboard_templates.__dict__
     for name in generated_exports.__all__:
         assert name not in dashboard_templates.__dict__
-    assert find_spec("dashboard.thingsboard.thingsboard_generated_dashboard_helpers") is None
+    assert find_spec("sensors.thingsboard.thingsboard_generated_dashboard_helpers") is None
 
 
 @pytest.mark.parametrize(
@@ -245,7 +247,7 @@ def test_generated_payload_builders_have_disjoint_public_surfaces() -> None:
         assert name not in widget_shells.__dict__
     for name in widget_shells.__all__:
         assert name not in datasource_payloads.__dict__
-    assert find_spec("dashboard.thingsboard.thingsboard_datasource_helpers") is None
+    assert find_spec("sensors.thingsboard.thingsboard_datasource_helpers") is None
 
 
 def test_generated_payload_builders_clone_templates_without_cross_mutation() -> None:
@@ -330,9 +332,9 @@ def test_dashboard_generators_share_the_data_key_post_processing_owner() -> None
     """Keep optional-script state mutation out of individual dashboard generators."""
 
     generator_paths = (
-        Path("dashboard/purpleair/dashboard_generation.py"),
-        Path("dashboard/thingsboard/gdd_dashboard_series.py"),
-        Path("dashboard/thingsboard/weather_station_chart_policy.py"),
+        Path("sensors/dashboard/purpleair/dashboard_generation.py"),
+        Path("sensors/dashboard/thingsboard/gdd_dashboard_series.py"),
+        Path("sensors/dashboard/thingsboard/weather_station_chart_policy.py"),
     )
     for path in generator_paths:
         source = path.read_text(encoding="utf-8")

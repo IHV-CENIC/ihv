@@ -1,0 +1,10 @@
+FROM python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY sensors/ /app/sensors/
+COPY common/ /app/common/
+USER 65532:65532
+RUN python -m sensors.purpleair.sync --help >/dev/null \
+    && python -m sensors.thingsboard.weather_gov_observation_sync --help >/dev/null

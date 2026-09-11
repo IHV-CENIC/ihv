@@ -1,0 +1,97 @@
+"""Build the ordinary processor script embedded in direct-ODM Kubernetes Jobs.
+
+The direct processor-Job owner supplies entry metadata and resource reservations. This module
+owns the standard full-workspace ODM invocation and dispatches explicitly selected orthophoto
+recovery strategies to :mod:`ingestion.direct_odm_orthophoto_recovery`.
+"""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from ingestion import direct_odm_orthophoto_recovery
+from ingestion.direct_odm_batch_profiles import DirectOdmResourceProfile
+from ingestion.direct_odm_gdal_preflight import gdal_tool_preflight
+
+
+def build_process_script(
+    entry: Mapping[str, Any],
+    *,
+    job_id: str,
+    workdir: str,
+    odm_options: str,
+    profile: DirectOdmResourceProfile,
+) -> str:
+    """Build the processor command for one approved direct-ODM entry.
+
+    Args:
+        entry: Approved manifest entry, including an optional orthophoto-recovery strategy.
+        job_id: Stable ODM project name under the shared workspace.
+        workdir: Absolute shared-workspace path for the project.
+        odm_options: Source-class-specific ODM command options.
+        profile: CPU, memory, and GDAL-cache limits for this source inventory.
+
+    Returns:
+        Bash script run by the CPU-only ODM container.
+
+    Raises:
+        ValueError: If the selected orthophoto strategy or its measured settings are invalid.
+    """
+
+    if entry.get("odm_orthophoto_strategy") is None:
+        return _standard_process_script(job_id, workdir, odm_options, profile)
+    return direct_odm_orthophoto_recovery.build_recovery_process_script(
+        entry,
+        workdir=workdir,
+        profile=profile,
+    )
+
+
+def _standard_process_script(
+    job_id: str,
+    workdir: str,
+    odm_options: str,
+    profile: DirectOdmResourceProfile,
+) -> str:
+    """Build the normal full-workspace ODM invocation.
+
+    Args:
+        job_id: Stable ODM project name under the shared workspace.
+        workdir: Absolute shared-workspace path containing the source images.
+        odm_options: Source-class-specific ODM command options.
+        profile: CPU and GDAL-cache limits for the processor.
+
+    Returns:
+        Bash script that preflights GDAL, patches bounded upstream behavior, and runs ODM.
+    """
+
+    return (
+        "set -euo pipefail\n"
+        + gdal_tool_preflight()
+        + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
+        + "python3 - <<'PY'\n"
+        + "from pathlib import Path\n"
+        + "path = Path('/code/venv/lib/python3.12/site-packages/exifread/core/exif_header.py')\n"
+        + "source = path.read_text()\n"
+        + "old = 'printable = str(values[0])'\n"
+        + "new = 'printable = str(values[0]) if values else \"\"'\n"
+        + "if old in source: path.write_text(source.replace(old, new, 1))\n"
+        + "elif new not in source: raise SystemExit('expected exifread expression not found')\n"
+        + "PY\n"
+        + "python3 - <<'PY'\n"
+        + "from pathlib import Path\n"
+        + "path = Path('/code/opendm/concurrency.py')\n"
+        + "source = path.read_text()\n"
+        + "old = 'return max(minimum, (virtual_memory().available / 1024 / 1024) * use_at_most)'\n"
+        + "new = \"return max(minimum, min(int(os.environ.get('MAP_ODM_GDAL_CACHE_MAX_MIB', '8192')), (virtual_memory().available / 1024 / 1024) * use_at_most))\"\n"
+        + "if old in source: path.write_text(source.replace(old, new, 1))\n"
+        + "elif new not in source: raise SystemExit('expected ODM memory expression not found')\n"
+        + "PY\n"
+        + f"python3 run.py {odm_options} --feature-type sift --max-concurrency {profile.cpu} \\\n  --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" \\\n  --project-path /workspace '{job_id}'\n"
+    )
+
+
+__all__ = ["build_process_script"]

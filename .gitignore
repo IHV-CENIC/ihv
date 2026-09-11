@@ -79,8 +79,8 @@ mcp/k8s/mcp-api-key.secret.yaml
 notebooks/k8s/jhub-hub-restart-email.secret.yaml
 
 # --- Dashboard: keep local credential handoff files untracked ---
-dashboard/influxdb-credentials.secret.yaml
-dashboard/thingsboard-credentials.secret.yaml
+sensors/influxdb-credentials.secret.yaml
+sensors/thingsboard-credentials.secret.yaml
 
 # Site-local splat config (bucket/namespace/etc)
 splat/scripts/site_env.sh

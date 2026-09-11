@@ -6,12 +6,12 @@ import json
 import subprocess
 from pathlib import Path
 
-from dashboard.thingsboard import atmos41_normalizer_rule_chain as rule_chain
-from dashboard.thingsboard import sync_atmos41_telemetry_normalizer as command
-from dashboard.thingsboard.thingsboard_rule_chain_scripts import load_rule_chain_script
+from sensors.thingsboard import atmos41_normalizer_rule_chain as rule_chain
+from sensors.thingsboard import sync_atmos41_telemetry_normalizer as command
+from sensors.thingsboard.thingsboard_rule_chain_scripts import load_rule_chain_script
 
 
-SCRIPT_PATH = Path("dashboard/thingsboard/atmos41_telemetry_normalizer.js")
+SCRIPT_PATH = Path("sensors/thingsboard/atmos41_telemetry_normalizer.js")
 RAW_R0 = "0+1004.1+0.000+0+0+2.31+95.5+3.65+26.2+1.89+100.79+0.55+28.9+0.0-1.5+0-0.22+2."
 
 
@@ -131,7 +131,7 @@ def test_completed_atmos_cleanup_surfaces_stay_retired() -> None:
         "atmos41_replay_planning.py",
         "backfill_atmos41_telemetry.py",
     )
-    source_directory = Path("dashboard/thingsboard")
+    source_directory = Path("sensors/thingsboard")
     production_source = "\n".join(
         path.read_text(encoding="utf-8") for path in source_directory.glob("*.py")
     )

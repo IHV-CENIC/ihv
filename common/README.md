@@ -1,0 +1,158 @@
+# Shared Python helpers
+
+These modules hold primitives used by multiple subsystems. Keep domain policy with each caller.
+
+## `common.environment`
+
+It parses shared raw boolean, integer, float, comma-separated, positive-integer, and
+integer-list values. It also parses environment-selected bounded integers, normalized or exact
+required text, and positive numbers. Exact-value consumers share missing-value validation
+without changing secret, DSN, hash, or username bytes. Bounded readers preserve caller-specific
+exception types. List consumers share trimming, empty-item removal, default selection, and
+optional stable de-duplication.
+
+Positive numeric readers retain strict conversion and bounds by default. Explicit
+blank-as-missing and invalid-as-default policies preserve the operational callers that
+deliberately restore safe maintained defaults. MCP configuration and map runtimes import this
+repository owner directly. Their isolated images stage the dependency under the same package
+path.
+
+## `common.file_hashes`
+
+It streams file SHA-256 calculation for I360 source-attachment identity and YOLO26 checkpoint
+provenance/runtime validation. Both domains import the same lowercase hexadecimal digest owner.
+The Dagster, I360 MediaSDK, and YOLO26 shim image paths stage that dependency directly.
+
+## `common.geographic_distance`
+
+It calculates unit-selected WGS84 Haversine distances. Consumers are Weather.gov station
+ranking, sorter nearest-block and seam analysis, and map footprint segmentation. It preserves
+the established mean-Earth kilometre and sorter metre radius conventions. Every caller supplies
+latitude before longitude explicitly. The mounted Weather.gov collector stages this dependency
+directly.
+
+## `common.numeric_values`
+
+It preserves native non-boolean finite integers/floats without coercion. It normalizes finite
+floats with optional inclusive bounds and finite exact integers. It owns invalid-as-default and
+loose non-negative built-in integer coercion. It clamps non-positive integer counts to zero and
+calculates guarded one-decimal percentages. It handles positive integer limits where zero or
+negatives mean unbounded.
+
+Many consumers share these mechanics. They include PurpleAir, Weather.gov, ChirpStack replay,
+fleet recovery, UgCS routes, and sorter/map GPS coordinates. They also include persisted
+assignment versions, map altitude and I360 counts, sensor-history reconstruction, and
+direct-ODM inventory. Split and spatial reports, MCP indexers, and Dagster set limits share
+them too. Each consumer retains source conversion, physical bounds, resource tiers,
+parser/config schemas, report shapes, and diagnostics.
+
+Several images stage this direct dependency under the same package path. They are the PurpleAir
+and Weather.gov ConfigMaps plus the local-archive, MCP, Dagster, sorter, and sensor-ingestion
+images.
+
+## `common.summary_values`
+
+It counts values after exact string coercion, returns lexical key order, and formats
+caller-selected singular/plural count labels. Map-ingestion reports, fleet-backfill measurement
+summaries, GDD source evidence, and KSTS field coverage share the count owner. Sorter range
+lines and map review-table summaries also share unit selection while retaining their distinct
+number-grouping and report schemas. The Dagster image stages this direct dependency under the
+same package path.
+
+## `common.text_values`
+
+It collapses surrounding and internal whitespace for GIS inventory, KMZ, dashboard attribute,
+and map sensor/reference values. It converts present optional values with or without stripping.
+It rejects non-string optional provider text. It also deduplicates stripped text in first-seen
+order for map review/publish selection.
+
+It owns lowercase ASCII alphanumeric matching keys, false-like report text, and lowercase
+hyphenated identifier slugs. It owns false-like-aware Markdown report-cell escaping and sorted
+unique non-empty strings. Many callers share those primitives:
+
+- GPS CSV headers
+- map altitude tags and sidecar labels
+- capture-source aliases, dataset IDs, and lineage
+- mismatch artifacts
+- ThingsBoard variable aggregation
+- UgCS summary cells
+
+Catalog queries, S3 inventory, spatial and metadata adapters, and upload-watcher
+snapshot/cursor owners import the applicable primitive directly. Domain owners retain
+placeholder, EUI, fix-label, stable-ID length, source-classification, fallback, traversal,
+joining, and report policy. Dagster and sorter images stage this direct dependency under the
+same package path.
+
+## `common.json_helpers`
+
+It owns canonical decoded JSON validation, tolerant non-copying mapping adaptation,
+object-shaped cloning/readers, and writers for reusable Python workflows.
+
+Its strict object/list validator centralizes container shape checks for ThingsBoard transport
+and templates, InfluxDB responses, and PurpleAir source/history readers. Its tolerant mapping
+adapter centralizes empty malformed-value fallback for five consumers. Those are map reports
+and previews, sensor-event projection, reviewed split planning, capture grouping, and
+local-archive Compose state. Its decoded-text validator centralizes string typing and trimming
+for Influx token rotation, PurpleAir source fields, and ThingsBoard dashboard titles. Callers
+retain their exact domain diagnostics.
+
+ChirpStack resume/comparison and map review-action workflows use its JSON-round-trip clone
+before caller-owned mutation. Map and sensor ingestion plus dashboard, GIS, sorter, and storage
+report/source readers use its object validator directly. They do not decode files
+independently. Standalone mounted scripts and custom lock/atomic-state formats retain their
+colocated readers.
+
+Canonically formatted artifact writers use its newline-terminated serializer. Those writers
+cover GIS, dashboard, map, sorter, failure-bundle, storage, and YOLO artifacts. The serializer
+uses two-space indentation by default, plus explicit compact JSON, readable Unicode, and
+stable-key options. The static map GeoJSON exporters select compact mode while retaining
+caller-owned key order.
+
+Dashboard, InfluxDB, and map-ingestion commands use its canonical report emitter to keep pretty
+stdout byte-for-byte aligned with optional durable artifacts. The report emitter keeps stable
+lexical key ordering by default. ThingsBoard backfill and provisioning, Weather.gov, and
+PurpleAir operational commands explicitly retain their established insertion order. Callers
+also select whether the emitter creates missing artifact parents.
+
+Sensor-ingestion backfill and merge plus InfluxDB operator-read rotation emit their sorted
+artifact and stdout from one call. Long-running sensor windows retain separate flushed progress
+records. Local-archive install and cutover plus the existing-parent ThingsBoard reporters
+retain that path requirement while sharing the emitter.
+
+Several ChirpStack and ThingsBoard operations also share its report-command runner for
+expected-error diagnostics and emit ordering. Those are ChirpStack runtime audits, integration
+synchronization, ATMOS backfill, ThingsBoard public-transport auditing, and Milesight
+reliability, profile, status, and history operations. Each retains its collection, handled
+exception types, dry-run or mutation policy, artifact paths, and exit decisions.
+
+The shared atomic object writer uses a unique same-directory temporary file. Concurrent
+direct-ODM lifecycle and PurpleAir cache/report writes therefore cannot share a replace target.
+PurpleAir history commands call that owner directly rather than importing a persistence facade
+from the backfill CLI. Optional directory and file modes let the Mac archive watchdog keep
+observation state owner-only. Local failure-alert state reuses the same writer under its
+fail-soft policy.
+
+## `common.time_helpers`
+
+It renders canonical current UTC in `Z` and explicit `+00:00` forms with caller-selected
+precision. It owns timezone-qualified UTC window and operation-lock parsing, exact nanosecond
+event identity, strict Unix-millisecond conversion, and persisted filesystem-mtime projection.
+Consumers are dashboard, ChirpStack, storage, map-ingestion, MCP indexing, sorter inventory,
+YOLO provenance, and cluster-audit workflows.
+
+`format_file_mtime_utc` preserves the indexed/inventoried `+00:00` representation. The
+`format_aware_rfc3339` helper supplies timezone-preserving report and query rendering. The
+`format_unix_timestamp_ms` helper supplies direct Influx query/report and UgCS CSV boundaries.
+Each consumer selects millisecond, whole-second, or retained automatic precision.
+
+Several readers also share strict aware parsing and Unix-millisecond conversion. Those are
+PurpleAir and Weather.gov collection, local-archive watchdog and cutover validation, runtime
+evidence, recovery, and transfer-confirmation readers. Their source syntax, bounds, fail-closed
+behavior, and diagnostic policies remain local. PurpleAir, Weather.gov, and MCP runtime
+packaging stage this dependency under the same package path.
+
+The `utc_now_iso` helper directly supplies full-precision reports and caller-selected
+whole-second catalog, retry, and alert events. The `utc_now_compact` helper supplies
+filename-safe failure-log, map-alignment, archive, ThingsBoard-backup, and pre-upload
+reconciliation identities. Standalone ConfigMap commands retain colocated rendering when the
+shared package is not staged. Multi-format SigV4 signing remains with its direct owner.

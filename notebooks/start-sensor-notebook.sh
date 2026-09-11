@@ -4,7 +4,7 @@ set -euo pipefail
 python - <<'PY'
 from pathlib import Path
 import shutil
-source = Path('/opt/ihv/dashboard/sensor-notebooks/influx-sensor-export.ipynb')
+source = Path('/opt/ihv/notebooks/sensor-notebooks/influx-sensor-export.ipynb')
 destination = Path.home() / 'sensor-data-export.ipynb'
 try:
     output = destination.open('xb')

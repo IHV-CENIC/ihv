@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from dashboard import kubectl_transport
-from dashboard.purpleair import deployment as purpleair_deployment
-from dashboard.thingsboard import weather_gov_sync_deployment
+from sensors import kubectl_transport
+from sensors.purpleair import deployment as purpleair_deployment
+from sensors.thingsboard import weather_gov_sync_deployment
 
 
 def test_run_captures_kubectl_output_and_passes_manifest_on_stdin(monkeypatch) -> None:
@@ -60,4 +60,4 @@ def test_collector_deployments_do_not_retain_private_transport_copies() -> None:
         assert "_run_kubectl" not in deployment.__dict__
         assert "_apply_rendered_manifest" not in deployment.__dict__
         source = Path(deployment.__file__).read_text(encoding="utf-8")
-        assert "from dashboard import kubectl_transport" in source
+        assert "from sensors import kubectl_transport" in source

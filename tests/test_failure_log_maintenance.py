@@ -10,7 +10,7 @@ import boto3
 from botocore.stub import Stubber
 import pytest
 
-from scripts import failure_log_maintenance as maintenance
+from k8s import failure_log_maintenance as maintenance
 
 
 def test_retention_preserves_other_rules_and_is_idempotent() -> None:

@@ -9,8 +9,8 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${script_dir}/../.." && pwd)"
-# shellcheck source=../../scripts/k8s_runtime_images.sh
-source "${repo_root}/scripts/k8s_runtime_images.sh"
+# shellcheck source=../../k8s/k8s_runtime_images.sh
+source "${repo_root}/k8s/k8s_runtime_images.sh"
 
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
 ROLE="${1:-}"

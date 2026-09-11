@@ -24,5 +24,5 @@ if [[ "${#manifest_args[@]}" -eq 0 ]]; then
     exit 0
 fi
 
-"${python}" -m scripts.dev.check_k8s_resource_ratio \
+"${python}" -m k8s.dev.check_k8s_resource_ratio \
     --root "${staged_root}" "${manifest_args[@]}"

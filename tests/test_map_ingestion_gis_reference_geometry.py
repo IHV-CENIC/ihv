@@ -8,8 +8,8 @@ import xml.etree.ElementTree as ET
 import pytest
 
 from GIS.scripts.xml_namespaces import local_name
-from map.ingestion import gis_reference_geometry, gis_reference_kml
-from map.ingestion.gis_reference_geometry import (
+from ingestion import gis_reference_geometry, gis_reference_kml
+from ingestion.gis_reference_geometry import (
     count_geometry_coordinates,
     is_kml_geometry,
     parse_kml_geometry,
@@ -17,7 +17,7 @@ from map.ingestion.gis_reference_geometry import (
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-KML_MODULE = REPO_ROOT / "map" / "ingestion" / "gis_reference_kml.py"
+KML_MODULE = REPO_ROOT / "ingestion/gis_reference_kml.py"
 
 
 def _element(payload: str) -> ET.Element:

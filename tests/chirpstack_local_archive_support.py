@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Mapping
 from uuid import UUID
 
-from dashboard.chirpstack.local_archive.delivery_contracts import ReplayItem
+from sensors.chirpstack.local_archive.delivery_contracts import ReplayItem
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]

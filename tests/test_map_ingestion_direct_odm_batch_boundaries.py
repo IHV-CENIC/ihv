@@ -8,15 +8,15 @@ from types import SimpleNamespace
 from typing import Any
 
 from direct_odm_batch_runner_test_support import BatchApiDouble
-import map.ingestion.direct_odm_batch_entry as direct_odm_batch_entry
-import map.ingestion.direct_odm_batch_kubernetes as direct_odm_batch_kubernetes
-import map.ingestion.direct_odm_batch_publication as direct_odm_batch_publication
-import map.ingestion.direct_odm_batch_publication_retries as publication_retries
-import map.ingestion.direct_odm_batch_registration as direct_odm_batch_registration
-import map.ingestion.direct_odm_batch_runner as direct_odm_batch_runner
-import map.ingestion.direct_odm_batch_transitions as direct_odm_batch_transitions
-import map.ingestion.sorted_odm_publication as sorted_odm_publication
-from map.ingestion.direct_odm_batch_job_support import DIRECT_ODM_JOB_NAMESPACE
+import ingestion.direct_odm_batch_entry as direct_odm_batch_entry
+import ingestion.direct_odm_batch_kubernetes as direct_odm_batch_kubernetes
+import ingestion.direct_odm_batch_publication as direct_odm_batch_publication
+import ingestion.direct_odm_batch_publication_retries as publication_retries
+import ingestion.direct_odm_batch_registration as direct_odm_batch_registration
+import ingestion.direct_odm_batch_runner as direct_odm_batch_runner
+import ingestion.direct_odm_batch_transitions as direct_odm_batch_transitions
+import ingestion.sorted_odm_publication as sorted_odm_publication
+from ingestion.direct_odm_batch_job_support import DIRECT_ODM_JOB_NAMESPACE
 
 
 class _HttpResponseDouble:
@@ -79,28 +79,28 @@ def test_direct_odm_batch_runner_regressions_remain_split_by_direct_owner() -> N
 def test_direct_odm_batch_uses_the_shared_json_owner_without_writer_facades() -> None:
     """Keep batch lifecycle JSON I/O on the documented shared owner directly."""
 
-    assert find_spec("map.ingestion.direct_odm_batch_documents") is None
+    assert find_spec("ingestion.direct_odm_batch_documents") is None
 
     for module_path in (
-        "map/ingestion/direct_odm_batch_entry.py",
-        "map/ingestion/direct_odm_batch_registration.py",
-        "map/ingestion/direct_odm_batch_retries.py",
-        "map/ingestion/direct_odm_batch_runner.py",
+        "ingestion/direct_odm_batch_entry.py",
+        "ingestion/direct_odm_batch_registration.py",
+        "ingestion/direct_odm_batch_retries.py",
+        "ingestion/direct_odm_batch_runner.py",
     ):
         source = Path(module_path).read_text(encoding="utf-8")
         assert "direct_odm_batch_documents" not in source
-        assert "from scripts.json_helpers import" in source
+        assert "from common.json_helpers import" in source
 
-    entry_source = Path("map/ingestion/direct_odm_batch_entry.py").read_text(encoding="utf-8")
-    publication_source = Path("map/ingestion/direct_odm_batch_publication.py").read_text(
+    entry_source = Path("ingestion/direct_odm_batch_entry.py").read_text(encoding="utf-8")
+    publication_source = Path("ingestion/direct_odm_batch_publication.py").read_text(
         encoding="utf-8"
     )
-    registration_source = Path("map/ingestion/direct_odm_batch_registration.py").read_text(
+    registration_source = Path("ingestion/direct_odm_batch_registration.py").read_text(
         encoding="utf-8"
     )
     assert "write_object=_write_json_object_atomically" not in entry_source
     assert "write_object:" not in publication_source
-    assert "from scripts.json_helpers import" in registration_source
+    assert "from common.json_helpers import" in registration_source
 
 
 def test_direct_odm_runner_keeps_one_canonical_namespace_owner() -> None:
@@ -345,7 +345,7 @@ def test_direct_odm_runner_keeps_manifest_and_entry_state_surfaces_direct() -> N
     )
     transport_source = Path(direct_odm_batch_kubernetes.__file__).read_text(encoding="utf-8")
     retry_script_source = (
-        Path(__file__).resolve().parents[1] / "scripts" / "retry_direct_odm_batch.py"
+        Path(__file__).resolve().parents[1] / "ingestion/retry_direct_odm_batch.py"
     ).read_text(encoding="utf-8")
 
     assert not hasattr(direct_odm_batch_runner, "_verify_published_cog")
@@ -365,4 +365,4 @@ def test_direct_odm_runner_keeps_manifest_and_entry_state_surfaces_direct() -> N
     assert "verify_public_cog as _verify_public_cog" not in publication_source
     assert "verify_public_cog as _verify_public_cog" in registration_source
     assert "def job_state" in transport_source
-    assert "from map.ingestion.direct_odm_batch_retries import" in retry_script_source
+    assert "from ingestion.direct_odm_batch_retries import" in retry_script_source

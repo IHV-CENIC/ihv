@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from map.ingestion import metadata_set_validation, metadata_set_validation_findings
-from map.ingestion.metadata_set_validation_findings import (
+from ingestion import metadata_set_validation, metadata_set_validation_findings
+from ingestion.metadata_set_validation_findings import (
     SortedSetFindingContext,
     build_sorted_relation_findings,
     build_sorted_set_findings,

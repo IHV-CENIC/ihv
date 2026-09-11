@@ -59,7 +59,7 @@ def test_gis_entrypoints_do_not_restore_direct_execution_bootstraps() -> None:
 def test_dashboard_generators_use_canonical_json_command_owners_without_a_facade() -> None:
     """Keep each generator on its matching direct JSON or command owner."""
 
-    assert find_spec("dashboard.thingsboard.thingsboard_dashboard_generation_io") is None
+    assert find_spec("sensors.thingsboard.thingsboard_dashboard_generation_io") is None
 
     for module_name in DASHBOARD_GENERATOR_MODULES:
         module_spec = find_spec(module_name)
@@ -89,7 +89,7 @@ def test_dashboard_generators_use_canonical_json_command_owners_without_a_facade
         "run_generated_dashboard_main as _run_generated_dashboard_main" in device_health_source
     )
     assert "def main(" not in device_health_source
-    assert "from scripts.json_helpers import" not in device_health_source
+    assert "from common.json_helpers import" not in device_health_source
 
 
 def test_elementtree_kmz_commands_use_the_complete_shared_cli_lifecycle() -> None:

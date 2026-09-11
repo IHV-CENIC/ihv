@@ -7,13 +7,13 @@ from pathlib import Path
 import pytest
 import yaml
 
-from dashboard import kubectl_transport
-from dashboard.thingsboard import weather_gov_sync_deployment as sync_deployment
+from sensors import kubectl_transport
+from sensors.thingsboard import weather_gov_sync_deployment as sync_deployment
 
 
 def test_hourly_sync_manifest_uses_image_and_private_secret() -> None:
     """Keep the deployed collector bounded, non-root, and package-complete."""
-    manifest_path = Path("dashboard/thingsboard/k8s/weather-gov-observation-sync.yaml")
+    manifest_path = Path("sensors/thingsboard/k8s/weather-gov-observation-sync.yaml")
     manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
 
     assert manifest["kind"] == "CronJob"
@@ -30,7 +30,7 @@ def test_hourly_sync_manifest_uses_image_and_private_secret() -> None:
     assert container["command"] == [
         "python",
         "-m",
-        "dashboard.thingsboard.weather_gov_observation_sync",
+        "sensors.thingsboard.weather_gov_observation_sync",
     ]
     assert container["args"] == [
         "--station",

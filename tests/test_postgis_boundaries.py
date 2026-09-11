@@ -6,13 +6,13 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
-from map.ingestion import geojson_polygon_geometry, postgis_reference
-from map.ingestion.geojson_polygon_geometry import (
+from ingestion import geojson_polygon_geometry, postgis_reference
+from ingestion.geojson_polygon_geometry import (
     outer_rings_from_geojson,
     polygon_groups_from_geojson,
 )
-from map.ingestion.spatial_kml import parse_kml_polygons
-from scripts.ihv_sorter.postgis_boundaries import export_boundary_rows
+from ingestion.spatial_kml import parse_kml_polygons
+from ingestion.sorter.postgis_boundaries import export_boundary_rows
 
 OUTER_RING = [
     [-122.5, 38.5],
@@ -133,11 +133,11 @@ def test_boundary_owners_keep_current_runtime_directly_on_postgis() -> None:
     """Keep current runtime owners direct while retaining the explicit KMZ exporter."""
     repo_root = Path(__file__).resolve().parents[1]
     owners = {
-        "sorter_cli": "scripts/ihv_sorter/sorter_cli.py",
-        "run_setup": "scripts/ihv_sorter/orchestration_run_setup.py",
-        "postgis_export": "scripts/ihv_sorter/postgis_boundaries.py",
-        "postgis_reference": "map/ingestion/postgis_reference.py",
-        "geojson_geometry": "map/ingestion/geojson_polygon_geometry.py",
+        "sorter_cli": "ingestion/sorter/sorter_cli.py",
+        "run_setup": "ingestion/sorter/orchestration_run_setup.py",
+        "postgis_export": "ingestion/sorter/postgis_boundaries.py",
+        "postgis_reference": "ingestion/postgis_reference.py",
+        "geojson_geometry": "ingestion/geojson_polygon_geometry.py",
         "ugcs_summary": "GIS/scripts/extract_ugcs_route_summaries.py",
         "manual_job": "mcp/k8s/sort-unsorted-job.yaml",
         "nightly_job": "mcp/k8s/sort-unsorted-cronjob.yaml",

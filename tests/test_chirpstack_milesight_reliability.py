@@ -11,16 +11,16 @@ import pytest
 from chirpstack_event_test_support import FakeEvent, FakeEventStream
 
 
-from dashboard.chirpstack import milesight_reliability_rollout
-from dashboard.chirpstack.client import ChirpStackSettings
-from dashboard.chirpstack.milesight_reliability_policy import (
+from sensors.chirpstack import milesight_reliability_rollout
+from sensors.chirpstack.client import ChirpStackSettings
+from sensors.chirpstack.milesight_reliability_policy import (
     EM500_CO2_TARGETS,
     FEATURE_COMMANDS,
     FEATURE_RESPONSES,
     TARGETS,
     milesight_feature_downlink,
 )
-from dashboard.chirpstack.milesight_reliability_rollout import apply_feature_to_device
+from sensors.chirpstack.milesight_reliability_rollout import apply_feature_to_device
 
 
 def _rpc_error(code: grpc.StatusCode) -> grpc.RpcError:
@@ -92,12 +92,7 @@ def test_milesight_reliability_commands_match_documented_fport_85_payloads() -> 
 
 def test_milesight_reliability_has_no_mixed_feature_owner() -> None:
     """Keep policy consumers independent of authenticated rollout execution."""
-    module = (
-        Path(__file__).parents[1]
-        / "dashboard"
-        / "chirpstack"
-        / "milesight_reliability_features.py"
-    )
+    module = Path(__file__).parents[1] / "sensors/chirpstack/milesight_reliability_features.py"
 
     assert not module.exists()
 

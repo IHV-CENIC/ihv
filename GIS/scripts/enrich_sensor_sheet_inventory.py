@@ -12,7 +12,7 @@ from GIS.scripts.xlsx_workbook import (
     xlsx_shared_strings,
     xlsx_sheet_targets,
 )
-from scripts.text_values import collapsed_text as _collapsed_text
+from common.text_values import collapsed_text as _collapsed_text
 
 
 def build_inventory_record(

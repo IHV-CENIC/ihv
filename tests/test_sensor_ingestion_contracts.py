@@ -7,13 +7,13 @@ from datetime import timezone
 from uuid import UUID
 
 from map.postgres_runtime import PostgresSettings
-from map.sensor_ingestion import (
+from ingestion.sensors import (
     backfill_influx as sensor_backfill,
     contracts as sensor_contracts,
 )
-from map.sensor_ingestion.contracts import historical_deduplication_id, uplink_from_http_event
-from map.sensor_ingestion.event_records import historical_event_payload, project_event
-from scripts.time_helpers import parse_rfc3339_ns
+from ingestion.sensors.contracts import historical_deduplication_id, uplink_from_http_event
+from ingestion.sensors.event_records import historical_event_payload, project_event
+from common.time_helpers import parse_rfc3339_ns
 from tests.sensor_ingestion_support import ingestion_settings, uplink_payload
 
 

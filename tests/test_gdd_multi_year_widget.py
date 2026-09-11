@@ -6,24 +6,24 @@ import json
 import subprocess
 from pathlib import Path
 
-import dashboard.thingsboard.gdd_multi_year_controller as controller_owner
-import dashboard.thingsboard.gdd_multi_year_series as series_owner
-import dashboard.thingsboard.gdd_multi_year_template as template_owner
-import dashboard.thingsboard.gdd_multi_year_widget as widget_owner
-from dashboard.thingsboard.gdd_daily_contract import (
+import sensors.dashboard.thingsboard.gdd_multi_year_controller as controller_owner
+import sensors.dashboard.thingsboard.gdd_multi_year_series as series_owner
+import sensors.dashboard.thingsboard.gdd_multi_year_template as template_owner
+import sensors.dashboard.thingsboard.gdd_multi_year_widget as widget_owner
+from sensors.thingsboard.gdd_daily_contract import (
     ATMOS_GDD_SEASON_YEARS,
     FIRST_GDD_SEASON_YEAR,
     LATEST_GDD_SEASON_YEAR,
     TIMEZONE_NAME,
     season_bounds,
 )
-from dashboard.thingsboard.gdd_multi_year_controller import CONTROLLER_SCRIPT
-from dashboard.thingsboard.gdd_multi_year_series import SERIES_SCRIPT
-from dashboard.thingsboard.gdd_multi_year_template import (
+from sensors.dashboard.thingsboard.gdd_multi_year_controller import CONTROLLER_SCRIPT
+from sensors.dashboard.thingsboard.gdd_multi_year_series import SERIES_SCRIPT
+from sensors.dashboard.thingsboard.gdd_multi_year_template import (
     TEMPLATE_CSS,
     TEMPLATE_HTML,
 )
-from dashboard.thingsboard.gdd_multi_year_widget import (
+from sensors.dashboard.thingsboard.gdd_multi_year_widget import (
     WIDGET_FQN,
     WIDGET_NAME,
     WIDGET_TYPE_DEFINITION,
@@ -32,7 +32,7 @@ from dashboard.thingsboard.gdd_multi_year_widget import (
     dashboard_widget,
     default_widget_config,
 )
-from dashboard.thingsboard.widget_type_payloads import build_widget_type_payload
+from sensors.dashboard.thingsboard.widget_type_payloads import build_widget_type_payload
 
 
 def test_comparison_timewindow_covers_all_seasons_and_excludes_october_first() -> None:

@@ -351,10 +351,10 @@ def test_canary_image_installs_only_the_required_nemo_asr_extra() -> None:
 def test_field_capture_image_builder_allows_large_gpu_archives_to_publish() -> None:
     """Keep the wrapper alive beyond the generic Job wait for CUDA image exports."""
 
-    source = Path("scripts/build_runtime_image_in_k8s.sh").read_text(encoding="utf-8")
+    source = Path("k8s/build_runtime_image_in_k8s.sh").read_text(encoding="utf-8")
 
     assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}"' in source
-    assert '"${root}/scripts/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"' in source
+    assert '"${root}/k8s/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"' in source
 
 
 def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
@@ -370,7 +370,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert '"boto3>=1.43.74,<2"' in dockerfile
     assert '"requests>=2.34.2,<3"' in dockerfile
     assert '"uvicorn[standard]>=0.52.3,<1"' in dockerfile
-    assert "COPY scripts/__init__.py scripts/environment.py /workspace/scripts/" in dockerfile
+    assert "COPY common/__init__.py common/environment.py /workspace/common/" in dockerfile
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in dockerfile
     assert "COPY map/postgres_runtime.py /workspace/map/postgres_runtime.py" in dockerfile
     assert "COPY map/s3_client.py /workspace/map/s3_client.py" in dockerfile
@@ -382,9 +382,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     stt_dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text()
     stt_server = Path("map/field_capture/stt_server.py").read_text()
     assert "nemo_toolkit[asr]==3.0.0" in stt_dockerfile
-    assert (
-        "COPY scripts/__init__.py scripts/environment.py /workspace/scripts/" in stt_dockerfile
-    )
+    assert "COPY common/__init__.py common/environment.py /workspace/common/" in stt_dockerfile
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in stt_dockerfile
     assert "COPY map/postgres_runtime.py /workspace/map/postgres_runtime.py" in stt_dockerfile
     assert "COPY map/s3_client.py /workspace/map/s3_client.py" in stt_dockerfile
@@ -396,8 +394,8 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
 def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
     """Keep native builds on the established Kaniko-to-tar publisher path."""
 
-    builder = Path("scripts/build_runtime_image_in_k8s.sh").read_text(encoding="utf-8")
-    assert 'cp "${root}/scripts/environment.py"' in builder
+    builder = Path("k8s/build_runtime_image_in_k8s.sh").read_text(encoding="utf-8")
+    assert 'cp "${root}/common/environment.py"' in builder
     assert 'cp "${root}/map/postgres_json.py"' in builder
     assert 'cp "${root}/map/postgres_runtime.py"' in builder
     assert 'cp "${root}/map/s3_client.py"' in builder

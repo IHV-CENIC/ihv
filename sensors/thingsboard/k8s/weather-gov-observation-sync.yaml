@@ -1,0 +1,81 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ihv-weather-gov-observation-sync
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-weather-gov-observation-sync
+    app.kubernetes.io/component: telemetry-ingestion
+spec:
+  schedule: "15 * * * *"
+  suspend: false
+  timeZone: "America/Los_Angeles"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 600
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: ihv-weather-gov-observation-sync
+            app.kubernetes.io/component: telemetry-ingestion
+        spec:
+          restartPolicy: Never
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: weather-gov
+                          - nautilus-ext-gpu01.fullerton.edu
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sync
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:7665abc10268a2748db70944e1790dcce925cf6fe8c5c597eb68b7da19c5f71d
+              imagePullPolicy: IfNotPresent
+              workingDir: /app
+              command:
+                - python
+                - -m
+                - sensors.thingsboard.weather_gov_observation_sync
+              args:
+                - --station
+                - KSTS
+                - --lookback-days
+                - "1"
+                - --write-batch-size
+                - "5"
+                - --write-batch-delay-seconds
+                - "2"
+              env:
+                - name: THINGSBOARD_URL
+                  value: https://tb.nrp-nautilus.io
+                - name: THINGSBOARD_DEVICE_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: ihv-weather-gov-reference
+                      key: thingsboard-device-token
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 60m
+                  memory: 76Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true

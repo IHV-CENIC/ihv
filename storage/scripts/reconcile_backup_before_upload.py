@@ -17,8 +17,8 @@ import os
 from pathlib import Path
 import sys
 
-from scripts.json_helpers import write_json
-from scripts.time_helpers import utc_now_compact, utc_now_iso
+from common.json_helpers import write_json
+from common.time_helpers import utc_now_compact, utc_now_iso
 
 from . import preupload_reconcile_unsorted_execution as _unsorted_execution
 from . import preupload_reconcile_unsorted_report as _unsorted_report

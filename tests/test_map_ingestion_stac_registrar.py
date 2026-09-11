@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion.cli import main as ingestion_main
-from map.ingestion.stac_registrar import register_report_stac_items
-from map.ingestion.store import CatalogStore
+from ingestion.cli import main as ingestion_main
+from ingestion.stac_registrar import register_report_stac_items
+from ingestion.store import CatalogStore
 
 
 def test_register_report_stac_items_writes_dataset_and_stac_item(tmp_path: Path) -> None:

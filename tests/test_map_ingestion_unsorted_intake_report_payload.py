@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from map.ingestion.s3_media_objects import S3MediaObject
-from map.ingestion.unsorted_intake_report_payload import (
+from ingestion.s3_media_objects import S3MediaObject
+from ingestion.unsorted_intake_report_payload import (
     build_unsorted_intake_report_payload,
     merge_unsorted_intake_report_payload,
     summarize_intake_sets,

@@ -6,20 +6,20 @@ from pathlib import Path
 
 import pytest
 
-from scripts.ihv_sorter import scan_discovery_sources
-from scripts.ihv_sorter import scan_discovery_media
-from scripts.ihv_sorter.models import MediaSet, S3Context
-from scripts.ihv_sorter.scan_discovery_local import discover_local_media_sets
-from scripts.ihv_sorter.scan_discovery_policy import discover_media_sets
-from scripts.ihv_sorter.scan_discovery_s3 import discover_s3_media_sets
-from scripts.ihv_sorter.scan_discovery_sources import (
+from ingestion.sorter import scan_discovery_sources
+from ingestion.sorter import scan_discovery_media
+from ingestion.sorter.models import MediaSet, S3Context
+from ingestion.sorter.scan_discovery_local import discover_local_media_sets
+from ingestion.sorter.scan_discovery_policy import discover_media_sets
+from ingestion.sorter.scan_discovery_s3 import discover_s3_media_sets
+from ingestion.sorter.scan_discovery_sources import (
     MEDIA_EXTS,
     MINI_TIMESTAMP_SET_MODE,
     VIDEO_EXTS,
     build_m3m_folder_sets,
     build_mini_timestamp_sets,
 )
-from scripts.ihv_sorter.set_report_chunks import build_destination_path
+from ingestion.sorter.set_report_chunks import build_destination_path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -273,10 +273,10 @@ def test_retired_generic_drone_dispatch_does_not_return() -> None:
         assert not hasattr(scan_discovery_sources, name)
     assert "build_drone_sets_from_groups" not in scan_discovery_media.__all__
     assert not hasattr(scan_discovery_media, "build_drone_sets_from_groups")
-    assert not (REPO_ROOT / "scripts" / "ihv_sorter" / "scan_discovery.py").exists()
+    assert not (REPO_ROOT / "ingestion/sorter/scan_discovery.py").exists()
 
     orchestration_source = (
-        REPO_ROOT / "scripts" / "ihv_sorter" / "orchestration_discovery.py"
+        REPO_ROOT / "ingestion/sorter/orchestration_discovery.py"
     ).read_text(encoding="utf-8")
     assert "scan_discovery_local import discover_local_media_sets" in orchestration_source
     assert "scan_discovery_s3 import discover_s3_media_sets" in orchestration_source

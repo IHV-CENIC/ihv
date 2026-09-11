@@ -6,11 +6,11 @@ from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 
-from dashboard.chirpstack.local_archive.nextcloud_temp_audit import (
+from sensors.chirpstack.local_archive.nextcloud_temp_audit import (
     audit_nextcloud_temp_files,
 )
-from map.ingestion.unsorted_intake_sets import is_intake_object
-from scripts.nextcloud_temp_files import (
+from ingestion.unsorted_intake_sets import is_intake_object
+from storage.nextcloud_temp_files import (
     is_nextcloud_temporary_file,
     nextcloud_temporary_file_parts,
 )

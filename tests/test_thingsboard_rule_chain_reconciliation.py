@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard import thingsboard_rule_chain_reconciliation as owner
-from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
+from sensors.thingsboard import thingsboard_rule_chain_reconciliation as owner
+from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 from tests.thingsboard_test_support import probe_session
 
 

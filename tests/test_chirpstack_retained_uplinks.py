@@ -10,8 +10,8 @@ from types import SimpleNamespace
 import grpc
 import pytest
 
-from dashboard.chirpstack import retained_uplinks
-from dashboard.chirpstack.client import ChirpStackSettings
+from sensors.chirpstack import retained_uplinks
+from sensors.chirpstack.client import ChirpStackSettings
 
 
 class _StreamError(grpc.RpcError):

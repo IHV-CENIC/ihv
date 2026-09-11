@@ -8,14 +8,14 @@ from pathlib import Path
 import pytest
 
 from GIS.scripts.xml_namespaces import local_name
-from scripts.ihv_sorter import (
+from ingestion.sorter import (
     gps_coordinates,
     gps_localization,
     gps_sidecar,
     gps_sidecar_parsing,
     s3_media_localization,
 )
-from scripts.ihv_sorter.models import S3Context
+from ingestion.sorter.models import S3Context
 
 
 def test_gps_values_and_sidecar_formats_have_direct_owners() -> None:
@@ -30,7 +30,7 @@ def test_gps_values_and_sidecar_formats_have_direct_owners() -> None:
     assert gps_sidecar_parsing.parse_csv_points_text(
         "time,latitude,longitude\n0,38.5,-122.4\n"
     ) == [(-122.4, 38.5)]
-    assert find_spec("scripts.ihv_sorter.gps_parsing") is None
+    assert find_spec("ingestion.sorter.gps_parsing") is None
 
 
 def test_dead_sidecar_truncation_predicate_stays_absent() -> None:

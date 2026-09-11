@@ -6,11 +6,11 @@ import base64
 import json
 from pathlib import Path
 
-from dashboard.chirpstack import em500_status_resume
-from dashboard.chirpstack import em500_status_stream
-from dashboard.chirpstack import probe_em500_status
-from dashboard.chirpstack.client import ChirpStackSettings
-from dashboard.chirpstack.milesight_reliability_policy import TARGETS
+from sensors.chirpstack import em500_status_resume
+from sensors.chirpstack import em500_status_stream
+from sensors.chirpstack import probe_em500_status
+from sensors.chirpstack.client import ChirpStackSettings
+from sensors.chirpstack.milesight_reliability_policy import TARGETS
 from tests.chirpstack_event_test_support import (
     FakeChirpStackEventClient,
     FakeEvent,

@@ -8,12 +8,12 @@ import boto3
 import pytest
 from botocore.exceptions import ClientError
 
-from map.ingestion import (
+from ingestion import (
     review_action_s3_config,
     review_action_s3_operations,
     review_action_s3_transport,
 )
-from map.ingestion.review_action_s3_transport import (
+from ingestion.review_action_s3_transport import (
     client_error_code,
     head_source_or_none,
 )
@@ -22,7 +22,7 @@ from map.ingestion.review_action_s3_transport import (
 def test_review_action_s3_owners_have_direct_surfaces() -> None:
     """Keep configuration, transport, and mutation APIs separate from the removed aggregate."""
 
-    assert find_spec("map.ingestion.review_action_python_s3") is None
+    assert find_spec("ingestion.review_action_python_s3") is None
     assert set(review_action_s3_config.__all__) == {"review_action_s3_runtime"}
     assert set(review_action_s3_transport.__all__) == {
         "client_error_code",

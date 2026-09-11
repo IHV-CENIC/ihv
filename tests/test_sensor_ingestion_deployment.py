@@ -7,17 +7,17 @@ from typing import Any, cast
 import pytest
 import yaml
 
-from dashboard.chirpstack import sync_postgres_http_integration as integration_sync
-from dashboard.chirpstack.application_integrations import ChirpStackIntegrationClient
+from sensors.chirpstack import sync_postgres_http_integration as integration_sync
+from sensors.chirpstack.application_integrations import ChirpStackIntegrationClient
 from tests.sensor_ingestion_support import REPO_ROOT
 
 
 def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
     """Deploy with the dedicated image, runtime secrets, and integration ingress path."""
 
-    manifest = (REPO_ROOT / "map/k8s/sensor-ingestion.yaml").read_text()
-    dockerfile = (REPO_ROOT / "map/k8s/Dockerfile.sensor-ingestion").read_text()
-    build_script = (REPO_ROOT / "scripts/build_runtime_image_in_k8s.sh").read_text()
+    manifest = (REPO_ROOT / "ingestion/sensors/k8s/sensor-ingestion.yaml").read_text()
+    dockerfile = (REPO_ROOT / "ingestion/sensors/k8s/Dockerfile.sensor-ingestion").read_text()
+    build_script = (REPO_ROOT / "k8s/build_runtime_image_in_k8s.sh").read_text()
     deploy_script = (REPO_ROOT / "map/scripts/deploy_map_stack.sh").read_text()
 
     assert manifest.count("image: __MAP_SENSOR_INGESTION_IMAGE__") == 2
@@ -62,15 +62,15 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
     assert "${FIELD_CAPTURE_COMPONENT:=api}" in build_script
     assert "sensor)" in build_script
     for dependency in (
-        "dashboard/http_transport.py",
-        "dashboard/influxdb/query_transport.py",
-        "dashboard/influxdb/sensor_notebook.py",
-        "dashboard/influxdb/sensor_notebook_sources.py",
+        "sensors/http_transport.py",
+        "sensors/influxdb/query_transport.py",
+        "sensors/influxdb/sensor_notebook.py",
+        "sensors/influxdb/sensor_notebook_sources.py",
         "map/postgres_runtime.py",
-        "scripts/environment.py",
-        "scripts/json_helpers.py",
-        "scripts/numeric_values.py",
-        "scripts/time_helpers.py",
+        "common/environment.py",
+        "common/json_helpers.py",
+        "common/numeric_values.py",
+        "common/time_helpers.py",
     ):
         assert dependency in dockerfile
         assert dependency in build_script

@@ -46,14 +46,14 @@ def test_manifest_consumers_source_only_the_direct_owners_they_need() -> None:
     render_only_consumers = (
         "mcp/scripts/build_mcp_image_in_k8s.sh",
         "mcp/scripts/sort_unsorted_common.sh",
-        "map/scripts/build_dagster_image_in_k8s.sh",
-        "scripts/build_runtime_image_in_k8s.sh",
+        "ingestion/dagster/build_dagster_image_in_k8s.sh",
+        "k8s/build_runtime_image_in_k8s.sh",
         "map/scripts/build_frontend_image_in_k8s.sh",
         "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
         "splat/images/build_images_in_k8s.sh",
     )
     lifecycle_consumers = (
-        "scripts/push_image_from_pod.sh",
+        "k8s/push_image_from_pod.sh",
         "splat/scripts/expose_nerfstudio_viewer.sh",
         "splat/scripts/submit_nerfstudio_job.sh",
         "splat/scripts/submit_nerfstudio_viewer_job.sh",
@@ -79,11 +79,11 @@ def test_shared_build_template_consumers_source_the_runtime_image_owner() -> Non
 
     for relative_path in (
         "mcp/scripts/build_mcp_image_in_k8s.sh",
-        "scripts/build_runtime_image_in_k8s.sh",
-        "map/scripts/build_dagster_image_in_k8s.sh",
+        "k8s/build_runtime_image_in_k8s.sh",
+        "ingestion/dagster/build_dagster_image_in_k8s.sh",
         "map/scripts/build_frontend_image_in_k8s.sh",
         "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
-        "scripts/push_image_from_pod.sh",
+        "k8s/push_image_from_pod.sh",
         "splat/images/build_images_in_k8s.sh",
         "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
     ):
@@ -94,9 +94,7 @@ def test_shared_build_template_consumers_source_the_runtime_image_owner() -> Non
 def test_archive_publisher_image_is_owned_outside_splat_rendering() -> None:
     """Keep the cross-repository publisher pin in the shared runtime-image owner."""
 
-    runtime_images = (REPO_ROOT / "scripts" / "k8s_runtime_images.sh").read_text(
-        encoding="utf-8"
-    )
+    runtime_images = (REPO_ROOT / "k8s/k8s_runtime_images.sh").read_text(encoding="utf-8")
     rendering_source = MANIFEST_RENDERING.read_text(encoding="utf-8")
 
     assert "image_archive_publisher_default_image()" in runtime_images

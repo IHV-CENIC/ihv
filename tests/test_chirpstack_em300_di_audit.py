@@ -10,9 +10,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from dashboard.chirpstack import em300_di_audit_chirpstack as chirpstack_audit
-from dashboard.chirpstack.client import ChirpStackSettings
-from dashboard.chirpstack.em300_di_audit_contract import build_report
+from sensors.chirpstack import em300_di_audit_chirpstack as chirpstack_audit
+from sensors.chirpstack.client import ChirpStackSettings
+from sensors.chirpstack.em300_di_audit_contract import build_report
 from tests.chirpstack_reconciliation_test_support import assert_no_nested_keys
 
 
@@ -140,7 +140,7 @@ def test_live_audit_artifact_preserves_the_redacted_delivery_boundary() -> None:
     """Keep the current live finding explicit without retaining any credential material."""
 
     report = json.loads(
-        Path("dashboard/chirpstack/reconciliation/em300-di-audit.json").read_text(
+        Path("sensors/chirpstack/reconciliation/em300-di-audit.json").read_text(
             encoding="utf-8"
         )
     )

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion.review_action_s3_destinations import (
+from ingestion.review_action_s3_destinations import (
     destination_matches_source,
     existing_destination_copy_state,
     operation_size,

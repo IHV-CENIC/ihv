@@ -17,48 +17,49 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     build_script = (repo_root / "mcp" / "scripts" / "build_mcp_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
-    asset_owner = (repo_root / "scripts" / "failure_logging_asset_paths.sh").read_text(
+    asset_owner = (repo_root / "k8s/failure_logging_asset_paths.sh").read_text(
         encoding="utf-8"
     )
 
-    assert "COPY scripts/*.py /work/repo/scripts/" in dockerfile
+    assert "COPY common/ /work/repo/common/" in dockerfile
+    assert "COPY k8s/*.py /work/repo/k8s/" in dockerfile
+    assert "COPY storage/*.py /work/repo/storage/" in dockerfile
     assert "import GIS.scripts.ugcs_route_points" in dockerfile
     assert "import GIS.scripts.xml_namespaces" in dockerfile
-    assert "import scripts.numeric_values" in dockerfile
-    assert "import scripts.text_values" in dockerfile
-    assert "import scripts.time_helpers" in dockerfile
+    assert "import common.numeric_values" in dockerfile
+    assert "import common.text_values" in dockerfile
+    assert "import common.time_helpers" in dockerfile
     assert "failure_logging_asset_paths.sh" in build_script
     assert "failure_logging_asset_paths" in build_script
-    assert "scripts/json_helpers.py" in asset_owner
-    assert "scripts/send_k8s_failure_alert.py" in asset_owner
+    assert "common/json_helpers.py" in asset_owner
+    assert "k8s/send_k8s_failure_alert.py" in asset_owner
     assert "psycopg2-binary>=2.9.12,<3" in dockerfile
-    assert 'cp "${root}/scripts/s3_cli.py"' in build_script
-    assert 'cp "${root}/scripts/numeric_values.py"' in build_script
-    assert 'cp "${root}/scripts/text_values.py"' in build_script
-    assert 'cp "${root}/scripts/time_helpers.py"' in build_script
-    assert "COPY scripts/ihv_sorter/ /work/repo/scripts/ihv_sorter/" in dockerfile
+    assert 'cp "${root}/storage/s3_cli.py"' in build_script
+    assert 'cp "${root}/common/numeric_values.py"' in build_script
+    assert 'cp "${root}/common/text_values.py"' in build_script
+    assert 'cp "${root}/common/time_helpers.py"' in build_script
     assert "COPY mcp/src/ihv/ /work/repo/ihv/" in dockerfile
     assert "COPY GIS/kmz/ /work/repo/GIS/kmz/" in dockerfile
     assert "test -f /work/repo/GIS/kmz/kml_tree_queries.py" in dockerfile
     assert "test -f /work/repo/GIS/kmz/kml_tree_mutations.py" in dockerfile
     assert "COPY map/__init__.py map/postgres_json.py /work/repo/map/" in dockerfile
-    assert "COPY map/ingestion/ /work/repo/map/ingestion/" in dockerfile
+    assert "COPY ingestion/ /work/repo/ingestion/" in dockerfile
     assert 'cp "${root}/map/postgres_json.py"' in build_script
     for template_name in ("sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"):
         template = (repo_root / "mcp" / "k8s" / template_name).read_text(encoding="utf-8")
-        assert "scripts.ihv_sorter.postgis_boundaries" not in template
+        assert "ingestion.sorter.postgis_boundaries" not in template
         assert "--boundary-source" not in template
         assert "boundaries.kmz" not in template
         assert "GIS/BLOCKS" not in template
         assert "postgis_helper=" not in template
         assert 'python "${postgis_helper}"' not in template
         assert 'export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"' in template
-        assert "python -m scripts.ihv_sorter.sort_unsorted_media_by_block" in template
+        assert "python -m ingestion.sorter.sort_unsorted_media_by_block" in template
         assert "__ASSET_CONFIGMAP__" not in template
         assert "sort-assets" not in template
         assert "/assets" not in template
         assert (
-            "python /work/repo/scripts/ihv_sorter/"
+            "python /work/repo/ingestion/sorter/"
             "sort_unsorted_media_by_block.py" not in template
         )
         assert "map-postgis-credentials" in template
@@ -80,7 +81,7 @@ def test_sort_unsorted_launchers_use_the_image_and_manifest_owner() -> None:
     )
 
     for launcher in (
-        repo_root / "scripts" / "trigger_sort_unsorted_job.sh",
+        repo_root / "ingestion/trigger_sort_unsorted_job.sh",
         repo_root / "mcp" / "scripts" / "install_sort_unsorted_cronjob.sh",
     ):
         text = launcher.read_text(encoding="utf-8")

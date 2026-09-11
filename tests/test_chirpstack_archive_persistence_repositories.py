@@ -10,14 +10,14 @@ from uuid import uuid4
 
 import pytest
 
-from dashboard.chirpstack.local_archive import delivery_repository, postgres_connection
-from dashboard.chirpstack.local_archive.contracts import ApplicationEvent, GatewayEvent
-from dashboard.chirpstack.local_archive.delivery_repository import (
+from sensors.chirpstack.local_archive import delivery_repository, postgres_connection
+from sensors.chirpstack.local_archive.contracts import ApplicationEvent, GatewayEvent
+from sensors.chirpstack.local_archive.delivery_repository import (
     ArchiveDeliveryRepository,
 )
-from dashboard.chirpstack.local_archive.receipt_repository import ArchiveReceiptRepository
-from dashboard.chirpstack.local_archive import schema as archive_schema
-from dashboard.chirpstack.local_archive.schema import SINKS
+from sensors.chirpstack.local_archive.receipt_repository import ArchiveReceiptRepository
+from sensors.chirpstack.local_archive import schema as archive_schema
+from sensors.chirpstack.local_archive.schema import SINKS
 
 
 class _Cursor:

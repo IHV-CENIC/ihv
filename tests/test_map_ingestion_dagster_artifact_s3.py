@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from map.ingestion import dagster_artifact_s3 as artifact_s3
-from map.ingestion import dagster_artifact_io as artifact_io
-from scripts import s3_cli
+from ingestion.dagster import dagster_artifact_s3 as artifact_s3
+from ingestion.dagster import dagster_artifact_io as artifact_io
+from storage import s3_cli
 
 
 def test_publish_local_artifacts_to_s3_copies_finished_reports(

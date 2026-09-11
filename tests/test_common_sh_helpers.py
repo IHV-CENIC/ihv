@@ -19,7 +19,7 @@ NERFSTUDIO_SUBMIT_PERMISSIONS_SH = (
 RETIRED_KUBERNETES_ENVIRONMENT_SH = (
     REPO_ROOT / "splat" / "scripts" / "kubernetes_environment.sh"
 )
-PUSH_IMAGE_FROM_POD_SH = REPO_ROOT / "scripts" / "push_image_from_pod.sh"
+PUSH_IMAGE_FROM_POD_SH = REPO_ROOT / "k8s/push_image_from_pod.sh"
 
 
 def test_aggregate_common_sh_stays_absent() -> None:
@@ -83,7 +83,7 @@ def test_kubernetes_entrypoints_source_only_required_direct_owners() -> None:
             "scene_gpu_preflight_manifest.sh",
             "scene_gpu_preflight_execution.sh",
         },
-        "scripts/push_image_from_pod.sh": {
+        "k8s/push_image_from_pod.sh": {
             "kubectl_runtime.sh",
             "kubernetes_secret_sync.sh",
             "manifest_rendering.sh",
@@ -122,9 +122,7 @@ def test_push_image_from_pod_uses_direct_splat_helpers_and_templates() -> None:
     """Keep relay recovery on direct helpers, templates, and the canonical Job waiter."""
 
     script = PUSH_IMAGE_FROM_POD_SH.read_text(encoding="utf-8")
-    canonical_wait = (
-        'WAIT_TIMEOUT="${POD_WAIT_TIMEOUT_SECONDS}s" "${root}/scripts/wait_job.sh"'
-    )
+    canonical_wait = 'WAIT_TIMEOUT="${POD_WAIT_TIMEOUT_SECONDS}s" "${root}/k8s/wait_job.sh"'
 
     assert 'source "${root}/splat/scripts/scene_identity.sh"' in script
     assert 'source "${root}/splat/scripts/kubectl_runtime.sh"' in script

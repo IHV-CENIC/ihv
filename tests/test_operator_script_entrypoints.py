@@ -8,11 +8,11 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OPERATOR_MODULES_WITH_RETIRED_BOOTSTRAP = (
-    "scripts.dev.audit_cluster",
-    "scripts.dev.check_registry_access",
-    "scripts.dev.gitlab_registry_v2_probe",
-    "scripts.retry_direct_odm_batch",
-    "scripts.retry_k8s_job",
+    "k8s.dev.audit_cluster",
+    "k8s.dev.check_registry_access",
+    "k8s.dev.gitlab_registry_v2_probe",
+    "ingestion.retry_direct_odm_batch",
+    "k8s.retry_k8s_job",
 )
 RETIRED_NEXTCLOUD_CLIENT_PATHS = (
     "scripts/list_nextcloud_share.py",
@@ -21,12 +21,12 @@ RETIRED_NEXTCLOUD_CLIENT_PATHS = (
     "scripts/nextcloud_webdav_protocol.py",
 )
 BUILD_PROBE_SCRIPTS = (
-    "scripts/build_runtime_image_in_k8s.sh",
+    "k8s/build_runtime_image_in_k8s.sh",
     "map/scripts/build_frontend_image_in_k8s.sh",
 )
 IMAGE_BUILD_SCRIPTS = (
     "mcp/scripts/build_mcp_image_in_k8s.sh",
-    "map/scripts/build_dagster_image_in_k8s.sh",
+    "ingestion/dagster/build_dagster_image_in_k8s.sh",
     *BUILD_PROBE_SCRIPTS,
 )
 
@@ -54,19 +54,16 @@ def test_retired_nextcloud_client_paths_stay_absent() -> None:
         not (REPO_ROOT / relative_path).exists()
         for relative_path in RETIRED_NEXTCLOUD_CLIENT_PATHS
     )
-    assert (
-        "nextcloud"
-        not in (REPO_ROOT / "scripts" / "README.md").read_text(encoding="utf-8").lower()
-    )
+    assert "nextcloud" not in (REPO_ROOT / "k8s/README.md").read_text(encoding="utf-8").lower()
 
 
 def test_build_probe_scripts_declare_operator_package_paths() -> None:
     """Keep image builders on the registry probe's package-owned module command."""
 
     expected_path = 'PYTHONPATH="${root}:${root}/mcp/src${PYTHONPATH:+:${PYTHONPATH}}"'
-    common = (REPO_ROOT / "scripts/k8s_image_build_common.sh").read_text(encoding="utf-8")
+    common = (REPO_ROOT / "k8s/k8s_image_build_common.sh").read_text(encoding="utf-8")
     assert expected_path in common
-    assert "python3 -m scripts.dev.gitlab_registry_v2_probe" in common
+    assert "python3 -m k8s.dev.gitlab_registry_v2_probe" in common
     assert "gitlab_registry_v2_probe.py" not in common
     for relative_path in BUILD_PROBE_SCRIPTS:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
@@ -81,6 +78,6 @@ def test_image_build_scripts_use_checked_in_upload_and_wait_owners() -> None:
     for relative_path in IMAGE_BUILD_SCRIPTS:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert 'bash "${root}/splat/scripts/upload_buildctx_from_archive.sh"' in source
-        assert '"${root}/scripts/wait_job.sh"' in source
+        assert '"${root}/k8s/wait_job.sh"' in source
         assert "UPLOAD_BUILDCTX_HELPER" not in source
         assert "WAIT_JOB_HELPER" not in source

@@ -11,7 +11,7 @@ import urllib.error
 import pytest
 import urllib3
 
-from scripts import k8s_service_account
+from k8s import k8s_service_account
 
 
 class _Context:

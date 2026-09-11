@@ -12,17 +12,15 @@ from GIS.scripts import (
     ugcs_route_summary_rows,
     ugcs_route_summary_values,
 )
-from dashboard.thingsboard import (
+from sensors.thingsboard import (
     thingsboard_variable_inventory,
     thingsboard_variable_summary,
     thingsboard_variable_traversal,
 )
-from map.ingestion import (
+from ingestion import (
     altitude_samples,
     asset_organizer,
     boundaries,
-    dagster_upload_watcher_snapshot,
-    dagster_upload_watcher_state,
     derivative_planning,
     derived_product_links,
     direct_odm_batch_approval,
@@ -37,7 +35,7 @@ from map.ingestion import (
     report_sets,
     review_queue,
     s3_media_objects,
-    sensors,
+    sensor_catalog as sensors,
     single_block_source_grouping_policy,
     source_normalization,
     spatial_capture_context,
@@ -63,8 +61,9 @@ from map.ingestion import (
     unsorted_intake_paths,
     unsorted_intake_sidecar_altitude,
 )
-from scripts import text_values
-from scripts.ihv_sorter import gps_sidecar_parsing
+from ingestion.dagster import dagster_upload_watcher_snapshot, dagster_upload_watcher_state
+from common import text_values
+from ingestion.sorter import gps_sidecar_parsing
 
 
 COLLAPSED_TEXT_CONSUMER_MODULES = (
@@ -91,9 +90,9 @@ COLLAPSED_TEXT_CONSUMER_MODULES = (
     "GIS.scripts.ugcs_route_boundaries",
     "GIS.scripts.ugcs_route_outputs",
     "GIS.scripts.ugcs_route_sources",
-    "dashboard.thingsboard.thingsboard_device_attribute_records",
-    "map.ingestion.postgis_reference",
-    "map.ingestion.sensors",
+    "sensors.thingsboard.thingsboard_device_attribute_records",
+    "ingestion.postgis_reference",
+    "ingestion.sensor_catalog",
 )
 
 
@@ -375,7 +374,7 @@ def test_matching_key_consumers_use_the_repository_text_owner() -> None:
 def test_map_identity_consumers_use_the_repository_text_owner() -> None:
     """Keep stable identifier policy direct after retiring the map scalar facade."""
 
-    assert find_spec("map.ingestion.value_helpers") is None
+    assert find_spec("ingestion.value_helpers") is None
     for consumer in (
         boundaries,
         direct_odm_batch_process_job,

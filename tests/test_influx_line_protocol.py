@@ -2,7 +2,7 @@
 
 import pytest
 
-from dashboard.influxdb.line_protocol import (
+from sensors.influxdb.line_protocol import (
     escape_measurement,
     escape_tag,
     render_field_value,

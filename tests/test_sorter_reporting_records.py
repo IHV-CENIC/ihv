@@ -6,9 +6,9 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from scripts.ihv_sorter import set_reports
-from scripts.ihv_sorter.models import FileAssignment
-from scripts.ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
+from ingestion.sorter import set_reports
+from ingestion.sorter.models import FileAssignment
+from ingestion.sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
 
 from sorter_reporting_support import (
     build_media_set,

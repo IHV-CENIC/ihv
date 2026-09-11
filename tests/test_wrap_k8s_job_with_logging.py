@@ -42,13 +42,13 @@ def _assert_unique_cleaned_stderr_path(alert_call: str) -> None:
 def test_wrap_k8s_job_requires_the_generated_job_resolution_helper() -> None:
     """Keep wrappers and their generated ConfigMap on direct helper boundaries."""
 
-    wrapper_source = (REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh").read_text(
+    wrapper_source = (REPO_ROOT / "k8s/wrap_k8s_job_with_logging.sh").read_text(
         encoding="utf-8"
     )
-    alert_common_source = (REPO_ROOT / "scripts" / "failure_logging_path_common.sh").read_text(
+    alert_common_source = (REPO_ROOT / "k8s/failure_logging_path_common.sh").read_text(
         encoding="utf-8"
     )
-    job_common_source = (REPO_ROOT / "scripts" / "job_failure_logging_common.sh").read_text(
+    job_common_source = (REPO_ROOT / "k8s/job_failure_logging_common.sh").read_text(
         encoding="utf-8"
     )
     configmap_manifest = (
@@ -79,15 +79,15 @@ def test_wrap_k8s_job_requires_the_generated_job_resolution_helper() -> None:
     assert "FAILURE_ALERT_HELPER" not in alert_common_source
     assert "FAILURE_ALERT_HELPER" not in configmap_manifest
     assert "failure_log_run_alert_target" not in alert_common_source
-    assert "-m scripts.send_k8s_failure_alert" in alert_common_source
-    assert '"${failure_log_alert_python_bin}" -m scripts.send_k8s_failure_alert' in (
+    assert "-m k8s.send_k8s_failure_alert" in alert_common_source
+    assert '"${failure_log_alert_python_bin}" -m k8s.send_k8s_failure_alert' in (
         configmap_manifest
     )
 
 
 def test_wrap_k8s_job_with_logging_targets_explicit_workload(tmp_path: Path) -> None:
     """Persist logs for an explicitly configured workload resource on command failure."""
-    wrapper = REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh"
+    wrapper = REPO_ROOT / "k8s/wrap_k8s_job_with_logging.sh"
     harness = setup_fake_s3_failure_log_harness(tmp_path)
     write_controller_failure_log_kubectl_fake(
         harness.fake_bin / "kubectl",
@@ -138,7 +138,7 @@ def test_wrap_k8s_job_with_logging_uses_current_job_when_available(
     tmp_path: Path,
 ) -> None:
     """Resolve the owning Job from the running pod when no explicit target is set."""
-    wrapper = REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh"
+    wrapper = REPO_ROOT / "k8s/wrap_k8s_job_with_logging.sh"
     harness = setup_fake_s3_failure_log_harness(tmp_path)
     write_current_pod_job_lookup_kubectl_fake(harness.fake_bin / "kubectl")
 
@@ -170,7 +170,7 @@ def test_wrap_k8s_job_with_logging_uses_current_job_when_available(
 
 def test_wrap_k8s_job_with_logging_records_ok_status_on_success(tmp_path: Path) -> None:
     """Record OK alert state without persisting failure logs after command success."""
-    wrapper = REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh"
+    wrapper = REPO_ROOT / "k8s/wrap_k8s_job_with_logging.sh"
     alert_harness = setup_alert_module_python_harness(tmp_path)
 
     env = alert_harness.env_with(
@@ -221,7 +221,7 @@ def test_wrap_k8s_job_with_logging_ignores_removed_aliases(
     The ``namespace`` case proves a lone ``NAMESPACE`` leaves the canonical default.
     """
 
-    wrapper = REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh"
+    wrapper = REPO_ROOT / "k8s/wrap_k8s_job_with_logging.sh"
     alert_harness = setup_alert_module_python_harness(tmp_path)
     kubectl_log = tmp_path / "kubectl.log"
     write_failing_target_lookup_kubectl_fake(alert_harness.executable.parent / "kubectl")
@@ -260,7 +260,7 @@ def test_wrap_k8s_job_with_logging_retries_direct_kubectl_and_captures_stderr(
     tmp_path: Path,
 ) -> None:
     """Route direct kubectl jobs through bounded retry before alerting."""
-    wrapper = REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh"
+    wrapper = REPO_ROOT / "k8s/wrap_k8s_job_with_logging.sh"
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     attempts_file = tmp_path / "attempts"
@@ -309,7 +309,7 @@ def test_wrap_k8s_job_with_logging_refreshes_incluster_token_between_retries(
     tmp_path: Path,
 ) -> None:
     """Rebuild direct kubectl credentials from the current projected token each time."""
-    wrapper = REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh"
+    wrapper = REPO_ROOT / "k8s/wrap_k8s_job_with_logging.sh"
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     service_account_dir = tmp_path / "serviceaccount"

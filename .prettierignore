@@ -26,11 +26,11 @@ splat/_vendor/
 metadata/iOS_v1.9.2/
 metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1/
 metadata/sdk_demo_1.9.11/
-dashboard/influxdb/influxdb-oss-v2-api.yml
+sensors/influxdb/influxdb-oss-v2-api.yml
 
 # Pinned byte-for-byte to the reviewed Milesight upstream source hash.
-dashboard/chirpstack/codecs/em300_di_decoder.js
-dashboard/chirpstack/codecs/em500_pp_decoder.js
+sensors/chirpstack/codecs/em300_di_decoder.js
+sensors/chirpstack/codecs/em500_pp_decoder.js
 .env
 .env.*
 *.secret.yaml

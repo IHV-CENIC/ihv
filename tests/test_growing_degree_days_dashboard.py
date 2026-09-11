@@ -6,11 +6,11 @@ import json
 import subprocess
 from pathlib import Path
 
-import dashboard.thingsboard.growing_degree_days_dashboard_generation as generation
-import dashboard.thingsboard.gdd_dashboard_layout as layout_owner
-import dashboard.thingsboard.gdd_dashboard_timewindow as timewindow_owner
-import dashboard.thingsboard.gdd_dashboard_widgets as widget_owner
-from dashboard.thingsboard.gdd_daily_contract import (
+import sensors.dashboard.thingsboard.growing_degree_days_dashboard_generation as generation
+import sensors.dashboard.thingsboard.gdd_dashboard_layout as layout_owner
+import sensors.dashboard.thingsboard.gdd_dashboard_timewindow as timewindow_owner
+import sensors.dashboard.thingsboard.gdd_dashboard_widgets as widget_owner
+from sensors.thingsboard.gdd_daily_contract import (
     ATMOS41_DEVICE_ID,
     DAY_MS,
     KSTS_DEVICE_ID,
@@ -18,42 +18,42 @@ from dashboard.thingsboard.gdd_daily_contract import (
     TIMEZONE_NAME,
     season_bounds,
 )
-from dashboard.thingsboard.gdd_dashboard_series import (
+from sensors.dashboard.thingsboard.gdd_dashboard_series import (
     ATMOS_AVAILABLE_YEAR_POST_FUNC,
     SEASON_TEMPERATURE_POST_FUNC,
 )
-from dashboard.thingsboard.gdd_dashboard_widgets import (
+from sensors.dashboard.thingsboard.gdd_dashboard_widgets import (
     GDD_YEAR_SELECTOR_WIDGET_ID,
     GDD_WIDGET_ID,
     MULTI_YEAR_WIDGET_ID,
     TEMPERATURE_WIDGET_ID,
     TEMPERATURE_YEAR_SELECTOR_WIDGET_ID,
 )
-from dashboard.thingsboard.growing_degree_days_dashboard_generation import (
+from sensors.dashboard.thingsboard.growing_degree_days_dashboard_generation import (
     build_growing_degree_days_dashboard,
 )
-from dashboard.thingsboard.hybrid_gdd_records import (
+from sensors.thingsboard.hybrid_gdd_records import (
     CUMULATIVE_GDD_KEY,
     DAILY_GDD_KEY,
 )
-from dashboard.thingsboard.ksts_archive_normalization import (
+from sensors.thingsboard.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
 )
-from dashboard.thingsboard.gdd_year_selector_widget import (
+from sensors.dashboard.thingsboard.gdd_year_selector_widget import (
     WIDGET_TYPE_FULL_FQN,
     year_windows,
 )
-from dashboard.thingsboard.gdd_multi_year_widget import (
+from sensors.dashboard.thingsboard.gdd_multi_year_widget import (
     WIDGET_TYPE_FULL_FQN as MULTI_YEAR_WIDGET_TYPE_FULL_FQN,
     comparison_timewindow,
 )
-from scripts.json_helpers import load_json_object
+from common.json_helpers import load_json_object
 from tests.thingsboard_test_support import dashboard_widget_by_id
 
 
-GDD_DASHBOARD_PATH = Path("dashboard/thingsboard/growing_degree_days.json")
-WEATHER_DASHBOARD_PATH = Path("dashboard/thingsboard/weather_station.json")
+GDD_DASHBOARD_PATH = Path("sensors/dashboard/thingsboard/growing_degree_days.json")
+WEATHER_DASHBOARD_PATH = Path("sensors/dashboard/thingsboard/weather_station.json")
 
 
 def _run_post_function(

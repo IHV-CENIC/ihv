@@ -10,12 +10,13 @@ RUN python -m pip install --no-cache-dir \
 
 USER root
 
-COPY dashboard /opt/ihv/dashboard
-COPY scripts /opt/ihv/scripts
+COPY sensors /opt/ihv/sensors
+COPY common /opt/ihv/common
+COPY notebooks/sensor-notebooks/influx-sensor-export.ipynb /opt/ihv/notebooks/sensor-notebooks/influx-sensor-export.ipynb
 COPY notebooks/start-sensor-notebook.sh /usr/local/bin/start-ihv-sensor-notebook
 RUN chmod 0755 /usr/local/bin/start-ihv-sensor-notebook && \
     PYTHONPATH=/opt/ihv python -c \
-      "import dashboard.influxdb.sensor_export; import nbclient; import openpyxl"
+      "import sensors.influxdb.sensor_export; import nbclient; import openpyxl"
 
 ENV NOTEBOOK_REPO_ROOT=/opt/ihv
 ENV IHV_SENSOR_EXPORT_DIR=/home/jovyan/sensor-exports

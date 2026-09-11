@@ -10,7 +10,7 @@ import subprocess
 import pytest
 import yaml
 
-from scripts.cluster_node_exclusions import (
+from k8s.cluster_node_exclusions import (
     MANIFEST,
     ROOT,
     load_manifest,
@@ -118,7 +118,7 @@ def test_review_cli_exit_status_and_cronjob_contract():
     result = subprocess.run(
         [
             "python3",
-            str(ROOT / "scripts/cluster_node_exclusions.py"),
+            str(ROOT / "k8s/cluster_node_exclusions.py"),
             "review",
             "--as-of",
             "9999-12-31",
@@ -129,9 +129,7 @@ def test_review_cli_exit_status_and_cronjob_contract():
     )
     assert result.returncode == 1
     assert json.loads(result.stdout)["due"]
-    cronjob = yaml.safe_load(
-        (ROOT / "dashboard/monitoring/cluster-node-review.yaml").read_text()
-    )
+    cronjob = yaml.safe_load((ROOT / "k8s/monitoring/cluster-node-review.yaml").read_text())
     assert cronjob["spec"]["schedule"] == "0 16 * * 1"
     pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
     assert pod["automountServiceAccountToken"] is False
