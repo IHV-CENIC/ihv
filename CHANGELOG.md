@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share containment health assurance across both diagnostic entrypoints. Preserve service
+  checks, report destinations, and credential checks, with synthetic trace comparisons.
+
 - Share PurpleAir API fields and base URL across live requests, history, and cache validation.
   Preserve ordered URLs and let history planning import without live transport.
 

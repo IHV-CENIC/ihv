@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share duplicated credential-containment health assurance. Preserve the SSH command,
+      service assertions, report destinations, credential checks, and output order.
+
 - [x] Consolidate PurpleAir live and historical request fields into one shared contract.
       Preserve field order, request URLs, cache schemas, and source validation.
 
