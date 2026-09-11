@@ -42,6 +42,9 @@ requirement/report-first, not a full external-tool execution over every object.
 
 ## What runs today
 
+- `ingestion.media_report_content_options` owns read-only content settings shared by sorted
+  cache, unsorted cache, and unsorted record option views. Each view retains its additional
+  fields; cache signatures and extraction behavior remain with their existing owners.
 - `ingestion.unsorted_intake_options` owns the unsorted source defaults and immutable
   discovery, extraction, cache, and report settings without importing the S3 workflow.
 - `ingestion.unsorted_intake.build_unsorted_media_intake_report` scans `IHV_UPLOAD/_unsorted/`,

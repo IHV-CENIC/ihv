@@ -10,6 +10,9 @@ import hashlib
 import json
 from typing import Any, Mapping, Protocol, Sequence
 
+from ingestion.media_report_content_options import (
+    MediaReportContentOptions as _MediaReportContentOptions,
+)
 from ingestion.dagster.dagster_artifact_io import (
     ArtifactLocation as _ArtifactLocation,
     join_artifact_uri as _join_artifact_uri,
@@ -22,53 +25,14 @@ from ingestion.s3_media_objects import S3MediaObject
 UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 23
 
 
-class UnsortedSetReportCacheOptions(Protocol):
+class UnsortedSetReportCacheOptions(_MediaReportContentOptions, Protocol):
     """Subset of unsorted intake options that affects per-set cache identity."""
-
-    @property
-    def boundary_source(self) -> str | None: ...
-
-    @property
-    def embedded_gps_max_points(self) -> int: ...
-
-    @property
-    def embedded_gps_sample_every(self) -> int: ...
-
-    @property
-    def extractor_local_root(self) -> str | None: ...
-
-    @property
-    def max_embedded_gps_files_per_set(self) -> int: ...
-
-    @property
-    def max_embedded_gps_media_bytes(self) -> int: ...
-
-    @property
-    def max_embedded_gps_sets(self) -> int: ...
-
-    @property
-    def max_extractor_output_bytes(self) -> int: ...
-
-    @property
-    def max_sidecar_bytes(self) -> int: ...
-
-    @property
-    def parse_embedded_gps_content(self) -> bool: ...
-
-    @property
-    def parse_sidecar_content(self) -> bool: ...
-
-    @property
-    def record_extractor_outputs(self) -> bool: ...
 
     @property
     def sample_limit(self) -> int: ...
 
     @property
     def set_report_cache_root(self) -> str | None: ...
-
-    @property
-    def skip_embedded_gps_when_sidecar_points(self) -> bool: ...
 
     @property
     def sorted_prefix(self) -> str: ...

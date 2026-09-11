@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share read-only media content settings across cache and record option contracts. Preserve
+  each view’s fields and verify assignment rejection plus minimal-object acceptance.
+
 - Share validated source-edit preview and apply output across Python editing tools. Preserve
   diffs and write order, and support filename entrypoints without `PYTHONPATH`.
 

@@ -1,5 +1,5 @@
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, NamedTuple
 from ingestion.metadata_report_options import MetadataReportOptions
 from ingestion.unsorted_intake_options import UnsortedIntakeOptions
 from ingestion.sorted_metadata_report_inventory import SortedMetadataReportInventoryOptions
@@ -19,3 +19,138 @@ inventory.uri = "s3://other/prefix"
 sorted_cache.uri = "s3://other/prefix"
 unsorted_cache.sorted_prefix = "other"
 records.sorted_prefix = "other"
+
+
+class MinimalSortedSetReportCacheOptions(NamedTuple):
+    uri: str
+    boundary_source: str | None
+    embedded_gps_cache_root: str | None
+    embedded_gps_max_points: int
+    embedded_gps_sample_every: int
+    extractor_local_root: str | None
+    extractor_s3_temp_root: str | None
+    exclude_derivative_outputs: bool
+    max_extractor_input_bytes: int
+    extractor_workers: int
+    max_extractor_media_files: int
+    max_embedded_gps_files_per_set: int
+    max_embedded_gps_media_bytes: int
+    max_embedded_gps_sets: int
+    max_extractor_output_bytes: int
+    max_sidecar_bytes: int
+    parse_embedded_gps_content: bool
+    parse_sidecar_content: bool
+    record_extractor_outputs: bool
+    set_report_cache_root: str | None
+    skip_embedded_gps_when_sidecar_points: bool
+
+
+def accept_sorted_cache(value: MinimalSortedSetReportCacheOptions) -> SortedSetReportCacheOptions:
+    return value
+
+sorted_cache.boundary_source = None
+sorted_cache.embedded_gps_cache_root = None
+sorted_cache.embedded_gps_max_points = 0
+sorted_cache.embedded_gps_sample_every = 0
+sorted_cache.extractor_local_root = None
+sorted_cache.extractor_s3_temp_root = None
+sorted_cache.exclude_derivative_outputs = False
+sorted_cache.max_extractor_input_bytes = 0
+sorted_cache.extractor_workers = 0
+sorted_cache.max_extractor_media_files = 0
+sorted_cache.max_embedded_gps_files_per_set = 0
+sorted_cache.max_embedded_gps_media_bytes = 0
+sorted_cache.max_embedded_gps_sets = 0
+sorted_cache.max_extractor_output_bytes = 0
+sorted_cache.max_sidecar_bytes = 0
+sorted_cache.parse_embedded_gps_content = False
+sorted_cache.parse_sidecar_content = False
+sorted_cache.record_extractor_outputs = False
+sorted_cache.set_report_cache_root = None
+sorted_cache.skip_embedded_gps_when_sidecar_points = False
+
+
+class MinimalUnsortedSetReportCacheOptions(NamedTuple):
+    boundary_source: str | None
+    embedded_gps_max_points: int
+    embedded_gps_sample_every: int
+    extractor_local_root: str | None
+    max_embedded_gps_files_per_set: int
+    max_embedded_gps_media_bytes: int
+    max_embedded_gps_sets: int
+    max_extractor_output_bytes: int
+    max_sidecar_bytes: int
+    parse_embedded_gps_content: bool
+    parse_sidecar_content: bool
+    record_extractor_outputs: bool
+    sample_limit: int
+    set_report_cache_root: str | None
+    skip_embedded_gps_when_sidecar_points: bool
+    sorted_prefix: str
+
+
+def accept_unsorted_cache(value: MinimalUnsortedSetReportCacheOptions) -> UnsortedSetReportCacheOptions:
+    return value
+
+unsorted_cache.boundary_source = None
+unsorted_cache.embedded_gps_max_points = 0
+unsorted_cache.embedded_gps_sample_every = 0
+unsorted_cache.extractor_local_root = None
+unsorted_cache.max_embedded_gps_files_per_set = 0
+unsorted_cache.max_embedded_gps_media_bytes = 0
+unsorted_cache.max_embedded_gps_sets = 0
+unsorted_cache.max_extractor_output_bytes = 0
+unsorted_cache.max_sidecar_bytes = 0
+unsorted_cache.parse_embedded_gps_content = False
+unsorted_cache.parse_sidecar_content = False
+unsorted_cache.record_extractor_outputs = False
+unsorted_cache.sample_limit = 0
+unsorted_cache.set_report_cache_root = None
+unsorted_cache.skip_embedded_gps_when_sidecar_points = False
+
+
+class MinimalUnsortedSetRecordOptionsConfig(NamedTuple):
+    boundary_source: str | None
+    embedded_gps_cache_root: str | None
+    embedded_gps_max_points: int
+    embedded_gps_sample_every: int
+    extractor_local_root: str | None
+    extractor_s3_temp_root: str | None
+    max_extractor_input_bytes: int
+    extractor_workers: int
+    max_embedded_gps_files_per_set: int
+    max_embedded_gps_media_bytes: int
+    max_embedded_gps_sets: int
+    max_extractor_output_bytes: int
+    max_sidecar_bytes: int
+    parse_embedded_gps_content: bool
+    parse_sidecar_content: bool
+    record_extractor_outputs: bool
+    sample_limit: int
+    skip_embedded_gps_when_sidecar_points: bool
+    sorted_prefix: str
+    endpoint_url: str | None
+
+
+def accept_records(value: MinimalUnsortedSetRecordOptionsConfig) -> UnsortedSetRecordOptionsConfig:
+    return value
+
+records.boundary_source = None
+records.embedded_gps_cache_root = None
+records.embedded_gps_max_points = 0
+records.embedded_gps_sample_every = 0
+records.extractor_local_root = None
+records.extractor_s3_temp_root = None
+records.max_extractor_input_bytes = 0
+records.extractor_workers = 0
+records.max_embedded_gps_files_per_set = 0
+records.max_embedded_gps_media_bytes = 0
+records.max_embedded_gps_sets = 0
+records.max_extractor_output_bytes = 0
+records.max_sidecar_bytes = 0
+records.parse_embedded_gps_content = False
+records.parse_sidecar_content = False
+records.record_extractor_outputs = False
+records.sample_limit = 0
+records.skip_embedded_gps_when_sidecar_points = False
+records.endpoint_url = None

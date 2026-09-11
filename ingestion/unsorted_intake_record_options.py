@@ -5,6 +5,9 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any, Protocol
 
+from ingestion.media_report_content_options import (
+    MediaReportContentOptions as _MediaReportContentOptions,
+)
 from ingestion.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
 from ingestion.embedded_gps_s3 import (
     load_s3_embedded_gps_metadata,
@@ -27,23 +30,11 @@ from ingestion.spatial_kml import BlockPolygons
 from ingestion.unsorted_intake_sets import SetRecordOptions
 
 
-class UnsortedSetRecordOptionsConfig(Protocol):
+class UnsortedSetRecordOptionsConfig(_MediaReportContentOptions, Protocol):
     """Unsorted intake option fields that affect set-record construction."""
 
     @property
-    def boundary_source(self) -> str | None: ...
-
-    @property
     def embedded_gps_cache_root(self) -> str | None: ...
-
-    @property
-    def embedded_gps_max_points(self) -> int: ...
-
-    @property
-    def embedded_gps_sample_every(self) -> int: ...
-
-    @property
-    def extractor_local_root(self) -> str | None: ...
 
     @property
     def extractor_s3_temp_root(self) -> str | None: ...
@@ -55,34 +46,7 @@ class UnsortedSetRecordOptionsConfig(Protocol):
     def extractor_workers(self) -> int: ...
 
     @property
-    def max_embedded_gps_files_per_set(self) -> int: ...
-
-    @property
-    def max_embedded_gps_media_bytes(self) -> int: ...
-
-    @property
-    def max_embedded_gps_sets(self) -> int: ...
-
-    @property
-    def max_extractor_output_bytes(self) -> int: ...
-
-    @property
-    def max_sidecar_bytes(self) -> int: ...
-
-    @property
-    def parse_embedded_gps_content(self) -> bool: ...
-
-    @property
-    def parse_sidecar_content(self) -> bool: ...
-
-    @property
-    def record_extractor_outputs(self) -> bool: ...
-
-    @property
     def sample_limit(self) -> int: ...
-
-    @property
-    def skip_embedded_gps_when_sidecar_points(self) -> bool: ...
 
     @property
     def sorted_prefix(self) -> str: ...
