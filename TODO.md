@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share snapshot and guarded-deletion reporting in the namespace cleanup scripts. Preserve
+      private snapshots, deletion preconditions, and action-log ordering.
+
 - [x] Share the Atmos recovery value comparison between replay and verification. Keep numeric
       tolerances, boolean handling, and exact string comparison.
 

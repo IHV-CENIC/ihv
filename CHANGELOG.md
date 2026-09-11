@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share namespace cleanup snapshots and deletion journals. Keep the resource selection guards,
+  private snapshot mode, exact deletion preconditions, and action order.
+
 - Share Atmos recovery telemetry comparison between replay and verification. Preserve numeric
   tolerances, exact timestamp matching, and report key order.
 
