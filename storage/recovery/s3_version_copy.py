@@ -10,11 +10,11 @@ import time
 from typing import Any
 from urllib.parse import urlencode
 
+from storage.recovery import byte_samples
 from storage.s3_object_metadata import normalize_s3_etag
 
 
 MULTIPART_COPY_PART_BYTES = 1024 * 1024 * 1024
-SAMPLE_BYTES = 64 * 1024
 
 
 def error_code(exc: Exception) -> str:
@@ -140,18 +140,6 @@ def multipart_create_args(
     return request, warnings
 
 
-def sampled_ranges(size: int) -> list[tuple[int, int]]:
-    """Return inclusive beginning, middle, and ending sample ranges.
-
-    Ranges are ordered by start offset and can overlap. Sizes at or below one sample
-    return one range. Zero and negative sizes retain the ``(0, 0)`` sentinel."""
-
-    if size <= SAMPLE_BYTES:
-        return [(0, max(size - 1, 0))]
-    starts = {0, max(0, (size - SAMPLE_BYTES) // 2), max(0, size - SAMPLE_BYTES)}
-    return [(start, min(size - 1, start + SAMPLE_BYTES - 1)) for start in sorted(starts)]
-
-
 def read_range(
     client: Any,
     bucket: str,
@@ -200,7 +188,7 @@ def compare_samples(
         RuntimeError: If the source and destination bytes differ in any sample."""
 
     checked: list[str] = []
-    for start, end in sampled_ranges(size):
+    for start, end in byte_samples.sampled_ranges(size):
         source = read_range(client, bucket, key, start, end, source_version_id)
         restored = read_range(client, bucket, key, start, end, live_version_id)
         if source != restored:

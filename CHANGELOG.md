@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share byte-range sampling across S3 copy and content checks. Embed the same pure helper in
+  the standalone remote verifier, preserving sample windows and zero-size behavior.
+
 - Share candidate-scan command inputs and SSH report transfer. Keep each remote program, stderr
   policy, output-directory rule, and summary format.
 

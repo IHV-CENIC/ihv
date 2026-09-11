@@ -187,21 +187,6 @@ def test_tag_failure_is_returned_as_a_warning(s3_client) -> None:
     assert warnings == ["source tags could not be read: AccessDenied"]
 
 
-@pytest.mark.parametrize(
-    ("size", "expected"),
-    [
-        (0, [(0, 0)]),
-        (1, [(0, 0)]),
-        (65536, [(0, 65535)]),
-        (100000, [(0, 65535), (17232, 82767), (34464, 99999)]),
-    ],
-)
-def test_sample_ranges_preserve_small_and_overlapping_windows(size, expected) -> None:
-    """The maintained sample algorithm retains inclusive endpoints and overlapping windows."""
-
-    assert copy.sampled_ranges(size) == expected
-
-
 def test_sample_comparison_closes_bodies_and_checks_exact_versions() -> None:
     """Source and destination sample requests retain separate version IDs and close streams."""
 

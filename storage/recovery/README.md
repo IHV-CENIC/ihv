@@ -28,3 +28,10 @@ exact-path command creates the output directory and buffers stderr until failure
 alternate-path command requires the directory to exist and leaves stderr attached throughout.
 Both replace the report only after a zero exit code. Nonzero exits remove the temporary report;
 process-launch exceptions retain it, as before.
+
+`byte_samples` owns the 64 KiB beginning, middle, and ending windows used by S3 copy and
+candidate-content verification. The standalone remote verifier embeds this pure module's source
+before its CSV program, so it uses the same rule without a repository installation on the
+remote host. Keep the source file available when building that program. Ranges remain
+inclusive, ordered, and potentially overlapping. Zero-size multipart candidates still reach the
+existing short-read error through the `(0, 0)` sentinel.

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import inspect
 import json
 import os
 import shlex
@@ -20,8 +21,11 @@ from typing import Any
 from botocore.config import Config
 from botocore.session import get_session
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-SAMPLE_BYTES = 64 * 1024
+from storage.recovery import byte_samples  # noqa: E402
+
+
 ROOTS = {
     "external_ihv": "/Volumes/ihv-studio-ext/IHV",
     "external_upload": "/Volumes/ihv-studio-ext/IHV-UPLOAD",
@@ -37,7 +41,9 @@ ROOTS = {
 }
 
 
-REMOTE_PROGRAM = r"""
+REMOTE_PROGRAM = (
+    inspect.getsource(byte_samples)
+    + r"""
 import csv
 import hashlib
 import json
@@ -45,7 +51,6 @@ import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-SAMPLE_BYTES = 64 * 1024
 FIELDS = [
     "key",
     "size",
@@ -59,11 +64,6 @@ FIELDS = [
 ]
 
 
-def ranges(size):
-    if size <= SAMPLE_BYTES:
-        return [(0, max(0, size - 1))]
-    starts = {0, max(0, (size - SAMPLE_BYTES) // 2), max(0, size - SAMPLE_BYTES)}
-    return [(start, min(size - 1, start + SAMPLE_BYTES - 1)) for start in sorted(starts)]
 
 
 def stable_md5(path, expected_size):
@@ -89,7 +89,7 @@ def stable_samples(path, expected_size):
         raise RuntimeError("path is absent, non-file, or wrong size")
     samples = []
     with open(path, "rb", buffering=0) as source:
-        for start, end in ranges(expected_size):
+        for start, end in sampled_ranges(expected_size):
             source.seek(start)
             content = source.read(end - start + 1)
             if len(content) != end - start + 1:
@@ -170,6 +170,7 @@ with ThreadPoolExecutor(max_workers=6) as executor:
             sys.stdout.flush()
 sys.stdout.flush()
 """
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -191,15 +192,6 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def sample_ranges(size: int) -> list[tuple[int, int]]:
-    """Return deterministic beginning, middle, and ending ranges."""
-
-    if size <= SAMPLE_BYTES:
-        return [(0, max(0, size - 1))]
-    starts = {0, max(0, (size - SAMPLE_BYTES) // 2), max(0, size - SAMPLE_BYTES)}
-    return [(start, min(size - 1, start + SAMPLE_BYTES - 1)) for start in sorted(starts)]
-
-
 def read_source_hashes(
     client: Any, bucket: str, row: dict[str, str]
 ) -> list[dict[str, object]]:
@@ -207,7 +199,7 @@ def read_source_hashes(
 
     size = int(row["size"])
     samples: list[dict[str, object]] = []
-    for start, end in sample_ranges(size):
+    for start, end in byte_samples.sampled_ranges(size):
         response = client.get_object(
             Bucket=bucket,
             Key=row["key"],

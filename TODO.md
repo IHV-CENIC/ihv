@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share byte-range sampling across S3 copy and local/remote content verification. Keep
+      sample size, ordering, overlap, zero-size behavior, and remote execution support.
+
 - [x] Share the remote candidate scan command-line inputs and SSH report transfer. Keep each
       scan program, stderr policy, output-directory rule, and summary format.
 
