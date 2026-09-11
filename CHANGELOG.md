@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share candidate-scan command inputs and SSH report transfer. Keep each remote program, stderr
+  policy, output-directory rule, and summary format.
+
 - Repair the optional coverage instructions. Document the plugin setup, use the current S3
   metadata owner, and retain the separate Dagster test environment.
 

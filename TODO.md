@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share the remote candidate scan command-line inputs and SSH report transfer. Keep each
+      scan program, stderr policy, output-directory rule, and summary format.
+
 - [x] Share the remaining namespace cleanup resource-selection sequence. Keep the resumed
       service reread, resource guards, and exact request order.
 

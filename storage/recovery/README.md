@@ -21,3 +21,10 @@ exact version IDs and the audited sizes and ETags. Sampling ranges can overlap.
 Recovery commands share ETag normalization through `storage.s3_object_metadata`. S3 fingerprint
 comparisons retain case. Local-restoration manifest building additionally lowercases normalized
 ETags for whole-file MD5 checks.
+
+The exact-path and alternate-path candidate commands share `remote_candidate_scan` for CLI
+inputs and SSH report transfer. Each retains its remote program and summary format. The
+exact-path command creates the output directory and buffers stderr until failure. The
+alternate-path command requires the directory to exist and leaves stderr attached throughout.
+Both replace the report only after a zero exit code. Nonzero exits remove the temporary report;
+process-launch exceptions retain it, as before.

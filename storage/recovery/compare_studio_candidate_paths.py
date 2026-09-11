@@ -3,11 +3,8 @@
 
 from __future__ import annotations
 
-import argparse
 import csv
 import json
-import shlex
-import subprocess
 import sys
 from collections import Counter
 from datetime import UTC, datetime
@@ -15,6 +12,11 @@ from pathlib import Path
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from storage.recovery.remote_candidate_scan import (  # noqa: E402
+    parse_candidate_scan_args,
+    transfer_candidate_report,
+)
 
 from storage.recovery.report_files import write_recovery_report  # noqa: E402
 
@@ -140,50 +142,14 @@ sys.stdout.flush()
 """
 
 
-def parse_args() -> argparse.Namespace:
-    """Parse command-line arguments."""
-
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--candidates", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--summary", type=Path, required=True)
-    parser.add_argument("--host", required=True)
-    parser.add_argument("--identity", type=Path, required=True)
-    return parser.parse_args()
-
-
 def main() -> int:
     """Run the remote exact-path comparison and summarize its local report."""
 
-    args = parse_args()
+    args = parse_candidate_scan_args(__doc__)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    temporary = args.output.with_suffix(args.output.suffix + ".tmp")
-    command = [
-        "ssh",
-        "-i",
-        str(args.identity),
-        "-o",
-        "IdentitiesOnly=yes",
-        "-o",
-        "BatchMode=yes",
-        "-o",
-        "ConnectTimeout=8",
-        args.host,
-        f"python3 -c {shlex.quote(REMOTE_PROGRAM)}",
-    ]
-    with args.candidates.open("rb") as source, temporary.open("wb") as destination:
-        completed = subprocess.run(
-            command,
-            stdin=source,
-            stdout=destination,
-            stderr=subprocess.PIPE,
-            check=False,
-        )
-    if completed.returncode != 0:
-        temporary.unlink(missing_ok=True)
-        sys.stderr.buffer.write(completed.stderr)
-        return completed.returncode
-    temporary.replace(args.output)
+    result = transfer_candidate_report(args, program=REMOTE_PROGRAM, capture_stderr=True)
+    if result != 0:
+        return result
 
     status_counts: Counter[str] = Counter()
     status_bytes: Counter[str] = Counter()

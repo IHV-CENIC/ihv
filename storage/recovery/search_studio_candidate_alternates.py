@@ -3,15 +3,19 @@
 
 from __future__ import annotations
 
-import argparse
 import csv
 import json
-import shlex
-import subprocess
 import sys
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from storage.recovery.remote_candidate_scan import (  # noqa: E402
+    parse_candidate_scan_args,
+    transfer_candidate_report,
+)
 
 
 REMOTE_PROGRAM = (
@@ -61,48 +65,13 @@ REMOTE_PROGRAM = (
 )
 
 
-def parse_args() -> argparse.Namespace:
-    """Parse command-line arguments."""
-
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--candidates", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--summary", type=Path, required=True)
-    parser.add_argument("--host", required=True)
-    parser.add_argument("--identity", type=Path, required=True)
-    return parser.parse_args()
-
-
 def main() -> int:
     """Run the remote alternate-path scan and summarize matches locally."""
 
-    args = parse_args()
-    temporary = args.output.with_suffix(args.output.suffix + ".tmp")
-    command = [
-        "ssh",
-        "-i",
-        str(args.identity),
-        "-o",
-        "IdentitiesOnly=yes",
-        "-o",
-        "BatchMode=yes",
-        "-o",
-        "ConnectTimeout=8",
-        args.host,
-        f"python3 -c {shlex.quote(REMOTE_PROGRAM)}",
-    ]
-    with args.candidates.open("rb") as source, temporary.open("wb") as destination:
-        completed = subprocess.run(
-            command,
-            stdin=source,
-            stdout=destination,
-            stderr=None,
-            check=False,
-        )
-    if completed.returncode != 0:
-        temporary.unlink(missing_ok=True)
-        return completed.returncode
-    temporary.replace(args.output)
+    args = parse_candidate_scan_args(__doc__)
+    result = transfer_candidate_report(args, program=REMOTE_PROGRAM, capture_stderr=False)
+    if result != 0:
+        return result
 
     counts: Counter[str] = Counter()
     sizes: Counter[str] = Counter()
