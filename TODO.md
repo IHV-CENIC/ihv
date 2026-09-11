@@ -45,7 +45,7 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
-- [ ] Repair the reconciliation image context and Dockerfile after package moves. The exported
+- [x] Repair the reconciliation image context and Dockerfile after package moves. The exported
       context lacks `dashboard/`, `scripts/`, and required `ingestion/` sources. Use current
       package paths and verify the entrypoint from the staged payload.
 

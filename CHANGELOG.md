@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Repair reconciliation image packaging after package moves. Stage `ingestion` and copy current
+  source roots, preserving report permissions and the non-root entrypoint.
+
 - Use shared streaming SHA-256 file hashes for sensor recovery artifacts and reviewed reports.
   Preserve exact digests and approval guards without whole-file memory use.
 

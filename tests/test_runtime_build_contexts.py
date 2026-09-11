@@ -26,6 +26,11 @@ import pytest
             "k8s/images/Dockerfile.failure-runtime",
             "k8s/run_with_python_failure_logging.py",
         ),
+        (
+            "sensor-reconciliation",
+            "sensors/chirpstack/Dockerfile.reconciliation",
+            "sensors/chirpstack/sensor_store_reconciliation_job.py",
+        ),
         ("collectors", "sensors/k8s/Dockerfile.collectors", "sensors/purpleair/sync.py"),
         (
             "operations",
@@ -78,18 +83,40 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
         source = member.read().decode()
         if component == "sorter":
             assert {"common/geographic_distance.py", "common/summary_values.py"} <= names
+        if component == "sensor-reconciliation":
+            for package in ("sensors", "map", "common", "k8s", "ingestion"):
+                assert (
+                    "COPY --chown=reconciliation:reconciliation "
+                    f"{package}/ /workspace/{package}/" in source
+                )
+                assert any(name.startswith(package + "/") for name in names)
+            assert "common/file_hashes.py" in names
+            assert "ingestion/sensors/repository.py" in names
+            report = bundle.getmember(
+                "./sensors/chirpstack/reconciliation/sensor-store-parity.json"
+            )
+            assert report.mode == 0o644
         if component == "sensor":
             assert "ingestion/sensors/main.py" in names
             assert "ingestion/sensors/sensors/main.py" not in names
         if component == "sensor-notebook":
             assert f"COPY {required} /opt/ihv/{required}" in source
         assert not any("__pycache__" in name or ".secret." in name for name in names)
-    if component == "sorter":
+    if component in {"sorter", "sensor-reconciliation"}:
         payload = tmp_path / "payload"
         with tarfile.open(archive) as bundle:
             bundle.extractall(payload, filter="data")
         imported = subprocess.run(
-            [sys.executable, "-c", "import ingestion.sorter.sort_unsorted_media_by_block"],
+            [
+                sys.executable,
+                "-c",
+                "import "
+                + (
+                    "ingestion.sorter.sort_unsorted_media_by_block"
+                    if component == "sorter"
+                    else "sensors.chirpstack.sensor_store_reconciliation_job"
+                ),
+            ],
             cwd=payload,
             env={
                 **os.environ,

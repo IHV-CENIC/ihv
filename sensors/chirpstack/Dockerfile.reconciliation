@@ -9,9 +9,11 @@ RUN python -m pip install --disable-pip-version-check --no-cache-dir \
       "PyYAML>=6.0.3,<7"
 
 WORKDIR /workspace
-COPY --chown=reconciliation:reconciliation dashboard/ /workspace/dashboard/
+COPY --chown=reconciliation:reconciliation sensors/ /workspace/sensors/
 COPY --chown=reconciliation:reconciliation map/ /workspace/map/
-COPY --chown=reconciliation:reconciliation scripts/ /workspace/scripts/
+COPY --chown=reconciliation:reconciliation common/ /workspace/common/
+COPY --chown=reconciliation:reconciliation k8s/ /workspace/k8s/
+COPY --chown=reconciliation:reconciliation ingestion/ /workspace/ingestion/
 RUN chmod a+r /workspace/sensors/chirpstack/reconciliation/sensor-store-parity.json
 
 USER reconciliation
