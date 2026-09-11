@@ -15,19 +15,19 @@ DIAGNOSTICS = ROOT / "security/operations/credential_containment"
 LAUNCHERS = {
     "fixed": (
         "run-fixed-verification.py",
-        "fixed-frame-storage.py",
+        "fixed-frames",
         "fixed-frame-storage.jsonl",
         "storage-error.secret.txt",
     ),
     "rotation": (
         "run-storage-verification.py",
-        "post-rotation-storage.py",
+        "latest",
         "post-rotation-storage.jsonl",
         "storage-error.secret.txt",
     ),
     "fresh": (
         "assurance/run-fresh-storage.py",
-        "assurance/fresh-storage.py",
+        "assurance",
         "assurance/fresh-storage.jsonl",
         "assurance/storage-error.secret.txt",
     ),
@@ -39,7 +39,7 @@ def _run_launcher(tmp_path, monkeypatch, name, status, existing):
     launcher, source, report, error = LAUNCHERS[name]
     evidence = tmp_path / "tmp/task-credential-containment"
     (evidence / "assurance").mkdir(parents=True, exist_ok=True)
-    source_text = (DIAGNOSTICS / source).read_text()
+    source_text = (DIAGNOSTICS / "storage_verification_payload.py").read_text()
     error_path = evidence / error
     if existing:
         error_path.write_text("old error")
@@ -84,6 +84,7 @@ def test_storage_launchers_preserve_reports_and_private_errors(
     """Preserve report streaming, timeout/exit behavior, and mode tightening on error."""
     result = _run_launcher(tmp_path, monkeypatch, name, status, existing)
     command, kwargs = result["calls"][0]
+    assert command[-1].endswith("python - " + LAUNCHERS[name][1])
     assert command[:4] == ["ssh", "-b", "192.168.2.6", "-i"]
     assert kwargs == {
         "input": result["source"],

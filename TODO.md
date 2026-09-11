@@ -45,6 +45,10 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share row verification and reporting across the three containment storage payloads.
+      Preserve SQL selection, output fields, failure boundaries, and standalone remote
+      delivery.
+
 - [x] Share block-polygon fixtures across classifier, metadata-report, and split-candidate
       tests. Preserve coordinates, polygon order, and fresh mutable values for each call.
 

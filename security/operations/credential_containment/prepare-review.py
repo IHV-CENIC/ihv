@@ -13,8 +13,7 @@ files = [
     "rotate-archive-tokens.py",
     "run-archive-rotation.py",
     "rotate-collector-tokens.py",
-    "post-rotation-storage.py",
-    "fixed-frame-storage.py",
+    "storage_verification_payload.py",
 ]
 snapshot = subprocess.check_output(
     [

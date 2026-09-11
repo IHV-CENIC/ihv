@@ -14,7 +14,7 @@ from security.operations.credential_containment.storage_verification import (
 root = Path("tmp/task-credential-containment")
 raise SystemExit(
     run_storage_verification(
-        Path(__file__).with_name("fixed-frame-storage.py"),
+        "fixed-frames",
         root / "fixed-frame-storage.jsonl",
         root / "storage-error.secret.txt",
     )

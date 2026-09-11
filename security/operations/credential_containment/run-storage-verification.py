@@ -14,7 +14,7 @@ from security.operations.credential_containment.storage_verification import (
 root = Path("tmp/task-credential-containment")
 raise SystemExit(
     run_storage_verification(
-        Path(__file__).with_name("post-rotation-storage.py"),
+        "latest",
         root / "post-rotation-storage.jsonl",
         root / "storage-error.secret.txt",
     )

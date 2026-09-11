@@ -2,6 +2,8 @@
 
 from pathlib import Path
 import subprocess
+import shlex
+from typing import Literal
 
 from security.operations.credential_containment.private_error_file import write_private_error
 from security.operations.credential_containment.ssh_arguments import (
@@ -9,7 +11,11 @@ from security.operations.credential_containment.ssh_arguments import (
 )
 
 
-def run_storage_verification(source_path: Path, report_path: Path, error_path: Path) -> int:
+def run_storage_verification(
+    selection: Literal["fixed-frames", "latest", "assurance"],
+    report_path: Path,
+    error_path: Path,
+) -> int:
     """Send a maintained diagnostic to remote Python and stream its report locally.
 
     The report is opened before reading the source. A nonzero remote exit writes captured
@@ -17,7 +23,7 @@ def run_storage_verification(source_path: Path, report_path: Path, error_path: P
     Successful runs and timeouts leave any existing error file untouched.
 
     Args:
-        source_path: Maintained Python diagnostic to send on standard input.
+        selection: Archive query selected by the standalone remote payload.
         report_path: Destination for streamed standard output; its parent must exist.
         error_path: Private stderr destination used only after a nonzero exit.
 
@@ -34,10 +40,11 @@ def run_storage_verification(source_path: Path, report_path: Path, error_path: P
         "n:/bin; cd /Users/ihv/chirpstack-docker; docker compose -f docker-compose.yml -f dock"
         "er-compose.local-archive.yml exec -T chirpstack-local-replay python -"
     )
+    command += " " + shlex.quote(selection)
     with report_path.open("w") as output:
         r = subprocess.run(
             ssh + [command],
-            input=source_path.read_text(),
+            input=Path(__file__).with_name("storage_verification_payload.py").read_text(),
             stdout=output,
             stderr=subprocess.PIPE,
             text=True,

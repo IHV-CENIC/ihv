@@ -2,6 +2,10 @@
 
 ## 2026-09-11
 
+- Share the three containment storage-verification payloads through one standalone source.
+  Preserve exact SQL, streamed fields, and failure boundaries. Send the source with each SSH
+  request and include its shared owner in review snapshots.
+
 - Share block-polygon fixtures across classifier, metadata-report, and split-candidate tests.
   Preserve exact coordinates, polygon order, and fresh mutable values for each call.
 
