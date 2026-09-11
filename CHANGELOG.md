@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share AWS CLI JSON retries between S3 audit and restoration verification. Keep five attempts,
+  wait intervals, immediate parse failures, and each command’s error text.
+
 - Share the durable-lock test fixtures and verification scenario with the installed-lock
   diagnostic. Preserve the three-day claim check and selected module imports.
 

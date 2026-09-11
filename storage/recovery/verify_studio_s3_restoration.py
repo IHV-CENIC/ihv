@@ -7,13 +7,13 @@ import argparse
 import sys
 import json
 import os
-import subprocess
-import time
 from pathlib import Path
 from typing import Any
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from storage.recovery.aws_cli_json import run_aws_json  # noqa: E402
 
 from storage.s3_object_metadata import normalize_s3_etag  # noqa: E402
 
@@ -35,18 +35,11 @@ def head_object(base: list[str], bucket: str, key: str) -> dict[str, Any]:
     """Read live object metadata with bounded retries."""
 
     command = [*base, "s3api", "head-object", "--bucket", bucket, "--key", key]
-    for attempt in range(1, 6):
-        result = subprocess.run(command, check=False, capture_output=True, text=True)
-        if result.returncode == 0:
-            payload = json.loads(result.stdout or "{}")
-            if isinstance(payload, dict):
-                return payload
-            raise RuntimeError(f"Unexpected head-object response for {key}")
-        if attempt == 5:
-            detail = result.stderr.strip() or result.stdout.strip() or "unknown error"
-            raise RuntimeError(detail)
-        time.sleep(min(2**attempt, 30))
-    raise AssertionError("unreachable")
+    return run_aws_json(
+        command,
+        response_error=f"Unexpected head-object response for {key}",
+        failure_message="unknown error",
+    )
 
 
 def main() -> int:

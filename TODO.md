@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share AWS CLI JSON retries between the S3 deletion audit and restoration verifier. Keep
+      five attempts, backoff timing, parsing failures, and caller-specific diagnostics.
+
 - [x] Share the durable-lock verification contract between tests and the installed-lock
       diagnostic. Keep timing assertions and verification against the selected installed
       module.

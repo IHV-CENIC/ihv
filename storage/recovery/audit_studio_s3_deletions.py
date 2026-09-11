@@ -13,15 +13,15 @@ import argparse
 import json
 import os
 import re
-import subprocess
 import sys
-import time
 from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, TYPE_CHECKING
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from storage.recovery.aws_cli_json import run_aws_json  # noqa: E402
 
 from storage.s3_object_metadata import normalize_s3_etag  # noqa: E402
 
@@ -52,25 +52,6 @@ def parse_timestamp(value: str) -> datetime:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=UTC)
     return parsed.astimezone(UTC)
-
-
-def run_aws_json(command: list[str]) -> dict[str, Any]:
-    """Run an AWS CLI JSON request with bounded retries."""
-
-    for attempt in range(1, 6):
-        result = subprocess.run(command, check=False, capture_output=True, text=True)
-        if result.returncode == 0:
-            payload = json.loads(result.stdout or "{}")
-            if not isinstance(payload, dict):
-                raise RuntimeError("AWS CLI response was not an object")
-            return payload
-        if attempt == 5:
-            message = (
-                result.stderr.strip() or result.stdout.strip() or "unknown AWS CLI failure"
-            )
-            raise RuntimeError(message)
-        time.sleep(min(2**attempt, 30))
-    raise AssertionError("unreachable")
 
 
 def fingerprint(event: dict[str, Any] | None) -> tuple[int, str] | None:
