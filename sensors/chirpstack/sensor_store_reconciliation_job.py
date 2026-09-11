@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import os
 from pathlib import Path
 import sys
@@ -30,6 +29,7 @@ from sensors.chirpstack.reconcile_thingsboard_payload_fields import (
 from sensors.chirpstack.sensor_store_parity import audit_sensor_store_parity
 from sensors.influxdb.sensor_notebook import DEFAULT_BUCKET, DEFAULT_ORG
 from ingestion.sensors.repository import SensorRepository
+from common.file_hashes import sha256_file
 from common.environment import comma_separated_env, required_raw_env
 from k8s.incluster_runtime import require_incluster_runtime
 from common.json_helpers import emit_json_report, load_json_object
@@ -142,7 +142,7 @@ def _require_reviewed_apply(report_path: Path, *, apply: bool) -> None:
     if not apply:
         return
     expected = required_raw_env("RECONCILIATION_APPROVED_REPORT_SHA256")
-    actual = hashlib.sha256(report_path.read_bytes()).hexdigest()
+    actual = sha256_file(report_path)
     if expected != actual:
         raise ValueError(
             "RECONCILIATION_APPROVED_REPORT_SHA256 does not match the mounted parity report"

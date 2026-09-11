@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Use shared streaming SHA-256 file hashes for sensor recovery artifacts and reviewed reports.
+  Preserve exact digests and approval guards without whole-file memory use.
+
 - Share AWS CLI JSON retries between S3 audit and restoration verification. Keep five attempts,
   wait intervals, immediate parse failures, and each command’s error text.
 

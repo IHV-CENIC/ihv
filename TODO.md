@@ -45,6 +45,13 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [ ] Repair the reconciliation image context and Dockerfile after package moves. The exported
+      context lacks `dashboard/`, `scripts/`, and required `ingestion/` sources. Use current
+      package paths and verify the entrypoint from the staged payload.
+
+- [x] Use shared streaming file hashes for sensor recovery artifacts and approval checks. Keep
+      exact digests, report-state guards, and mismatch errors.
+
 - [x] Share AWS CLI JSON retries between the S3 deletion audit and restoration verifier. Keep
       five attempts, backoff timing, parsing failures, and caller-specific diagnostics.
 

@@ -11,7 +11,6 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import timedelta
 import gzip
-import hashlib
 import json
 from pathlib import Path
 from collections.abc import Mapping
@@ -19,6 +18,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from sensors.influxdb.write_transport import post_payload, write_bucket_lines
+from common.file_hashes import sha256_file
 from common.json_helpers import load_json_object
 from common.time_helpers import (
     format_aware_rfc3339,
@@ -63,9 +63,7 @@ def _verified_report(
     if report.get("apply") is not expected_applied:
         state = "applied materialization" if expected_applied else "unapplied materialization"
         raise ValueError(f"rebuild report is not an {state}")
-    if hashlib.sha256(settings.output.read_bytes()).hexdigest() != report.get(
-        "artifact_sha256"
-    ):
+    if sha256_file(settings.output) != report.get("artifact_sha256"):
         raise ValueError("numeric rebuild artifact hash mismatch")
     return report
 

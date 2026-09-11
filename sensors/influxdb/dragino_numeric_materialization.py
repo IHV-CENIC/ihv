@@ -13,7 +13,6 @@ and credential-free reporting.
 from __future__ import annotations
 
 from dataclasses import dataclass
-import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +27,7 @@ from sensors.influxdb.fleet_backfill_sources import (
     read_thingsboard_devices,
 )
 from sensors.influxdb.dragino_numeric_sources import numeric_source_key_ids
+from common.file_hashes import sha256_file
 from common.time_helpers import (
     format_unix_timestamp_ms,
     rfc3339_timestamp_ms,
@@ -152,7 +152,7 @@ def materialize_numeric_history(
         connection_factory=lambda: _connect_thingsboard(settings, tb_password),
     )
 
-    digest = hashlib.sha256(settings.output.read_bytes()).hexdigest()
+    digest = sha256_file(settings.output)
     measurements = {
         key.removeprefix("measurement:"): value
         for key, value in sorted(counts.items())
