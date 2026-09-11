@@ -15,6 +15,12 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from common.json_helpers import load_json_object  # noqa: E402
+from storage.recovery.report_files import write_recovery_report  # noqa: E402
+
+
 def parse_args() -> argparse.Namespace:
     """Parse the manifest-build and local-restore commands."""
 
@@ -33,27 +39,6 @@ def parse_args() -> argparse.Namespace:
     restore.add_argument("--rclone", default=os.environ.get("RCLONE", "rclone"))
     restore.add_argument("--apply", action="store_true")
     return parser.parse_args()
-
-
-def load_json(path: Path) -> dict[str, Any]:
-    """Load one JSON object."""
-
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError(f"Expected a JSON object in {path}")
-    return payload
-
-
-def write_json(path: Path, payload: dict[str, Any]) -> None:
-    """Atomically write one JSON report."""
-
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(payload, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    temporary.replace(path)
 
 
 def run_json(command: list[str]) -> dict[str, Any]:
@@ -114,8 +99,14 @@ def build_manifest(args: argparse.Namespace) -> int:
     common_bucket = ""
     common_endpoint = ""
     for verification_path in args.verification_report:
-        verification = load_json(verification_path)
-        source_manifest = load_json(Path(str(verification["manifest"])))
+        verification = load_json_object(
+            verification_path, error_message=f"Expected a JSON object in {verification_path}"
+        )
+        source_manifest_path = Path(str(verification["manifest"]))
+        source_manifest = load_json_object(
+            source_manifest_path,
+            error_message=f"Expected a JSON object in {source_manifest_path}",
+        )
         bucket = str(source_manifest["bucket"])
         endpoint_url = str(source_manifest["endpoint_url"])
         if common_bucket and (bucket, endpoint_url) != (common_bucket, common_endpoint):
@@ -163,7 +154,7 @@ def build_manifest(args: argparse.Namespace) -> int:
         },
         "objects": [objects[key] for key in sorted(objects)],
     }
-    write_json(args.output, output)
+    write_recovery_report(args.output, output)
     print(json.dumps(output["summary"], indent=2, sort_keys=True))
     return 0
 
@@ -206,7 +197,9 @@ def inspect_destination(destination: Path, *, size: int, md5: str) -> tuple[str,
 def restore_local(args: argparse.Namespace) -> int:
     """Preflight or restore the verified objects below one local volume root."""
 
-    manifest = load_json(args.manifest)
+    manifest = load_json_object(
+        args.manifest, error_message=f"Expected a JSON object in {args.manifest}"
+    )
     root = args.root.resolve(strict=True)
     if not root.is_dir():
         raise RuntimeError(f"Recovery root is not a directory: {root}")
@@ -291,7 +284,7 @@ def restore_local(args: argparse.Namespace) -> int:
         finally:
             if temporary.exists() and temporary.is_file():
                 temporary.unlink()
-        write_json(
+        write_recovery_report(
             args.report,
             {
                 "generated_at": datetime.now(UTC).isoformat(),
@@ -324,7 +317,7 @@ def finish_report(path: Path, output: dict[str, Any]) -> int:
         "bytes": sum(int(item["size"]) for item in output["results"]),
         "status_counts": dict(sorted(counts.items())),
     }
-    write_json(path, output)
+    write_recovery_report(path, output)
     print(json.dumps(output["summary"], indent=2, sort_keys=True))
     return 1 if counts.get("conflict") or counts.get("failed") else 0
 

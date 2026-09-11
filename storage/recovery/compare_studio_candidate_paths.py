@@ -14,6 +14,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from storage.recovery.report_files import write_recovery_report  # noqa: E402
+
+
 REMOTE_PROGRAM = r"""
 import csv
 import os
@@ -147,16 +152,6 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def atomic_json(path: Path, payload: dict[str, object]) -> None:
-    """Atomically write a JSON report."""
-
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
-    temporary.replace(path)
-
-
 def main() -> int:
     """Run the remote exact-path comparison and summarize its local report."""
 
@@ -215,7 +210,7 @@ def main() -> int:
         "candidate_count": sum(status_counts.values()),
         "candidate_bytes": sum(status_bytes.values()),
     }
-    atomic_json(args.summary, payload)
+    write_recovery_report(args.summary, payload, create_parents=False)
     print(json.dumps(payload, indent=2, sort_keys=True))
     return 0
 

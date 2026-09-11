@@ -4,12 +4,18 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import json
 import os
 import subprocess
 import time
 from pathlib import Path
 from typing import Any
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from common.json_helpers import load_json_object  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
@@ -21,15 +27,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--aws", default=os.environ.get("AWS_CLI", "aws"))
     return parser.parse_args()
-
-
-def load_json(path: Path) -> dict[str, Any]:
-    """Load one JSON object."""
-
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError(f"Expected a JSON object in {path}")
-    return payload
 
 
 def normalize_etag(value: object) -> str:
@@ -60,8 +57,12 @@ def main() -> int:
     """Verify live size, ETag, and restored VersionId evidence."""
 
     args = parse_args()
-    manifest = load_json(args.manifest)
-    apply_report = load_json(args.apply_report)
+    manifest = load_json_object(
+        args.manifest, error_message=f"Expected a JSON object in {args.manifest}"
+    )
+    apply_report = load_json_object(
+        args.apply_report, error_message=f"Expected a JSON object in {args.apply_report}"
+    )
     bucket = str(manifest["bucket"])
     endpoint = str(manifest["endpoint_url"])
     base = [args.aws, "--endpoint-url", endpoint]

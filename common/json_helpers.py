@@ -114,11 +114,12 @@ def required_json_container(
     return value
 
 
-def load_json_object(path: Path) -> dict[str, Any]:
+def load_json_object(path: Path, *, error_message: str | None = None) -> dict[str, Any]:
     """Load an object-shaped JSON file from disk.
 
     Args:
         path: JSON file path to read.
+        error_message: Optional diagnostic for a decoded value that is not an object.
 
     Returns:
         The parsed JSON payload.
@@ -130,7 +131,9 @@ def load_json_object(path: Path) -> dict[str, Any]:
         json.loads(path.read_text(encoding="utf-8")),
         "payload",
         dict,
-        error_message=f"Expected object JSON in {path}",
+        error_message=(
+            f"Expected object JSON in {path}" if error_message is None else error_message
+        ),
     )
 
 

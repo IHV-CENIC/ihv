@@ -1,0 +1,19 @@
+# Storage recovery tools
+
+These commands audit, restore, compare, and verify selected S3 objects and local files. Run the
+Python commands from this checkout. Direct script and package imports both resolve shared
+repository modules.
+
+`report_files.write_recovery_report` owns recovery journal writes. It uses the common JSON
+serializer and a fixed adjacent `.tmp` file. Calls retain sorted keys, two-space indentation,
+ASCII escaping, and a trailing newline. Only one writer can use a report path at a time. A
+failed write or replacement can leave its temporary file for inspection. The path-comparison
+command requires an existing parent directory. The three restoration commands create parents.
+
+Object-shaped report reads use `common.json_helpers.load_json_object`. Recovery callers retain
+their existing invalid-object messages. JSON syntax and filesystem errors still propagate.
+
+`restore_selected_s3_versions` owns approval, version selection, resume checks, per-object
+outcomes, and journal updates. `s3_version_copy` owns S3 metadata reads, multipart requests,
+abort attempts, live-head polling, and byte-sample comparison. Copy and verification still use
+exact version IDs and the audited sizes and ETags. Sampling ranges can overlap.

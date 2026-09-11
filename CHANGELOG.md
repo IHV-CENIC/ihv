@@ -2,6 +2,10 @@
 
 ## 2026-09-11
 
+- Share recovery report reads and writes while keeping their diagnostics and temporary paths.
+  Move S3 copy and verification mechanics out of the version-restoration command. Refresh the
+  development failure-logging ConfigMap with the shared JSON helper.
+
 - Share Python source paths with private-function, complexity, and forwarder-reference scans.
   Keep their test scopes, source decoding, and invalid-file rules.
 

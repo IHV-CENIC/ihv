@@ -4,12 +4,18 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import csv
 import json
 import re
 from collections import defaultdict
 from pathlib import Path, PurePosixPath
 from typing import Any
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from common.json_helpers import load_json_object  # noqa: E402
 
 
 PLAIN_MD5 = re.compile(r"^[0-9a-f]{32}$")
@@ -25,15 +31,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--correction-report", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     return parser.parse_args()
-
-
-def load_json(path: Path) -> dict[str, Any]:
-    """Load one JSON object."""
-
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError(f"Expected a JSON object in {path}")
-    return payload
 
 
 def correction_moves(report: dict[str, Any], bucket: str) -> list[tuple[str, str]]:
@@ -121,10 +118,15 @@ def main() -> int:
     """Classify all unmatched candidates and write a compact report."""
 
     args = parse_args()
-    source = load_json(args.candidates)
+    source = load_json_object(
+        args.candidates, error_message=f"Expected a JSON object in {args.candidates}"
+    )
     bucket = str(source["bucket"])
     candidates = source.get("recovery_candidates") or []
-    correction = load_json(args.correction_report)
+    correction = load_json_object(
+        args.correction_report,
+        error_message=f"Expected a JSON object in {args.correction_report}",
+    )
     verified_moves = correction_moves(correction, bucket)
     deleted_by_fingerprint: dict[tuple[int, str], list[dict[str, Any]]] = defaultdict(list)
     deleted_by_size_name: dict[tuple[int, str], list[dict[str, Any]]] = defaultdict(list)

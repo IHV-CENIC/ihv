@@ -5,7 +5,7 @@ set -euo pipefail
 # Usage: k8s/generate_failure_logging_configmap.sh [--apply] [--namespace <ns>]
 # Options: --apply deploys the result; --namespace selects the namespace (default ihv-cenic).
 # Environment: No environment variables are required.
-# Inputs: Failure-logging helpers under scripts/.
+# Inputs: Repository helpers listed by failure_logging_asset_paths.sh.
 # Outputs: notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml.
 # Side effects: Rewrites the generated manifest and optionally applies it with kubectl.
 # Exit status: 0 on success, 1 for missing inputs, and 2 for invalid options.

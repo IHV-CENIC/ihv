@@ -45,6 +45,14 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [ ] Repair the optional coverage setup in `tests/README.md`. The example names the retired
+      `scripts/` tree and needs `pytest-cov`, which is absent from the current environment.
+      Document the required test environment and use the current source owners.
+
+- [x] Share JSON report reads and writes across storage recovery tools. Keep object errors,
+      report bytes, and temporary-file rules. Split the large version-restore command by
+      responsibility.
+
 - [x] Share Python source paths with the three remaining analysis tools that use these filters.
       Keep test-use counts, scan limits, and invalid-source rules.
 

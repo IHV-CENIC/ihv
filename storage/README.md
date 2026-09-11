@@ -9,6 +9,7 @@ and macOS integration. For project-level orientation see the root [README.md](..
 storage/
   k8s/        - Kubernetes manifests (PVCs, WebDAV server, CronJobs, helper pods)
   scripts/    - Shell/Python helpers for S3 and CephFS operations
+  recovery/   - Audited S3 recovery commands and report helpers
   macos/      - macOS LaunchAgent files and the one-time install script
   windows/    - Windows PowerShell drive-letter mount helpers
 ```

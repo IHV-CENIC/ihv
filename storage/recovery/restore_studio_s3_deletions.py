@@ -12,6 +12,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from storage.recovery.report_files import write_recovery_report  # noqa: E402
+
 MAX_SINGLE_COPY_BYTES = 5_000_000_000
 
 
@@ -80,18 +85,6 @@ def content_length_matches(head: dict[str, Any], prior: dict[str, Any]) -> bool:
     """Return whether object length matches the audited prior version."""
 
     return int(head.get("ContentLength") or -1) == int(prior.get("size") or -2)
-
-
-def write_report(path: Path, payload: dict[str, Any]) -> None:
-    """Atomically persist resumable recovery results."""
-
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(payload, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    temporary.replace(path)
 
 
 def main() -> int:
@@ -190,7 +183,7 @@ def main() -> int:
             result_record["status"] = "failed"
             result_record["error"] = str(exc)
         report["results"].append(result_record)
-        write_report(args.report, report)
+        write_recovery_report(args.report, report)
         print(
             f"[{index}/{len(candidates)}] {result_record['status']}: {key}",
             file=sys.stderr,
@@ -206,7 +199,7 @@ def main() -> int:
         "status_counts": dict(sorted(counts.items())),
         "bytes": sum(int(item.get("size") or 0) for item in report["results"]),
     }
-    write_report(args.report, report)
+    write_recovery_report(args.report, report)
     print(json.dumps(report["summary"], indent=2, sort_keys=True))
     return 1 if counts.get("failed") else 0
 
