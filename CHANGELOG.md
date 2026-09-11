@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Repair the optional coverage instructions. Document the plugin setup, use the current S3
+  metadata owner, and retain the separate Dagster test environment.
+
 - Share the namespace cleanup resource-selection sequence. Preserve the resumed viewer reread,
   ownership and activity guards, service patch, and request order.
 

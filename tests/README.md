@@ -734,13 +734,22 @@ make all
 
 # Dagster/Kubernetes tests in the isolated dependency environment
 make test-dagster
+```
 
-# With coverage for maintained first-party code
-./.venv/bin/python -m pytest tests/ \
-  --cov=mcp/src \
-  --cov=scripts \
+For optional coverage, use the configured repository `.venv` and install `pytest-cov` in that
+same environment. The plugin is not included in `requirements-dev.txt`. Select a current
+package owner and its relevant tests. This example measures only the S3 metadata helper:
+
+```bash
+./.venv/bin/python -m pip install pytest-cov
+./.venv/bin/python -m pytest -W error tests/test_s3_object_metadata.py \
+  --cov=storage.s3_object_metadata \
   --cov-report=term-missing
 ```
+
+A focused coverage result applies only to the selected owner. Keep Dagster tests in
+`map/.venv`, as `make test-dagster` does. If you measure coverage there, install the optional
+plugin with `./map/.venv/bin/python -m pip install pytest-cov`.
 
 Pair test changes with the code or documentation changes they validate. Keep fixtures local to
 the tests that use them unless a shared fixture removes meaningful duplication.

@@ -57,7 +57,7 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 - [x] Share ETag normalization across the remaining recovery commands. Keep exact case for S3
       fingerprints and lowercase MD5 values for local recovery.
 
-- [ ] Repair the optional coverage setup in `tests/README.md`. The example names the retired
+- [x] Repair the optional coverage setup in `tests/README.md`. The example names the retired
       `scripts/` tree and needs `pytest-cov`, which is absent from the current environment.
       Document the required test environment and use the current source owners.
 
