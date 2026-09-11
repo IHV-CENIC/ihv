@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share Atmos recovery telemetry comparison between replay and verification. Preserve numeric
+  tolerances, exact timestamp matching, and report key order.
+
 - Use the shared S3 ETag helper in four more recovery commands. Keep exact S3 fingerprint
   comparisons and the local-recovery MD5 case rule.
 

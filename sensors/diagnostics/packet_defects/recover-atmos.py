@@ -1,10 +1,13 @@
 import argparse
 import json
 import subprocess
-import math
 import time
-from pathlib import Path
 from datetime import datetime, timezone
+from pathlib import Path
+
+from sensors.diagnostics.packet_defects.telemetry_comparison import (
+    mismatched_telemetry_keys,
+)
 from sensors.thingsboard.thingsboard_auth import (
     THINGSBOARD_CREDENTIALS_PATH,
     load_authenticated_session,
@@ -84,24 +87,9 @@ assert audit["delivery"]["counter"] == 133150 and audit["delivery"]["timestamp_m
 (root / "atmos-recovery-result.json").write_text(json.dumps(audit, indent=2) + "\n")
 
 
-def equal(actual, want):
-    if isinstance(want, (int, float)) and not isinstance(want, bool):
-        try:
-            return math.isclose(float(actual), want, rel_tol=1e-9, abs_tol=1e-9)
-        except (ValueError, TypeError):
-            return False
-    return str(actual) == str(want)
-
-
 for attempt in range(12):
     after = read()
-    missing = [
-        k
-        for k, v in expected.items()
-        if not any(
-            row.get("ts") == ts and equal(row.get("value"), v) for row in after.get(k, [])
-        )
-    ]
+    missing = mismatched_telemetry_keys(after, expected, ts)
     if not missing:
         break
     time.sleep(3)

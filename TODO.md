@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share the Atmos recovery value comparison between replay and verification. Keep numeric
+      tolerances, boolean handling, and exact string comparison.
+
 - [x] Share ETag normalization across the remaining recovery commands. Keep exact case for S3
       fingerprints and lowercase MD5 values for local recovery.
 

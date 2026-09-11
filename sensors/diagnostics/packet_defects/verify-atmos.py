@@ -1,7 +1,10 @@
 import json
-import math
-from pathlib import Path
 from datetime import datetime, timezone
+from pathlib import Path
+
+from sensors.diagnostics.packet_defects.telemetry_comparison import (
+    mismatched_telemetry_keys,
+)
 from sensors.thingsboard.thingsboard_auth import (
     THINGSBOARD_CREDENTIALS_PATH,
     load_authenticated_session,
@@ -19,20 +22,7 @@ after = fetch_timeseries_rows(
 )
 
 
-def equal(actual, want):
-    if isinstance(want, (int, float)) and not isinstance(want, bool):
-        try:
-            return math.isclose(float(actual), want, rel_tol=1e-9, abs_tol=1e-9)
-        except (ValueError, TypeError):
-            return False
-    return str(actual) == str(want)
-
-
-missing = [
-    k
-    for k, v in expected.items()
-    if not any(row.get("ts") == ts and equal(row.get("value"), v) for row in after.get(k, []))
-]
+missing = mismatched_telemetry_keys(after, expected, ts)
 audit.update(
     after=after,
     missing_or_mismatched=missing,
