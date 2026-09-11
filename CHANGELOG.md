@@ -2,6 +2,10 @@
 
 ## 2026-09-11
 
+- Share private stderr persistence for containment storage and rotation failures. Preserve
+  exact text, file truncation, mode-0600 tightening, and each caller’s failure sequence. Close
+  the descriptor if permission tightening fails.
+
 - Share fixed containment SSH arguments across seven callers. Preserve ordered connection
   options, caller-owned commands and timeouts, and isolated filename imports.
 

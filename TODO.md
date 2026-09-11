@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share private stderr persistence across containment storage and rotation failures.
+      Preserve creation and truncation, mode-0600 tightening, exact text, and reporting order.
+
 - [x] Share identical containment SSH arguments across seven callers. Preserve binding,
       identity file, connection options, remote commands, and filename entrypoints.
 

@@ -1,9 +1,9 @@
 """Run containment storage diagnostics through one SSH report and private-error flow."""
 
-import os
 from pathlib import Path
 import subprocess
 
+from security.operations.credential_containment.private_error_file import write_private_error
 from security.operations.credential_containment.ssh_arguments import (
     SSH_ARGUMENTS as _SSH_ARGUMENTS,
 )
@@ -45,8 +45,5 @@ def run_storage_verification(source_path: Path, report_path: Path, error_path: P
         )
     print("Storage verification exit:", r.returncode)
     if r.returncode:
-        fd = os.open(error_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        os.fchmod(fd, 0o600)
-        with os.fdopen(fd, "w") as error_file:
-            error_file.write(r.stderr)
+        write_private_error(error_path, r.stderr)
     return r.returncode

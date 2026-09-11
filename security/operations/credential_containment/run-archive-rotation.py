@@ -4,13 +4,13 @@ import sys
 import subprocess
 import shlex
 import json
-import os
 from pathlib import Path
 
 # Preserve filename invocation without requiring PYTHONPATH.
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
+from security.operations.credential_containment.private_error_file import write_private_error
 from security.operations.credential_containment.ssh_arguments import (
     SSH_ARGUMENTS as _SSH_ARGUMENTS,
 )
@@ -56,14 +56,7 @@ with (root / "archive-token-results.jsonl").open("w") as output:
         timeout=600,
     )
 if r.returncode:
-    fd = os.open(
-        root / "archive-rotation-error.secret.txt",
-        os.O_WRONLY | os.O_CREAT | os.O_TRUNC,
-        0o600,
-    )
-    os.fchmod(fd, 0o600)
-    with os.fdopen(fd, "w") as error_file:
-        error_file.write(r.stderr)
+    write_private_error(root / "archive-rotation-error.secret.txt", r.stderr)
     print(
         (
             "Rotation stopped. Replay remains paused. Inspect results and reconcile before"
