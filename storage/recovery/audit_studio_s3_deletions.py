@@ -21,6 +21,10 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, TYPE_CHECKING
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from storage.s3_object_metadata import normalize_s3_etag  # noqa: E402
+
 if TYPE_CHECKING:
     from mypy_boto3_s3.client import S3Client
 
@@ -69,18 +73,12 @@ def run_aws_json(command: list[str]) -> dict[str, Any]:
     raise AssertionError("unreachable")
 
 
-def normalized_etag(value: object) -> str:
-    """Normalize an S3 ETag for exact comparisons."""
-
-    return str(value or "").strip().strip('"')
-
-
 def fingerprint(event: dict[str, Any] | None) -> tuple[int, str] | None:
     """Return the exact size/ETag fingerprint for a version event."""
 
     if not event:
         return None
-    etag = normalized_etag(event.get("etag"))
+    etag = normalize_s3_etag(event.get("etag"))
     size = event.get("size")
     if not etag or not isinstance(size, int):
         return None
@@ -124,7 +122,7 @@ def page_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
                 "version_id": str(item.get("VersionId") or ""),
                 "last_modified": str(item.get("LastModified") or ""),
                 "is_latest": bool(item.get("IsLatest")),
-                "etag": normalized_etag(item.get("ETag")),
+                "etag": normalize_s3_etag(item.get("ETag")),
                 "size": int(item.get("Size") or 0),
             }
         )

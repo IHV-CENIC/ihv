@@ -15,6 +15,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from storage.s3_object_metadata import normalize_s3_etag  # noqa: E402
+
 from storage.recovery.report_files import write_recovery_report  # noqa: E402
 
 MAX_SINGLE_COPY_BYTES = 5_000_000_000
@@ -50,12 +52,6 @@ def aws_json(command: list[str]) -> dict[str, Any]:
     return payload
 
 
-def normalized_etag(value: object) -> str:
-    """Normalize an S3 ETag."""
-
-    return str(value or "").strip().strip('"')
-
-
 def object_head(
     base: list[str], bucket: str, key: str, version_id: str | None = None
 ) -> tuple[dict[str, Any] | None, str]:
@@ -77,7 +73,7 @@ def fingerprint_matches(head: dict[str, Any], prior: dict[str, Any]) -> bool:
     """Return whether live metadata matches the audited prior version."""
 
     return int(head.get("ContentLength") or -1) == int(prior.get("size") or -2) and (
-        normalized_etag(head.get("ETag")) == normalized_etag(prior.get("etag"))
+        normalize_s3_etag(head.get("ETag")) == normalize_s3_etag(prior.get("etag"))
     )
 
 
@@ -157,9 +153,9 @@ def main() -> int:
             restored_head, restored_error = object_head(base, bucket, key)
             if restored_head is None or not content_length_matches(restored_head, prior):
                 raise RuntimeError(f"post-restore verification failed: {restored_error}")
-            prior_etag = normalized_etag(prior.get("etag"))
-            restored_etag = normalized_etag(restored_head.get("ETag"))
-            copied_etag = normalized_etag((copied.get("CopyObjectResult") or {}).get("ETag"))
+            prior_etag = normalize_s3_etag(prior.get("etag"))
+            restored_etag = normalize_s3_etag(restored_head.get("ETag"))
+            copied_etag = normalize_s3_etag((copied.get("CopyObjectResult") or {}).get("ETag"))
             multipart_source = "-" in prior_etag
             if multipart_source:
                 if not copied_etag or restored_etag != copied_etag:

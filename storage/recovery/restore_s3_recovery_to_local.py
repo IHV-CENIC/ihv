@@ -17,6 +17,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from storage.s3_object_metadata import normalize_s3_etag  # noqa: E402
+
 from common.json_helpers import load_json_object  # noqa: E402
 from storage.recovery.report_files import write_recovery_report  # noqa: E402
 
@@ -52,12 +54,6 @@ def run_json(command: list[str]) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise RuntimeError("Expected a JSON object from command")
     return payload
-
-
-def normalized_etag(value: object) -> str:
-    """Normalize an S3 ETag value."""
-
-    return str(value or "").strip().strip('"').lower()
 
 
 def multipart_md5(
@@ -123,7 +119,7 @@ def build_manifest(args: argparse.Namespace) -> int:
             if key in objects:
                 raise RuntimeError(f"Duplicate recovery key: {key}")
             size = int(item["size"])
-            etag = normalized_etag(item.get("etag"))
+            etag = normalize_s3_etag(item.get("etag")).lower()
             expected_md5 = (
                 multipart_md5(
                     aws=args.aws,

@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Use the shared S3 ETag helper in four more recovery commands. Keep exact S3 fingerprint
+  comparisons and the local-recovery MD5 case rule.
+
 - Share recovery report reads and writes while keeping their diagnostics and temporary paths.
   Move S3 copy and verification mechanics out of the version-restoration command. Refresh the
   development failure-logging ConfigMap with the shared JSON helper.

@@ -17,3 +17,7 @@ their existing invalid-object messages. JSON syntax and filesystem errors still 
 outcomes, and journal updates. `s3_version_copy` owns S3 metadata reads, multipart requests,
 abort attempts, live-head polling, and byte-sample comparison. Copy and verification still use
 exact version IDs and the audited sizes and ETags. Sampling ranges can overlap.
+
+Recovery commands share ETag normalization through `storage.s3_object_metadata`. S3 fingerprint
+comparisons retain case. Local-restoration manifest building additionally lowercases normalized
+ETags for whole-file MD5 checks.

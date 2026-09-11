@@ -15,6 +15,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from storage.s3_object_metadata import normalize_s3_etag  # noqa: E402
+
 from common.json_helpers import load_json_object  # noqa: E402
 
 
@@ -27,12 +29,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--aws", default=os.environ.get("AWS_CLI", "aws"))
     return parser.parse_args()
-
-
-def normalize_etag(value: object) -> str:
-    """Normalize a quoted S3 ETag."""
-
-    return str(value or "").strip().strip('"')
 
 
 def head_object(base: list[str], bucket: str, key: str) -> dict[str, Any]:
@@ -73,12 +69,12 @@ def main() -> int:
         key = str(candidate["key"])
         prior = candidate.get("prior_version") or {}
         expected_size = int(prior.get("size") or 0)
-        prior_etag = normalize_etag(prior.get("etag"))
+        prior_etag = normalize_s3_etag(prior.get("etag"))
         item: dict[str, Any] = {"key": key, "size": expected_size}
         try:
             head = head_object(base, bucket, key)
             current_size = int(head.get("ContentLength") or -1)
-            current_etag = normalize_etag(head.get("ETag"))
+            current_etag = normalize_s3_etag(head.get("ETag"))
             current_version = str(head.get("VersionId") or "")
             if current_size != expected_size:
                 raise RuntimeError(
@@ -90,7 +86,7 @@ def main() -> int:
                 applied = applied_by_key.get(key) or {}
                 if applied.get("verification") != "copy_response_etag_and_exact_size":
                     raise RuntimeError("current ETag differs without multipart copy evidence")
-                if current_etag != normalize_etag(applied.get("verified_etag")):
+                if current_etag != normalize_s3_etag(applied.get("verified_etag")):
                     raise RuntimeError("current ETag differs from the verified copy response")
                 if current_version != str(applied.get("new_version_id") or ""):
                     raise RuntimeError("current VersionId differs from the restored version")

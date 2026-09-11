@@ -102,6 +102,7 @@ def test_report_writer_does_not_replace_on_serialization_failure(tmp_path: Path)
 @pytest.mark.parametrize(
     "name",
     [
+        "audit_studio_s3_deletions",
         "classify_studio_s3_unmatched",
         "restore_s3_recovery_to_local",
         "verify_studio_s3_restoration",
@@ -169,3 +170,48 @@ def test_recovery_reader_calls_keep_object_error(
     assert result.returncode != 0
     assert "Expected a JSON object in bad.json" in result.stderr
     assert not (tmp_path / "unused").exists()
+
+
+def test_local_manifest_keeps_lowercase_md5_values(tmp_path: Path) -> None:
+    """Shared ETag cleanup preserves the local command's additional lowercase MD5 rule."""
+
+    from argparse import Namespace
+    from storage.recovery.restore_s3_recovery_to_local import build_manifest
+
+    source = tmp_path / "source.json"
+    source.write_text(json.dumps({"bucket": "bucket", "endpoint_url": "unused"}))
+    verification = tmp_path / "verification.json"
+    verification.write_text(
+        json.dumps(
+            {
+                "manifest": str(source),
+                "results": [
+                    {
+                        "status": "verified",
+                        "key": "IHV_UPLOAD/file.bin",
+                        "size": 3,
+                        "etag": '"' + "A" * 32 + '"',
+                    }
+                ],
+            }
+        )
+    )
+    output = tmp_path / "manifest.json"
+    assert (
+        build_manifest(
+            Namespace(
+                verification_report=[verification],
+                output=output,
+                aws="must-not-run",
+            )
+        )
+        == 0
+    )
+    assert json.loads(output.read_text())["objects"] == [
+        {
+            "key": "IHV_UPLOAD/file.bin",
+            "relative_path": "file.bin",
+            "size": 3,
+            "md5": "a" * 32,
+        }
+    ]

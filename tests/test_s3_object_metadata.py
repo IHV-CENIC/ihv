@@ -19,6 +19,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
     ("value", "expected"),
     (
         (None, ""),
+        (False, ""),
+        (0, ""),
+        ('  "ABCD-3"  ', "ABCD-3"),
         ("", ""),
         ('"etag-1"', "etag-1"),
         ('  "multipart-etag-3"  ', "multipart-etag-3"),
@@ -61,6 +64,10 @@ def test_operational_callers_do_not_restore_local_s3_metadata_helpers() -> None:
     """Keep map, sorter, review-action, and storage callers on the shared direct owner."""
 
     etag_callers = (
+        "storage/recovery/audit_studio_s3_deletions.py",
+        "storage/recovery/restore_studio_s3_deletions.py",
+        "storage/recovery/restore_s3_recovery_to_local.py",
+        "storage/recovery/verify_studio_s3_restoration.py",
         "ingestion/processed_unsorted_sources.py",
         "ingestion/review_action_copy_execution.py",
         "ingestion/review_action_s3_operations.py",
