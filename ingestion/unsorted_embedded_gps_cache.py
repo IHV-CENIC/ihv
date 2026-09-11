@@ -21,7 +21,7 @@ from ingestion.dagster.dagster_artifact_io import (
 )
 from storage.s3_uri import is_s3_uri as _is_s3_uri
 
-UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 6
+UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 7
 
 
 def unsorted_embedded_gps_cache_path(
@@ -56,7 +56,11 @@ def unsorted_embedded_gps_cache_path(
         "last_modified": item.get("last_modified"),
         "max_points": max_points,
         "sample_every": sample_every,
-        "schema_version": UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
+        "schema_version": (
+            UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION
+            if str(item.get("key") or "").lower().endswith(".insv")
+            else 6
+        ),
     }
     digest = hashlib.sha1(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
     return _join_artifact_uri(cache_root, "unsorted", digest[:2], f"{digest}.json")

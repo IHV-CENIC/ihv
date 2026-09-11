@@ -42,6 +42,7 @@ def _add_unsorted_intake_parser(subcommands: _Subcommands) -> None:
     parser.add_argument("--boundary-source")
     _add_media_inspection_arguments(parser)
     parser.add_argument("--processed-copy-report-path")
+    parser.add_argument("--i360-reference-report-path")
     parser.add_argument("--output")
 
 
@@ -66,6 +67,7 @@ def _unsorted_intake_options(args: _argparse.Namespace) -> _UnsortedIntakeOption
         parse_sidecar_content=args.parse_sidecar_content,
         boundary_source=args.boundary_source,
         processed_copy_report_path=args.processed_copy_report_path,
+        i360_reference_report_path=args.i360_reference_report_path,
         **media_inspection.as_kwargs(),
     )
 

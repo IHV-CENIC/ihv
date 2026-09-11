@@ -106,6 +106,7 @@ def unsorted_intake_options(
         boundary_source=config.get("boundary_source") or None,
         partial_output_root=config.get("partial_output_root") or None,
         processed_copy_report_path=config.get("processed_copy_report_path") or None,
+        i360_reference_report_path=config.get("i360_reference_report_path") or None,
         **media_inspection.as_kwargs(),
     )
 

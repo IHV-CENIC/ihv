@@ -44,6 +44,7 @@ class UnsortedIntakeOptions(_MediaInspectionOptions):
     max_sidecar_bytes: int = 64_000
     parse_sidecar_content: bool = False
     boundary_source: str | None = None
+    i360_reference_report_path: str | None = None
     partial_output_root: str | None = None
     processed_copy_report_path: str | None = None
     extractor_s3_temp_root: str | None = None

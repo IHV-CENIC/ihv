@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree
 
 from ingestion.classifier import classify_media_signals
 from ingestion.extractor_recording_config import ExtractorOutputConfig
@@ -61,6 +62,10 @@ def file_record(
             parse_sidecar_content,
             sidecar_loader,
         )
+    if role == "sidecar" and extension == ".xmp" and parse_sidecar_content:
+        text = sidecar_loader(bucket, item.key, endpoint_url, max_sidecar_bytes)
+        if text is not None:
+            record["xmp_capture_metadata"] = _xmp_capture_metadata(text)
     return record
 
 
@@ -101,3 +106,26 @@ def media_kind(extension: str) -> str:
         extension,
         extra_video_extensions=UNSORTED_MEDIA_EXTENSIONS,
     )
+
+
+def _xmp_capture_metadata(text: str) -> dict[str, str]:
+    """Read capture timestamps from namespace-qualified XMP elements or attributes."""
+
+    try:
+        root = ElementTree.fromstring(text)
+    except ElementTree.ParseError:
+        return {}
+    tags = (
+        ("http://ns.adobe.com/exif/1.0/", "DateTimeOriginal"),
+        ("http://ns.adobe.com/photoshop/1.0/", "DateCreated"),
+        ("http://ns.adobe.com/xap/1.0/", "CreateDate"),
+    )
+    for namespace, name in tags:
+        tag = f"{{{namespace}}}{name}"
+        for element in root.iter():
+            value = element.attrib.get(tag)
+            if element.tag == tag:
+                value = element.text
+            if value and value.strip():
+                return {"capture_datetime": value.strip(), "capture_datetime_source": tag}
+    return {}

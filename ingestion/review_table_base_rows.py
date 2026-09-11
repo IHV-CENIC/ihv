@@ -159,7 +159,7 @@ def build_base_review_row(
                 for candidate in route_continuations
             ]
         ),
-        **_build_review_gps_cells(sidecar, embedded),
+        **_build_review_gps_cells(sidecar, embedded, metadata.get("inferred_gps_summary")),
         "average_altitude_m": _average_altitude_cell(altitude),
         "capture_geometry": str(capture_geometry.get("geometry_source") or ""),
         "destination_uri": str(candidate.get("destination_uri") or ""),

@@ -26,7 +26,7 @@ def capture_date_for_set(
     relative_set_path: str,
     members: list[S3MediaObject],
 ) -> dict[str, str | None]:
-    """Select a capture date from folder, filename, embedded, then S3 evidence.
+    """Select a capture date from folder, filename, embedded, XMP, then S3 evidence.
 
     Args:
         files: Unsorted report file records with parsed filename metadata.
@@ -64,6 +64,21 @@ def capture_date_for_set(
     )
     if embedded_date is not None:
         return {"capture_date": embedded_date, "source": "embedded_metadata"}
+    xmp_date = min(
+        (
+            capture_date
+            for item in files
+            for metadata in [item.get("xmp_capture_metadata")]
+            if isinstance(metadata, Mapping)
+            for capture_date in [
+                _pacific_capture_date(metadata.get("capture_datetime"), naive_is_utc=False)
+            ]
+            if capture_date is not None
+        ),
+        default=None,
+    )
+    if xmp_date is not None:
+        return {"capture_date": xmp_date, "source": "xmp_sidecar"}
     latest = latest_timestamp(members, lambda item: item.last_modified)
     if latest:
         fallback_date = _pacific_capture_date(latest, naive_is_utc=True)

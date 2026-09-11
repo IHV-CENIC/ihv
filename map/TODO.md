@@ -28,6 +28,58 @@
 
 ## Priority Task
 
+<!-- working-on: Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September 14, 2026. -->
+
+- [/] Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September
+  14, 2026.
+  - Establish a current inventory baseline and rank review blockers.
+  - Skip the 213 Sony A7CR sets for now. The user reports H3 or H5 and no GPS. Keep them
+    visible in the overall baseline without assigning either block.
+  - Read glasses XMP capture timestamps and match missing GPS to the nearest sample within an
+    overlapping I360 track. Keep source identity and time differences.
+  - Fix the largest supported sorting gaps and verify canonical copies.
+  - The September 9 baseline contains 1,492 unsorted sets, with 51 ready and 1,441 in review.
+    The 213 deferred Sony sets remain visible in this baseline.
+  - September 11 evidence: all 931 glasses XMP sidecars have capture timestamps on seven days.
+    Across 36 I360 files, 845 timestamps have a close overlapping GPS sample. Of those, 843
+    coordinates fall inside a field block. These are candidate counts, not verified copies.
+  - The nearest-sample matcher now preserves XMP capture dates and I360 GPS timestamps. It
+    retains native GPS and rejects missing track overlap, gaps over 60 seconds, and conflicting
+    positions. Same-track distance ties use the earlier sample.
+  - Validation: 3,591 general tests and 125 Dagster tests passed, with 18 documented skips.
+    Type checks and both semantic reviews passed.
+  - Deployed matcher image
+    `sha256:b0869db2ac4c4465a752fd76517631ba726958b38c59f437b26866a5bd79a6c3`. Both Dagster
+    deployments are ready. The live report has 852 ready original glasses sets, grouped into 25
+    date/block destinations: 1,704 objects and 20,079,057,855 bytes. The other 103 original
+    glasses sets remain in review: 78 without usable GPS and 25 outside blocks.
+  - Copy preflight verified all 1,704 source ETags and found no destination collisions. The
+    nightly upload holds the inventory lock; its Mac Studio process is live and copying the
+    sorted tree. No media moved during this session.
+  - Kubernetes job `glasses-i360-sort-20260911` waits behind that upload. It uses the frozen
+    approval, verifies copies, preserves cumulative copy history for backup reconciliation,
+    then submits `operator_review_table_job`. Check its completion before counting these sets
+    as sorted. Its status artifact is `glasses-i360-batch-status-20260911.json` under the
+    report PVC and S3 report prefix. It waits up to 14 hours and fails if source checks change.
+  - Follow through on that job, inspect its copy-verification artifact and inventory-refresh
+    run, then process the remaining non-Sony review groups. Keep the 90% task open. Compare
+    original set identities when measuring progress; date/block grouping changes row counts.
+  - September 11 upload diagnosis: the overnight job waited for inventory admission from 02:00
+    to 09:02 Pacific. Its raw-tree pass ran from 09:05 to 14:52. The sorted-tree pass then
+    checked 202,486 files before transfers because it uses `--checksum --check-first`. At
+    15:29, checks advanced by 417 in 25 seconds while the external disk handled about 160–180
+    MB/s. It is progressing; the full nightly scan and shared lock delay sorting. Assess
+    incremental nightly comparison with a separate full integrity audit before changing the
+    backup policy. Keep integrity checks until that replacement is validated.
+
+- [ ] Make unsorted report runs resilient to transient PostGIS restarts and stalled steps.
+  - Run `c74e2c6a-981e-476d-b33a-0f9ce4a1f3b7` failed a glasses extraction step because PostGIS
+    returned `FATAL: the database system is shutting down`. It later reached about 12 hours
+    without merging. Runs `c0bd3ada-f4cd-4389-b6d5-7c548b9aa820` and
+    `78d6d35b-43cd-42d7-ac59-3fa5cf28c9b0` also stopped with extraction steps in flight.
+  - Add bounded transient database retries and verify step completion or recovery through final
+    report publication. A passing rerun alone does not close this reliability task.
+
 - [x] Rework set-to-block/route sorting around GPS-boundary containment and smallest-fit
       matching.
   - [x] revisit this now that we have revised the boundary classification

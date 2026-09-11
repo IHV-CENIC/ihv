@@ -15,6 +15,7 @@ from ingestion.review_table_cells import compact_json_cell
 def build_review_gps_cells(
     sidecar: Mapping[str, Any],
     embedded: Mapping[str, Any],
+    inferred: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return GPS-related review-table cells from parsed metadata summaries.
 
@@ -46,6 +47,20 @@ def build_review_gps_cells(
         '-122.40000000'
     """
 
+    if inferred and int(inferred.get("point_count") or 0) > 0:
+        cells = build_review_gps_cells(sidecar, embedded)
+        inferred_cells = build_review_gps_cells({}, inferred)
+        inferred_cells["gps_point_count"] += cells["gps_point_count"]
+        inferred_cells["gps_source"] = ",".join(
+            source for source in (cells["gps_source"], "i360_timestamp_match") if source
+        )
+        if cells["gps_point_count"]:
+            inferred_cells["first_gps_lon"] = cells["first_gps_lon"]
+            inferred_cells["first_gps_lat"] = cells["first_gps_lat"]
+        inferred_cells["gps_sample_points"] = compact_json_cell(
+            _gps_sample_points(sidecar, embedded) + _gps_sample_points({}, inferred)
+        )
+        return inferred_cells
     gps_points = _gps_sample_points(sidecar, embedded)
     first_point = gps_points[0] if gps_points else _first_summary_point(sidecar, embedded)
     last_point = gps_points[-1] if gps_points else _last_summary_point(sidecar, embedded)

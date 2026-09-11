@@ -59,6 +59,12 @@ _EMBEDDED_GPS = _GpsEvidenceKind(
 _GPS_EVIDENCE_KINDS = {
     "sidecar": _SIDECAR_GPS,
     "embedded": _EMBEDDED_GPS,
+    "inferred": _GpsEvidenceKind(
+        metadata_key="inferred_gps_metadata",
+        altitude_source="i360_timestamp_match",
+        file_count_key="media_file_count",
+        parsed_file_count_key="matched_media_file_count",
+    ),
 }
 
 
@@ -100,7 +106,7 @@ def gps_file_summary(
 def gps_evidence(
     files: Sequence[Mapping[str, Any]],
     *,
-    source: Literal["sidecar", "embedded"],
+    source: Literal["sidecar", "embedded", "inferred"],
 ) -> GpsEvidence:
     """Build every set-level projection for one selected GPS metadata source.
 

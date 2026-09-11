@@ -31,7 +31,7 @@ def _media_file_record() -> dict[str, Any]:
 
 def test_unsorted_embedded_gps_cache_exposes_only_cache_operations() -> None:
     """The cache owner should not re-export artifact or direct-S3 implementation helpers."""
-    assert UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION == 6
+    assert UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION == 7
     assert "ArtifactLocation" not in unsorted_embedded_gps_cache.__dict__
     assert "is_s3_uri" not in unsorted_embedded_gps_cache.__dict__
     assert "join_artifact_uri" not in unsorted_embedded_gps_cache.__dict__

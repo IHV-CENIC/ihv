@@ -97,7 +97,7 @@ def analyze_set_record(
         altitude_summary=altitude_summary,
     )
     sidecar_points = sidecar_gps.points
-    embedded_points = embedded_gps.points
+    embedded_points = embedded_gps.points + _gps_evidence(files, source="inferred").points
     spatial_assignment = _spatial_assignment(
         sidecar_points,
         embedded_points,

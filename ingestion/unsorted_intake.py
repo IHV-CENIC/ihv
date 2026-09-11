@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
+from pathlib import Path as _Path
+
+from common.json_helpers import load_json_object as _load_json_object
+from ingestion.glasses_i360_matching import match_glasses_to_i360 as _match_glasses_to_i360
 
 from ingestion.embedded_gps import (
     EmbeddedGpsBatchLoader as _EmbeddedGpsBatchLoader,
@@ -102,6 +106,7 @@ def build_unsorted_media_intake_report(
             rasterio_reader=rasterio_reader,
         ),
     )
+    sets = _match_glasses(sets, config, block_polygons=block_polygons)
     return _build_unsorted_intake_report_payload(
         bucket,
         unsorted_prefix,
@@ -242,11 +247,15 @@ def merge_unsorted_media_intake_reports(
     config = options or _UnsortedIntakeOptions()
     bucket, prefix = _parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
+    sets = {
+        str(s["relative_set_path"]): s for report in reports for s in report.get("sets", [])
+    }
+    matched = _match_glasses(list(sets.values()), config)
     return _merge_unsorted_intake_report_payload(
         bucket,
         unsorted_prefix,
         config.uri,
-        reports,
+        [{"sets": matched}],
     )
 
 
@@ -256,3 +265,27 @@ __all__ = [
     "discover_unsorted_media_intake_sets",
     "merge_unsorted_media_intake_reports",
 ]
+
+
+def _match_glasses(
+    sets: Sequence[Mapping[str, Any]],
+    config: _UnsortedIntakeOptions,
+    *,
+    block_polygons: _BlockPolygons | None = None,
+) -> list[dict[str, Any]]:
+    """Apply cross-source inference only after complete set collection."""
+
+    if not any(s.get("sorting_candidate", {}).get("source") == "glasses" for s in sets):
+        return [dict(s) for s in sets]
+    reference_files = []
+    if config.i360_reference_report_path:
+        reference = _load_json_object(_Path(config.i360_reference_report_path))
+        reference_files = reference.get("files", [])
+        reference_files += [f for s in reference.get("sets", []) for f in s.get("files", [])]
+    return _match_glasses_to_i360(
+        sets,
+        options=_build_unsorted_set_record_options(
+            config, max_sets=None, block_polygons=block_polygons
+        ),
+        reference_files=reference_files,
+    )

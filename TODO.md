@@ -45,6 +45,11 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+<!-- working-on: packet-storage-diagnostics -->
+
+- [/] Share packet-permanent storage diagnostics through one standalone payload. Preserve the
+  common query, device filtering, output fields, and detailed renamed-device errors.
+
 - [x] Share Field Capture domain-error translation at the HTTP boundary. Preserve guarded
       operation scopes, exception causes, stable 404 details, and route-specific upload
       statuses.

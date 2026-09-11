@@ -62,6 +62,9 @@ def unsorted_media_intake_defaults() -> dict[str, _Any]:
             "MAP_UNSORTED_INTAKE_PARTIAL_OUTPUT_ROOT",
             _dagster_artifact_root_default("reports", "unsorted-media-intake-set-parts"),
         ),
+        "i360_reference_report_path": _os.environ.get(
+            "MAP_UNSORTED_I360_REFERENCE_REPORT_PATH", ""
+        ),
         "processed_copy_report_path": _os.environ.get(
             "MAP_UNSORTED_PROCESSED_COPY_REPORT_PATH",
             "/var/lib/map-ingestion/reports/sorting-copy-report.json",

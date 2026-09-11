@@ -66,6 +66,15 @@ def normalize_embedded_gps_result(result: EmbeddedGpsResult | None) -> dict[str,
         value = result.get(field)
         if isinstance(value, str) and value.strip():
             normalized[field] = value.strip()
+    samples = result.get("gps_samples")
+    if isinstance(samples, list):
+        normalized["gps_samples"] = [
+            {"timestamp": sample["timestamp"], "point": list(points[0])}
+            for sample in samples
+            if isinstance(sample, Mapping) and isinstance(sample.get("timestamp"), str)
+            for points in [_coerce_gps_points([sample.get("point")])]
+            if points
+        ]
     try:
         duration = float(cast(Any, result.get("duration_seconds")))
     except (TypeError, ValueError):

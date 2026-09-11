@@ -20,6 +20,7 @@ from ingestion.embedded_gps_exiftool import (
 )
 from ingestion.sorter.gps_exiftool_parsing import (
     parse_insta360_embedded_gps_text as _parse_insta360_embedded_gps_text,
+    parse_insta360_timed_gps_text as _parse_insta360_timed_gps_text,
 )
 
 
@@ -170,6 +171,11 @@ def _extract_expanded_video_gps_metadata(
             sample_every=sample_every,
             max_points=max_points,
         )
+        samples = _parse_insta360_timed_gps_text(
+            completed.stdout, sample_every=sample_every, max_points=max_points
+        )
+        if samples:
+            payload["gps_samples"] = samples
         if len(points) > len(payload.get("points") or []):
             payload["points"] = points
 

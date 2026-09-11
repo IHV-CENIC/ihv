@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import re
+from typing import Any
 
 from .gps_coordinates import coerce_nonzero_gps_point, is_zero_gps_point
-from .gps_sampling import sample_gps_points
+from .gps_sampling import evenly_spaced_indices, sample_gps_points
 
 EXIFTOOL_DMS_COORD_RE = re.compile(
     r"""
@@ -124,3 +126,44 @@ __all__ = [
     "parse_exiftool_latlon_lines",
     "parse_insta360_embedded_gps_text",
 ]
+
+
+def parse_insta360_timed_gps_text(
+    text: str, *, sample_every: int, max_points: int
+) -> list[dict[str, Any]]:
+    """Keep timestamp-coordinate pairs from complete Insta360 GPS records."""
+
+    samples: list[dict[str, Any]] = []
+    timestamp: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    for raw in text.splitlines():
+        key, separator, value = raw.partition(":")
+        if not separator:
+            continue
+        key = key.strip().lower()
+        value = value.strip()
+        if key == "gps date/time":
+            timestamp = None
+            latitude = longitude = None
+            normalized = re.sub(r"^(\d{4}):(\d{2}):(\d{2})", r"\1-\2-\3", value)
+            try:
+                parsed = datetime.fromisoformat(normalized.replace("Z", "+00:00"))
+                if parsed.tzinfo is not None:
+                    timestamp = parsed.astimezone(timezone.utc).isoformat()
+            except ValueError:
+                pass
+        elif key == "gps latitude":
+            latitude = _parse_exiftool_coordinate(value)
+        elif key == "gps longitude":
+            longitude = _parse_exiftool_coordinate(value)
+        if timestamp is not None and latitude is not None and longitude is not None:
+            point = coerce_nonzero_gps_point(longitude, latitude)
+            if point is not None:
+                samples.append({"timestamp": timestamp, "point": list(point)})
+            timestamp = None
+            latitude = longitude = None
+    samples = samples[:: max(1, sample_every)]
+    if max_points > 0:
+        samples = [samples[i] for i in evenly_spaced_indices(len(samples), max_points)]
+    return samples

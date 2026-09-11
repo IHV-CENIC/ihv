@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Read glasses XMP capture dates and retain timed I360 GPS samples. Match glasses captures
+  without GPS to nearby samples within overlapping I360 tracks, with source provenance.
+
 - Share Field Capture domain-error translation across HTTP operations. Preserve guarded scopes,
   original exception causes, stable 404 details, and route-specific upload statuses.
 

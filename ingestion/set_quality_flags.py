@@ -204,7 +204,7 @@ def _raw_gps_point_count(extracted: Mapping[str, Any]) -> int:
 
     counts = [
         int(summary.get("point_count") or 0)
-        for key in ("sidecar_gps_summary", "embedded_gps_summary")
+        for key in ("sidecar_gps_summary", "embedded_gps_summary", "inferred_gps_summary")
         for summary in [_mapping(extracted.get(key))]
     ]
     counts.extend(

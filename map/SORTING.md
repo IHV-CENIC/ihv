@@ -126,11 +126,33 @@ The intake selects the destination date from these sources, in order:
 1. A `YYYY-MM-DD`, `YYYY_MM_DD`, or `YYYY-MM-DD`-like dated path segment.
 2. A filename date token matching `YYYYMMDD`, using the first normalized date in sorted order.
 3. Embedded `DateTimeOriginal` or `CreateDate` camera metadata.
-4. The date portion of the latest S3 `LastModified` value.
+4. A namespace-qualified XMP capture timestamp from `DateTimeOriginal`, `DateCreated`, or
+   `CreateDate`.
+5. The date portion of the latest S3 `LastModified` value.
 
 If none is available, the candidate uses `_unknown_date` and receives a review reason. A date
 inferred from S3 modification time is recorded as such in `extracted_metadata` so an operator
 can distinguish it from capture metadata.
+
+### Match glasses captures to I360 GPS
+
+The complete intake and merge paths match glasses files without native GPS to timestamped I360
+samples before source/day/block grouping. Capture time comes from embedded metadata, a
+same-stem XMP sidecar, or a filename timestamp. Upload time is not matching evidence.
+Timezone-aware timestamps use UTC for comparison. Camera timestamps without an offset use
+Pacific local time.
+
+A match requires an I360 track that spans the capture timestamp and a nearest sample within 60
+seconds. Equal-distance samples in one track use the earlier sample. Conflicting positions
+across tracks or at the same timestamp remain unresolved. Each inferred file records the source
+I360 key and ETag, GPS timestamp, coordinate, and time difference. The normal field-block
+classifier then assigns the inferred coordinate. Native GPS is retained. Sony A7CR files do not
+use this inference.
+
+The optional `--i360-reference-report-path` CLI argument adds I360 files from a sorted or
+unsorted report. Dagster exposes `i360_reference_report_path` and the
+`MAP_UNSORTED_I360_REFERENCE_REPORT_PATH` default. The current unsorted input also supplies
+I360 tracks. Old coordinate-only caches cannot supply timestamps and must be refreshed.
 
 ### 5. Classify the source and media
 
