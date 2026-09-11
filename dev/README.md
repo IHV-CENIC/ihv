@@ -41,6 +41,13 @@ characters from producing a false positive. The scan accepts repeatable `--ignor
 for narrower sweeps. It exits non-zero on any match and prints root-relative `path:line`
 locations for each match.
 
+Use `python3 -m dev.document_python_definitions <mapping.json> <paths...>` to preview
+docstrings for module-level definitions, or `python3 -m dev.format_python_literals <paths...>`
+to preview string literal wrapping. Add `--apply` to write changes. Both commands validate all
+selected files before writing. `dev.source_edit_output` owns ordered diffs, UTF-8 writes, and
+the final count; a failed write stops later writes but does not undo earlier writes. Both tools
+also support invocation by filename without `PYTHONPATH`.
+
 ## Image dependency installers
 
 - `install_exiftool.sh`: installs one checksum-verified upstream ExifTool source release for

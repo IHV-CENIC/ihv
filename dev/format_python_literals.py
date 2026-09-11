@@ -4,10 +4,16 @@ from __future__ import annotations
 
 import argparse
 import ast
-import difflib
 import io
+import sys
 from pathlib import Path
 import tokenize
+
+# Filename entrypoints need the repository root before importing shared dev modules.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from dev.source_edit_output import output_source_changes
 
 
 def wrap_literals(source: str, width: int = 95) -> str:
@@ -89,22 +95,7 @@ def main() -> int:
         after = wrap_literals(before, args.width)
         if before != after:
             changes.append((path, before, after))
-    for path, before, after in changes:
-        if args.apply:
-            path.write_text(after, encoding="utf-8")
-        else:
-            print(
-                "".join(
-                    difflib.unified_diff(
-                        before.splitlines(True),
-                        after.splitlines(True),
-                        fromfile=str(path),
-                        tofile=str(path),
-                    )
-                ),
-                end="",
-            )
-    print(f"{'Updated' if args.apply else 'Would update'} {len(changes)} files")
+    output_source_changes(changes, apply=args.apply)
     return 0
 
 

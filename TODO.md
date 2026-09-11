@@ -45,6 +45,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [x] Share validated source-edit preview and apply output across documentation and literal
+      formatting tools. Preserve validation before writes, diff text, file order, and counts.
+
 - [x] Share repair-value readback across collision and restoration diagnostics. Preserve query
       parameters, equality counts, conflict reports, and restored-value completeness
       assertions.

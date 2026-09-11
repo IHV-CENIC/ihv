@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Share validated source-edit preview and apply output across Python editing tools. Preserve
+  diffs and write order, and support filename entrypoints without `PYTHONPATH`.
+
 - Share repair-value queries and reports across collision and restoration diagnostics. Keep
   conflict detection and the restoration script’s additional completeness assertion.
 
