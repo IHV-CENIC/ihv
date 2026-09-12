@@ -49,6 +49,8 @@ def listed_unsorted_objects(
         for payload in lister(bucket, list_prefix.strip("/"), endpoint_url)
         if is_intake_object(payload)
     ]
+    # NO_GPS is an operator-managed backlog, outside automatic intake.
+    objects = [item for item in objects if not item.relative_path.startswith("NO_GPS/")]
     processed_sources = load_processed_source_index(processed_copy_report_path)
     return filter_unprocessed_objects(objects, processed_sources)
 

@@ -757,3 +757,11 @@ Finder/repository-placeholder filtering. Map ingestion, GIS, the sorter, and sto
 reconciliation share it. Raw listing does not hide placeholders. Each workflow applies the
 shared metadata predicate at its own inventory boundary. Callers with bounded AWS runtime
 policy can pass global CLI options without restoring local pagination or URI rendering.
+
+### Manual NO_GPS backlog
+
+Sets without usable GPS can wait for manual sorting under
+`IHV_UPLOAD/_unsorted/NO_GPS/YYYY-MM-DD/source/`. Each set keeps its media and sidecars
+together. Automatic intake excludes this backlog. Verified move reports retain the original
+source identity. Before nightly upload, backup reconciliation uses those reports to move local
+files into the same NO_GPS paths. Deferred sets remain unsorted when measuring completion.

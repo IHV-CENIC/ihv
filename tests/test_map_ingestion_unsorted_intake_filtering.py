@@ -140,3 +140,17 @@ def test_unsorted_intake_max_sets_limits_returned_sets() -> None:
         "I360/DCIM/Camera01/20260107_120100_022"
     ]
     assert len(report["review_queue"]) == 1
+
+
+def test_manual_no_gps_backlog_stays_out_of_automatic_intake() -> None:
+    """Manual backlog objects must not create extraction jobs or review rows."""
+    objects = [
+        s3_object("IHV_UPLOAD/_unsorted/NO_GPS/2026-08-06/a7cr/set/image.ARW", size=20),
+        s3_object(I360_KEY, size=40),
+    ]
+    report = build_unsorted_media_intake_report(
+        object_lister=object_lister(objects),
+    )
+    paths = discover_unsorted_media_intake_sets(object_lister=object_lister(objects))
+    assert report["summary"]["object_count"] == 1
+    assert paths == ["I360/DCIM/Camera01/20260107_120100_022"]

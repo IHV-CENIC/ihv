@@ -14,6 +14,7 @@ from tests.map_ingestion_unsorted_report_support import object_lister, s3_object
 
 
 @pytest.mark.parametrize("use_reference", [False, True])
+@pytest.mark.parametrize("container_capture", [None, "2026-07-26T22:37:54"])
 @pytest.mark.parametrize(
     ("capture", "samples", "matched"),
     [
@@ -50,7 +51,7 @@ from tests.map_ingestion_unsorted_report_support import object_lister, s3_object
     ],
 )
 def test_intake_matches_only_overlapping_close_i360_samples(
-    capture, samples, matched, use_reference, tmp_path
+    capture, samples, matched, use_reference, container_capture, tmp_path
 ):
     """Inferred GPS drives block assignment and keeps exact I360 provenance."""
     stem = "IHV_UPLOAD/_unsorted/glasses/od_photo-1142"
@@ -84,13 +85,15 @@ def test_intake_matches_only_overlapping_close_i360_samples(
         ),
         object_lister=object_lister(
             [
-                s3_object(stem + ".heic", size=200),
+                s3_object(stem + (".mov" if container_capture else ".heic"), size=200),
                 s3_object(stem + ".xmp", size=100),
                 s3_object(i360, size=1000),
             ]
         ),
         sidecar_loader=lambda *_: content,
         embedded_gps_loader=lambda _b, key, _e, _m: {
+            "capture_datetime": container_capture if key != i360 else None,
+            "duration_seconds": 120.0 if key != i360 else None,
             "points": [point for _, point in samples]
             if key == i360 and not use_reference
             else [],

@@ -133,8 +133,9 @@ def _capture_time(
     embedded = _timestamp(
         file.get("embedded_gps_metadata", {}).get("capture_datetime"), allow_local=True
     )
-    if embedded:
+    if embedded and file.get("media_kind") != "video":
         return embedded
+    # XMP keeps capture time even when an exported video has a later container time.
     stem = str(Path(str(file.get("key", ""))).with_suffix(""))
     for sidecar in files:
         if str(Path(str(sidecar.get("key", ""))).with_suffix("")) == stem:
@@ -144,6 +145,8 @@ def _capture_time(
             )
             if capture:
                 return capture
+    if embedded:
+        return embedded
     filename = file.get("filename_metadata", {})
     date, time = filename.get("date_token"), filename.get("time_token")
     if date and time:

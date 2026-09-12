@@ -53,17 +53,33 @@
     deployments are ready. The live report has 852 ready original glasses sets, grouped into 25
     date/block destinations: 1,704 objects and 20,079,057,855 bytes. The other 103 original
     glasses sets remain in review: 78 without usable GPS and 25 outside blocks.
-  - Copy preflight verified all 1,704 source ETags and found no destination collisions. The
-    nightly upload holds the inventory lock; its Mac Studio process is live and copying the
-    sorted tree. No media moved during this session.
-  - Kubernetes job `glasses-i360-sort-20260911` waits behind that upload. It uses the frozen
-    approval, verifies copies, preserves cumulative copy history for backup reconciliation,
-    then submits `operator_review_table_job`. Check its completion before counting these sets
-    as sorted. Its status artifact is `glasses-i360-batch-status-20260911.json` under the
-    report PVC and S3 report prefix. It waits up to 14 hours and fails if source checks change.
-  - Follow through on that job, inspect its copy-verification artifact and inventory-refresh
-    run, then process the remaining non-Sony review groups. Keep the 90% task open. Compare
-    original set identities when measuring progress; date/block grouping changes row counts.
+  - Job `glasses-i360-sort-20260911` completed at 17:51 Pacific on September 11. It moved 852
+    original glasses sets: 1,704 objects and 20,079,057,855 bytes. Verification confirmed every
+    destination and source removal, with zero failed moves. Inventory refresh
+    `8f66658a-fc20-4566-9a90-6f3cc3d29b4c` completed successfully.
+  - Job `ready-captures-sort-20260911` started moving after that refresh. Its frozen approval covers 47
+    I360 groups and three iPhone groups: 139 objects and 1,517,062,494,389 bytes. Preflight
+    confirmed source sizes and ETags, unique destinations, and zero destination collisions.
+    Both batch reviews passed. Count these groups only after copy verification.
+  - [/] Move sets with no usable GPS into `IHV_UPLOAD/_unsorted/NO_GPS/YYYY-MM-DD/source/` for
+    later manual sorting. Preserve each source set and its sidecars. Keep this backlog out of
+    automatic intake and preserve its paths during local backup reconciliation. Do not use S3
+    upload dates as capture dates. Keep deferred sets visible in overall progress totals.
+  - The NO_GPS preflight selects 325 original capture identities in 329 dated groups: 213 Sony,
+    64 glasses, and 52 I360 groups. All 660 source objects passed size and ETag checks, with
+    zero destination collisions. Total size is 254,087,075,371 bytes. Support-only folders,
+    seven undated mixed-pool files, and all M3M records stay in place. Job
+    `no-gps-sort-20260911` is submitted and waits for the ready batch to release its lock.
+  - Deployed intake exclusion and video timestamp fixes in image
+    `sha256:e31d167f14f5b46b6207e6e55b46d09fa4da2bd7c0609804017ad47c00a8a419`. Both deployments
+    rolled out. Live intake excludes NO_GPS while retaining ordinary captures; cache version
+    is 25. All 3,616 general tests and 125 Dagster tests passed, with 18 documented skips.
+    Both reviews passed. The installed Mac Studio reconciliation passed an actual local move,
+    a repeat run, content verification, and rejection of an unsafe destination path.
+  - Glasses timestamp correction: prefer XMP capture time over video-container time for GPS
+    matching and date selection. A conflicting-container regression failed before the fix.
+  - Follow through on both inventory refreshes and verify the manual backlog moves. Keep the
+    90% task open. Compare original identities because date/block grouping changes row counts.
   - September 11 upload diagnosis: the overnight job waited for inventory admission from 02:00
     to 09:02 Pacific. Its raw-tree pass ran from 09:05 to 14:52. The sorted-tree pass then
     checked 202,486 files before transfers because it uses `--checksum --check-first`. At
@@ -76,6 +92,17 @@
         still need an initial hash check or repeat upload. Validation passed: 3,602 general
         tests, 125 Dagster tests, 18 documented skips, real rclone corruption detection, and
         both semantic reviews.
+
+- [ ] Correct M3M auxiliary-file and duplicate grouping before manual GPS deferral.
+  - Keep every M3M record out of the NO_GPS batch, as requested by the user.
+  - `M3M/MISC/THM/DJI_202512171652_016` contains only SCR/THM sidecars. It must not count as a
+    complete capture set without GPS. `M3M/MISC` contains four camera database files.
+  - `M3M/probably dupes - m3m/DJI_20260219124908_0001_D_point0.MP4` is an extra video copy. The
+    main `M3M/DJI_202602191239_001` folder has the same video name and byte size, plus its SRT
+    with 5,881 GPS points. Full streaming SHA-256 checks confirmed identical video content:
+    `5888ce68bc7f6bbd9740381693a5bd0c0c5105fa93c9076b49f2f146ab8c93de`. The durable report is
+    `m3m-duplicate-content-proof-20260911.json`. No M3M objects were moved or deleted. Associate
+    auxiliary files with their source captures and retain their provenance.
 
 - [ ] Make unsorted report runs resilient to transient PostGIS restarts and stalled steps.
   - Run `c74e2c6a-981e-476d-b33a-0f9ce4a1f3b7` failed a glasses extraction step because PostGIS

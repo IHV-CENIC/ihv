@@ -86,7 +86,12 @@ class _ProcessedSourceReconciler:
             if destination_relative is None:
                 self._quarantine_unsafe_destination()
                 continue
-            destination = self._execution.sorted_root / destination_relative
+            root = (
+                self._execution.local_root
+                if self._plan.destination_root == "upload"
+                else self._execution.sorted_root
+            )
+            destination = root / destination_relative
             if destination in self._seen_destinations:
                 continue
             self._seen_destinations.add(destination)

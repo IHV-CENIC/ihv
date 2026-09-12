@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Keep the NO_GPS manual backlog out of automatic intake and preserve its paths during backup
+  reconciliation. Prefer glasses XMP capture timestamps over conflicting video-container times.
+
 - Compare size and modification time during nightly backups. Run a full read-only content audit
   after the Sunday 02:00 Pacific upload, with mismatch reports and transfer integrity checks.
 

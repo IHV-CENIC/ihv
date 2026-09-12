@@ -258,3 +258,35 @@ def test_execute_processed_unsorted_plans_quarantines_conflicting_destination(
     assert destination.read_bytes() == b"existing"
     assert quarantine.read_bytes() == b"new"
     assert not source.exists()
+
+
+def test_no_gps_move_reconciles_inside_upload_root_and_is_idempotent(tmp_path: Path) -> None:
+    """Manual backlog moves survive the next nightly upload without source resurrection."""
+    local_root = tmp_path / "IHV-UPLOAD"
+    source = local_root / "_unsorted/a7cr/image.ARW"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"raw capture")
+    relative = "_unsorted/NO_GPS/2026-08-06/a7cr/set/image.ARW"
+    report = tmp_path / "copy.json"
+    report.write_text(
+        json.dumps(
+            {
+                "operations": [
+                    {
+                        "status": "moved",
+                        "source_key": "IHV_UPLOAD/_unsorted/a7cr/image.ARW",
+                        "destination_key": "IHV_UPLOAD/" + relative,
+                    }
+                ]
+            }
+        )
+    )
+    plans = load_processed_unsorted_plans(report, s3_prefix="IHV_UPLOAD")
+    runner = RecordingRcloneMoveRunner()
+    context = _execution_context(
+        tmp_path, local_root=local_root, sorted_root=tmp_path / "sorted", runner=runner
+    )
+    execute_processed_unsorted_plans(plans, context)
+    assert not source.exists()
+    assert (local_root / relative).read_bytes() == b"raw capture"
+    assert execute_processed_unsorted_plans(plans, context)[0].action == "already_reconciled"

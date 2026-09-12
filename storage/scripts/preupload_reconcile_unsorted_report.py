@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from typing import Literal
 
 from common.json_helpers import load_json_object
 
@@ -28,13 +29,15 @@ class ProcessedUnsortedSourcePlan:
 
     Attributes:
         source_relative: Safe path below the local upload root.
-        destination_relatives: Ordered safe paths below the canonical sorted root. ``None``
+        destination_relatives: Ordered safe paths below the selected destination root. ``None``
             retains a completed report operation whose destination is absent or unsafe so the
             executor can quarantine the corresponding source.
+        destination_root: Use the upload root for NO_GPS moves and the sorted root otherwise.
     """
 
     source_relative: Path
     destination_relatives: tuple[Path | None, ...]
+    destination_root: Literal["sorted", "upload"] = "sorted"
 
 
 def load_processed_unsorted_plans(
@@ -57,7 +60,9 @@ def load_processed_unsorted_plans(
     """
 
     payload = load_json_object(copy_report)
-    destinations_by_source: dict[Path, list[Path | None]] = {}
+    destinations_by_source: dict[
+        tuple[Path, Literal["sorted", "upload"]], list[Path | None]
+    ] = {}
     for operation in payload.get("operations") or []:
         if not isinstance(operation, Mapping):
             continue
@@ -70,13 +75,20 @@ def load_processed_unsorted_plans(
         source_relative = _safe_relative_path(relative)
         if source_relative is None:
             continue
-        destination_relative = _sorted_destination_relative_path(
-            str(operation.get("destination_key") or "")
+        destination_key = str(operation.get("destination_key") or "")
+        upload_relative = _relative_key_under_prefix(destination_key.strip("/"), s3_prefix)
+        destination_root: Literal["sorted", "upload"] = "sorted"
+        if upload_relative and upload_relative.startswith("_unsorted/NO_GPS/"):
+            destination_root = "upload"
+            destination_relative = _safe_relative_path(upload_relative)
+        else:
+            destination_relative = _sorted_destination_relative_path(destination_key)
+        destinations_by_source.setdefault((source_relative, destination_root), []).append(
+            destination_relative
         )
-        destinations_by_source.setdefault(source_relative, []).append(destination_relative)
     return tuple(
-        ProcessedUnsortedSourcePlan(source, tuple(destinations))
-        for source, destinations in destinations_by_source.items()
+        ProcessedUnsortedSourcePlan(source, tuple(destinations), destination_root)
+        for (source, destination_root), destinations in destinations_by_source.items()
     )
 
 
