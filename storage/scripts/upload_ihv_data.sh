@@ -25,6 +25,8 @@ set -euo pipefail
 #   SORTED_S3_PREFIX        - canonical sorted destination (default: IHV/SORTED)
 #   DELETE_REMOVED         - set to 1 to version-delete S3 objects missing locally (default: 0);
 #                            the command fails unless bucket versioning is enabled
+#   UPLOAD_MODE            - copy (default) or audit (read-only full content comparison)
+#   UPLOAD_AUDIT_REPORT_DIR - audit result directory (default: timestamped internal-disk logs)
 #   DRY_RUN                - set to 1 to print the rclone command without executing it
 #   EXPECTED_VOLUME_DEVICE - macOS disk identifier to verify when diskutil exists;
 #                            optional - omit to skip the device check (disk identifiers
@@ -179,7 +181,15 @@ if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
     aws_base+=(--endpoint-url "$S3_ENDPOINT_URL")
 fi
 
+upload_mode="${UPLOAD_MODE:-copy}"
+case "${upload_mode}" in
+    copy|audit) ;;
+    *) echo "UPLOAD_MODE must be copy or audit." >&2; exit 2 ;;
+esac
 delete_removed="${DELETE_REMOVED:-0}"
+if [[ "${upload_mode}" == "audit" ]]; then
+    delete_removed=0
+fi
 if [[ "${delete_removed}" == "1" ]]; then
     versioning_status="$(
         "${aws_base[@]}" s3api get-bucket-versioning \
@@ -208,13 +218,13 @@ if [[ "${delete_removed}" == "1" ]]; then
         sync
         --track-renames
         --track-renames-strategy hash
+        --checksum
+        --check-first
     )
 else
     transfer_base+=(copy)
 fi
-transfer_base+=(
-    --checksum
-    --check-first
+common_filters=(
     --fast-list
     --exclude ".DS_Store"
     --exclude "**/.DS_Store"
@@ -229,25 +239,30 @@ transfer_base+=(
     --exclude "*-chunking-*-*-*"
     --exclude "**/*-chunking-*-*-*"
 )
-raw_sync_cmd=(
-    "${transfer_base[@]}"
+raw_filters=(
+    "${common_filters[@]}"
     # Dagster owns these S3-only namespaces. They intentionally have no local counterpart and
     # must stay outside both upload comparison and delete propagation.
     --exclude "_dagster_artifacts/**"
     --exclude "_watch/**"
     --exclude "_coordination/**"
-    "${local_dir%/}/"
-    ":s3:${S3_BUCKET%/}/${s3_prefix}"
 )
-sorted_sync_cmd=(
-    "${transfer_base[@]}"
+sorted_filters=(
+    "${common_filters[@]}"
     # Dagster owns durable set-lineage markers. Keep local mirror sync from deleting or replacing
     # them when the backup volume predates a reviewed split or combination decision.
     --exclude "**/_COMBINED SET - continues *.txt"
     --exclude "**/_SPLIT SET - from set *.txt"
-    "${sorted_local_dir%/}/"
-    ":s3:${S3_BUCKET%/}/${sorted_s3_prefix}"
 )
+if [[ "${upload_mode}" == "audit" ]]; then
+    audit_report_dir="${UPLOAD_AUDIT_REPORT_DIR:-${HOME}/Library/Logs/ihv/checksum-audit/$(date -u +%Y%m%dT%H%M%SZ)}"
+    transfer_base=(rclone check --download --one-way --stats 1m --stats-log-level NOTICE)
+    raw_filters+=(--combined "${audit_report_dir}/raw.txt")
+    sorted_filters+=(--combined "${audit_report_dir}/sorted.txt")
+    echo "Content audit reports: ${audit_report_dir}" >&2
+fi
+raw_sync_cmd=("${transfer_base[@]}" "${raw_filters[@]}" "${local_dir%/}/" ":s3:${S3_BUCKET%/}/${s3_prefix}")
+sorted_sync_cmd=("${transfer_base[@]}" "${sorted_filters[@]}" "${sorted_local_dir%/}/" ":s3:${S3_BUCKET%/}/${sorted_s3_prefix}")
 
 echo "Source:  ${local_dir}" >&2
 echo "Target:  ${dst}" >&2
@@ -262,6 +277,18 @@ if [[ "${DRY_RUN:-0}" == "1" ]]; then
     exit 0
 fi
 
-"${raw_sync_cmd[@]}"
-"${sorted_sync_cmd[@]}"
-echo "OK: upload complete" >&2
+if [[ "${upload_mode}" == "audit" ]]; then
+    mkdir -p "${audit_report_dir}"
+    audit_status=0
+    "${raw_sync_cmd[@]}" || audit_status=$?
+    "${sorted_sync_cmd[@]}" || audit_status=$?
+    if [[ "${audit_status}" -ne 0 ]]; then
+        echo "Content audit failed. Inspect ${audit_report_dir}." >&2
+        exit "${audit_status}"
+    fi
+    echo "OK: content audit complete" >&2
+else
+    "${raw_sync_cmd[@]}"
+    "${sorted_sync_cmd[@]}"
+    echo "OK: upload complete" >&2
+fi

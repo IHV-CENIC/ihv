@@ -216,6 +216,26 @@ and the required sibling local `IHV/SORTED` tree to `s3://ihv-cenic/IHV/SORTED/`
 destinations. The nightly wrapper forces `DELETE_REMOVED=0`. It therefore uses additive
 `rclone copy` operations. A missing local path is never authority to delete an S3 object.
 
+Nightly copies compare size and modification time and keep rclone's transfer integrity checks.
+They do not scan every file's checksum before starting transfers. Older objects without rclone
+modification-time metadata can still need an initial hash check or repeat upload to establish
+it. The Sunday 02:00 Pacific run also performs the Saturday-night content audit after both
+uploads finish. The audit compares complete local and S3 contents with
+`rclone check --download --one-way`. This includes objects without a stored S3 checksum. It
+reports differences without repairing or deleting either copy. It reads all included contents
+from S3, so the weekly audit can take several hours.
+
+The audit uses the same raw/sorted exclusions as uploads. It writes `raw.txt` and `sorted.txt`
+under `~/Library/Logs/ihv/checksum-audit/<UTC timestamp>/`. Both trees are checked even when
+the first reports differences. A failed audit marks the nightly state as failing and releases
+the inventory lock because the upload writers have finished. The existing watchdog reports that
+failure. The launch-day choice is retained through lock waits, including a wait past midnight.
+
+Use `UPLOAD_MODE=audit` with the shared uploader for a manual read-only audit. Set
+`UPLOAD_AUDIT_REPORT_DIR` to choose its report directory. `NIGHTLY_UPLOAD_FULL_AUDIT=0` or `1`
+overrides the wrapper's Sunday selection for an explicit run. The installed daily 02:00
+schedule continues to own both nightly copies and the weekly audit.
+
 The shared uploader retains an explicit `DELETE_REMOVED=1` maintenance mode for supervised
 reconciliation. That mode requires live bucket versioning, uses hash-based rename tracking, and
 excludes the S3-owned `_dagster_artifacts/`, `_watch/`, and `_coordination/` namespaces from

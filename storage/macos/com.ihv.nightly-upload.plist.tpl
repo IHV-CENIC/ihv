@@ -4,6 +4,7 @@
 <!--
   LaunchAgent: com.ihv.nightly-upload
   Runs upload_ihv_data.sh nightly at 02:00 to copy LOCAL_DIR → S3 without remote deletion.
+  The Sunday run also performs the Saturday-night read-only content audit.
 
   Prerequisites:
     - awscli v2 installed (brew install awscli)

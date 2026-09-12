@@ -68,9 +68,14 @@
     to 09:02 Pacific. Its raw-tree pass ran from 09:05 to 14:52. The sorted-tree pass then
     checked 202,486 files before transfers because it uses `--checksum --check-first`. At
     15:29, checks advanced by 417 in 25 seconds while the external disk handled about 160–180
-    MB/s. It is progressing; the full nightly scan and shared lock delay sorting. Assess
-    incremental nightly comparison with a separate full integrity audit before changing the
-    backup policy. Keep integrity checks until that replacement is validated.
+    MB/s. The full nightly scan and shared lock delay sorting.
+  - [x] Install nightly size/modification-time copies with transfer integrity checks and a
+        read-only full content audit after the Sunday 02:00 Pacific upload. The audit reports
+        mismatches in both trees and releases the inventory lock when it fails. The existing
+        run keeps its old settings. Older S3 objects without stored modification times can
+        still need an initial hash check or repeat upload. Validation passed: 3,602 general
+        tests, 125 Dagster tests, 18 documented skips, real rclone corruption detection, and
+        both semantic reviews.
 
 - [ ] Make unsorted report runs resilient to transient PostGIS restarts and stalled steps.
   - Run `c74e2c6a-981e-476d-b33a-0f9ce4a1f3b7` failed a glasses extraction step because PostGIS

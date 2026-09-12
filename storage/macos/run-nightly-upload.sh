@@ -35,6 +35,7 @@
 #                                       external-disk idle for the wrapper's complete lifetime
 #   IHV_MEDIA_OPERATION_LOCK_* - shared S3 lock location and timing; reports use the same values
 #   IHV_LOCAL_MEDIA_OPERATION_LOCK_* - local external-tree lock shared with the bisync wrapper
+#   NIGHTLY_UPLOAD_FULL_AUDIT - 0 or 1 override; default is Sunday in Pacific time
 #   DELETE_REMOVED           - forced to 0; nightly backups never delete S3 objects
 
 set -euo pipefail
@@ -94,6 +95,14 @@ if [[ ! -f "${local_lock_module_path}" ]]; then
 fi
 
 export PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}"
+# Freeze the launch-day decision before either lock wait, including the local-lock re-exec.
+if [[ -z "${NIGHTLY_UPLOAD_FULL_AUDIT:-}" ]]; then
+    NIGHTLY_UPLOAD_FULL_AUDIT="$("${python_cmd}" -m storage.scripts.nightly_upload_policy)"
+fi
+case "${NIGHTLY_UPLOAD_FULL_AUDIT}" in
+    0|1) export NIGHTLY_UPLOAD_FULL_AUDIT ;;
+    *) echo "NIGHTLY_UPLOAD_FULL_AUDIT must be 0 or 1." >&2; exit 2 ;;
+esac
 if [[ "${IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD:-0}" != "1" ]]; then
     exec "${python_cmd}" -m storage.scripts.local_operation_lock \
         --lock-file "${IHV_LOCAL_MEDIA_OPERATION_LOCK_FILE:-${HOME}/Library/Application Support/IHV/media-tree-operation.lock}" \
@@ -157,7 +166,9 @@ cleanup() {
 
     # A shell signal can leave a child writer alive. Only confirmed successful completion
     # releases the durable S3 claim; failure recovery must first verify writer termination.
-    if [[ "${exit_code}" -eq 0 && "${final_state_written}" -eq 1 ]]; then
+    # The audit starts after all writers finish and cannot mutate media, so it can release too.
+    if [[ "${exit_code}" -eq 0 && "${final_state_written}" -eq 1 ]] || \
+        [[ "${current_stage}" == "checksum-audit" ]]; then
         release_coordination_lock
     elif [[ -n "${coordination_token}" ]]; then
         echo "Retained inventory lock ${coordination_token}; verify all writers stopped before release." >&2
@@ -210,8 +221,13 @@ fi
 # have been written through another field machine or an operator-facing mount.
 export DELETE_REMOVED=0
 begin_stage "upload" "copying raw and sorted external-storage trees to S3"
-"${upload_script}"
+UPLOAD_MODE=copy "${upload_script}"
 finish_stage
+if [[ "${NIGHTLY_UPLOAD_FULL_AUDIT}" == "1" ]]; then
+    begin_stage "checksum-audit" "comparing complete local and S3 contents without repairs"
+    UPLOAD_MODE=audit "${upload_script}"
+    finish_stage
+fi
 release_coordination_lock
 current_stage="complete"
 current_stage_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"

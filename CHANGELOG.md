@@ -2,6 +2,9 @@
 
 ## 2026-09-11
 
+- Compare size and modification time during nightly backups. Run a full read-only content audit
+  after the Sunday 02:00 Pacific upload, with mismatch reports and transfer integrity checks.
+
 - Read glasses XMP capture dates and retain timed I360 GPS samples. Match glasses captures
   without GPS to nearby samples within overlapping I360 tracks, with source provenance.
 

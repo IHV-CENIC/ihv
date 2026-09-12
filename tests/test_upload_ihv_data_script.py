@@ -29,6 +29,10 @@ def test_dry_run_syncs_raw_and_canonical_sorted_prefixes(tmp_path: Path) -> None
     assert result.stderr.count("rclone copy") == 2
     assert "--exclude **/_COMBINED SET - continues *.txt" in result.stderr
     assert "--exclude **/_SPLIT SET - from set *.txt" in result.stderr
+    assert "--checksum" not in result.stderr
+    assert "--check-first" not in result.stderr
+    assert "--ignore-checksum" not in result.stderr
+    assert "--s3-disable-checksum" not in result.stderr
     assert "--track-renames" not in result.stderr
     assert result.stderr.count("--exclude _dagster_artifacts/**") == 1
     assert result.stderr.count("--exclude _watch/**") == 1
@@ -112,6 +116,9 @@ def _run_uploader(
     *,
     delete_removed: str = "0",
     versioning_status: str = "Enabled",
+    mode: str = "copy",
+    dry_run: str = "1",
+    audit_failure: str = "0",
 ) -> subprocess.CompletedProcess[str]:
     """Run the uploader's safe dry-run mode with an isolated AWS command shim."""
 
@@ -127,12 +134,22 @@ def _run_uploader(
     )
     aws.chmod(0o755)
     rclone = fake_bin / "rclone"
-    rclone.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+    rclone.write_text(
+        "#!/usr/bin/env bash\n"
+        'printf "%s\\n" "$*" >> "$FAKE_CALLS"\n'
+        'if [[ "$1" == check && "$*" == *IHV_UPLOAD* ]]; then\n'
+        '  exit "$FAKE_AUDIT_FAILURE"\nfi\n',
+        encoding="utf-8",
+    )
     rclone.chmod(0o755)
     env = os.environ | {
         "AWS_ACCESS_KEY_ID": "test-key",
         "AWS_SECRET_ACCESS_KEY": "test-secret",
-        "DRY_RUN": "1",
+        "DRY_RUN": dry_run,
+        "UPLOAD_MODE": mode,
+        "UPLOAD_AUDIT_REPORT_DIR": str(upload_root.parent / "audit"),
+        "FAKE_AUDIT_FAILURE": audit_failure,
+        "FAKE_CALLS": str(upload_root.parent / "calls.txt"),
         "DELETE_REMOVED": delete_removed,
         "FAKE_VERSIONING_STATUS": versioning_status,
         "LOCAL_DIR": str(upload_root),
@@ -148,3 +165,32 @@ def _run_uploader(
         env=env,
         text=True,
     )
+
+
+def test_audit_reads_both_trees_without_copy_or_delete(tmp_path: Path) -> None:
+    """The audit uses complete contents, including sources with no stored remote hash."""
+    raw = tmp_path / "raw"
+    sorted_root = tmp_path / "sorted"
+    raw.mkdir()
+    sorted_root.mkdir()
+    result = _run_uploader(raw, sorted_root, mode="audit", delete_removed="1")
+    assert result.returncode == 0, result.stderr
+    assert result.stderr.count("rclone check --download --one-way") == 2
+    assert "rclone copy" not in result.stderr
+    assert "rclone sync" not in result.stderr
+    assert "--combined" in result.stderr
+    assert not (tmp_path / "audit").exists()
+
+
+def test_audit_failure_still_checks_second_tree_and_returns_failure(tmp_path: Path) -> None:
+    """A raw-tree mismatch does not hide sorted-tree audit results."""
+    raw = tmp_path / "raw"
+    sorted_root = tmp_path / "sorted"
+    raw.mkdir()
+    sorted_root.mkdir()
+    result = _run_uploader(raw, sorted_root, mode="audit", dry_run="0", audit_failure="1")
+    assert result.returncode == 1, result.stderr
+    calls = (tmp_path / "calls.txt").read_text().splitlines()
+    assert len(calls) == 2
+    assert all(line.startswith("check --download --one-way") for line in calls)
+    assert "Content audit failed" in result.stderr

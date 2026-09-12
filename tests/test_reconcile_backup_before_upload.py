@@ -377,9 +377,11 @@ def test_main_returns_report_failure_before_local_reconciliation(
     assert reconcile_calls == []
 
 
-@pytest.mark.parametrize("upload_exit", [0, 9])
+@pytest.mark.parametrize(
+    "upload_exit,full_audit,audit_exit", [(0, "0", 0), (9, "0", 0), (0, "1", 0), (0, "1", 7)]
+)
 def test_nightly_durable_claim_releases_only_after_success(
-    tmp_path: Path, upload_exit: int
+    tmp_path: Path, upload_exit: int, full_audit: str, audit_exit: int
 ) -> None:
     """Run the installed wrapper and retain ownership when the upload fails."""
     import shutil
@@ -397,7 +399,12 @@ def test_nightly_durable_claim_releases_only_after_success(
         p.parent.mkdir(parents=True, exist_ok=True)
         p.touch()
     uploader = root / "upload_ihv_data.sh"
-    uploader.write_text(f"#!/bin/bash\nexit {upload_exit}\n")
+    uploader.write_text(
+        "#!/bin/bash\n"
+        f'echo "$UPLOAD_MODE" >> "{tmp_path}/modes.txt"\n'
+        f'if [[ "$UPLOAD_MODE" == audit ]]; then exit {audit_exit}; fi\n'
+        f"exit {upload_exit}\n"
+    )
     uploader.chmod(0o755)
     fake_python = root / "python-fixture"
     calls = tmp_path / "calls.jsonl"
@@ -419,9 +426,12 @@ def test_nightly_durable_claim_releases_only_after_success(
             "IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD": "1",
             "PREUPLOAD_RECONCILE": "0",
             "NIGHTLY_UPLOAD_DISABLE_CAFFEINATE": "1",
+            "NIGHTLY_UPLOAD_FULL_AUDIT": full_audit,
         },
     )
-    assert result.returncode == upload_exit, result.stderr
+    assert result.returncode == (upload_exit or audit_exit), result.stderr
+    modes = (tmp_path / "modes.txt").read_text().splitlines()
+    assert modes == (["copy", "audit"] if full_audit == "1" and upload_exit == 0 else ["copy"])
     arguments = [json.loads(line) for line in calls.read_text().splitlines()]
     acquire = next(args for args in arguments if "acquire" in args)
     assert "--hold-until-release" in acquire

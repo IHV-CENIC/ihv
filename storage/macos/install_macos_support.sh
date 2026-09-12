@@ -205,6 +205,7 @@ macos_install_nightly_payload() {
     for package_file in \
         scripts/local_files.py \
         scripts/nightly_upload_state.py \
+        scripts/nightly_upload_policy.py \
         scripts/s3_operation_lock.py \
         scripts/s3_operation_lock_stores.py \
         scripts/reconcile_backup_before_upload.py \
