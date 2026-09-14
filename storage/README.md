@@ -216,11 +216,28 @@ and the required sibling local `IHV/SORTED` tree to `s3://ihv-cenic/IHV/SORTED/`
 destinations. The nightly wrapper forces `DELETE_REMOVED=0`. It therefore uses additive
 `rclone copy` operations. A missing local path is never authority to delete an S3 object.
 
-Nightly copies compare size and modification time and keep rclone's transfer integrity checks.
-They do not scan every file's checksum before starting transfers. Older objects without rclone
-modification-time metadata can still need an initial hash check or repeat upload to establish
-it. The Sunday 02:00 Pacific run also performs the Saturday-night content audit after both
-uploads finish. The audit compares complete local and S3 contents with
+Nightly copies use `upload_metadata.py` to compare file size and modification time without
+reading file contents. It lists current S3 object identities and checks stored timestamps with
+32 parallel requests. An internal-disk cache reuses timestamps only while the remote size,
+ETag, and server modification time match. Equal-size legacy files can use an approved local
+size/time baseline when S3 has a missing or different stored timestamp. Create it once with
+`upload_metadata.py --plan-only --establish-legacy-baseline` and the usual tree arguments.
+Normal runs read this baseline but never extend it. Later local size/time changes or remote
+identity changes select an upload. Repeating baseline creation does not reset existing entries.
+Baselines live under `~/Library/Application Support/IHV/upload-baselines/`, separate from the
+replaceable metadata cache, and are scoped to endpoint, destination, and local source root.
+They record an accepted starting point, not verified content. Sunday's full content audit still
+detects differences that preserve file size and time. Missing timestamps without a matching
+baseline select an upload. It then runs `rclone copy --no-check-dest --retries 1` for the
+selected files only. Transfers retain normal integrity checks, use eight workers, and report
+progress each minute. `UPLOAD_CHECKERS` and `UPLOAD_TRANSFERS` override the worker counts.
+`UPLOAD_PLAN_ONLY=1` reports the proposed file count and bytes without transfers.
+`UPLOAD_METADATA_CACHE_DIR` sets the cache location. The installer creates an isolated
+`upload-venv` with boto3. `UPLOAD_PYTHON` can select another Python interpreter with boto3
+installed.
+
+The Sunday 02:00 Pacific run also performs the Saturday-night content audit after both uploads
+finish. The audit compares complete local and S3 contents with
 `rclone check --download --one-way`. This includes objects without a stored S3 checksum. It
 reports differences without repairing or deleting either copy. It reads all included contents
 from S3, so the weekly audit can take several hours.
@@ -540,6 +557,20 @@ confirm there is no active `app=ihv-s3-to-cephfs-mirror` pod. Then delete the st
 
 Automounts S3 and CephFS on login on the backup Mac and optionally installs the nightly
 local-volume S3 backup agent.
+
+For remote Mac Studio access, connect the existing `UniFi Teleport` VPN before SSH. Use
+`scutil --nc start 'UniFi Teleport'`, then check `scutil --nc status 'UniFi Teleport'` and the
+assigned address with `ifconfig`. The Mac Studio is `192.168.1.200`, with account `ihv`. If
+another VPN interferes with routing, bind SSH to the Teleport address. The verified connection
+uses:
+
+```bash
+ssh -i ~/.ssh/id_ed25519_ihv_backup -o IdentitiesOnly=yes \
+  -o BindAddress=192.168.2.6 ihv@192.168.1.200
+```
+
+Use the current Teleport address if its assignment changes. A failed lookup of
+`ihv-mac-studio.localdomain` does not establish that the Mac is unreachable.
 
 | File                               | Purpose                                                                                                        |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |

@@ -212,6 +212,8 @@ elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
     cp "${root}/k8s/incluster_runtime.py" \
         "${tmpdir}/context/k8s/incluster_runtime.py"
 elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor-reconciliation" ]]; then
+    mkdir -p "${tmpdir}/context/ingestion"
+    cp "${root}/ingestion/boundary_aliases.json" "${tmpdir}/context/ingestion/boundary_aliases.json"
     for package in sensors map common k8s ingestion; do
         while IFS= read -r source_relative_path; do
             source_path="${root}/${source_relative_path}"

@@ -73,6 +73,7 @@ def write_review_action_workflow(
         ignored_set_ids=inputs.ignored_set_ids,
         ignored_relative_set_paths=inputs.ignored_relative_set_paths,
         block_overrides=inputs.block_overrides,
+        route_overrides=inputs.route_overrides,
         split_block_overrides=inputs.split_block_overrides,
         review_notes=inputs.review_notes,
         reviewed_by=inputs.reviewed_by,

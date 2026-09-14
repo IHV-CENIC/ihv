@@ -15,7 +15,16 @@ from ingestion.spatial_capture_boundary_policy import (
 def test_boundary_label_and_capture_policy_owners_have_direct_surfaces() -> None:
     """Keep label classification separate from source and altitude policy."""
 
-    assert spatial_boundary_labels.__all__ == ["is_big_route_boundary"]
+    assert set(spatial_boundary_labels.__all__) == {
+        "is_big_route_boundary",
+        "canonical_block_id",
+        "block_alias",
+        "block_directory_name",
+        "canonical_route_boundary_id",
+        "route_boundary_alias",
+        "route_directory_name",
+        "route_boundary_metadata",
+    }
     assert spatial_capture_boundary_policy.__all__ == [
         "BIG_ROUTE_BOUNDARY_MIN_AVERAGE_AGL_M",
         "SINGLE_BLOCK_SOURCE_TOKENS",

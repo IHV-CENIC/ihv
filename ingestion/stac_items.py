@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ingestion.spatial_boundary_labels import route_boundary_alias, block_alias
+
 from collections.abc import Iterable as _Iterable
 from collections.abc import Mapping as _Mapping
 from typing import Any as _Any
@@ -56,6 +58,7 @@ def dataset_to_stac_item(
         "processing_metadata",
         "public_asset_uri",
         "route_id",
+        "route_boundary_id",
         "storage_uri",
         "source_asset_class",
         "source_metadata",
@@ -65,6 +68,11 @@ def dataset_to_stac_item(
     for field in optional_fields:
         if data.get(field):
             properties[f"ihv:{field}"] = data[field]
+
+    if data.get("block_id"):
+        properties["ihv:block_alias"] = block_alias(str(data["block_id"]))
+    if data.get("route_boundary_id"):
+        properties["ihv:route_alias"] = route_boundary_alias(str(data["route_boundary_id"]))
 
     collection_id = _stac_collection_id(record)
     return {

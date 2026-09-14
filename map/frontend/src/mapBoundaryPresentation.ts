@@ -7,16 +7,16 @@
  * changing the canonical boundary properties.
  */
 
+import boundaryAliases from "../../../ingestion/boundary_aliases.json";
+
 import { boundaryBounds, boundaryName } from "./mapBoundaryGeometry";
 
 /** Canonical route-boundary names mapped to the concise labels used in the public map. */
-export const BOUNDARY_DISPLAY_NAMES = {
-  "Big 1/Still boundary": "Big 1",
-  "Big 2/Still boundary": "Big 2",
-  "Big 3/Still boundary": "Big 3",
-  "Big 4/Still boundary": "Big 4",
-  "C High PG boundary": "Ca",
-};
+export const BOUNDARY_DISPLAY_NAMES = Object.fromEntries(
+  Object.entries({ ...boundaryAliases.routes, ...boundaryAliases.blocks }).map(
+    ([canonical, alias]) => [canonical, alias.display],
+  ),
+);
 
 /** Return whether a canonical feature is an explicitly typed UgCS route boundary. */
 export function isUgcsRouteBoundary(feature) {

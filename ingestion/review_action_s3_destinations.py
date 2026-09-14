@@ -51,8 +51,8 @@ def destination_matches_source(
         ``True`` when size and available ETag evidence are compatible with a completed copy.
     """
 
-    source_size = int(cast(Any, source_payload.get("ContentLength") or -1))
-    destination_size = int(cast(Any, destination_payload.get("ContentLength") or -2))
+    source_size = _content_length(source_payload, -1)
+    destination_size = _content_length(destination_payload, -2)
     if source_size != destination_size:
         return False
     source_etag = normalize_s3_etag(source_payload.get("ETag"))
@@ -123,7 +123,7 @@ def _destination_matches_expected(
     """Return whether a destination matches operation metadata without a source head."""
 
     if expected_size is not None:
-        destination_size = int(cast(Any, destination_payload.get("ContentLength") or -1))
+        destination_size = _content_length(destination_payload, -1)
         if destination_size != expected_size:
             return False
     if expected_etag:
@@ -146,7 +146,16 @@ def _destination_size_matches(
 
     if expected_size is None:
         return False
-    return int(cast(Any, destination_payload.get("ContentLength") or -1)) == expected_size
+    return _content_length(destination_payload, -1) == expected_size
+
+
+def _content_length(payload: Mapping[str, object], missing: int) -> int:
+    """Retain integer zero while preserving existing invalid-value conversion behavior."""
+
+    value = payload.get("ContentLength")
+    if type(value) is int:
+        return value
+    return int(cast(Any, value or missing))
 
 
 def _is_multipart_etag(value: str) -> bool:

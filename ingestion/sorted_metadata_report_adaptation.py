@@ -18,6 +18,7 @@ from ingestion.metadata_report_files import (
     sidecar_content_metadata as _sidecar_content_metadata,
     sidecars_for_media as _sidecars_for_media,
 )
+from ingestion.prefixes import sorted_collection_path
 from ingestion.sorted_paths import parse_sorted_set_path as _parse_sorted_set_path
 from ingestion.sorted_set_metadata_coordinates import (
     coordinate_summary as _coordinate_summary,
@@ -50,9 +51,14 @@ def adapt_sorted_set_record_for_validation(
 
     adapted = dict(record)
     relative_parent = str(record.get("relative_set_path") or "").strip("/")
-    path_parts = _parse_sorted_set_path(relative_parent)
+    path_parts = _parse_sorted_set_path(sorted_collection_path(relative_parent, sorted_prefix))
     path_metadata = {
         "block_id": path_parts.block_id,
+        **(
+            {"route_boundary_id": path_parts.route_boundary_id}
+            if path_parts.route_boundary_id
+            else {}
+        ),
         "capture_date": path_parts.capture_date,
         "source": path_parts.source,
         "set_name": path_parts.set_name,

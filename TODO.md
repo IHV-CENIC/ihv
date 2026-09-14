@@ -78,12 +78,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       in 9.413 seconds against a ten-second limit. Check probe startup cost and current restart
       rates before changing health limits.
 
-- [ ] Complete the platform repairs identified by the September 10 probes: node image
-      content/transfer failure, Northwestern DNS/network loss, runtime instability, southeast
-      Ceph slow operations, and the per-CronJob scheduling gap. Scoped exclusions are in place;
-      obtain platform logs and rerun the probes before closing these causes. See the
-      [platform follow-up](k8s/monitoring/incidents/2026-09-10-platform-followup.md).
-
 - [ ] Complete the namespace inventory for `ihv-jupyterlab` and `ihv-llm` with authorized read
       access. Current Kubernetes requests return HTTP 403.
 
@@ -104,11 +98,6 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       idle NodeODM suspension, PostgreSQL CPU sizing, and the deployed Dagster health fix are
       complete. Mac alerts matched credential maintenance, and fresh local checks passed. See
       the [alert investigation](k8s/monitoring/incidents/2026-09-10-alert-causes.md).
-
-- [ ] Replace or renew the archive verifier key before `2026-10-10T15:25:32.157000+00:00`. Its
-      current permissions remain tenant-admin. Implement strict read-only verification through
-      an operation and device allowlist before claiming reduced permissions. Preserve
-      credential identity checks and verified replay. See the credential transport review.
 
 - [ ] Make the collector-token maintenance helper resumable before reuse. Reconcile old/new
       server and Secret states while keeping incomplete producers suspended. The September 10

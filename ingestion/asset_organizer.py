@@ -12,6 +12,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from ingestion.prefixes import sorted_route_set_prefix
 from ingestion.prefixes import DEFAULT_ROOT as _DEFAULT_ROOT
 from ingestion.prefixes import sorted_set_prefix as _sorted_set_prefix
 from ingestion.report_update_helpers import (
@@ -108,7 +109,11 @@ def _organize_set(
         return media_set, _event(media_set, "skipped", _SORTING_CANDIDATE_NOT_READY_REASON)
 
     fields = _destination_fields(media_set)
-    missing = [name for name, value in fields.items() if not value]
+    missing = [
+        name
+        for name, value in fields.items()
+        if not value and not (name == "block_id" and candidate.get("route_boundary_id"))
+    ]
     if missing:
         candidate["status"] = "needs_review"
         candidate.setdefault("reasons", [])
@@ -118,24 +123,27 @@ def _organize_set(
         media_set["sorting_candidate"] = candidate
         return media_set, _event(media_set, "skipped", "missing_destination_fields")
 
-    destination_prefix = _sorted_set_prefix(
-        str(fields["block_id"]),
+    route_id = str(candidate.get("route_boundary_id") or "")
+    destination_builder = sorted_route_set_prefix if route_id else _sorted_set_prefix
+    destination_prefix = destination_builder(
+        route_id or str(fields["block_id"]),
         str(fields["capture_date"]),
         str(fields["source"]),
         str(fields["set_name"]),
         root=root,
     )
+    layout = f"{root}/SORTED/" + ("UGCS" if route_id else "BLOCKS")
     candidate["destination_prefix"] = destination_prefix
     candidate["destination_uri"] = _s3_uri(bucket, destination_prefix)
     candidate["canonical_layout"] = {
-        "layout": f"{root}/SORTED/BLOCKS",
+        "layout": layout,
         "root": root,
     }
     media_set["sorting_candidate"] = candidate
     metadata = dict(media_set.get("extracted_metadata") or {})
     metadata["asset_organization"] = {
         "destination_prefix": destination_prefix,
-        "layout": f"{root}/SORTED/BLOCKS",
+        "layout": layout,
         "operation_count": len(media_set.get("files") or []),
         "root": root,
     }

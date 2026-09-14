@@ -7,6 +7,8 @@ network transport and verification belong to the direct ``sorted_mismatch_s3_*``
 
 from __future__ import annotations
 
+from ingestion.prefixes import NON_BLOCK_SORTED_DESTINATIONS, sorted_location_prefix
+
 from collections.abc import Callable as _Callable
 from dataclasses import dataclass as _dataclass
 from dataclasses import field as _field
@@ -65,9 +67,6 @@ class SortedMismatchPlanState:
         )
 
 
-_NON_BLOCK_SORTED_DESTINATIONS = {"CREEK", "OFFICE"}
-
-
 def sorted_destination_prefix(
     root: SortedMismatchS3Root,
     destination: str,
@@ -83,16 +82,13 @@ def sorted_destination_prefix(
     relative_suffix = relative_suffix.strip("/")
     if not destination or not relative_suffix:
         raise ValueError("sorted destination and relative suffix must not be empty")
-    destination_upper = destination.upper()
-    if destination_upper in _NON_BLOCK_SORTED_DESTINATIONS:
-        block_suffix = "/BLOCKS"
-        if not root.prefix.endswith(block_suffix):
-            raise ValueError(
-                "non-block sorted destinations require a root prefix ending in /BLOCKS"
-            )
-        sorted_root = root.prefix[: -len(block_suffix)]
-        return f"{sorted_root}/{destination_upper}/{relative_suffix}/"
-    return f"{root.prefix}/{destination}/{relative_suffix}/"
+    if destination.upper() in NON_BLOCK_SORTED_DESTINATIONS and not root.prefix.endswith(
+        ("/SORTED", "/BLOCKS")
+    ):
+        raise ValueError(
+            "non-block sorted destinations require a root prefix ending in /BLOCKS"
+        )
+    return f"{sorted_location_prefix(root.prefix, destination)}{relative_suffix}/"
 
 
 def same_object(left: dict[str, _Any], right: dict[str, _Any]) -> bool:

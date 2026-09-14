@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ingestion.prefixes import sorted_location_prefix
+
 from datetime import datetime, timezone
 import re
 from pathlib import Path
@@ -146,7 +148,7 @@ def sorting_destination_prefix(
     source_segment = _segment(source)
     set_segment = _segment(set_name)
     return (
-        f"{sorted_prefix.strip('/')}/{block_segment}/{date_segment}/"
+        f"{sorted_location_prefix(sorted_prefix, block_segment)}{date_segment}/"
         f"{source_segment}/{set_segment}/"
     )
 

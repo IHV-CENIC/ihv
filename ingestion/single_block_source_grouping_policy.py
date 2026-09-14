@@ -7,6 +7,8 @@ and merged spatial-assignment policy.
 
 from __future__ import annotations
 
+from ingestion.spatial_boundary_labels import block_directory_name
+
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -136,7 +138,9 @@ def build_single_block_source_group(
 
     set_name = _set_name(source, capture_date, block_id)
     if projection == "sorted":
-        relative_set_path = f"{block_id}/{capture_date}/{source}/{set_name}"
+        relative_set_path = (
+            f"{block_directory_name(block_id)}/{capture_date}/{source}/{set_name}"
+        )
         grouped_for = "sorted_validation_and_actions"
     elif projection == "unsorted":
         if source_root is None:

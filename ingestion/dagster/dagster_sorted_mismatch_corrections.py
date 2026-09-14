@@ -6,6 +6,7 @@ execution primitives remain private dependencies of that adapter.
 
 from __future__ import annotations
 
+import os as _os
 from typing import Any
 
 from ingestion.dagster.dagster_artifact_s3 import (
@@ -56,7 +57,12 @@ if asset is not None:
             String,
             default_value=_DEFAULT_SORTED_MISMATCH_APPLY_REPORT_PATH,
         ),
-        "root_uri": Field(String, default_value=_DEFAULT_SORTED_MISMATCH_ROOT_URI),
+        "root_uri": Field(
+            String,
+            default_value=_os.environ.get(
+                "MAP_SORTED_MEDIA_URI", _DEFAULT_SORTED_MISMATCH_ROOT_URI
+            ),
+        ),
         "backup_prefix": Field(String, default_value=""),
         "execute": Field(Bool, default_value=False),
         "endpoint_url": Field(String, default_value=""),

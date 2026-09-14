@@ -63,6 +63,8 @@ class _FakeManagedCopyClient:
         self.copy_calls: list[dict[str, object]] = []
         self.put_calls: list[dict[str, object]] = []
         self.deleted_keys: list[str] = []
+        self.tags: dict[str, list[dict[str, str]]] = {}
+        self.ignore_tag_writes = False
 
     def head_object(self, *, Bucket: str, Key: str) -> dict[str, object]:
         """Return the configured object head or a boto3-style missing-key error."""
@@ -94,6 +96,17 @@ class _FakeManagedCopyClient:
             **self.objects[CopySource["Key"]],
             "ETag": '"managed-copy-etag-4"',
         }
+
+    def put_object_tagging(self, *, Bucket: str, Key: str, Tagging: dict) -> None:
+        """Store explicit tags independently of the copy request."""
+
+        if not self.ignore_tag_writes:
+            self.tags[Key] = Tagging["TagSet"]
+
+    def get_object_tagging(self, *, Bucket: str, Key: str) -> dict:
+        """Read back the tags that storage actually retained."""
+
+        return {"TagSet": self.tags.get(Key, [])}
 
     def delete_object(self, *, Bucket: str, Key: str) -> None:
         """Record a delete and remove the configured object."""
@@ -190,6 +203,7 @@ def test_copy_tagging_execution_uses_boto3_preflights(monkeypatch) -> None:
         }
     ]
     assert client.deleted_keys == [source_key]
+    assert client.tags[destination_key] == [{"Key": "ihv:sorting-status", "Value": "approved"}]
     assert result["operations"][0]["status"] == "moved"
 
 
@@ -395,3 +409,30 @@ def test_rollback_execution_verifies_source_and_deletes_destination(monkeypatch)
     assert result["summary"]["executed_operation_count"] == 1
     assert result["operations"][0]["status"] == "deleted"
     assert client.deleted_keys == [destination_key]
+
+
+def test_tag_readback_failure_keeps_source_and_retry_repairs_destination(monkeypatch) -> None:
+    """Missing copied tags cannot lead to source deletion, and retries repair prior copies."""
+    source = "IHV_UPLOAD/_unsorted/image.JPG"
+    destination = "IHV/SORTED/BLOCKS/B-North/2026-09-13/m3m/set/image.JPG"
+    client = _FakeManagedCopyClient({source: _source_payload("source-etag-4")})
+    client.ignore_tag_writes = True
+    _use_client(monkeypatch, client)
+    approval = _single_operation_approval(
+        source, destination, source_etag="source-etag-4", size=20
+    )
+    result = run_copy_tagging_request(
+        approval, trigger_copy_tagging=True, execute_copy_tagging=True
+    )
+    assert result["summary"]["failed_operation_count"] == 1
+    assert "destination tag mismatch" in result["operations"][0]["error"]
+    assert client.deleted_keys == []
+    assert source in client.objects and destination in client.objects
+    client.ignore_tag_writes = False
+    result = run_copy_tagging_request(
+        approval, trigger_copy_tagging=True, execute_copy_tagging=True
+    )
+    assert result["summary"]["moved_operation_count"] == 1
+    assert len(client.copy_calls) == 1
+    assert client.tags[destination] == [{"Key": "ihv:sorting-status", "Value": "approved"}]
+    assert client.deleted_keys == [source]

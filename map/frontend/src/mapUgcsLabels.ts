@@ -154,7 +154,7 @@ function exteriorBoundaryLabelPoint(feature, boundaries) {
 /**
  * Produce display-ready point features for visible UgCS route-boundary labels.
  *
- * Big 1–4 labels stay attached to their respective exterior edges. The ``Ca`` label uses the
+ * Big 1–4 labels stay attached to their respective exterior edges. The ``Ca-Cc`` label uses the
  * stable interior free-space point in Big 1 when that point can be found.
  */
 export function ugcsLabelFeatures(features, allFeatures = features) {

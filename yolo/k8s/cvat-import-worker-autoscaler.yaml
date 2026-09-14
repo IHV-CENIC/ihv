@@ -45,7 +45,8 @@ spec:
       # Allow a cold node time to pull the operations image. ConcurrencyPolicy
       # still prevents overlapping minute reconciliations.
       activeDeadlineSeconds: 300
-      ttlSecondsAfterFinished: 300
+      # Keep failed-run evidence through the next daily investigation.
+      ttlSecondsAfterFinished: 86400
       template:
         metadata:
           labels:
@@ -74,6 +75,8 @@ spec:
                           - nautilus-ext-gpu01.fullerton.edu
                           - hcc-prp-c5038.unl.edu
                           - hcc-chase-shor-c4709.unl.edu
+                          - k8s-haosu-07.sdsc.optiputer.net
+                          - k8s-haosu-15.sdsc.optiputer.net
           securityContext:
             seccompProfile:
               type: RuntimeDefault

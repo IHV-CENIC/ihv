@@ -211,6 +211,24 @@ def _spatial_discrepancy_findings(
         One high- or medium-priority spatial finding, or an empty list when blocks agree.
     """
 
+    path_route = _normalized_block_id(path_metadata.get("route_boundary_id"))
+    if path_route:
+        assignment = extracted_metadata.get("spatial_assignment") or {}
+        suggested = _normalized_block_id(
+            assignment.get("route_boundary_id")
+            or assignment.get("suggested_route_boundary_id")
+        )
+        if suggested and suggested != path_route:
+            return [
+                {
+                    "category": "spatial_discrepancy",
+                    "priority": "medium",
+                    "message": (
+                        f"sorted path route {path_route} differs from GPS route {suggested}"
+                    ),
+                }
+            ]
+        return []
     path_block = _normalized_block_id(path_metadata.get("block_id"))
     if path_block is None:
         return []

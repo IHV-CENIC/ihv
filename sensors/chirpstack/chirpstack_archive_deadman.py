@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sys
 import time
 from typing import Any, Mapping
@@ -14,6 +15,7 @@ from common.environment import (
     positive_float_env as _positive_float_env,
     required_text_env as _required_text_env,
 )
+from common.time_helpers import parse_aware_rfc3339_utc
 from k8s.k8s_failure_alert_state import STATUS_FAILING, STATUS_OK
 from k8s.send_k8s_failure_alert import (
     AlertTransition,
@@ -93,7 +95,7 @@ def _fetch_heartbeat() -> dict[str, Any]:
 def evaluate_heartbeat(
     payload: Mapping[str, Any], maximum_age_seconds: float
 ) -> tuple[bool, str]:
-    """Return external liveness and a credential-free operator summary."""
+    """Require fresh receipt and observation times before reporting external health."""
 
     if payload.get("watchdogId") != "chirpstack-archive":
         raise ValueError("heartbeat response has the wrong watchdogId")
@@ -101,8 +103,8 @@ def evaluate_heartbeat(
     if isinstance(age_value, bool) or not isinstance(age_value, (int, float)):
         raise ValueError("heartbeat response has no numeric ageSeconds")
     age_seconds = float(age_value)
-    if age_seconds < 0:
-        raise ValueError("heartbeat response ageSeconds is negative")
+    if not math.isfinite(age_seconds) or age_seconds < 0:
+        raise ValueError("heartbeat response ageSeconds must be finite and nonnegative")
     reported_healthy = payload.get("healthy")
     if not isinstance(reported_healthy, bool):
         raise ValueError("heartbeat response has no boolean healthy state")
@@ -111,6 +113,16 @@ def evaluate_heartbeat(
         isinstance(value, str) for value in failed_checks
     ):
         raise ValueError("heartbeat response has no valid failedChecks list")
+    timestamps = []
+    for field in ("observedAt", "receivedAt"):
+        value = payload.get(field)
+        if not isinstance(value, str):
+            raise ValueError(f"heartbeat response has no valid {field}")
+        timestamps.append(parse_aware_rfc3339_utc(value))
+    observed_at, received_at = timestamps
+    delivery_delay = (received_at - observed_at).total_seconds()
+    # Receipt age remains authoritative if the sender clock is slightly ahead.
+    observation_age = age_seconds + max(0.0, delivery_delay)
     summary = (
         f"latest cluster-received Mac Studio watchdog heartbeat is {age_seconds:.1f}s old "
         f"(limit {maximum_age_seconds:.0f}s)"
@@ -118,7 +130,9 @@ def evaluate_heartbeat(
     if not reported_healthy:
         failed_summary = ", ".join(failed_checks) or "unspecified local check"
         summary = f"{summary}; Mac watchdog reports failure: {failed_summary}"
-    return age_seconds <= maximum_age_seconds and reported_healthy, summary
+    if observation_age > maximum_age_seconds:
+        summary += f"; original observation is {observation_age:.1f}s old"
+    return observation_age <= maximum_age_seconds and reported_healthy, summary
 
 
 def _send_transition(

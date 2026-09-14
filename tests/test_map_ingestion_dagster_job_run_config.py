@@ -46,7 +46,7 @@ def test_validation_reports_job_is_zero_config_ready() -> None:
     assert sorted_metadata["extractor_local_root"] == ""
     assert unsorted["output_path"].endswith("unsorted-media-intake-full.json")
     assert unsorted["max_sets"] == 0
-    assert unsorted["max_sidecar_bytes"] == 4_000_000
+    assert unsorted["max_sidecar_bytes"] == 8_000_000
     assert unsorted["parse_embedded_gps_content"] is True
     assert unsorted["max_embedded_gps_files_per_set"] == 0
     assert unsorted["max_embedded_gps_sets"] == 0

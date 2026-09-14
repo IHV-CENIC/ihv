@@ -1,5 +1,112 @@
 # Changelog
 
+## 2026-09-14
+
+- Remove the default 5 GB GPS extraction exclusion. Use verified S3 trailer ranges for INSV
+  videos in routine single and batch extraction, with full-file fallback for unsupported
+  layouts.
+
+## 2026-09-13
+
+- Reuse valid embedded GPS caches before applying the media-size extraction limit. Keep the
+  limit for uncached files. Recover GPS from 94 i360 videos in Kubernetes, rebuild affected
+  sorted reports, and replace all 86 report-metadata gap cards with GPS maps.
+
+- Generate a per-capture GPS image gallery for 434 M3M, Mini, and i360 sets. Show sampled
+  tracks against current boundaries and label missing metadata without inferring locations.
+
+- Record four approved M3M Big 2 assignments and three confirmed H2 assignments. Defer all
+  further media moves until the source-by-source review is complete, as requested.
+
+- Consolidate OFFICE captures into `IHV/SORTED/OFFICE/` in cloud storage and on Mac Studio.
+  Shared destination builders and nightly reconciliation now use the top-level collection.
+  Verify all 38 retained files and remove the old `BLOCKS/OFFICE` tree.
+
+- Complete the local boundary folder migration through UniFi Teleport. Preserve file
+  identities, delete 23 Finder metadata files, and restore two missing i360 files from verified
+  cloud copies.
+
+- Separate readable boundary labels from hyphenated folder names. Use `Big 1` and `B North` in
+  displays, `Big-1` and `B-North` in paths, and `Ca-Cc` in both. Preserve canonical IDs and
+  accept legacy folder spellings during scans and review. Deploy both consumers and verify the
+  cloud migration of 57 capture sets and their folder markers.
+- Verify explicit object tags after each copy, including retries, before deleting the source.
+  The storage endpoint ignored replacement tags sent with copy requests.
+- Delete Finder metadata during approved folder cleanup instead of archiving it. Remove and
+  verify the 22 metadata files preserved by the boundary migration.
+
+- Sort six reviewed M3M missions into Big 1/Still. Verify all 14,381 cloud files and record
+  their moves for nightly local reconciliation. The active M3M backlog is now 153 sets.
+
+## 2026-09-12
+
+- Preserve full UGCS route names that contain a slash through copy planning, archive scans, and
+  local reconciliation. Keep Big route identity separate from vineyard blocks.
+
+- Finish the Mini review backlog: five OFFICE captures, one dated NO_GPS clip, and one personal
+  photo. Correct the December capture dates, verify 15 retained cloud files, remove 12 verified
+  duplicates, and update the cumulative move ledger. Align both local upload drives and the
+  sorted archive after full duplicate-content comparisons.
+
+- Sort seven reviewed July 20 Mini clips into H4. Verify all 21 cloud files, preserve each
+  video and its sidecars, and update the nightly reconciliation ledger.
+
+- Sort ten June 1 Mini captures into B North and OFFICE. Verify all 30 cloud files and update
+  the nightly reconciliation ledger. Retain the GPS-dropout repair as an open task.
+
+- Sort six Mini continuation clips and correct three June 2 folders to C High PG. Verify all 27
+  cloud files and move the nine corrected local files under the Mac media lock.
+
+- Sort 16 reviewed Mini captures into B North, F, P, and H4. Verify all 48 files and update the
+  cumulative move ledger. Use the SRT date for the July 20 H4 capture.
+
+- Move five approved Mini captures into the C High PG route archive. Verify all 15 files and
+  update the cumulative move ledger. Keep each video and its sidecars together.
+
+- Support reviewed M3M and Mini destinations under `SORTED/UGCS`. Preserve route identity
+  through copy planning, archive discovery, and local upload reconciliation.
+
+- Assign the two remaining July 23 glasses boundary-row clips to H4 after user review. Verify
+  both moves and preserve the videos intact.
+
+- Sort 23 glasses captures into user-approved H4, H5, and B North locations. Verify all 25
+  files and retain timestamp-match evidence in the approved move manifest.
+
+- Defer two orphan glasses XMP files into the dated NO_GPS backlog in cloud storage and the
+  local upload source. Recover sorted I360 telemetry for the remaining glasses review.
+
+- Move Tom's two I360 exports without GPS into the dated NO_GPS backlog in cloud storage and
+  the local upload source. Preserve their filenames and record the embedded date basis.
+
+- Exclude the I360 June 9 MISC support tree from capture scans. Sort three reviewed captures
+  into OFFICE, Ca, and B North. Consolidate five presentations under `_misc/presentations/` and
+  move their local upload sources to prevent repeat uploads to the old paths.
+
+- Sort three July 10 iPhone clips and their sidecars into user-approved blocks P and F. Verify
+  all six destination files and retain the moves in the upload reconciliation ledger.
+
+- Reject delayed archive watchdog observations before reporting recovery, even when their
+  server receipt is fresh. Preserve the existing 180-second freshness limit.
+
+- Read DJI GPS sidecars up to 8 MB in media review workflows. The former 4 MB limit skipped
+  valid telemetry in 61 unresolved drone sets.
+
+- Avoid two nodes with repeated CVAT autoscaler deadline failures and retain Job evidence
+  longer. Size the nightly S3 mirror to one total CPU after reviewing observed demand.
+
+- Approved legacy upload baselines record equal-size files with missing or different S3
+  timestamps. Later file changes still trigger uploads, and Sunday audits verify the existing
+  contents.
+
+- Nightly uploads select files by size and time before transfer, cache remote timestamps, check
+  metadata in parallel, and report transfer progress each minute. Full content checks remain in
+  the Sunday audit.
+
+- Retain the saved I360 GPS reference in scheduled intake scans so glasses matches survive
+  after their reference media moves into sorted storage.
+
+- Exclude the M3M camera support tree (`M3M/MISC/`) from automatic intake scans.
+
 ## 2026-09-11
 
 - Keep the NO_GPS manual backlog out of automatic intake and preserve its paths during backup

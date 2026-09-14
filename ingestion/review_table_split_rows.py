@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ingestion.prefixes import sorted_location_prefix
+
 from collections import Counter
 from typing import Any, Mapping
 
@@ -189,7 +191,8 @@ def _split_destination_uri(
     candidate = dict(item.get("sorting_candidate") or {})
     destination = str(row.get("destination_uri") or candidate.get("destination_uri") or "")
     if "/BLOCKS/_review/" in destination:
-        return destination.replace("/BLOCKS/_review/", f"/BLOCKS/{block_id}/", 1)
+        root, tail = destination.split("/BLOCKS/_review/", 1)
+        return sorted_location_prefix(root + "/BLOCKS", block_id) + tail
     return destination
 
 

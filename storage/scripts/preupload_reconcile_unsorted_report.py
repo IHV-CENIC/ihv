@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
+from storage.s3_uri import safe_relative_s3_key as _safe_relative_s3_key
 from common.json_helpers import load_json_object
 
 from .preupload_reconcile_rclone import (
@@ -37,7 +38,7 @@ class ProcessedUnsortedSourcePlan:
 
     source_relative: Path
     destination_relatives: tuple[Path | None, ...]
-    destination_root: Literal["sorted", "upload"] = "sorted"
+    destination_root: Literal["sorted", "upload", "archive"] = "sorted"
 
 
 def load_processed_unsorted_plans(
@@ -61,7 +62,7 @@ def load_processed_unsorted_plans(
 
     payload = load_json_object(copy_report)
     destinations_by_source: dict[
-        tuple[Path, Literal["sorted", "upload"]], list[Path | None]
+        tuple[Path, Literal["sorted", "upload", "archive"]], list[Path | None]
     ] = {}
     for operation in payload.get("operations") or []:
         if not isinstance(operation, Mapping):
@@ -77,10 +78,16 @@ def load_processed_unsorted_plans(
             continue
         destination_key = str(operation.get("destination_key") or "")
         upload_relative = _relative_key_under_prefix(destination_key.strip("/"), s3_prefix)
-        destination_root: Literal["sorted", "upload"] = "sorted"
+        destination_root: Literal["sorted", "upload", "archive"] = "sorted"
         if upload_relative and upload_relative.startswith("_unsorted/NO_GPS/"):
             destination_root = "upload"
             destination_relative = _safe_relative_path(upload_relative)
+        elif destination_key.startswith(
+            ("IHV/SORTED/UGCS/", "IHV/SORTED/OFFICE/", "IHV/SORTED/CREEK/")
+        ):
+            destination_root = "archive"
+            archive_relative = _safe_relative_s3_key(destination_key, "IHV/SORTED")
+            destination_relative = Path(archive_relative) if archive_relative else None
         else:
             destination_relative = _sorted_destination_relative_path(destination_key)
         destinations_by_source.setdefault((source_relative, destination_root), []).append(

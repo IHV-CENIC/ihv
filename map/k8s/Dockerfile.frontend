@@ -11,6 +11,7 @@ COPY map/frontend/package.json map/frontend/package-lock.json ./
 RUN npm install --global "npm@${NPM_VERSION}" \
     && npm ci
 
+COPY ingestion/boundary_aliases.json /ingestion/boundary_aliases.json
 COPY map/frontend/ /frontend-source/
 RUN cp -a /frontend-source/. /workspace/
 RUN npm run build

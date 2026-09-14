@@ -91,6 +91,8 @@ class _ProcessedSourceReconciler:
                 if self._plan.destination_root == "upload"
                 else self._execution.sorted_root
             )
+            if self._plan.destination_root == "archive":
+                root = root.parent if root.name == "BLOCKS" else root
             destination = root / destination_relative
             if destination in self._seen_destinations:
                 continue

@@ -22,6 +22,8 @@ def test_heartbeat_evaluation_uses_cluster_received_age() -> None:
     healthy, summary = deadman.evaluate_heartbeat(
         {
             "watchdogId": "chirpstack-archive",
+            "observedAt": "2026-08-21T23:00:00Z",
+            "receivedAt": "2026-08-21T23:00:00Z",
             "ageSeconds": 179.9,
             "healthy": True,
             "failedChecks": [],
@@ -31,6 +33,8 @@ def test_heartbeat_evaluation_uses_cluster_received_age() -> None:
     stale, stale_summary = deadman.evaluate_heartbeat(
         {
             "watchdogId": "chirpstack-archive",
+            "observedAt": "2026-08-21T23:00:00Z",
+            "receivedAt": "2026-08-21T23:00:00Z",
             "ageSeconds": 180.1,
             "healthy": True,
             "failedChecks": [],
@@ -56,18 +60,24 @@ def test_heartbeat_evaluation_uses_cluster_received_age() -> None:
         {"watchdogId": "chirpstack-archive", "healthy": True, "failedChecks": []},
         {
             "watchdogId": "chirpstack-archive",
+            "observedAt": "2026-08-21T23:00:00Z",
+            "receivedAt": "2026-08-21T23:00:00Z",
             "ageSeconds": True,
             "healthy": True,
             "failedChecks": [],
         },
         {
             "watchdogId": "chirpstack-archive",
+            "observedAt": "2026-08-21T23:00:00Z",
+            "receivedAt": "2026-08-21T23:00:00Z",
             "ageSeconds": -1,
             "healthy": True,
             "failedChecks": [],
         },
         {
             "watchdogId": "chirpstack-archive",
+            "observedAt": "2026-08-21T23:00:00Z",
+            "receivedAt": "2026-08-21T23:00:00Z",
             "ageSeconds": 1,
             "healthy": "yes",
             "failedChecks": [],
@@ -87,6 +97,8 @@ def test_heartbeat_evaluation_propagates_local_watchdog_failure() -> None:
     healthy, summary = deadman.evaluate_heartbeat(
         {
             "watchdogId": "chirpstack-archive",
+            "observedAt": "2026-08-21T23:00:00Z",
+            "receivedAt": "2026-08-21T23:00:00Z",
             "ageSeconds": 1,
             "healthy": False,
             "failedChecks": ["mqtt-bridge", "delivery-backlog"],
@@ -200,6 +212,8 @@ def test_deadman_sends_failure_and_recovery_through_shared_sender(
         "_fetch_heartbeat",
         lambda: {
             "watchdogId": "chirpstack-archive",
+            "observedAt": "2026-08-21T23:00:00Z",
+            "receivedAt": "2026-08-21T23:00:00Z",
             "ageSeconds": 1,
             "healthy": True,
             "failedChecks": [],
@@ -327,3 +341,49 @@ def test_reconciler_copies_only_heartbeat_token_and_uses_deadman_image() -> None
     assert "ihv-chirpstack-archive-deadman-token" in source
     assert "SENSOR_INGESTION_TOKEN: .data.SENSOR_INGESTION_TOKEN" in source
     assert not hasattr(deadman, "_positive_float")
+
+
+def test_delayed_healthy_observation_cannot_send_recovery(monkeypatch):
+    """Replay the September 12 heartbeat delayed across the PostGIS outage."""
+    payload = {
+        "watchdogId": "chirpstack-archive",
+        "observedAt": "2026-09-12T20:06:03.106877Z",
+        "receivedAt": "2026-09-12T20:20:28.714796+00:00",
+        "ageSeconds": 39.9,
+        "healthy": True,
+        "failedChecks": [],
+    }
+    transitions = []
+    monkeypatch.setattr(deadman, "_fetch_heartbeat", lambda: payload)
+    monkeypatch.setattr(deadman, "_send_transition", lambda **kw: transitions.append(kw) or 0)
+    assert deadman.run_deadman() == 1
+    assert transitions[-1]["status"] == "failing"
+    assert "observation" in transitions[-1]["reason"]
+    payload.update(observedAt="2026-09-12T20:20:28Z")
+    assert deadman.run_deadman() == 0
+    assert transitions[-1]["status"] == "ok"
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("observedAt", None),
+        ("receivedAt", "bad-time"),
+        ("observedAt", "2026-09-12T20:00:00"),
+        ("ageSeconds", float("nan")),
+        ("ageSeconds", float("inf")),
+    ],
+)
+def test_observation_freshness_requires_valid_timestamps_and_age(field, value):
+    """Reject absent timestamps and nonfinite ages instead of clearing an alert."""
+    payload = {
+        "watchdogId": "chirpstack-archive",
+        "observedAt": "2026-09-12T20:00:00Z",
+        "receivedAt": "2026-09-12T20:00:01Z",
+        "ageSeconds": 1,
+        "healthy": True,
+        "failedChecks": [],
+    }
+    payload[field] = value
+    with pytest.raises(ValueError):
+        deadman.evaluate_heartbeat(payload, 180)

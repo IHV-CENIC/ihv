@@ -44,6 +44,7 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
                 "pas.hart2.net.internet2.edu",
                 "hcc-nrp-sec-c1109.unl.edu",
                 "hcc-nrp-pki-c1703.unl.edu",
+                "hcc-chase-shor-c4705.unl.edu",
             ],
         }
     ]

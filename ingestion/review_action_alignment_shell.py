@@ -86,6 +86,9 @@ def _render_move_line(move: Mapping[str, Any]) -> str:
     """Render one approved move with safe double-quoted relative paths."""
 
     source_path = _shell_double_quote(str(move["source_ihv_path"]))
+    if move.get("destination_archive_path"):
+        destination_path = _shell_double_quote(str(move["destination_archive_path"]))
+        return f'move_path "$SRC_BASE/{source_path}" "$DST_BASE/../{destination_path}"\n'
     destination_path = _shell_double_quote(str(move["destination_blocks_path"]))
     return f'move_path "$SRC_BASE/{source_path}" "$DST_BASE/{destination_path}"\n'
 

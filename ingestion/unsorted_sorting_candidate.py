@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ingestion.unsorted_intake_paths import sorting_destination_prefix
+from ingestion.spatial_boundary_labels import canonical_block_id, block_alias
 from storage.s3_uri import s3_uri as _s3_uri
 
 
@@ -62,6 +63,8 @@ def build_sorting_candidate(
         and downstream catalog stages.
     """
 
+    if block_id is not None:
+        block_id = canonical_block_id(block_id)
     reasons = list(classification.get("reasons") or [])
     if block_id is None:
         route_boundary_match = _route_boundary_assignment_id(spatial_assignment)
@@ -90,6 +93,7 @@ def build_sorting_candidate(
         "destination_prefix": destination_prefix,
         "destination_uri": _s3_uri(bucket, destination_prefix),
         "block_id": block_id,
+        **({"block_alias": block_alias(block_id)} if block_id else {}),
         "capture_date": capture_date,
         "source": source,
         "set_name": set_name,

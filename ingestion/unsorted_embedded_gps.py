@@ -93,23 +93,22 @@ def _uncached_items(
     for item in _records.eligible_embedded_gps_media(files):
         if remaining == 0:
             break
+        cached_metadata = _cached_unsorted_embedded_gps_metadata(
+            settings.cache_root,
+            bucket,
+            item,
+            max_points=settings.max_points,
+            sample_every=settings.sample_every,
+        )
         size = int(item.get("size") or 0)
-        if settings.max_media_bytes > 0 and size > settings.max_media_bytes:
+        if cached_metadata is not None:
+            item["embedded_gps_metadata"] = cached_metadata
+        elif settings.max_media_bytes > 0 and size > settings.max_media_bytes:
             item["embedded_gps_metadata"] = _records.oversized_embedded_gps_metadata(
                 sample_every=settings.sample_every
             )
         else:
-            cached_metadata = _cached_unsorted_embedded_gps_metadata(
-                settings.cache_root,
-                bucket,
-                item,
-                max_points=settings.max_points,
-                sample_every=settings.sample_every,
-            )
-            if cached_metadata is not None:
-                item["embedded_gps_metadata"] = cached_metadata
-            else:
-                uncached_items.append(item)
+            uncached_items.append(item)
         if remaining is not None:
             remaining -= 1
     return uncached_items

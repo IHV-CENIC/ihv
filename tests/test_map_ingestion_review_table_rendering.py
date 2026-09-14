@@ -94,7 +94,8 @@ def test_build_unsorted_review_table_keeps_route_boundary_split_payload_single_r
     assert table["rows"][0]["source_set_row_index"] == 1
     assert table["rows"][0]["split_action"] == ""
     assert "Big route-boundary best fits: 1 row / 1 source set" in markdown
-    assert "Big 3/Still boundary: 1 row / 1 source set" in markdown
+    assert "Big 3: 1 row / 1 source set" in markdown
+    assert "Big 3/Still boundary" not in markdown
 
 
 def test_render_review_table_markdown_is_dagster_preview_friendly() -> None:

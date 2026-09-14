@@ -8,6 +8,7 @@ from typing import Any
 
 import yaml
 
+from k8s.cluster_node_exclusions import MANIFEST, load_manifest
 from yolo.scripts.cvat_import_worker_autoscaler import (
     desired_replicas,
     replica_count_from_scale,
@@ -183,21 +184,7 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",
-            "values": [
-                "k8s-chase-ci-05.calit2.optiputer.net",
-                "gpn-cisco1-nautilus.greatplains.net",
-                "gpn-cisco2-nautilus.greatplains.net",
-                "gpn-fiona-mizzou-7.rnet.missouri.edu",
-                "hcc-chase-shor-c4705.unl.edu",
-                "bak-hpc2.csub.edu",
-                "k8s-3090-01.usd.edu",
-                "ry-gpu-15.sdsc.optiputer.net",
-                "ry-gpu-16.sdsc.optiputer.net",
-                "hcc-nrp-sec-c1109.unl.edu",
-                "nautilus-ext-gpu01.fullerton.edu",
-                "hcc-prp-c5038.unl.edu",
-                "hcc-chase-shor-c4709.unl.edu",
-            ],
+            "values": load_manifest(MANIFEST)["profiles"]["cvat-autoscaler"],
         }
     ]
     assert container["resources"] == {

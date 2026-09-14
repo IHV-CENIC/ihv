@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ingestion.spatial_boundary_labels import route_boundary_metadata, block_alias
+
 from typing import Any, Iterable, Mapping, Sequence
 
 from ingestion.report_set_duplicates import (
@@ -139,6 +141,22 @@ def _candidate_entry(
     bucket = source_bucket or str(item.get("bucket") or "")
     status = "approved" if set_id in approved_set_ids else "pending"
     lineage_tags = _lineage_copy_tags(item)
+    block_metadata = (
+        {"block_alias": block_alias(str(candidate["block_id"]))}
+        if candidate.get("block_id")
+        else {}
+    )
+    route_metadata = (
+        route_boundary_metadata(str(candidate["route_boundary_id"]))
+        if candidate.get("route_boundary_id")
+        else {}
+    )
+    lineage_tags.update(
+        {
+            "ihv:" + key.replace("_", "-"): value
+            for key, value in (route_metadata | block_metadata).items()
+        }
+    )
     return {
         "set_id": set_id,
         "relative_set_path": report_relative_set_path(item),
@@ -156,6 +174,8 @@ def _candidate_entry(
         },
         "metadata": {
             "block_id": candidate.get("block_id"),
+            **route_metadata,
+            **block_metadata,
             "capture_date": candidate.get("capture_date"),
             "source": candidate.get("source"),
             "set_name": candidate.get("set_name"),

@@ -380,6 +380,9 @@ def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
     ]
     expected_env = {
         "MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY": "12",
+        "MAP_UNSORTED_I360_REFERENCE_REPORT_PATH": (
+            "/var/lib/map-ingestion/reports/i360-gps-reference.json"
+        ),
         "MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT": "2",
         "MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS": "14400",
         "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES": (

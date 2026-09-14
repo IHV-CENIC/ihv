@@ -187,6 +187,9 @@ macos_install_local_operation_lock_runtime() {
 macos_install_nightly_payload() {
     local package_file
 
+    # Keep SDK dependencies isolated from Homebrew's managed Python installation.
+    python3 -m venv "${MACOS_INSTALL_SCRIPTS_DIR}/upload-venv"
+    "${MACOS_INSTALL_SCRIPTS_DIR}/upload-venv/bin/python3" -m pip install 'boto3>=1.43.74,<2'
     macos_install_copy_wrapper_script "run-nightly-upload.sh"
     cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/upload_ihv_data.sh" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
@@ -206,6 +209,7 @@ macos_install_nightly_payload() {
         scripts/local_files.py \
         scripts/nightly_upload_state.py \
         scripts/nightly_upload_policy.py \
+        scripts/upload_metadata.py \
         scripts/s3_operation_lock.py \
         scripts/s3_operation_lock_stores.py \
         scripts/reconcile_backup_before_upload.py \

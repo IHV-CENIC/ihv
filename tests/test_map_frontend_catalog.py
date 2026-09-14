@@ -243,8 +243,12 @@ const withGeometry = (source) => source.replace(
   'from "./mapBoundaryGeometry";',
   `from "${geometryUrl}";`,
 );
+const aliases = JSON.parse(fs.readFileSync("ingestion/boundary_aliases.json", "utf8"));
 const presentation = await import(moduleUrl(withGeometry(
-  fs.readFileSync("map/frontend/src/mapBoundaryPresentation.ts", "utf8"),
+  fs.readFileSync("map/frontend/src/mapBoundaryPresentation.ts", "utf8").replace(
+    'import boundaryAliases from "../../../ingestion/boundary_aliases.json";',
+    `const boundaryAliases = ${JSON.stringify(aliases)};`,
+  ),
 )));
 const labels = await import(moduleUrl(withGeometry(
   fs.readFileSync("map/frontend/src/mapUgcsLabels.ts", "utf8"),
@@ -271,6 +275,7 @@ const labelSets = [
 ].map(() => labels.ugcsLabelFeatures(features, features));
 console.log(JSON.stringify({
   labelSets,
+  displayNames: features.map((feature) => feature.properties.display_name),
   bigLabelsOnOwnBoundary: labelSets[0]
     .filter((label) => label.properties.display_name.startsWith("Big "))
     .every((label) => onBoundary(label.geometry.coordinates, features.find(
@@ -287,6 +292,10 @@ console.log(JSON.stringify({
     )
     output = json.loads(result.stdout)
 
+    assert {"Big 1", "Big 2", "Big 3", "Big 4", "Ca-Cc", "B North"} <= set(
+        output["displayNames"]
+    )
+    assert "Big-1" not in output["displayNames"]
     assert output["bigLabelsOnOwnBoundary"] is True
     assert output["labelSets"][0] == output["labelSets"][1]
 

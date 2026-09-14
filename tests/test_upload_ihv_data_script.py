@@ -26,7 +26,8 @@ def test_dry_run_syncs_raw_and_canonical_sorted_prefixes(tmp_path: Path) -> None
     assert result.stderr.count("[DRY RUN] Would run:") == 2
     for pattern in (".DS_Store", "**/.DS_Store", "._*", "**/._*"):
         assert result.stderr.count(f"--exclude {pattern}") == 2
-    assert result.stderr.count("rclone copy") == 2
+    assert result.stderr.count("upload_metadata.py") == 2
+    assert result.stderr.count("--workers 32 --transfers 8") == 2
     assert "--exclude **/_COMBINED SET - continues *.txt" in result.stderr
     assert "--exclude **/_SPLIT SET - from set *.txt" in result.stderr
     assert "--checksum" not in result.stderr

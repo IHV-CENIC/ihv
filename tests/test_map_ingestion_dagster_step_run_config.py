@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 from typing import Any
+from subprocess import CompletedProcess
 
 import pytest
+
+from storage import s3_cli
+from ingestion.s3_text_objects import load_s3_text_object
+from ingestion.unsorted_intake_sidecar_gps import sidecar_gps_metadata
 
 from ingestion.dagster.dagster_artifact_config import DEFAULT_DAGSTER_S3_ARTIFACT_ROOT
 from ingestion.dagster.dagster_run_config import (
@@ -17,6 +22,35 @@ from tests.map_ingestion_dagster_test_support import (
     dagster_op_config,
     dagster_op_names,
 )
+
+
+def test_review_defaults_parse_large_dji_gps_sidecars(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Normal DJI video telemetry must survive the review loader's byte limit."""
+
+    point = b"[latitude: 38.5001] [longitude: -122.4001]\n"
+    payload = b" " * 4_700_000 + point
+    monkeypatch.setattr(
+        s3_cli,
+        "run_aws_cli_bytes",
+        lambda command: CompletedProcess(command, 0, stdout=payload, stderr=b""),
+    )
+    config = dagster_op_config(
+        unsorted_media_review_table_run_config(), "unsorted_intake_extract_set"
+    )
+    result = sidecar_gps_metadata(
+        "ihv-cenic",
+        "capture.SRT",
+        ".srt",
+        None,
+        config["max_sidecar_bytes"],
+        True,
+        load_s3_text_object,
+    )
+    assert result["parsed"] is True
+    assert result["point_count"] == 1
+    assert result["points"] == [[-122.4001, 38.5001]]
 
 
 def test_unsorted_review_table_run_config_is_zero_config_ready() -> None:
@@ -34,7 +68,7 @@ def test_unsorted_review_table_run_config_is_zero_config_ready() -> None:
     assert execution_config["step_k8s_config"]["job_spec_config"]["backoff_limit"] == 2
     intake = dagster_op_config(run_config, "unsorted_intake_extract_set")
     assert intake["max_sets"] == 0
-    assert intake["max_sidecar_bytes"] == 4_000_000
+    assert intake["max_sidecar_bytes"] == 8_000_000
     assert intake["parse_sidecar_content"] is True
     assert intake["parse_embedded_gps_content"] is True
     assert intake["max_embedded_gps_files_per_set"] == 0
@@ -61,7 +95,7 @@ def test_unsorted_review_asset_defaults_parse_gps_evidence() -> None:
     defaults = unsorted_review_intake_defaults()
 
     assert defaults["max_sets"] == 0
-    assert defaults["max_sidecar_bytes"] == 4_000_000
+    assert defaults["max_sidecar_bytes"] == 8_000_000
     assert defaults["parse_sidecar_content"] is True
     assert defaults["parse_embedded_gps_content"] is True
     assert defaults["max_embedded_gps_files_per_set"] == 0
@@ -84,13 +118,13 @@ def test_sorted_metadata_run_config_parses_gps_evidence_without_extractors() -> 
     run_config = sorted_media_metadata_run_config()
     config = dagster_op_config(run_config, "sorted_metadata_extract_set")
 
-    assert config["max_sidecar_bytes"] == 4_000_000
+    assert config["max_sidecar_bytes"] == 8_000_000
     assert config["parse_sidecar_content"] is True
     assert config["boundary_source"] == "postgis://gis/map_catalog_boundaries"
     assert config["parse_embedded_gps_content"] is True
     assert config["max_embedded_gps_files_per_set"] == 0
     assert config["max_embedded_gps_sets"] == 0
-    assert config["max_embedded_gps_media_bytes"] == 5_000_000_000
+    assert config["max_embedded_gps_media_bytes"] == 0
     assert config["embedded_gps_sample_every"] == 1
     assert config["skip_embedded_gps_when_sidecar_points"] is True
     assert config["embedded_gps_cache_root"].endswith("/cache/embedded-gps")

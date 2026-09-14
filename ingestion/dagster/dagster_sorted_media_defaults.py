@@ -18,8 +18,6 @@ from ingestion.sorted_media_scan_contracts import (
 )
 from common.environment import bool_env as _bool_env, int_env as _int_env
 
-_DEFAULT_SORTED_MEDIA_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES = 5_000_000_000
-
 
 def sorted_media_store_root_default() -> str:
     """Return the configured local catalog root for sorted-media registration.
@@ -65,9 +63,7 @@ def sorted_media_metadata_defaults() -> dict[str, _Any]:
         "boundary_source": _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
         **_embedded_gps_defaults(
             "MAP_SORTED_MEDIA",
-            default_max_media_bytes=(
-                _DEFAULT_SORTED_MEDIA_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES
-            ),
+            default_max_media_bytes=0,
         ),
         "set_report_cache_root": _os.environ.get(
             "MAP_SORTED_MEDIA_SET_REPORT_CACHE_ROOT",

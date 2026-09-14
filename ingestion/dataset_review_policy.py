@@ -18,7 +18,11 @@ def dataset_review_reasons(record: _DatasetRecord) -> list[str]:
     reasons: list[str] = []
     if record.processing_state == "needs_review":
         reasons.append("processing_state is needs_review")
-    if record.asset_class != "sensor_timeseries" and not record.block_id:
+    if (
+        record.asset_class != "sensor_timeseries"
+        and not record.block_id
+        and not record.data.get("route_boundary_id")
+    ):
         reasons.append("missing block_id for spatial media")
     if record.asset_class != "sensor_timeseries" and record.data.get("bbox") is None:
         reasons.append("missing bbox for spatial media")

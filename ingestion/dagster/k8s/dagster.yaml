@@ -65,7 +65,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:e31d167f14f5b46b6207e6e55b46d09fa4da2bd7c0609804017ad47c00a8a419
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:ac717b05210d3902f1f38af777abe05081f14913f7521deb0bb6187277442708
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance
@@ -85,6 +85,7 @@ data:
           - MAP_AWS_CLI=/usr/local/bin/aws
           - MAP_INGESTION_STORE_ROOT=/var/lib/map-ingestion
           - MAP_REVIEW_ACTION_COPY_WORKERS=4
+          - MAP_SORTED_MEDIA_URI=s3://ihv-cenic/IHV/SORTED/
           - MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE=throughput
           - MAP_SORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org # node-exclusions-csv: dagster-steps
           - MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2
@@ -94,6 +95,7 @@ data:
           - MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT=2
           - MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400
           - MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY=12
+          - MAP_UNSORTED_I360_REFERENCE_REPORT_PATH=/var/lib/map-ingestion/reports/i360-gps-reference.json
           - POSTGRES_HOST=map-postgis
           - PYTHONPATH=/workspace
           - PYTHONUNBUFFERED=1
@@ -140,6 +142,7 @@ data:
                             - dtn-sp.testbeds.rnp.br
                             - nrp-c11.nysernet.org
                             - gpu-17.nrp.mghpcc.org
+                            - hcc-chase-shor-c4705.unl.edu
           container_config:
             resources:
               requests:
@@ -486,7 +489,7 @@ spec:
                       - ry-gpu-15.sdsc.optiputer.net
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:e31d167f14f5b46b6207e6e55b46d09fa4da2bd7c0609804017ad47c00a8a419
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:ac717b05210d3902f1f38af777abe05081f14913f7521deb0bb6187277442708
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -496,6 +499,8 @@ spec:
               value: /dagster-home
             - name: MAP_INGESTION_STORE_ROOT
               value: /var/lib/map-ingestion
+            - name: MAP_SORTED_MEDIA_URI
+              value: s3://ihv-cenic/IHV/SORTED/
             - name: MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE
               value: throughput
             - name: MAP_REVIEW_ACTION_COPY_WORKERS
@@ -516,6 +521,8 @@ spec:
               value: "14400"
             - name: MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY
               value: "12"
+            - name: MAP_UNSORTED_I360_REFERENCE_REPORT_PATH
+              value: /var/lib/map-ingestion/reports/i360-gps-reference.json
             - name: PYTHONPATH
               value: /workspace
             - name: PYTHONUNBUFFERED
@@ -654,13 +661,15 @@ spec:
                       - ry-gpu-15.sdsc.optiputer.net
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:e31d167f14f5b46b6207e6e55b46d09fa4da2bd7c0609804017ad47c00a8a419
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:ac717b05210d3902f1f38af777abe05081f14913f7521deb0bb6187277442708
           imagePullPolicy: IfNotPresent
           env:
             - name: DAGSTER_HOME
               value: /dagster-home
             - name: MAP_INGESTION_STORE_ROOT
               value: /var/lib/map-ingestion
+            - name: MAP_SORTED_MEDIA_URI
+              value: s3://ihv-cenic/IHV/SORTED/
             - name: MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE
               value: throughput
             - name: MAP_REVIEW_ACTION_COPY_WORKERS
@@ -697,6 +706,8 @@ spec:
               value: "14400"
             - name: MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY
               value: "12"
+            - name: MAP_UNSORTED_I360_REFERENCE_REPORT_PATH
+              value: /var/lib/map-ingestion/reports/i360-gps-reference.json
             - name: PYTHONPATH
               value: /workspace
             - name: PYTHONUNBUFFERED

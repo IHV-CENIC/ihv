@@ -85,7 +85,7 @@ def test_add_embedded_gps_metadata_reuses_unsorted_cache(tmp_path: Path) -> None
     add_embedded_gps_metadata(
         "ihv-cenic",
         second_files,
-        settings=_extraction_settings(cache_root=tmp_path),
+        settings=_extraction_settings(cache_root=tmp_path, max_media_bytes=1),
         embedded_gps_loader=unexpected_loader,
     )
 

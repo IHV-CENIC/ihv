@@ -27,6 +27,11 @@ set -euo pipefail
 #                            the command fails unless bucket versioning is enabled
 #   UPLOAD_MODE            - copy (default) or audit (read-only full content comparison)
 #   UPLOAD_AUDIT_REPORT_DIR - audit result directory (default: timestamped internal-disk logs)
+#   UPLOAD_CHECKERS        - parallel metadata requests (default: 32)
+#   UPLOAD_TRANSFERS       - concurrent file transfers (default: 8)
+#   UPLOAD_PLAN_ONLY       - set to 1 to select changes without uploading
+#   UPLOAD_METADATA_CACHE_DIR - internal-disk remote timestamp cache
+#   UPLOAD_PYTHON          - Python interpreter with boto3 installed
 #   DRY_RUN                - set to 1 to print the rclone command without executing it
 #   EXPECTED_VOLUME_DEVICE - macOS disk identifier to verify when diskutil exists;
 #                            optional - omit to skip the device check (disk identifiers
@@ -263,6 +268,28 @@ if [[ "${upload_mode}" == "audit" ]]; then
 fi
 raw_sync_cmd=("${transfer_base[@]}" "${raw_filters[@]}" "${local_dir%/}/" ":s3:${S3_BUCKET%/}/${s3_prefix}")
 sorted_sync_cmd=("${transfer_base[@]}" "${sorted_filters[@]}" "${sorted_local_dir%/}/" ":s3:${S3_BUCKET%/}/${sorted_s3_prefix}")
+
+# Metadata selection is shared by raw and sorted copies. The delete-enabled operator mode
+# and weekly content audit retain their existing rclone commands.
+if [[ "${upload_mode}" == "copy" && "${delete_removed}" != "1" ]]; then
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    metadata_script="${script_dir}/upload_metadata.py"
+    if [[ ! -f "${metadata_script}" ]]; then
+        metadata_script="${script_dir}/storage/scripts/upload_metadata.py"
+    fi
+    upload_python="${UPLOAD_PYTHON:-${script_dir}/upload-venv/bin/python3}"
+    if [[ ! -x "${upload_python}" ]]; then
+        upload_python="${UPLOAD_PYTHON:-python3}"
+    fi
+    metadata_base=("${upload_python}" "${metadata_script}"
+        --cache-dir "${UPLOAD_METADATA_CACHE_DIR:-${HOME}/Library/Caches/IHV/upload-metadata}"
+        --workers "${UPLOAD_CHECKERS:-32}" --transfers "${UPLOAD_TRANSFERS:-8}")
+    if [[ "${UPLOAD_PLAN_ONLY:-0}" == "1" ]]; then
+        metadata_base+=(--plan-only)
+    fi
+    raw_sync_cmd=("${metadata_base[@]}" "${local_dir%/}/" ":s3:${S3_BUCKET%/}/${s3_prefix}" -- "${raw_filters[@]}")
+    sorted_sync_cmd=("${metadata_base[@]}" "${sorted_local_dir%/}/" ":s3:${S3_BUCKET%/}/${sorted_s3_prefix}" -- "${sorted_filters[@]}")
+fi
 
 echo "Source:  ${local_dir}" >&2
 echo "Target:  ${dst}" >&2

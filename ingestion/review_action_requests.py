@@ -23,6 +23,7 @@ class ReviewActionWorkflowRequest:
         approve_set_ids: Additional set IDs to approve, as text or a sequence.
         reject_set_ids: Additional set IDs to reject, as text or a sequence.
         block_overrides: Additional set-id to block-id overrides.
+        route_overrides: Additional set-id to UGCS route-id overrides.
         reviewed_by: Operator identity that takes precedence over sheet-level reviewer values.
         trigger_copy_tagging: Whether to build copy/tagging operation rows.
         execute_copy_tagging: Whether selected copy/tagging rows should call boto3.
@@ -50,6 +51,7 @@ class ReviewActionWorkflowRequest:
     max_copy_operations: int = 0
     max_rollback_operations: int = 0
     endpoint_url: str | None = None
+    route_overrides: str | Mapping[str, Any] | None = None
 
 
 __all__ = ["ReviewActionWorkflowRequest"]

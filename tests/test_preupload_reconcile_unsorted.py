@@ -290,3 +290,62 @@ def test_no_gps_move_reconciles_inside_upload_root_and_is_idempotent(tmp_path: P
     assert not source.exists()
     assert (local_root / relative).read_bytes() == b"raw capture"
     assert execute_processed_unsorted_plans(plans, context)[0].action == "already_reconciled"
+
+
+def test_office_report_moves_to_archive_and_repeats_safely(tmp_path: Path) -> None:
+    """An OFFICE ledger entry moves into the archive sibling and never into quarantine."""
+
+    local_root = tmp_path / "IHV-UPLOAD"
+    source = local_root / "_unsorted/mini/photo.JPG"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"office capture")
+    sorted_root = tmp_path / "IHV/SORTED/BLOCKS"
+    report = tmp_path / "report.json"
+    report.write_text(
+        json.dumps(
+            {
+                "operations": [
+                    {
+                        "status": "moved",
+                        "source_key": "IHV_UPLOAD/_unsorted/mini/photo.JPG",
+                        "destination_key": "IHV/SORTED/OFFICE/2026-01-14/mini/set/photo.JPG",
+                    }
+                ]
+            }
+        )
+    )
+    plans = load_processed_unsorted_plans(report, s3_prefix="IHV_UPLOAD")
+    assert plans[0].destination_root == "archive"
+    context = _execution_context(
+        tmp_path,
+        local_root=local_root,
+        sorted_root=sorted_root,
+        runner=RecordingRcloneMoveRunner(),
+    )
+    assert execute_processed_unsorted_plans(plans, context)[0].action == "moved"
+    assert not source.exists()
+    assert (
+        sorted_root.parent / "OFFICE/2026-01-14/mini/set/photo.JPG"
+    ).read_bytes() == b"office capture"
+    assert execute_processed_unsorted_plans(plans, context)[0].action == "already_reconciled"
+
+
+def test_office_report_rejects_parent_traversal(tmp_path: Path) -> None:
+    """Allowing OFFICE does not permit an archive destination to escape its root."""
+
+    report = tmp_path / "report.json"
+    report.write_text(
+        json.dumps(
+            {
+                "operations": [
+                    {
+                        "status": "moved",
+                        "source_key": "IHV_UPLOAD/_unsorted/mini/photo.JPG",
+                        "destination_key": "IHV/SORTED/OFFICE/../../escape.JPG",
+                    }
+                ]
+            }
+        )
+    )
+    plans = load_processed_unsorted_plans(report, s3_prefix="IHV_UPLOAD")
+    assert plans[0].destination_relatives == (None,)

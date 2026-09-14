@@ -74,7 +74,16 @@ def build_dataset_metadata(
     metadata: dict[str, Any] = {
         "asset_class": asset_class,
         "bbox": capture_geometry.get("bbox"),
-        "block_id": candidate.get("block_id") or spatial_assignment.get("block_id"),
+        "block_id": (
+            None
+            if candidate.get("route_boundary_id")
+            else candidate.get("block_id") or spatial_assignment.get("block_id")
+        ),
+        **(
+            {"route_boundary_id": candidate["route_boundary_id"]}
+            if candidate.get("route_boundary_id")
+            else {}
+        ),
         "capture_end": capture_end,
         "capture_start": capture_start,
         "dataset_id": dataset_id,

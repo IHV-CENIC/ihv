@@ -574,7 +574,8 @@ typed boundary export into a collapsible selector with all, none, and invert act
 
 Physical blocks have `boundary_type=vineyard_block`. The separate `UGCS` subgroup in the
 boundary selector is selected by `boundary_type=ugcs_route_boundary` and presents the four
-`Big */Still boundary` envelopes as `Big 1` through `Big 4` and `C High PG boundary` as `Ca`.
+`Big */Still boundary` envelopes as `Big 1` through `Big 4` and `C High PG boundary` as
+`Ca-Cc`.
 
 Boundaries use stable pseudo-random display colors that differ from spatial neighbors. Regular
 blocks use solid 50% fills. The UGCS subgroup uses 10% sparse-stipple fills below the block
@@ -1014,6 +1015,14 @@ flags and Dagster mapping. Existing command invocations retain the same defaults
 `--extract-embedded-gps-with-sidecars` only when embedded tracks should be inspected even after
 sidecar GPS points are found.
 
+Embedded GPS cache lookup precedes extraction. Sorted and unsorted cluster scans have no
+media-size exclusion by default. An explicit positive size limit remains available for bounded
+manual scans. Photos use header ranges. INSV videos use identity-checked S3 trailer ranges and
+sparse staging, returning GPS fields only. Unsupported trailers or absent GPS trigger full-file
+extraction. Other video formats still use full files. Videos are staged one at a time,
+including fallbacks. Transport failures remain errors, so incomplete reads cannot become cached
+no-GPS results.
+
 Exact Nextcloud desktop transfer parts named
 `*-chunking-<transfer-id>-<chunk-count>-<chunk-index>` are excluded before unsorted set
 assembly. They are transport state rather than media, and their separate six-hour/24-hour
@@ -1419,6 +1428,34 @@ Default production report outputs are:
 
 ### Sorting Approval And Rollback Manifests
 
+Reviewed drone routes use `IHV/SORTED/UGCS/<route>/YYYY-MM-DD/source/set/`. Physical blocks
+retain `IHV/SORTED/BLOCKS/<block>/YYYY-MM-DD/source/set/`. In the review-action Launchpad,
+`route_overrides_json` maps set IDs to reviewed UGCS route IDs. Select the same IDs in
+`approve_set_ids` before executing the guarded copy workflow. Route overrides are limited to
+M3M and Mini. Conflicting block and route overrides fail before copy planning. Route identity
+stays in `route_boundary_id`, with `block_id` unset. Containment or route overlap alone does
+not authorize a move. Partial routes and weak matches remain in review until an operator
+selects their destination.
+
+OFFICE captures belong in `IHV/SORTED/OFFICE/`, alongside `BLOCKS` and `UGCS`. The pipeline
+accepts legacy `BLOCKS/OFFICE` input but writes the top-level OFFICE path.
+
+During approved folder cleanup, delete Finder metadata (`.DS_Store` and AppleDouble `._*`
+files). Do not archive these files.
+
+Boundary display labels and folder names share `ingestion/boundary_aliases.json`. Displays use
+`Big 1` through `Big 4` and readable block names such as `B North`. Paths use `Big-1` through
+`Big-4`, `B-North`, `B-South`, `Train-Barn`, and `Triangle-A`. The `Ca-Cc` alias keeps its
+hyphen in both forms. Big routes have no intermediate `Still boundary` folder. Canonical
+boundary IDs remain unchanged. Review input and archive scans accept display labels, path
+aliases, and legacy spellings. Reports and STAC properties expose display aliases separately.
+
+The deployed sorted scanner uses `MAP_SORTED_MEDIA_URI=s3://ihv-cenic/IHV/SORTED/` to include
+both collections. Local CLI defaults still scan `BLOCKS`. Supply the parent `SORTED` URI to
+include routes. Sorted mismatch corrections must use the same scan root as their source report.
+The deployed correction job shares that environment setting. Nightly reconciliation reads
+verified route moves from the copy ledger and places local files in the sibling `UGCS` tree.
+
 Use the unsorted validation report as the source of truth for any future copy/tagging run. The
 approval workflow is intentionally separate from the scanner:
 
@@ -1476,14 +1513,15 @@ Use `operator_review_table_job` when you want to refresh only the unsorted intak
 its review table from the Dagster UI. `standalone_validation_reports_job` also writes the same
 review-table artifacts as part of the broader validation flow.
 
-Review-table and validation runs parse GPS sidecars with a 4 MB default cap
-(`MAP_VALIDATION_UNSORTED_MAX_SIDECAR_BYTES`) so Mini `.SRT` telemetry is included. I360
-captures usually have no text sidecar in `_unsorted`, so these jobs also enable embedded media
-GPS extraction by default. The extraction covers supported video plus A7CR ARW/HIF, glasses
-HEIC/HEIF, and other declared image formats. It also retains Exif capture time and camera
-make/model. It reuses `ingestion/sorter` ExifTool behavior and only runs for sets that still
-have zero parsed sidecar GPS points. Set
-`MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_FILES_PER_SET` or
+Review-table and validation runs parse GPS sidecars with an 8 MB default cap
+(`MAP_VALIDATION_UNSORTED_MAX_SIDECAR_BYTES`) so complete Mini and M3M `.SRT` telemetry is
+included. Some standard DJI sidecars exceed 4 MB. Sorted and unsorted review defaults share
+this limit. Their environment overrides remain available. I360 captures usually have no text
+sidecar in `_unsorted`, so these jobs also enable embedded media GPS extraction by default. The
+extraction covers supported video plus A7CR ARW/HIF, glasses HEIC/HEIF, and other declared
+image formats. It also retains Exif capture time and camera make/model. It reuses
+`ingestion/sorter` ExifTool behavior and only runs for sets that still have zero parsed sidecar
+GPS points. Set `MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_FILES_PER_SET` or
 `MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_SETS` to a positive value only for a deliberately
 bounded refresh. The deployed full report uses `0` for both. When I360 embedded GPS points are
 parsed, the set metadata also records `i360_embedded_metadata` links to the GPS telemetry
@@ -2238,3 +2276,9 @@ Each admitted report validates its ticket before reading media. A missing, forei
 expired ticket fails before extraction. Final publication releases the ticket. Failed run
 cleanup requires terminal Kubernetes Jobs and pods before release. The ticket has a 37-hour
 fallback expiry that covers both queue waiting and the processing lease.
+
+### Intake support folders
+
+Automatic intake excludes `M3M/MISC/` and `I360/9 Jun data/MISC/`, including their children.
+These camera support folders remain in storage but do not create capture review rows or
+extraction jobs. The manual `NO_GPS/` backlog also stays outside automatic intake.

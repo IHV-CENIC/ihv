@@ -6,6 +6,13 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from ingestion.prefixes import sorted_collection_path
+from ingestion.spatial_boundary_labels import (
+    canonical_route_boundary_id,
+    canonical_block_id,
+    block_alias,
+    route_boundary_metadata,
+)
 from ingestion.source_normalization import normalize_source
 from ingestion.sorted_media_scan_contracts import SortedMediaSet
 from storage.s3_uri import s3_uri as _s3_uri
@@ -33,6 +40,7 @@ class SortedPathParts:
     source: str | None
     set_name: str
     review_notes: tuple[str, ...] = ()
+    route_boundary_id: str | None = None
 
 
 def parse_sorted_set_path(relative_set_path: str) -> SortedPathParts:
@@ -48,6 +56,9 @@ def parse_sorted_set_path(relative_set_path: str) -> SortedPathParts:
 
     path = relative_set_path.strip("/")
     parts = [item for item in path.split("/") if item]
+    route_collection = bool(parts and parts[0] == "UGCS")
+    if parts and parts[0] in {"BLOCKS", "UGCS"}:
+        parts = parts[1:]
     review_notes: list[str] = []
     if not parts:
         return SortedPathParts(path, None, None, None, "unknown", ("empty sorted path",))
@@ -57,7 +68,17 @@ def parse_sorted_set_path(relative_set_path: str) -> SortedPathParts:
         review_notes.append("missing YYYY-MM-DD capture date in sorted path")
         block_id = parts[0] if parts else None
         set_name = parts[-1] if parts else "unknown"
-        return SortedPathParts(path, block_id, None, None, set_name, tuple(review_notes))
+        return SortedPathParts(
+            path,
+            None if route_collection or block_id is None else canonical_block_id(block_id),
+            None,
+            None,
+            set_name,
+            tuple(review_notes),
+            route_boundary_id=canonical_route_boundary_id(block_id)
+            if route_collection and block_id
+            else None,
+        )
 
     block_id = "/".join(parts[:date_index]) or None
     capture_date = parts[date_index]
@@ -70,11 +91,14 @@ def parse_sorted_set_path(relative_set_path: str) -> SortedPathParts:
         review_notes.append("missing source after capture date in sorted path")
     return SortedPathParts(
         path,
-        block_id,
+        None if route_collection or block_id is None else canonical_block_id(block_id),
         capture_date,
         source,
         set_name,
         tuple(review_notes),
+        route_boundary_id=canonical_route_boundary_id(block_id)
+        if route_collection and block_id
+        else None,
     )
 
 
@@ -99,7 +123,10 @@ def dataset_metadata_from_sorted_set(
         counts, and review notes when path metadata is incomplete.
     """
 
-    parts = parse_sorted_set_path(media_set.relative_set_path)
+    root_prefix = media_set.set_prefix.removesuffix(media_set.relative_set_path).rstrip("/")
+    parts = parse_sorted_set_path(
+        sorted_collection_path(media_set.relative_set_path, root_prefix)
+    )
     capture_date = parts.capture_date or _date_from_modified(media_set.latest_modified)
     review_notes = list(parts.review_notes)
     if parts.capture_date is None and capture_date is not None:
@@ -120,6 +147,10 @@ def dataset_metadata_from_sorted_set(
         "storage_uri": _s3_uri(media_set.bucket, f"{media_set.set_prefix}/"),
         "processing_state": processing_state,
         "block_id": parts.block_id,
+        **({"block_alias": block_alias(parts.block_id)} if parts.block_id else {}),
+        **(
+            route_boundary_metadata(parts.route_boundary_id) if parts.route_boundary_id else {}
+        ),
         "set_name": parts.set_name,
         "source_object_count": media_set.object_count,
         "source_total_size": media_set.total_size,
@@ -178,7 +209,8 @@ def _dataset_id(
     fields = [
         asset_class,
         parts.capture_date or _date_from_modified(media_set.latest_modified) or "unknown-date",
-        parts.block_id or "unknown-block",
+        parts.block_id
+        or ("ugcs-" + parts.route_boundary_id if parts.route_boundary_id else "unknown-block"),
         parts.source or "unknown-source",
         parts.set_name,
     ]

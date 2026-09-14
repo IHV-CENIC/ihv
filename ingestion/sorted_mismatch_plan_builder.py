@@ -7,6 +7,10 @@ uses shared S3 contracts from :mod:`ingestion.sorted_mismatch_contracts`.
 
 from __future__ import annotations
 
+from ingestion.prefixes import sorted_location_prefix
+
+from ingestion.prefixes import sorted_block_path_parts as _sorted_block_path_parts
+
 from ingestion.sorted_mismatch_contracts import (
     ObjectLister as _ObjectLister,
 )
@@ -102,12 +106,15 @@ def _add_spatial_discrepancy_plan(
     relative_path = str(row.get("relative_set_path") or "").strip("/")
     path_block = str(row.get("path_block") or "").strip()
     suggested_block = str(row.get("gps_suggested_block") or "").strip()
-    parts = relative_path.split("/", 1)
-    if len(parts) != 2 or not path_block or parts[0] != path_block:
-        raise ValueError(f"relative path does not start with path_block: {relative_path}")
+    parts = _sorted_block_path_parts(relative_path, path_block)
     if not suggested_block or suggested_block == path_block:
         raise ValueError(f"invalid suggested block for {relative_path}: {suggested_block}")
-    destination_path = f"{suggested_block}/{parts[1]}"
+    destination_path = sorted_location_prefix("IHV/SORTED", suggested_block).removeprefix(
+        "IHV/SORTED/"
+    )
+    if not relative_path.startswith("BLOCKS/"):
+        destination_path = destination_path.removeprefix("BLOCKS/")
+    destination_path += parts[1]
     source_prefix = f"{root.prefix}/{relative_path}/"
     destination_prefix = _sorted_destination_prefix(
         root,

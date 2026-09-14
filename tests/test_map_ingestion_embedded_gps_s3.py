@@ -58,7 +58,7 @@ def test_load_s3_embedded_gps_metadata_batch_batches_local_exiftool(
     batch_sizes: list[int] = []
     runner = RecordingTextCommandRunner()
 
-    def fake_batch(local_paths, *, sample_every, max_points):
+    def fake_batch(local_paths, *, sample_every, max_points, **kwargs):
         batch_sizes.append(len(local_paths))
         return {
             str(local_path): {

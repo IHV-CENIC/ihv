@@ -12,6 +12,8 @@ from dataclasses import dataclass as _dataclass
 from dataclasses import field as _field
 from typing import Any as _Any
 
+from ingestion.prefixes import sorted_block_path_parts as _sorted_block_path_parts
+
 from ingestion.sorted_mismatch_contracts import (
     ObjectLister as _ObjectLister,
 )
@@ -85,9 +87,7 @@ def _split_plan_session(
     """Validate one split review row and load its complete source-object inventory."""
     relative_path = str(row.get("relative_set_path") or "").strip("/")
     path_block = str(row.get("path_block") or "").strip()
-    parts = relative_path.split("/", 1)
-    if len(parts) != 2 or not path_block or parts[0] != path_block:
-        raise ValueError(f"relative path does not start with path_block: {relative_path}")
+    parts = _sorted_block_path_parts(relative_path, path_block)
     split_plan = _split_plan_from_row(row)
     if split_plan.get("relative_set_path") != relative_path:
         raise ValueError(f"split plan path mismatch for {relative_path}")

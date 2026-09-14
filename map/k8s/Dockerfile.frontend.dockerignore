@@ -9,3 +9,6 @@
 map/frontend/.DS_Store
 map/frontend/dist
 map/frontend/node_modules
+
+!ingestion/
+!ingestion/boundary_aliases.json

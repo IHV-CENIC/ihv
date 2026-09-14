@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ingestion.spatial_boundary_labels import block_alias, route_boundary_alias
+
 from functools import partial
 from typing import Any, Mapping
 
@@ -79,10 +81,12 @@ def render_review_table_markdown(
             item["asset_class"],
             item["sorting_status"],
             item["review_categories"],
-            item["block_id"],
-            item["suggested_block_id"],
+            block_alias(item["block_id"]),
+            block_alias(item["suggested_block_id"]),
             item["gps_point_count"],
-            item["route_boundary_id"] or item["suggested_route_boundary_id"],
+            route_boundary_alias(
+                item["route_boundary_id"] or item["suggested_route_boundary_id"]
+            ),
             item["average_altitude_m"],
             item["capture_geometry"],
             item["destination_uri"],
@@ -147,7 +151,8 @@ def _big_route_boundary_block_summary(summary: Mapping[str, Any]) -> str:
     for block_id, row_count in sorted(row_counts.items()):
         source_set_count = int(set_counts.get(block_id, 0))
         parts.append(
-            f"{block_id}: {_format_rows(row_count)} / {_format_source_sets(source_set_count)}"
+            f"{route_boundary_alias(block_id)}: "
+            f"{_format_rows(row_count)} / {_format_source_sets(source_set_count)}"
         )
     return "; ".join(parts)
 

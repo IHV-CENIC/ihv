@@ -89,7 +89,7 @@ tar \
 	--exclude='map/frontend/node_modules' \
 	-czf "${tmpdir}/map-frontend-context.tgz" \
 	-C "${root}" \
-	map/frontend map/k8s/Dockerfile.frontend
+	map/frontend map/k8s/Dockerfile.frontend ingestion/boundary_aliases.json
 
 ARCHIVE_PATH="${tmpdir}/map-frontend-context.tgz" \
 K8S_NAMESPACE="${K8S_NAMESPACE}" \

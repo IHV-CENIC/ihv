@@ -2,9 +2,39 @@
 
 from __future__ import annotations
 
+from datetime import date
+from pathlib import PurePosixPath
+
 from ingestion.dataset_contracts import DatasetRecord
+from ingestion.spatial_boundary_labels import (
+    route_directory_name,
+    block_directory_name,
+    canonical_block_id,
+)
 
 DEFAULT_ROOT = "IHV"
+NON_BLOCK_SORTED_DESTINATIONS = frozenset({"OFFICE", "CREEK"})
+
+
+def sorted_location_prefix(sorted_prefix: str, location: str) -> str:
+    """Place a block or named collection beneath its canonical sorted root.
+
+    Args:
+        sorted_prefix: Sorted root or its BLOCKS collection prefix.
+        location: Reviewed block or named non-block collection.
+
+    Returns:
+        A location prefix with a trailing slash. OFFICE and CREEK are siblings of BLOCKS.
+    """
+
+    prefix = sorted_prefix.strip("/")
+    name = block_directory_name(location)
+    if name.upper() in NON_BLOCK_SORTED_DESTINATIONS:
+        prefix = prefix.removesuffix("/BLOCKS")
+        name = name.upper()
+    elif prefix.endswith("/SORTED"):
+        prefix += "/BLOCKS"
+    return append_prefix_tail(prefix, name)
 
 
 def sorted_set_prefix(
@@ -29,10 +59,7 @@ def sorted_set_prefix(
     """
 
     return _join_prefix(
-        root,
-        "SORTED",
-        "BLOCKS",
-        block_id,
+        *_path_tail(sorted_location_prefix(f"{root}/SORTED/BLOCKS", block_id)),
         capture_date,
         source,
         *_path_tail(set_name),
@@ -61,10 +88,7 @@ def processed_prefix(
     """
 
     return _join_prefix(
-        root,
-        "SORTED",
-        "BLOCKS",
-        block_id,
+        *_path_tail(sorted_location_prefix(f"{root}/SORTED/BLOCKS", block_id)),
         capture_date,
         source,
         product_name,
@@ -101,6 +125,11 @@ def dataset_storage_prefix(record: DatasetRecord, *, product_name: str | None = 
     """
 
     set_name = str(record.data.get("set_name") or record.dataset_id)
+    route_id = str(record.data.get("route_boundary_id") or "")
+    if route_id:
+        return sorted_route_set_prefix(
+            route_id, record.capture_date, record.source, product_name or set_name
+        )
     if not record.block_id:
         return unsorted_set_prefix(set_name)
     if product_name:
@@ -170,3 +199,55 @@ def _clean_segment(value: str) -> str:
     if "/" in cleaned:
         raise ValueError(f"S3 prefix segment contains '/': {value}")
     return cleaned
+
+
+def sorted_route_set_prefix(
+    route_boundary_id: str,
+    capture_date: str,
+    source: str,
+    set_name: str,
+    *,
+    root: str = "IHV",
+) -> str:
+    """Return a validated route-set prefix below the sorted UGCS collection."""
+
+    date.fromisoformat(capture_date)
+    if not route_boundary_id.strip():
+        raise ValueError("sorted route ID must not be empty")
+    for value in (route_boundary_id, source, set_name):
+        if (
+            any(part in {".", ".."} for part in value.split("/"))
+            or PurePosixPath(value).is_absolute()
+        ):
+            raise ValueError("sorted route paths must not contain traversal")
+    return _join_prefix(
+        root,
+        "SORTED",
+        "UGCS",
+        *_path_tail(route_directory_name(route_boundary_id)),
+        capture_date,
+        source,
+        *_path_tail(set_name),
+    )
+
+
+def sorted_collection_path(relative_path: str, sorted_prefix: str) -> str:
+    """Retain route identity when parsing a path from a collection-specific scan."""
+
+    if sorted_prefix.rstrip("/").endswith("/UGCS"):
+        return "UGCS/" + relative_path.strip("/")
+    return relative_path
+
+
+def sorted_block_path_parts(relative_path: str, path_block: str) -> tuple[str, str]:
+    """Validate a physical-block correction path from either supported scan root."""
+
+    path = relative_path.removeprefix("BLOCKS/")
+    parts = path.split("/", 1)
+    if (
+        len(parts) != 2
+        or not path_block
+        or canonical_block_id(parts[0]) != canonical_block_id(path_block)
+    ):
+        raise ValueError(f"relative path does not start with path_block: {relative_path}")
+    return parts[0], parts[1]

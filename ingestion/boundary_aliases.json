@@ -1,0 +1,42 @@
+{
+  "routes": {
+    "Big 1/Still boundary": {
+      "display": "Big 1",
+      "path": "Big-1"
+    },
+    "Big 2/Still boundary": {
+      "display": "Big 2",
+      "path": "Big-2"
+    },
+    "Big 3/Still boundary": {
+      "display": "Big 3",
+      "path": "Big-3"
+    },
+    "Big 4/Still boundary": {
+      "display": "Big 4",
+      "path": "Big-4"
+    },
+    "C High PG boundary": {
+      "display": "Ca-Cc",
+      "path": "Ca-Cc"
+    }
+  },
+  "blocks": {
+    "B North": {
+      "display": "B North",
+      "path": "B-North"
+    },
+    "B South": {
+      "display": "B South",
+      "path": "B-South"
+    },
+    "Train Barn": {
+      "display": "Train Barn",
+      "path": "Train-Barn"
+    },
+    "Triangle A": {
+      "display": "Triangle A",
+      "path": "Triangle-A"
+    }
+  }
+}

@@ -33,6 +33,219 @@
 - [/] Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September
   14, 2026.
   - Establish a current inventory baseline and rank review blockers.
+  - [x] Generate a GPS comparison image for each M3M, Mini, and i360 capture in the report
+        snapshot, including deferred NO_GPS sets. The gallery has 434 physical sets: 207 M3M,
+        64 Mini, and 163 i360. It contains 381 GPS maps and 53 deferred NO_GPS cards. All 86
+        former report-metadata gaps now have recovered GPS. Separate grouped i360 report rows
+        into their physical capture folders. Use current PostGIS boundaries and display
+        aliases, keep file tracks separate, and identify single-point GPS. No media moves or
+        assignments were applied. All PNGs decode, image paths are unique, and gallery links
+        resolve. Local gallery:
+        `/Users/josephording/Downloads/ihv-capture-gps-gallery-2026-09-13/index.html`. The
+        bundle includes the input snapshot, manifest, and repeatable rendering scripts.
+        Automatic pipeline regeneration remains unconfigured. The reports prefix also contains
+        `capture-gps-gallery-20260913.zip` and its verification JSON. Cloud readback matches
+        the local bundle SHA-256. Repository lint passed.
+  - [x] Recover GPS for 86 sorted i360 sets skipped by the report's 5 GB embedded-GPS limit.
+        Extract all 94 INSV files in Kubernetes. Metadata range reads recover the tracks
+        without downloading 2.12 TB of videos. A full-file pilot confirms matching GPS fields.
+        Exclude unverified container fields from the ranged results. Verify full-track and
+        500-point caches. Deploy cache lookup before the media-size limit and prove reuse with
+        a one-byte limit. Rebuild the 97 physical sets in the affected grouped-report closure
+        and verify their caches. Regenerate the 434-image gallery with no report-metadata gaps
+        and verify the cloud bundle. Full repository checks pass, including 3,694 main tests
+        and 126 Dagster tests. Review blockers were resolved before the report refresh.
+        Evidence: `i360-gps-recovery-20260914-verification.json` and
+        `capture-gps-gallery-20260913-verification.json` in the map-ingestion reports prefix.
+        Exclude all seven correction-backup fragments from capture-gallery discovery.
+  - [x] Remove the 5 GB GPS exclusion and use automatic S3 metadata range extraction. Sorted
+        and unsorted cluster scans have no media-size exclusion by default. INSV files use
+        verified trailer ranges through both shared loaders. Photos retain header-range
+        extraction. Unsupported layouts use full files, with one video staged at a time. Failed
+        transfers raise errors instead of producing cached no-GPS results. Deploy both services
+        and the run launcher. Verify direct, batch, and uncached sorted-report extraction
+        against the saved full-file GPS reference. Both reviews pass. Validation passes: 25
+        focused tests, 3,705 main tests, and 126 Dagster tests. Evidence:
+        `i360-auto-range-verification-20260914.json` in the reports prefix.
+  - [ ] Regenerate the capture gallery automatically after routine metadata-report updates.
+  - [/] Finish source-by-source review before executing further media moves, as requested. Four
+    M3M Big 2 assignments are approved and deferred: May 25 `DJI_202605251306_003` and May 27
+    `DJI_202605271323_002`, `DJI_202605271338_003`, and `DJI_202605271416_004`. Preserve 6,324
+    files (78,914,448,404 bytes) as separate sets under `UGCS/Big-2/`. No copy job was
+    launched. Durable approval and deferred status: `m3m-big2-approval-20260913.json` and
+    `m3m-big2-deferred-20260913.json` in the map-ingestion reports prefix. Recheck exact source
+    keys, sizes, ETags, and destination conflicts under the shared lock when the final move
+    batch starts. Three H2 sets are also approved and deferred after the user confirmed the
+    photo-GPS crosscheck: `DJI_202607201325_004`, `DJI_202607201602_006`, and
+    `DJI_202607221538_007`. Preserve 2,662 files (26,071,906,402 bytes). Durable records:
+    `m3m-h2-approval-20260913.json`, `m3m-h2-intake-20260913.json`, and
+    `m3m-h2-deferred-20260913.json` in the map-ingestion reports prefix. Seven sets are now
+    approved for the final move queue. Five further Big 2 assignments and one H4 assignment
+    await approval. Five smaller flights need separate review. Evidence and exact proposed
+    destinations: `/tmp/ihv-m3m-big2-remaining-20260913/review.md`.
+  - [x] Consolidate OFFICE into `IHV/SORTED/OFFICE/` in cloud storage and on Mac Studio. Move
+        30 cloud files, delete eight Finder metadata files, and retarget the reconciliation
+        ledger. Locally, move 28 files with unchanged inode, size, and mtime, delete two Finder
+        files, and restore two missing Mini JPGs from checksum-verified cloud copies. All 38
+        retained files (25,642,445,578 bytes) match local paths and sizes. The old OFFICE
+        folder is absent in both locations. Shared destination builders and the installed
+        nightly parser use the top-level collection. Both services match tested source hashes;
+        the Mac parser passes a real move and idempotent repeat. Validation passed 3,694
+        general tests, 126 Dagster tests, and 11 deployment tests. Both reviews are clear.
+        Evidence: `office-consolidation-20260913-completion.json` in the map-ingestion reports
+        prefix.
+  - [x] Use readable boundary display labels and hyphenated sorting paths. Displays use `Big 1`
+        through `Big 4`; paths use `Big-1` through `Big-4`. Keep `Ca-Cc` in both forms.
+        Hyphenate multiword BLOCKS folders and retain canonical boundary identities. Migrate 57
+        capture sets and folder markers: all 34,963 cloud objects (960,010,613,608 bytes)
+        passed content, tag, and source-removal checks. The old prefixes are empty and
+        reconciliation records use the new destinations. Both consumers are deployed; runtime
+        source hashes match, and a live copy probe verifies explicit tags before source
+        deletion. Validation passed 3,685 general tests, 126 Dagster tests, and 11 deployment
+        tests. Both reviews are clear. Durable evidence:
+        `boundary-aliases-20260913-verification.json` and
+        `boundary-aliases-20260913-tag-runtime-verification.json` in the map-ingestion reports.
+  - [x] Delete the 22 Finder metadata files from this migration after user authorization.
+        Verify their exact keys, sizes, and ETags before deletion, then confirm absence and
+        update the ledger. Future approved folder cleanup deletes `.DS_Store` and AppleDouble
+        `._*` files instead of archiving them. Evidence:
+        `boundary-aliases-20260913-finder-cleanup-verification.json`.
+  - [x] Rename existing local sorted folders to the boundary path aliases. Connect through
+        UniFi Teleport and bind SSH to its assigned address; the Mac is `ihv@192.168.1.200`.
+        Under the shared local lock, rename 34,939 files with unchanged inode, size, and mtime,
+        and delete 23 Finder metadata files. Restore two missing i360 files from verified cloud
+        copies. All 34,941 retained cloud files now match local paths and sizes. Both reviews
+        are clear. Evidence: `boundary-aliases-20260913-local-verification.json` in the reports
+        prefix. The connection procedure is in `storage/README.md`.
+  - [x] Sort six approved M3M missions into `UGCS/Big 1/Still boundary/` in cloud storage. Keep
+        the May 25 video and photo missions separate, followed by the May 27, June 1, June 8,
+        and June 17 sets. Job `m3m-big1-sort-20260913` verified all 14,381 destinations
+        (162,028,506,400 bytes), confirmed all source files absent, and saved all 14,381 moves
+        in the cumulative reconciliation ledger. All 31 chunks completed without reported
+        failures. A fresh filtered inventory found 153 active M3M sets, down from 159. Both
+        batch reviews are clear. Durable evidence: `m3m-big1-verification-20260913.json` and
+        `m3m-big1-copy-20260913.json` under the map-ingestion reports prefix. Local proof:
+        `/tmp/ihv-m3m-big1-20260913/completion-proof.json`.
+  - [x] Verify local reconciliation of the six M3M Big 1 sets. All 14,381 destination files
+        match expected sizes under `UGCS/Big-1/`. Their old unsorted sources are absent from
+        both local volumes. Evidence: `boundary-aliases-20260913-local-verification.json`.
+  - [x] Support the slash in canonical Big route names before applying M3M review decisions.
+        Preserve `Big 1/Still boundary` through planning, organization, scans, and local
+        reconciliation. The former path builder rejected this real route name. Validation
+        passed 3,667 general tests, 126 Dagster tests, and 15 focused route tests. Both
+        deployed services pass the route round-trip check and match the reviewed source hash.
+        The run launcher uses the same immutable image. Durable proof:
+        `m3m-big-route-runtime-verification-20260912.json`.
+  - [x] Finish the Mini review backlog with five OFFICE captures, one dated NO_GPS clip, and
+        one personal photo under `_misc/personal`. Correct the December video and photo already
+        filed under I to OFFICE on December 14, using SRT, GPS time, and photo EXIF. Job
+        `mini-final-sort-20260912` verified 15 retained files (6,704,194,858 bytes), removed 12
+        verified duplicates, and confirmed all 27 old cloud keys absent. The cumulative ledger
+        records all 27 moves and corrects older sorted destinations. A fresh filtered listing
+        found zero active Mini groups. The NO_GPS clip remains deferred, not assigned. Local
+        cleanup under the Mac media lock moved 19 files across both drives and removed 25
+        redundant copies after SHA-256 comparisons. All 44 old local paths are absent. Local
+        proof: `mini-final-local-verification-20260912.json` in the same report directory.
+        Evidence: `/tmp/ihv-mini-final-20260912/mini-final-verification-20260912.json`; the
+        report is also published under the durable map-ingestion reports prefix.
+  - [x] Sort seven remaining July 20 Mini clips into H4 after user review. Preserve each whole
+        video and its sidecars. Batch `mini-july20-sort-20260912` verified all 21 cloud files
+        (24,125,418,570 bytes) and removed their unsorted source keys. The cumulative ledger
+        includes all 21 moves for nightly local reconciliation. A fresh Mini scan found seven
+        groups and 17 scannable objects remaining. Durable evidence:
+        `mini-july20-copy-verification-20260912.json` and
+        `mini-july20-remaining-verification-20260912.json`.
+  - [x] Sort the ten remaining June 1 Mini clips: six B North flights and four OFFICE
+        launch-area recordings. Batch `mini-june1-sort-20260912` verified all 30 destination
+        files (26,491,112,918 bytes) and removed their old unsorted source keys. The cumulative
+        ledger includes all 30 moves for nightly local reconciliation. A fresh Mini scan found
+        14 groups and 38 scannable objects remaining. Keep the GPS-dropout repair open. Durable
+        evidence: `mini-june1-copy-verification-20260912.json` and
+        `mini-june1-remaining-verification-20260912.json`.
+  - [x] Sort six Mini return-flight continuations: two F, two B North, and two C High PG.
+        Correct three sorted June 2 Cb/Cc folders to C High PG. Batch
+        `mini-continuations-sort-20260912` verified all 27 cloud files (28,982,208,072 bytes).
+        All old source keys are absent. The cumulative ledger includes the nine approved sets.
+        No older ledger entries pointed to the corrected folders. A fresh Mini scan found 24
+        groups and 68 scannable objects remaining. Moved the nine local files in the three
+        corrected sorted folders under the Mac media lock. Each file kept its device, inode,
+        and size. The previous paths are absent. The six unsorted sets remain scheduled for
+        local reconciliation through the nightly ledger. Both batch reviews are clear. Durable
+        evidence: `mini-continuations-copy-verification-20260912.json`,
+        `mini-continuations-remaining-verification-20260912.json`, and
+        `mini-continuations-local-sorted-verification-20260912.json`.
+
+  - [x] Apply the 16 approved Mini block assignments: seven B North, five F, three P, and one
+        H4. Batch `mini-blocks-sort-20260912` verified all 48 destination files (65,449,497,586
+        bytes). It removed their unsorted source keys and updated the cumulative move ledger.
+        Keep each video and its sidecars together. The H4 capture uses July 20, as confirmed by
+        its SRT timestamp. A fresh listing found 30 Mini groups remaining. Local media
+        reconciliation remains for the nightly job. Durable evidence:
+        `mini-blocks-copy-verification-20260912.json` and
+        `mini-blocks-remaining-verification-20260912.json`.
+
+  - [x] Support reviewed UGCS route destinations across approval, archive scans, and local
+        reconciliation. Keep route IDs separate from physical block IDs. Preserve manual review
+        for partial routes, weak route identity, and split or continuation candidates. The
+        September 12 report contains 15 M3M footprints enclosing `C High PG boundary`, with
+        only 9.6-17.4% of their sampled GPS points inside that route. Do not auto-file these
+        sets from containment alone. Evidence:
+        `/tmp/ihv-i360-review-20260912/ugcs-full-fit.json`. Deployed image
+        `9f09584115a8a67ede575b6f0be7d01a5afe96c89c19d563e78d8484d0cbcdba` to both ready
+        Dagster services. The full gate passed 3,666 general tests and 126 Dagster tests. Both
+        review axes are clear after adding shared local-path validation. Installed the Mac
+        helpers and verified a temporary file move, repeat reconciliation, and traversal
+        rejection. The old Mac payload used the legacy `scripts.s3_uri` path. Added its missing
+        canonical `storage.s3_uri` dependency before replacing the two helpers. Live checks
+        verified all 15 source objects for five Mini route proposals before user approval.
+        Durable evidence: `ugcs-routing-verification-20260912.json`.
+  - [x] Move the five approved Mini captures to `IHV/SORTED/UGCS/C High PG boundary/`. Keep the
+        June 2 clip and four July 24 clips in separate dated capture folders with their
+        sidecars. Batch `mini-ugcs-sort-20260912` verified all 15 destination files
+        (20,909,187,230 bytes), removed all 15 unsorted source keys, and updated the cumulative
+        move ledger. A fresh Mini listing found 46 groups and 134 scannable objects remaining.
+        Local media reconciliation remains for the nightly job. Durable evidence:
+        `mini-ugcs-copy-verification-20260912.json` and
+        `mini-ugcs-remaining-verification-20260912.json`.
+  - [x] Assign both remaining July 23 glasses boundary-row clips to H4, as requested. Batch
+        `glasses-boundary-sort-20260912` verified both cloud files (801,048,618 bytes), removed
+        their unsorted source keys, and updated the move ledger. Keep the videos intact.
+        Durable evidence: `glasses-boundary-copy-verification-20260912.json`.
+  - [x] Apply the 23 approved glasses assignments: 20 H4, two H5, and one B North. Batch
+        `glasses-confirmed-sort-20260912` verified all 25 destination files (7,446,421,327
+        bytes), removed their unsorted source keys, and updated the move ledger. The approved
+        manifest preserves the GPS and timestamp evidence without changing media tags. Two July
+        23 clips remain for boundary-row review: `20260723_100421_c3e3013a` and
+        `20260723_100739_a9a027c4`. Their synchronized I360 tracks follow the H4/H5 line.
+        Preview and track evidence: `/tmp/ihv-i360-review-20260912/boundary-tracks.png` and
+        `boundary-previews/boundary-contact-sheet.jpg`.
+  - [x] Move two orphan glasses XMP files dated August 18 to `NO_GPS/2026-08-18/glasses/`. No
+        matching media filenames were found in sorted, active glasses, or NO_GPS storage. Batch
+        `glasses-sidecars-sort-20260912` verified both files (840 bytes), removed the source
+        keys, and updated the move ledger. Local copies were content-verified and moved to the
+        same relative path.
+  - [x] Move Tom's two remaining I360 exports to
+        `IHV_UPLOAD/_unsorted/NO_GPS/2025-08-28/i360/`. Both exports carry the August 28
+        QuickTime creation date. The original capture date remains unconfirmed. Batch
+        `tom-no-gps-sort-20260912` verified 1,039,201,480 bytes and removed both source keys.
+        The local upload copies were content-verified and moved to the same relative path.
+        Durable evidence: `tom-no-gps-copy-verification-20260912.json`.
+  - [x] Exclude `I360/9 Jun data/MISC/` and its children from discovery and review. Image
+        `2660caf170885c7f9c81354c4fd3240f15e061afb4087e710274816251fe9c3e` passed a live scan:
+        only Tom's two exported videos remain in I360 review, while all 27 support objects
+        remain stored. Focused tests, 3,652 general tests, 126 Dagster tests, and both source
+        reviews passed. The image manifest passed 11 checks.
+  - [x] Sort the three reviewed I360 captures into OFFICE, Ca, and B North. Batch
+        `i360-review-sort-20260912` verified 11 destination objects (1,587,667,865 bytes) and
+        removed all 11 unsorted source objects. This includes five presentations already
+        present with matching ETags under `IHV_UPLOAD/_misc/presentations/`. The local upload
+        source now keeps those presentations under `_misc/presentations/` after content
+        verification. Durable evidence: `i360-review-copy-verification-20260912.json`.
+  - [x] Apply the user-approved July 10 iPhone assignments: `IMG_1468` and `IMG_1472` to P, and
+        `IMG_1482` to F. Job `iphone-sort-20260912` verified all six files (51,931,937 bytes),
+        removed the six source objects, and updated the move ledger. Durable evidence:
+        `iphone-copy-verification-20260912.json` in the ingestion reports. Each destination
+        uses `BLOCKS/<block>/2026-07-10/iphone/<set>/`.
   - Skip the 213 Sony A7CR sets for now. The user reports H3 or H5 and no GPS. Keep them
     visible in the overall baseline without assigning either block.
   - Read glasses XMP capture timestamps and match missing GPS to the nearest sample within an
@@ -57,29 +270,91 @@
     original glasses sets: 1,704 objects and 20,079,057,855 bytes. Verification confirmed every
     destination and source removal, with zero failed moves. Inventory refresh
     `8f66658a-fc20-4566-9a90-6f3cc3d29b4c` completed successfully.
-  - Job `ready-captures-sort-20260911` started moving after that refresh. Its frozen approval covers 47
-    I360 groups and three iPhone groups: 139 objects and 1,517,062,494,389 bytes. Preflight
-    confirmed source sizes and ETags, unique destinations, and zero destination collisions.
-    Both batch reviews passed. Count these groups only after copy verification.
-  - [/] Move sets with no usable GPS into `IHV_UPLOAD/_unsorted/NO_GPS/YYYY-MM-DD/source/` for
-    later manual sorting. Preserve each source set and its sidecars. Keep this backlog out of
-    automatic intake and preserve its paths during local backup reconciliation. Do not use S3
-    upload dates as capture dates. Keep deferred sets visible in overall progress totals.
+  - Job `ready-captures-sort-20260911` completed. Its 47 I360 groups and three iPhone groups
+    moved 139 objects and 1,517,062,494,389 bytes. The durable verification report confirms all
+    destinations and source removals, with zero failed operations.
+  - [x] Move sets with no usable GPS into `IHV_UPLOAD/_unsorted/NO_GPS/YYYY-MM-DD/source/` for
+        later manual sorting. Preserve each source set and its sidecars. Keep this backlog out
+        of automatic intake and preserve its paths during local backup reconciliation. Do not
+        use S3 upload dates as capture dates. Keep deferred sets visible in overall progress
+        totals.
   - The NO_GPS preflight selects 325 original capture identities in 329 dated groups: 213 Sony,
     64 glasses, and 52 I360 groups. All 660 source objects passed size and ETag checks, with
     zero destination collisions. Total size is 254,087,075,371 bytes. Support-only folders,
     seven undated mixed-pool files, and all M3M records stay in place. Job
-    `no-gps-sort-20260911` is submitted and waits for the ready batch to release its lock.
+    `no-gps-sort-20260911` completed. Its durable verification confirms all 660 destinations
+    and source removals. These 325 capture identities remain deferred, not block-sorted.
   - Deployed intake exclusion and video timestamp fixes in image
     `sha256:e31d167f14f5b46b6207e6e55b46d09fa4da2bd7c0609804017ad47c00a8a419`. Both deployments
     rolled out. Live intake excludes NO_GPS while retaining ordinary captures; cache version
-    is 25. All 3,616 general tests and 125 Dagster tests passed, with 18 documented skips.
-    Both reviews passed. The installed Mac Studio reconciliation passed an actual local move,
-    a repeat run, content verification, and rejection of an unsafe destination path.
+    is 25. All 3,616 general tests and 125 Dagster tests passed, with 18 documented skips. Both
+    reviews passed. The installed Mac Studio reconciliation passed an actual local move, a
+    repeat run, content verification, and rejection of an unsafe destination path.
+  - September 12: scheduled run `e83f47cb-4167-465f-a266-c777bad50d91` overwrote the matched
+    report with an empty I360 reference setting. The preceding manual run had the reference.
+    Set the persistent reference on the webserver, daemon, and run launcher so scheduled scans
+    retain cross-source GPS after I360 media moves. Reanalysis produces 12 videos in six ready
+    date/block groups, including one short clip with its own GPS match. Job
+    `glasses-video-sort-20260912` completed: 24 objects and 5,810,545,548 bytes. All 24
+    destinations and source removals are verified, with zero failed operations. Inventory
+    refresh `05e5d49a-1ad3-46a0-844e-bb65ba6c990a` was submitted.
+  - The durable reference is `i360-gps-reference.json`, with 36 I360 files and timed GPS
+    samples. Both the PVC file and S3 report copy were verified before deployment.
+  - `M3M/DJI_001` contains two JPEGs without confirmed duplicates. Neither filename appears
+    elsewhere in the inventoried M3M or sorted archive. Streamed SHA-256 comparisons rejected
+    all 10 same-size candidates. Camera XMP identifies Mini4 Pro. Both images show a patio,
+    with zero flight speed and relative altitude. No other January 14 Mini or M3M captures were
+    found. The user assigned the pair to OFFICE as one Mini set. Job
+    `office-mini-sort-20260912` completed: two JPEGs, 10,461,184 bytes, destination
+    `IHV/SORTED/BLOCKS/OFFICE/2026-01-14/mini/DJI_001/`. Fresh preflight and both reviews
+    passed. Evidence: `m3m-dji001-duplicate-check-20260912.json`,
+    `m3m-dji001-exif-20260912.json`, and `office-mini-approval-20260912.json`. Both
+    destinations and source removals are verified, with zero failed operations. Follow-up:
+    populate set-level object count and total size in future manual approvals; this approval
+    retains both values at the operation level.
   - Glasses timestamp correction: prefer XMP capture time over video-container time for GPS
     matching and date selection. A conflicting-container regression failed before the fix.
-  - Follow through on both inventory refreshes and verify the manual backlog moves. Keep the
+  - Refresh `05e5d49a-1ad3-46a0-844e-bb65ba6c990a` completed successfully and retained the I360
+    reference. The refreshed intake contains 246 review groups, with no ready groups. Keep the
     90% task open. Compare original identities because date/block grouping changes row counts.
+  - [x] Restore GPS from DJI sidecars that exceed the review byte limit and reassess affected
+        sets. The 4 MB default rejected 146 SRT files across 61 sets. The largest file is
+        4,707,205 bytes and contains 12,614 valid GPS points. A loader/parser regression failed
+        with the old limit. The shared review default is now 8 MB, with existing overrides and
+        cache invalidation retained. Both deployments and the run launcher use image
+        `sha256:d7710f32a7a787474b4d9753be3c88109c6eb11a7d9ffdab97c7543595c9f353`. Live
+        defaults retain the I360 reference. Validation passed: 3,645 general tests, 126 Dagster
+        tests, 23 focused tests, and 11 manifest tests. Both semantic reviews passed. Refresh
+        `db5d0269-0788-482d-b874-b6951e4958fc` completed all 249 steps with zero failures in 28
+        minutes six seconds. Verification confirms all 146 previously skipped SRT files parse,
+        restoring 1,831,240 GPS samples. All 246 groups still need review. Route-continuation
+        flags increased from 13 to 24. No additional block-sorted sets are claimed for this
+        repair. The durable S3 report was published at 13:03 Pacific and matches the local
+        report size. The continuation assessment is recorded below. Evidence:
+        `/tmp/ihv-sorting-resume-20260912/`.
+  - [x] Assess newly detected route continuations against the sorted archive. The 11 new flags
+        form five medium-confidence groups, all on C High PG boundary: June 19, June 26, July
+        3, July 14, and July 23. Their union covers 22.73–36.36% of sampled route-boundary
+        points. None proves complete field or route coverage. June 19 adds no coverage beyond
+        its stronger member. July 3 and July 14 mix Ca with Cb/Cc. The later frame-level
+        telemetry assessment below refines the initial ranking. Fresh S3 inventory checked
+        204,461 sorted objects. The only same-day M3M set is
+        `F/2026-07-03/m3m/DJI_202607031233_004`. Re-extraction with the 8 MB limit confirms all
+        372 GPS points in F. Its last image precedes the new group by 97 minutes 47 seconds.
+        The joint relation check found no cross-archive candidates. No media or markers
+        changed. Assessment and all 11 source paths:
+        `/tmp/ihv-sorting-resume-20260912/route-continuation-assessment.md`. The frame-level
+        telemetry check below completes the timing and path follow-up.
+  - [x] Assess frame-level timing and paths for all five new continuation groups. Actual gaps
+        are 3m19s on June 19, 3m46s/3m02s on June 26, 4m21s on July 3, 3m16s on July 14, and
+        5m57s on July 23. These replace filename-only gap estimates. Later-track proximity
+        within 5 m of earlier tracks is 94.0%, 10.7%/88.1%, 0.6%, 0.3%, and 67.0%,
+        respectively. July 3 and July 14 are the strongest complementary sections. June 19 is
+        mostly a repeat pass. June 26 mixes new and repeated coverage. July 23 is a six-minute
+        partial repeat, not the strongest continuation as first inferred. The ranking remains
+        similar at 2 m. These are path metrics, not duplicate-content proof or complete field
+        coverage. Keep all source folders separate. The sorted cross-check still provides no
+        matching continuation. The detailed assessment includes a track figure.
   - September 11 upload diagnosis: the overnight job waited for inventory admission from 02:00
     to 09:02 Pacific. Its raw-tree pass ran from 09:05 to 14:52. The sorted-tree pass then
     checked 202,486 files before transfers because it uses `--checksum --check-first`. At
@@ -93,7 +368,22 @@
         tests, 125 Dagster tests, 18 documented skips, real rclone corruption detection, and
         both semantic reviews.
 
-- [ ] Correct M3M auxiliary-file and duplicate grouping before manual GPS deferral.
+- [x] Exclude M3M support files and remove verified duplicate captures.
+  - [x] Exclude `M3M/MISC/` from automatic scans. Both deployments use image
+        `sha256:6a97ba4563768b0fb3a7026c08b782b56ee4b87eab16afa6ced292ccc686591a`. The live
+        check excludes nested support files and retains similarly named capture folders.
+  - Validation: 3,617 general tests and 125 Dagster tests passed, with 18 documented skips.
+    Both code reviews and the final deletion-plan reviews passed. Fault injection verified
+    recovery after failed verification, failed ledger publication, and a lost DELETE response.
+  - [x] Job `m3m-duplicate-cleanup-20260912` completed with all deletions verified. It covers
+        all four requested DCIM folders and the standalone video: 5,640 objects, 66,055,596,459
+        bytes. The plan is `m3m-cleanup-plan-20260912.json`, SHA-256
+        `a1c06f05a57fdd9c2c800dae44cda9ec4de7a8fd6bc9f181e30ee448d296c69c`.
+  - Verification found 3,244 matching size/ETag pairs, 2,394 matching streamed SHA-256 pairs,
+    the previously hashed standalone video, and one approved MRK formatting difference. The
+    sorted MRK has one extra space before `13,E` on its first line; all values match.
+  - The deletion report is `m3m-duplicate-deletion-20260912.json`. All 5,640 source removals
+    and retained counterparts passed verification. The durable ledger is published.
   - Keep every M3M record out of the NO_GPS batch, as requested by the user.
   - `M3M/MISC/THM/DJI_202512171652_016` contains only SCR/THM sidecars. It must not count as a
     complete capture set without GPS. `M3M/MISC` contains four camera database files.
@@ -101,8 +391,86 @@
     main `M3M/DJI_202602191239_001` folder has the same video name and byte size, plus its SRT
     with 5,881 GPS points. Full streaming SHA-256 checks confirmed identical video content:
     `5888ce68bc7f6bbd9740381693a5bd0c0c5105fa93c9076b49f2f146ab8c93de`. The durable report is
-    `m3m-duplicate-content-proof-20260911.json`. No M3M objects were moved or deleted. Associate
-    auxiliary files with their source captures and retain their provenance.
+    `m3m-duplicate-content-proof-20260911.json`. The approved duplicates are now deleted.
+    Associate auxiliary files with their source captures and retain their provenance.
+
+- [x] Remove fallback comparison hashes from nightly uploads while preserving transfer checks.
+  - September 12 run started at 02:00 Pacific. Its raw `rclone copy` began at 02:11 and still
+    held the inventory lock seven hours later. The command has no `--checksum` flag and had
+    sent about 343 GB. A process sample resolved to `crypto/md5.(*digest).Write` and
+    `crypto/md5.block`. Normal rclone comparison still hashes when equal-size files have
+    different or unreadable modification times. The weekly audit was not running.
+  - A metadata-selection prototype passed real local copy, repeat-run, and weekly corruption
+    detection checks. It selects changes by size/time, then copies only selected files with
+    normal transfer verification. It is not the installed uploader.
+  - User stopped the September 12 run after more than eight hours. The uploader and the serial
+    metadata trial are stopped. The explicit inventory lock was released after all upload
+    writers stopped, so queued sorting jobs can proceed.
+  - Installed replacement uses cached remote timestamps, 32 parallel HEAD requests, and eight
+    selected-file transfers with normal integrity checks. Both reviews passed. Validation:
+    3,643 general tests, 125 Dagster tests, and 19 focused tests passed. Installed S3 checks
+    verified initial uploads, repeat skips, nanosecond timestamps, timestamp-only changes,
+    downloaded contents, and weekly corruption detection.
+  - Full-volume measurements finished. Raw selection: 232,363 files, 1,944,807,074,387 bytes.
+    Its cold metadata check took 871 seconds against the 09:19 local snapshot. Sorted
+    selection: 147,346 files, 3,213,698,921,687 bytes. Most selected objects lack stored S3
+    timestamps. The sampled raw files with usable timestamps all matched local times.
+  - User approved current local size/time baselines on September 12. Durable, source-scoped
+    records cover 226,694 raw files and 147,346 sorted files with missing or different S3
+    times. Media and S3 metadata were not changed. Normal replays reused every baseline without
+    adding entries. Sorted selection is now zero. Raw selection is 5,669 files and
+    72,131,233,954 bytes before the next backup reconciliation. The baseline avoids about 5.09
+    TB of repeat uploads.
+  - Installed code passed live S3 checks for cache removal, later edits, repeat skips after
+    successful uploads, and weekly corruption detection. Both final reviews passed. The
+    LaunchAgent is enabled and loaded for 02:00 Pacific, with no immediate restart. The
+    installed policy selects the Sunday audit. Final validation passed: 3,645 general tests,
+    125 Dagster tests, and 32 focused tests. Evidence is in
+    `/tmp/ihv-legacy-baseline-20260912/`.
+  - The aggregate exposed a stale hardcoded CVAT node-list assertion after registry changes.
+    The test now reads its existing workload profile. This mechanical assertion change does not
+    change runtime behavior and did not require another semantic review.
+  - Evidence: `/tmp/ihv-nightly-fix-20260912/`. The Mac Studio raw metadata measurement uses
+    the 09:19 local inventory snapshot: `/tmp/ihv-nightly-measure.log`. The sorted plan uses a
+    fresh local scan: `/tmp/ihv-nightly-plan-sorted.log`. Both are read-only for media.
+
+- [x] Measure the next nightly upload after baseline deployment.
+  - The installed LaunchAgent completed successfully from 11:29:10 to 11:55:40 Pacific on
+    September 12. Total duration was 26 minutes 30 seconds. The shared lock wait took six
+    seconds.
+  - Backup reconciliation took 19 minutes 33 seconds, including one-time duplicate byte checks.
+    It removed 5,638 local duplicates and moved 26 files. The completed ledgers prevented these
+    source paths from being uploaded again. The two OFFICE mini photos were absent locally.
+  - The upload stage took six minutes 46 seconds. Raw inventory contained 660,113 files and
+    selected five files totaling 265,091,947 bytes. Those transfers completed in 27.8 seconds.
+    Sorted inventory contained 204,353 files and selected no uploads.
+  - All 374,040 baseline entries were reused. No new entries were created. Raw comparison
+    needed zero metadata requests, and sorted comparison needed 24 requests for newly moved
+    files. The wrapper reported success and exited. The Saturday run did not select the Sunday
+    audit.
+  - These timings verify the changed uploader. Future total duration still depends on cleanup,
+    directory scans, and changed data. Evidence: `/tmp/ihv-nightly-run-20260912/`.
+
+- [ ] Reject unusable zero-coordinate GPS from Mini sidecars before spatial assignment.
+  - The current report gives `Mini/DJI_001 2026-06-08/DJI_20260608122112_0004` 630 GPS samples
+    at `(0, 0)` and a vineyard-distance suggestion over 12,000 km away. Verify the raw sidecar
+    and embedded metadata, reject sentinel coordinates, and route captures with no remaining
+    usable GPS into dated NO_GPS review. Add a regression for this capture. Raw verification
+    now confirms all 630 June 8 SRT coordinates are `(0, 0)`. ExifTool found no embedded GPS
+    tags in the MP4. The approved dated NO_GPS move is complete; the general
+    coordinate-filtering repair remains open.
+  - June 1 `DJI_20260601125112_0006` adds a partial-dropout case: its raw SRT has 5,476 valid
+    launch-area coordinates followed by 959 `(0, 0)` records. Retain valid coordinates when
+    rejecting invalid markers. The stationary preview and valid GPS support an OFFICE folder
+    proposal. Evidence: `/tmp/ihv-mini-june1-20260912/raw-verified.json`.
+
+- [ ] Resolve conflicting Mini capture dates before grouping duplicate sets.
+  - `DJI_20251214155315_0002` appears under both `Mini/2025-12-15/DCIM/DJI_001/` and
+    `Mini/2026-01-08/DCIM/DJI_001/`. The report adopts each parent date despite a December 14
+    filename timestamp. Compare raw capture timestamps and all source object identities, select
+    the capture date from reliable metadata, and assess duplicates before deletion. The
+    reviewed December video and preceding photo now use December 14 under OFFICE. Their
+    duplicate copies were verified and removed. The general date-precedence fix remains open.
 
 - [ ] Make unsorted report runs resilient to transient PostGIS restarts and stalled steps.
   - Run `c74e2c6a-981e-476d-b33a-0f9ce4a1f3b7` failed a glasses extraction step because PostGIS
@@ -312,6 +680,18 @@
       rolled out successfully. `/field-capture-api/healthz` returns `200 {"status":"ok"}` and
       the public Scout listing returns `200 {"events":[]}`. CILogon callback registration is
       the remaining external deployment blocker.
+
+- [ ] Investigate the `sphinx.sdstate.edu` NotReady event and stale evicted pods. Kubernetes
+      reported NodeNotReady at 03:28 UTC on September 14, then eviction at 03:33 UTC. The old
+      daemon and webserver pods blocked a Recreate rollout until their stale records were
+      removed. Replacements are healthy on other nodes. Node-level reads are denied by cluster
+      RBAC, so the underlying node failure remains unproven. Evidence is included in
+      `office-consolidation-20260913-completion.json`.
+
+- [ ] Investigate truncated large metadata transfers through `kubectl exec`. During GPS gallery
+      recovery, `cat` returned success but transferred 11,894,784 of 16,447,550 bytes. The
+      source JSON remained valid. Compressed transfer with exact size and SHA-256 checks
+      succeeded. Retain verified transfers and identify the cause of the silent truncation.
 
 ## Frontend maintenance
 
@@ -677,3 +1057,42 @@
 - [ ] Add a transition from map view to local 3D scene view.
 - [ ] Verify users can discover and load 3D reconstructions for a selected place and time.
 - [ ] Defer advanced 3D polish until the core space-time data model is stable.
+
+- [ ] Correct iPhone capture-time selection and video classification.
+  - The July 10 `IMG_1468`, `IMG_1472`, and `IMG_1482` MOV files have timezone-bearing
+    `CreationDate` values that agree with their XMP `DateCreated` values. The intake instead
+    selects `CreateDate`, which is 91 to 144 seconds later after UTC conversion.
+  - Prefer the original capture time with its timezone and test date-boundary cases. These
+    ground-level iPhone clips also receive `drone_rgb_video`. Use the confirmed camera source
+    to select the video class. Recheck existing sorted iPhone records.
+  - Evidence: `/tmp/ihv-sorting-resume-20260912/iphone/` and `iphone-review-before.json`.
+
+- [ ] Extend pre-upload move reconciliation to destinations under `IHV_UPLOAD/_misc/`.
+  - `storage/scripts/preupload_reconcile_unsorted_report.py` recognizes sorted destinations and
+    the manual NO_GPS backlog but does not map `_misc/` destinations to the upload root.
+  - Five presentations remained in the local unsorted source despite matching cloud copies
+    under `_misc/presentations/`. Repair the local files in this batch, then add a regression
+    for future completed moves to `_misc/` so nightly uploads cannot restore old paths.
+
+- [ ] Recheck Dagster placement after the September 12 deployment interruption.
+  - Both new services on `k8s-chase-ci-07.calit2.optiputer.net` became unavailable. Repeated
+    API requests for logs and exec timed out to `67.58.51.150:10250`.
+  - The live deployments temporarily select `nrp-ai-100-01.sdsc.optiputer.net`, which completed
+    the image build. This recovery override is not a permanent node exclusion. Verify the
+    original node and remove the override when ordinary placement is safe.
+  - Evidence: `/tmp/ihv-i360-review-20260912/`. Recovery does not establish the root cause.
+
+- [ ] Include sorted I360 telemetry in glasses timestamp matching and detect conflicting GPS.
+  - July 23 has three sorted I360 recordings under H4 and H5. The retained reference file
+    omitted them, and the sorted metadata report skipped extraction due to media size. Local
+    extraction recovered 41,813 timed GPS samples without downloading the videos.
+  - The 23 July glasses captures reuse two embedded locations near B North and B South. Actual
+    I360 timestamps match them exactly and support 19 H4 captures, two H5 photos, and two H4/H5
+    boundary clips. Video capture times come from filenames, with the Pacific timezone.
+    Container creation times differ. Keep this provenance explicit.
+  - The August 21 photo is 0.845 m outside H4. The August 5 video has 223 I360 samples inside B
+    North during its duration despite its initial nearest sample falling outside.
+  - Rechecked sorted I360: chunk 001 is mainly H4, chunk 003 is H5, and chunk 002 contains
+    substantial H4 and H5 coverage. Keep its H5 placement pending a separate coverage review.
+  - Evidence: `/tmp/ihv-i360-review-20260912/july23-assessed.json`,
+    `july23-sorted-track-assessment.json`, and `aug05-glasses-clip-assessment.json`.

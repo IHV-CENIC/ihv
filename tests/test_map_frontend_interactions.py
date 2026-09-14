@@ -209,7 +209,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert 'className="dataset-index-select"' in dataset_selection_list
     assert 'ndre: "(b3-b4)/(b3+b4)"' in raster_rendering
     assert 'gndvi: "(b3-b2)/(b3+b2)"' in raster_rendering
-    assert '"C High PG boundary": "Ca"' in presentation
+    assert "boundary_aliases.json" in presentation
     assert ".dataset-index-select" in styles
     assert ".layer-group-heading" in styles
     assert ".active-layers" in styles

@@ -40,7 +40,8 @@
       "nrp-c17.nysernet.org",
       "dtn-sp.testbeds.rnp.br",
       "nrp-c11.nysernet.org",
-      "gpu-17.nrp.mghpcc.org"
+      "gpu-17.nrp.mghpcc.org",
+      "hcc-chase-shor-c4705.unl.edu"
     ],
     "dagster-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -102,13 +103,16 @@
       "hcc-nrp-sec-c1109.unl.edu",
       "nautilus-ext-gpu01.fullerton.edu",
       "hcc-prp-c5038.unl.edu",
-      "hcc-chase-shor-c4709.unl.edu"
+      "hcc-chase-shor-c4709.unl.edu",
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-15.sdsc.optiputer.net"
     ],
     "postgres-backup": ["hcc-nrp-shor-c5930.unl.edu", "hcc-nrp-shor-c5226.unl.edu"],
     "purpleair": [
       "pas.hart2.net.internet2.edu",
       "hcc-nrp-sec-c1109.unl.edu",
-      "hcc-nrp-pki-c1703.unl.edu"
+      "hcc-nrp-pki-c1703.unl.edu",
+      "hcc-chase-shor-c4705.unl.edu"
     ],
     "weather-gov": ["nautilus-ext-gpu01.fullerton.edu"]
   },
@@ -180,16 +184,17 @@
       "review_due": "2026-09-14"
     },
     "hcc-chase-shor-c4705.unl.edu": {
-      "reason": "Existing workload exclusion; confirm incident evidence at first review.",
+      "reason": "PurpleAir never started before its five-minute deadline and a Dagster run spent about an hour in image pull backoff on September 13. Scoped avoidance pending node runtime review.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "ingestion/dagster/k8s/dagster.yaml",
         "mcp/k8s/reference-ingest-cronjob.yaml",
-        "yolo/k8s/cvat-import-worker-autoscaler.yaml"
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+        "k8s/monitoring/incidents/2026-09-13-alert-investigation.md"
       ],
-      "last_reviewed": null,
-      "review_due": "2026-09-14"
+      "last_reviewed": "2026-09-13",
+      "review_due": "2026-09-20"
     },
     "hcc-nrp-sec-c1109.unl.edu": {
       "reason": "PurpleAir and two CVAT autoscaler runs stalled during container startup on September 9.",
@@ -458,6 +463,18 @@
       "evidence": ["k8s/monitoring/incidents/2026-09-10-platform-followup.md"],
       "last_reviewed": "2026-09-10",
       "review_due": "2026-09-17"
+    },
+    "k8s-haosu-07.sdsc.optiputer.net": {
+      "reason": "7 CVAT autoscaler Jobs exceeded deadlines on September 12. Retained metrics show startup delays and late status updates. Scoped avoidance pending node runtime review.",
+      "evidence": ["k8s/monitoring/incidents/2026-09-12-alert-investigation.md"],
+      "last_reviewed": "2026-09-12",
+      "review_due": "2026-09-19"
+    },
+    "k8s-haosu-15.sdsc.optiputer.net": {
+      "reason": "3 CVAT autoscaler Jobs exceeded deadlines on September 12. Retained metrics show startup delays and late status updates. Scoped avoidance pending node runtime review.",
+      "evidence": ["k8s/monitoring/incidents/2026-09-12-alert-investigation.md"],
+      "last_reviewed": "2026-09-12",
+      "review_due": "2026-09-19"
     }
   },
   "targets": [

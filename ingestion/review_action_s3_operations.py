@@ -7,7 +7,7 @@ lineage-marker, and rollback side effects; client construction and source inspec
 
 from __future__ import annotations
 
-from typing import Mapping
+from typing import Any, Mapping
 from urllib.parse import urlencode
 
 from ingestion import review_action_s3_transport as s3_transport
@@ -78,6 +78,7 @@ def execute_copy_operation(
             allow_size_only_destination=allow_size_only_destination,
         )
         if destination_state is not None:
+            _write_verified_copy_tags(client, bucket, destination_key, copy_tags)
             return destination_state
         raise FileExistsError(destination_key)
     if source_payload is None:
@@ -101,7 +102,29 @@ def execute_copy_operation(
         allow_destination_multipart_etag=True,
     ):
         raise RuntimeError(f"destination copy mismatch for {destination_key}")
+    _write_verified_copy_tags(client, bucket, destination_key, copy_tags)
     return {"destination_state": "copied", "source_present": True}
+
+
+def _write_verified_copy_tags(
+    client: Any, bucket: str, key: str, copy_tags: Mapping[str, object]
+) -> None:
+    """Write and verify tags even when the storage backend drops copy-request tags."""
+
+    expected = {str(name): str(value) for name, value in copy_tags.items()}
+    client.put_object_tagging(
+        Bucket=bucket,
+        Key=key,
+        Tagging={
+            "TagSet": [{"Key": name, "Value": value} for name, value in expected.items()]
+        },
+    )
+    actual = {
+        item["Key"]: item["Value"]
+        for item in client.get_object_tagging(Bucket=bucket, Key=key)["TagSet"]
+    }
+    if actual != expected:
+        raise RuntimeError(f"destination tag mismatch for {key}")
 
 
 def execute_source_delete(

@@ -11,6 +11,7 @@ from ingestion.review_action_alignment_script import (
 from ingestion.sorting_approval_candidates import (
     approved_candidates as _approved_candidates,
 )
+from storage.s3_uri import safe_relative_s3_key as _safe_relative_s3_key
 from common.json_helpers import load_json_object, write_json
 from common.time_helpers import utc_now_compact
 
@@ -124,7 +125,12 @@ def _alignment_moves_from_candidates(
             destination_key = str(operation.get("destination_key") or "")
             source_local = _source_local_path(source_key)
             destination_blocks = _destination_blocks_path(destination_key)
-            if not source_local or not destination_blocks:
+            destination_route = (
+                _safe_relative_s3_key(destination_key, "IHV/SORTED") or ""
+                if destination_key.startswith("IHV/SORTED/UGCS/")
+                else ""
+            )
+            if not source_local or not (destination_blocks or destination_route):
                 skipped.append(
                     {
                         "set_id": set_id,
@@ -134,7 +140,7 @@ def _alignment_moves_from_candidates(
                     }
                 )
                 continue
-            key = (source_local, destination_blocks)
+            key = (source_local, destination_blocks or destination_route)
             if key in seen:
                 continue
             seen.add(key)
@@ -145,6 +151,11 @@ def _alignment_moves_from_candidates(
                     "destination_key": destination_key,
                     "source_ihv_path": source_local,
                     "destination_blocks_path": destination_blocks,
+                    **(
+                        {"destination_archive_path": destination_route}
+                        if destination_route
+                        else {}
+                    ),
                     "size": operation.get("size"),
                 }
             )
@@ -164,7 +175,7 @@ def _destination_blocks_path(destination_key: str) -> str:
 
     if not destination_key.startswith(SORTED_BLOCKS_PREFIX):
         return ""
-    return destination_key.removeprefix(SORTED_BLOCKS_PREFIX).strip("/")
+    return _safe_relative_s3_key(destination_key, SORTED_BLOCKS_PREFIX) or ""
 
 
 __all__ = ["write_review_action_alignment_artifacts"]

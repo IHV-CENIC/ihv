@@ -15,6 +15,9 @@ from typing import Any
 
 import ingestion.embedded_gps as _embedded_gps
 import ingestion.embedded_gps_local as _embedded_gps_local
+from ingestion.embedded_gps_insv_range import (
+    load_insv_range_metadata as _load_insv_range_metadata,
+)
 import storage.s3_cli as _s3_cli
 from storage.s3_uri import s3_uri as _s3_uri
 
@@ -34,6 +37,17 @@ def load_s3_embedded_gps_metadata(
     suffix = Path(key).suffix
     with tempfile.TemporaryDirectory(prefix="map-embedded-gps-") as tmp_dir:
         local_path = Path(tmp_dir) / f"media{suffix}"
+        if suffix.lower() == ".insv":
+            range_metadata = _load_insv_range_metadata(
+                bucket,
+                key,
+                endpoint_url,
+                local_path,
+                sample_every=sample_every,
+                max_points=max_points,
+            )
+            if range_metadata is not None:
+                return range_metadata
         if suffix.lower() not in _embedded_gps.VIDEO_EXTENSIONS:
             range_metadata = _load_s3_image_header_gps_metadata(
                 bucket,
@@ -45,8 +59,7 @@ def load_s3_embedded_gps_metadata(
             )
             if _has_embedded_gps_metadata(range_metadata):
                 return range_metadata
-        if not _download_s3_object(bucket, key, endpoint_url, local_path):
-            return _empty_gps_metadata()
+        _download_s3_object(bucket, key, endpoint_url, local_path)
         return _embedded_gps_local.extract_local_embedded_gps_metadata(
             local_path,
             sample_every=sample_every,
@@ -65,8 +78,8 @@ def load_s3_embedded_gps_metadata_batch(
     """Download many S3 media objects and batch local GPS/altitude extraction.
 
     Images are tried first from a header range, which is far smaller than the whole
-    object. A video, a failed range request, and an image whose header carried no GPS
-    all fall back to a full download.
+    object. INSV videos use GPS trailer ranges. Unsupported layouts and empty range
+    results fall back to a full download. Videos are staged one at a time.
 
     Args:
         bucket: S3 bucket holding the media objects.
@@ -83,10 +96,13 @@ def load_s3_embedded_gps_metadata_batch(
     results: dict[str, dict[str, Any]] = {key: _empty_gps_metadata() for key in keys}
     if not keys:
         return results
+    image_keys = [
+        key for key in keys if Path(key).suffix.lower() not in _embedded_gps.VIDEO_EXTENSIONS
+    ]
     with tempfile.TemporaryDirectory(prefix="map-embedded-gps-batch-") as tmp_dir:
         tmp_path = Path(tmp_dir)
         range_paths, full_download_keys = _staged_header_ranges(
-            bucket, keys, endpoint_url, tmp_path
+            bucket, image_keys, endpoint_url, tmp_path
         )
         range_results = _extract_batch(
             range_paths,
@@ -103,6 +119,12 @@ def load_s3_embedded_gps_metadata_batch(
         results.update(
             _extract_batch(full_paths, sample_every=sample_every, max_points=max_points)
         )
+    # Keep video staging bounded to one object, including full-file fallbacks.
+    for key in keys:
+        if Path(key).suffix.lower() in _embedded_gps.VIDEO_EXTENSIONS:
+            results[key] = load_s3_embedded_gps_metadata(
+                bucket, key, endpoint_url, max_points, sample_every=sample_every
+            )
     return results
 
 
@@ -114,8 +136,7 @@ def _staged_header_ranges(
 ) -> tuple[dict[str, Path], list[str]]:
     """Stage a header range for every image, and name the keys that need the object.
 
-    A video never carries its GPS in the header, and a range request can be refused,
-    so both cases go to the full-download list instead.
+    Image range requests can be refused and then require a full download.
 
     Args:
         bucket: S3 bucket holding the media objects.
@@ -148,7 +169,7 @@ def _staged_full_objects(
     endpoint_url: str | None,
     tmp_path: Path,
 ) -> dict[str, Path]:
-    """Stage each remaining object in full, skipping the downloads that fail.
+    """Stage each remaining object in full, raising when a download fails.
 
     Args:
         bucket: S3 bucket holding the media objects.
@@ -163,8 +184,8 @@ def _staged_full_objects(
     full_paths: dict[str, Path] = {}
     for key in keys:
         local_path = _s3_batch_local_path(tmp_path, key, "full")
-        if _download_s3_object(bucket, key, endpoint_url, local_path):
-            full_paths[key] = local_path
+        _download_s3_object(bucket, key, endpoint_url, local_path)
+        full_paths[key] = local_path
     return full_paths
 
 
@@ -186,6 +207,8 @@ def _extract_batch(
         metadata shape.
     """
 
+    if not staged_paths:
+        return {}
     extracted = _embedded_gps_local.extract_local_embedded_gps_metadata_batch(
         list(staged_paths.values()),
         sample_every=sample_every,
@@ -264,13 +287,14 @@ def _download_s3_object(
     key: str,
     endpoint_url: str | None,
     local_path: Path,
-) -> bool:
+) -> None:
     """Download one full S3 object to a local path."""
 
     command = _s3_cli.aws_cli_base(endpoint_url)
     command.extend(["s3", "cp", _s3_uri(bucket, key), str(local_path)])
     completed = _s3_cli.run_aws_cli(command)
-    return completed.returncode == 0
+    if completed.returncode != 0:
+        raise RuntimeError(f"Full media download failed: {key}")
 
 
 def _has_embedded_gps_metadata(metadata: Mapping[str, Any]) -> bool:

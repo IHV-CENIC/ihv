@@ -154,3 +154,33 @@ def test_manual_no_gps_backlog_stays_out_of_automatic_intake() -> None:
     paths = discover_unsorted_media_intake_sets(object_lister=object_lister(objects))
     assert report["summary"]["object_count"] == 1
     assert paths == ["I360/DCIM/Camera01/20260107_120100_022"]
+
+
+def test_m3m_misc_support_tree_stays_out_of_automatic_intake() -> None:
+    """Exclude the entire support tree without excluding similarly named captures."""
+    objects = [
+        s3_object("IHV_UPLOAD/_unsorted/M3M/MISC/camera.db", size=10),
+        s3_object("IHV_UPLOAD/_unsorted/M3M/MISC/THM/set/image.JPG", size=20),
+        s3_object("IHV_UPLOAD/_unsorted/M3M/MISC_capture/image.JPG", size=30),
+    ]
+    report = build_unsorted_media_intake_report(object_lister=object_lister(objects))
+    paths = discover_unsorted_media_intake_sets(object_lister=object_lister(objects))
+    assert report["summary"]["object_count"] == 1
+    assert paths == ["M3M/MISC_capture"]
+
+
+def test_i360_misc_support_tree_stays_out_of_automatic_intake() -> None:
+    """Keep support files out of discovery and reports while preserving captures."""
+    objects = [
+        s3_object("IHV_UPLOAD/_unsorted/I360/9 Jun data/MISC/RECRST_IDX3.SUCC", size=10),
+        s3_object("IHV_UPLOAD/_unsorted/I360/9 Jun data/MISC/Camera01/clip.insv.pb", size=20),
+        s3_object("IHV_UPLOAD/_unsorted/I360/9 Jun data/MISC_capture/image.JPG", size=30),
+        s3_object(I360_KEY, size=40),
+    ]
+    report = build_unsorted_media_intake_report(object_lister=object_lister(objects))
+    paths = discover_unsorted_media_intake_sets(object_lister=object_lister(objects))
+    assert report["summary"]["object_count"] == 2
+    assert paths == [
+        "I360/9 Jun data/MISC_capture",
+        "I360/DCIM/Camera01/20260107_120100_022",
+    ]

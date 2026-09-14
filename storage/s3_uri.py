@@ -72,4 +72,19 @@ def parse_s3_uri(
     return bucket, normalized_prefix
 
 
-__all__ = ["is_s3_uri", "parse_s3_uri", "s3_uri"]
+def safe_relative_s3_key(key: str, prefix: str) -> str | None:
+    """Return a locally safe relative key below an exact S3 prefix.
+
+    Empty paths and dot segments are rejected before mapping an object key to disk.
+    """
+
+    root = prefix.strip("/") + "/"
+    if not key.startswith(root):
+        return None
+    relative = key[len(root) :].rstrip("/")
+    if not relative or any(part in {"", ".", ".."} for part in relative.split("/")):
+        return None
+    return relative
+
+
+__all__ = ["is_s3_uri", "parse_s3_uri", "s3_uri", "safe_relative_s3_key"]

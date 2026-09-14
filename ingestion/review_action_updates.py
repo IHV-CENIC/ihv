@@ -23,6 +23,7 @@ def apply_review_actions(
     ignored_set_ids: Sequence[str] = (),
     ignored_relative_set_paths: Sequence[str] = (),
     block_overrides: Mapping[str, str] | None = None,
+    route_overrides: Mapping[str, str] | None = None,
     split_block_overrides: Mapping[str, Sequence[str]] | None = None,
     review_notes: Mapping[str, str] | None = None,
     reviewed_by: str | None = None,
@@ -39,6 +40,7 @@ def apply_review_actions(
         ignored_set_ids: Set IDs to remove from the amended report.
         ignored_relative_set_paths: Exact relative set paths to remove from the amended report.
         block_overrides: Set-id to reviewed block-id mapping for single-block overrides.
+        route_overrides: Set-id to reviewed UGCS route-id mapping.
         split_block_overrides: Set-id to reviewed block-id sequences for mixed-block splits.
         review_notes: Optional notes recorded under each candidate's ``operator_review`` field.
         reviewed_by: Optional operator identity recorded under review metadata.
@@ -63,6 +65,9 @@ def apply_review_actions(
     ignored_ids = set(ignored_set_ids)
     ignored_paths = set(ignored_relative_set_paths)
     overrides = dict(block_overrides or {})
+    routes = dict(route_overrides or {})
+    if set(routes) & (set(overrides) | set(split_block_overrides or {})):
+        raise ValueError("a set cannot have both route and block overrides")
     splits = {set_id: list(blocks) for set_id, blocks in (split_block_overrides or {}).items()}
     notes = dict(review_notes or {})
     amended = clone_json_object(report)
@@ -90,6 +95,10 @@ def apply_review_actions(
                 overrides[set_id],
                 reviewed_by,
                 notes.get(set_id),
+            )
+        if set_id in routes:
+            _candidate_updates.apply_route_override(
+                item, candidate, routes[set_id], reviewed_by, notes.get(set_id)
             )
         if set_id in rejected:
             candidate["status"] = "rejected"

@@ -36,6 +36,7 @@ spec:
                           - pas.hart2.net.internet2.edu
                           - hcc-nrp-sec-c1109.unl.edu
                           - hcc-nrp-pki-c1703.unl.edu
+                          - hcc-chase-shor-c4705.unl.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

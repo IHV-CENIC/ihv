@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from ingestion.review_action_requests import ReviewActionWorkflowRequest
@@ -22,6 +22,7 @@ class ReviewActionInputs:
         rejected_set_ids: Set IDs rejected from the editable sheet and direct form input.
         ignored_set_ids: Set IDs excluded by editable sheet ``ignore`` actions.
         ignored_relative_set_paths: Exact relative set paths excluded by ``ignore`` actions.
+        route_overrides: Reviewed set-id to UGCS route-id assignments.
         block_overrides: Reviewed set-id to block-id assignments.
         split_block_overrides: Reviewed set-id to split block IDs for mixed-block sets.
         review_notes: Reviewed set-id to operator note values.
@@ -38,6 +39,7 @@ class ReviewActionInputs:
     review_notes: dict[str, str]
     reviewed_by: str | None
     review_sheet_path: str
+    route_overrides: dict[str, str] = field(default_factory=dict)
 
 
 def review_action_inputs_from_request(
@@ -71,6 +73,7 @@ def review_action_inputs_from_request(
         ],
         ignored_set_ids=list(sheet_actions.ignored_set_ids),
         ignored_relative_set_paths=list(sheet_actions.ignored_relative_set_paths),
+        route_overrides=parse_block_overrides(request.route_overrides),
         block_overrides={
             **sheet_actions.block_overrides,
             **parse_block_overrides(request.block_overrides),
@@ -98,6 +101,7 @@ def review_action_metadata(inputs: ReviewActionInputs) -> dict[str, Any]:
         "ignored_set_ids": inputs.ignored_set_ids,
         "ignored_relative_set_paths": inputs.ignored_relative_set_paths,
         "block_overrides": inputs.block_overrides,
+        "route_overrides": inputs.route_overrides,
         "review_sheet_path": inputs.review_sheet_path,
     }
 
