@@ -1,5 +1,9 @@
 # September 16 health and alert review
 
+Update at 21:28 UTC: native ThingsBoard database readiness is restored to three of three.
+Reference ingestion remains queued for resources. The earlier checks below retain their
+observation times.
+
 Checks ran at 20:25–20:31 UTC (13:25–13:31 Pacific). Sensors and Dagster are serving normally.
 ThingsBoard database redundancy is degraded. Do not describe the whole stack as fully healthy.
 This review takes priority over the planned Timescale handoff rehearsal.
@@ -91,8 +95,8 @@ primary restarted. Both databases passed readiness and health checks after rollo
 confirms recovery with the new allocation, not elimination of all throttling. Workload request
 floors are now documented in the [resource policy](../README.md#pod-resource-alerts).
 
-Evidence: `/tmp/ihv-influx-request-floor-20260916/`. Native ThingsBoard recovery and reference
-ingestion remain open.
+Evidence: `/tmp/ihv-influx-request-floor-20260916/`. Reference ingestion remains open. Native
+ThingsBoard recovery passed the later checks below.
 
 ## Reference-ingestion diagnosis
 
@@ -105,3 +109,15 @@ West probes passed read-only S3 synchronization and the existing Qdrant index-se
 The synchronization probe found no transfer work. Both claims use West `rook-cephfs` storage.
 These checks prove current dependency access, not the original failure cause or successful
 end-to-end ingestion. Evidence: `/tmp/ihv-reference-recovery-20260916/`.
+
+## Native ThingsBoard recovery verified
+
+At 21:28 UTC, replacement instance 4 passed readiness, native quorum, TLS, WAL replay, device
+parity, and read-only checks. The primary holds current sensor data, measured at 1.3 seconds
+old. Native readiness is three of three. Healthy Pods and claims retained their identities.
+
+The retired instance 3 Pod and both claims remain preserved without cluster ownership. Its
+fence request is retained in the maintained manifest. No object was deleted or volume forcibly
+detached. Its physical process state remains unconfirmed while the node is unreachable. Track
+that cleanup separately from the verified service recovery. See the
+[replacement evidence](../../../storage/thingsboard-regional-postgres.md#native-replica-retirement-and-replacement).

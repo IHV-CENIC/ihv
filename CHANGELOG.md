@@ -2,6 +2,11 @@
 
 ## 2026-09-16
 
+- Restore native ThingsBoard readiness to three of three on West. Retire only the stranded
+  replica's ownership while preserving its Pod and claims. Verify the fresh replacement's
+  quorum, TLS, replay, device parity, and read-only state with current sensor ingestion. Keep
+  the retired-instance fence in the maintained manifest until physical cleanup is verified.
+
 - Add and verify an independent West ThingsBoard database copy with separate claims and native
   cluster host separation. Confirm TLS streaming, replay, device parity, and rejected writes.
   Keep native-cluster recovery open because its third member remains stranded.

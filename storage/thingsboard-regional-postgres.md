@@ -272,9 +272,39 @@ captured latest sensor timestamp. It rejected writes. Source sensor data was 15 
 Existing database resources and claims retained their identities and specifications. Evidence:
 `/tmp/ihv-thingsboard-west-recovery-20260916/verified.json`.
 
-This adds a third healthy West data copy. It does not restore the native cluster to three ready
-members. Native instance 3 remains terminating on unreachable `ucm-fiona01.ucmerced.edu`. The
-primary and native instance 2 continue serving traffic. Production routing is unchanged.
-Preserve the stranded claims and keep native-cluster recovery open. The standard CloudNativePG
-destroy operation uses normal Pod deletion, so keeping its PVCs does not itself resolve this
-stuck deletion.
+This added a third healthy West data copy while the native cluster still had two ready members.
+The later replacement below restored native readiness. The additional recovery copy remains
+available. Production routing is unchanged, and the stranded claims remain preserved.
+
+## Native replica retirement and replacement
+
+At 21:19 UTC on September 16, the native operator started instance 4 after a tenant-only
+retirement of instance 3. The guarded operation requested a fence for instance 3, removed
+cluster ownership from its two PVCs, then removed ownership from its already-terminating Pod.
+All three objects, their specifications, and both bound volumes were preserved. No object was
+deleted, no volume was forcibly detached, and reconciliation remained enabled. The primary,
+healthy native replica, and independent West copy passed role and replay checks before each
+ownership change.
+
+CloudNativePG 1.29.2 selects managed Pods and PVCs by their cluster owner. It generates the
+next instance number from `latestGeneratedNode`. The live controller created instance 4 on
+`nrp-01.laccd.edu`, with separate 40 GiB and 10 GiB West claims. See the
+[resource selection](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.29.2/internal/controller/cluster_status.go)
+and
+[instance creation](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.29.2/internal/controller/cluster_create.go)
+source.
+
+At 21:28 UTC, the native cluster reports three of three ready and a healthy state. Both native
+replicas stream in quorum mode over TLS 1.3. The replacement uses the existing native
+`sslmode=verify-ca` policy. Remote replica clusters continue to use `verify-full`. Instance 4
+replayed through `21/E1013678`, matched all 35 device identifiers and names, reached the
+captured sensor timestamp, and rejected writes. Source sensor data was 1.3 seconds old. The
+primary, healthy native replica, independent West copy, and their original claims retained
+their identities and specifications. Verification passed in `verified.json` within the evidence
+directory below.
+
+The native manifest retains the fence request for `thingsboard-native-postgres-3`. Its physical
+process state is unconfirmed because the node and metrics endpoint are unreachable. Do not
+reuse its retained claims or clear the fence until its process stop is verified. This operation
+does not prove general failover or repair the failed node. Evidence:
+`/tmp/ihv-native-replica-retirement-20260916/`.

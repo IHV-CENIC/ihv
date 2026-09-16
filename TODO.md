@@ -104,15 +104,20 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   placement, Ceph locations, and S3 endpoints separately. Design every replication and recovery
   step to work without administrator action or new privileges. Use tenant-owned transfer jobs,
   application controls, and database replication.
-  - [/] Restore the third healthy West ThingsBoard database instance after the September 16
-    node interruption. `thingsboard-native-postgres-3` is stuck terminating on unreachable
-    `ucm-fiona01.ucmerced.edu`. The primary and one local replica serve current sensor data,
-    but the cluster reports only two of three instances ready. Preserve old claims and avoid
-    forced detach. Use a verified tenant-owned replacement path or an independent West copy.
-    The independent West copy passed streaming, TLS, device parity, replay, read-only, and
-    fresh-ingestion checks at 20:52 UTC. Three healthy West data copies now exist, but native
-    cluster recovery remains open because its third member is still terminating. See the
-    [health review](k8s/monitoring/incidents/2026-09-16-health-and-alert-review.md).
+  - [x] Restore the third healthy West ThingsBoard database instance after the September 16
+        node interruption. At 21:28 UTC, the native cluster reports three of three ready.
+        Replacement instance 4 uses fresh West claims on `nrp-01.laccd.edu`. Both native
+        replicas stream in quorum mode over TLS. Replay, all 35 device identifiers and names,
+        read-only rejection, and fresh ingestion passed. The primary and healthy copies kept
+        their identities and claims. Retired instance 3 and its bound claims remain preserved
+        without cluster ownership, with its fence request retained. No object was deleted or
+        volume forcibly detached. Verify its physical retirement separately. See the
+        [health review](k8s/monitoring/incidents/2026-09-16-health-and-alert-review.md).
+  - [ ] Verify retirement of `thingsboard-native-postgres-3` after its node returns. The
+        September 16 recovery preserved its Pod and both bound PVCs without cluster ownership.
+        Keep its fence request and do not reuse its claims while its process state is unknown.
+        Verify process stop, retained-object state, and continued native health before cleanup.
+        Evidence: `/tmp/ihv-native-replica-retirement-20260916/`.
   - [/] Stabilize sensor ingestion, Dagster, and their storage and monitoring dependencies.
     Restore working service before further regional hardening. During Central maintenance, no
     active workload should require Central storage. Move required work to verified West
