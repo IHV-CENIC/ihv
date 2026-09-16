@@ -93,3 +93,15 @@ floors are now documented in the [resource policy](../README.md#pod-resource-ale
 
 Evidence: `/tmp/ihv-influx-request-floor-20260916/`. Native ThingsBoard recovery and reference
 ingestion remain open.
+
+## Reference-ingestion diagnosis
+
+At 21:07 UTC, `ihv-reference-ingest-recovery-20260916` remains pending scheduling. No ingestion
+container has started. The scheduler reports no eligible node for its requested resources,
+including one GPU. Keep observing this Job instead of starting duplicate full runs.
+
+The old Job has no surviving Pods, and its expected S3 failure-log prefix is empty. Separate
+West probes passed read-only S3 synchronization and the existing Qdrant index-setup command.
+The synchronization probe found no transfer work. Both claims use West `rook-cephfs` storage.
+These checks prove current dependency access, not the original failure cause or successful
+end-to-end ingestion. Evidence: `/tmp/ihv-reference-recovery-20260916/`.

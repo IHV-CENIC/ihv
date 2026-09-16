@@ -45,10 +45,14 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
-- [ ] Investigate the September 16 reference-ingestion failure. Job
-      `ihv-reference-ingest-nightly-29825940` failed with `BackoffLimitExceeded` at 11:00 UTC.
-      Its Pod logs are unavailable, and no newer success clears the alert. Recover its failure
-      bundle or reproduce the failure. Verify normal ingestion before closing this item.
+- [/] Investigate the September 16 reference-ingestion failure. Job
+  `ihv-reference-ingest-nightly-29825940` failed with `BackoffLimitExceeded` at 11:00 UTC. Its
+  Pod logs are unavailable, and no newer success clears the alert. Recover its failure bundle
+  or reproduce the failure. Verify normal ingestion before closing this item. The controlled
+  rerun `ihv-reference-ingest-recovery-20260916` is pending scheduling. Separate West probes
+  passed read-only S3 synchronization and Qdrant index setup. The original error remains
+  unproven. Observe this same rerun and capture its logs. Evidence:
+  `/tmp/ihv-reference-recovery-20260916/`.
 
 - [ ] Recheck the Dagster worker image-pull failure if it recurs naturally. The September 16
       15:30 UTC pod-health run found `dagster-run-9adbcbcb-f8f5-4a1f-b0fd-a74b3b23f2e0-8tjdc`
