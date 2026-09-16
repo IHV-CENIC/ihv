@@ -2,6 +2,10 @@
 
 ## 2026-09-16
 
+- Require a successful Valkey PONG for startup and readiness. The prior TCP probe reported
+  Ready while AOF data was still loading. The replacement became Ready after loading, retained
+  the persistence canary, and preserved its claims with zero restarts.
+
 - Guard each scheduled Dagster restart against concurrent deployment changes. Preserve
   annotations and desired counts, and reject changed identity, strategy, version, or replicas.
   The verification Job completed on West with preserved counts, fresh heartbeats, and report

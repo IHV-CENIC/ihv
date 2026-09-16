@@ -256,13 +256,19 @@ spec:
             - name: valkey
               containerPort: 6379
           startupProbe:
-            tcpSocket:
-              port: valkey
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - response="$(valkey-cli --raw ping)" && test "$response" = PONG
             periodSeconds: 5
             failureThreshold: 30
           readinessProbe:
-            tcpSocket:
-              port: valkey
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - response="$(valkey-cli --raw ping)" && test "$response" = PONG
             periodSeconds: 5
           livenessProbe:
             tcpSocket:

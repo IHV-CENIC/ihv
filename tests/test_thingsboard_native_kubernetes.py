@@ -1,6 +1,10 @@
 import math
+import os
 from pathlib import Path
 import re
+import subprocess
+
+import pytest
 
 import yaml
 
@@ -407,3 +411,41 @@ def test_gateway_workers_fit_container_cpu_budget() -> None:
     match = re.search(r"^\s*worker_processes\s+(\S+);", config["data"]["nginx.conf"], re.M)
     assert match and match[1].isdigit(), "Do not size workers from the host CPU count"
     assert 1 <= int(match[1]) <= math.ceil(cores)
+
+
+@pytest.mark.parametrize("probe_name", ["startupProbe", "readinessProbe"])
+@pytest.mark.parametrize(
+    "reply,cli_exit,healthy",
+    [
+        ("PONG", 0, True),
+        ("LOADING Valkey is loading the dataset in memory", 0, False),
+        ("", 1, False),
+        ("PONG", 1, False),
+    ],
+)
+def test_valkey_probes_require_successful_pong(tmp_path, probe_name, reply, cli_exit, healthy):
+    """Keep loading or failed servers out of Ready endpoints despite an open socket."""
+    document = next(
+        d
+        for _, d in _documents()
+        if d["kind"] == "StatefulSet"
+        and d["metadata"]["name"] == "thingsboard-native-valkey-v2"
+    )
+    probe = document["spec"]["template"]["spec"]["containers"][0][probe_name]
+    assert "tcpSocket" not in probe
+    fake = tmp_path / "valkey-cli"
+    fake.write_text('#!/bin/sh\nprintf \'%s\\n\' "$REPLY"\nexit "$CLI_EXIT"\n')
+    fake.chmod(0o755)
+    result = subprocess.run(
+        probe["exec"]["command"],
+        env={
+            **os.environ,
+            "PATH": f"{tmp_path}:{os.environ['PATH']}",
+            "REPLY": reply,
+            "CLI_EXIT": str(cli_exit),
+        },
+        capture_output=True,
+        text=True,
+        timeout=5,
+    )
+    assert (result.returncode == 0) is healthy, result.stderr

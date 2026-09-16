@@ -117,3 +117,18 @@ not restart the whole rollout after an observation timeout.
 
 Afterward, verify each admitted node region, Pod readiness, application progress, and retained
 claims. A ready Pod alone does not prove quorum health, data continuity, or regional recovery.
+
+### Valkey loading readiness
+
+Valkey startup and readiness probes require a successful `PONG` response. An open TCP socket
+does not prove that persisted data is loaded. The probes reject a loading response even if
+`valkey-cli` exits with status zero. They also reject a failed CLI call. Liveness keeps its
+existing TCP check, and all probe periods and failure thresholds remain unchanged.
+
+The September 16 move exposed the old probe behavior. The Pod became Ready at 14:45:31 UTC, but
+AOF loading finished at 14:46:09.895 UTC. The rollout read its persistence canary during that
+interval and stopped. The same key was verified after loading finished. This was premature
+readiness. The corrected Pod finished loading at 14:56:26.809 UTC and became Ready at 14:56:30
+UTC, 3.191 seconds later. Loading took 30.792 seconds, within the existing startup allowance.
+The original canary survived the restart and was removed. Storage claims were unchanged, and
+the replacement had zero restarts. Evidence is in `/tmp/ihv-valkey-readiness-20260916/`.
