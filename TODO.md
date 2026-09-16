@@ -70,6 +70,10 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 <!-- working-on: Implement West-primary operation with independent regional replicas and tested failover. -->
 
 - [/] Implement West-primary operation with independent regional replicas and tested failover.
+  Prioritize the core outcome: healthy West services, independent authoritative data copies,
+  continued writes during mirror outages, verified catch-up or reseeding, and coordinated
+  failover and return to West. Defer additional instrumentation and unrelated cleanup until
+  those recovery paths work. The September 16 scope correction does not require more features.
   Follow [regional storage policy](storage/regional-storage-policy.md). Inventory both
   namespaces: PVCs, object endpoints, authoritative state, database dependencies, and node
   constraints. Verify existing tenant permissions, quotas, and regional storage access. Use
@@ -178,6 +182,12 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
         latter sample uses its latest stored July window. Pod configuration, startup-file hash,
         database identity, and independent East PVC passed checks. West remained healthy. Both
         reviews passed. Full validation passed 3,957 main tests and 145 Dagster tests.
+  - [/] Monitor TimescaleDB source and replica health through existing Patroni endpoints.
+    Discovery is deployed. Both targets and eight metric families are fresh, both volume
+    statistics are fresh, and the database Pods are unchanged. Ten candidate expressions are
+    clear. The alert resource is not deployed. Stop expanding this work until core regional
+    recovery is verified, per the September 16 scope correction. The candidate has 20 passing
+    focused checks and a full gate with 3,977 main and 145 Dagster tests. Both reviews passed.
   - [ ] Diagnose the unchanged East TimescaleDB StatefulSet recreation observed at 18:23 UTC on
         September 16. The operator replaced its UID with an identical specification and
         retained the healthy Pod, revision, and PVC. SQL/TLS verification passed afterward.

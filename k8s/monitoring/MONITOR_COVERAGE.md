@@ -158,6 +158,20 @@ evaluate the rule expression against a fixture metric. Do not suspend or delay a
 CronJob merely to manufacture staleness. Confirm both the firing series and its later recovery
 through the public Prometheus API. Confirm the corresponding email transition.
 
+## TimescaleDB regional monitoring
+
+`sensors/influxdb/runtime/timescaledb-monitoring.yaml` now discovers West and East Patroni
+metrics. Both targets, required metrics, and volume statistics passed live freshness checks.
+The separate `timescaledb-alerts.yaml` remains an undeployed candidate. They cover missing
+targets or metrics, role mismatch, competing writers, stopped streaming, paused replay, replay
+byte lag, timeline mismatch, and missing or low volume space. Twenty offline alert tests
+passed. The alert rollout is deferred until core regional recovery works. No production failure
+was injected for those tests.
+
+See the
+[TimescaleDB monitoring procedure](../../sensors/influxdb/runtime/README.md#timescaledb-regional-monitoring)
+for expected-role labels, idle-source behavior, and the remaining SQL monitoring gaps.
+
 ## Regional PostgreSQL monitoring
 
 Deployed from `sensors/thingsboard/k8s/regional/`: three metrics Services, one ServiceMonitor,

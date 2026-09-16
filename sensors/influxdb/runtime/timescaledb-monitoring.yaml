@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-timescaledb-metrics
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: ihv-timescaledb-metrics
+    ihv_expected_role: writer
+spec:
+  ports:
+    - name: metrics
+      port: 8008
+      targetPort: 8008
+  selector:
+    application: spilo
+    cluster-name: thingsboard-timescaledb
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-timescaledb-east-metrics
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: ihv-timescaledb-metrics
+    ihv_expected_role: standby
+spec:
+  ports:
+    - name: metrics
+      port: 8008
+      targetPort: 8008
+  selector:
+    application: spilo
+    cluster-name: thingsboard-timescaledb-east
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ihv-timescaledb
+  namespace: nrp-thingsboard
+  labels:
+    prometheus: k8s
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ihv-timescaledb-metrics
+  targetLabels:
+    - ihv_expected_role
+  namespaceSelector:
+    matchNames:
+      - nrp-thingsboard
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+      metricRelabelings:
+        - action: keep
+          sourceLabels:
+            - __name__
+          regex: patroni_.*

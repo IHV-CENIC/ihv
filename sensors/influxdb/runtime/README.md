@@ -507,3 +507,32 @@ At 18:23 UTC, the operator recreated the East StatefulSet with an identical spec
 retained the running Pod and volume. Verification passed after the new owner adopted the Pod.
 This establishes recovery, not the cause of the recreation. Track natural recurrence before
 changing reconciliation. No administrator action is part of the recovery path.
+
+### TimescaleDB regional monitoring
+
+`timescaledb-monitoring.yaml` discovers the existing West and East Patroni `/metrics` endpoints
+on port 8008. It adds no database container, password, or restart. Services carry
+`ihv_expected_role=writer` for West and `standby` for East. A coordinated cutover must update
+these labels with writer fencing and application routing. Changing a label does not promote a
+database. The
+[Patroni metrics reference](https://patroni.readthedocs.io/en/latest/rest_api.html#monitoring-endpoint)
+describes the exposed values. The deployed image was checked for every metric used here.
+
+`timescaledb-alerts.yaml` checks target availability, missing metrics, expected roles, multiple
+writers, streaming, paused replay, WAL byte lag, timeline mismatch, and missing or low volume
+space. Replay lag warns after five minutes above 64 MiB. This is an early warning below the
+4,096 MB retained WAL limit, not a recovery-point guarantee. An idle source can have an old
+replay timestamp without lag. The rules therefore compare source and replica WAL positions.
+Timeline mismatch has a separate alert because WAL positions alone cannot establish shared
+recovery history.
+
+The candidate passed server admission and 20 focused checks with actual PromQL evaluation. The
+cases include missing targets, missing metrics, stopped streaming, idle health, sustained lag,
+lag recovery, and a coordinated role change. Deployment and live verification remain pending.
+Create metric discovery first. Verify fresh series and healthy evaluations before enabling the
+alert rules.
+
+Patroni does not expose source-slot invalidation, per-slot retained bytes, or the receiver TLS
+policy in these metrics. Defer added SQL monitoring until core recovery works. Keep explicit
+TLS, slot, and replay checks in each recovery procedure. Never treat these alerts as proof that
+promotion or reseeding is safe.

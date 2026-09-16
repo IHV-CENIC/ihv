@@ -2,6 +2,11 @@
 
 ## 2026-09-16
 
+- Deploy TimescaleDB metric discovery without database restarts. Both targets, required
+  metrics, and volume statistics passed live checks. Keep the tested alert candidate disabled
+  while core regional recovery takes priority. Full validation passed 3,977 main tests and 145
+  Dagster tests.
+
 - Deploy the East TimescaleDB startup correction. Spilo now preserves replication peer
   verification and stops startup if environment filtering fails. Live verified TLS, write
   rejection, WAL replay, and nonempty samples from both sensor streams passed. The independent
