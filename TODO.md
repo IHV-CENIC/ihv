@@ -136,9 +136,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     scope. West preferences are prepared for Kafka, ZooKeeper, Valkey, and the TimescaleDB
     operator resource. Roll quorum members one at a time, verify full replication between
     members, and retain PVC identities. All four changes passed admission. ZooKeeper now runs
-    on three West nodes with full quorum and unchanged claims. Kafka member 0 is recovering its
-    local partitions on West. Other Kafka members remain Ready. Valkey and TimescaleDB rollout
-    verification remains pending.
+    on three West nodes with full quorum and unchanged claims. Kafka member 0 recovered on West
+    and passed full replication checks. Member 1 is now recovering on West. Members 0 and 2
+    remain Ready. Valkey and TimescaleDB rollout verification remains pending.
   - [ ] Add independent TimescaleDB replicas and verify recovery. The September 16 preflight
         found PostgreSQL 16.6, TimescaleDB 2.17.2, a 24.4 GB database, and no replication slots
         or connected replicas. Slot WAL retention is unlimited. Bound retained WAL before

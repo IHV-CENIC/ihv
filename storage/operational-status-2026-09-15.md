@@ -169,3 +169,22 @@ UID-guarded request. TLS verification remained enabled.
 The full source gate passed 3,938 main tests and 145 Dagster tests. All 39 focused checks
 passed. Evidence and the rollout journal are in `/tmp/ihv-west-stateful-20260916/`. This
 checkpoint does not establish regional failover or complete the stateful rollout.
+
+## September 16 continuation at 14:23 UTC
+
+Kafka member 0 became Ready at 04:53 UTC without a restart. Fresh full-replication checks
+passed before member 1 moved to `node-2-1.sdsc.optiputer.net` in West. Member 1 is recovering
+its local partitions with zero restarts. Members 0 and 2 remain Ready. The 15-minute observer
+expired without another Pod deletion. The resumed observer waits for the same member and allows
+up to two hours for Kafka recovery. Valkey retains its original 15-minute observation limit.
+Full replication remains required before replacing member 2.
+
+TimescaleDB certificates are issued. An isolated instance passed authenticated TLS, hostname
+and CA rejection, and automatic certificate reload after 12 sampled writes without a restart.
+The test database and claim were removed. Production TimescaleDB remains unchanged. Its
+certificate-mount and bounded-slot-history patch passed admission, both reviews, and the full
+gate with 3,938 main tests and 145 Dagster tests. Activation remains gated on completed
+stateful placement. The deployment script checks source and StatefulSet identities, replacement
+ownership and revision, and actual database mounts. TLS and bridge-progress checks remain
+required afterward. Evidence is in `/tmp/ihv-timescale-source-20260916/` and
+`/tmp/ihv-timescale-tls-20260916/`.
