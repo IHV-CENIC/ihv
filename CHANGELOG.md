@@ -2,6 +2,11 @@
 
 ## 2026-09-16
 
+- Verify short TimescaleDB replica-link outage recovery. West committed writes and received
+  newer sensor data while East replay stopped. Verified TLS streaming and canary parity
+  returned after isolation was removed. Both database Pods and PVCs were retained, and test
+  artifacts were removed. Extended-outage recovery and coordinated failover remain open.
+
 - Deploy TimescaleDB metric discovery without database restarts. Both targets, required
   metrics, and volume statistics passed live checks. Keep the tested alert candidate disabled
   while core regional recovery takes priority. Full validation passed 3,977 main tests and 145

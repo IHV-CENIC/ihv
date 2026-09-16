@@ -536,3 +536,32 @@ Patroni does not expose source-slot invalidation, per-slot retained bytes, or th
 policy in these metrics. Defer added SQL monitoring until core recovery works. Keep explicit
 TLS, slot, and replay checks in each recovery procedure. Never treat these alerts as proof that
 promotion or reseeding is safe.
+
+### Short East replication-link interruption
+
+On September 16 at 18:52 UTC, a temporary namespace-owned NetworkPolicy blocked outgoing TCP
+port 5432 from the East TimescaleDB Pod only. A fresh connection probe returned no response.
+The drill then terminated only the WAL sender associated with `ihv_timescaledb_east`, the East
+application name, and its captured IP. West remained the asynchronous writer. The effective
+slot retention limit stayed at 4,096 MB. No database, operator, or application was restarted.
+
+Two observations 35.2 seconds apart proved that East had no receiver and replay stayed at
+`29/BD11D228`. During that interval, West committed three canary rows and advanced to
+`29/BD12AF20`. The latest stored `ihv` sensor timestamp advanced from 18:51:14 to 18:52:20 UTC.
+This verifies actual sensor progress as well as direct database write availability.
+
+The drill removed its policy with a UID precondition and verified API absence. At 18:53:45 UTC,
+35.0 seconds after removal, East had a streaming receiver with `verify-full` and the expected
+CA. It replayed through source position `29/BD12AF58` and contained all three committed canary
+rows. Database Pod identities, specifications, restart counts, and PVC identities were
+unchanged.
+
+The canary carried a unique run comment and recorded table OID. Cleanup locked the table,
+checked both ownership markers, and removed it in one transaction. East replayed that removal.
+The policy and canary are absent. A failed drill would retain the marked canary for guarded
+investigation while still attempting to remove isolation. Evidence and the reviewed operational
+script are in `/tmp/ihv-timescale-outage-20260916/`.
+
+This proves short link-interruption recovery from retained WAL. It does not establish extended
+regional storage recovery, expired-history reseeding, promotion, or application failover. Those
+remain the core recovery work. The prepared additional alert rules remain undeployed.

@@ -173,7 +173,11 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     GB on `service-02.nrp.mghpcc.org`. The initial operator label wait expired, but PostgreSQL
     subsequently completed the copy. SQL recovery mode and streaming are confirmed. Verified
     peer identity and sampled parity now pass. Catch-up, reseeding, monitoring, and coordinated
-    recovery tests remain pending.
+    recovery tests remain pending. The September 16 short East link-outage test passed. West
+    committed three canary writes and received newer sensor data while East replay stayed fixed
+    for 35 seconds. Verified TLS streaming and all three rows recovered without Pod or PVC
+    replacement. The isolation policy and owned canary were removed, including replica cleanup.
+    Extended outages, expired-history reseeding, and coordinated promotion remain unproven.
   - [x] Preserve replication TLS settings through Spilo startup. The replica-only override now
         retains `verify-full` and `/tls/ca.crt`. It removes unrelated secrets and stops startup
         if environment enumeration fails. The live receiver verifies the West hostname and CA.
