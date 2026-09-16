@@ -167,8 +167,23 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     The East certificate, matching credentials, source slot, and cluster resource were created.
     The independent East PVC is Bound. At 17:35 UTC, the base backup had copied 16.1 GB of 24.5
     GB on `service-02.nrp.mghpcc.org`. The initial operator label wait expired, but PostgreSQL
-    reports an active copy. Preserve that run. SQL recovery mode, streaming, parity, and
+    subsequently completed the copy. SQL recovery mode and streaming are confirmed. Verified
+    peer identity and sampled parity now pass. Catch-up, reseeding, monitoring, and coordinated
     recovery tests remain pending.
+  - [x] Preserve replication TLS settings through Spilo startup. The replica-only override now
+        retains `verify-full` and `/tls/ca.crt`. It removes unrelated secrets and stops startup
+        if environment enumeration fails. The live receiver verifies the West hostname and CA.
+        Recovery mode, rejected writes, replay beyond a captured source position, and sampled
+        parity passed. The samples matched 3,842 `ihv` records and 116 `ihv-lsn50` records. The
+        latter sample uses its latest stored July window. Pod configuration, startup-file hash,
+        database identity, and independent East PVC passed checks. West remained healthy. Both
+        reviews passed. Full validation passed 3,957 main tests and 145 Dagster tests.
+  - [ ] Diagnose the unchanged East TimescaleDB StatefulSet recreation observed at 18:23 UTC on
+        September 16. The operator replaced its UID with an identical specification and
+        retained the healthy Pod, revision, and PVC. SQL/TLS verification passed afterward.
+        Preserve the evidence in `/tmp/ihv-timescale-replication-tls-20260916/`. Check natural
+        recurrence and the tenant-visible reconciliation path without requesting shared
+        operator changes. Do not equate successful readoption with a proven root cause.
   - [ ] Add a tenant-controlled TimescaleDB readiness check. The generated Pod has no readiness
         probe. During the September 16 TLS restart, Kubernetes reported Ready before PostgreSQL
         accepted connections. Database checks later passed. Use an operator-supported

@@ -462,5 +462,48 @@ and evidence in `/tmp/ihv-timescale-readiness-20260916/`.
 At 17:35 UTC on September 16, the East PVC was Bound and independent of the source claims. The
 Pod ran on `service-02.nrp.mghpcc.org`. PostgreSQL reported 16.1 GB copied out of 24.5 GB. The
 operator's initial label wait expired while the base backup continued. This is not proof of a
-failed copy. Preserve the running bootstrap and verify SQL recovery mode after it ends.
-Streaming, parity, lag monitoring, and recovery drills remain pending.
+failed copy. The backup subsequently completed, and SQL confirmed recovery mode and streaming.
+Verified peer identity and sampled parity subsequently passed. Lag monitoring and recovery
+drills remain pending.
+
+### Spilo replication TLS startup filter
+
+The first East base backup completed and the replica entered recovery mode. The live receiver
+used `sslmode=prefer`, although its Pod environment requested `verify-full`. Spilo 4.0-p2
+removes Patroni environment variables before launching Patroni. The configuration parser
+accepts those TLS variables when they reach the process. The source reports encrypted
+streaming. The startup correction below now enforces peer identity verification.
+
+`timescaledb-patroni-tls-startup.yaml` supplies a replica-only startup script through a
+ConfigMap. It preserves `PATRONI_REPLICATION_SSLMODE` and `PATRONI_REPLICATION_SSLROOTCERT`
+alongside the upstream allowlist. It continues to remove unrelated secrets. It enumerates
+environment names without reading their values into the filter. If enumeration fails, the
+script exits before Patroni starts. The East manifest mounts this script at the resolved runit
+path. Apply the ConfigMap before the replica resource change. The existing volume and database
+remain in place. The corrected rollout is pending.
+
+The focused shell tests check retained TLS settings, removed secrets, and failed enumeration.
+Both cases also pass inside the replica image. After rollout, inspect the parsed WAL receiver
+connection settings. Require `verify-full`, the expected CA file, source hostname, and slot.
+Then verify rejected writes, replay progress, and data parity. Evidence is in
+`/tmp/ihv-timescale-replication-tls-20260916/` and the East bootstrap directory.
+
+At 18:25 UTC on September 16, the actual WAL receiver used `verify-full`, `/tls/ca.crt`, and
+`ihv_timescaledb_east`. The mounted CA matched West. SQL confirmed recovery mode and rejected
+durable writes. East replayed beyond source position `29/BD008660`. Counts and hashes matched
+3,842 `ihv` records and 116 `ihv-lsn50` records in fixed one-hour windows. The `ihv` window
+ended at 18:24 UTC on September 16. The latest stored `ihv-lsn50` window ended on July 31.
+These are nonempty samples, not proof of whole-database parity or current delivery for the
+legacy stream. Use organization and bucket predicates for `bridge_points` checks. Its index
+starts with those columns. A time-only check scanned the table and reached its statement
+timeout.
+
+The replacement Pod retained database identity `7597982483823112243` and PVC UID
+`947417d7-5147-4c2c-9af5-0861b312183d`. Its revision, mounts, settings, and running script hash
+passed checks. West retained eight healthy stateful Pods, writable SQL, and fresh sensor data.
+Both reviews and the full gate passed, with 3,957 main tests and 145 Dagster tests.
+
+At 18:23 UTC, the operator recreated the East StatefulSet with an identical specification. It
+retained the running Pod and volume. Verification passed after the new owner adopted the Pod.
+This establishes recovery, not the cause of the recreation. Track natural recurrence before
+changing reconciliation. No administrator action is part of the recovery path.

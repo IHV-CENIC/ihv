@@ -2,6 +2,12 @@
 
 ## 2026-09-16
 
+- Deploy the East TimescaleDB startup correction. Spilo now preserves replication peer
+  verification and stops startup if environment filtering fails. Live verified TLS, write
+  rejection, WAL replay, and nonempty samples from both sensor streams passed. The independent
+  volume and database identity were retained. West remained healthy. Track an unchanged
+  StatefulSet recreation separately. Full validation passed 3,957 main and 145 Dagster tests.
+
 - Start the East TimescaleDB standby with independent storage, verified TLS settings, and a
   distinct replication slot. Credentials and certificate were provisioned before the cluster.
   Full validation and both reviews passed. Bootstrap and parity verification remain pending.
