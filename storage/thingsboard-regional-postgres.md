@@ -228,6 +228,9 @@ The regional manifests now share a generator that reads the maintained primary s
 direnv exec . python -m sensors.thingsboard.regional_postgres > sensors/thingsboard/k8s/regional/postgres-replicas.yaml
 ```
 
+The generator uses the primary manifest namespace for both replica placement and the source
+service hostname. A different namespace therefore uses its own source service.
+
 The generated East and South East specifications are unchanged. Pacific keeps the source image,
 database owner, TLS replication credentials, bounded WAL policy, and asynchronous remote
 writes. Monitoring definitions include Pacific target absence, stopped receivers, lag, WAL use,

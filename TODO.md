@@ -192,9 +192,11 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
         metric families are fresh, and all five regional alert rules are healthy and inactive.
         This completes initial deployment, not regional failover. See
         [Pacific verification](storage/thingsboard-regional-postgres.md#pacific-copy-deployment).
-  - [ ] Derive the regional PostgreSQL connection namespace from primary metadata. The shared
-        generator still embeds `nrp-thingsboard` in the source hostname. Keep the current
-        output unchanged and add a fixture for another namespace before reusing it elsewhere.
+  - [x] Derive the regional PostgreSQL connection namespace from primary metadata. The
+        generator uses the source namespace for both replica placement and its connection
+        hostname. The different-namespace regression covers all three regions. Existing
+        generator output is unchanged. All nine focused checks, both reviews, and the full gate
+        with 3,941 main tests and 145 Dagster tests passed.
   - [ ] Set recovery-time targets, replica placement, and lag alerts per workload. Define
         change-history retention, free-space limits, and full-resync procedures so a stale
         replica cannot fill primary storage. Verify parity after an extended outage and after

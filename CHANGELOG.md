@@ -2,6 +2,9 @@
 
 ## 2026-09-16
 
+- Derive regional PostgreSQL source hostnames from the primary namespace. Preserve existing
+  generated manifests and cover all three regions with a different-namespace regression.
+
 - Prepare the TimescaleDB source certificate mount and bounded replication-slot history.
   Preserve database identity and capacity. Production deployment and verification are pending.
 

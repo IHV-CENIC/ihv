@@ -1,5 +1,6 @@
 """Verify regional PostgreSQL storage, credentials, write policy, and alert behavior."""
 
+from copy import deepcopy
 from pathlib import Path
 import shutil
 import subprocess
@@ -244,3 +245,20 @@ def test_generated_replicas_match_maintained_artifact():
     assert replicas == [replica_manifest(primary, region) for region in REGIONS]
     with pytest.raises(ValueError, match="Unsupported"):
         replica_manifest(primary, "us-west")
+
+
+@pytest.mark.parametrize("region", ["east", "south-east", "pacific"])
+def test_replica_connection_uses_source_namespace(region):
+    """Connect each replica to its source namespace without changing the source input."""
+    from sensors.thingsboard.regional_postgres import replica_manifest
+
+    primary = yaml.safe_load(
+        (ROOT / "sensors/thingsboard/k8s/native/00-postgres.yaml").read_text()
+    )
+    primary["metadata"]["namespace"] = "tenant-sensors"
+    original = deepcopy(primary)
+    replica = replica_manifest(primary, region)
+    assert replica["metadata"]["namespace"] == "tenant-sensors"
+    connection = replica["spec"]["externalClusters"][0]["connectionParameters"]
+    assert connection["host"] == "thingsboard-native-postgres-rw.tenant-sensors.svc"
+    assert primary == original

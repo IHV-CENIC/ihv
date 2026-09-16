@@ -15,7 +15,7 @@ def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
     """Build one read-only regional copy with independent data and WAL storage.
 
     Args:
-        primary: Maintained native primary Cluster manifest.
+        primary: Maintained native primary Cluster manifest, including its namespace.
         region: NRP storage region from ``REGIONS``.
 
     Returns:
@@ -27,6 +27,7 @@ def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
     if region not in REGIONS:
         raise ValueError("Unsupported ThingsBoard replica region")
     source = primary["metadata"]["name"]
+    namespace = primary["metadata"]["namespace"]
     name = "thingsboard-postgres-" + region
     common = primary["spec"]
     spec = deepcopy(
@@ -102,7 +103,7 @@ def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
             {
                 "name": source,
                 "connectionParameters": {
-                    "host": source + "-rw.nrp-thingsboard.svc",
+                    "host": f"{source}-rw.{namespace}.svc",
                     "user": "streaming_replica",
                     "sslmode": "verify-full",
                     "connect_timeout": "5",
@@ -120,7 +121,7 @@ def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
         "kind": "Cluster",
         "metadata": {
             "name": name,
-            "namespace": primary["metadata"]["namespace"],
+            "namespace": namespace,
             "labels": {
                 "app.kubernetes.io/name": "thingsboard-postgres",
                 "app.kubernetes.io/part-of": "thingsboard-native",
