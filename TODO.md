@@ -150,24 +150,34 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
         3.191 seconds after loading finished. The original canary survived and was removed.
         Claims were unchanged, with zero restarts. Full validation passed 3,955 main tests and
         145 Dagster tests.
-  - [ ] Add independent TimescaleDB replicas and verify recovery. The September 16 preflight
-        found PostgreSQL 16.6, TimescaleDB 2.17.2, a 24.4 GB database, and no replication slots
-        or connected replicas. Slot WAL retention was unlimited at preflight. Retention is now
-        bounded before slot creation. Verify compatible binaries, authenticated TLS,
-        independent storage, parity, catch-up, reseeding, and coordinated promotion while
-        preserving West writes. The old source certificate had the unrelated name
-        `spilo.example.org` and no DNS SANs. Namespace-owned CA and service certificates are
-        issued. An isolated instance passed authenticated TLS, hostname and CA rejection, and
-        automatic certificate reload after 12 sampled writes without a restart. Production
-        mounting is complete. Authenticated TLS for all four service names, hostname and CA
-        rejection, a committed write and separate-connection read, retained identity and
-        claims, and the effective 4,096 MB WAL limit passed. Replica bootstrap and recovery
-        tests remain pending. Verify both bridge streams after this source restart.
+  - [/] Add independent TimescaleDB replicas and verify recovery. The September 16 preflight
+    found PostgreSQL 16.6, TimescaleDB 2.17.2, a 24.4 GB database, and no replication slots or
+    connected replicas. Slot WAL retention was unlimited at preflight. Retention is now bounded
+    before slot creation. Verify compatible binaries, authenticated TLS, independent storage,
+    parity, catch-up, reseeding, and coordinated promotion while preserving West writes. The
+    old source certificate had the unrelated name `spilo.example.org` and no DNS SANs.
+    Namespace-owned CA and service certificates are issued. An isolated instance passed
+    authenticated TLS, hostname and CA rejection, and automatic certificate reload after 12
+    sampled writes without a restart. Production mounting is complete. Authenticated TLS for
+    all four service names, hostname and CA rejection, a committed write and
+    separate-connection read, retained identity and claims, and the effective 4,096 MB WAL
+    limit passed. Both bridge streams advanced after SQL recovered. The East candidate passed
+    admission with the source image, independent storage, verified TLS settings, and a distinct
+    slot. Full validation passed 3,955 main tests and 145 Dagster tests. Both reviews passed.
+    The East certificate, matching credentials, source slot, and cluster resource were created.
+    The independent East PVC is Bound. At 17:35 UTC, the base backup had copied 16.1 GB of 24.5
+    GB on `service-02.nrp.mghpcc.org`. The initial operator label wait expired, but PostgreSQL
+    reports an active copy. Preserve that run. SQL recovery mode, streaming, parity, and
+    recovery tests remain pending.
   - [ ] Add a tenant-controlled TimescaleDB readiness check. The generated Pod has no readiness
         probe. During the September 16 TLS restart, Kubernetes reported Ready before PostgreSQL
         accepted connections. Database checks later passed. Use an operator-supported
         per-cluster setting or a reconciled tenant-owned design. Verify that service readiness
-        waits for SQL access without making administrator changes a prerequisite.
+        waits for SQL access without making administrator changes a prerequisite. Operator 1.14
+        has no per-cluster readiness setting and drops sidecar probes. A namespace service
+        account cannot read nodes or namespaces, and our user cannot create cluster bindings. A
+        stock tenant operator does not fit existing permissions. Keep explicit SQL checks
+        during rollouts while designing the tenant-controlled repair.
   - [ ] Recheck the September 16 ZooKeeper management-path timeout if it recurs naturally. Exec
         to `v100-cc-star-01.noc.ucsb.edu` at `128.111.68.135:10250` timed out during preflight.
         The member remained leader with two synchronized followers through its service

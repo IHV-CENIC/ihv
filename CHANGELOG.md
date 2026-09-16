@@ -2,6 +2,10 @@
 
 ## 2026-09-16
 
+- Start the East TimescaleDB standby with independent storage, verified TLS settings, and a
+  distinct replication slot. Credentials and certificate were provisioned before the cluster.
+  Full validation and both reviews passed. Bootstrap and parity verification remain pending.
+
 - Activate TimescaleDB service TLS and the 4,096 MB replication-slot WAL limit. Authentication,
   rejected hostname and CA checks, committed writes, and retained identity and claims passed.
   Record the missing readiness probe for tenant-controlled repair before further hardening.

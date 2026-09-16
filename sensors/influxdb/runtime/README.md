@@ -427,3 +427,40 @@ replica instead of retaining unlimited history. See
 [PostgreSQL slot retention](https://www.postgresql.org/docs/16/runtime-config-replication.html).
 The patch creates no replication slot or replica. Independent regional copies, monitoring,
 expired-history recovery, and coordinated failover remain required.
+
+### Independent East TimescaleDB standby
+
+`timescaledb-east.yaml` defines the East standby requested on September 16. Bootstrap remains
+under observation. It pins the source Spilo image and PostgreSQL major version. It uses a
+separate 100 GiB `rook-ceph-block-east` volume and requires MGHPCC East placement. Its server
+certificate uses the namespace-owned CA. Replication requires `verify-full` and trusts that CA
+through `/tls/ca.crt`. The source replication account passed `IDENTIFY_SYSTEM` over verified
+TLS. Both specifications passed admission unchanged. Full validation passed 3,955 main tests
+and 145 Dagster tests. Both reviews passed. The certificate, matching credentials, source slot,
+and cluster resource were created in order. See `/tmp/ihv-timescale-east-20260916/` for the
+creation journal and verification evidence.
+
+Before creating the cluster, issue its certificate and verify source WAL retention remains
+bounded. Copy the source `postgres` and `standby` credential secrets to the corresponding East
+cluster names. Preserve their username and password bytes without logging them. Create the
+source slot `ihv_timescaledb_east` only when bootstrap is ready to start. Confirm these
+prerequisites before applying the PostgreSQL resource. Do not apply both documents blindly.
+
+After bootstrap, verify independent claim identity and East node placement. Check PostgreSQL
+recovery mode, rejected writes, authenticated streaming, replay position, and data parity. Keep
+the West writer active. Extended-outage catch-up, expired-history reseeding, monitoring, and
+coordinated promotion remain required before regional failover is complete.
+
+The installed operator controls readiness globally. Version 1.14 has no per-cluster setting,
+and its sidecar conversion drops probe fields. A stock namespace-owned operator needs cluster
+reads that our service account lacks. Our user cannot create the required cluster bindings. The
+capability probe completed and was removed. Continue explicit SQL checks during rollouts while
+the tenant-controlled readiness design remains open. See the
+[operator readiness setting](https://postgres-operator.readthedocs.io/en/latest/reference/operator_parameters/)
+and evidence in `/tmp/ihv-timescale-readiness-20260916/`.
+
+At 17:35 UTC on September 16, the East PVC was Bound and independent of the source claims. The
+Pod ran on `service-02.nrp.mghpcc.org`. PostgreSQL reported 16.1 GB copied out of 24.5 GB. The
+operator's initial label wait expired while the base backup continued. This is not proof of a
+failed copy. Preserve the running bootstrap and verify SQL recovery mode after it ends.
+Streaming, parity, lag monitoring, and recovery drills remain pending.
