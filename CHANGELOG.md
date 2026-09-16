@@ -2,6 +2,10 @@
 
 ## 2026-09-16
 
+- Prepare isolated Timescale recovery fixtures with separate volumes and a distinct source
+  database identity. Use the installed Patroni minimum for bounded test history. Production
+  data and retention remain unchanged. Expired-history recovery remains unproven.
+
 - Start the independent Pacific TimescaleDB copy while preserving West and East. Use the
   verified replication TLS setup with a new regional claim and bounded source slot. The
   separate Pacific claim is Bound and the base backup is streaming. West health checks pass.

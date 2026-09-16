@@ -593,3 +593,23 @@ copy completes, require actual SQL recovery mode, verified TLS streaming, replay
 captured West position, and nonempty sampled parity for both bridge streams. Creating a fresh
 copy does not prove expired-history detection, promotion, or failback. Evidence is in
 `/tmp/ihv-timescale-pacific-20260916/`.
+
+### Isolated Timescale recovery rehearsal
+
+The September 16 rehearsal uses `thingsboard-ts-recovery-916-west` and
+`thingsboard-ts-recovery-916-east` in `nrp-thingsboard`. Each fixture requests one CPU, 2 GiB
+of memory, and a separate 10 GiB regional claim. The West database identity is
+`7686220105201930303`, distinct from production. Its TimescaleDB 2.17.2 hypertable contains one
+synthetic canary row. The East bootstrap follows only this fixture source.
+
+Installed Patroni 4.0.4 requires at least 16 MiB for `wal_keep_size`. Its source validator
+replaces zero with the 128 MiB default. The fixture now uses 16 MiB with a 64 MiB slot bound.
+The source fixture Pod was replaced to adopt the corrected template. Its database identity and
+volume were retained. Production database settings and volumes are unchanged.
+
+Initial fixture replication verification is pending. Before generating test WAL, verify fixture
+identity, TLS streaming, read-only state, data parity, and unchanged production state. Then
+test expired-history detection and a fresh replacement copy. Keep the original fixture claims
+until replacement parity passes. Remove only recorded fixture resources after the rehearsal.
+The borrowed namespace CA and startup ConfigMap must remain. This setup does not prove
+production reseeding or failover. Evidence is in `/tmp/ihv-timescale-recovery-20260916/`.
