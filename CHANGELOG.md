@@ -7,10 +7,10 @@
   replay, and complete canary parity passed. Production state and retention remained unchanged.
   All recorded fixture resources were removed. Production failover remains pending.
 
-- Start the independent Pacific TimescaleDB copy while preserving West and East. Use the
-  verified replication TLS setup with a new regional claim and bounded source slot. The
-  separate Pacific claim is Bound and the base backup is streaming. West health checks pass.
-  Final replica SQL, TLS, replay, and sampled parity verification remain pending.
+- Verify the independent Pacific TimescaleDB copy on Hawaii compute and a separate regional
+  claim. SQL recovery, verified TLS, rejected writes, replay, and nonempty samples from both
+  bridge streams passed. West remains healthy. Record another unchanged StatefulSet recreation
+  with the original Pod and volume retained. Coordinated failover remains pending.
 
 - Verify short TimescaleDB replica-link outage recovery. West committed writes and received
   newer sensor data while East replay stopped. Verified TLS streaming and canary parity

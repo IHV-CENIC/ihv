@@ -182,12 +182,14 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     and East and uses a separate 100 GiB Pacific claim, the proven TLS startup override, and a
     dedicated bounded slot. Hawaii compute and Pacific storage mapping passed live preflight.
     The resource passed admission. The guarded bootstrap succeeded, and the separate Pacific
-    claim is Bound on Hawaii compute. The 24.5 GB base backup is streaming. All eight West
-    stateful Pods remain ready, the transactional database check passed, and sensor data is
-    fresh. Final replica SQL, TLS, replay, and sampled parity verification remain pending.
-    Prepare an isolated West/East Timescale recovery rehearsal on separate 10 GiB claims. Its
-    source uses a distinct database identity. Installed Patroni 4.0.4 requires at least 16 MiB
-    for `wal_keep_size`; zero falls back to 128 MiB. The fixture uses 16 MiB and a 64 MiB slot
+    claim is Bound on Hawaii compute. The 24.5 GB copy completed. SQL recovery, verified TLS,
+    rejected writes, replay, and sampled parity passed. Counts and hashes matched 3,752 current
+    `ihv` records and 116 legacy `ihv-lsn50` records in their latest one-hour windows. The
+    original Pod and claim were retained. All eight West stateful Pods remained ready, the
+    transactional database check passed, and sensor data was fresh. Prepare an isolated
+    West/East Timescale recovery rehearsal on separate 10 GiB claims. Its source uses a
+    distinct database identity. Installed Patroni 4.0.4 requires at least 16 MiB for
+    `wal_keep_size`; zero falls back to 128 MiB. The fixture uses 16 MiB and a 64 MiB slot
     bound. Production retention is unchanged. Initial fixture replication passed. After five
     WAL switches during isolation, the old East slot lost required history. West retained six
     canary rows while East retained one. The actual missing-WAL error was verified after fixing
@@ -216,7 +218,10 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
         retained the healthy Pod, revision, and PVC. SQL/TLS verification passed afterward.
         Preserve the evidence in `/tmp/ihv-timescale-replication-tls-20260916/`. Check natural
         recurrence and the tenant-visible reconciliation path without requesting shared
-        operator changes. Do not equate successful readoption with a proven root cause.
+        operator changes. Pacific showed the same pattern at 19:53:51 UTC. Its specification,
+        original Pod, revision, and claim were retained. Final SQL/TLS and sampled parity
+        passed. Pacific evidence is in `/tmp/ihv-timescale-pacific-20260916/`. Do not equate
+        successful readoption with a proven root cause.
   - [ ] Add a tenant-controlled TimescaleDB readiness check. The generated Pod has no readiness
         probe. During the September 16 TLS restart, Kubernetes reported Ready before PostgreSQL
         accepted connections. Database checks later passed. Use an operator-supported

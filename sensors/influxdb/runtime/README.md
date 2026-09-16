@@ -586,13 +586,20 @@ replica. Verify the certificate CA, the existing startup ConfigMap, and the boun
 slot. Keep credential bytes out of logs and evidence files. The guarded bootstrap records
 created identities and refuses retained target claims or a repeated creation attempt.
 
-The guarded bootstrap succeeded on September 16. The separate Pacific claim is Bound and the
-24.5 GB base backup is streaming on Hawaii compute. All eight West stateful Pods remain ready.
-The West transactional database check passed, and ThingsBoard sensor data was fresh. After the
-copy completes, require actual SQL recovery mode, verified TLS streaming, replay through a
-captured West position, and nonempty sampled parity for both bridge streams. Creating a fresh
-copy does not prove expired-history detection, promotion, or failback. Evidence is in
-`/tmp/ihv-timescale-pacific-20260916/`.
+The 24.5 GB copy completed on September 16. SQL confirmed the source database identity,
+recovery mode, rejected writes, and an active streaming slot. The receiver used `verify-full`,
+`/tls/ca.crt`, and the expected West hostname. Pacific replayed through `29/C200B6A8`. Counts
+and hashes matched 3,752 `ihv` records and 116 `ihv-lsn50` records in their latest one-hour
+windows. The current stream window ended at 20:14 UTC on September 16. The legacy stream window
+ended on July 31. These samples do not prove whole-database parity or current delivery for the
+legacy stream. The separate `device_telemetry` sample was empty on both databases.
+
+Pacific retained its original Pod and independent claim `340007a7-914f-47c8-8628-072d58cd1d2d`.
+At 19:53:51 UTC, the operator replaced the StatefulSet with an identical specification and
+readopted the existing Pod. Revision, mounts, image, and startup-file hash passed checks. The
+recurrence is tracked without claiming a root cause. All eight West stateful Pods remained
+ready, transactional SQL passed, and sensor data was fresh. Creating this copy does not prove
+promotion or failback. Evidence is in `/tmp/ihv-timescale-pacific-20260916/`.
 
 ### Isolated Timescale recovery rehearsal
 
