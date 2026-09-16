@@ -175,9 +175,11 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
         marker. All ten focused cases then passed. Capture child startup diagnostics on the
         next failure. Recovery does not establish a cause or justify changing production
         fencing.
-  - [ ] Harden scheduled Dagster restarts against concurrent deployment-strategy changes.
-        Recheck the strategy before each restart and reject concurrent changes atomically. The
-        present preflight checks both Recreate strategies before the ordered rollouts.
+  - [x] Harden scheduled Dagster restarts against concurrent deployment-strategy changes. Each
+        restart atomically checks identity, resource version, strategy, and replica count. All
+        12 focused checks, both reviews, and the full gate passed with 3,947 main tests and 145
+        Dagster tests. The deployed verification Job completed on West. Both services kept one
+        replica, seven fresh error-free heartbeats returned, and report reads passed.
   - [ ] Update CVAT PostgreSQL patch releases and assess a PostgreSQL 18 migration after sensor
         and Dagster stabilization. The existing source and physical replicas use 15.2. Test
         application and extension compatibility, upgrade recovery, and replica reseeding.

@@ -120,14 +120,29 @@ spec:
                   done
 
                   for deployment in map-dagster-webserver map-dagster-daemon; do
-                    replicas="$(kubectl -n "${namespace}" get deployment "${deployment}" \
-                      -o jsonpath='{.spec.replicas}')"
+                    state="$(kubectl -n "${namespace}" get deployment "${deployment}" -o json)"
+                    if [ "$(jq -r '.spec.strategy.type' <<<"${state}")" != Recreate ]; then
+                      echo "${deployment} must still use the Recreate strategy." >&2
+                      exit 1
+                    fi
+                    replicas="$(jq -r '.spec.replicas' <<<"${state}")"
                     if [ "${replicas}" = 0 ]; then
                       echo "Skipping stopped deployment ${deployment}."
                       continue
                     fi
                     echo "Restarting ${deployment} without changing its replica count..."
-                    kubectl -n "${namespace}" rollout restart "deployment/${deployment}"
+                    patch="$(jq -c --arg restarted "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+                      [
+                        {op: "test", path: "/metadata/uid", value: .metadata.uid},
+                        {op: "test", path: "/metadata/resourceVersion", value: .metadata.resourceVersion},
+                        {op: "test", path: "/spec/strategy/type", value: "Recreate"},
+                        {op: "test", path: "/spec/replicas", value: .spec.replicas},
+                        {op: "add", path: "/spec/template/metadata/annotations",
+                         value: ((.spec.template.metadata.annotations // {}) +
+                           {"kubectl.kubernetes.io/restartedAt": $restarted})}
+                      ]' <<<"${state}")"
+                    kubectl -n "${namespace}" patch deployment "${deployment}" \
+                      --type=json -p "${patch}"
                     kubectl -n "${namespace}" rollout status "deployment/${deployment}" \
                       --timeout="${rollout_timeout}"
                   done

@@ -194,3 +194,25 @@ The historical archive restore completed at 02:15:59 UTC with 73,357 verified fi
 file size on a second West node. It rehashed 35 files totaling 819,603,213 bytes. The original
 restore verified every file. This does not prove completeness against unavailable Central
 storage. See the [service checkpoint](operational-status-2026-09-15.md) for current health.
+
+### Concurrent restart changes
+
+The deployed restart reads each deployment again immediately before its ordered restart. It
+checks the UID, resource version, `Recreate` strategy, and replica count in the same JSON patch
+that updates the restart annotation. Existing annotations remain intact. A concurrent change
+rejects that patch and stops the Job before the next service. It does not retry against a new
+state automatically. Stopped deployments remain stopped.
+
+The maintained pinned job image includes jq, verified in a disposable West Pod. The regression
+harness reproduces the old script's missed race. It checks strategy changes before and during
+the patch, concurrent identity, replica and version changes, missing annotations, stopped
+deployments, and rollout failure. The full gate passed 3,947 main tests and 145 Dagster tests.
+Both reviews passed.
+
+The September 16 verification Job completed on `cph-blade13.humboldt.edu` in West. Both
+deployments retained their identities, `Recreate` strategy, and one desired replica. All seven
+daemon heartbeats were 14 seconds old and error-free. GraphQL returned the running version, and
+authenticated WebDAV reads passed for three reports. Deployment changed only the inline script,
+preserving the existing wrapper layout and images. Both the maintained and deployed image
+passed the jq probe. Test Pods were removed. Evidence is in
+`/tmp/ihv-dagster-restart-race-20260916/`.

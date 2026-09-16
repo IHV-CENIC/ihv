@@ -40,6 +40,12 @@ def test_restart_job_preserves_replica_counts_and_does_not_retry() -> None:
         ("timeout", 1, ["webserver"]),
         ("stopped", 0, ["webserver"]),
         ("invalid_strategy", 1, []),
+        ("no_annotations", 0, ["webserver", "daemon"]),
+        ("strategy_changed_before_restart", 1, ["webserver"]),
+        ("strategy_changed_during_patch", 1, ["webserver"]),
+        ("replicas_changed_during_patch", 1, ["webserver"]),
+        ("identity_changed_during_patch", 1, ["webserver"]),
+        ("version_changed_during_patch", 1, ["webserver"]),
     ],
 )
 def test_restart_script_failure_paths(
@@ -52,23 +58,7 @@ def test_restart_script_failure_paths(
         "command"
     ][-1]
     fake = tmp_path / "kubectl"
-    fake.write_text(
-        "#!/usr/bin/env python3\n"
-        "import json, os, sys\n"
-        "a = sys.argv[1:]\n"
-        "with open(os.environ['CALL_LOG'], 'a') as f: f.write(json.dumps(a) + '\\n')\n"
-        "scenario = os.environ['SCENARIO']\n"
-        "if 'get' in a:\n"
-        "    daemon = 'map-dagster-daemon' in a\n"
-        "    if 'strategy' in a[-1]:\n"
-        "        print('RollingUpdate' if daemon and scenario == 'invalid_strategy' "
-        "else 'Recreate')\n"
-        "    else: print(0 if daemon and scenario == 'stopped' else 1)\n"
-        "elif 'rollout' in a and 'status' in a:\n"
-        "    sys.exit(1 if scenario == 'timeout' else 0)\n"
-        "elif 'rollout' in a and 'restart' in a: pass\n"
-        "else: sys.exit('Unexpected mutation: ' + repr(a))\n"
-    )
+    fake.write_text(FAKE_KUBECTL)
     fake.chmod(0o755)
     log = tmp_path / "calls.jsonl"
     result = subprocess.run(
@@ -78,6 +68,7 @@ def test_restart_script_failure_paths(
             "PATH": f"{tmp_path}:{os.environ['PATH']}",
             "SCENARIO": scenario,
             "CALL_LOG": str(log),
+            "ACCEPTED_LOG": str(tmp_path / "accepted.txt"),
         },
         capture_output=True,
         text=True,
@@ -85,10 +76,9 @@ def test_restart_script_failure_paths(
     )
     assert result.returncode == expected_code, result.stderr
     calls = [json.loads(line) for line in log.read_text().splitlines()]
-    assert not any("scale" in call or "patch" in call for call in calls)
-    restarts = [
-        call[-1].removeprefix("deployment/map-dagster-") for call in calls if "restart" in call
-    ]
+    assert not any("scale" in call or "restart" in call for call in calls)
+    accepted = tmp_path / "accepted.txt"
+    restarts = accepted.read_text().splitlines() if accepted.exists() else []
     assert restarts == expected_restarts
 
 
@@ -100,3 +90,64 @@ def test_restart_service_account_can_patch_deployment_templates() -> None:
         rule for rule in role["rules"] if rule["resources"] == ["deployments"]
     )
     assert "patch" in deployment_rule["verbs"]
+
+
+FAKE_KUBECTL = r"""#!/usr/bin/env python3
+import json, os, sys
+args = sys.argv[1:]
+with open(os.environ['CALL_LOG'], 'a') as output:
+    output.write(json.dumps(args) + '\n')
+scenario = os.environ['SCENARIO']
+daemon = any(arg.endswith('map-dagster-daemon') for arg in args)
+name = 'map-dagster-daemon' if daemon else 'map-dagster-webserver'
+state = {'metadata': {'uid': name + '-uid', 'resourceVersion': '7'},
+         'spec': {'strategy': {'type': 'Recreate'}, 'replicas': 1,
+                  'template': {'metadata': {'annotations': {'keep': 'yes'}}}}}
+if daemon and scenario == 'stopped':
+    state['spec']['replicas'] = 0
+if daemon and (scenario == 'invalid_strategy' or
+               scenario == 'strategy_changed_before_restart' and args[-1] == 'json'):
+    state['spec']['strategy']['type'] = 'RollingUpdate'
+if scenario == 'no_annotations':
+    del state['spec']['template']['metadata']['annotations']
+if 'get' in args:
+    if args[-1] == 'json':
+        print(json.dumps(state))
+    elif 'strategy' in args[-1]:
+        print(state['spec']['strategy']['type'])
+    else:
+        print(state['spec']['replicas'])
+elif 'rollout' in args and 'restart' in args:
+    with open(os.environ['ACCEPTED_LOG'], 'a') as output:
+        output.write(name.removeprefix('map-dagster-') + '\n')
+elif 'rollout' in args and 'status' in args:
+    sys.exit(1 if scenario == 'timeout' else 0)
+elif 'patch' in args:
+    assert '--type=json' in args
+    patch = json.loads(args[args.index('-p') + 1])
+    if daemon and scenario == 'strategy_changed_during_patch':
+        state['spec']['strategy']['type'] = 'RollingUpdate'
+    if daemon and scenario == 'replicas_changed_during_patch':
+        state['spec']['replicas'] = 0
+    if daemon and scenario == 'identity_changed_during_patch':
+        state['metadata']['uid'] = 'replacement-deployment'
+    if daemon and scenario == 'version_changed_during_patch':
+        state['metadata']['resourceVersion'] = '8'
+    for operation in patch:
+        if operation['op'] == 'test':
+            actual = state
+            for part in operation['path'].strip('/').split('/'):
+                actual = actual[part]
+            if actual != operation['value']:
+                sys.exit(1)
+        else:
+            assert operation['op'] == 'add'
+            assert operation['path'] == '/spec/template/metadata/annotations'
+            annotations = operation['value']
+            assert annotations['kubectl.kubernetes.io/restartedAt']
+            assert annotations.get('keep') == (None if scenario == 'no_annotations' else 'yes')
+    with open(os.environ['ACCEPTED_LOG'], 'a') as output:
+        output.write(name.removeprefix('map-dagster-') + '\n')
+else:
+    sys.exit('Unexpected mutation: ' + repr(args))
+"""

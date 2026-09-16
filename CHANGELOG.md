@@ -2,6 +2,11 @@
 
 ## 2026-09-16
 
+- Guard each scheduled Dagster restart against concurrent deployment changes. Preserve
+  annotations and desired counts, and reject changed identity, strategy, version, or replicas.
+  The verification Job completed on West with preserved counts, fresh heartbeats, and report
+  access.
+
 - Derive regional PostgreSQL source hostnames from the primary namespace. Preserve existing
   generated manifests and cover all three regions with a different-namespace regression.
 
