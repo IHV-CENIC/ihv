@@ -124,7 +124,10 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     replicas run elsewhere. Preserve regional mirrors and required hardware constraints. Verify
     admitted node regions after each rollout. The archive deadman, alert bridge, and
     ThingsBoard backup now prefer West. New runs completed successfully on West nodes. Other
-    normal services and jobs still need placement updates.
+    normal services and jobs still need placement updates. The sensor API and all eight
+    ThingsBoard application deployments now pass ready-Pod and West-region checks. The gateway
+    worker fix is deployed and verified. Remaining placement includes the Influx read proxy,
+    bridge, Kafka, ZooKeeper, Valkey, TimescaleDB, and schedules without a West preference.
   - [ ] Review the September 16 West node interruption on `nautilus-ext-gpu01.fullerton.edu`.
         Namespace events showed NodeNotReady, NoExecute eviction, and ConfigMap registration
         failures. Kubernetes replaced the affected JavaScript and rule-engine pods. Recovery
@@ -643,8 +646,10 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 - [x] Audit the repository-level documentation for accuracy.
 
-- [ ] Deploy and verify the ThingsBoard gateway worker limit. The September 16 West rollout
+- [x] Deploy and verify the ThingsBoard gateway worker limit. The September 16 West rollout
       exposed repeated OOM exits on `nrp-ai-100-01.sdsc.optiputer.net`, where Nginx started
-      more than 200 workers. Source now limits workers to one for the 0.25-CPU container.
-      Verify startup on that node, roll the gateway, and confirm both replicas stay ready
-      without restart growth before closing the West application health check.
+      more than 200 workers. One worker passed a same-node test at about 4.1 MiB. Both
+      production replicas rolled to West and passed four checks with zero restarts, one worker,
+      direct health, and Service UI access. All nine application deployments passed West
+      readiness checks. The full gate passed 3,938 main tests and 145 Dagster tests. See the
+      [gateway recovery](storage/operational-status-2026-09-15.md#gateway-worker-recovery).

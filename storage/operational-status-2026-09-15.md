@@ -101,6 +101,30 @@ JavaScript single-replica availability gap remain open in TODO.
 The final gateway check found repeated `OOMKilled` exits on `nrp-ai-100-01.sdsc.optiputer.net`.
 Nginx used `worker_processes auto` and started more than 200 workers despite its 0.25-CPU and
 256-MiB limits. The other gateway replica remained ready. The source configuration now sets one
-worker. A regression rejects host-sized worker pools and passed with this change. Deployment of
-this fix and stable live verification remain pending. Do not treat the application cohort as
-fully healthy until these checks pass.
+worker. A regression rejects host-sized worker pools and passed with this change. Deployment
+and stable live verification were pending at that checkpoint. The recovery section below
+records their subsequent completion.
+
+## Gateway worker recovery
+
+On September 16 at 03:45–03:50 UTC, the one-worker configuration passed on the same high-core
+node with the same image and resource limits. Twelve HTTP checks passed, and the container used
+4,276,224 bytes of memory. The first probe incorrectly counted Nginx's plural startup header as
+a worker. The corrected probe counted numbered worker-start lines and passed.
+
+The guarded ConfigMap patch and rolling update completed. Both production replicas now use one
+worker, run on West nodes, and passed four checks with zero restarts. Direct health and Service
+UI checks passed. The independent cohort check verified all nine deployments and all current
+Pod Ready conditions on West. ThingsBoard and Map sensor records were 22 and 42 seconds old.
+This closes the gateway recovery, not the broader regional failover task.
+
+All 11 discovered monitoring targets were up. Dagster had seven error-free heartbeats under 49
+seconds old, successful recent direct-ODM runs, and readable reports. The direct-ODM schedule
+remained running. Alerts still included the removed gateway Pod, suspended Central backup
+failures, and the overdue node review. Other supporting workloads still need West placement.
+The Influx read proxy has one Central compute replica, without a Central data mount. Kafka and
+ZooKeeper also retain non-West compute members. Regional mirrors stay independent.
+
+The source and regression passed the full gate: 3,938 main tests and 145 Dagster tests. Both
+reviews passed before deployment. Evidence is in `/tmp/ihv-gateway-worker-20260916/` and
+`/tmp/ihv-west-services-20260915/verified-deployments.json`.
