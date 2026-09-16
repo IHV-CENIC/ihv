@@ -624,7 +624,9 @@ TLS, rejected writes, the Timescale extension, and the hypertable passed checks.
 fixture Pods and claims were retained. Production identities and specifications remained
 unchanged. The separate West health check passed after the rehearsal.
 
-Fixture cleanup remains pending. Remove only recorded fixture resources. The borrowed namespace
-CA and startup ConfigMap must remain. This test proves recovery of expired history in the
-isolated fixture. It does not prove production recovery time, promotion, application failover,
-or return to West. Evidence is in `/tmp/ihv-timescale-recovery-20260916/`.
+Cleanup verified removal of all 45 recorded fixture objects, including all three regional
+claims. UID guards limited deletion to these fixtures. Production identities and specifications
+were unchanged. The borrowed namespace CA and startup ConfigMap were preserved. This test
+proves recovery of expired history in the isolated fixture. It does not prove production
+recovery time, promotion, application failover, or return to West. Evidence is in
+`/tmp/ihv-timescale-recovery-20260916/`.

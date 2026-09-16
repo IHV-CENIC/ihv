@@ -193,8 +193,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     canary rows while East retained one. The actual missing-WAL error was verified after fixing
     an evidence parser. A fresh East copy on a separate claim recovered all six rows, then
     received a seventh write. Verified TLS, rejected writes, replay, and complete canary parity
-    passed. Production state remained unchanged. Fixture cleanup remains pending. Production
-    reseeding, coordinated promotion, and return to West remain unproven. Evidence is in
+    passed. All recorded fixture resources were removed, and production state remained
+    unchanged. The borrowed CA and startup ConfigMap were preserved. Production reseeding,
+    coordinated promotion, and return to West remain unproven. Evidence is in
     `/tmp/ihv-timescale-recovery-20260916/`.
   - [x] Preserve replication TLS settings through Spilo startup. The replica-only override now
         retains `verify-full` and `/tls/ca.crt`. It removes unrelated secrets and stops startup

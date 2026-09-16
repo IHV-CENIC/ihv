@@ -5,7 +5,7 @@
 - Verify isolated Timescale recovery after required WAL history expires. A fresh East copy
   recovered all six canary rows and received a seventh write. Verified TLS, rejected writes,
   replay, and complete canary parity passed. Production state and retention remained unchanged.
-  Fixture cleanup and production failover remain pending.
+  All recorded fixture resources were removed. Production failover remains pending.
 
 - Start the independent Pacific TimescaleDB copy while preserving West and East. Use the
   verified replication TLS setup with a new regional claim and bounded source slot. The
