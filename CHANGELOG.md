@@ -2,6 +2,9 @@
 
 ## 2026-09-16
 
+- Prepare the TimescaleDB source certificate mount and bounded replication-slot history.
+  Preserve database identity and capacity. Production deployment and verification are pending.
+
 - Issue namespace-owned TimescaleDB TLS certificates for verified regional replication. Verify
   isolated authenticated access, hostname and CA rejection, and automatic certificate reload
   with uninterrupted sampled writes. Production mounting remains pending.

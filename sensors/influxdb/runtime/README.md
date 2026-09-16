@@ -383,3 +383,29 @@ describes these fields and Spilo's certificate reload behavior. The full gate pa
 tests and 145 Dagster tests. Both reviews passed. Evidence is in
 `/tmp/ihv-timescale-tls-20260916/`. Production mounting, verified replication connections,
 regional copies, and failover tests remain pending.
+
+### TimescaleDB source preparation for replication
+
+The source patch is admitted but not deployed. The full gate passed 3,938 main tests and 145
+Dagster tests. Both reviews passed. Admission comparison preserved all unrelated source fields.
+Evidence is in `/tmp/ihv-timescale-source-20260916/`. Apply the patch only after the stateful
+placement rollout finishes and the isolated TLS checks pass:
+
+```sh
+kubectl -n nrp-thingsboard patch postgresql thingsboard-timescaledb \
+  --type=merge --patch-file sensors/influxdb/runtime/timescaledb-replication-source.patch.yaml
+```
+
+The patch mounts the issued service certificate through the operator and sets the PostgreSQL
+file-access group to 103. It sets `max_slot_wal_keep_size` to 4,096 MB. It preserves the
+existing image, database version, resource settings, claims, and application credentials. The
+operator can replace the single Pod. Record the resource and claim identities first. Afterward,
+verify those identities, authenticated `verify-full` access, rejection cases, database writes,
+and advancing bridge watermarks. Check the effective WAL setting in SQL.
+
+The WAL limit takes effect at checkpoints. It is not a strict disk quota. A replica that falls
+behind retained history can need a new base backup. Keep West writes available and reseed that
+replica instead of retaining unlimited history. See
+[PostgreSQL slot retention](https://www.postgresql.org/docs/16/runtime-config-replication.html).
+The patch creates no replication slot or replica. Independent regional copies, monitoring,
+expired-history recovery, and coordinated failover remain required.

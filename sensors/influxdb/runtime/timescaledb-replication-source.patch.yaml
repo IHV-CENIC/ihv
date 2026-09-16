@@ -1,0 +1,10 @@
+# Patch the existing Zalando resource after the isolated certificate checks pass.
+# Preserve the image, West placement, resources, claims, and application credentials.
+spec:
+  spiloFSGroup: 103
+  tls:
+    secretName: thingsboard-timescaledb-native-server
+    caFile: ca.crt
+  postgresql:
+    parameters:
+      max_slot_wal_keep_size: "4096"
