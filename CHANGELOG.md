@@ -2,6 +2,9 @@
 
 ## 2026-09-15
 
+- Prefer Nautilus West for archive-deadman, alert-bridge, and ThingsBoard backup jobs. Preserve
+  node exclusions and allow scheduling elsewhere when West is unavailable.
+
 - Verify West-primary sensor services, Dagster, monitoring, and completed archive recovery.
   Record current service health, mixed compute placement, remaining alerts, and the ordered
   next steps. Distinguish service recovery from regional failover completion.

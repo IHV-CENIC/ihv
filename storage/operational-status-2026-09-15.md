@@ -59,3 +59,21 @@ Evidence: `/tmp/ihv-west-health-20260915/` contains the live resource inventory,
 regions, placement table, replica checks, Dagster heartbeats/runs, sensor readiness, monitoring
 samples, and archive verification. The broader plan remains in [TODO](../TODO.md) and the
 [regional storage policy](regional-storage-policy.md).
+
+## West job preference rollout
+
+The archive-deadman, alert-bridge, and ThingsBoard PostgreSQL backup CronJobs now prefer
+`topology.kubernetes.io/region=us-west` with weight 100. Existing node exclusions remain
+required. This is a
+[scheduling preference](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#node-affinity-weight),
+not a requirement. The scheduler can use another eligible region when needed. Regional mirrors
+and existing running Jobs are unchanged. This preference does not move backup storage or
+provide storage failover.
+
+The first verified runs completed on West nodes: archive deadman
+`ihv-chirpstack-archive-deadman-29825446` on `chi-dgx-node01.csuchico.edu`, alert bridge
+`ihv-prometheus-alert-email-29825446` on `nautilus-it-cpu07.fullerton.edu`, and backup
+`thingsboard-backup-west-check-20260916` on that Fullerton node. The deadman confirmed a
+healthy Studio heartbeat. The backup produced a validated 517,292,852-byte dump. Other normal
+services and jobs still need placement updates. Evidence is in
+`/tmp/ihv-west-job-placement-20260915/`.

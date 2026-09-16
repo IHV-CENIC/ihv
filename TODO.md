@@ -119,10 +119,12 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
         Read-only Job `dagster-west-recovery-verify-20260915` passed inventory coverage and
         file-size checks on a second West node. It rehashed 35 files totaling 819,603,213
         bytes. Completeness against unavailable Central storage remains unproven.
-  - [ ] Finish West compute preference for normal sensor, backup, and monitoring workloads.
-        Current primary data and Dagster compute use West, but some normal jobs and stateless
-        replicas run elsewhere. Preserve regional mirrors and required hardware constraints.
-        Verify admitted node regions after each rollout.
+  - [/] Finish West compute preference for normal sensor, backup, and monitoring workloads.
+    Current primary data and Dagster compute use West, but some normal jobs and stateless
+    replicas run elsewhere. Preserve regional mirrors and required hardware constraints. Verify
+    admitted node regions after each rollout. The archive deadman, alert bridge, and
+    ThingsBoard backup now prefer West. New runs completed successfully on West nodes. Other
+    normal services and jobs still need placement updates.
   - [ ] Add durable backup coverage for direct-ODM approval and history files. The accessible
         S3 inventory omitted these files. Include source hashes, independent copies, and a
         restore check that reconciles approval state against the live PostGIS catalog.
