@@ -138,7 +138,11 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     members, and retain PVC identities. All four changes passed admission. ZooKeeper now runs
     on three West nodes with full quorum and unchanged claims. All three Kafka members now run
     on West with all 336 topics fully replicated. Valkey also passed West placement and
-    persistence checks. TimescaleDB placement verification remains pending.
+    persistence checks. TimescaleDB now runs on West with the generated preference. All eight
+    stateful Pods passed region, readiness, zero-restart, and retained-claim checks.
+    TimescaleDB kept its identity and passed a transactional write/read check. Its operator
+    recreated the StatefulSet with only the expected affinity change. Update TLS rollout guards
+    for that verified replacement behavior before source activation.
   - [x] Require Valkey protocol readiness after loading persisted data. The September 16 move
         reported Ready 38.9 seconds before AOF loading finished. The initial canary read failed
         during that interval, but the retained key was verified afterward. Startup and

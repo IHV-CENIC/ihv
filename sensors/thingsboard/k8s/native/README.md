@@ -96,9 +96,9 @@ West block storage. Host separation and required node exclusions remain enforced
 preferences do not create independent regional data copies.
 
 For a placement rollout, capture controller UIDs, complete specifications, Pod ownership, and
-bound PVC identities before changes. Reject identity or specification drift. Record each
-requested mutation and completed member so an interrupted rollout can resume from evidence. Do
-not restart the whole rollout after an observation timeout.
+bound PVC identities before changes. Reject unexpected identity or specification drift. Record
+each requested mutation and completed member so an interrupted rollout can resume from
+evidence. Do not restart the whole rollout after an observation timeout.
 
 - ZooKeeper: set the rolling-update partition to three with the template change. Lower it one
   member at a time. Before each step, require all three members ready, one leader, and two
@@ -113,10 +113,19 @@ not restart the whole rollout after an observation timeout.
 - TimescaleDB: use its operator resource and the
   [West preference patch](../../../influxdb/runtime/README.md#timescaledb-west-preference).
   Verify retained database identity and claims, transaction writes, and advancing bridge
-  watermarks after reconciliation.
+  watermarks after reconciliation. The operator can recreate its StatefulSet for affinity
+  changes. Verify the cluster resource identity and exact expected controller specification
+  before accepting a new controller UID. Verify Pod ownership and retained PVCs afterward.
 
 Afterward, verify each admitted node region, Pod readiness, application progress, and retained
 claims. A ready Pod alone does not prove quorum health, data continuity, or regional recovery.
+
+On September 16, all eight stateful Pods passed West region, readiness, zero-restart, and
+retained-claim checks. Kafka had 336 fully replicated topics, and ZooKeeper had full quorum.
+TimescaleDB retained its database identity and passed a transactional write/read/rollback
+check. The latest ThingsBoard reading was 4.9 seconds old at verification. These checks
+complete this placement rollout. Regional replication and failover tests remain pending.
+Evidence is in `/tmp/ihv-west-stateful-20260916/`.
 
 ### Valkey loading readiness
 

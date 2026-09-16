@@ -2,6 +2,11 @@
 
 ## 2026-09-16
 
+- Complete West placement for Kafka, ZooKeeper, Valkey, and TimescaleDB. All eight Pods passed
+  region, readiness, zero-restart, and retained-storage checks. TimescaleDB preserved its
+  database identity and passed transactional writes. Independent regional replicas remain
+  pending.
+
 - Require a successful Valkey PONG for startup and readiness. The prior TCP probe reported
   Ready while AOF data was still loading. The replacement became Ready after loading, retained
   the persistence canary, and preserved its claims with zero restarts.

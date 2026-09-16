@@ -103,6 +103,13 @@ bridge progress after reconciliation. This preference does not create a regional
 [operator documentation](https://postgres-operator.readthedocs.io/en/latest/user/#use-taints-tolerations-and-node-affinity-for-dedicated-postgresql-nodes)
 describes per-cluster node affinity.
 
+The September 16 rollout preserved database identity and the existing West claim. The new Pod
+passed a transactional write/read/rollback check. Operator 1.14.0 recreated the StatefulSet for
+the affinity change. The new controller specification differed only by the requested West
+preference. Inspect exact specifications, Pod ownership, and PVC identities before accepting
+such a controller replacement. See the
+[operator comparison logic](https://github.com/zalando/postgres-operator/blob/v1.14.0/pkg/cluster/cluster.go).
+
 ### TimescaleDB memory capacity
 
 The historical replay uses the file cache as well as PostgreSQL shared memory.
@@ -399,7 +406,8 @@ kubectl -n nrp-thingsboard patch postgresql thingsboard-timescaledb \
 The patch mounts the issued service certificate through the operator and sets the PostgreSQL
 file-access group to 103. It sets `max_slot_wal_keep_size` to 4,096 MB. It preserves the
 existing image, database version, resource settings, claims, and application credentials. The
-operator can replace the single Pod. Record the resource and claim identities first. Afterward,
+operator can recreate the StatefulSet and replace the single Pod. Record the resource and claim
+identities first. Account for the expected controller replacement in rollout guards. Afterward,
 verify those identities, authenticated `verify-full` access, rejection cases, database writes,
 and advancing bridge watermarks. Check the effective WAL setting in SQL.
 
