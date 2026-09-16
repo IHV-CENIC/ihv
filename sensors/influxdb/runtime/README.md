@@ -599,17 +599,32 @@ copy does not prove expired-history detection, promotion, or failback. Evidence 
 The September 16 rehearsal uses `thingsboard-ts-recovery-916-west` and
 `thingsboard-ts-recovery-916-east` in `nrp-thingsboard`. Each fixture requests one CPU, 2 GiB
 of memory, and a separate 10 GiB regional claim. The West database identity is
-`7686220105201930303`, distinct from production. Its TimescaleDB 2.17.2 hypertable contains one
-synthetic canary row. The East bootstrap follows only this fixture source.
+`7686220105201930303`, distinct from production. Its TimescaleDB 2.17.2 hypertable initially
+contained one synthetic canary row. The East bootstrap follows only this fixture source.
 
 Installed Patroni 4.0.4 requires at least 16 MiB for `wal_keep_size`. Its source validator
 replaces zero with the 128 MiB default. The fixture now uses 16 MiB with a 64 MiB slot bound.
 The source fixture Pod was replaced to adopt the corrected template. Its database identity and
 volume were retained. Production database settings and volumes are unchanged.
 
-Initial fixture replication verification is pending. Before generating test WAL, verify fixture
-identity, TLS streaming, read-only state, data parity, and unchanged production state. Then
-test expired-history detection and a fresh replacement copy. Keep the original fixture claims
-until replacement parity passes. Remove only recorded fixture resources after the rehearsal.
-The borrowed namespace CA and startup ConfigMap must remain. This setup does not prove
-production reseeding or failover. Evidence is in `/tmp/ihv-timescale-recovery-20260916/`.
+Initial fixture identity, verified TLS streaming, read-only state, and canary parity passed.
+During replica isolation, West committed five additional canary rows. After five WAL switches,
+the bounded slot lost required history. West contained six rows while East still contained one.
+The isolation policy was removed and its absence verified. The receiver reported that required
+WAL segment `000000020000000000000004` had already been removed. An evidence parser initially
+mistook an empty SQL result for this error. A corrected read-only check verified the actual
+error before replacement began.
+
+Installed Patroni 4.0.4 refuses reinitialization of the member holding the cluster leader lock,
+including this singleton standby leader. The rehearsal instead created
+`thingsboard-ts-recovery-916-east-r1` with a fresh East claim and separate source slot. The
+replacement recovered all six rows with matching content hashes. West then committed a seventh
+row, and the replacement replayed through `0/B000380` with complete seven-row parity. Verified
+TLS, rejected writes, the Timescale extension, and the hypertable passed checks. The original
+fixture Pods and claims were retained. Production identities and specifications remained
+unchanged. The separate West health check passed after the rehearsal.
+
+Fixture cleanup remains pending. Remove only recorded fixture resources. The borrowed namespace
+CA and startup ConfigMap must remain. This test proves recovery of expired history in the
+isolated fixture. It does not prove production recovery time, promotion, application failover,
+or return to West. Evidence is in `/tmp/ihv-timescale-recovery-20260916/`.

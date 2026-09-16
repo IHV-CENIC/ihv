@@ -188,9 +188,14 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     Prepare an isolated West/East Timescale recovery rehearsal on separate 10 GiB claims. Its
     source uses a distinct database identity. Installed Patroni 4.0.4 requires at least 16 MiB
     for `wal_keep_size`; zero falls back to 128 MiB. The fixture uses 16 MiB and a 64 MiB slot
-    bound. Production retention is unchanged. The East fixture is now bootstrapping from the
-    isolated source. Fixture replication and expired-history recovery remain pending. Evidence
-    is in `/tmp/ihv-timescale-recovery-20260916/`.
+    bound. Production retention is unchanged. Initial fixture replication passed. After five
+    WAL switches during isolation, the old East slot lost required history. West retained six
+    canary rows while East retained one. The actual missing-WAL error was verified after fixing
+    an evidence parser. A fresh East copy on a separate claim recovered all six rows, then
+    received a seventh write. Verified TLS, rejected writes, replay, and complete canary parity
+    passed. Production state remained unchanged. Fixture cleanup remains pending. Production
+    reseeding, coordinated promotion, and return to West remain unproven. Evidence is in
+    `/tmp/ihv-timescale-recovery-20260916/`.
   - [x] Preserve replication TLS settings through Spilo startup. The replica-only override now
         retains `verify-full` and `/tls/ca.crt`. It removes unrelated secrets and stops startup
         if environment enumeration fails. The live receiver verifies the West hostname and CA.
