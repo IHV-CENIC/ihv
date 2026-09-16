@@ -2,6 +2,10 @@
 
 ## 2026-09-16
 
+- Activate TimescaleDB service TLS and the 4,096 MB replication-slot WAL limit. Authentication,
+  rejected hostname and CA checks, committed writes, and retained identity and claims passed.
+  Record the missing readiness probe for tenant-controlled repair before further hardening.
+
 - Complete West placement for Kafka, ZooKeeper, Valkey, and TimescaleDB. All eight Pods passed
   region, readiness, zero-restart, and retained-storage checks. TimescaleDB preserved its
   database identity and passed transactional writes. Independent regional replicas remain

@@ -393,7 +393,7 @@ regional copies, and failover tests remain pending.
 
 ### TimescaleDB source preparation for replication
 
-The source patch is admitted but not deployed. The full gate passed 3,938 main tests and 145
+The source patch is deployed and verified. The full gate passed 3,938 main tests and 145
 Dagster tests. Both reviews passed. Admission comparison preserved all unrelated source fields.
 Evidence is in `/tmp/ihv-timescale-source-20260916/`. Apply the patch only after the stateful
 placement rollout finishes and the isolated TLS checks pass:
@@ -410,6 +410,16 @@ operator can recreate the StatefulSet and replace the single Pod. Record the res
 identities first. Account for the expected controller replacement in rollout guards. Afterward,
 verify those identities, authenticated `verify-full` access, rejection cases, database writes,
 and advancing bridge watermarks. Check the effective WAL setting in SQL.
+
+The September 16 deployment passed authenticated TLS for all four service names. Wrong hostname
+and unrelated CA checks failed as expected. A committed write passed a read through a separate
+connection, and the canary table was removed. Database identity, extensions, claims, and
+resource settings were preserved. SQL reported a 4,096 MB WAL limit. The operator recreated the
+StatefulSet with the expected certificate, group, and configuration changes.
+
+The generated Pod has no readiness probe. It reported Ready before PostgreSQL accepted
+connections during this restart. SQL checks subsequently passed. Keep explicit database checks
+in rollout verification until tenant-controlled readiness is implemented.
 
 The WAL limit takes effect at checkpoints. It is not a strict disk quota. A replica that falls
 behind retained history can need a new base backup. Keep West writes available and reseed that

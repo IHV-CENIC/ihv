@@ -141,8 +141,8 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     persistence checks. TimescaleDB now runs on West with the generated preference. All eight
     stateful Pods passed region, readiness, zero-restart, and retained-claim checks.
     TimescaleDB kept its identity and passed a transactional write/read check. Its operator
-    recreated the StatefulSet with only the expected affinity change. Update TLS rollout guards
-    for that verified replacement behavior before source activation.
+    recreated the StatefulSet with only the expected affinity change. TLS rollout guards now
+    validate the expected replacement specification and preserve resource and storage identity.
   - [x] Require Valkey protocol readiness after loading persisted data. The September 16 move
         reported Ready 38.9 seconds before AOF loading finished. The initial canary read failed
         during that interval, but the retained key was verified afterward. Startup and
@@ -152,16 +152,22 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
         145 Dagster tests.
   - [ ] Add independent TimescaleDB replicas and verify recovery. The September 16 preflight
         found PostgreSQL 16.6, TimescaleDB 2.17.2, a 24.4 GB database, and no replication slots
-        or connected replicas. Slot WAL retention is unlimited. Bound retained WAL before
-        creating slots. Verify compatible binaries, authenticated TLS, independent storage,
-        parity, catch-up, reseeding, and coordinated promotion while preserving West writes.
-        The source certificate has the unrelated name `spilo.example.org` and no DNS SANs.
-        Namespace-owned CA and service certificates are issued. An isolated instance passed
-        authenticated TLS, hostname and CA rejection, and automatic certificate reload after 12
-        sampled writes without a restart. Production mounting and replica bootstrap remain
-        pending. The source certificate and 4,096 MB slot-retention patch passed server
-        admission. Deploy after stateful placement, then verify database identity, effective
-        settings, TLS rejection cases, and bridge progress.
+        or connected replicas. Slot WAL retention was unlimited at preflight. Retention is now
+        bounded before slot creation. Verify compatible binaries, authenticated TLS,
+        independent storage, parity, catch-up, reseeding, and coordinated promotion while
+        preserving West writes. The old source certificate had the unrelated name
+        `spilo.example.org` and no DNS SANs. Namespace-owned CA and service certificates are
+        issued. An isolated instance passed authenticated TLS, hostname and CA rejection, and
+        automatic certificate reload after 12 sampled writes without a restart. Production
+        mounting is complete. Authenticated TLS for all four service names, hostname and CA
+        rejection, a committed write and separate-connection read, retained identity and
+        claims, and the effective 4,096 MB WAL limit passed. Replica bootstrap and recovery
+        tests remain pending. Verify both bridge streams after this source restart.
+  - [ ] Add a tenant-controlled TimescaleDB readiness check. The generated Pod has no readiness
+        probe. During the September 16 TLS restart, Kubernetes reported Ready before PostgreSQL
+        accepted connections. Database checks later passed. Use an operator-supported
+        per-cluster setting or a reconciled tenant-owned design. Verify that service readiness
+        waits for SQL access without making administrator changes a prerequisite.
   - [ ] Recheck the September 16 ZooKeeper management-path timeout if it recurs naturally. Exec
         to `v100-cc-star-01.noc.ucsb.edu` at `128.111.68.135:10250` timed out during preflight.
         The member remained leader with two synchronized followers through its service
