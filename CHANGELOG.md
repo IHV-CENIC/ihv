@@ -2,6 +2,11 @@
 
 ## 2026-09-15
 
+- Prefer West compute for the Influx proxy and bridge, standby reconciliation, sensor feeds,
+  node review, and Dagster schedules. Preserve storage, required exclusions, and commands.
+  Verify proxy health, bridge progress, and five successful Jobs on West. Node-review execution
+  remains pending.
+
 - Limit ThingsBoard gateway Nginx to one worker for its 0.25-CPU container. Add a regression
   against host-sized worker pools after a West node exposed OOM exits. Same-node startup and
   production rollout passed. Both replicas run on West with one worker and zero restarts.

@@ -126,8 +126,14 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     ThingsBoard backup now prefer West. New runs completed successfully on West nodes. Other
     normal services and jobs still need placement updates. The sensor API and all eight
     ThingsBoard application deployments now pass ready-Pod and West-region checks. The gateway
-    worker fix is deployed and verified. Remaining placement includes the Influx read proxy,
-    bridge, Kafka, ZooKeeper, Valkey, TimescaleDB, and schedules without a West preference.
+    worker fix is deployed and verified. Remaining placement includes Kafka, ZooKeeper, Valkey,
+    TimescaleDB, and other storage-backed services. West preferences are deployed for the
+    proxy, bridge, standby reconciler, node review, PurpleAir, weather observations, and both
+    Dagster schedules. Both proxy replicas and the bridge passed West checks, and both bridge
+    watermarks advanced. Five Jobs completed on West, including a safe Dagster restart.
+    Node-review execution remains pending. Its overdue exclusions still require evidence
+    review. Kafka, ZooKeeper, Valkey, TimescaleDB, and other storage-backed services remain in
+    scope.
   - [ ] Review the September 16 West node interruption on `nautilus-ext-gpu01.fullerton.edu`.
         Namespace events showed NodeNotReady, NoExecute eviction, and ConfigMap registration
         failures. Kubernetes replaced the affected JavaScript and rule-engine pods. Recovery

@@ -38,9 +38,15 @@ its source ConfigMap. Run the restore drill against read-only backup mounts and 
 database files. Run the standby reconciler with `DRY_RUN=true` for its first check. Call
 watchdog checks without its reporting functions when testing without sending alerts.
 
+The bridge and standby-reconciliation job prefer West compute. The standby database retains its
+independent regional placement. The read proxy has a separate scheduling patch that preserves
+its existing configuration, resources, and host-spread preference.
+
 Apply the manifests individually:
 
 ```bash
+kubectl -n nrp-thingsboard patch deployment influx-read-proxy \
+  --type=strategic --patch-file sensors/influxdb/influx-read-proxy-west.patch.yaml
 kubectl -n nrp-thingsboard apply -f sensors/influxdb/runtime/influxdb-timescaledb-bridge.yaml
 kubectl -n nrp-thingsboard apply -f sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml
 kubectl -n nrp-thingsboard apply -f sensors/influxdb/runtime/influxdb-metadata-snapshot-central.yaml

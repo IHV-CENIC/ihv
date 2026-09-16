@@ -128,3 +128,25 @@ ZooKeeper also retain non-West compute members. Regional mirrors stay independen
 The source and regression passed the full gate: 3,938 main tests and 145 Dagster tests. Both
 reviews passed before deployment. Evidence is in `/tmp/ihv-gateway-worker-20260916/` and
 `/tmp/ihv-west-services-20260915/verified-deployments.json`.
+
+## West supporting-workload preference rollout
+
+Eight more workload templates now prefer West: the Influx read proxy and bridge, standby
+reconciliation, node review, PurpleAir, weather observations, and both Dagster schedules.
+Server admission and comparison against each saved live specification verified that only
+preferred node affinity changed. Existing images, commands, storage, required exclusions,
+replica counts, and scheduling constraints were preserved. The bridge still uses `Recreate`.
+
+Both proxy replicas and the bridge reached West with zero restarts. Proxy and upstream Influx
+health checks passed. Both bridge target watermarks advanced after replacement. Standby
+reconciliation completed on West. Normal PurpleAir and Dagster pod-health runs also completed
+on West. The verification restart completed with one replica per Dagster service. Seven
+error-free daemon heartbeats were under 27 seconds old, and report reads passed afterward.
+
+Weather sync completed on West and wrote all 309 fetched observations. Standby reconciliation
+found two buckets, two replication streams, and zero drift. The full repository gate passed
+3,938 main tests and 145 Dagster tests. All 41 focused checks and both reviews passed. Node
+review has the admitted preference but awaits execution. Its overdue exclusions remain a
+separate open task. Kafka, ZooKeeper, Valkey, TimescaleDB, and other storage-backed services
+still need placement review. This rollout does not move regional mirrors or establish regional
+storage failover. Evidence is in `/tmp/ihv-west-support-20260916/`.

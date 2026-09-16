@@ -55,6 +55,16 @@ spec:
       backoffLimit: 0
       template:
         spec:
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
           imagePullSecrets:
             - name: gitlab-registry-push
           serviceAccountName: map-dagster-restart
