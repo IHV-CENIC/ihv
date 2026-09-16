@@ -150,3 +150,22 @@ review has the admitted preference but awaits execution. Its overdue exclusions 
 separate open task. Kafka, ZooKeeper, Valkey, TimescaleDB, and other storage-backed services
 still need placement review. This rollout does not move regional mirrors or establish regional
 storage failover. Evidence is in `/tmp/ihv-west-support-20260916/`.
+
+## Stateful rollout in progress
+
+At 04:42 UTC on September 16, all three ZooKeeper members were Ready on distinct West nodes.
+Quorum checks passed after each replacement, and existing claim identities were preserved. The
+rolling partition returned to zero. Kafka keeps its `OnDelete` update policy. Its first
+replacement, member 0, is loading 509 local partitions on West with zero restarts. The other
+two brokers remain Ready. Wait for full replication before replacing another member. Valkey and
+TimescaleDB passed admission but have not started their replacements.
+
+A preflight exec request to the former ZooKeeper node timed out. Its application endpoint still
+confirmed a leader and two synchronized followers. The management-path cause remains unproven
+and has a follow-up task. The Python client's certificate check later rejected a Kafka deletion
+before sending it. The standard kubectl transport passed a server dry run and sent the
+UID-guarded request. TLS verification remained enabled.
+
+The full source gate passed 3,938 main tests and 145 Dagster tests. All 39 focused checks
+passed. Evidence and the rollout journal are in `/tmp/ihv-west-stateful-20260916/`. This
+checkpoint does not establish regional failover or complete the stateful rollout.

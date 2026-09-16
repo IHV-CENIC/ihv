@@ -1,5 +1,17 @@
 # Native ThingsBoard runtime
 
+## Supporting services
+
+| Service     | Role in this deployment                                                             |
+| ----------- | ----------------------------------------------------------------------------------- |
+| Kafka       | Queues messages between ThingsBoard transports, core services, and rule processing. |
+| ZooKeeper   | Coordinates ThingsBoard service instances. Kafka uses its own KRaft controllers.    |
+| Valkey      | Provides the shared Redis-compatible cache configured by ThingsBoard.               |
+| TimescaleDB | Stores the PostgreSQL mirror of Influx readings used for SQL access and repair.     |
+
+ThingsBoard's main PostgreSQL database is separate from TimescaleDB. These services are not
+interchangeable backups. Their regional recovery requirements depend on the state they hold.
+
 ## Credential-safe gateway logging
 
 The HTTP access log records only the client address, time, method, status, response size and
@@ -76,3 +88,32 @@ and South East placement. West stays primary. Each remote replica uses its own s
 primary waits for one local replica when possible. Remote replicas do not hold up writes. If
 replicas are down, writes can continue. The plan tracks setup, log limits, and recovery tests.
 This stack check still tests full health.
+
+## West stateful placement
+
+Kafka, ZooKeeper, and Valkey prefer Nautilus `us-west` compute. Their existing data claims use
+West block storage. Host separation and required node exclusions remain enforced. These
+preferences do not create independent regional data copies.
+
+For a placement rollout, capture controller UIDs, complete specifications, Pod ownership, and
+bound PVC identities before changes. Reject identity or specification drift. Record each
+requested mutation and completed member so an interrupted rollout can resume from evidence. Do
+not restart the whole rollout after an observation timeout.
+
+- ZooKeeper: set the rolling-update partition to three with the template change. Lower it one
+  member at a time. Before each step, require all three members ready, one leader, and two
+  synchronized followers. Query each named service endpoint. Return the partition to zero after
+  all members rejoin.
+- Kafka: preserve `OnDelete`. Replace one observed Pod UID at a time, with followers before the
+  current leader. Require all three voters, bounded metadata lag, and every topic partition
+  fully replicated before the next replacement. Preserve the cluster ID and claims.
+- Valkey: verify healthy append-only persistence. Check a unique, expiring canary before and
+  after the normal graceful restart, then remove it. Verify the controller and Pod ownership
+  before writing the canary.
+- TimescaleDB: use its operator resource and the
+  [West preference patch](../../../influxdb/runtime/README.md#timescaledb-west-preference).
+  Verify retained database identity and claims, transaction writes, and advancing bridge
+  watermarks after reconciliation.
+
+Afterward, verify each admitted node region, Pod readiness, application progress, and retained
+claims. A ready Pod alone does not prove quorum health, data continuity, or regional recovery.

@@ -72,3 +72,17 @@ compatible replica binaries with an isolated restore before copying production s
 available tenant East and Pacific storage classes, with West as the sole writer. Keep the
 current primary and all source claims until replica parity and coordinated recovery pass.
 Evidence: `/tmp/ihv-cvat-clickhouse-recovery-20260915/`.
+
+## TimescaleDB replica preflight
+
+The September 16, 2026 preflight found PostgreSQL 16.6 with TimescaleDB 2.17.2. The database
+size was 24,444,875,235 bytes. No replication slots or connected replicas were present.
+`wal_level=replica` and ten slots are allowed, but `max_slot_wal_keep_size=-1` leaves retained
+slot WAL unbounded. Bound retention before creating a replica slot.
+
+TLS is enabled with `/run/certs/server.crt`; `ssl_ca_file` is empty. These settings alone do
+not establish authenticated regional replication. Verify certificate trust and matching
+extension binaries before bootstrap. Preserve the existing West database and use independent
+regional claims. Verify parity, outage catch-up, expired-history reseeding, writer fencing, and
+promotion before claiming regional recovery. Evidence is in
+`/tmp/ihv-west-stateful-20260916/timescale-replica-preflight.txt`.

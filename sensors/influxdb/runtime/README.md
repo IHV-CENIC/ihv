@@ -88,6 +88,21 @@ defaults to `require`. Each operation commits or rolls back its transaction, the
 connection. The watchdog uses the same PostgreSQL connection settings for read-only progress
 queries.
 
+### TimescaleDB West preference
+
+Apply the scheduling preference through the cluster resource:
+
+```bash
+kubectl -n nrp-thingsboard patch postgresql thingsboard-timescaledb \
+  --type=merge --patch-file sensors/influxdb/runtime/timescaledb-west.patch.yaml
+```
+
+The operator owns Pod replacement. Keep the existing West claim, database identity, and
+resource settings. Verify the generated preference, admitted region, database writes, and
+bridge progress after reconciliation. This preference does not create a regional replica. The
+[operator documentation](https://postgres-operator.readthedocs.io/en/latest/user/#use-taints-tolerations-and-node-affinity-for-dedicated-postgresql-nodes)
+describes per-cluster node affinity.
+
 ### TimescaleDB memory capacity
 
 The historical replay uses the file cache as well as PostgreSQL shared memory.

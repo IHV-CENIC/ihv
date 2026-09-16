@@ -133,7 +133,23 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     watermarks advanced. Five Jobs completed on West, including a safe Dagster restart.
     Node-review execution remains pending. Its overdue exclusions still require evidence
     review. Kafka, ZooKeeper, Valkey, TimescaleDB, and other storage-backed services remain in
-    scope.
+    scope. West preferences are prepared for Kafka, ZooKeeper, Valkey, and the TimescaleDB
+    operator resource. Roll quorum members one at a time, verify full replication between
+    members, and retain PVC identities. All four changes passed admission. ZooKeeper now runs
+    on three West nodes with full quorum and unchanged claims. Kafka member 0 is recovering its
+    local partitions on West. Other Kafka members remain Ready. Valkey and TimescaleDB rollout
+    verification remains pending.
+  - [ ] Add independent TimescaleDB replicas and verify recovery. The September 16 preflight
+        found PostgreSQL 16.6, TimescaleDB 2.17.2, a 24.4 GB database, and no replication slots
+        or connected replicas. Slot WAL retention is unlimited. Bound retained WAL before
+        creating slots. Verify compatible binaries, authenticated TLS, independent storage,
+        parity, catch-up, reseeding, and coordinated promotion while preserving West writes.
+  - [ ] Recheck the September 16 ZooKeeper management-path timeout if it recurs naturally. Exec
+        to `v100-cc-star-01.noc.ucsb.edu` at `128.111.68.135:10250` timed out during preflight.
+        The member remained leader with two synchronized followers through its service
+        endpoint. Preserve the trace and distinguish management reachability from application
+        health. The underlying cause is unproven. No rollout mutation occurred before that
+        failed preflight.
   - [ ] Review the September 16 West node interruption on `nautilus-ext-gpu01.fullerton.edu`.
         Namespace events showed NodeNotReady, NoExecute eviction, and ConfigMap registration
         failures. Kubernetes replaced the affected JavaScript and rule-engine pods. Recovery

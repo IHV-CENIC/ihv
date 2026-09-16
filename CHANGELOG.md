@@ -2,6 +2,11 @@
 
 ## 2026-09-15
 
+- Prepare West preference for ThingsBoard Kafka, ZooKeeper, Valkey, and TimescaleDB. Preserve
+  quorum policy, host separation, database settings, and existing West data claims. Deployment
+  and stateful recovery verification remain in progress. ZooKeeper passed West placement and
+  quorum checks. Kafka member 0 is recovering on West before further member replacements.
+
 - Prefer West compute for the Influx proxy and bridge, standby reconciliation, sensor feeds,
   node review, and Dagster schedules. Preserve storage, required exclusions, and commands.
   Verify proxy health, bridge progress, and five successful Jobs on West. Node-review execution
