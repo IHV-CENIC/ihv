@@ -98,7 +98,8 @@ metadata:
     app.kubernetes.io/part-of: thingsboard-native
 data:
   nginx.conf: |
-    worker_processes auto;
+    # The gateway has 0.25 CPU. Host-sized worker pools can exceed its memory limit.
+    worker_processes 1;
     error_log /dev/stderr notice;
     pid /tmp/nginx.pid;
 

@@ -77,3 +77,30 @@ The first verified runs completed on West nodes: archive deadman
 healthy Studio heartbeat. The backup produced a validated 517,292,852-byte dump. Other normal
 services and jobs still need placement updates. Evidence is in
 `/tmp/ihv-west-job-placement-20260915/`.
+
+## West application preference rollout
+
+The sensor API and eight ThingsBoard application deployment templates now prefer West compute.
+The rollout changes only preferred node affinity. Live replica counts, images, commands,
+resources, required exclusions, and host separation remain unchanged. Each service must reach
+its desired ready replica count before the next rollout starts. All nine rollouts reported
+ready, but the final independent verification found reduced gateway readiness. Final
+verification remains in progress. All 18 focused checks, both configuration reviews, and the
+full gate with 3,937 main and 145 Dagster tests passed. Evidence is in
+`/tmp/ihv-west-services-20260915/`.
+
+During the rollout, `nautilus-ext-gpu01.fullerton.edu` became NotReady at 02:57:59 UTC. The
+JavaScript service temporarily lost its only ready replica. One new rule-engine replica also
+became unavailable; another rule-engine replica remained ready. Namespace events showed
+NoExecute eviction and ConfigMap registration failures. The local rollout driver was paused.
+Kubernetes replaced both affected pods through its taint manager. The guarded manual deletion
+made no change because eviction was already underway. The driver resumed after the replacement
+JavaScript pod was ready. Sensor records continued to arrive. The underlying node cause and
+JavaScript single-replica availability gap remain open in TODO.
+
+The final gateway check found repeated `OOMKilled` exits on `nrp-ai-100-01.sdsc.optiputer.net`.
+Nginx used `worker_processes auto` and started more than 200 workers despite its 0.25-CPU and
+256-MiB limits. The other gateway replica remained ready. The source configuration now sets one
+worker. A regression rejects host-sized worker pools and passed with this change. Deployment of
+this fix and stable live verification remain pending. Do not treat the application cohort as
+fully healthy until these checks pass.

@@ -125,6 +125,11 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     admitted node regions after each rollout. The archive deadman, alert bridge, and
     ThingsBoard backup now prefer West. New runs completed successfully on West nodes. Other
     normal services and jobs still need placement updates.
+  - [ ] Review the September 16 West node interruption on `nautilus-ext-gpu01.fullerton.edu`.
+        Namespace events showed NodeNotReady, NoExecute eviction, and ConfigMap registration
+        failures. Kubernetes replaced the affected JavaScript and rule-engine pods. Recovery
+        does not prove the node cause. Correlate natural recurrence before changing exclusions.
+        Review the JavaScript HPA minimum of one replica as an availability gap.
   - [ ] Add durable backup coverage for direct-ODM approval and history files. The accessible
         S3 inventory omitted these files. Include source hashes, independent copies, and a
         restore check that reconciles approval state against the live PostGIS catalog.
@@ -637,3 +642,9 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 - [x] Audit the subsystem documentation for accuracy.
 
 - [x] Audit the repository-level documentation for accuracy.
+
+- [ ] Deploy and verify the ThingsBoard gateway worker limit. The September 16 West rollout
+      exposed repeated OOM exits on `nrp-ai-100-01.sdsc.optiputer.net`, where Nginx started
+      more than 200 workers. Source now limits workers to one for the 0.25-CPU container.
+      Verify startup on that node, roll the gateway, and confirm both replicas stay ready
+      without restart growth before closing the West application health check.

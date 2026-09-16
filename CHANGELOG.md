@@ -2,6 +2,13 @@
 
 ## 2026-09-15
 
+- Limit ThingsBoard gateway Nginx to one worker for its 0.25-CPU container. Add a regression
+  against host-sized worker pools after a West node exposed OOM exits. Live deployment and
+  verification remain pending.
+
+- Prefer Nautilus West for the sensor API and ThingsBoard application services. Preserve live
+  replica counts and roll services in sequence while checking readiness and sensor freshness.
+
 - Prefer Nautilus West for archive-deadman, alert-bridge, and ThingsBoard backup jobs. Preserve
   node exclusions and allow scheduling elsewhere when West is unavailable.
 

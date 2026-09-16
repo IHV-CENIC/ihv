@@ -1,4 +1,6 @@
+import math
 from pathlib import Path
+import re
 
 import yaml
 
@@ -383,3 +385,25 @@ def test_native_validator_enforces_targeted_burstable_qos() -> None:
     assert '.status.qosClass == "Burstable"' in script
     assert '.status.qosClass == "Guaranteed"' in script
     assert "qos=bounded" in script
+
+
+def test_gateway_workers_fit_container_cpu_budget() -> None:
+    """Keep gateway startup memory independent of the host CPU count."""
+    objects = [document for _, document in _documents()]
+    gateway = next(
+        document
+        for document in objects
+        if document["kind"] == "Deployment"
+        and document["metadata"]["name"] == "thingsboard-native-gateway"
+    )
+    config = next(
+        document
+        for document in objects
+        if document["kind"] == "ConfigMap"
+        and document["metadata"]["name"] == "thingsboard-native-gateway"
+    )
+    cpu = gateway["spec"]["template"]["spec"]["containers"][0]["resources"]["limits"]["cpu"]
+    cores = float(cpu.removesuffix("m")) / (1000 if cpu.endswith("m") else 1)
+    match = re.search(r"^\s*worker_processes\s+(\S+);", config["data"]["nginx.conf"], re.M)
+    assert match and match[1].isdigit(), "Do not size workers from the host CPU count"
+    assert 1 <= int(match[1]) <= math.ceil(cores)
