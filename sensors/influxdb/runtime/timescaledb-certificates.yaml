@@ -1,0 +1,69 @@
+# Namespace-owned TLS identities for native TimescaleDB replication.
+# Apply before mounting verified certificates or creating replica clusters.
+# This manifest does not mount certificates, enable replication, or change routing.
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: thingsboard-timescaledb-bootstrap
+  namespace: nrp-thingsboard
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: thingsboard-timescaledb-native-ca
+  namespace: nrp-thingsboard
+spec:
+  secretName: thingsboard-timescaledb-native-ca
+  isCA: true
+  commonName: IHV TimescaleDB replication CA
+  duration: 17520h
+  renewBefore: 4320h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  usages:
+    - cert sign
+    - crl sign
+  issuerRef:
+    name: thingsboard-timescaledb-bootstrap
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: thingsboard-timescaledb-native-ca
+  namespace: nrp-thingsboard
+spec:
+  ca:
+    secretName: thingsboard-timescaledb-native-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: thingsboard-timescaledb-native-server
+  namespace: nrp-thingsboard
+spec:
+  secretName: thingsboard-timescaledb-native-server
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - thingsboard-timescaledb
+    - thingsboard-timescaledb.nrp-thingsboard
+    - thingsboard-timescaledb.nrp-thingsboard.svc
+    - thingsboard-timescaledb.nrp-thingsboard.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  issuerRef:
+    name: thingsboard-timescaledb-native-ca
+    kind: Issuer
+    group: cert-manager.io

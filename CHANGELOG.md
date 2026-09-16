@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-09-16
+
+- Issue namespace-owned TimescaleDB TLS certificates for verified regional replication. Verify
+  isolated authenticated access, hostname and CA rejection, and automatic certificate reload
+  with uninterrupted sampled writes. Production mounting remains pending.
+
 ## 2026-09-15
 
 - Prepare West preference for ThingsBoard Kafka, ZooKeeper, Valkey, and TimescaleDB. Preserve

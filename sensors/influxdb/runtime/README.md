@@ -354,3 +354,32 @@ The four Central backup, snapshot, check, and restore schedules are suspended du
 storage outage. Their West equivalents remain enabled and have successful runs. Do not resume
 Central schedules until storage recovery is verified. Existing Central claims and completed
 evidence remain intact. Suspension is not proof of Central recovery.
+
+## TimescaleDB regional TLS preparation
+
+`timescaledb-certificates.yaml` prepares a namespace-owned CA and a server certificate for the
+existing TimescaleDB service names. It follows the repository's cert-manager pattern. The
+manifest does not mount certificates or change the running database.
+
+The September 16 preflight found a generated certificate for `spilo.example.org` with no DNS
+subject alternative names. Regional clients cannot use it to verify the service hostname. The
+existing replication rule requires TLS and password authentication. The source also has
+unlimited slot WAL retention, which must be bounded before replica slots are created.
+
+Apply the certificate resources before the isolated TLS probe:
+
+```sh
+kubectl apply -f sensors/influxdb/runtime/timescaledb-certificates.yaml
+kubectl -n nrp-thingsboard wait certificate/thingsboard-timescaledb-native-ca \
+  certificate/thingsboard-timescaledb-native-server --for=condition=Ready --timeout=120s
+```
+
+Before changing production, verify the leaf chain, every service hostname, private-key access,
+and certificate rotation in an isolated instance of the same Spilo image. Verify rejection of
+an unrelated CA and incorrect hostname. Use the operator's per-cluster `tls` and `spiloFSGroup`
+fields. Do not change shared operator settings. The
+[operator TLS documentation](https://postgres-operator.readthedocs.io/en/latest/user/#custom-tls-certificates)
+describes these fields and Spilo's certificate reload behavior. The full gate passed 3,938 main
+tests and 145 Dagster tests. Both reviews passed. Evidence is in
+`/tmp/ihv-timescale-tls-20260916/`. Production mounting, verified replication connections,
+regional copies, and failover tests remain pending.

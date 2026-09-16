@@ -144,6 +144,11 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
         or connected replicas. Slot WAL retention is unlimited. Bound retained WAL before
         creating slots. Verify compatible binaries, authenticated TLS, independent storage,
         parity, catch-up, reseeding, and coordinated promotion while preserving West writes.
+        The source certificate has the unrelated name `spilo.example.org` and no DNS SANs.
+        Namespace-owned CA and service certificates are issued. An isolated instance passed
+        authenticated TLS, hostname and CA rejection, and automatic certificate reload after 12
+        sampled writes without a restart. Production mounting and replica bootstrap remain
+        pending.
   - [ ] Recheck the September 16 ZooKeeper management-path timeout if it recurs naturally. Exec
         to `v100-cc-star-01.noc.ucsb.edu` at `128.111.68.135:10250` timed out during preflight.
         The member remained leader with two synchronized followers through its service
