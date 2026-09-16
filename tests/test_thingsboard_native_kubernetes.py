@@ -140,7 +140,7 @@ def test_databases_and_kafka_are_not_hpa_targets():
 
 
 def test_stateful_reliability_contracts():
-    """Keep three Postgres instances with one synchronous replica, and three Kafka brokers."""
+    """Keep three Postgres instances with preferred local sync, and three Kafka brokers."""
 
     documents = {
         (document["kind"], document["metadata"]["name"]): document
@@ -148,7 +148,13 @@ def test_stateful_reliability_contracts():
     }
     postgres = documents[("Cluster", "thingsboard-native-postgres")]["spec"]
     assert postgres["instances"] == 3
-    assert postgres["minSyncReplicas"] == postgres["maxSyncReplicas"] == 1
+    assert postgres["postgresql"]["synchronous"] == {
+        "method": "any",
+        "number": 1,
+        "dataDurability": "preferred",
+    }
+    assert "minSyncReplicas" not in postgres
+    assert "maxSyncReplicas" not in postgres
     assert postgres["enablePDB"] is True
     assert postgres["resources"]["requests"] == {
         "cpu": "1000m",

@@ -21,7 +21,7 @@ def test_run_launcher_tailer_recovers_a_late_visible_success(monkeypatch):
     config = next(
         doc
         for doc in yaml.safe_load_all(manifest.read_text())
-        if doc and doc.get("metadata", {}).get("name") == "map-dagster-instance"
+        if doc and doc.get("metadata", {}).get("name") == "map-dagster-instance-west-v2"
     )
     instance_config = yaml.safe_load(config["data"]["dagster.yaml"])
     values = dict(

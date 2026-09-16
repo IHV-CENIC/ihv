@@ -19,7 +19,7 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
         item
         for item in documents
         if item.get("kind") == "ConfigMap"
-        and item["metadata"]["name"] == "map-dagster-instance"
+        and item["metadata"]["name"] == "map-dagster-instance-west-v2"
     )
     instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
     run_monitoring_config = instance_config["run_monitoring"]

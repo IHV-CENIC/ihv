@@ -13,7 +13,7 @@ def k(*args):
     return subprocess.check_output(["kubectl", "-n", "ihv-cenic", *args], text=True)
 
 
-cm = json.loads(k("get", "configmap", "map-dagster-instance", "-o", "json"))
+cm = json.loads(k("get", "configmap", "map-dagster-instance-object-v1", "-o", "json"))
 root.joinpath("instance-before.json").write_text(json.dumps(cm, indent=2))
 settings = yaml.safe_load(cm["data"]["dagster.yaml"])
 assert settings["run_coordinator"]["class"] == "MediaReportRunCoordinator"
@@ -26,7 +26,7 @@ print(
     k(
         "patch",
         "configmap",
-        "map-dagster-instance",
+        "map-dagster-instance-object-v1",
         "--type=merge",
         "--patch-file",
         str(root / "instance-patch.json"),

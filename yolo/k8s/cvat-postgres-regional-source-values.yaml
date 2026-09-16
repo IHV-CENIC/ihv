@@ -1,0 +1,105 @@
+# Candidate overlay for the existing CVAT PostgreSQL source.
+# Apply only after certificates, role bootstrap, and an isolated startup test pass.
+postgresql:
+  image:
+    registry: public.ecr.aws
+    repository: b8u7h5e8/postgresql
+    tag: 15.2.0-debian-11-r0
+    digest: sha256:c45d1eb2034ec05f0578c8ae74ec2f84600940b257ebbdd2f5fd60bd93f1ab03
+  # Use explicit PostgreSQL TLS settings. The image's TLS CA option would force
+  # client certificates on existing application connections.
+  tls:
+    enabled: false
+  primary:
+    service:
+      extraPorts:
+        - name: tls-health
+          port: 8081
+          targetPort: tls-health
+          protocol: TCP
+    extendedConfiguration: |-
+      ssl = on
+      ssl_cert_file = '/regional-tls/tls.crt'
+      ssl_key_file = '/regional-tls/tls.key'
+      ssl_ca_file = '/regional-tls/ca.crt'
+      ssl_min_protocol_version = 'TLSv1.2'
+      wal_keep_size = '256MB'
+      max_slot_wal_keep_size = '1GB'
+      unix_socket_directories = '/tmp, /var/run/postgresql'
+    pgHbaConfiguration: |-
+      hostssl replication streaming_replica 0.0.0.0/0 cert
+      hostssl replication streaming_replica ::/0 cert
+      hostssl postgres streaming_replica 0.0.0.0/0 cert
+      hostssl postgres streaming_replica ::/0 cert
+      host all streaming_replica 0.0.0.0/0 reject
+      host all streaming_replica ::/0 reject
+      host replication all 0.0.0.0/0 reject
+      host replication all ::/0 reject
+      local all all md5
+      host all all 0.0.0.0/0 md5
+      host all all ::/0 md5
+    # Reserve part of the existing Pod request for certificate reloads.
+    # PostgreSQL keeps its existing CPU and memory limits.
+    resources:
+      requests:
+        cpu: 900m
+        memory: 1920Mi
+    sidecars:
+      - name: tls-reload
+        image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:b5181980a7c8662c6228afa0108bbd3b42593fb746f519ddeecf54b89d4adc10
+        args:
+          - python
+          - -m
+          - map.postgres_tls_service
+          - --tls-only
+          - --hostname
+          - cvat-postgresql.ihv-cenic.svc
+          - --certificate
+          - /regional-tls/tls.crt
+          - --private-key
+          - /regional-tls/tls.key
+          - --authority
+          - /regional-tls/ca.crt
+        env:
+          - name: PGPASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: cvat-postgres-secret
+                key: postgres-password
+        ports:
+          - name: tls-health
+            containerPort: 8081
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1001
+          runAsGroup: 1001
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
+        volumeMounts:
+          - name: regional-tls
+            mountPath: /regional-tls
+            readOnly: true
+          - name: regional-postgres-socket
+            mountPath: /var/run/postgresql
+    extraVolumes:
+      - name: regional-postgres-socket
+        emptyDir: {}
+      - name: regional-tls
+        secret:
+          secretName: cvat-postgres-source-server
+          defaultMode: 0440
+    extraVolumeMounts:
+      - name: regional-postgres-socket
+        mountPath: /var/run/postgresql
+      - name: regional-tls
+        mountPath: /regional-tls
+        readOnly: true

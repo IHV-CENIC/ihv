@@ -1,0 +1,61 @@
+# West-primary operational status
+
+Verified September 15, 2026, at 19:34–19:40 Pacific (September 16, 02:34–02:40 UTC). This is a
+service-recovery checkpoint. Regional failover hardening remains incomplete.
+
+## Verified service state
+
+| Surface                     | Current evidence                                                                                                                                                                                                    | Placement                                                                                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sensor API                  | Both replicas pass process and database readiness checks.                                                                                                                                                           | One West and one East compute replica; West Map PostgreSQL writer.                                                                                                             |
+| ThingsBoard                 | All native application replicas are ready. The newest sensor record was 18 seconds old.                                                                                                                             | Core replicas and three primary-cluster PostgreSQL instances use West compute. PostgreSQL data uses West block storage. Some transports and supporting replicas run elsewhere. |
+| InfluxDB and bridge         | Both servers pass health checks. The watchdog passed eight checks. Both compaction queues are zero.                                                                                                                 | Primary, TimescaleDB, and bridge run in West. The standby runs on East compute with South East storage.                                                                        |
+| Map PostgreSQL              | West is writable. East and Pacific replicas stream asynchronously.                                                                                                                                                  | Independent West, East, and Pacific block volumes.                                                                                                                             |
+| ThingsBoard regional copies | East, South East, and Pacific copies stream. Device hashes match and replay reached the captured primary position.                                                                                                  | Independent regional data and WAL claims. An additional East expiry-drill instance remains.                                                                                    |
+| Dagster                     | GraphQL responds. Seven daemon heartbeats are under 25 seconds old with no errors. The six latest runs succeeded.                                                                                                   | Webserver, daemon, and WebDAV run on West compute. Worker reports use West CephFS.                                                                                             |
+| Dagster reports             | Authenticated reads of review, metadata, GPS-reference, and approval reports pass. Direct-ODM schedule is running.                                                                                                  | `map-dagster-data-west-v1`; webserver and daemon startup do not require shared Ceph storage.                                                                                   |
+| Historical report archive   | Restore and separate read-only verification passed for 73,357 files and 50,836,637,922 bytes.                                                                                                                       | West CephFS. Verification rehashed 35 files totaling 819,603,213 bytes.                                                                                                        |
+| Monitoring                  | All 11 discovered IHV scrape targets are up. Email bridge and archive deadman have fresh successful runs.                                                                                                           | Monitoring jobs still use multiple compute regions.                                                                                                                            |
+| Studio archive heartbeat    | The deadman observed a healthy heartbeat 6.5 seconds old. Its transient stale alert cleared.                                                                                                                        | Studio retains local sensor data; cluster-side verification uses the sensor API.                                                                                               |
+| Backups and feeds           | West Influx metadata snapshot, snapshot check, watchdog, PurpleAir, weather sync, and Dagster pod-health jobs have current successful runs. ThingsBoard backup completed at 02:35 UTC with a 517,281,553-byte dump. | Active backup claims use West. Some backup jobs run on non-West compute.                                                                                                       |
+
+Live node-label metrics establish compute regions. PVC storage classes establish storage
+placement. These are separate facts: an East node can mount South East storage.
+
+No active Pod, controller, Job, or enabled CronJob in either project namespace requires a
+Central-class claim. Four Central-only Influx schedules remain suspended. Retained failed Jobs
+and terminating Pods are excluded from this active-dependency statement.
+
+## Remaining limitations
+
+The stack is operational with West primary storage. It is not exclusively scheduled on West
+compute. Some stateless replicas, Kafka/ZooKeeper members, backup jobs, and monitoring jobs run
+in other compute regions. Regional database mirrors intentionally remain outside West.
+
+Monitoring is working, but its alert list is not empty. Retained failed Jobs, old terminating
+Pods, a CVAT replica mismatch, CPU throttling, and memory-sizing signals still produce alerts.
+The node-exclusion review is overdue. A green retry does not establish the cause of an
+intermittent failure. CVAT remains the lowest priority and is outside this service-health
+claim.
+
+The Influx restart cleared a stale queue gauge after a completed compaction. It did not patch
+the engine defect. The historical archive verification covers the available S3 inventory;
+completeness against unavailable Central storage remains unproven. Full sensor-fleet delivery
+and regional failover were not rehearsed by this checkpoint.
+
+## Next steps
+
+1. Review overdue node exclusions using current evidence. Classify retained failure alerts
+   separately from live service failures without hiding unhealthy workloads.
+2. Finish West compute preference for normal workloads while preserving independent regional
+   replicas and required hardware constraints. Verify admitted placement after each rollout.
+3. Test a permanent Influx idle-shard metric fix. Keep compaction alert thresholds unchanged.
+4. Add independent durable backup coverage for direct-ODM approval and history. Complete
+   regional artifact copies when a second object endpoint is available.
+5. Rehearse writer fencing, failover, catch-up, and reseeding under tenant permissions. Keep
+   primary writes available when a remote mirror is unavailable. Resume CVAT work last.
+
+Evidence: `/tmp/ihv-west-health-20260915/` contains the live resource inventory, verified node
+regions, placement table, replica checks, Dagster heartbeats/runs, sensor readiness, monitoring
+samples, and archive verification. The broader plan remains in [TODO](../TODO.md) and the
+[regional storage policy](regional-storage-policy.md).

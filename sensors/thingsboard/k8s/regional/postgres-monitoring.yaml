@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-native-postgres-metrics
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: ihv-postgres-metrics
+spec:
+  ports:
+    - name: metrics
+      port: 9187
+      targetPort: 9187
+  selector:
+    cnpg.io/cluster: thingsboard-native-postgres
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-postgres-east-metrics
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: ihv-postgres-metrics
+spec:
+  ports:
+    - name: metrics
+      port: 9187
+      targetPort: 9187
+  selector:
+    cnpg.io/cluster: thingsboard-postgres-east
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-postgres-south-east-metrics
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: ihv-postgres-metrics
+spec:
+  ports:
+    - name: metrics
+      port: 9187
+      targetPort: 9187
+  selector:
+    cnpg.io/cluster: thingsboard-postgres-south-east
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-postgres-pacific-metrics
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: ihv-postgres-metrics
+spec:
+  ports:
+    - name: metrics
+      port: 9187
+      targetPort: 9187
+  selector:
+    cnpg.io/cluster: thingsboard-postgres-pacific
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ihv-regional-postgres
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+    prometheus: k8s
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ihv-postgres-metrics
+  namespaceSelector:
+    matchNames:
+      - nrp-thingsboard
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+      metricRelabelings:
+        - action: keep
+          sourceLabels:
+            - __name__
+          regex: cnpg_collector_pg_wal|cnpg_pg_replication.*|cnpg_pg_stat_replication_.*|cnpg_pg_database_size_bytes

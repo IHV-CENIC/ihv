@@ -88,14 +88,17 @@ def test_timescaledb_bridge_uses_the_standby_first_read_proxy() -> None:
     }
 
 
-def test_metadata_snapshot_is_colocated_with_the_watchdog_backup_mounts() -> None:
-    """Avoid cross-node RWO reattachment races between the two scheduled readers."""
+def test_west_metadata_snapshot_patch_removes_old_central_node_pin() -> None:
+    """Keep resource reconciliation from restoring a Central mount dependency."""
 
     patch = yaml.safe_load(
         (REPO_ROOT / "sensors/influxdb/influxdb-metadata-snapshot-patch.yaml").read_text()
     )
     pod_spec = patch["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-    assert pod_spec["nodeSelector"] == {"kubernetes.io/hostname": "nrp-c16.nysernet.org"}
+    assert pod_spec["nodeSelector"] == {
+        "kubernetes.io/hostname": None,
+        "topology.kubernetes.io/region": "us-west",
+    }
 
 
 def test_watchdog_runs_after_metadata_snapshot_finalization() -> None:

@@ -21,7 +21,10 @@ metadata:
 spec:
   replicas: 1
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: ihv-dagster-webdav
@@ -32,9 +35,7 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/arch: amd64
-        # Keep this singleton on the same healthy rclone node as the shared CephFS WebDAV
-        # endpoint; avoid stale Tuskegee placement and slow pull paths observed during recovery.
-        kubernetes.io/hostname: sidco-ps.sox.net
+        topology.kubernetes.io/region: us-west
       containers:
         - name: webdav
           image: rclone/rclone:1.75.0
@@ -66,7 +67,8 @@ spec:
                   key: WEBDAV_PASS
           volumeMounts:
             - name: dagster-data
-              mountPath: /data
+              mountPath: /data/map-ingestion
+              subPath: map-ingestion-west
           resources:
             requests:
               cpu: "500m"
@@ -91,7 +93,7 @@ spec:
       volumes:
         - name: dagster-data
           persistentVolumeClaim:
-            claimName: map-dagster-data-v6
+            claimName: map-dagster-data-west-v1
 ---
 apiVersion: v1
 kind: Service

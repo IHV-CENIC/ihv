@@ -20,6 +20,14 @@ vineyard image labels.
 - Authenticated operator CLI: `yolo/scripts/cvat_cli.sh task ls`
 - Validate live state (CVAT plus SAM3 service discovery): `yolo/scripts/check_cvat.sh`
 
+The PostgreSQL chart values select Nautilus `us-west`. Before changing resources, the deploy
+script checks the existing source, claim, certificate, and writer routing. It preserves the
+regional TLS overlay for the established source. It refuses incomplete TLS state, a source
+scaled to zero, or routing to another writer. A new installation without retained resources
+uses normal database setup. After the regional source is ready, deployment retains its enabled
+TLS health monitor. See
+[regional replication](../storage/cvat-postgres-regional-replication.md).
+
 The deployment uses [k8s/cvat-values.yaml](k8s/cvat-values.yaml) for the chart overrides and
 [k8s/cvat-ingress.yaml](k8s/cvat-ingress.yaml) for the HAProxy ingress. The backend data PVC is
 `100Gi` RWX on `rook-cephfs-pacific` so the CVAT server and worker pods can share uploaded

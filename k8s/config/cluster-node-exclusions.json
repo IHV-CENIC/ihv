@@ -114,7 +114,8 @@
       "hcc-nrp-pki-c1703.unl.edu",
       "hcc-chase-shor-c4705.unl.edu"
     ],
-    "weather-gov": ["nautilus-ext-gpu01.fullerton.edu"]
+    "weather-gov": ["nautilus-ext-gpu01.fullerton.edu"],
+    "map-postgis-existing": ["gp-engine.usd.edu"]
   },
   "nodes": {
     "bak-hpc1.csub.edu": {
@@ -475,6 +476,15 @@
       "evidence": ["k8s/monitoring/incidents/2026-09-12-alert-investigation.md"],
       "last_reviewed": "2026-09-12",
       "review_due": "2026-09-19"
+    },
+    "gp-engine.usd.edu": {
+      "reason": "Existing source exclusion retained during TLS integration. Original incident evidence needs review.",
+      "evidence": [
+        "map/k8s/postgis-pgstac.yaml",
+        "storage/map-postgis-regional-replication.md"
+      ],
+      "last_reviewed": null,
+      "review_due": "2026-09-22"
     }
   },
   "targets": [
@@ -492,6 +502,12 @@
     "yolo/k8s/cvat-import-worker-autoscaler.yaml",
     "k8s/monitoring/cluster-node-review.yaml",
     "sensors/thingsboard/k8s/native/07-backup.yaml",
-    "sensors/thingsboard/k8s/weather-gov-observation-sync.yaml"
+    "sensors/thingsboard/k8s/weather-gov-observation-sync.yaml",
+    "map/k8s/postgis-pgstac.yaml",
+    "map/k8s/postgis-tls-health.yaml",
+    "map/k8s/postgis-regional-replicas.yaml",
+    "map/k8s/postgis-west-replica.yaml",
+    "yolo/k8s/cvat-postgres-tls-health.yaml",
+    "yolo/k8s/cvat-postgres-regional-replicas.yaml"
   ]
 }

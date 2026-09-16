@@ -549,10 +549,15 @@ MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" MAP_FIELD_CAPTURE_IMAGE="$MAP_FIE
   MAP_FIELD_CAPTURE_STT_IMAGE="$MAP_FIELD_CAPTURE_STT_IMAGE" \
   MAP_FIELD_CAPTURE_WORKER_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
   MAP_SENSOR_INGESTION_IMAGE="$MAP_SENSOR_INGESTION_IMAGE" \
+  MAP_SENSOR_MIGRATION_JOURNAL="$PWD/tmp/sensor-migration-release-1" \
   MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" \
-  bash map/scripts/deploy_map_stack.sh
+  direnv exec . bash map/scripts/deploy_map_stack.sh
 curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz
 ```
+
+Choose a new migration journal directory for each release. Reuse that directory when retrying
+the deployment after an observation timeout. For a first install without a sensor API, set
+`MAP_SENSOR_MIGRATION_BOOTSTRAP=true`. See [migration safeguards](../ingestion/README.md).
 
 The image-build helper creates a minimal context from the checked-in frontend sources and
 lockfile. It runs `npm ci` and the Vite build in Kaniko. It publishes the resulting archive
@@ -2131,7 +2136,7 @@ permission to clean up failed step pods after parent run failures or admission e
 Dynamic step pods still depend on shared Dagster local artifact storage because discovery
 outputs are loaded by later extraction pods. [k8s/dagster.yaml](k8s/dagster.yaml) sets
 `local_artifact_storage` to `/var/lib/map-ingestion/dagster-storage` on the
-`map-dagster-data-v6` Central CephFS PVC. Do not move it back to the default
+`map-dagster-data-west-v1` West CephFS PVC. Do not move it back to the default
 `/dagster-home/storage` emptyDir path unless the job stops using dynamic cross-pod inputs. The
 write-heavy report partials and metadata caches use the S3 artifact root described above,
 leaving Dagster step outputs as the remaining PVC-backed intermediate artifact class.
@@ -2155,21 +2160,21 @@ The Dagster pods also mount the minimal `scripts` package because the ingestion 
 `common/json_helpers.py` for local JSON persistence.
 
 The webserver, daemon, and run pods store Dagster run/event/schedule metadata in `map-postgis`
-through `dagster-postgres`. Runtime dependencies now come from the packaged image and its
-`/opt/map-dagster-venv` virtual environment instead of being installed during pod startup. The
-webserver, daemon, and run/step pods mount the `map-dagster-data-v6` ReadWriteMany
-`rook-cephfs-central` PVC at `/var/lib/map-ingestion` so reports and Dagster dynamic-step
-artifacts are available across pods.
+through `dagster-postgres`. Runtime dependencies come from the packaged image and its
+`/opt/map-dagster-venv` virtual environment. The webserver and daemon use disposable local
+scratch storage. Run workers and WebDAV use the `map-dagster-data-west-v1` ReadWriteMany
+`rook-cephfs` PVC and its restored `map-ingestion-west` directory. The Central claim is
+retained for later reconciliation. The direct-ODM approval was recovered from Pacific storage,
+and its live catalog was intact. A normal batch run succeeded on West with all candidate
+records unchanged. Its schedule is running again. See the
+[West recovery record](../storage/dagster-startup-isolation.md#west-worker-recovery-during-central-maintenance).
 
-Earlier RWO block-backed claims could leave the daemon or webserver stranded behind stale RBD
-attachments after node or restart failures, and SQLite on shared storage could leave Dagster in
-disk sleep before binding port 3000. The active report PVC is now ReadWriteMany, but live-only
-recovery pins can still strand a later restart on an unavailable node.
-[k8s/dagster-restart.yaml](k8s/dagster-restart.yaml) therefore clears stale hostname pins,
-scales both deployments down, waits for their pods to disappear, then starts the webserver
-before the daemon. Its Job does not retry a failed restart because repeating the scale-down
-sequence would extend the outage. Do not use a blind `kubectl rollout restart` across both
-deployments for routine maintenance.
+The [restart CronJob](../ingestion/dagster/k8s/dagster-restart.yaml) validates the `Recreate`
+strategy on both deployments. It restarts the webserver and waits for readiness before
+restarting the daemon. It skips deployments with zero desired replicas and never changes
+replica counts. A timeout stops the Job without leaving a deployment scaled to zero. Kubernetes
+continues the requested rollout after the Job exits. The Job does not retry. Hostname placement
+changes require a separate assessment of current node constraints.
 
 If you need to inspect Dagster definitions from inside a pod, use
 `/opt/map-dagster-venv/bin/python` rather than system `python`.
@@ -2178,7 +2183,7 @@ The original `map-dagster-data`, intermediate `map-dagster-data-v2`, and stale
 `map-dagster-data-v3` claims were removed from the live namespace on June 15, 2026 after
 important report and Dagster metadata paths were archived under
 `/var/lib/map-ingestion/_legacy-pvc-backup/20260615T221243Z/` on the retained recovery source
-`map-dagster-data-v5`. The live services use v6. Retain v5 until a real post-cutover run and
+`map-dagster-data-v5`. The run workers use v6. Retain v5 until a real post-cutover run and
 WebDAV report check have succeeded.
 
 Use in-cluster run status, logs, and report artifacts for production Dagster operations. Do not

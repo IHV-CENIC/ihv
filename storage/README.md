@@ -14,6 +14,14 @@ storage/
   windows/    - Windows PowerShell drive-letter mount helpers
 ```
 
+## Regional storage direction
+
+The accepted [regional storage policy](regional-storage-policy.md) prefers West for normal
+compute and primary storage, with independent copies in other regions. Primary sensor storage
+and Dagster are operating on West. See the
+[verified operational status](operational-status-2026-09-15.md) for current health, placement
+exceptions, and next steps. Regional failover tests remain pending.
+
 ## Historical migration docs
 
 - [local-s3-cephfs-migration-plan.md](local-s3-cephfs-migration-plan.md) records the completed

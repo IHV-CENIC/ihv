@@ -28,3 +28,64 @@ media from the configured CephFS path.
 requeue uses a fresh Job name, preserved failed-job evidence, its retained CephFS workspace,
 and a durable batch-manifest audit. Run it with
 `PYTHONPATH=mcp/src ./.venv/bin/python -m ingestion.retry_direct_odm_batch`.
+
+## Sensor schema deployment
+
+The sensor API and Influx backfill check existing columns without schema changes. Their checks
+use bounded database waits. Initialize a new destination before starting either process.
+
+`map/scripts/deploy_map_stack.sh` runs a Job from `sensors/k8s/sensor-schema-migration.yaml`
+before applying the sensor Deployment. The Job and API use the same pinned image. A failed Job
+stops deployment and remains available for inspection. The Job has an eleven-minute deadline
+and no automatic retry.
+
+The migration holds one session advisory lock. Another migration fails before it can acquire
+table locks. DDL commits before statistics refresh starts. DDL statements have a thirty-second
+limit and a one-second lock wait. Statistics refresh has a five-minute limit. The migration
+always closes its connection to release the advisory lock.
+
+If statistics refresh fails, the schema changes remain committed. Inspect the failed Job before
+running a replacement. A retry reapplies the additive schema and refreshes statistics. API Pods
+only run `ingestion.sensors.check_schema` during startup. They do not run DDL or `ANALYZE`.
+
+The migration Job now derives its database session name from its Pod UID. The operator-side
+`k8s.sensor_migration_abort` monitor checks committed ingestion writes during a migration. A
+failed write suspends the identified Job with UID and resource-version checks, terminates only
+that Pod's sessions in the selected database, and verifies process exit and write recovery. The
+Job stays suspended for inspection. Observation timeout alone does not restart or replace it.
+Callers must retain the created Job and Pod identities and use the same target database for
+session termination and the write probe. The monitor rejects unrecorded Pods owned by the Job
+before cancellation or completion. Callbacks must set connection, request, and query deadlines.
+
+The isolated cluster abort rehearsal passed. An injected table lock caused an HTTP 500. The
+monitor suspended the Job, stopped its tagged database session, and verified committed recovery
+writes. The first recovery write took 156 ms. Both production API replicas stayed ready with an
+unchanged deployment during that rehearsal. Deployment-runner integration and production
+rollout are now verified. Evidence:
+`/tmp/ihv-sensor-migration-abort-20260915/cluster-v2/verified.json`.
+
+The deployment command now calls `k8s.sensor_migration_deploy`. Set
+`MAP_SENSOR_MIGRATION_JOURNAL` to a new persistent directory for each deployment. Reuse that
+directory after an observation timeout. The runner retains Job and Pod identities and never
+creates another migration for an existing journal. If a creation response is uncertain, inspect
+the saved request and cluster resources before continuing.
+
+The runner uses a temporary Pod with the candidate sensor image and the migration database
+settings. Credentials stay in the cluster. Before migration, it sends an authenticated event to
+the live API and verifies the committed row in the target database. During migration, a failed
+probe invokes the tested cancellation guard. The runner removes its controller Pod after
+success and retains the migration Job for inspection.
+
+For a first installation, set `MAP_SENSOR_MIGRATION_BOOTSTRAP=true`. Both the sensor Deployment
+and Service must be absent. This mode verifies a direct database write after migration, before
+creating the API. The runner passed both reviews and isolated cluster checks for bootstrap,
+cancellation, and resumption after a forced local observation timeout. The production migration
+and API rollout completed. Both API replicas use read-only startup checks. The verification
+event is visible in West, East, and Pacific. Each synthetic event uses type `migration_probe`.
+Its UUID is retained in the journal for audit or later cleanup. The runner confirms controller
+deletion before success. The `--api-name` CLI option selects an isolated API for cluster
+rehearsals.
+
+Production evidence: `/tmp/ihv-sensor-production-runner-20260915/rollout-verified.json`. The
+full gate passed 3,934 main tests and 144 Dagster tests. All isolated rehearsal resources are
+removed.

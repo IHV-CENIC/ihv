@@ -52,6 +52,13 @@ objects but cannot create `AlertmanagerConfig` objects. The current central conf
 critical alerts to Matrix and discards unmatched warnings, so it is not the email-delivery
 owner.
 
+## Suspended CronJob schedules
+
+The generic stale-success rule excludes a schedule only when its suspension metric equals one.
+A resumed schedule uses its existing last-success time and the normal alert delay. Missing
+suspension metrics do not suppress an overdue schedule. Failed-run alerts and the dedicated
+archive dead-man and email-bridge checks retain their existing behavior.
+
 ## Pod resource alerts
 
 `pod-resource-alerts.yaml` monitors all running pods in `ihv-cenic` and `nrp-thingsboard`. The

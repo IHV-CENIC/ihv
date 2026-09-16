@@ -46,7 +46,8 @@ else:
 
 PRIMARY = os.getenv("PRIMARY_HOST", "http://nrp-thingsboard-influxdb-influxdb2:80")
 STANDBY = os.getenv("STANDBY_HOST", "http://influxdb-standby:80")
-TOKEN = os.environ["INFLUX_TOKEN"]
+TOKEN = os.getenv("INFLUX_TOKEN", "")
+MODE = os.getenv("WATCHDOG_MODE", "all")
 ORG = os.getenv("INFLUX_ORG", "Iron Horse Vineyards")
 SNAP_DIRS = [
     d for d in os.getenv("SNAP_DIRS", "/snap-cephfs/meta,/snap-central/meta").split(",") if d
@@ -386,7 +387,11 @@ def post_webhook(text):
 
 
 def main():
-    """Run every check, report the result, and exit non-zero on any problem.
+    """Run the selected checks and exit non-zero on any problem.
+
+    WATCHDOG_MODE selects service, snapshots, or all (the compatibility default).
+    Snapshot-only runs need no database token. Invalid configuration fails before
+    any remote request or filesystem check.
 
     A failing run emits a Kubernetes Event and an optional webhook alert, so the
     Job shows as Failed and the problem surfaces outside the pod log.
@@ -395,12 +400,21 @@ def main():
         Nothing. The process exits with status 1 when any check failed.
     """
 
-    check_health()
-    check_bolt()
-    check_replication()
-    check_snapshots()
-    check_ingest()
-    check_bridge()
+    if MODE not in {"all", "service", "snapshots"}:
+        fail(f"unsupported WATCHDOG_MODE: {MODE}")
+    elif MODE in {"all", "service"} and not TOKEN:
+        fail("INFLUX_TOKEN is required for service checks")
+    elif MODE in {"all", "snapshots"} and not SNAP_DIRS:
+        fail("SNAP_DIRS must select at least one snapshot directory")
+    else:
+        if MODE in {"all", "service"}:
+            check_health()
+            check_bolt()
+            check_replication()
+            check_ingest()
+            check_bridge()
+        if MODE in {"all", "snapshots"}:
+            check_snapshots()
 
     log(f"--- {len(notes)} ok, {len(problems)} problem(s) ---")
     if problems:

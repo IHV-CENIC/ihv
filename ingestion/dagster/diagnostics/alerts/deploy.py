@@ -38,13 +38,13 @@ def patch(kind, name, operations):
     )
 
 
-cm = get("configmap", "map-dagster-instance")
+cm = get("configmap", "map-dagster-instance-object-v1")
 old = cm["data"]["dagster.yaml"]
 new = re.sub(re.escape(prefix) + r"[a-f0-9]{64}", image, old)
 assert new != old
 patch(
     "configmap",
-    "map-dagster-instance",
+    "map-dagster-instance-object-v1",
     [
         {"op": "test", "path": "/data/dagster.yaml", "value": old},
         {"op": "replace", "path": "/data/dagster.yaml", "value": new},

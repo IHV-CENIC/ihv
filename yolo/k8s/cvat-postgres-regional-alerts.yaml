@@ -1,0 +1,101 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ihv-cvat-regional-postgres
+  namespace: ihv-cenic
+  labels:
+    prometheus: k8s
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  groups:
+    - name: ihv-cvat-regional-postgres
+      rules:
+        - alert: IHVCvatPostgresReplicaUnavailable
+          expr:
+            'max by (namespace, service) (up{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics"})
+            == 0
+
+            or absent(up{namespace="ihv-cenic",service="cvat-postgres-east-metrics"})
+
+            or absent(up{namespace="ihv-cenic",service="cvat-postgres-pacific-metrics"})'
+          for: 5m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: CVAT replica cannot be checked
+            description: Check the replica Pod and its regional storage.
+        - alert: IHVCvatPostgresReplicaLagHigh
+          expr:
+            'cnpg_pg_replication_lag{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics"}
+            > 300
+
+            and on (namespace, pod) cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics"}
+            == 1'
+          for: 5m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: CVAT replica lag exceeds five minutes
+            description: Check retained WAL and the receiver before claiming recovery.
+        - alert: IHVCvatPostgresWalReceiverStopped
+          expr:
+            'cnpg_pg_replication_is_wal_receiver_up{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics"}
+            == 0
+
+            and on (namespace, pod) cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics"}
+            == 1'
+          for: 3m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: CVAT replica has no WAL receiver
+            description: Check connectivity and whether the source still retains the required
+              WAL.
+        - alert: IHVCvatPostgresUnexpectedWriter
+          expr:
+            cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics",ihv_expected_role!="writer"}
+            == 0
+          for: 1m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: CVAT standby unexpectedly became a writer
+            description: Verify writer ownership and fencing. Do not route writes to both
+              regions.
+        - alert: IHVCvatPostgresMetricsFailed
+          expr:
+            cnpg_last_error{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics"}
+            != 0
+          for: 3m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: CVAT replica metrics collection failed
+            description:
+              Check the monitoring role and exporter logs before trusting replication
+              metrics.
+        - alert: IHVCvatPostgresReplicaMetricsMissing
+          annotations:
+            description: A scrape succeeded without required database metrics. Check exporter
+              query errors.
+            summary: CVAT replica database metrics are missing
+          expr: '(up{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics"}
+            == 1 unless on (namespace, service, pod) cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics"})
+
+            or (up{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics"}
+            == 1 unless on (namespace, service, pod) cnpg_pg_replication_lag{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics"})
+
+            or (up{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics"}
+            == 1 unless on (namespace, service, pod) cnpg_pg_replication_is_wal_receiver_up{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics"})
+
+            or (up{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics"}
+            == 1 unless on (namespace, service, pod) cnpg_collector_pg_wal{namespace="ihv-cenic",service=~"cvat-postgres-(east|pacific)-metrics",value="size"})'
+          for: 5m
+          labels:
+            runbook: ihv-monitoring
+            severity: warning

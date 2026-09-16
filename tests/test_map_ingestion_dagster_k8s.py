@@ -22,6 +22,7 @@ def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> Non
 
     assert requirements == [
         "dagster==1.13.18",
+        "dagster-aws==0.29.18",
         "dagster-k8s==0.29.18",
         "dagster-postgres==0.29.18",
         "dagster-webserver==1.13.18",
@@ -146,8 +147,8 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     assert 'cp -R "${root}/mcp/src/ihv"' in build_script
 
 
-def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
-    """Kubernetes step workers need shared Dagster artifacts for dynamic outputs."""
+def test_dagster_services_use_scratch_while_workers_keep_shared_artifacts() -> None:
+    """Service startup has no PVC dependency; current step workers retain shared outputs."""
 
     documents = [
         document
@@ -172,13 +173,13 @@ def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
         item
         for item in documents
         if item.get("kind") == "ConfigMap"
-        and item["metadata"]["name"] == "map-dagster-instance"
+        and item["metadata"]["name"] == "map-dagster-instance-west-v2"
     )
     artifact_pvc = next(
         item
         for item in documents
         if item.get("kind") == "PersistentVolumeClaim"
-        and item["metadata"]["name"] == "map-dagster-data-v6"
+        and item["metadata"]["name"] == "map-dagster-data-west-v1"
     )
 
     webserver_spec = webserver["spec"]["template"]["spec"]
@@ -197,16 +198,19 @@ def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
     instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
     launcher_config = instance_config["run_launcher"]["config"]
 
-    assert webserver_mounts["dagster-data"] == "/var/lib/map-ingestion"
-    assert (
-        webserver_volumes["dagster-data"]["persistentVolumeClaim"]["claimName"]
-        == "map-dagster-data-v6"
-    )
-    assert daemon_mounts["dagster-data"] == "/var/lib/map-ingestion"
-    assert (
-        daemon_volumes["dagster-data"]["persistentVolumeClaim"]["claimName"]
-        == "map-dagster-data-v6"
-    )
+    for pod, mounts, volumes in (
+        (webserver_spec, webserver_mounts, webserver_volumes),
+        (daemon["spec"]["template"]["spec"], daemon_mounts, daemon_volumes),
+    ):
+        assert mounts["dagster-service-scratch"] == "/var/lib/map-ingestion"
+        assert volumes["dagster-service-scratch"]["emptyDir"] == {"sizeLimit": "2Gi"}
+        assert not any("persistentVolumeClaim" in v for v in volumes.values())
+        assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}
+    logs = instance_config["compute_logs"]
+    assert logs["class"] == "S3ComputeLogManager"
+    assert logs["config"]["endpoint_url"] == {"env": "S3_ENDPOINT_URL"}
+    assert logs["config"]["upload_interval"] == 30
+    assert launcher_config["instance_config_map"] == "map-dagster-instance-west-v2"
     assert (
         instance_config["local_artifact_storage"]["config"]["base_dir"]
         == "/var/lib/map-ingestion/dagster-storage"
@@ -215,7 +219,7 @@ def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
     assert launcher_config["volume_mounts"][0]["mount_path"] == "/var/lib/map-ingestion"
     assert (
         launcher_config["volumes"][0]["persistent_volume_claim"]["claim_name"]
-        == "map-dagster-data-v6"
+        == "map-dagster-data-west-v1"
     )
     # The storage cutover must not serialize otherwise independent Dagster runs.
     assert instance_config["run_coordinator"]["class"] == "MediaReportRunCoordinator"
@@ -224,7 +228,12 @@ def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
     assert MediaReportRunCoordinator().get_run_queue_config().max_concurrent_runs == 10
     assert "max_concurrent_runs" not in launcher_config
     assert artifact_pvc["spec"]["accessModes"] == ["ReadWriteMany"]
-    assert artifact_pvc["spec"]["storageClassName"] == "rook-cephfs-central"
+    assert artifact_pvc["spec"]["storageClassName"] == "rook-cephfs"
+    assert artifact_pvc["spec"]["resources"]["requests"]["storage"] == "100Gi"
+    assert launcher_config["volume_mounts"][0]["sub_path"] == "map-ingestion-west"
+    assert launcher_config["run_k8s_config"]["pod_spec_config"]["node_selector"] == {
+        "topology.kubernetes.io/region": "us-west"
+    }
 
 
 def test_dagster_v6_migration_job_uses_the_recoverable_source_mount() -> None:
@@ -267,7 +276,7 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
         item
         for item in documents
         if item.get("kind") == "ConfigMap"
-        and item["metadata"]["name"] == "map-dagster-instance"
+        and item["metadata"]["name"] == "map-dagster-instance-west-v2"
     )
     instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
     launcher_config = instance_config["run_launcher"]["config"]
@@ -373,7 +382,7 @@ def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
         item
         for item in documents
         if item.get("kind") == "ConfigMap"
-        and item["metadata"]["name"] == "map-dagster-instance"
+        and item["metadata"]["name"] == "map-dagster-instance-west-v2"
     )
     launcher_env = yaml.safe_load(instance["data"]["dagster.yaml"])["run_launcher"]["config"][
         "env_vars"
@@ -470,3 +479,44 @@ def test_dagster_step_executor_has_required_rbac() -> None:
         and {"get", "list", "watch"}.issubset(set(rule.get("verbs") or []))
         for rule in rules
     )
+
+
+def test_dagster_services_probe_worker_approval_without_mounting_it() -> None:
+    """Both definition-loading services use the existing internal file credentials."""
+    documents = yaml.safe_load_all(Path("ingestion/dagster/k8s/dagster.yaml").read_text())
+    services = [doc for doc in documents if doc and doc["kind"] == "Deployment"]
+    for service in services:
+        container = service["spec"]["template"]["spec"]["containers"][0]
+        env = {item["name"]: item for item in container["env"]}
+        assert env["MAP_DIRECT_ODM_APPROVAL_PROBE"]["value"] == "webdav"
+        for key in ("WEBDAV_USER", "WEBDAV_PASS"):
+            assert env[key]["valueFrom"]["secretKeyRef"] == {
+                "name": "ihv-dagster-webdav-credentials",
+                "key": key,
+            }
+
+
+def test_webdav_and_workers_share_the_recovered_west_directory() -> None:
+    """Keep approval URLs attached to the files that workers actually read."""
+    docs = list(yaml.safe_load_all(Path("ingestion/dagster/k8s/dagster.yaml").read_text()))
+    instance = next(
+        d for d in docs if d and d["metadata"]["name"] == "map-dagster-instance-west-v2"
+    )
+    launcher = yaml.safe_load(instance["data"]["dagster.yaml"])["run_launcher"]["config"]
+    webdav = next(
+        d
+        for d in yaml.safe_load_all(
+            Path("ingestion/dagster/k8s/dagster-pvc-webdav.yaml").read_text()
+        )
+        if d and d["kind"] == "Deployment"
+    )
+    pod = webdav["spec"]["template"]["spec"]
+    mount = pod["containers"][0]["volumeMounts"][0]
+    assert mount["mountPath"] == "/data/map-ingestion"
+    assert mount["subPath"] == launcher["volume_mounts"][0]["sub_path"]
+    assert (
+        pod["volumes"][0]["persistentVolumeClaim"]["claimName"]
+        == (launcher["volumes"][0]["persistent_volume_claim"]["claim_name"])
+    )
+    assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-west"
+    assert "kubernetes.io/hostname" not in pod["nodeSelector"]

@@ -1,0 +1,86 @@
+# Namespace-owned CVAT replication identities. These do not change database routing.
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: cvat-postgres-bootstrap
+  namespace: ihv-cenic
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cvat-postgres-ca
+  namespace: ihv-cenic
+spec:
+  secretName: cvat-postgres-ca
+  isCA: true
+  commonName: IHV CVAT PostgreSQL replication CA
+  duration: 17520h
+  renewBefore: 4320h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  usages: [cert sign, crl sign]
+  issuerRef:
+    name: cvat-postgres-bootstrap
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: cvat-postgres-ca
+  namespace: ihv-cenic
+spec:
+  ca:
+    secretName: cvat-postgres-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cvat-postgres-source-server
+  namespace: ihv-cenic
+spec:
+  secretName: cvat-postgres-source-server
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - cvat-postgresql
+    - cvat-postgresql.ihv-cenic
+    - cvat-postgresql.ihv-cenic.svc
+    - cvat-postgresql.ihv-cenic.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages: [digital signature, server auth]
+  issuerRef:
+    name: cvat-postgres-ca
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cvat-postgres-replication
+  namespace: ihv-cenic
+spec:
+  secretName: cvat-postgres-replication
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
+  commonName: streaming_replica
+  duration: 2160h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages: [digital signature, client auth]
+  issuerRef:
+    name: cvat-postgres-ca
+    kind: Issuer
+    group: cert-manager.io

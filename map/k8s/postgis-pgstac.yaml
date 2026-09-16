@@ -45,7 +45,7 @@ metadata:
     app: map-postgis
 spec:
   serviceName: map-postgis
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: map-postgis
@@ -54,10 +54,65 @@ spec:
       labels:
         app: map-postgis
     spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: monitoring
+                      - k8s-chase-ci-05.calit2.optiputer.net
+                      - gpn-cisco1-nautilus.greatplains.net
+                      - gpn-cisco2-nautilus.greatplains.net
+                      - gpn-fiona-mizzou-7.rnet.missouri.edu
+                      - pas.pitt.net.internet2.edu
+                      - pas.hart2.net.internet2.edu
+                      - hcc-chase-shor-c4705.unl.edu
+                      - hcc-nrp-sec-c1109.unl.edu
+                      - hcc-nrp-shor-c5834.unl.edu
+                      - nautilus01.hsrn.nyu.edu
+                      - nautilus02.hsrn.nyu.edu
+                      - bak-hpc1.csub.edu
+                      - bak-hpc2.csub.edu
+                      - k8s-3090-01.clemson.edu
+                      - k8s-3090-01.usd.edu
+                      - ry-gpu-15.sdsc.optiputer.net
+                      - ry-gpu-16.sdsc.optiputer.net
+                      - nautilus-ext-gpu01.fullerton.edu
+                      - hcc-prp-c5038.unl.edu
+                      - hcc-chase-shor-c4709.unl.edu
+                      - starlightdtn108.scidmz.northwestern.edu
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: map-postgis-existing
+                      - gp-engine.usd.edu
+      nodeSelector:
+        topology.kubernetes.io/region: us-west
+      securityContext:
+        fsGroup: 70
+        fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: postgis
-          image: postgis/postgis:18-3.6-alpine
+          image: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
           imagePullPolicy: IfNotPresent
+          command: [sh, /writer-guard/start.sh]
+          args:
+            - postgres
+            - -c
+            - ssl=on
+            - -c
+            - ssl_cert_file=/tls/server/tls.crt
+            - -c
+            - ssl_key_file=/tls/server/tls.key
+            - -c
+            - ssl_ca_file=/tls/ca/tls.crt
+            - -c
+            - hba_file=/regional-auth/pg_hba.conf
+            - -c
+            - wal_keep_size=2GB
+            - -c
+            - max_slot_wal_keep_size=4GB
           ports:
             - name: postgres
               containerPort: 5432
@@ -67,21 +122,17 @@ spec:
           env:
             - name: PGDATA
               value: /var/lib/postgresql/data
+            - name: IHV_WRITER_FENCE_PATH
+              value: /var/lib/postgresql/.ihv-writer-fenced
           readinessProbe:
             exec:
-              command:
-                - sh
-                - -ceu
-                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+              command: [sh, /writer-guard/probe.sh, readiness]
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 5
           livenessProbe:
             exec:
-              command:
-                - sh
-                - -ceu
-                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+              command: [sh, /writer-guard/probe.sh, liveness]
             initialDelaySeconds: 30
             periodSeconds: 20
             timeoutSeconds: 5
@@ -95,10 +146,84 @@ spec:
           volumeMounts:
             - name: postgis-data
               mountPath: /var/lib/postgresql
+            - name: postgres-socket
+              mountPath: /var/run/postgresql
+            - name: tls-server
+              mountPath: /tls/server
+              readOnly: true
+            - name: tls-ca
+              mountPath: /tls/ca
+              readOnly: true
+            - name: regional-auth
+              mountPath: /regional-auth
+              readOnly: true
+            - name: writer-guard
+              mountPath: /writer-guard
+              readOnly: true
+        - name: tls-reload
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:ea0e4fd615e342c99ec139c71a8b320c2012ea5a46036fa4ae9183e1fe1ff51b
+          args:
+            - python
+            - -m
+            - map.postgres_tls_service
+            - --hostname
+            - map-postgis.ihv-cenic.svc
+            - --certificate
+            - /tls/server/tls.crt
+            - --private-key
+            - /tls/server/tls.key
+            - --authority
+            - /tls/ca/tls.crt
+          ports:
+            - name: tls-health
+              containerPort: 8081
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          volumeMounts:
+            - name: postgres-socket
+              mountPath: /var/run/postgresql
+            - name: tls-server
+              mountPath: /tls/server
+              readOnly: true
+            - name: tls-ca
+              mountPath: /tls/ca
+              readOnly: true
       volumes:
         - name: postgis-data
           persistentVolumeClaim:
             claimName: map-postgis-data
+        - name: postgres-socket
+          emptyDir: {}
+        - name: tls-server
+          secret:
+            secretName: map-postgis-native-server
+            defaultMode: 288
+        - name: tls-ca
+          secret:
+            secretName: map-postgis-native-ca
+            defaultMode: 292
+            items:
+              - key: tls.crt
+                path: tls.crt
+        - name: regional-auth
+          configMap:
+            name: map-postgis-regional-auth
+        - name: writer-guard
+          configMap:
+            name: map-postgis-writer-guard
 ---
 apiVersion: v1
 kind: Service
@@ -110,11 +235,12 @@ metadata:
 spec:
   type: ClusterIP
   selector:
-    app: map-postgis
+    cnpg.io/cluster: map-postgis-west
+    cnpg.io/instanceRole: primary
   ports:
     - name: postgres
       port: 5432
-      targetPort: postgres
+      targetPort: 5432
 ---
 apiVersion: batch/v1
 kind: Job

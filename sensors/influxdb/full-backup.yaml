@@ -1,0 +1,172 @@
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: batch/v1
+    kind: CronJob
+    metadata:
+      name: influxdb-backup
+      namespace: nrp-thingsboard
+    spec:
+      concurrencyPolicy: Forbid
+      failedJobsHistoryLimit: 5
+      jobTemplate:
+        metadata: {}
+        spec:
+          activeDeadlineSeconds: 18000
+          backoffLimit: 2
+          template:
+            metadata: {}
+            spec:
+              containers:
+                - args: &full-backup-command
+                    - |
+                      set -euo pipefail
+                      : "${INFLUX_HOST:?INFLUX_HOST is required}"
+                      : "${INFLUX_TOKEN:?INFLUX_TOKEN is required}"
+                      : "${BACKUP_ROOT:?BACKUP_ROOT is required}"
+                      : "${RETAIN:?RETAIN is required}"
+                      [[ "$RETAIN" =~ ^[1-9][0-9]*$ ]] || { echo 'Invalid retention'; exit 1; }
+                      ROOT="$BACKUP_ROOT/full"
+                      STAMP=$(date -u +%Y-%m-%dT%H%M%SZ)
+                      mkdir -p "$ROOT"
+                      STAGING=$(mktemp -d "$ROOT/.incomplete.XXXXXX")
+                      trap 'rm -rf -- "$STAGING"' EXIT
+                      influx backup "$STAGING" --host "$INFLUX_HOST" --token "$INFLUX_TOKEN"
+                      shopt -s nullglob
+                      MANIFESTS=("$STAGING"/*.manifest)
+                      BOLTS=("$STAGING"/*.bolt.gz)
+                      SQLITE=("$STAGING"/*.sqlite.gz)
+                      [[ ${#MANIFESTS[@]} -gt 0 && ${#BOLTS[@]} -gt 0 && ${#SQLITE[@]} -gt 0 ]] || {
+                        echo 'Missing required backup files'; exit 1;
+                      }
+                      for FILE in "$STAGING"/*.gz; do gzip -t "$FILE"; done
+                      for BOLT in "${BOLTS[@]}"; do
+                        SIZE=$(gzip -dc "$BOLT" | wc -c)
+                        NONZERO=$(gzip -dc "$BOLT" | tr -d '\0' | wc -c)
+                        [[ "$SIZE" -gt 4096 && "$NONZERO" -gt 1024 ]] || {
+                          echo 'Invalid Bolt backup payload'; exit 1;
+                        }
+                      done
+                      # Publish only after validation. Incomplete directories are excluded from retention.
+                      [[ ! -e "$ROOT/$STAMP" ]] || { echo 'Backup timestamp collision'; exit 1; }
+                      mv -T -- "$STAGING" "$ROOT/$STAMP"
+                      printf '%s verified\n' "$STAMP" >> "$ROOT/BACKUPS.log"
+                      # Timestamp names sort chronologically and contain no whitespace.
+                      mapfile -t SNAPSHOTS < <(find "$ROOT" -mindepth 1 -maxdepth 1 -type d -name '*Z' | sort)
+                      REMOVE=$((${#SNAPSHOTS[@]} - RETAIN))
+                      for ((INDEX=0; INDEX<REMOVE; INDEX++)); do rm -rf -- "${SNAPSHOTS[INDEX]}"; done
+                      printf 'backup complete: %s verified\n' "$STAMP"
+                  command:
+                    - /bin/bash
+                    - -c
+                  env:
+                    - name: INFLUX_HOST
+                      value: http://nrp-thingsboard-influxdb-influxdb2:80
+                    - name: INFLUX_TOKEN
+                      valueFrom:
+                        secretKeyRef:
+                          key: admin-token
+                          name: nrp-thingsboard-influxdb-influxdb2-auth
+                    - name: RETAIN
+                      value: "14"
+                    - name: BACKUP_ROOT
+                      value: /backup
+                  image: influxdb:2.7.12@sha256:b8d940ca9376f85118260f5b6bd236b8a00b1749c3350c5578d4cde8e27f31f2
+                  imagePullPolicy: IfNotPresent
+                  name: backup
+                  resources:
+                    limits:
+                      cpu: "2"
+                      memory: 4Gi
+                    requests:
+                      cpu: "2"
+                      memory: 4Gi
+                  terminationMessagePath: /dev/termination-log
+                  terminationMessagePolicy: File
+                  volumeMounts:
+                    - name: backup
+                      mountPath: /backup
+              dnsPolicy: ClusterFirst
+              restartPolicy: OnFailure
+              schedulerName: default-scheduler
+              securityContext: {}
+              terminationGracePeriodSeconds: 30
+              tolerations:
+                - effect: NoSchedule
+                  key: nautilus.io/reservation
+                  operator: Exists
+              volumes:
+                - name: backup
+                  persistentVolumeClaim:
+                    claimName: influx-backup
+              nodeSelector:
+                topology.kubernetes.io/region: us-west
+      schedule: 17 3 * * *
+      successfulJobsHistoryLimit: 3
+      suspend: false
+  - apiVersion: batch/v1
+    kind: CronJob
+    metadata:
+      name: influxdb-backup-central
+      namespace: nrp-thingsboard
+    spec:
+      concurrencyPolicy: Forbid
+      failedJobsHistoryLimit: 5
+      jobTemplate:
+        metadata: {}
+        spec:
+          activeDeadlineSeconds: 18000
+          backoffLimit: 2
+          template:
+            metadata: {}
+            spec:
+              containers:
+                - args: *full-backup-command
+                  command:
+                    - /bin/bash
+                    - -c
+                  env:
+                    - name: INFLUX_HOST
+                      value: http://nrp-thingsboard-influxdb-influxdb2:80
+                    - name: INFLUX_TOKEN
+                      valueFrom:
+                        secretKeyRef:
+                          key: admin-token
+                          name: nrp-thingsboard-influxdb-influxdb2-auth
+                    - name: RETAIN
+                      value: "14"
+                    - name: BACKUP_ROOT
+                      value: /backup
+                  image: influxdb:2.7.12@sha256:b8d940ca9376f85118260f5b6bd236b8a00b1749c3350c5578d4cde8e27f31f2
+                  imagePullPolicy: IfNotPresent
+                  name: backup
+                  resources:
+                    limits:
+                      cpu: "2"
+                      memory: 4Gi
+                    requests:
+                      cpu: "2"
+                      memory: 4Gi
+                  terminationMessagePath: /dev/termination-log
+                  terminationMessagePolicy: File
+                  volumeMounts:
+                    - name: backup
+                      mountPath: /backup
+              dnsPolicy: ClusterFirst
+              restartPolicy: OnFailure
+              schedulerName: default-scheduler
+              securityContext: {}
+              terminationGracePeriodSeconds: 30
+              tolerations:
+                - effect: NoSchedule
+                  key: nautilus.io/reservation
+                  operator: Exists
+              volumes:
+                - name: backup
+                  persistentVolumeClaim:
+                    claimName: influx-backup-central
+              nodeSelector:
+                kubernetes.io/hostname: nrp-c16.nysernet.org
+      schedule: 47 3 * * *
+      successfulJobsHistoryLimit: 3
+      suspend: true

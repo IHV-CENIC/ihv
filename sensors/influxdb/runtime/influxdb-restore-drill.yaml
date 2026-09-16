@@ -26,7 +26,9 @@ spec:
                     secretKeyRef:
                       key: admin-token
                       name: nrp-thingsboard-influxdb-influxdb2-auth
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-restore@sha256:e1042b29d456e5945e546a6e4dc7693b41d2f5167a0fdfc40883e8c692ff302f
+                - name: SNAP_POOLS
+                  value: /snapshots
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-restore@sha256:f16755c5d3234da235e727aff8286d4d64fa5e628628b320614265d10e1d8952
               imagePullPolicy: IfNotPresent
               name: drill
               resources:
@@ -39,10 +41,9 @@ spec:
               terminationMessagePath: /dev/termination-log
               terminationMessagePolicy: File
               volumeMounts:
-                - mountPath: /snap-cephfs
-                  name: cephfs
-                - mountPath: /snap-central
-                  name: central
+                - name: snapshots
+                  mountPath: /snapshots
+                  readOnly: true
           dnsPolicy: ClusterFirst
           restartPolicy: Never
           schedulerName: default-scheduler
@@ -53,12 +54,11 @@ spec:
               key: nautilus.io/reservation
               operator: Exists
           volumes:
-            - name: cephfs
+            - name: snapshots
               persistentVolumeClaim:
                 claimName: influx-backup
-            - name: central
-              persistentVolumeClaim:
-                claimName: influx-backup-central
+          nodeSelector:
+            topology.kubernetes.io/region: us-west
   schedule: 23 5 * * 0
   successfulJobsHistoryLimit: 2
   suspend: false

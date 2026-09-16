@@ -12,8 +12,6 @@ spec:
   primaryUpdateStrategy: unsupervised
   primaryUpdateMethod: switchover
   enablePDB: true
-  minSyncReplicas: 1
-  maxSyncReplicas: 1
   failoverDelay: 30
   smartShutdownTimeout: 180
   stopDelay: 1800
@@ -24,6 +22,8 @@ spec:
       encoding: UTF8
       dataChecksums: true
   affinity:
+    nodeSelector:
+      topology.kubernetes.io/region: us-west
     enablePodAntiAffinity: true
     podAntiAffinityType: required
     topologyKey: kubernetes.io/hostname
@@ -33,6 +33,10 @@ spec:
         value: storage
         effect: NoSchedule
   postgresql:
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: preferred
     parameters:
       max_connections: "200"
       shared_buffers: 1536MB
@@ -41,6 +45,7 @@ spec:
       work_mem: 16MB
       wal_compression: "on"
       wal_keep_size: 2048MB
+      max_slot_wal_keep_size: 4GB
       checkpoint_timeout: 15min
       max_wal_size: 4GB
       min_wal_size: 1GB

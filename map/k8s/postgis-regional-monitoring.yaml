@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-postgis-east-metrics
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-map-postgres-metrics
+    ihv_expected_role: standby
+spec:
+  ports:
+    - name: metrics
+      port: 9187
+      targetPort: 9187
+  selector:
+    cnpg.io/cluster: map-postgis-east
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-postgis-pacific-metrics
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-map-postgres-metrics
+    ihv_expected_role: standby
+spec:
+  ports:
+    - name: metrics
+      port: 9187
+      targetPort: 9187
+  selector:
+    cnpg.io/cluster: map-postgis-pacific
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ihv-map-regional-postgres
+  namespace: ihv-cenic
+  labels:
+    prometheus: k8s
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  targetLabels:
+    - ihv_expected_role
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ihv-map-postgres-metrics
+  namespaceSelector:
+    matchNames:
+      - ihv-cenic
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+      metricRelabelings:
+        - action: keep
+          sourceLabels:
+            - __name__
+          regex: cnpg_collector_pg_wal|cnpg_pg_replication.*|cnpg_pg_stat_replication_.*|cnpg_pg_database_size_bytes

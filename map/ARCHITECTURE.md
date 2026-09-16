@@ -37,7 +37,8 @@ S3: s3://ihv-cenic/
   |_ IHV_UPLOAD/_dagster_artifacts/     | inventory, metadata, classification,
   |_ IHV_UPLOAD/_watch/ ready markers   | review, approved copy/tagging
        |                                v
-       +--> CephFS mirror --> Dagster webserver / daemon --> run pods and reports PVC
+       +--> CephFS intake mirror
+       +--> Dagster webserver / daemon --> run pods and reports PVC
                                                    +--> canonical S3: IHV/SORTED/BLOCKS/...
                                                    +--> derivative workspaces and COG publication
                                                                     |
@@ -122,16 +123,16 @@ service-specific.
 
 ## Data domains and durable locations
 
-| Domain                       | Owner                                         | Durable location after the staged rollout                                                | Operational meaning                                                                                           |
-| ---------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Raw field intake             | Backup Mac and S3                             | `IHV_UPLOAD/_unsorted/`                                                                  | New files waiting for inventory, classification, and review.                                                  |
-| Canonical sorted media       | Dagster/sorter and approved organizer actions | `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`                                       | Candidate or validated sorted structure used by report paths and production organization.                     |
-| Intermediate artifacts       | Dagster                                       | `IHV_UPLOAD/_dagster_artifacts/map-ingestion/`                                           | Per-set parts, caches, and report artifacts. Not user-facing media.                                           |
-| Published raster delivery    | COG publisher                                 | `IHV/PUBLISHED/COG/`                                                                     | Public COGs eligible for TiTiler and catalog exposure after registration.                                     |
-| Private Scout media          | Field-capture API                             | `IHV/SCOUT/<owner>/<session-or-event>/<media>/...`                                       | Server-owned, access-controlled attachments.                                                                  |
-| Operational reports          | Dagster                                       | `map-dagster-data-v6` Central CephFS PVC, mounted locally at `~/mnt/map-dagster-reports` | Review tables, run reports, manifests, and audit artifacts.                                                   |
-| Spatial and catalog metadata | PostGIS and pgSTAC                            | `map-postgis`                                                                            | Boundaries, sensors, complete GIS archive/features/resources, STAC records, and private field-capture tables. |
-| Sensor measurements          | ChirpStack, InfluxDB, and sensor ingestion    | InfluxDB plus `chirpstack` tables in `map-postgis`                                       | Live readings with an independently queryable Postgres copy. The map location inventory remains in `gis`.     |
+| Domain                       | Owner                                         | Durable location after the staged rollout                                       | Operational meaning                                                                                           |
+| ---------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Raw field intake             | Backup Mac and S3                             | `IHV_UPLOAD/_unsorted/`                                                         | New files waiting for inventory, classification, and review.                                                  |
+| Canonical sorted media       | Dagster/sorter and approved organizer actions | `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`                              | Candidate or validated sorted structure used by report paths and production organization.                     |
+| Intermediate artifacts       | Dagster                                       | `IHV_UPLOAD/_dagster_artifacts/map-ingestion/`                                  | Per-set parts, caches, and report artifacts. Not user-facing media.                                           |
+| Published raster delivery    | COG publisher                                 | `IHV/PUBLISHED/COG/`                                                            | Public COGs eligible for TiTiler and catalog exposure after registration.                                     |
+| Private Scout media          | Field-capture API                             | `IHV/SCOUT/<owner>/<session-or-event>/<media>/...`                              | Server-owned, access-controlled attachments.                                                                  |
+| Operational reports          | Dagster                                       | `map-dagster-data-west-v1` West CephFS PVC, served through authenticated WebDAV | Review tables, run reports, manifests, and audit artifacts.                                                   |
+| Spatial and catalog metadata | PostGIS and pgSTAC                            | `map-postgis`                                                                   | Boundaries, sensors, complete GIS archive/features/resources, STAC records, and private field-capture tables. |
+| Sensor measurements          | ChirpStack, InfluxDB, and sensor ingestion    | InfluxDB plus `chirpstack` tables in `map-postgis`                              | Live readings with an independently queryable Postgres copy. The map location inventory remains in `gis`.     |
 
 The synchronized backup-machine rollout is complete. Its versioning-guarded nightly uploader
 first reconciles the local backup, then synchronizes raw intake from
@@ -146,6 +147,11 @@ operational intake prefix to `/home/shared/ihv-data/IHV_UPLOAD` on the shared Ce
 S3 remains the durable media authority. The CephFS copy, Dagster PVC, local rclone report
 mount, and browser cache are operational replicas or views and must not be treated as
 independent sources of truth.
+
+Dagster service startup isolation is deployed and verified in
+[the rollout record](../storage/dagster-startup-isolation.md). The webserver and daemon use
+local scratch space, PostgreSQL state, and S3 compute logs in the new configuration. Worker
+PVCs and historical logs remain on Central until their separate migration is verified.
 
 ## Ingestion and publication pipeline
 

@@ -30,6 +30,14 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
         if document and document["kind"] == "Deployment"
     )
     assert deployment["spec"]["replicas"] == 2
+    startup = deployment["spec"]["template"]["spec"]["initContainers"]
+    assert len(startup) == 1
+    assert startup[0]["name"] == "check-schema"
+    assert startup[0]["command"] == ["python", "-m", "ingestion.sensors.check_schema"]
+    assert deployment["spec"]["strategy"] == {
+        "type": "RollingUpdate",
+        "rollingUpdate": {"maxSurge": 2, "maxUnavailable": 0},
+    }
     container = deployment["spec"]["template"]["spec"]["containers"][0]
     assert container["readinessProbe"]["httpGet"]["path"] == "/readyz"
     assert container["readinessProbe"]["timeoutSeconds"] == 15
@@ -56,7 +64,7 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
         if document and document["kind"] == "PodDisruptionBudget"
     )
     assert disruption_budget["spec"] == {
-        "minAvailable": 1,
+        "maxUnavailable": 1,
         "selector": {"matchLabels": {"app": "map-sensor-ingestion"}},
     }
     assert "${FIELD_CAPTURE_COMPONENT:=api}" in build_script
@@ -137,3 +145,31 @@ def test_http_integration_sync_creates_and_rereads(monkeypatch: pytest.MonkeyPat
     ]
     assert report["token_in_report"] is False
     assert "secret" not in str(report)
+
+
+def test_migration_job_finishes_before_application_rollout() -> None:
+    """Run bounded DDL separately and gate deployment on the matching image's Job."""
+
+    job = yaml.safe_load(
+        (REPO_ROOT / "ingestion/sensors/k8s/sensor-schema-migration.yaml").read_text()
+    )
+    assert job["metadata"]["generateName"] == "map-sensor-schema-"
+    assert job["spec"]["backoffLimit"] == 0
+    assert job["spec"]["activeDeadlineSeconds"] == 660
+    pod = job["spec"]["template"]["spec"]
+    assert not pod["automountServiceAccountToken"]
+    assert pod["restartPolicy"] == "Never"
+    assert "volumes" not in pod
+    assert pod["containers"][0]["image"] == "__MAP_SENSOR_INGESTION_IMAGE__"
+    assert pod["containers"][0]["command"] == ["python", "-m", "ingestion.sensors.migrate"]
+    identity = next(
+        item
+        for item in pod["containers"][0]["env"]
+        if item["name"] == "SENSOR_INGESTION_MIGRATION_POD_UID"
+    )
+    assert identity["valueFrom"]["fieldRef"]["fieldPath"] == "metadata.uid"
+    deploy = (REPO_ROOT / "map/scripts/deploy_map_stack.sh").read_text()
+    wait = deploy.index("-m k8s.sensor_migration_deploy")
+    apply = deploy.index('apply -f "$rendered_sensor_ingestion_manifest"')
+    assert wait < apply
+    assert "MAP_SENSOR_MIGRATION_JOURNAL:?" in deploy

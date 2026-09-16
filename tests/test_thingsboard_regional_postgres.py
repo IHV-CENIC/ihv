@@ -1,0 +1,246 @@
+"""Verify regional PostgreSQL storage, credentials, write policy, and alert behavior."""
+
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).parents[1]
+REGIONAL = ROOT / "sensors/thingsboard/k8s/regional"
+
+
+def test_regional_replicas_use_independent_storage_and_preserve_identity():
+    """Replicas copy the database without becoming writers or requiring new credentials."""
+    primary = yaml.safe_load(
+        (ROOT / "sensors/thingsboard/k8s/native/00-postgres.yaml").read_text()
+    )["spec"]
+    replicas = list(yaml.safe_load_all((REGIONAL / "postgres-replicas.yaml").read_text()))
+    assert len(replicas) == 3
+    assert primary["affinity"]["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}
+    assert primary["postgresql"]["synchronous"] == {
+        "method": "any",
+        "number": 1,
+        "dataDurability": "preferred",
+    }
+    assert primary["postgresql"]["parameters"]["max_slot_wal_keep_size"] == "4GB"
+    for replica, region, zone in zip(
+        replicas, ["east", "south-east", "pacific"], ["mghpcc", "gatech", None], strict=True
+    ):
+        spec = replica["spec"]
+        assert replica["metadata"]["name"] == "thingsboard-postgres-" + region
+        assert spec["instances"] == 1
+        assert spec["replica"] == {
+            "primary": "thingsboard-native-postgres",
+            "source": "thingsboard-native-postgres",
+        }
+        assert spec["bootstrap"]["pg_basebackup"] == {
+            "source": "thingsboard-native-postgres",
+            "database": "thingsboard",
+            "owner": "thingsboard",
+            "secret": {"name": "thingsboard-native-postgres-app"},
+        }
+        assert spec["imageName"] == primary["imageName"]
+        assert spec["resources"] == primary["resources"]
+        assert spec["postgresql"]["parameters"] == primary["postgresql"]["parameters"]
+        assert "synchronous" not in spec["postgresql"]
+        assert "minSyncReplicas" not in spec and "maxSyncReplicas" not in spec
+        for field, size in [("storage", "40Gi"), ("walStorage", "10Gi")]:
+            assert spec[field] == {"storageClass": "rook-ceph-block-" + region, "size": size}
+        expected_selector = (
+            {"topology.kubernetes.io/region": "pacific", "kubernetes.io/arch": "amd64"}
+            if region == "pacific"
+            else {
+                "topology.kubernetes.io/region": "us-east",
+                "topology.kubernetes.io/zone": zone,
+            }
+        )
+        assert spec["affinity"]["nodeSelector"] == expected_selector
+        source = spec["externalClusters"][0]
+        assert source["connectionParameters"]["sslmode"] == "verify-full"
+        assert source["connectionParameters"]["user"] == "streaming_replica"
+        assert source["connectionParameters"]["options"] == "-c wal_sender_timeout=60s"
+        assert "wal_sender_timeout" not in primary["postgresql"]["parameters"]
+        assert (
+            source["connectionParameters"]["host"]
+            == "thingsboard-native-postgres-rw.nrp-thingsboard.svc"
+        )
+        for field, secret, key in [
+            ("sslKey", "replication", "tls.key"),
+            ("sslCert", "replication", "tls.crt"),
+            ("sslRootCert", "ca", "ca.crt"),
+        ]:
+            assert source[field] == {
+                "name": "thingsboard-native-postgres-" + secret,
+                "key": key,
+            }
+
+
+def test_metrics_services_follow_each_cluster_including_primary_changes():
+    """Metrics select all cluster instances rather than one hard-coded primary Pod."""
+    documents = list(yaml.safe_load_all((REGIONAL / "postgres-monitoring.yaml").read_text()))
+    services = [doc for doc in documents if doc["kind"] == "Service"]
+    monitor = next(doc for doc in documents if doc["kind"] == "ServiceMonitor")
+    assert len(services) == 4
+    for service in services:
+        cluster = service["metadata"]["name"].removesuffix("-metrics")
+        assert service["spec"]["selector"] == {"cnpg.io/cluster": cluster}
+        assert service["metadata"]["labels"] == monitor["spec"]["selector"]["matchLabels"]
+        assert service["spec"]["ports"] == [
+            {"name": "metrics", "port": 9187, "targetPort": 9187}
+        ]
+    assert monitor["spec"]["endpoints"][0]["port"] == "metrics"
+    assert monitor["metadata"]["labels"]["prometheus"] == "k8s"
+
+
+@pytest.mark.parametrize("region", ["east", "south-east", "pacific"])
+def test_regional_alerts_cover_outage_lag_capacity_and_recovery(tmp_path, region):
+    """Replay actual exporter label shapes, including WAL size versus volume capacity."""
+    promtool = shutil.which("promtool")
+    if promtool is None:
+        pytest.skip("promtool is required for PostgreSQL alert replay")
+    document = yaml.safe_load((REGIONAL / "postgres-alerts.yaml").read_text())
+    rules = tmp_path / "rules.yaml"
+    rules.write_text(yaml.safe_dump({"groups": document["spec"]["groups"]}))
+    namespace = 'namespace="nrp-thingsboard"'
+    labels = (
+        namespace
+        + f',pod="thingsboard-postgres-{region}-1"'
+        + f',service="thingsboard-postgres-{region}-metrics"'
+    )
+    healthy = [
+        {
+            "series": f'up{{{namespace},service="thingsboard-postgres-{region}-metrics"}}',
+            "values": "1+0x24",
+        }
+        for region in ["east", "south-east", "pacific"]
+    ]
+    alert_count = 'count(ALERTS{alertname="%s",alertstate="firing"}) or vector(0)'
+    cases = []
+    for name, series, alert, expected in [
+        (
+            "lag",
+            [
+                (f"cnpg_pg_replication_lag{{{labels}}}", "301+0x24"),
+                (f"cnpg_pg_replication_in_recovery{{{labels}}}", "1+0x24"),
+            ],
+            "IHVPostgresReplicaLagHigh",
+            1,
+        ),
+        (
+            "receiver stopped",
+            [
+                (f"cnpg_pg_replication_is_wal_receiver_up{{{labels}}}", "0+0x24"),
+                (f"cnpg_pg_replication_in_recovery{{{labels}}}", "1+0x24"),
+            ],
+            "IHVPostgresWalReceiverStopped",
+            1,
+        ),
+        (
+            "primary has no receiver",
+            [
+                (f"cnpg_pg_replication_is_wal_receiver_up{{{labels}}}", "0+0x24"),
+                (f"cnpg_pg_replication_in_recovery{{{labels}}}", "0+0x24"),
+            ],
+            "IHVPostgresWalReceiverStopped",
+            0,
+        ),
+        (
+            "WAL grew",
+            [(f'cnpg_collector_pg_wal{{{labels},value="size"}}', "8589934592+0x24")],
+            "IHVPostgresWalStorageHigh",
+            1,
+        ),
+        (
+            "capacity is not use",
+            [
+                (f'cnpg_collector_pg_wal{{{labels},value="volume_size"}}', "10737418240+0x24"),
+                (f'cnpg_collector_pg_wal{{{labels},value="size"}}', "2147483648+0x24"),
+            ],
+            "IHVPostgresWalStorageHigh",
+            0,
+        ),
+        (
+            "lag recovered",
+            [
+                (f"cnpg_pg_replication_lag{{{labels}}}", "301+0x16 0+0x8"),
+                (f"cnpg_pg_replication_in_recovery{{{labels}}}", "1+0x24"),
+            ],
+            "IHVPostgresReplicaLagHigh",
+            0,
+        ),
+        (
+            "space low",
+            [
+                (
+                    f'kubelet_volume_stats_available_bytes{{{namespace},persistentvolumeclaim="thingsboard-postgres-east-1-wal"}}',
+                    "10+0x24",
+                ),
+                (
+                    f'kubelet_volume_stats_capacity_bytes{{{namespace},persistentvolumeclaim="thingsboard-postgres-east-1-wal"}}',
+                    "100+0x24",
+                ),
+            ],
+            "IHVPostgresVolumeSpaceLow",
+            1,
+        ),
+    ]:
+        cases.append(
+            {
+                "name": name,
+                "interval": "30s",
+                "input_series": healthy
+                + [{"series": metric, "values": values} for metric, values in series],
+                "promql_expr_test": [
+                    {
+                        "expr": alert_count % alert,
+                        "eval_time": "10m",
+                        "exp_samples": [{"labels": "{}", "value": expected}],
+                    }
+                ],
+            }
+        )
+    for name, inputs, expected in [
+        ("all healthy", healthy, 0),
+        ("all missing", [], 3),
+        ("one missing", healthy[:2], 1),
+        ("one down", [healthy[0], {**healthy[1], "values": "0+0x24"}, healthy[2]], 1),
+    ]:
+        cases.append(
+            {
+                "name": name,
+                "interval": "30s",
+                "input_series": inputs,
+                "promql_expr_test": [
+                    {
+                        "expr": alert_count % "IHVPostgresRegionalReplicaUnavailable",
+                        "eval_time": "10m",
+                        "exp_samples": [{"labels": "{}", "value": expected}],
+                    }
+                ],
+            }
+        )
+    replay = tmp_path / "replay.yaml"
+    replay.write_text(
+        yaml.safe_dump(
+            {"rule_files": [str(rules)], "evaluation_interval": "30s", "tests": cases}
+        )
+    )
+    result = subprocess.run(
+        [promtool, "test", "rules", str(replay)], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_generated_replicas_match_maintained_artifact():
+    """Require regeneration when shared primary settings or regional placement changes."""
+    from sensors.thingsboard.regional_postgres import REGIONS, replica_manifest
+
+    primary = yaml.safe_load(
+        (ROOT / "sensors/thingsboard/k8s/native/00-postgres.yaml").read_text()
+    )
+    replicas = list(yaml.safe_load_all((REGIONAL / "postgres-replicas.yaml").read_text()))
+    assert replicas == [replica_manifest(primary, region) for region in REGIONS]
+    with pytest.raises(ValueError, match="Unsupported"):
+        replica_manifest(primary, "us-west")

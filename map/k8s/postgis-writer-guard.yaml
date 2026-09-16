@@ -1,0 +1,60 @@
+# Persistent startup fence for the native Map writer.
+# Create this ConfigMap before updating the StatefulSet command and probes.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: map-postgis-writer-guard
+  namespace: ihv-cenic
+data:
+  common.sh: |
+    # Shared local state for startup and Kubernetes probes.
+    : "${IHV_WRITER_FENCE_PATH:?Set the persistent writer fence path}"
+    case "$IHV_WRITER_FENCE_PATH" in
+      /*) ;;
+      *) echo 'The writer fence path must be absolute.' >&2; exit 1 ;;
+    esac
+    fence_parent=$(dirname "$IHV_WRITER_FENCE_PATH")
+    if [ ! -d "$fence_parent" ] || [ ! -r "$fence_parent" ] || [ ! -x "$fence_parent" ]; then
+      echo 'The writer fence directory is unavailable.' >&2
+      exit 1
+    fi
+    held_path="${TMPDIR:-/tmp}/ihv-postgres-writer-held"
+    writer_is_fenced() {
+      [ -e "$IHV_WRITER_FENCE_PATH" ] || [ -L "$IHV_WRITER_FENCE_PATH" ] ||
+        [ -e "$held_path" ] || [ -L "$held_path" ]
+    }
+  start.sh: |
+    #!/bin/sh
+    # Wrap the image entrypoint. A held process needs an explicit restart to resume.
+    set -eu
+    # shellcheck source=common.sh
+    . "$(dirname "$0")/common.sh"
+    rm -f "$held_path"
+    if writer_is_fenced; then
+      : > "$held_path"
+      echo 'PostgreSQL startup is held by the persistent writer fence.' >&2
+      child_pid=
+      trap 'if [ -n "$child_pid" ]; then kill "$child_pid" 2>/dev/null || :; fi; exit 0' TERM INT
+      while :; do
+        sleep 3600 &
+        child_pid=$!
+        wait "$child_pid" || :
+      done
+    fi
+    exec docker-entrypoint.sh "$@"
+  probe.sh: |
+    #!/bin/sh
+    # A fenced writer is unready but live, so Kubernetes does not restart it.
+    set -eu
+    # shellcheck source=common.sh
+    . "$(dirname "$0")/common.sh"
+    case "${1:-}" in
+      readiness)
+        if writer_is_fenced; then exit 1; fi
+        ;;
+      liveness)
+        if writer_is_fenced; then exit 0; fi
+        ;;
+      *) echo 'Specify readiness or liveness.' >&2; exit 2 ;;
+    esac
+    exec pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"

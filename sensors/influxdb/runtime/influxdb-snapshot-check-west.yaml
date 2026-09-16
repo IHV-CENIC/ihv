@@ -1,0 +1,65 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: influxdb-snapshot-check-west
+  namespace: nrp-thingsboard
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata: {}
+    spec:
+      activeDeadlineSeconds: 600
+      backoffLimit: 0
+      template:
+        metadata: {}
+        spec:
+          containers:
+            - command:
+                - python
+                - /app/watchdog.py
+              env:
+                - name: WATCHDOG_MODE
+                  value: snapshots
+                - name: SNAP_DIRS
+                  value: /snapshots/meta
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:7c6f3ff194b134396ffce4a7c1ad7dba741ce418c83b7f723f903bc245d3c340
+              imagePullPolicy: IfNotPresent
+              name: watchdog
+              resources:
+                limits:
+                  cpu: 200m
+                  memory: 512Mi
+                requests:
+                  cpu: 200m
+                  memory: 512Mi
+              terminationMessagePath: /dev/termination-log
+              terminationMessagePolicy: File
+              volumeMounts:
+                - name: snapshots
+                  mountPath: /snapshots
+                  readOnly: true
+          dnsPolicy: ClusterFirst
+          nodeSelector:
+            topology.kubernetes.io/region: us-west
+          restartPolicy: Never
+          schedulerName: default-scheduler
+          securityContext: {}
+          serviceAccount: influx-watchdog
+          serviceAccountName: influx-watchdog
+          terminationGracePeriodSeconds: 30
+          tolerations:
+            - effect: NoSchedule
+              key: nautilus.io/reservation
+              operator: Exists
+          volumes:
+            - name: snapshots
+              persistentVolumeClaim:
+                claimName: influx-backup
+  schedule: 7,37 * * * *
+  successfulJobsHistoryLimit: 1
+  suspend: false

@@ -1,6 +1,310 @@
 # Changelog
 
+## 2026-09-15
+
+- Verify West-primary sensor services, Dagster, monitoring, and completed archive recovery.
+  Record current service health, mixed compute placement, remaining alerts, and the ordered
+  next steps. Distinguish service recovery from regional failover completion.
+
+- Diagnose the Influx standby compaction warning as a stale gauge after successful compaction.
+  Clear it with a graceful standby restart. Verify fresh zero queues, alert recovery, and all
+  eight watchdog checks. Track the upstream recurrence fix separately and retain alert
+  thresholds.
+
+- Restore Dagster report storage on West and switch workers and WebDAV to the verified copy.
+  Preserve old storage and configuration. Verify shared-file access and all daemon heartbeats.
+  Cancel the blocked Central run and release its verified idle media lock so Studio uploads can
+  resume. Recover the original direct-ODM approval and history from Pacific storage. Verify all
+  44 published catalog products and retain the pre-existing H4 failure. Keep its schedule
+  paused until a normal West batch run succeeds.
+
+- Suspend Central-only Influx schedules during the storage outage. Preserve active West
+  equivalents and prioritize West service recovery before further regional hardening.
+
+- Deploy the independent Pacific ThingsBoard database copy on separate regional volumes. Verify
+  TLS streaming, data parity, write rejection, unchanged existing clusters, and fresh metrics.
+  All five regional alert rules are healthy and inactive. Keep failover rehearsals open. Record
+  the remaining Influx compaction warning and the unavailable East S3 portal endpoint.
+
+- Deploy guarded sensor migrations and read-only API startup checks. Retain Job identities
+  across retries, verify committed API writes, and restrict bootstrap to installations without
+  an API. Verify cluster cancellation and timeout/resume, then complete production migration
+  and rollout. Both API replicas are ready and the verification event reached both regional
+  database copies. Both reviews and all 4,078 tests passed.
+
+- Add an external-user access guide for imagery, sensor data, storage, map, dashboard, PostGIS,
+  JupyterHub, STAC, and MCP access paths.
+
+- Replace the Dagster scale-down restart sequence with ordered deployment restarts. Preserve
+  desired replica counts after timeouts and skip stopped services. Require the Recreate
+  strategy and remove the restart account's scale permission. Verify a live restart, unchanged
+  desired counts, no daemon overlap, application access, and fresh daemon heartbeats.
+
+- Restore the Dagster webserver and daemon after the scheduled restart left both scaled to
+  zero. Verify application access and all seven required daemon heartbeats. Storage-dependent
+  schedule errors remain. Prioritize sensor and Dagster stabilization and pause CVAT work.
+
+- Prepare the restricted CVAT metrics role and regional monitoring. Test role privileges and
+  alert behavior before enabling the new replica alerts.
+
+- Verify CVAT application-password access over trusted TLS and write rejection on both regional
+  replicas. Remove the client test Pod. Identify the missing metrics role before alert rollout.
+
+- Add maintained CVAT East and Pacific replica manifests with independent regional storage,
+  verified TLS routes, source-compatible recovery settings, and managed node exclusions. Deploy
+  both copies and verify protected-table parity, secure asynchronous streaming, distinct
+  volumes, bounded source retention, and unchanged West writer routing.
+
+- Build the CVAT replica image from the exact source digest with a permanent PostgreSQL
+  account. Verify isolated operator startup, locale compatibility, and a write/read round trip.
+  Remove the test resources. Physical replication remains unverified.
+
+- Configure global OpenCode access to IHV through the existing proxy and Keychain credential.
+  Verify the MCP connection and tool list. Preserve the other OpenCode settings. Record a
+  follow-up for the live search that did not finish within 130 seconds.
+
+- Prepare CVAT PostgreSQL source TLS and bounded WAL retention without changing application
+  authentication. Add a TLS-only mode to the existing certificate reloader. Source rollout and
+  independent replica verification remain pending. Issue and verify the namespace certificates.
+  Diagnose the fresh-initialization password failure. Verify candidate TLS activation on an
+  initialized disposable database, including password access and replication rejection cases.
+  Verify isolated certificate rotation with 41 successful sampled writes and no database
+  restart. Prepare a suspended source TLS monitor with public CA access and scheduled-failure
+  coverage.
+- Deploy CVAT source TLS and bounded WAL retention with the original database identity and core
+  table hashes preserved. Verify live certificate replication and rejection without its
+  certificate. Keep West placement and independent regional copies open.
+- Verify the first scheduled CVAT TLS monitor run. Move the source to Nautilus West with
+  retained data, application access, TLS, and replication authentication verified. Add upgrade
+  checks that preserve TLS and refuse retired or redirected writers.
+- Verify the CVAT server API and a read-only task query during the ClickHouse outage. Confirm
+  analytics is disabled. Preserve the old analytics claim and record the active PostgreSQL
+  replication gaps: no replicas, TLS off, and unlimited slot retention.
+- Respect suspended schedules in generic CronJob freshness alerts. Keep overdue active
+  schedules visible when suspension metrics are absent. Verify live recovery of the retired
+  native check while Central and node-review alerts remain visible. Record the service
+  assessment and Prometheus regressions. Reject a missing WAL row in the retired native metrics
+  reader to fix the full type check.
+- Separate sensor schema migration from API and backfill startup. Add a bounded migration Job
+  that holds an advisory lock and commits DDL before statistics refresh. Gate deployment on
+  that Job. The full gate and isolated cluster concurrency checks passed. Production migration
+  and deployment remain pending.
+
+- Add and rehearse writable sensor readiness and one reconnect after a read-only transaction.
+  The cluster build, both reviews, 34 focused tests, and full gate passed: 3,851 main tests and
+  144 Dagster tests. Both recovery paths passed through an isolated East-to-West Service
+  change. Production rollout exposed migration locks that blocked writes during `ANALYZE`.
+  Restore the prior deployment and verify fresh sensor writes. Fix migration startup before
+  redeployment. Remove the owned rehearsal row, Pods, and Service.
+
+- Complete the controlled Map database handoff through East and back to CNPG West. Verify
+  identity, parity, replicated writes, TLS, and monitoring. Retain the retired native PVC and
+  fence. Deploy the sensor rollout and PDB fixes; both replacement Pods connect to West. The
+  full gate passed 3,846 main tests and 144 Dagster tests. Both reviews, live checks, scheduled
+  health, and verifier cleanup passed. Automatic writable-readiness and reconnection remain
+  open.
+
+- Add and verify inactive self references for all three Map regional databases. CNPG requires
+  these references to admit self-promotion. Roles and routing remain unchanged. Both reviews,
+  three focused checks, and the full gate passed: 3,857 main tests and 144 Dagster tests.
+  Prepared final West manifests pass server-side validation; 21 cutover tests pass.
+
+- Verify canonical Map SQL/TLS, STAC, and sensor readiness from an independent East Pod. Add
+  interrupted routing/cleanup recovery and post-retirement Pod/PVC checks. Twenty offline tests
+  pass. Final manifest reconciliation and review remain before production cutover.
+
+- Draft Map routing, write-probe, monitoring, and native-retirement commands. Add shared
+  command locking, fixed replay targets, and promotion recovery from lost API responses after
+  review. Fourteen offline tests pass. Final recovery and retirement checks remain open; no
+  production roles changed.
+
+- Add draft guarded Map promotion and return commands with durable request journals. Six
+  offline guard tests passed. Production execution awaits the complete routing, application
+  verification, recovery, and review procedure.
+
+- Capture the controlled Map cutover procedure and recovery boundaries. Read-only preflight
+  passed three-replica parity, STAC collections/search, and sensor readiness. Native West
+  remains the writer. Both 14:00 UTC scheduled health Jobs passed with the three-minute limit.
+
+- Verify four replication-path pairs through the new West Map copy. All eight source changes
+  passed replay, catalog/sample parity, Pod/PVC identity, and routing checks. All replicas
+  returned to the native writer, and final source/regional monitoring passed. Production
+  promotion and failback remain separate requirements.
+
+- Increase the total Map health Job deadline to three minutes. Image pull queueing exceeded the
+  previous one-minute deadline. Connection timeouts remain unchanged. Both new Jobs passed with
+  the deployed limit. Twenty-seven focused checks, both reviews, and the full gate passed:
+  3,857 main tests and 144 Dagster tests.
+
+- Deploy separate canonical Map certificate and native reload checks. Both verification Jobs
+  passed, and live rules cover failures and stale successes. Database roles and routing stayed
+  unchanged. Forty-six focused checks, both reviews, and the full gate passed: 3,857 main tests
+  and 144 Dagster tests. Both first scheduled executions after the split passed at 13:45 UTC.
+
+- Deploy and verify expected-role monitoring for regional Map promotion. Detect missing or
+  invalid role labels, a read-only expected writer, and multiple writable databases, including
+  the native writer. Fresh metrics and all ten loaded rules passed. Database roles and routing
+  stayed unchanged. Sixty-five focused checks, both reviews, and the full gate passed: 3,856
+  main tests and 144 Dagster tests.
+
+- Deploy direct West return-source references for the East and Pacific Map replicas. TLS
+  hostname verification stays enabled, and the native writer remains the active source. Live
+  checks confirm both replicas remain read-only and stream from the native writer. Reparenting
+  to the new West copy remains pending.
+
+- Verify the separate West Map recovery replica. Bootstrap, database identity, catalog and
+  sampled-data parity, replay, and TLS checks passed. Deploy its metrics Service and
+  three-region alerts. Fresh metrics for all three regions and all seven loaded rules passed
+  verification. Preserve the first sample-query timeout as watch-only evidence. The unchanged
+  full verifier passed afterward. The original writer and claim remain unchanged. Fifty-six
+  focused checks, both reviews, and the full gate passed: 3,835 main tests and 144 Dagster
+  tests.
+
+- Verify controlled production Map writer fencing and release. Both replicas replayed beyond
+  the clean shutdown checkpoint while West stayed held. Explicit release preserved database
+  identity, timeline, Pod, PVC, and routing. Before/after parity, source TLS health, and
+  refreshed monitoring passed. Both reviews passed. Unreachable-writer fencing, promotion, and
+  failback remain unproven.
+
+- Verify the reverse Map replication path. East followed Pacific in 11.97 seconds and returned
+  to West in 11.68 seconds. Receiver, sender, replay, read-only state, and unchanged East
+  Pod/PVC identities passed. Parity passed in both phases, and final monitoring passed. Both
+  script reviews passed. Production promotion and failback remain pending.
+
+- Deploy alternate Map regional replication sources. Pacific followed East in 12.31 seconds and
+  returned to West in 10.97 seconds. Receiver, sender, replay, and read-only checks passed with
+  unchanged Pacific Pod/PVC identities. Parity passed in both phases. The full gate passed
+  3,806 main tests and 144 Dagster tests. Both reviews passed. Production promotion and
+  failback remain pending.
+
+- Verify the persistent Map PostGIS startup guard on disposable West storage. The fence
+  survived container and Pod restarts without a restart loop. Marker removal alone did not
+  release the database. An explicit restart preserved three records and accepted a fourth.
+  Twelve focused checks and the full gate passed: 3,805 main tests and 144 Dagster tests. The
+  production rollout passed with unchanged database identity, PVC, and Service routing. Both
+  replicas passed parity, TLS, and catch-up checks. Regional monitoring passed after
+  reconnection. Production fencing, promotion, and failback remain pending.
+
+- Deploy Map regional certificates for the existing writer hostname and shared replication
+  trust. Both targets passed TLS identity, rejected credentials, read-only replication,
+  retained-data parity, and monitoring checks with unchanged Pod UIDs. The full gate passed
+  3,795 main tests and 144 Dagster tests. Both reviews passed. Production failover remains
+  open.
+
+- Verify the disposable Map pair during an actual replication-link partition. West committed
+  three writes during 19.40 seconds of stalled East replay. Promotion refusal, catch-up, and
+  test-data cleanup passed. All 143 retained records still matched. Control-plane access
+  remained available, so unreachable-writer fencing remains unproven. Cleanup removed all 21
+  owned resources and generated certificate requests. The borrowed CA and Issuer were
+  preserved. Temporary relays stopped, and the private task kubeconfig was removed.
+
+- Verify controlled return to West on the disposable Map pair in 27.40 seconds. East stopped
+  cleanly before West promotion. All 143 records and canonical TLS writes passed. A temporary
+  local relay restored API access after the default network route timed out. A fresh East
+  standby matched all 143 records and restored read-only streaming from West.
+
+- Verify controlled promotion on the disposable Map pair. West stopped cleanly before East
+  promotion. Canonical TLS writes and all 141 records passed in a 30.43-second switch. Return
+  to West and actual partition checks remain pending. A fresh West replica then matched all 141
+  records and resumed read-only streaming from East.
+
+- Verify expired-WAL recovery on the disposable Map pair. After 136 writes, the stale East copy
+  reported missing history. A new East copy matched all 139 records and resumed streaming. The
+  stale claim remains preserved. The writer Service selected West at this recovery checkpoint.
+
+- Prepare and begin an isolated Map recovery rehearsal on dedicated West/East storage. Setup
+  admission and both reviews passed. Recovery tests remain pending.
+
+- Deploy native Map source WAL and sender metrics with six source alert rules. Validate source
+  identity, storage, writes, TLS health, replica catch-up, and fresh metrics after the
+  controlled rollout. The full gate and both reviews passed.
+
+- Verify Map West writes during a 21.85-second disconnection of both regional replicas. Both
+  replicas caught up after reconnection. Temporary policy and test-data cleanup passed.
+  Extended outages and failover remain pending.
+
+- Verify both Map physical replicas, including replay, catalogs, boundaries, sensor samples,
+  credentials, and rejected writes. Deploy the missing CNPG metrics role and verify both
+  replicas expose database metrics. Failover remains pending.
+
+- Prepare Map replica monitoring for lag, receivers, disk pressure, missing metrics, and
+  unexpected writers. Deploy the seven alert rules after live metrics and expression checks
+  passed. Prometheus loaded all seven rules with healthy, inactive evaluations.
+
+- Deploy source TLS, certificate reload, guarded roles, WAL limits, and the Map certificate
+  monitor. Verify encrypted application access, writes, PostGIS, and a successful manual
+  monitor job. The first scheduled check also passed. East and Pacific replica definitions
+  preserve the source database and owner. Both Clusters now have bound regional claims and are
+  bootstrapping. Remove a forbidden East toleration after Pod admission rejected it. Parity and
+  failover remain pending.
+
+- Build and verify the Map TLS reload image in an isolated cluster rehearsal. Verify
+  application passwords, client-certificate replication, rejected access, and certificate
+  rotation without a server restart. Both reviews and the full gate passed. Regional replicas
+  and failover remain pending.
+
+- Deploy namespace-owned Map PostGIS TLS Issuers and Certificates after the full gate passed.
+  Verify the CA chain, server DNS names, client identity, validity, and key usages. Source TLS
+  activation, monitoring, replication, and routing changes remain pending.
+
 ## 2026-09-14
+
+- Verify a certificate-health prototype with local TLS tests and an existing cluster database.
+  Verify cleanup of its disposable Pod and ConfigMap. Map TLS and monitoring integration remain
+  pending.
+
+- Verify isolated PostGIS writes, checkpoints, and readback on independent East and Pacific
+  storage. Verify removal of both temporary Clusters and their four owned claims. Production
+  replication and failover remain pending.
+
+- Verify the current Map PostGIS image under CNPG with isolated storage and spatial SQL.
+  Prepare namespace-owned TLS identities for regional replication. Track source extension
+  definition drift separately; production database and routing changes remain pending.
+
+- Test South East PostgreSQL on the alternate Gatech node with its existing volumes. Verify
+  unchanged volume identities and observe the same WAL initialization wait after startup. The
+  same guarded drill also stopped after four switches. Verify cleanup and subsequent data
+  parity. Expiration and reseeding remain unproven.
+
+- Deploy a longer sender timeout on regional PostgreSQL connections after observed South East
+  replication disconnects. Verify new streaming sessions, connection settings, and data parity.
+  Preserve the local timeout and quorum. A guarded drill still reproduced a South East timeout
+  with WAL storage waits, then stopped and verified isolation cleanup. The underlying delay
+  remains unresolved.
+
+- Deploy independent ThingsBoard PostgreSQL replicas on Nautilus East and South East storage.
+  Prefer local synchronous replication without requiring unavailable replicas, bound slot WAL
+  retention, and deploy metrics and alerts. Verify West placement, remote read-only streaming,
+  and shared-position data checks. A short outage of both remote links preserved West sensor
+  writes and both replicas caught up after reconnection. Extended outage, reseed, and failover
+  tests remain pending.
+
+- Deploy and verify West placement and local scratch storage for Dagster services, with S3
+  compute logs and a separate instance configuration. Preserve the existing pending run and
+  worker PVCs. Verify S3 log readback from separate Pods without shared storage.
+
+- Deploy a bounded worker approval-file probe so scheduled ODM does not mistake empty service
+  scratch for missing approval. The live probe reports unavailable storage after 5.1 seconds.
+  Worker regional migration remains pending.
+
+- Deploy a service watchdog without backup mounts and separate regional snapshot checks and
+  metadata restore drills. Verify all three West checks during Central maintenance. Keep backup
+  mounts read-only and clean local restore files after failures.
+
+- Record asynchronous regional replication as the accepted write policy. Keep primary writes
+  available during mirror outages and require verified catch-up or full resync. Track
+  retention, capacity limits, and recovery tests before implementation.
+
+- Separate daily Influx full backups into West and Central jobs with independent mounts and
+  alerts. Publish backups only after file checks. Verify West operation during Central
+  maintenance and track pre-existing shard warnings separately.
+
+- Split Influx metadata snapshots into independent West and Central jobs with separate alerts.
+  Verify a fresh West snapshot while Central storage is unavailable.
+
+- Document West as the preferred primary region, with independent regional copies and tested
+  failover using existing tenant privileges, without required administrator intervention. Track
+  migration, replica support, and recovery work as pending.
 
 - Remove the default 5 GB GPS extraction exclusion. Use verified S3 trailer ranges for INSV
   videos in routine single and batch extraction, with full-file fallback for unsupported

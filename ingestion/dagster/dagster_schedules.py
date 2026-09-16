@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from pathlib import Path
 from typing import Any
 
 from dagster import (  # type: ignore[import-not-found]
@@ -15,6 +14,7 @@ from dagster import (  # type: ignore[import-not-found]
     SkipReason,
     schedule,
 )
+from ingestion.dagster.dagster_approval_probe import approval_manifest_exists
 from ingestion.dagster.dagster_direct_odm_batch_config import (
     DIRECT_ODM_BATCH_DEFAULTS as _DIRECT_ODM_BATCH_DEFAULTS,
 )
@@ -91,11 +91,10 @@ def build_dagster_schedules(jobs_by_name: Mapping[str, Any]) -> list[Any]:
         context: ScheduleEvaluationContext,
     ) -> RunRequest | SkipReason:
         """Advance an already approved backlog without creating unapproved work."""
-        manifest = Path(_DIRECT_ODM_BATCH_DEFAULTS["approval_manifest_path"])
-        if not manifest.exists():
-            return SkipReason("Awaiting an explicit direct-ODM approval manifest.")
         if _direct_odm_batch_has_active_run(context.instance):
             return SkipReason("A previous direct-ODM batch run is still active.")
+        if not approval_manifest_exists(_DIRECT_ODM_BATCH_DEFAULTS["approval_manifest_path"]):
+            return SkipReason("Awaiting an explicit direct-ODM approval manifest.")
         return RunRequest(
             run_config=_map_direct_odm_batch_run_config(
                 create_approval=False,

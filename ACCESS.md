@@ -1,0 +1,195 @@
+# Access IHV Project Data
+
+This guide covers how an external user can view or query the Iron Horse Vineyard project data.
+It explains the main access paths and links to detailed project documents.
+
+In this guide, public storage access means an internet-reachable endpoint with a project-issued
+read-only credential.
+
+## Data overview
+
+The project combines field imagery, spatial records, and sensor measurements.
+
+### Imagery and derived products
+
+Field imagery comes from several capture systems:
+
+- DJI Mini drones provide RGB still images and video.
+- DJI Mavic 3 Multispectral drones provide RGB and multispectral images and videos.
+- Insta360 cameras provide row video, GPS tracks, and selected motion metadata.
+- iPhones and other phones provide RGB still images, video, and time-lapse video.
+- Sony A7CR cameras provide paired raw and processed still images.
+- Meta Ray-Ban glasses provide first-person still images and video.
+
+The original files can include camera metadata and GPS sidecars. Derived products can include
+orthomosaics, Cloud-Optimized GeoTIFFs, vegetation indices, panoramas, proxy videos,
+thumbnails, point clouds, meshes, and Gaussian splats.
+
+See [Map Asset Sources](map/ASSET_SOURCES.md) for the source rules. See
+[Map Extraction](map/EXTRACTION.md) for the processing and metadata pipeline.
+
+### Spatial and catalog data
+
+The spatial catalog includes vineyard blocks, route boundaries, sensor locations, capture
+paths, image footprints, and published asset records. Vineyard blocks are the main unit for
+organizing field media. Route boundaries describe capture missions and can span several blocks.
+
+PostGIS stores the spatial records. pgSTAC stores searchable catalog records that point to
+media and derived products. See [Map Schema](map/SCHEMA.md) for the data model.
+
+### Sensor data
+
+The sensor system records vineyard and environmental measurements over time. Available data
+includes soil water, soil temperature, soil conductivity, weather, air and carbon dioxide,
+battery state, and radio-link quality. The exact measurements depend on each installed device.
+
+InfluxDB is the main time-series store. ThingsBoard provides public dashboards. PostGIS holds
+sensor locations and an independently queryable copy of selected telemetry records.
+
+See [Sensor Dashboards](sensors/dashboard/README.md) for dashboard and data-source details. See
+[ChirpStack](sensors/CHIRPSTACK.md) for the LoRaWAN data path.
+
+## How imagery is organized
+
+New field media first enters this raw intake prefix:
+
+```text
+s3://ihv-cenic/IHV_UPLOAD/_unsorted/
+```
+
+The intake workflow inventories each capture and extracts its source, date, media type, and
+location evidence. It groups related files into capture sets. It then assigns a vineyard block
+when the GPS evidence supports that result.
+
+Approved field media uses this canonical layout:
+
+```text
+s3://ihv-cenic/IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/
+```
+
+The `<source>` value identifies the capture system, such as `mini`, `m3m`, `i360`, `iphone`,
+`a7cr`, or `glasses`. Reviewed non-block collections can appear under `IHV/SORTED/OFFICE/` or
+`IHV/SORTED/CREEK/`.
+
+Some captures remain in the unsorted area while they await review. Common causes include
+missing GPS, conflicting block evidence, or an uncertain capture date. Do not treat the raw and
+sorted trees as duplicate complete collections.
+
+See [Current Sorting Workflow](map/SORTING.md) for assignment and review rules. See
+[Storage](storage/README.md) for the backup and synchronization flow.
+
+## Choose an access method
+
+| Access method                                                | Best for                                                          | Access level                                           |
+| ------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------ |
+| [Map web application](https://map-ihv-cenic.nrp-nautilus.io) | Visual exploration by block, date, sensor, and published asset    | Public viewing, with sign-in for private field records |
+| ThingsBoard dashboards                                       | Live and historical sensor charts                                 | Public read-only dashboards                            |
+| S3-compatible storage                                        | Original media, sorted capture sets, and derived files            | Public endpoint with an issued read-only credential    |
+| STAC API                                                     | Catalog search and published raster discovery                     | Public read-only HTTP requests                         |
+| PostGIS and QGIS                                             | Spatial analysis and direct catalog queries                       | Approved read-only database account and tunnel         |
+| JupyterHub                                                   | Notebook analysis near the stored data                            | Approved institutional CILogon account                 |
+| IHV MCP server                                               | Natural-language and agent search across indexed project material | API key required, read-only `search` and `fetch` tools |
+
+## Map web application
+
+Open the [IHV map](https://map-ihv-cenic.nrp-nautilus.io) for the simplest visual view. The map
+shows vineyard blocks and sensor locations. It can also show registered imagery and other
+published layers. Use the map filters and timeline to narrow the visible data.
+
+The public map shows only public records. Private field notes, Scout sessions, and private
+attachments require the owner's sign-in.
+
+See [Map Web Application](map/WEBAPP.md) for controls and supported layers.
+
+## ThingsBoard public dashboards
+
+These dashboards open without a project account:
+
+- [PurpleAir](http://thingsboard.nrp-nautilus.io:8080/dashboard/09f51bc0-8f75-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f)
+  shows local air-quality measurements.
+- [Block Growing Degree Days](http://thingsboard.nrp-nautilus.io:8080/dashboard/491eb6e0-90eb-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f)
+  compares growing degree days and vineyard sensor sources by block.
+- [Growing Degree Days](http://thingsboard.nrp-nautilus.io:8080/dashboard/7268efb0-8b6a-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f)
+  compares vineyard and weather-station history by year.
+
+ThingsBoard public links provide read-only charts. See
+[Sensor Dashboards](sensors/dashboard/README.md) for the full dashboard inventory and
+measurement definitions.
+
+## Read-only object storage
+
+The S3-compatible endpoint is:
+
+```text
+https://s3-west.nrp-nautilus.io
+```
+
+External collaborators can use a project-issued read-only credential with an S3-compatible
+client. The main data locations are:
+
+- `s3://ihv-cenic/IHV_UPLOAD/_unsorted/` for raw field intake.
+- `s3://ihv-cenic/IHV/SORTED/` for reviewed and organized captures.
+- `s3://ihv-cenic/IHV/PUBLISHED/` for products approved for anonymous public delivery.
+
+The endpoint is reachable from the public internet. The raw and sorted prefixes do not allow
+anonymous listing. Request a read-only access key from a project maintainer. Never use that
+credential for uploads or changes.
+
+The `IHV/PUBLISHED/` prefix allows anonymous list and download access. Its public files use
+URLs below `https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/`.
+
+See [Storage](storage/README.md) for supported S3 clients, mount options, and prefix details.
+See [Security](SECURITY.md) for the current read and write boundaries.
+
+## STAC catalog
+
+Use the public STAC endpoint for structured catalog searches:
+
+```text
+https://map-ihv-cenic.nrp-nautilus.io/stac/
+```
+
+STAC records describe registered datasets and link to published assets. This access path works
+well for GIS tools and scripts that do not need direct database access.
+
+See [QGIS and PostGIS Access](map/QGIS.md) for STAC setup in desktop GIS software.
+
+## PostGIS and QGIS
+
+PostGIS access is for spatial queries or desktop GIS. The project provides a read-only database
+role. It does not expose the database service directly to the public internet.
+
+Ask a project maintainer for the read-only database credential and approved tunnel setup.
+
+See [QGIS and PostGIS Access](map/QGIS.md) for connection fields, available layers, and STAC
+configuration.
+
+## JupyterHub
+
+Approved university users can open [IHV JupyterHub](https://ihv-cenic.nrp-nautilus.io/) and
+sign in through CILogon.
+
+Each user workspace includes a read-only shared-data mount. Notebook profiles also provide
+tools for sensor, GIS, CVAT, and 3D workflows.
+
+See [Notebook Guide](notebooks/README.md) for sign-in and profile details.
+
+## IHV MCP server
+
+The IHV MCP server lets compatible assistants and tools search indexed documents, code, images,
+and video. It exposes two read-only operations:
+
+- `search(query)` finds relevant indexed records.
+- `fetch(id)` returns one indexed record and its metadata.
+
+The service endpoint is `https://mcp-ihv-cenic.nrp-nautilus.io`. It requires a project-issued
+API key. Ask a project maintainer for the client configuration and key. The MCP service does
+not provide storage or database mutation tools.
+
+See [MCP Retrieval Stack](mcp/README.md) for client behavior, indexed sources, and technical
+details.
+
+## Access boundaries
+
+Public viewing does not grant write access. Use only the credentials and paths assigned to you.
+Do not share project-issued storage, database, or MCP credentials.

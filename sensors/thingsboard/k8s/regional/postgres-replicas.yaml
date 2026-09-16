@@ -1,0 +1,272 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: thingsboard-postgres-east
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-postgres
+    app.kubernetes.io/part-of: thingsboard-native
+    ihv-storage-region: east
+spec:
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.9@sha256:cca50a94e2da46ddcaefb23260c805ed3b466763bd2a25e1617410176d5fd0ab
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+  enablePDB: true
+  failoverDelay: 30
+  smartShutdownTimeout: 180
+  stopDelay: 1800
+  resources:
+    requests:
+      cpu: 1000m
+      memory: 12Gi
+      ephemeral-storage: 1Gi
+    limits:
+      cpu: 1000m
+      memory: 12Gi
+      ephemeral-storage: 4Gi
+  instances: 1
+  bootstrap:
+    pg_basebackup:
+      source: thingsboard-native-postgres
+      database: thingsboard
+      owner: thingsboard
+      secret:
+        name: thingsboard-native-postgres-app
+  affinity:
+    nodeSelector:
+      topology.kubernetes.io/region: us-east
+      topology.kubernetes.io/zone: mghpcc
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+    tolerations:
+      - key: nautilus.io/system
+        operator: Equal
+        value: storage
+        effect: NoSchedule
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                  - service-01.nrp.mghpcc.org
+                  - service-02.nrp.mghpcc.org
+  postgresql:
+    parameters:
+      max_connections: "200"
+      shared_buffers: 1536MB
+      effective_cache_size: 4608MB
+      maintenance_work_mem: 256MB
+      work_mem: 16MB
+      wal_compression: "on"
+      wal_keep_size: 2048MB
+      max_slot_wal_keep_size: 4GB
+      checkpoint_timeout: 15min
+      max_wal_size: 4GB
+      min_wal_size: 1GB
+  storage:
+    storageClass: rook-ceph-block-east
+    size: 40Gi
+  walStorage:
+    storageClass: rook-ceph-block-east
+    size: 10Gi
+  replica:
+    primary: thingsboard-native-postgres
+    source: thingsboard-native-postgres
+  externalClusters:
+    - name: thingsboard-native-postgres
+      connectionParameters:
+        host: thingsboard-native-postgres-rw.nrp-thingsboard.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        options: -c wal_sender_timeout=60s
+        application_name: thingsboard-postgres-east
+      sslKey:
+        name: thingsboard-native-postgres-replication
+        key: tls.key
+      sslCert:
+        name: thingsboard-native-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: thingsboard-native-postgres-ca
+        key: ca.crt
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: thingsboard-postgres-south-east
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-postgres
+    app.kubernetes.io/part-of: thingsboard-native
+    ihv-storage-region: south-east
+spec:
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.9@sha256:cca50a94e2da46ddcaefb23260c805ed3b466763bd2a25e1617410176d5fd0ab
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+  enablePDB: true
+  failoverDelay: 30
+  smartShutdownTimeout: 180
+  stopDelay: 1800
+  resources:
+    requests:
+      cpu: 1000m
+      memory: 12Gi
+      ephemeral-storage: 1Gi
+    limits:
+      cpu: 1000m
+      memory: 12Gi
+      ephemeral-storage: 4Gi
+  instances: 1
+  bootstrap:
+    pg_basebackup:
+      source: thingsboard-native-postgres
+      database: thingsboard
+      owner: thingsboard
+      secret:
+        name: thingsboard-native-postgres-app
+  affinity:
+    nodeSelector:
+      topology.kubernetes.io/region: us-east
+      topology.kubernetes.io/zone: gatech
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+    tolerations:
+      - key: nautilus.io/system
+        operator: Equal
+        value: storage
+        effect: NoSchedule
+  postgresql:
+    parameters:
+      max_connections: "200"
+      shared_buffers: 1536MB
+      effective_cache_size: 4608MB
+      maintenance_work_mem: 256MB
+      work_mem: 16MB
+      wal_compression: "on"
+      wal_keep_size: 2048MB
+      max_slot_wal_keep_size: 4GB
+      checkpoint_timeout: 15min
+      max_wal_size: 4GB
+      min_wal_size: 1GB
+  storage:
+    storageClass: rook-ceph-block-south-east
+    size: 40Gi
+  walStorage:
+    storageClass: rook-ceph-block-south-east
+    size: 10Gi
+  replica:
+    primary: thingsboard-native-postgres
+    source: thingsboard-native-postgres
+  externalClusters:
+    - name: thingsboard-native-postgres
+      connectionParameters:
+        host: thingsboard-native-postgres-rw.nrp-thingsboard.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        options: -c wal_sender_timeout=60s
+        application_name: thingsboard-postgres-south-east
+      sslKey:
+        name: thingsboard-native-postgres-replication
+        key: tls.key
+      sslCert:
+        name: thingsboard-native-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: thingsboard-native-postgres-ca
+        key: ca.crt
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: thingsboard-postgres-pacific
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-postgres
+    app.kubernetes.io/part-of: thingsboard-native
+    ihv-storage-region: pacific
+spec:
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.9@sha256:cca50a94e2da46ddcaefb23260c805ed3b466763bd2a25e1617410176d5fd0ab
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+  enablePDB: true
+  failoverDelay: 30
+  smartShutdownTimeout: 180
+  stopDelay: 1800
+  resources:
+    requests:
+      cpu: 1000m
+      memory: 12Gi
+      ephemeral-storage: 1Gi
+    limits:
+      cpu: 1000m
+      memory: 12Gi
+      ephemeral-storage: 4Gi
+  instances: 1
+  bootstrap:
+    pg_basebackup:
+      source: thingsboard-native-postgres
+      database: thingsboard
+      owner: thingsboard
+      secret:
+        name: thingsboard-native-postgres-app
+  affinity:
+    nodeSelector:
+      topology.kubernetes.io/region: pacific
+      kubernetes.io/arch: amd64
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                  - fiona.its.hawaii.edu
+  postgresql:
+    parameters:
+      max_connections: "200"
+      shared_buffers: 1536MB
+      effective_cache_size: 4608MB
+      maintenance_work_mem: 256MB
+      work_mem: 16MB
+      wal_compression: "on"
+      wal_keep_size: 2048MB
+      max_slot_wal_keep_size: 4GB
+      checkpoint_timeout: 15min
+      max_wal_size: 4GB
+      min_wal_size: 1GB
+  storage:
+    storageClass: rook-ceph-block-pacific
+    size: 40Gi
+  walStorage:
+    storageClass: rook-ceph-block-pacific
+    size: 10Gi
+  replica:
+    primary: thingsboard-native-postgres
+    source: thingsboard-native-postgres
+  externalClusters:
+    - name: thingsboard-native-postgres
+      connectionParameters:
+        host: thingsboard-native-postgres-rw.nrp-thingsboard.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        options: -c wal_sender_timeout=60s
+        application_name: thingsboard-postgres-pacific
+      sslKey:
+        name: thingsboard-native-postgres-replication
+        key: tls.key
+      sslCert:
+        name: thingsboard-native-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: thingsboard-native-postgres-ca
+        key: ca.crt

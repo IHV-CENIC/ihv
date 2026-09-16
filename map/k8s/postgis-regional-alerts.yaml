@@ -1,0 +1,150 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ihv-map-regional-postgres
+  namespace: ihv-cenic
+  labels:
+    prometheus: k8s
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  groups:
+    - name: ihv-map-regional-postgres
+      rules:
+        - alert: IHVMapPostgresReplicaUnavailable
+          expr:
+            'max by (namespace, service) (up{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"})
+            == 0
+
+            or absent(up{namespace="ihv-cenic",service="map-postgis-east-metrics"})
+
+            or absent(up{namespace="ihv-cenic",service="map-postgis-pacific-metrics"})
+
+            or absent(up{namespace="ihv-cenic",service="map-postgis-west-metrics"})'
+          for: 5m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: Map replica cannot be checked
+            description: Check the replica Pod and its regional storage.
+        - alert: IHVMapPostgresReplicaLagHigh
+          expr:
+            'cnpg_pg_replication_lag{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"}
+            > 300
+
+            and on (namespace, pod) cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"}
+            == 1'
+          for: 5m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: Map replica lag exceeds five minutes
+            description: Check retained WAL and the receiver before claiming recovery.
+        - alert: IHVMapPostgresWalReceiverStopped
+          expr:
+            'cnpg_pg_replication_is_wal_receiver_up{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"}
+            == 0
+
+            and on (namespace, pod) cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"}
+            == 1'
+          for: 3m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: Map replica has no WAL receiver
+            description: Check connectivity and whether the source still retains the required
+              WAL.
+        - alert: IHVMapPostgresUnexpectedWriter
+          expr:
+            cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics",ihv_expected_role!="writer"}
+            == 0
+          for: 1m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: Map standby unexpectedly became a writer
+            description: Verify writer ownership and fencing. Do not route writes to both
+              regions.
+        - alert: IHVMapPostgresExpectedRoleInvalid
+          expr: up{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics",ihv_expected_role!~"standby|writer"}
+          for: 1m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: Map database expected role is missing or invalid
+            description: Restore the verified expected role on the metrics Service. Check
+              writer ownership before assigning the writer role.
+        - alert: IHVMapPostgresExpectedWriterReadOnly
+          expr:
+            cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics",ihv_expected_role="writer"}
+            == 1
+          for: 1m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: Map expected writer remains read-only
+            description: Check promotion state and routing. A role label does not promote a
+              database or prove writer ownership.
+        - alert: IHVMapPostgresMultipleWriters
+          expr:
+            'count by (namespace) ((cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"}
+            == 0) or (ihv_map_source_in_recovery{namespace="ihv-cenic",service="map-postgis-source-metrics"}
+            == 0)) > 1'
+          for: 1m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: Multiple Map databases report writable state
+            description: Check fencing and writer routing immediately. Expected-role labels
+              do not suppress this check.
+        - alert: IHVMapPostgresReplicaMetricsMissing
+          expr: '(up{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"}
+            == 1 unless on (namespace, service, pod) cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"})
+
+            or (up{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"}
+            == 1 unless on (namespace, service, pod) cnpg_pg_replication_lag{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"})
+
+            or (up{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"}
+            == 1 unless on (namespace, service, pod) cnpg_pg_replication_is_wal_receiver_up{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"})
+
+            or (up{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"}
+            == 1 unless on (namespace, service, pod) cnpg_collector_pg_wal{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics",value="size"})'
+          for: 5m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: Map replica database metrics are missing
+            description: A scrape succeeded without required database metrics. Check exporter
+              query errors.
+        - alert: IHVMapPostgresWalStorageHigh
+          expr:
+            cnpg_collector_pg_wal{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics",value="size"}
+            > 7516192768
+          for: 5m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: Map replica WAL exceeds seven GiB
+            description: Inspect WAL retention and free space on the ten-GiB WAL claim.
+        - alert: IHVMapPostgresVolumeSpaceLow
+          expr:
+            'kubelet_volume_stats_available_bytes{namespace="ihv-cenic",persistentvolumeclaim=~"map-postgis-(data|(west|east|pacific)-[0-9]+(-wal)?)"}
+
+            / kubelet_volume_stats_capacity_bytes{namespace="ihv-cenic",persistentvolumeclaim=~"map-postgis-(data|(west|east|pacific)-[0-9]+(-wal)?)"}
+            < 0.20'
+          for: 5m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: Map database volume has less than twenty percent free space
+            description: Preserve primary writes. Check disk use and reseed a stale replica
+              if required history expired.

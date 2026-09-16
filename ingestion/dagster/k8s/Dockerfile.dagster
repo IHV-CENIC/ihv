@@ -55,6 +55,7 @@ RUN "${VIRTUAL_ENV}/bin/pip" check \
     && python - <<'PY'
 import boto3
 import dagster
+import dagster_aws
 import dagster_k8s
 import dagster_postgres
 import dagster_webserver

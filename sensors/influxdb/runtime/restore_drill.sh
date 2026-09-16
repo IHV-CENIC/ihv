@@ -1,5 +1,7 @@
 #!/bin/bash
-# Weekly proof that the backups are actually restorable.
+# Weekly check that selected metadata snapshots can start a local InfluxDB.
+# SNAP_POOLS selects space-separated backup roots. Scratch data is local only.
+# This does not restore time-series shards or prove full data recovery.
 #
 # A backup is only real if it has been restored. This boots a throwaway influxd
 # against the newest metadata snapshot, in a scratch directory, and asserts that
@@ -11,14 +13,33 @@ FAILED=0
 note() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*"; }
 bad()  { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) PROBLEM: $*"; FAILED=1; }
 
-for POOL in /snap-cephfs /snap-central; do
+WORK=""
+PID=""
+cleanup() {
+  if [ -n "$PID" ]; then
+    kill -9 "$PID" 2>/dev/null || true
+    wait "$PID" 2>/dev/null || true
+    PID=""
+  fi
+  if [ -n "$WORK" ]; then rm -rf "$WORK"; WORK=""; fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+read -r -a POOLS <<< "${SNAP_POOLS-/snap-cephfs /snap-central}"
+if [ "${#POOLS[@]}" -eq 0 ]; then
+  bad "SNAP_POOLS must select at least one backup root"
+  exit 1
+fi
+for POOL in "${POOLS[@]}"; do
+  cleanup
   note "=== drill against $POOL ==="
-  LATEST=$(ls -1d "$POOL"/meta/*Z 2>/dev/null | sort | tail -1)
+  LATEST=$(find "$POOL/meta" -mindepth 1 -maxdepth 1 -type d -name '*Z' 2>/dev/null | sort | tail -1)
   if [ -z "$LATEST" ]; then bad "$POOL: no metadata snapshots"; continue; fi
   if [ ! -f "$LATEST/OK" ]; then bad "$POOL: newest snapshot has no OK marker"; continue; fi
   note "using $LATEST"
 
-  WORK=$(mktemp -d)
+  WORK=$(mktemp -d) || { bad "$POOL: cannot create scratch directory"; continue; }
   gzip -dc "$LATEST/kv.gz"  > "$WORK/influxd.bolt"   || { bad "$POOL: kv.gz unreadable";  continue; }
   gzip -dc "$LATEST/sql.gz" > "$WORK/influxd.sqlite" || { bad "$POOL: sql.gz unreadable"; continue; }
 
@@ -55,13 +76,11 @@ for POOL in /snap-cephfs /snap-central; do
     [ "$BUCKS" -ge 2 ] || bad "$POOL: expected at least 2 buckets, got $BUCKS"
   fi
 
-  kill -9 "$PID" 2>/dev/null
-  wait "$PID" 2>/dev/null
-  rm -rf "$WORK"
+  cleanup
 done
 
 if [ "$FAILED" != "0" ]; then
   note "RESTORE DRILL FAILED - backups are not provably restorable"
   exit 1
 fi
-note "restore drill passed on both pools"
+note "metadata restore drill passed on ${#POOLS[@]} selected pool(s)"

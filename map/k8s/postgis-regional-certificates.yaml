@@ -1,0 +1,94 @@
+# Namespace-owned TLS identities for native Map PostGIS replication.
+# Apply these before enabling TLS on the source or creating replica clusters.
+# This manifest does not mount certificates, enable replication, or change routing.
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: map-postgis-bootstrap
+  namespace: ihv-cenic
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: map-postgis-native-ca
+  namespace: ihv-cenic
+spec:
+  secretName: map-postgis-native-ca
+  isCA: true
+  commonName: IHV Map PostGIS replication CA
+  duration: 17520h
+  renewBefore: 4320h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  usages:
+    - cert sign
+    - crl sign
+  issuerRef:
+    name: map-postgis-bootstrap
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: map-postgis-native-ca
+  namespace: ihv-cenic
+spec:
+  ca:
+    secretName: map-postgis-native-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: map-postgis-native-server
+  namespace: ihv-cenic
+spec:
+  secretName: map-postgis-native-server
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - map-postgis
+    - map-postgis.ihv-cenic
+    - map-postgis.ihv-cenic.svc
+    - map-postgis.ihv-cenic.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  issuerRef:
+    name: map-postgis-native-ca
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: map-postgis-native-replication
+  namespace: ihv-cenic
+spec:
+  secretName: map-postgis-native-replication
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
+  commonName: streaming_replica
+  duration: 2160h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - client auth
+  issuerRef:
+    name: map-postgis-native-ca
+    kind: Issuer
+    group: cert-manager.io

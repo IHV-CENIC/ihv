@@ -68,3 +68,11 @@ After a rollout, check each worker's initialization errors and queue statistics,
 new sensor timestamps, frame counters, and measurement values against retained ChirpStack
 receipts. A successful HTTP upload or a ready pod is not storage proof. The existing native
 stack validator also checks PostgreSQL replication, Kafka durability, routing, and resources.
+
+## Regional PostgreSQL replicas
+
+See [the regional plan](../../../../storage/thingsboard-regional-postgres.md) for West, East,
+and South East placement. West stays primary. Each remote replica uses its own storage. The
+primary waits for one local replica when possible. Remote replicas do not hold up writes. If
+replicas are down, writes can continue. The plan tracks setup, log limits, and recovery tests.
+This stack check still tests full health.

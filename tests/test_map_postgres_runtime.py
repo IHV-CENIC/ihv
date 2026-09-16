@@ -251,16 +251,12 @@ def test_initialize_repository_closes_before_propagating_failure() -> None:
 
 
 def test_service_migrations_use_the_shared_environment_bootstrap() -> None:
-    """Keep both init modules as direct entrypoints without duplicated ``main`` flows."""
+    """Keep field-capture initialization on the shared repository bootstrap."""
 
     entrypoints = {
         Path("map/field_capture/migrate.py"): (
             "settings_factory=lambda: FieldCaptureSettings.from_env()",
             "repository_factory=FieldCaptureRepository.from_settings",
-        ),
-        Path("ingestion/sensors/migrate.py"): (
-            "settings_factory=lambda: SensorIngestionSettings.from_env()",
-            "repository_factory=SensorRepository.from_settings",
         ),
     }
     for path, direct_factories in entrypoints.items():

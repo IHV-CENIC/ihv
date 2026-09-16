@@ -1,0 +1,98 @@
+# Deploy only for an initialized source after the guarded TLS rollout passes.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cvat-postgres-tls-health
+  namespace: ihv-cenic
+spec:
+  suspend: false
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 180
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 180
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app: cvat-postgres-tls-health
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: monitoring
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - gpn-cisco1-nautilus.greatplains.net
+                          - gpn-cisco2-nautilus.greatplains.net
+                          - gpn-fiona-mizzou-7.rnet.missouri.edu
+                          - pas.pitt.net.internet2.edu
+                          - pas.hart2.net.internet2.edu
+                          - hcc-chase-shor-c4705.unl.edu
+                          - hcc-nrp-sec-c1109.unl.edu
+                          - hcc-nrp-shor-c5834.unl.edu
+                          - nautilus01.hsrn.nyu.edu
+                          - nautilus02.hsrn.nyu.edu
+                          - bak-hpc1.csub.edu
+                          - bak-hpc2.csub.edu
+                          - k8s-3090-01.clemson.edu
+                          - k8s-3090-01.usd.edu
+                          - ry-gpu-15.sdsc.optiputer.net
+                          - ry-gpu-16.sdsc.optiputer.net
+                          - nautilus-ext-gpu01.fullerton.edu
+                          - hcc-prp-c5038.unl.edu
+                          - hcc-chase-shor-c4709.unl.edu
+                          - starlightdtn108.scidmz.northwestern.edu
+          nodeSelector:
+            topology.kubernetes.io/region: us-west
+          containers:
+            - name: tls-health
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:b5181980a7c8662c6228afa0108bbd3b42593fb746f519ddeecf54b89d4adc10
+              command:
+                - python
+                - -m
+                - map.postgres_tls_probe
+                - --host
+                - cvat-postgresql.ihv-cenic.svc
+                - --ca-file
+                - /tls/ca/tls.crt
+                - --minimum-validity-days
+                - "21"
+                - --reload-health-port
+                - "8081"
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 70
+                runAsGroup: 70
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 100m
+                  memory: 128Mi
+              volumeMounts:
+                - name: tls-ca
+                  mountPath: /tls/ca
+                  readOnly: true
+          volumes:
+            - name: tls-ca
+              secret:
+                secretName: cvat-postgres-ca
+                defaultMode: 292
+                items:
+                  - key: tls.crt
+                    path: tls.crt

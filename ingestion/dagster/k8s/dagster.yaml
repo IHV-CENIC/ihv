@@ -29,7 +29,7 @@ data:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: map-dagster-instance
+  name: map-dagster-instance-west-v2
   namespace: ihv-cenic
 data:
   dagster.yaml: |
@@ -45,6 +45,18 @@ data:
           db_name:
             env: POSTGRES_DB
           port: 5432
+    compute_logs:
+      module: dagster_aws.s3.compute_log_manager
+      class: S3ComputeLogManager
+      config:
+        bucket: ihv-cenic
+        prefix: IHV_UPLOAD/_dagster_artifacts/map-ingestion/compute-logs
+        endpoint_url:
+          env: S3_ENDPOINT_URL
+        region:
+          env: AWS_DEFAULT_REGION
+        local_dir: /tmp/dagster-compute-logs
+        upload_interval: 30
     local_artifact_storage:
       module: dagster._core.storage.root
       class: LocalArtifactStorage
@@ -65,16 +77,17 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:ac717b05210d3902f1f38af777abe05081f14913f7521deb0bb6187277442708
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
-        instance_config_map: map-dagster-instance
+        instance_config_map: map-dagster-instance-west-v2
         env_secrets:
           - s3-credentials
           - map-postgis-credentials
         env_vars:
           - AWS_DEFAULT_REGION=us-west-2
           - DAGSTER_HOME=/dagster-home
+          - DAGSTER_TRUNCATE_COMPUTE_LOGS_UPLOAD_BYTES=0
           # Re-read recent IDs because concurrent transactions can commit out of order.
           - DAGSTER_EXECUTOR_POP_EVENTS_OFFSET=1000
           - DAGSTER_EXECUTOR_POP_EVENTS_LIMIT=10000
@@ -102,7 +115,7 @@ data:
         volume_mounts:
           - name: dagster-data
             mount_path: /var/lib/map-ingestion
-            sub_path: map-ingestion
+            sub_path: map-ingestion-west
           - name: workspace
             mount_path: /workspace/workspace.yaml
             sub_path: workspace.yaml
@@ -110,7 +123,7 @@ data:
         volumes:
           - name: dagster-data
             persistent_volume_claim:
-              claim_name: map-dagster-data-v6
+              claim_name: map-dagster-data-west-v1
           - name: workspace
             config_map:
               name: map-dagster-workspace
@@ -122,6 +135,8 @@ data:
             active_deadline_seconds: 43200
             ttl_seconds_after_finished: 86400
           pod_spec_config:
+            node_selector:
+              topology.kubernetes.io/region: us-west
             affinity:
               node_affinity:
                 required_during_scheduling_ignored_during_execution:
@@ -444,7 +459,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: map-dagster-data-v6
+  name: map-dagster-data-west-v1
   namespace: ihv-cenic
   labels:
     app.kubernetes.io/name: map-dagster
@@ -452,10 +467,10 @@ metadata:
 spec:
   accessModes:
     - ReadWriteMany
-  storageClassName: rook-cephfs-central
+  storageClassName: rook-cephfs
   resources:
     requests:
-      storage: 20Gi
+      storage: 100Gi
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -477,6 +492,8 @@ spec:
         app: map-dagster-webserver
     spec:
       serviceAccountName: map-dagster
+      nodeSelector:
+        topology.kubernetes.io/region: us-west
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -489,7 +506,7 @@ spec:
                       - ry-gpu-15.sdsc.optiputer.net
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:ac717b05210d3902f1f38af777abe05081f14913f7521deb0bb6187277442708
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -497,6 +514,20 @@ spec:
           env:
             - name: DAGSTER_HOME
               value: /dagster-home
+            - name: DAGSTER_TRUNCATE_COMPUTE_LOGS_UPLOAD_BYTES
+              value: "0"
+            - name: MAP_DIRECT_ODM_APPROVAL_PROBE
+              value: webdav
+            - name: WEBDAV_USER
+              valueFrom:
+                secretKeyRef:
+                  name: ihv-dagster-webdav-credentials
+                  key: WEBDAV_USER
+            - name: WEBDAV_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: ihv-dagster-webdav-credentials
+                  key: WEBDAV_PASS
             - name: MAP_INGESTION_STORE_ROOT
               value: /var/lib/map-ingestion
             - name: MAP_SORTED_MEDIA_URI
@@ -565,6 +596,7 @@ spec:
               command -v ps >/dev/null
               "$VENV/bin/python" - <<'PY'
               import dagster
+              import dagster_aws
               import dagster_k8s
               import dagster_postgres
               import dagster_webserver
@@ -608,9 +640,8 @@ spec:
               mountPath: /dagster-home/dagster.yaml
               subPath: dagster.yaml
               readOnly: true
-            - name: dagster-data
+            - name: dagster-service-scratch
               mountPath: /var/lib/map-ingestion
-              subPath: map-ingestion
             - name: workspace
               mountPath: /workspace/workspace.yaml
               subPath: workspace.yaml
@@ -620,10 +651,10 @@ spec:
           emptyDir: {}
         - name: dagster-instance
           configMap:
-            name: map-dagster-instance
-        - name: dagster-data
-          persistentVolumeClaim:
-            claimName: map-dagster-data-v6
+            name: map-dagster-instance-west-v2
+        - name: dagster-service-scratch
+          emptyDir:
+            sizeLimit: 2Gi
         - name: workspace
           configMap:
             name: map-dagster-workspace
@@ -648,6 +679,8 @@ spec:
         app: map-dagster-daemon
     spec:
       serviceAccountName: map-dagster-daemon
+      nodeSelector:
+        topology.kubernetes.io/region: us-west
       automountServiceAccountToken: true
       affinity:
         nodeAffinity:
@@ -661,11 +694,25 @@ spec:
                       - ry-gpu-15.sdsc.optiputer.net
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:ac717b05210d3902f1f38af777abe05081f14913f7521deb0bb6187277442708
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0
           imagePullPolicy: IfNotPresent
           env:
             - name: DAGSTER_HOME
               value: /dagster-home
+            - name: DAGSTER_TRUNCATE_COMPUTE_LOGS_UPLOAD_BYTES
+              value: "0"
+            - name: MAP_DIRECT_ODM_APPROVAL_PROBE
+              value: webdav
+            - name: WEBDAV_USER
+              valueFrom:
+                secretKeyRef:
+                  name: ihv-dagster-webdav-credentials
+                  key: WEBDAV_USER
+            - name: WEBDAV_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: ihv-dagster-webdav-credentials
+                  key: WEBDAV_PASS
             - name: MAP_INGESTION_STORE_ROOT
               value: /var/lib/map-ingestion
             - name: MAP_SORTED_MEDIA_URI
@@ -750,6 +797,7 @@ spec:
               command -v ps >/dev/null
               "$VENV/bin/python" - <<'PY'
               import dagster
+              import dagster_aws
               import dagster_k8s
               import dagster_postgres
               import dagster_webserver
@@ -779,9 +827,8 @@ spec:
               mountPath: /dagster-home/dagster.yaml
               subPath: dagster.yaml
               readOnly: true
-            - name: dagster-data
+            - name: dagster-service-scratch
               mountPath: /var/lib/map-ingestion
-              subPath: map-ingestion
             - name: workspace
               mountPath: /workspace/workspace.yaml
               subPath: workspace.yaml
@@ -791,10 +838,10 @@ spec:
           emptyDir: {}
         - name: dagster-instance
           configMap:
-            name: map-dagster-instance
-        - name: dagster-data
-          persistentVolumeClaim:
-            claimName: map-dagster-data-v6
+            name: map-dagster-instance-west-v2
+        - name: dagster-service-scratch
+          emptyDir:
+            sizeLimit: 2Gi
         - name: workspace
           configMap:
             name: map-dagster-workspace

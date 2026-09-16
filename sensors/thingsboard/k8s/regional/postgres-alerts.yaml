@@ -1,0 +1,72 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ihv-regional-postgres
+  namespace: nrp-thingsboard
+  labels:
+    prometheus: k8s
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  groups:
+    - name: ihv-regional-postgres
+      rules:
+        - alert: IHVPostgresRegionalReplicaUnavailable
+          expr: |
+            max by (namespace, service) (
+              up{namespace="nrp-thingsboard",service=~"thingsboard-postgres-(east|south-east|pacific)-metrics"}
+            ) == 0
+            or absent(up{namespace="nrp-thingsboard",service="thingsboard-postgres-east-metrics"})
+            or absent(up{namespace="nrp-thingsboard",service="thingsboard-postgres-south-east-metrics"})
+            or absent(up{namespace="nrp-thingsboard",service="thingsboard-postgres-pacific-metrics"})
+          for: 5m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: PostgreSQL regional replica cannot be checked
+            description: "No healthy metrics target exists for {{ $labels.namespace }}/{{ $labels.service }}. Check the replica Pod and its regional storage."
+        - alert: IHVPostgresReplicaLagHigh
+          expr: |
+            cnpg_pg_replication_lag{namespace="nrp-thingsboard",service=~"thingsboard-(native-postgres|postgres-east|postgres-south-east|postgres-pacific)-metrics"} > 300
+            and on (namespace, pod)
+            cnpg_pg_replication_in_recovery{namespace="nrp-thingsboard"} == 1
+          for: 5m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: PostgreSQL replica lag exceeds five minutes
+            description: "Replica {{ $labels.namespace }}/{{ $labels.pod }} is behind. Check its WAL receiver and retained history before claiming recovery."
+        - alert: IHVPostgresWalReceiverStopped
+          expr: |
+            cnpg_pg_replication_is_wal_receiver_up{namespace="nrp-thingsboard",service=~"thingsboard-(native-postgres|postgres-east|postgres-south-east|postgres-pacific)-metrics"} == 0
+            and on (namespace, pod)
+            cnpg_pg_replication_in_recovery{namespace="nrp-thingsboard"} == 1
+          for: 3m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: PostgreSQL replica has no WAL receiver
+            description: "Replica {{ $labels.namespace }}/{{ $labels.pod }} cannot stream changes. Check connectivity and whether required WAL still exists."
+        - alert: IHVPostgresWalStorageHigh
+          expr: |
+            cnpg_collector_pg_wal{value="size",namespace="nrp-thingsboard",service=~"thingsboard-(native-postgres|postgres-east|postgres-south-east|postgres-pacific)-metrics"} > 7516192768
+          for: 5m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: PostgreSQL WAL exceeds seven GiB
+            description: "WAL on {{ $labels.namespace }}/{{ $labels.pod }} exceeds seven GiB of its ten-GiB volume. Inspect slots, checkpoints, and disk space."
+        - alert: IHVPostgresVolumeSpaceLow
+          expr: |
+            kubelet_volume_stats_available_bytes{namespace="nrp-thingsboard",persistentvolumeclaim=~"thingsboard-(native-postgres|postgres-east|postgres-south-east|postgres-pacific)-[0-9]+(-wal)?"}
+            / kubelet_volume_stats_capacity_bytes{namespace="nrp-thingsboard",persistentvolumeclaim=~"thingsboard-(native-postgres|postgres-east|postgres-south-east|postgres-pacific)-[0-9]+(-wal)?"} < 0.20
+          for: 5m
+          labels:
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: PostgreSQL volume has less than twenty percent free space
+            description: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} needs attention. Preserve primary writes and reseed stale replicas if retained history expired."

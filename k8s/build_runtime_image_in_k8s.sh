@@ -26,6 +26,8 @@ set -euo pipefail
 #   failure-runtime k8s/images/Dockerfile.failure-runtime.
 #   influx-runtime sensors/influxdb/runtime/Dockerfile.python.
 #   influx-restore sensors/influxdb/runtime/Dockerfile.restore.
+#   postgres-tls   map/k8s/Dockerfile.postgres-tls.
+#   cvat-postgres  yolo/k8s/Dockerfile.postgres-replica.
 #   sensor-reconciliation
 #                  sensors/chirpstack/Dockerfile.reconciliation.
 
@@ -70,6 +72,20 @@ k8s_image_require_cmd python3
 k8s_image_require_cmd tar
 
 case "${FIELD_CAPTURE_COMPONENT}" in
+cvat-postgres)
+    dockerfile_name="Dockerfile.postgres-replica"
+    dockerfile_relative_path="yolo/k8s/${dockerfile_name}"
+    image_name="ihv-cvat-postgres"
+    export_name="CVAT_POSTGRES_REPLICA_IMAGE"
+    sources_file="yolo/k8s/postgres-replica-sources.list"
+    ;;
+postgres-tls)
+    dockerfile_name="Dockerfile.postgres-tls"
+    dockerfile_relative_path="map/k8s/${dockerfile_name}"
+    image_name="ihv-map-postgres-tls"
+    export_name="MAP_POSTGRES_TLS_IMAGE"
+    sources_file="map/k8s/postgres-tls-sources.list"
+    ;;
 api)
     dockerfile_name="Dockerfile.field-capture"
     dockerfile_relative_path="map/k8s/${dockerfile_name}"
@@ -141,7 +157,7 @@ sensor-reconciliation)
     export_name="SENSOR_STORE_RECONCILIATION_IMAGE"
     ;;
 *)
-    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, sensor-notebook, collectors, operations, failure-runtime, influx-runtime, influx-restore, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
+    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, sensor-notebook, collectors, operations, failure-runtime, influx-runtime, influx-restore, postgres-tls, cvat-postgres, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
     exit 2
     ;;
 esac

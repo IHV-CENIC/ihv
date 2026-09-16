@@ -72,12 +72,24 @@ def test_runtime_manifests_use_images_and_preserve_storage() -> None:
         assert "@sha256:" in container["image"]
         assert not any("configMap" in volume for volume in pod.get("volumes", []))
         assert not any(m["mountPath"] == "/app" for m in container.get("volumeMounts", []))
-        assert any("secretKeyRef" in item.get("valueFrom", {}) for item in container["env"])
+        if "snapshot-check" not in path.name:
+            assert any(
+                "secretKeyRef" in item.get("valueFrom", {}) for item in container["env"]
+            )
         if any(word in path.name for word in ("snapshot", "drill", "watchdog")):
             claims = {
-                volume["persistentVolumeClaim"]["claimName"] for volume in pod["volumes"]
+                volume["persistentVolumeClaim"]["claimName"]
+                for volume in pod.get("volumes", [])
             }
-            assert claims == {"influx-backup", "influx-backup-central"}
+            if "watchdog" in path.name:
+                assert not claims
+                assert not container.get("volumeMounts")
+                assert {e["name"]: e.get("value") for e in container["env"]}[
+                    "WATCHDOG_MODE"
+                ] == "service"
+            else:
+                assert len(claims) == 1
+                assert claims <= {"influx-backup", "influx-backup-central"}
 
 
 def test_build_archive_excludes_macos_metadata(tmp_path: Path) -> None:

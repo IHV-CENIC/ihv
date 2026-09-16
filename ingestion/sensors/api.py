@@ -59,10 +59,10 @@ def create_app(
 
     @app.get("/readyz", include_in_schema=False)
     async def readyz() -> dict[str, str]:
-        """Report readiness only when the database answers a ping.
+        """Report readiness only when the database is reachable and writable.
 
         Raises:
-            HTTPException: 503 when the database is unavailable.
+            HTTPException: 503 when the database is unavailable or read-only.
         """
 
         try:

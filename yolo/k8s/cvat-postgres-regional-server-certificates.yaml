@@ -1,0 +1,82 @@
+# Regional and canonical server identities signed by the namespace CVAT CA.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cvat-postgres-east-server
+  namespace: ihv-cenic
+spec:
+  secretName: cvat-postgres-east-server
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - cvat-postgresql
+    - cvat-postgresql.ihv-cenic
+    - cvat-postgresql.ihv-cenic.svc
+    - cvat-postgresql.ihv-cenic.svc.cluster.local
+    - cvat-postgres-east-rw
+    - cvat-postgres-east-rw.ihv-cenic
+    - cvat-postgres-east-rw.ihv-cenic.svc
+    - cvat-postgres-east-rw.ihv-cenic.svc.cluster.local
+    - cvat-postgres-east-r
+    - cvat-postgres-east-r.ihv-cenic
+    - cvat-postgres-east-r.ihv-cenic.svc
+    - cvat-postgres-east-r.ihv-cenic.svc.cluster.local
+    - cvat-postgres-east-ro
+    - cvat-postgres-east-ro.ihv-cenic
+    - cvat-postgres-east-ro.ihv-cenic.svc
+    - cvat-postgres-east-ro.ihv-cenic.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  issuerRef:
+    name: cvat-postgres-ca
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cvat-postgres-pacific-server
+  namespace: ihv-cenic
+spec:
+  secretName: cvat-postgres-pacific-server
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - cvat-postgresql
+    - cvat-postgresql.ihv-cenic
+    - cvat-postgresql.ihv-cenic.svc
+    - cvat-postgresql.ihv-cenic.svc.cluster.local
+    - cvat-postgres-pacific-rw
+    - cvat-postgres-pacific-rw.ihv-cenic
+    - cvat-postgres-pacific-rw.ihv-cenic.svc
+    - cvat-postgres-pacific-rw.ihv-cenic.svc.cluster.local
+    - cvat-postgres-pacific-r
+    - cvat-postgres-pacific-r.ihv-cenic
+    - cvat-postgres-pacific-r.ihv-cenic.svc
+    - cvat-postgres-pacific-r.ihv-cenic.svc.cluster.local
+    - cvat-postgres-pacific-ro
+    - cvat-postgres-pacific-ro.ihv-cenic
+    - cvat-postgres-pacific-ro.ihv-cenic.svc
+    - cvat-postgres-pacific-ro.ihv-cenic.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  issuerRef:
+    name: cvat-postgres-ca
+    kind: Issuer
+    group: cert-manager.io

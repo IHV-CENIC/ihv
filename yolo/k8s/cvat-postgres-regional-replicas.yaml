@@ -1,0 +1,283 @@
+# Independent asynchronous copies. Deploy only after guarded credential and PKI checks.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: cvat-postgres-east
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: cvat-postgres
+    ihv-storage-region: east
+spec:
+  instances: 1
+  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-cvat-postgres:15.2-ihv-20260915-user@sha256:6929ae35659e82c015176ce3683e7e9e8a2953cad33cebc8e009f880ded3f635
+  postgresUID: 1001
+  postgresGID: 1001
+  enablePDB: true
+  certificates:
+    serverTLSSecret: cvat-postgres-east-server
+    serverCASecret: cvat-postgres-east-server
+    clientCASecret: cvat-postgres-replication
+    replicationTLSSecret: cvat-postgres-replication
+  bootstrap:
+    pg_basebackup:
+      source: cvat-postgresql
+      database: cvat
+      owner: cvat
+      secret:
+        name: cvat-postgres-regional-app
+  replica:
+    primary: cvat-postgresql
+    source: cvat-postgresql
+  affinity:
+    nodeSelector:
+      topology.kubernetes.io/region: us-east
+      kubernetes.io/arch: amd64
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                  - service-01.nrp.mghpcc.org
+                  - service-02.nrp.mghpcc.org
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: # node-exclusions: monitoring
+                  - k8s-chase-ci-05.calit2.optiputer.net
+                  - gpn-cisco1-nautilus.greatplains.net
+                  - gpn-cisco2-nautilus.greatplains.net
+                  - gpn-fiona-mizzou-7.rnet.missouri.edu
+                  - pas.pitt.net.internet2.edu
+                  - pas.hart2.net.internet2.edu
+                  - hcc-chase-shor-c4705.unl.edu
+                  - hcc-nrp-sec-c1109.unl.edu
+                  - hcc-nrp-shor-c5834.unl.edu
+                  - nautilus01.hsrn.nyu.edu
+                  - nautilus02.hsrn.nyu.edu
+                  - bak-hpc1.csub.edu
+                  - bak-hpc2.csub.edu
+                  - k8s-3090-01.clemson.edu
+                  - k8s-3090-01.usd.edu
+                  - ry-gpu-15.sdsc.optiputer.net
+                  - ry-gpu-16.sdsc.optiputer.net
+                  - nautilus-ext-gpu01.fullerton.edu
+                  - hcc-prp-c5038.unl.edu
+                  - hcc-chase-shor-c4709.unl.edu
+                  - starlightdtn108.scidmz.northwestern.edu
+  postgresql:
+    shared_preload_libraries:
+      - pgaudit
+    parameters:
+      max_connections: "100"
+      max_worker_processes: "8"
+      max_wal_senders: "16"
+      max_prepared_transactions: "0"
+      max_locks_per_transaction: "64"
+      shared_buffers: 256MB
+      wal_keep_size: 256MB
+      max_slot_wal_keep_size: 1GB
+      max_wal_size: 1GB
+  resources:
+    requests:
+      cpu: "1"
+      memory: 2Gi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+  storage:
+    storageClass: rook-ceph-block-east
+    size: 20Gi
+  walStorage:
+    storageClass: rook-ceph-block-east
+    size: 4Gi
+  externalClusters:
+    - name: cvat-postgresql
+      connectionParameters:
+        host: cvat-postgresql.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: cvat-postgres-east
+      sslKey:
+        name: cvat-postgres-replication
+        key: tls.key
+      sslCert:
+        name: cvat-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: cvat-postgres-ca
+        key: tls.crt
+    - name: cvat-postgres-east
+      connectionParameters:
+        host: cvat-postgres-east-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: cvat-postgres-east
+      sslKey:
+        name: cvat-postgres-replication
+        key: tls.key
+      sslCert:
+        name: cvat-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: cvat-postgres-ca
+        key: tls.crt
+    - name: cvat-postgres-pacific
+      connectionParameters:
+        host: cvat-postgres-pacific-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: cvat-postgres-east
+      sslKey:
+        name: cvat-postgres-replication
+        key: tls.key
+      sslCert:
+        name: cvat-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: cvat-postgres-ca
+        key: tls.crt
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: cvat-postgres-pacific
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: cvat-postgres
+    ihv-storage-region: pacific
+spec:
+  instances: 1
+  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-cvat-postgres:15.2-ihv-20260915-user@sha256:6929ae35659e82c015176ce3683e7e9e8a2953cad33cebc8e009f880ded3f635
+  postgresUID: 1001
+  postgresGID: 1001
+  enablePDB: true
+  certificates:
+    serverTLSSecret: cvat-postgres-pacific-server
+    serverCASecret: cvat-postgres-pacific-server
+    clientCASecret: cvat-postgres-replication
+    replicationTLSSecret: cvat-postgres-replication
+  bootstrap:
+    pg_basebackup:
+      source: cvat-postgresql
+      database: cvat
+      owner: cvat
+      secret:
+        name: cvat-postgres-regional-app
+  replica:
+    primary: cvat-postgresql
+    source: cvat-postgresql
+  affinity:
+    nodeSelector:
+      topology.kubernetes.io/region: pacific
+      kubernetes.io/arch: amd64
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                  - fiona.its.hawaii.edu
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: # node-exclusions: monitoring
+                  - k8s-chase-ci-05.calit2.optiputer.net
+                  - gpn-cisco1-nautilus.greatplains.net
+                  - gpn-cisco2-nautilus.greatplains.net
+                  - gpn-fiona-mizzou-7.rnet.missouri.edu
+                  - pas.pitt.net.internet2.edu
+                  - pas.hart2.net.internet2.edu
+                  - hcc-chase-shor-c4705.unl.edu
+                  - hcc-nrp-sec-c1109.unl.edu
+                  - hcc-nrp-shor-c5834.unl.edu
+                  - nautilus01.hsrn.nyu.edu
+                  - nautilus02.hsrn.nyu.edu
+                  - bak-hpc1.csub.edu
+                  - bak-hpc2.csub.edu
+                  - k8s-3090-01.clemson.edu
+                  - k8s-3090-01.usd.edu
+                  - ry-gpu-15.sdsc.optiputer.net
+                  - ry-gpu-16.sdsc.optiputer.net
+                  - nautilus-ext-gpu01.fullerton.edu
+                  - hcc-prp-c5038.unl.edu
+                  - hcc-chase-shor-c4709.unl.edu
+                  - starlightdtn108.scidmz.northwestern.edu
+  postgresql:
+    shared_preload_libraries:
+      - pgaudit
+    parameters:
+      max_connections: "100"
+      max_worker_processes: "8"
+      max_wal_senders: "16"
+      max_prepared_transactions: "0"
+      max_locks_per_transaction: "64"
+      shared_buffers: 256MB
+      wal_keep_size: 256MB
+      max_slot_wal_keep_size: 1GB
+      max_wal_size: 1GB
+  resources:
+    requests:
+      cpu: "1"
+      memory: 2Gi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+  storage:
+    storageClass: rook-ceph-block-pacific
+    size: 20Gi
+  walStorage:
+    storageClass: rook-ceph-block-pacific
+    size: 4Gi
+  externalClusters:
+    - name: cvat-postgresql
+      connectionParameters:
+        host: cvat-postgresql.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: cvat-postgres-pacific
+      sslKey:
+        name: cvat-postgres-replication
+        key: tls.key
+      sslCert:
+        name: cvat-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: cvat-postgres-ca
+        key: tls.crt
+    - name: cvat-postgres-east
+      connectionParameters:
+        host: cvat-postgres-east-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: cvat-postgres-pacific
+      sslKey:
+        name: cvat-postgres-replication
+        key: tls.key
+      sslCert:
+        name: cvat-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: cvat-postgres-ca
+        key: tls.crt
+    - name: cvat-postgres-pacific
+      connectionParameters:
+        host: cvat-postgres-pacific-rw.ihv-cenic.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        application_name: cvat-postgres-pacific
+      sslKey:
+        name: cvat-postgres-replication
+        key: tls.key
+      sslCert:
+        name: cvat-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: cvat-postgres-ca
+        key: tls.crt

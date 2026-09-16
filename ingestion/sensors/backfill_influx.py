@@ -181,13 +181,13 @@ def _validated_range(args: argparse.Namespace) -> tuple[datetime, datetime]:
 
 
 def _open_repository(args: argparse.Namespace) -> SensorRepository:
-    """Open and initialize the destination repository for an applied run.
+    """Open and check the existing destination schema for an applied run.
 
     Args:
         args: Parsed command options carrying the Postgres destination.
 
     Returns:
-        An initialized repository the caller must close.
+        A schema-checked repository the caller must close.
 
     Raises:
         ValueError: If the configured password environment variable is empty.
@@ -203,9 +203,16 @@ def _open_repository(args: argparse.Namespace) -> SensorRepository:
             database=args.postgres_db,
             user=args.postgres_user,
             password=password,
-        )
+        ),
+        connect_timeout_seconds=5,
+        statement_timeout_ms=10_000,
+        lock_timeout_ms=5_000,
     )
-    repository.initialize()
+    try:
+        repository.check_schema()
+    except Exception:
+        repository.close()
+        raise
     return repository
 
 

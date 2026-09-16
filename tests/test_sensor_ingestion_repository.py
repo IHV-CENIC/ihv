@@ -95,9 +95,9 @@ def test_schema_owns_exact_time_and_query_indexes() -> None:
     assert "where event_type = 'watchdog_heartbeat'" in source
     assert "autovacuum_analyze_scale_factor = 0.01" in source
     assert "autovacuum_analyze_threshold = 1000" in source
-    assert source.rindex("analyze chirpstack.events") > source.index(
-        "chirpstack_watchdog_heartbeat_received_idx"
-    )
+    assert "analyze chirpstack.events" not in source
+    assert "set local lock_timeout = '1s'" in source
+    assert "set local statement_timeout = '30s'" in source
     assert "using gin (sources)" in source
     assert "using gin (object jsonb_path_ops)" in source
 
@@ -185,7 +185,8 @@ def test_repository_historical_readers_share_optional_device_scope() -> None:
 class _RetryCursor:
     """Raise one configured failure, then count each later execution."""
 
-    def __init__(self, failure: BaseException | None = None) -> None:
+    def __init__(self, failure: BaseException | None = None, *, writable: bool = True) -> None:
+        self.writable = writable
         self.failure = failure
         self.executions = 0
 
@@ -200,6 +201,9 @@ class _RetryCursor:
         if self.failure is not None:
             raise self.failure
         return 42
+
+    def fetchone(self) -> tuple[bool]:
+        return (self.writable,)
 
 
 class _RetryConnection:
@@ -352,3 +356,67 @@ def test_historical_overlap_does_not_guess_between_ambiguous_live_frames() -> No
     resolved = reconcile_uplink_identities([uplink], stored_rows)
 
     assert resolved[0].deduplication_id == uplink.deduplication_id
+
+
+@pytest.mark.parametrize("readiness", [False, True])
+def test_repository_reconnects_from_read_only_database(readiness: bool) -> None:
+    """Recover both readiness and a rejected write through one new connection."""
+
+    from psycopg2.errors import ReadOnlySqlTransaction
+
+    stale = _RetryConnection(
+        _RetryCursor(
+            None if readiness else ReadOnlySqlTransaction("read only"), writable=False
+        )
+    )
+    writer = _RetryConnection(_RetryCursor())
+    calls = []
+
+    def reconnect() -> _RetryConnection:
+        calls.append(True)
+        return writer
+
+    repository = SensorRepository(stale, _reconnect=reconnect)
+    if readiness:
+        repository.ping()
+    else:
+        assert repository._run_transaction(lambda cursor: cursor.execute("insert")) == 42
+    assert calls == [True]
+    assert stale.closed == 1
+    assert writer.retry_cursor.executions == 1
+
+
+@pytest.mark.parametrize("can_reconnect", [False, True])
+def test_readiness_fails_when_no_writer_is_available(can_reconnect: bool) -> None:
+    """Bound retries when both the initial and replacement connections are read-only."""
+
+    from psycopg2.errors import ReadOnlySqlTransaction
+
+    stale = _RetryConnection(_RetryCursor(writable=False))
+    replacement = _RetryConnection(_RetryCursor(writable=False))
+    calls = []
+
+    def reconnect() -> _RetryConnection:
+        calls.append(True)
+        return replacement
+
+    repository = SensorRepository(stale, _reconnect=reconnect if can_reconnect else None)
+    with pytest.raises(ReadOnlySqlTransaction):
+        repository.ping()
+    assert calls == ([True] if can_reconnect else [])
+    assert stale.retry_cursor.executions == 1
+    assert replacement.retry_cursor.executions == int(can_reconnect)
+
+
+def test_repository_does_not_retry_unrelated_database_errors() -> None:
+    """Preserve permission failures instead of treating every SQL error as a failover."""
+
+    from psycopg2.errors import InsufficientPrivilege
+
+    broken = _RetryConnection(_RetryCursor(InsufficientPrivilege("permission denied")))
+    replacement = _RetryConnection(_RetryCursor())
+    repository = SensorRepository(broken, _reconnect=lambda: replacement)
+    with pytest.raises(InsufficientPrivilege):
+        repository._run_transaction(lambda cursor: cursor.execute("insert"))
+    assert broken.closed == 0
+    assert replacement.retry_cursor.executions == 0

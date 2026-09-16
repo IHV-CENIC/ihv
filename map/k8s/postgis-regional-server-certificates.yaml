@@ -1,0 +1,84 @@
+# Shared trust and canonical writer identities for regional Map PostGIS copies.
+# Apply before the replica Cluster certificate references.
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: map-postgis-east-regional-server
+  namespace: ihv-cenic
+spec:
+  secretName: map-postgis-east-regional-server
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - map-postgis
+    - map-postgis.ihv-cenic
+    - map-postgis.ihv-cenic.svc
+    - map-postgis.ihv-cenic.svc.cluster.local
+    - map-postgis-east-rw
+    - map-postgis-east-rw.ihv-cenic
+    - map-postgis-east-rw.ihv-cenic.svc
+    - map-postgis-east-rw.ihv-cenic.svc.cluster.local
+    - map-postgis-east-r
+    - map-postgis-east-r.ihv-cenic
+    - map-postgis-east-r.ihv-cenic.svc
+    - map-postgis-east-r.ihv-cenic.svc.cluster.local
+    - map-postgis-east-ro
+    - map-postgis-east-ro.ihv-cenic
+    - map-postgis-east-ro.ihv-cenic.svc
+    - map-postgis-east-ro.ihv-cenic.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  issuerRef:
+    name: map-postgis-native-ca
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: map-postgis-pacific-regional-server
+  namespace: ihv-cenic
+spec:
+  secretName: map-postgis-pacific-regional-server
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - map-postgis
+    - map-postgis.ihv-cenic
+    - map-postgis.ihv-cenic.svc
+    - map-postgis.ihv-cenic.svc.cluster.local
+    - map-postgis-pacific-rw
+    - map-postgis-pacific-rw.ihv-cenic
+    - map-postgis-pacific-rw.ihv-cenic.svc
+    - map-postgis-pacific-rw.ihv-cenic.svc.cluster.local
+    - map-postgis-pacific-r
+    - map-postgis-pacific-r.ihv-cenic
+    - map-postgis-pacific-r.ihv-cenic.svc
+    - map-postgis-pacific-r.ihv-cenic.svc.cluster.local
+    - map-postgis-pacific-ro
+    - map-postgis-pacific-ro.ihv-cenic
+    - map-postgis-pacific-ro.ihv-cenic.svc
+    - map-postgis-pacific-ro.ihv-cenic.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  issuerRef:
+    name: map-postgis-native-ca
+    kind: Issuer
+    group: cert-manager.io

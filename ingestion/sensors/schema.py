@@ -9,8 +9,13 @@ SCHEMA = "chirpstack"
 
 
 def initialize_sensor_schema(cursor: Any) -> None:
-    """Create the query-facing sensor schema, tables, and indexes."""
+    """Create sensor tables and indexes inside a bounded caller-owned transaction.
 
+    Statistics refresh must run after this transaction commits, so DDL locks are released.
+    """
+
+    cursor.execute("set local lock_timeout = '1s'")
+    cursor.execute("set local statement_timeout = '30s'")
     cursor.execute(f"create schema if not exists {SCHEMA}")
     cursor.execute(
         f"""
@@ -114,10 +119,30 @@ def initialize_sensor_schema(cursor: Any) -> None:
         )
         """
     )
-    # The partial expression index is invisible to a planner still holding the pre-migration
-    # event distribution. Refresh it in the same schema transaction rather than waiting for
-    # the default 10 percent auto-analyze threshold on a multi-million-row event table.
-    cursor.execute(f"analyze {SCHEMA}.events")
 
 
-__all__ = ["SCHEMA", "initialize_sensor_schema"]
+def check_sensor_schema(cursor: Any) -> None:
+    """Check runtime column compatibility without creating or altering database objects.
+
+    Args:
+        cursor: Active transaction cursor with database time limits.
+
+    Raises:
+        psycopg2.Error: A required table or column is missing or cannot be read.
+    """
+
+    cursor.execute(
+        f"select event_id, event_type, observed_at, observed_at_ns, dev_eui, device_name, "
+        f"application_name, payload, sources, received_at, updated_at from {SCHEMA}.events "
+        "limit 0"
+    )
+    cursor.execute(
+        f"select deduplication_id, observed_at, observed_at_ns, tenant_id, tenant_name, "
+        "application_id, application_name, device_profile_id, device_profile_name, "
+        "device_name, dev_eui, tags, dev_addr, adr, dr, f_cnt, f_port, confirmed, data, "
+        f"object, rx_info, tx_info, sources, received_at, updated_at from {SCHEMA}.uplinks "
+        "limit 0"
+    )
+
+
+__all__ = ["SCHEMA", "check_sensor_schema", "initialize_sensor_schema"]

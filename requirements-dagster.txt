@@ -2,6 +2,7 @@
 # Dagster 1.13 currently constrains coloredlogs <=14, grpcio-health-checking <1.82, and
 # Protobuf <7. Those transitive holds are compatibility requirements, not stale roots.
 dagster==1.13.18
+dagster-aws==0.29.18
 dagster-k8s==0.29.18
 dagster-postgres==0.29.18
 dagster-webserver==1.13.18

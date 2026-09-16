@@ -20,6 +20,11 @@ metadata:
     app: map-sensor-ingestion
 spec:
   replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 2
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: map-sensor-ingestion
@@ -48,10 +53,10 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-        - name: migrate
+        - name: check-schema
           image: __MAP_SENSOR_INGESTION_IMAGE__
           imagePullPolicy: IfNotPresent
-          command: ["python", "-m", "ingestion.sensors.migrate"]
+          command: ["python", "-m", "ingestion.sensors.check_schema"]
           envFrom:
             - secretRef:
                 name: map-sensor-ingestion-runtime
@@ -134,7 +139,7 @@ metadata:
   name: map-sensor-ingestion
   namespace: ihv-cenic
 spec:
-  minAvailable: 1
+  maxUnavailable: 1
   selector:
     matchLabels:
       app: map-sensor-ingestion

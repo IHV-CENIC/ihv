@@ -12,6 +12,16 @@ import pytest
     "component,dockerfile,required",
     [
         (
+            "cvat-postgres",
+            "yolo/k8s/Dockerfile.postgres-replica",
+            "yolo/k8s/Dockerfile.postgres-replica",
+        ),
+        (
+            "postgres-tls",
+            "map/k8s/Dockerfile.postgres-tls",
+            "map/postgres_tls_service.py",
+        ),
+        (
             "sensor",
             "ingestion/sensors/k8s/Dockerfile.sensor-ingestion",
             "k8s/incluster_runtime.py",

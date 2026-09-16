@@ -1,0 +1,15 @@
+# Preserve the source PostgreSQL binaries, glibc collations, locales, and extensions.
+FROM public.ecr.aws/b8u7h5e8/postgresql@sha256:c45d1eb2034ec05f0578c8ae74ec2f84600940b257ebbdd2f5fd60bd93f1ab03
+
+USER root
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+# CloudNativePG replaces Bitnami startup, so peer authentication needs a fixed account.
+RUN groupadd --gid 1001 postgres \
+    && useradd --uid 1001 --gid 1001 --no-create-home --home-dir /var/lib/postgresql postgres \
+    && install -d -o 1001 -g 1001 /var/lib/postgresql \
+    && test "$(getent passwd 1001 | cut -d: -f1)" = postgres
+
+USER 1001:1001
+WORKDIR /var/lib/postgresql
+ENTRYPOINT []
+CMD ["postgres"]

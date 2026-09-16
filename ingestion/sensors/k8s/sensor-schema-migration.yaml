@@ -1,0 +1,80 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: map-sensor-schema-
+  namespace: ihv-cenic
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 660
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: map-sensor-schema-migration
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+      containers:
+        - name: migrate
+          image: __MAP_SENSOR_INGESTION_IMAGE__
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - -m
+            - ingestion.sensors.migrate
+          envFrom:
+            - secretRef:
+                name: map-sensor-ingestion-runtime
+          env:
+            - name: SENSOR_INGESTION_MIGRATION_POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+            - name: SENSOR_INGESTION_POSTGRES_HOST
+              value: map-postgis
+            - name: SENSOR_INGESTION_POSTGRES_PORT
+              value: "5432"
+            - name: SENSOR_INGESTION_POSTGRES_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-credentials
+                  key: POSTGRES_DB
+            - name: SENSOR_INGESTION_POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-credentials
+                  key: POSTGRES_USER
+            - name: SENSOR_INGESTION_POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-credentials
+                  key: POSTGRES_PASSWORD
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 1
+              memory: 1Gi
+            limits:
+              cpu: 1
+              memory: 1Gi

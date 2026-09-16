@@ -39,6 +39,9 @@ ensure_secret() {
 
 kubectl get namespace "${NAMESPACE}" >/dev/null
 
+POSTGRES_VALUES_MODE="$(python3 "${YOLO_DIR}/cvat_postgres_deployment.py" \
+  --namespace "${NAMESPACE}" --release "${RELEASE}")"
+
 ensure_secret cvat-postgres-secret \
   --from-literal=database=cvat \
   --from-literal=username=cvat \
@@ -60,6 +63,9 @@ ensure_secret cvat-analytics-secret \
   --from-literal=CLICKHOUSE_PORT=8123
 
 values_args=(-f "${YOLO_DIR}/k8s/cvat-values.yaml")
+if [[ "${POSTGRES_VALUES_MODE}" == "regional" ]]; then
+  values_args+=(-f "${YOLO_DIR}/k8s/cvat-postgres-regional-source-values.yaml")
+fi
 # The import-worker liveness window is deliberately re-applied after Helm below. Resolve the
 # one field's managed-owner conflict first, then restore the guarded value in this same run.
 helm_args=(upgrade --install "${RELEASE}" "${CHART_WORKDIR}/cvat" --namespace "${NAMESPACE}" --server-side=true --force-conflicts)
@@ -163,6 +169,9 @@ if [[ "${CVAT_ENABLE_SAM3_SHIM}" == "1" ]]; then
 fi
 
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-postgresql --timeout=10m
+if [[ "${POSTGRES_VALUES_MODE}" == "regional" ]]; then
+  kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-postgres-tls-health.yaml"
+fi
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-redis-master --timeout=10m
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-clickhouse-shard0 --timeout=10m
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-kvrocks --timeout=10m

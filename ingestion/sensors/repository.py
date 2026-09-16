@@ -22,7 +22,7 @@ from ingestion.sensors.repository_writes import (
     write_events,
     write_uplinks,
 )
-from ingestion.sensors.schema import SCHEMA, initialize_sensor_schema
+from ingestion.sensors.schema import SCHEMA, check_sensor_schema
 
 
 def _read_historical_uplink_window(
@@ -117,7 +117,7 @@ class SensorRepository(ReconnectablePostgresRepository):
         return cls(connect(), _reconnect=connect)
 
     def _run_transaction(self, operation: Callable[[Any], Any]) -> Any:
-        """Run one transaction and reconnect once after a transport-level failure."""
+        """Reconnect once after a dropped connection or read-only transaction."""
 
         import psycopg2
 
@@ -127,22 +127,41 @@ class SensorRepository(ReconnectablePostgresRepository):
                 try:
                     with connection, connection.cursor() as cursor:
                         return operation(cursor)
-                except (psycopg2.InterfaceError, psycopg2.OperationalError):
+                except (
+                    psycopg2.InterfaceError,
+                    psycopg2.OperationalError,
+                    psycopg2.errors.ReadOnlySqlTransaction,
+                ):
                     if attempt or self._reconnect is None:
                         raise
                     if not self._connection_is_closed(connection):
                         connection.close()
         raise AssertionError("transaction retry loop exhausted")
 
-    def initialize(self) -> None:
-        """Apply the additive sensor schema."""
+    def check_schema(self) -> None:
+        """Check runtime schema compatibility without DDL or statistics refresh."""
 
-        self._run_transaction(initialize_sensor_schema)
+        self._run_transaction(check_sensor_schema)
 
     def ping(self) -> None:
-        """Raise when the configured database cannot serve a trivial query."""
+        """Require a writable database, with one reconnect attempt after a read-only result.
 
-        self._run_transaction(lambda cursor: cursor.execute("select 1"))
+        Raises:
+            psycopg2.errors.ReadOnlySqlTransaction: The available connection is read-only.
+            psycopg2.Error: The database query or reconnection fails.
+        """
+
+        from psycopg2.errors import ReadOnlySqlTransaction
+
+        def check_writer(cursor: Any) -> None:
+            cursor.execute(
+                "select not pg_is_in_recovery() "
+                "and current_setting('transaction_read_only') = 'off'"
+            )
+            if cursor.fetchone() != (True,):
+                raise ReadOnlySqlTransaction("database is read-only")
+
+        self._run_transaction(check_writer)
 
     def write_raw_event(
         self,

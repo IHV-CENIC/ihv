@@ -5,7 +5,7 @@ This directory owns five programs recovered from the live `nrp-thingsboard` name
 The provenance hashes describe the recovered source before formatting and compatibility edits.
 The initial recovery added two list annotations. The watchdog accepts the existing cluster CA
 on Python 3.14 by disabling the new strict certificate flag. CA trust and hostname checks
-remain enabled. The restore script retains its original bytes.
+remain enabled. Later changes split regional checks and add restore cleanup.
 
 `Dockerfile.python` contains the bridge, metadata snapshot, standby reconciliation, and
 watchdog programs. It uses the repository-approved Python base and pins the observed
@@ -22,16 +22,16 @@ FIELD_CAPTURE_COMPONENT=influx-runtime bash k8s/build_runtime_image_in_k8s.sh
 FIELD_CAPTURE_COMPONENT=influx-restore bash k8s/build_runtime_image_in_k8s.sh
 ```
 
-Set the four Python workload manifests to the emitted `INFLUX_RUNTIME_IMAGE` digest. Set the
-restore-drill manifest to the emitted `INFLUX_RESTORE_IMAGE` digest. Run
+Set changed Python workloads to the emitted `INFLUX_RUNTIME_IMAGE` digest. Set both
+restore-drill manifests to the emitted `INFLUX_RESTORE_IMAGE` digest. Run
 `python -m pytest tests/test_influx_runtime_images.py` before deployment.
 
 ## Deploy
 
 The manifests use existing Secrets, backup PVCs, and the `influx-watchdog` service account.
-They retain the recovered schedules, environment, resource limits, and storage paths. The
-bridge uses `Recreate` to prevent two writers from running during a rollout. This causes a
-short bridge pause. The stored watermark lets the new Pod resume its work.
+Regional checks have separate mounts and schedules. The bridge uses `Recreate` to prevent two
+writers from running during a rollout. This causes a short bridge pause. The stored watermark
+lets the new Pod resume its work.
 
 Save the current workload manifests before deployment. Verify each new image before deleting
 its source ConfigMap. Run the restore drill against read-only backup mounts and temporary local
@@ -43,7 +43,11 @@ Apply the manifests individually:
 ```bash
 kubectl -n nrp-thingsboard apply -f sensors/influxdb/runtime/influxdb-timescaledb-bridge.yaml
 kubectl -n nrp-thingsboard apply -f sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml
+kubectl -n nrp-thingsboard apply -f sensors/influxdb/runtime/influxdb-metadata-snapshot-central.yaml
 kubectl -n nrp-thingsboard apply -f sensors/influxdb/runtime/influxdb-restore-drill.yaml
+kubectl -n nrp-thingsboard apply -f sensors/influxdb/runtime/influxdb-restore-drill-central.yaml
+kubectl -n nrp-thingsboard apply -f sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml
+kubectl -n nrp-thingsboard apply -f sensors/influxdb/runtime/influxdb-snapshot-check-central.yaml
 kubectl -n nrp-thingsboard apply -f sensors/influxdb/runtime/influxdb-standby-reconcile.yaml
 kubectl -n nrp-thingsboard apply -f sensors/influxdb/runtime/influxdb-watchdog.yaml
 kubectl -n nrp-thingsboard patch deployment influxdb-timescaledb-bridge \
@@ -171,6 +175,62 @@ The image copies every `.py` file in this directory into `/app` and starts each 
 path. A runtime program can import a sibling module here, and cannot import code from the rest
 of the repository. Add each new file to `image-sources.list`.
 
+## Independent metadata destinations
+
+`influxdb-metadata-snapshot` mounts only the West `influx-backup` PVC and uses Nautilus
+`us-west` compute. `influxdb-metadata-snapshot-central` mounts only `influx-backup-central`.
+The Central job retains the existing node pin to share its RWO volume with existing consumers.
+Both run every 15 minutes, retain 192 snapshots, and use the same metadata validation code.
+Each job has independent failure and 45-minute last-success alerts.
+
+A Central mount failure cannot block the West metadata job. Apply both metadata manifests when
+reconciling this split. Existing Jobs retain their old mounts until they finish or expire. A
+successful snapshot is a payload check, not a restore drill.
+
+The split was deployed on September 14. West wrote `2026-09-14T231449Z` while the legacy
+Central-dependent job remained blocked. A separate read-only job verified the saved 86,016-byte
+Bolt payload and its completion marker. Both ran on `bw6600-02.ts.fresnostate.edu`, a Nautilus
+West node. The new Central-only job remains subject to the existing Central storage outage. No
+Central recovery is claimed.
+
+The old blocked metadata Job was removed after saving its evidence so it cannot hold the West
+CronJob's concurrency slot. Live Prometheus rules evaluate without errors. Both reviews passed,
+as did 40 focused tests, 3,706 main tests, and 126 Dagster tests. Evidence is under
+`/tmp/ihv-influx-split/`. No runtime image or database configuration changed.
+
+## Independent watchdog and restore checks
+
+The service watchdog has no backup PVC mounts. `WATCHDOG_MODE=service` checks database health,
+metadata, replication, fresh ingestion, and bridge progress. Separate
+`influxdb-snapshot-check-west` and `influxdb-snapshot-check-central` jobs use
+`WATCHDOG_MODE=snapshots`. Each mounts one backup PVC read-only and checks its saved metadata.
+These jobs need no database credentials. All three run at minutes 7 and 37.
+
+The weekly `influxdb-restore-drill` uses West backups. `influxdb-restore-drill-central` uses
+Central backups. Each passes one root through `SNAP_POOLS` and mounts it read-only. The
+restored database uses local temporary files, which the script removes on success or failure.
+These drills verify metadata startup and recovered objects, not time-series shard contents.
+West jobs select Nautilus `us-west`. Central jobs retain their existing RWO node placement.
+
+`WATCHDOG_MODE=all` preserves the old combined check mode for direct callers. Unknown modes,
+missing service credentials, and empty snapshot selections fail before checks start. Each new
+CronJob has independent failed-run and stale-success alerts. Snapshot checks have a three-hour
+stale-success window. Restore drills have an eight-day window.
+
+When updating existing CronJobs, replace the complete Pod template to remove old mounts. A
+merge can retain volumes owned by an earlier deployer. Verify live templates before starting
+jobs. Existing Jobs retain their original templates until they finish or are removed. The split
+was deployed and verified on September 14. The service watchdog passed eight checks without a
+backup mount. The West snapshot job verified `2026-09-14T234514Z`. The West metadata restore
+recovered one organization, three users, six tokens, and four buckets. All three jobs completed
+on Nautilus West nodes while the Central snapshot Pod still reported `FailedMount`. No Central
+restoration or full time-series recovery is claimed.
+
+Both reviews found no blockers. The full check passed 3,722 main tests and 126 Dagster tests.
+All five live templates match their intended mounts, placement, and image digests. Prometheus
+loaded the added jobs with healthy rule evaluation. Evidence, logs, and captured manifests are
+under `/tmp/ihv-watchdog-split/`. Manual verification jobs disabled webhook delivery.
+
 ## Metadata and watchdog checks
 
 `metadata_payload.py` owns multipart parsing and the raw Bolt payload checks. Both live callers
@@ -231,3 +291,45 @@ Build logs, rollback manifests, source checks, row samples, and Job results are 
 `tmp/task-influx-deploy/`. For later releases, apply the bridge before the watchdog so its
 schema exists first. Retain the legacy tables throughout validation and rollback. Rolling back
 the image resumes the old mirror from its original state without deleting the new tables.
+
+## Independent full backups
+
+The deployment bundle at `sensors/influxdb/full-backup.yaml` defines two independent jobs.
+Apply that bundle with `kubectl -n nrp-thingsboard apply -f sensors/influxdb/full-backup.yaml`.
+The jobs share one command through a YAML anchor. Each mounts only its own backup PVC. West
+retains the `influxdb-backup` name and 03:17 UTC schedule. Central uses
+`influxdb-backup-central` at 03:47 UTC and retains the existing Central RWO node placement.
+Both use the pinned InfluxDB 2.7.12 image and retain 14 complete backups per destination.
+
+Each job backs up the full instance directly. Regional backups therefore represent separate
+capture times. Neither job reads the other region. The command validates required metadata
+files, gzip integrity, and Bolt size and nonzero-byte counts. It publishes the timestamped
+backup directory only after those checks pass. Failed copies do not prune existing backups.
+These checks do not replace a restore drill. Independent alerts allow 30 hours between
+successes.
+
+Central storage is under known maintenance, as reported by the user. Central job startup
+failures during that maintenance do not block West. No administrator operation is required for
+this split. Central recovery remains unverified until its storage returns.
+
+The full-backup split was deployed on September 14 with tenant permissions. The West test
+completed in about six minutes during Central maintenance. It published `2026-09-14T232151Z`:
+88 files totaling 226,866,820 bytes. A separate read-only Job validated Bolt metadata, parsed
+the manifest, and checked the completion record. All gzip files passed validation in the backup
+Job. The full gate passed 3,711 main tests and 126 Dagster tests. Both reviews found no
+blockers. Live definitions match their single-PVC regional configuration.
+
+This run retains a pre-existing qualification: Influx reported 13 removed-shard warnings. The
+old 03:17 backup reported exactly the same IDs. None has a current shard data directory on the
+primary. These warnings are not classified as harmless or waived. The CLI skips a shard when
+its backup request returns not found, as shown in the
+[upstream backup implementation](https://raw.githubusercontent.com/influxdata/influx-cli/v2.7.5/clients/backup/backup.go).
+Restore completeness remains a separate open TODO item. The regional isolation test passed, but
+no clean full-restore result is claimed. Evidence is in `/tmp/ihv-full-backup-split/`.
+
+## Central maintenance
+
+The four Central backup, snapshot, check, and restore schedules are suspended during the known
+storage outage. Their West equivalents remain enabled and have successful runs. Do not resume
+Central schedules until storage recovery is verified. Existing Central claims and completed
+evidence remain intact. Suspension is not proof of Central recovery.

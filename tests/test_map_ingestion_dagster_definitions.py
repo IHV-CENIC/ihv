@@ -128,3 +128,53 @@ def test_dagster_assets_are_split_into_operator_groups() -> None:
         "map_ingestion_07_publish_decision",
         "map_ingestion_08_pipeline_summary",
     }
+
+
+@pytest.mark.parametrize("exists", [True, False])
+def test_direct_odm_schedule_uses_worker_approval_probe(monkeypatch, tmp_path, exists):
+    """Remote approval gates scheduling while worker approval creation stays disabled."""
+    dagster = pytest.importorskip("dagster")
+    from ingestion.dagster import dagster_schedules
+
+    definitions = load_optional_dagster_definitions()
+    schedule = definitions.resolve_schedule_def("map_direct_odm_batch_schedule")
+    paths = []
+
+    def probe(path):
+        paths.append(path)
+        return exists
+
+    monkeypatch.setattr(dagster_schedules, "approval_manifest_exists", probe)
+    monkeypatch.setattr(dagster_schedules, "_direct_odm_batch_has_active_run", lambda _: False)
+    with dagster.DagsterInstance.local_temp(str(tmp_path)) as instance:
+        result = schedule.evaluate_tick(dagster.build_schedule_context(instance=instance))
+    assert paths == [dagster_schedules._DIRECT_ODM_BATCH_DEFAULTS["approval_manifest_path"]]
+    if exists:
+        assert len(result.run_requests) == 1
+        config = result.run_requests[0].run_config["ops"]["map_direct_odm_batch"]["config"]
+        assert config["create_approval"] is False
+        assert config["submit"] is True
+    else:
+        assert not result.run_requests
+        assert "explicit direct-ODM approval" in result.skip_message
+
+
+def test_direct_odm_schedule_surfaces_unavailable_approval_storage(monkeypatch, tmp_path):
+    """Storage failures remain visible and cannot produce a run request."""
+    dagster = pytest.importorskip("dagster")
+    from ingestion.dagster import dagster_schedules
+
+    definitions = load_optional_dagster_definitions()
+    schedule = definitions.resolve_schedule_def("map_direct_odm_batch_schedule")
+
+    def unavailable(_path):
+        raise RuntimeError("Approval storage is unavailable.")
+
+    monkeypatch.setattr(dagster_schedules, "approval_manifest_exists", unavailable)
+    monkeypatch.setattr(dagster_schedules, "_direct_odm_batch_has_active_run", lambda _: False)
+    from dagster._core.errors import ScheduleExecutionError
+
+    with dagster.DagsterInstance.local_temp(str(tmp_path)) as instance:
+        with pytest.raises(ScheduleExecutionError) as error:
+            schedule.evaluate_tick(dagster.build_schedule_context(instance=instance))
+    assert str(error.value.__cause__) == "Approval storage is unavailable."

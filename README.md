@@ -154,7 +154,7 @@ with the ChirpStack API generated-code runtime required by the general environme
 checked-in `map/.envrc` activates that environment when working in the map subtree. `make all`
 excludes Dagster modules from the general pytest phase and runs every matching Dagster test
 once through `make test-dagster`. A missing isolated environment is a hard failure rather than
-a skip. `requirements-dagster.txt` pins the same four direct Dagster packages used by the
+a skip. `requirements-dagster.txt` pins the same five direct Dagster packages used by the
 runtime image build, so rerun its install command after that file changes.
 
 The checked-in VS Code settings discover both environments through the Python Environments

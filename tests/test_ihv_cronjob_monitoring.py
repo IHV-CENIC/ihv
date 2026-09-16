@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,6 +16,7 @@ RECONCILER = ROOT / "k8s/monitoring/reconcile_thingsboard_influxdb_alerts.sh"
 EXPECTED_CRONJOBS = {
     "cephfs-webdav-restart",
     "cvat-import-worker-autoscaler",
+    "cvat-postgres-tls-health",
     "dagster-webdav-restart",
     "ihv-cephfs-free-space-health",
     "ihv-chirpstack-archive-deadman",
@@ -26,8 +28,13 @@ EXPECTED_CRONJOBS = {
     "ihv-sort-unsorted-nightly",
     "ihv-weather-gov-observation-sync",
     "influxdb-backup",
+    "influxdb-backup-central",
     "influxdb-metadata-snapshot",
+    "influxdb-metadata-snapshot-central",
     "influxdb-restore-drill",
+    "influxdb-restore-drill-central",
+    "influxdb-snapshot-check-west",
+    "influxdb-snapshot-check-central",
     "ihv-cluster-node-review",
     "influxdb-standby-reconcile",
     "influxdb-watchdog",
@@ -36,6 +43,8 @@ EXPECTED_CRONJOBS = {
     "map-dagster-restart",
     "map-dagster-run-pod-health",
     "map-postgis-restart",
+    "map-postgis-tls-health",
+    "map-postgis-native-reload-health",
     "map-stac-api-restart",
     "qdrant-restart",
     "thingsboard-native-postgres-backup",
@@ -206,3 +215,88 @@ def test_failure_logging_fixture_inherits_legacy_notification_suppression() -> N
     )
     env_from = fixture["spec"]["template"]["spec"]["containers"][0]["envFrom"]
     assert {"secretRef": {"name": "jhub-hub-restart-email", "optional": True}} in env_from
+
+
+@pytest.mark.parametrize("cronjob", ["influxdb-watchdog", "cvat-postgres-tls-health"])
+def test_suspended_cronjob_freshness_with_real_prometheus(
+    tmp_path: Path, cronjob: str
+) -> None:
+    """Replay suspension, resume, metric loss, and independent namespace schedules."""
+    import shutil
+    import subprocess
+
+    promtool = shutil.which("promtool")
+    assert promtool is not None, "promtool is required for CronJob alert verification"
+    alert = next(
+        rule for rule in _alert_rules() if rule["alert"] == "IHVCronJobLastSuccessStale"
+    )
+    rule_file = tmp_path / "rules.yaml"
+    rule_file.write_text(yaml.safe_dump({"groups": [{"name": "freshness", "rules": [alert]}]}))
+    namespace = "ihv-cenic"
+    labels = f'namespace="{namespace}",cronjob="{cronjob}"'
+    cases = [
+        ("active", labels, "0+0x12", True),
+        ("suspended", labels, "1+0x12", False),
+        ("missing suspension metric", None, "", True),
+        ("resume", labels, "1+0x2 0+0x9", True),
+        ("suspension metric disappears", labels, "1+0x2 stale _ _ _ _ _ _ _ _ _", True),
+        ("other namespace", labels.replace(namespace, "nrp-thingsboard"), "1+0x12", True),
+        ("other schedule", labels.replace(cronjob, "map-postgis-restart"), "1+0x12", True),
+    ]
+    tests = []
+    for name, suspended_labels, values, expected in cases:
+        series = [
+            {
+                "series": f"ihv:cronjob_last_success_age_seconds:max{{{labels}}}",
+                "values": "36000+0x12",
+            }
+        ]
+        if suspended_labels is not None:
+            series.append(
+                {
+                    "series": f"kube_cronjob_spec_suspend{{{suspended_labels}}}",
+                    "values": values,
+                }
+            )
+        expected_alerts = []
+        if expected:
+            annotations = {
+                key: value.replace("{{ $labels.namespace }}", namespace).replace(
+                    "{{ $labels.cronjob }}", cronjob
+                )
+                for key, value in alert["annotations"].items()
+            }
+            expected_alerts = [
+                {
+                    "exp_labels": {
+                        **alert["labels"],
+                        "namespace": namespace,
+                        "cronjob": cronjob,
+                    },
+                    "exp_annotations": annotations,
+                }
+            ]
+        tests.append(
+            {
+                "name": name,
+                "interval": "1m",
+                "input_series": series,
+                "alert_rule_test": [
+                    {
+                        "eval_time": "10m",
+                        "alertname": alert["alert"],
+                        "exp_alerts": expected_alerts,
+                    }
+                ],
+            }
+        )
+    replay = tmp_path / "replay.yaml"
+    replay.write_text(
+        yaml.safe_dump(
+            {"rule_files": [str(rule_file)], "evaluation_interval": "1m", "tests": tests}
+        )
+    )
+    result = subprocess.run(
+        [promtool, "test", "rules", str(replay)], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

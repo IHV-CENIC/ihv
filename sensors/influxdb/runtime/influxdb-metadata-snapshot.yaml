@@ -27,7 +27,7 @@ spec:
                       key: admin-token
                       name: nrp-thingsboard-influxdb-influxdb2-auth
                 - name: DESTS
-                  value: /snap-cephfs,/snap-central
+                  value: /snap-cephfs
                 - name: RETAIN
                   value: "192"
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:854f3fd570e479363d1eb9102e857650b0269ab755e4a64f26517ce1a95c94d4
@@ -45,11 +45,9 @@ spec:
               volumeMounts:
                 - mountPath: /snap-cephfs
                   name: cephfs
-                - mountPath: /snap-central
-                  name: central
           dnsPolicy: ClusterFirst
           nodeSelector:
-            kubernetes.io/hostname: nrp-c16.nysernet.org
+            topology.kubernetes.io/region: us-west
           restartPolicy: OnFailure
           schedulerName: default-scheduler
           securityContext: {}
@@ -62,9 +60,6 @@ spec:
             - name: cephfs
               persistentVolumeClaim:
                 claimName: influx-backup
-            - name: central
-              persistentVolumeClaim:
-                claimName: influx-backup-central
   schedule: "*/15 * * * *"
   successfulJobsHistoryLimit: 2
   suspend: false

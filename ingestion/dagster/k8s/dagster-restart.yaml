@@ -21,9 +21,6 @@ rules:
   - apiGroups: ["apps"]
     resources: ["deployments"]
     verbs: ["get", "list", "watch", "patch"]
-  - apiGroups: ["apps"]
-    resources: ["deployments/scale"]
-    verbs: ["get", "patch", "update"]
   - apiGroups: [""]
     resources: ["pods"]
     verbs: ["get", "list", "watch"]
@@ -101,54 +98,29 @@ spec:
                   namespace="${POD_NAMESPACE:-ihv-cenic}"
                   rollout_timeout="${ROLLOUT_TIMEOUT:-900s}"
 
-                  clear_hostname_pin() {
-                    deployment="$1"
-                    pinned_hostname="$(
-                      kubectl -n "${namespace}" get deployment "${deployment}" \
-                        -o jsonpath='{.spec.template.spec.nodeSelector.kubernetes\.io/hostname}'
-                    )"
-                    if [ -n "${pinned_hostname}" ]; then
-                      echo "Clearing stale ${deployment} hostname pin ${pinned_hostname}..."
-                      kubectl -n "${namespace}" patch deployment "${deployment}" \
-                        --type=json \
-                        -p='[{"op":"remove","path":"/spec/template/spec/nodeSelector/kubernetes.io~1hostname"}]'
+                  # Validate both services before changing either template. Recreate prevents
+                  # overlapping daemon processes without changing desired replica counts.
+                  for deployment in map-dagster-webserver map-dagster-daemon; do
+                    strategy="$(kubectl -n "${namespace}" get deployment "${deployment}" \
+                      -o jsonpath='{.spec.strategy.type}')"
+                    if [ "${strategy}" != Recreate ]; then
+                      echo "${deployment} must use the Recreate strategy." >&2
+                      exit 1
                     fi
-                  }
+                  done
 
-                  wait_for_deleted() {
-                    selector="$1"
-                    if kubectl -n "${namespace}" get pods -l "${selector}" -o name | grep -q .; then
-                      kubectl -n "${namespace}" wait \
-                        --for=delete pod \
-                        -l "${selector}" \
-                        --timeout="${rollout_timeout}"
+                  for deployment in map-dagster-webserver map-dagster-daemon; do
+                    replicas="$(kubectl -n "${namespace}" get deployment "${deployment}" \
+                      -o jsonpath='{.spec.replicas}')"
+                    if [ "${replicas}" = 0 ]; then
+                      echo "Skipping stopped deployment ${deployment}."
+                      continue
                     fi
-                  }
-
-                  clear_hostname_pin "map-dagster-daemon"
-                  clear_hostname_pin "map-dagster-webserver"
-
-                  echo "Scaling Dagster daemon down before webserver..."
-                  kubectl -n "${namespace}" scale deployment/map-dagster-daemon --replicas=0
-                  echo "Scaling Dagster webserver down..."
-                  kubectl -n "${namespace}" scale deployment/map-dagster-webserver --replicas=0
-
-                  echo "Waiting for Dagster daemon pods to terminate..."
-                  wait_for_deleted "app=map-dagster-daemon"
-                  echo "Waiting for Dagster webserver pods to terminate..."
-                  wait_for_deleted "app=map-dagster-webserver"
-
-                  echo "Starting Dagster webserver..."
-                  kubectl -n "${namespace}" scale deployment/map-dagster-webserver --replicas=1
-                  kubectl -n "${namespace}" rollout status \
-                    deployment/map-dagster-webserver \
-                    --timeout="${rollout_timeout}"
-
-                  echo "Starting Dagster daemon..."
-                  kubectl -n "${namespace}" scale deployment/map-dagster-daemon --replicas=1
-                  kubectl -n "${namespace}" rollout status \
-                    deployment/map-dagster-daemon \
-                    --timeout="${rollout_timeout}"
+                    echo "Restarting ${deployment} without changing its replica count..."
+                    kubectl -n "${namespace}" rollout restart "deployment/${deployment}"
+                    kubectl -n "${namespace}" rollout status "deployment/${deployment}" \
+                      --timeout="${rollout_timeout}"
+                  done
 
                   echo "Safe Dagster restart completed."
               env:

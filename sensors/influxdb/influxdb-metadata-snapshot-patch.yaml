@@ -9,4 +9,5 @@ spec:
       template:
         spec:
           nodeSelector:
-            kubernetes.io/hostname: nrp-c16.nysernet.org
+            kubernetes.io/hostname: null
+            topology.kubernetes.io/region: us-west
