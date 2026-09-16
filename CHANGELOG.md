@@ -2,6 +2,11 @@
 
 ## 2026-09-16
 
+- Start the independent Pacific TimescaleDB copy while preserving West and East. Use the
+  verified replication TLS setup with a new regional claim and bounded source slot. The
+  separate Pacific claim is Bound and the base backup is streaming. West health checks pass.
+  Final replica SQL, TLS, replay, and sampled parity verification remain pending.
+
 - Verify short TimescaleDB replica-link outage recovery. West committed writes and received
   newer sensor data while East replay stopped. Verified TLS streaming and canary parity
   returned after isolation was removed. Both database Pods and PVCs were retained, and test

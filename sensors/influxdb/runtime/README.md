@@ -565,3 +565,31 @@ script are in `/tmp/ihv-timescale-outage-20260916/`.
 This proves short link-interruption recovery from retained WAL. It does not establish extended
 regional storage recovery, expired-history reseeding, promotion, or application failover. Those
 remain the core recovery work. The prepared additional alert rules remain undeployed.
+
+### Pacific TimescaleDB copy
+
+`timescaledb-pacific.yaml` defines the second independent regional copy. It uses the same
+pinned PostgreSQL and TimescaleDB image, verified replication TLS settings, and startup
+ConfigMap as East. The target has a separate 100 GiB `rook-ceph-block-pacific` claim and slot
+`ihv_timescaledb_pacific`. The primary slot-retention bound remains 4,096 MB. West and East
+stay in place while this copy is built.
+
+The [NRP storage catalog](https://nrp.ai/documentation/userdocs/storage/ceph/) identifies
+Pacific RBD storage as Hawaii and Guam. Live storage-class metadata identifies Ceph cluster
+`rook-pacific`. The selected node, `fiona.its.hawaii.edu`, reports region `pacific` and
+architecture `amd64`. It is Ready and hosts the existing healthy Pacific ThingsBoard replica.
+Namespace quota and current node requests permit the candidate's one CPU and 16 GiB memory
+request. The certificate and database specifications passed server admission.
+
+Issue the target certificate and copy matching source role credentials before creating the
+replica. Verify the certificate CA, the existing startup ConfigMap, and the bounded source
+slot. Keep credential bytes out of logs and evidence files. The guarded bootstrap records
+created identities and refuses retained target claims or a repeated creation attempt.
+
+The guarded bootstrap succeeded on September 16. The separate Pacific claim is Bound and the
+24.5 GB base backup is streaming on Hawaii compute. All eight West stateful Pods remain ready.
+The West transactional database check passed, and ThingsBoard sensor data was fresh. After the
+copy completes, require actual SQL recovery mode, verified TLS streaming, replay through a
+captured West position, and nonempty sampled parity for both bridge streams. Creating a fresh
+copy does not prove expired-history detection, promotion, or failback. Evidence is in
+`/tmp/ihv-timescale-pacific-20260916/`.

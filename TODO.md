@@ -178,6 +178,13 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     for 35 seconds. Verified TLS streaming and all three rows recovered without Pod or PVC
     replacement. The isolation policy and owned canary were removed, including replica cleanup.
     Extended outages, expired-history reseeding, and coordinated promotion remain unproven.
+    Prepare the planned Pacific copy before replacement testing. The candidate preserves West
+    and East and uses a separate 100 GiB Pacific claim, the proven TLS startup override, and a
+    dedicated bounded slot. Hawaii compute and Pacific storage mapping passed live preflight.
+    The resource passed admission. The guarded bootstrap succeeded, and the separate Pacific
+    claim is Bound on Hawaii compute. The 24.5 GB base backup is streaming. All eight West
+    stateful Pods remain ready, the transactional database check passed, and sensor data is
+    fresh. Final replica SQL, TLS, replay, and sampled parity verification remain pending.
   - [x] Preserve replication TLS settings through Spilo startup. The replica-only override now
         retains `verify-full` and `/tls/ca.crt`. It removes unrelated secrets and stops startup
         if environment enumeration fails. The live receiver verifies the West hostname and CA.

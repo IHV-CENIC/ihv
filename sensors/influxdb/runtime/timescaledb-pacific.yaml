@@ -1,0 +1,85 @@
+# Provision the certificate and matching source credentials before the cluster.
+# The source slot must exist with bounded WAL retention before bootstrap.
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: thingsboard-timescaledb-pacific-server
+  namespace: nrp-thingsboard
+spec:
+  secretName: thingsboard-timescaledb-pacific-server
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - thingsboard-timescaledb-pacific
+    - thingsboard-timescaledb-pacific.nrp-thingsboard
+    - thingsboard-timescaledb-pacific.nrp-thingsboard.svc
+    - thingsboard-timescaledb-pacific.nrp-thingsboard.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  issuerRef:
+    name: thingsboard-timescaledb-native-ca
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: acid.zalan.do/v1
+kind: postgresql
+metadata:
+  name: thingsboard-timescaledb-pacific
+  namespace: nrp-thingsboard
+spec:
+  teamId: thingsboard
+  numberOfInstances: 1
+  dockerImage: ghcr.io/zalando/spilo-17:4.0-p2@sha256:23861da069941ff5345e6a97455e60a63fc2f16c97857da8f85560370726cbe7
+  postgresql:
+    version: "16"
+    parameters:
+      max_slot_wal_keep_size: "4096"
+  volume:
+    size: 100Gi
+    storageClass: rook-ceph-block-pacific
+  resources:
+    requests:
+      cpu: "1"
+      memory: 16Gi
+    limits:
+      cpu: "1"
+      memory: 16Gi
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: topology.kubernetes.io/region
+              operator: In
+              values: [pacific]
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [fiona.its.hawaii.edu]
+  spiloFSGroup: 103
+  tls:
+    secretName: thingsboard-timescaledb-pacific-server
+    caFile: ca.crt
+  standby:
+    standby_host: thingsboard-timescaledb.nrp-thingsboard.svc.cluster.local
+    standby_port: "5432"
+  env:
+    - name: STANDBY_PRIMARY_SLOT_NAME
+      value: ihv_timescaledb_pacific
+    - name: PATRONI_REPLICATION_SSLMODE
+      value: verify-full
+    - name: PATRONI_REPLICATION_SSLROOTCERT
+      value: /tls/ca.crt
+  additionalVolumes:
+    - name: timescaledb-patroni-tls-startup
+      mountPath: /etc/runit/runsvdir/default/patroni/run
+      subPath: run
+      targetContainers: [postgres]
+      volumeSource:
+        configMap:
+          name: timescaledb-patroni-tls-startup
+          defaultMode: 493
