@@ -108,9 +108,16 @@ NRP default containers:
 
 The Sensor Data profile includes the public sensor export notebook, its shared modules, and all
 export dependencies. It uses a CPU image and copies `sensor-data-export.ipynb` into the user's
-persistent home on the first start. Existing notebook edits are preserved. Open that file in
-JupyterLab and run its cells. CSV, JSON, and Excel files go into a new directory under
-`~/sensor-exports`. Sensor reads need no private credentials beyond the normal Hub sign-in.
+persistent home on every launch. This file always contains the current release. Save custom
+notebook edits under another filename if you want to retain them across launches. Existing
+exports are preserved. Open the notebook in JupyterLab and run its cells. Startup repairs an
+unwritable checkpoint directory through a writable copy, retaining the original directory as a
+timestamped backup. CSV, JSON, and Excel files go into a new directory under
+`~/sensor-exports`. Sensor reads need no private credentials beyond the normal Hub sign-in. New
+JupyterHub homes request 20 GiB for large exports in all profiles. Existing home volumes retain
+their capacity until expanded. The September 16 rollout also requested 20 GiB for all three
+existing JupyterHub home volumes. Stopped servers complete filesystem expansion when they next
+start.
 
 Build its image through the shared cluster builder:
 

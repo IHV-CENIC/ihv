@@ -36,7 +36,8 @@ The generator clears outputs and execution counts.
 
 ## Export sensor observations
 
-Select Sensor Data in JupyterHub and open `sensor-data-export.ipynb`. The image includes all
+Select Sensor Data in JupyterHub. The profile opens `sensor-data-export.ipynb`. This notebook
+refreshes on every launch. Save custom edits under another filename. The image includes all
 dependencies. For a local checkout, open `influx-sensor-export.ipynb` and install
 `influxdb-client`, `pandas`, and `openpyxl` in the kernel. Run the notebook from top to bottom.
 
@@ -51,6 +52,9 @@ public defaults from `sensor_notebook` without private environment overrides. Ex
 canonical measurement names and raw values, with one row per observation. UTC text timestamps
 preserve their offset in CSV, JSON, and Excel. Each run writes a new directory in
 `tmp/sensor-exports`, or `~/sensor-exports` in JupyterHub. Existing files are never replaced.
+Long selections use daily query batches and write directly to disk. The output directory
+receives files only after all batches succeed. Progress shows completed batches and
+observations. Measurement discovery defaults to the last seven days of the selected interval.
 Excel permits 1,048,575 observations plus the header. Use CSV or JSON for larger results.
 
 The shared notebook generator also regenerates this export notebook and clears its outputs.

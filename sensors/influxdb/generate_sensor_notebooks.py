@@ -204,16 +204,19 @@ def render_export_notebook() -> dict[str, object]:
 # Export public IHV sensor data
 
 Use the Sensor Data profile in JupyterHub, or open this notebook from an IHV checkout.
+The Hub refreshes `sensor-data-export.ipynb` on every launch. Save custom edits under
+another filename if you want to keep them. Previously exported files are retained.
 The Hub image includes Python, `influxdb-client`, `pandas`, and `openpyxl`. For a local
 checkout, install missing packages in your notebook kernel with
 `%pip install influxdb-client pandas openpyxl`.
 
-No login or private credentials are needed. The shared module uses the included public
-read-only credential. It does not read the repository `.env` or private token overrides.
+JupyterHub requires your usual sign-in. No private database credentials are needed.
+The shared module uses the included public read-only credential. \
+It does not read the repository `.env` or private token overrides.
 
 1. Inspect the available sensor types and blocks.
 2. Set a UTC date range and optional filters.
-3. Export the results to CSV, JSON, and Excel.
+3. Choose CSV, JSON, or Excel, then export.
 """,
             ),
             (
@@ -239,7 +242,7 @@ from sensors.influxdb.sensor_export import (  # noqa: E402
     ExportFilters,
     load_sensor_export,
     sensor_catalog,
-    write_sensor_export,
+    export_sensor_selection,
 )
 
 catalog = sensor_catalog()
@@ -251,8 +254,74 @@ display(catalog)
                 """
 ## Select observations
 
-The start is inclusive and the stop is exclusive. Use ISO timestamps with `Z` or an explicit
-UTC offset. Empty tuples include all available values. Filters combine with AND.
+Edit the `ExportFilters(...)` values in the next code cell, then run that cell.
+The default selection covers the last 24 hours for all devices in the catalog.
+
+### Date range
+
+`start` is inclusive and `stop` is exclusive. The start must be earlier than the stop.
+Use full ISO timestamps with `Z` for UTC or an explicit UTC offset.
+For one UTC calendar day, use `start="2026-09-14T00:00:00Z"` and
+`stop="2026-09-15T00:00:00Z"`. Midnight on September 15 is excluded.
+`"2026-09-14T08:00:00-07:00"` is equivalent to `"2026-09-14T15:00:00Z"`.
+For the last seven days, change `timedelta(days=1)` to `timedelta(days=7)`.
+Use a short range first to check your selection before requesting a larger export.
+
+### Optional filters
+
+| Filter | Selects | Example |
+| --- | --- | --- |
+| `sensor_types` | Catalog `sensor_type` | `("EM500-CO2-915M",)` |
+| `blocks` | Current block labels from the catalog's `block` column | `("P", "Cc")` |
+| `device_names` | Catalog `device_name` | `("EM500-CO2-915M-1",)` |
+| `measurements` | Canonical measurement names | `("device_frmpayload_data_co2",)` |
+| `slopes` | Catalog `slope` | `("upslope", "downslope")` |
+| `labels` | Catalog `label` | `("CO₂ Sensor - P",)` |
+| `latitude_range` | Latitude in decimal degrees | `(38.45, 38.47)` |
+| `longitude_range` | Longitude in decimal degrees | `(-122.91, -122.88)` |
+| `altitude_asl_m_range` | Altitude in meters above sea level | `(30, 60)` |
+
+Numeric ranges include both endpoints. Use `(minimum, maximum)` or `None` for no restriction.
+Devices with missing metadata do not match an active filter on that field.
+All metadata comes from the current fleet map. A slope is a category, not an angle.
+Latitude and longitude ranges together select a rectangular area.
+For western longitudes, the more negative number comes first.
+
+Use Python tuples of quoted names for category filters. `()` applies no category restriction.
+Keep the trailing comma for one value: `("P",)`. `("P")` is a string, not a tuple.
+For multiple values, use `("P", "Cc")`. Names must match exactly, including capitalization.
+Wildcards, partial names, regular expressions, and comparisons such as `">400"` are not
+supported.
+
+Values within one filter combine with OR. Different filters combine with AND.
+For example, these settings select CO2 observations from EM500 devices in either P or Cc:
+
+```python
+sensor_types=("EM500-CO2-915M",),
+blocks=("P", "Cc"),
+device_names=(),
+measurements=("device_frmpayload_data_co2",),
+```
+
+Copy those settings into `ExportFilters(...)`, keeping the `start` and `stop` arguments.
+To select one device, set `device_names=("EM500-CO2-915M-1",)` and clear the other
+device-selection filters. Otherwise, that device must match all selected metadata filters.
+To select CO2 and temperature together, use:
+
+```python
+measurements=("device_frmpayload_data_co2", "device_frmpayload_data_temperature"),
+```
+
+Measurement names depend on the sensor family. The catalog lists devices, types, and blocks,
+but not measurements.
+To find measurement names, run the measurement discovery cell below. \
+Copy the exact names into your filter.
+
+If you get `No fleet devices match the export filters`, check your names and combined
+selections against the catalog.
+Zero observations means the selected devices have no matching observations in that interval.
+Check the measurement names or try another date range, then rerun the selection and export
+cells.
 
 Block labels come from the current checked-in fleet map. They do not prove a device's
 location at the observation time. Sensor types use fleet application names, with the SE01
@@ -270,10 +339,14 @@ filters = ExportFilters(
     blocks=(),  # Example: ("P", "Cc")
     device_names=(),
     measurements=(),  # Example: ("device_frmpayload_data_co2",)
+    slopes=(),  # Example: ("upslope",)
+    labels=(),  # Copy exact labels from the catalog.
+    latitude_range=None,  # Example: (38.45, 38.47)
+    longitude_range=None,  # Example: (-122.91, -122.88)
+    altitude_asl_m_range=None,  # Example: (30, 60), in meters above sea level.
 )
-frame = load_sensor_export(filters)
-print(f"Loaded {len(frame):,} observations")
-display(frame.head(20))
+print(f"Selection: {filters.start} to {filters.stop} (stop excluded)")
+print("Run the export cell below to fetch and save this selection.")
 """,
             ),
             (
@@ -281,26 +354,62 @@ display(frame.head(20))
                 """
 ## Save the exports
 
+Long date ranges are fetched in daily batches and written to disk as they arrive.
+The progress line shows completed batches and observations. Wait for the final file paths.
+A failed export does not publish partial files. You can rerun the export cell to try again.
+The preview shows only the first 20 observations; all matching observations are exported.
+
 Each row contains a UTC timestamp, device name, sensor type, current block, measurement name,
-and value. Timestamp text retains its UTC offset in all formats. An empty result still
+and value. It also includes `slope`, `latitude`, `longitude`, `label`, and `altitude_asl_m`.
+Coordinates are latitude and longitude in decimal degrees.
+Altitude is in meters above sea level.
+These fields describe the current fleet map, not historical positions.
+Missing metadata stays empty.
+Timestamp text retains its UTC offset in all formats. An empty result still
 exports column headers to CSV and Excel, and an empty list to JSON.
 
 The Hub saves files under `~/sensor-exports`. A local checkout uses `tmp/sensor-exports`.
-Each run uses a new directory. Existing files are never replaced. Excel supports at most \
-1,048,575 observations plus the header. Use CSV or JSON for
-larger results.
+Each run uses a new directory. Existing files are never replaced.
+
+Set `export_formats` in the next cell to choose the files to generate:
+
+- `("csv",)` generates CSV only (the default).
+- `("xlsx",)` generates Excel only.
+- `("csv", "xlsx")` generates CSV and Excel.
+- `("csv", "json", "xlsx")` generates all three formats.
+
+Keep the comma when choosing a single format. Each printed path is one generated file.
+Existing exports from earlier runs remain in their original directories.
+
+Each Excel workbook holds at most 1,048,575 observations plus its header.
+Larger Excel exports split into `sensor-data-part-001.xlsx`, `sensor-data-part-002.xlsx`,
+and so on. Every part repeats the column headers and preserves observation order.
+Smaller Excel exports use `sensor-data.xlsx`. CSV and JSON each remain a single file.
+
 """,
             ),
             (
                 "code",
                 """
+export_formats = ("csv",)  # Choose any combination of "csv", "json", and "xlsx".
+
 export_name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
 output_root = Path(
     os.environ.get("IHV_SENSOR_EXPORT_DIR", str(repo_root / "tmp/sensor-exports"))
 )
 output_dir = output_root / export_name
-for extension in ("csv", "json", "xlsx"):
-    destination = write_sensor_export(frame, output_dir / f"sensor-data.{extension}")
+result = None  # Clear a previous result before starting a new export.
+result = export_sensor_selection(
+    filters,
+    output_dir,
+    formats=export_formats,
+    progress=lambda batches, rows: print(
+        f"Completed {batches} batches: {rows:,} observations", end="\\r", flush=True
+    ),
+)
+print(f"\\nExported {result.observations:,} observations")
+display(result.preview)
+for destination in result.paths:
     print(destination)
 """,
             ),
@@ -312,6 +421,65 @@ for extension in ("csv", "json", "xlsx"):
 To export only CO2 observations from block P, set `blocks=("P",)` and
 `measurements=("device_frmpayload_data_co2",)`. Run the selection and export cells again.
 If no devices match, check the catalog. If no observations match, try a recent date range.
+
+### List a sensor type's measurements and dtypes
+
+Change `sensor_type` below to an exact value from the catalog's `sensor_type` column.
+The cell lists the combined measurements observed across all devices of that sensor type
+within your selected `start` and `stop`. It ignores the other selection filters.
+Expand the date range to find measurements that devices report less often.
+An empty table means no observations matched.
+
+`devices_reporting` counts devices with an observation for that measurement in the interval.
+Measurement coverage can differ within a catalog sensor type and date range.
+For EM500-CO2 devices, battery reports have a separate schedule: on network join and
+about once per day. Routine sensor packets need not contain a battery field.
+See the [Milesight uplink reference][em500-uplink].
+
+[em500-uplink]: https://www.milesight.com/products/docs/en/em500-co2/\
+protocol/em500/em500-co2-uplink.html
+Use a range of several days to discover infrequently reported measurements.
+A missing measurement does not by itself prove a sensor or ingestion fault.
+
+
+The dtype is inferred separately for each measurement from its returned values.
+`Int64`, `Float64`, `boolean`, and `string` describe the inferred pandas column types.
+`object` can indicate mixed value types.
+These are observed types, not a declared device schema.
+
+""",
+            ),
+            (
+                "code",
+                """
+import pandas as pd
+
+sensor_type = "EM500-CO2-915M"
+discovery_stop = datetime.fromisoformat(filters.stop.replace("Z", "+00:00"))
+discovery_start = max(
+    datetime.fromisoformat(filters.start.replace("Z", "+00:00")),
+    discovery_stop - timedelta(days=7),
+)
+type_observations = load_sensor_export(
+    ExportFilters(
+        start=discovery_start.isoformat(),
+        stop=discovery_stop.isoformat(),
+        sensor_types=(sensor_type,),
+        measurements=(),
+    )
+)
+measurement_types = pd.DataFrame(
+    [
+        {
+            "measurement": measurement,
+            "dtype": str(pd.Series(group["value"].tolist()).convert_dtypes().dtype),
+            "devices_reporting": group["device_name"].nunique(),
+        }
+        for measurement, group in type_observations.groupby("measurement")
+    ],
+    columns=["measurement", "dtype", "devices_reporting"],
+)
+display(measurement_types)
 """,
             ),
         ],

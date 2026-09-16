@@ -281,7 +281,7 @@ singleuser:
       - name: ihv-data-cephfs
         mountPath: /home/shared/ihv-data
         readOnly: true
-    capacity: 5Gi
+    capacity: 20Gi
     homeMountPath: /home/jovyan
     dynamic:
       storageClass: rook-ceph-block
@@ -330,7 +330,7 @@ singleuser:
       profile_group: IHV
       description: Export public sensor observations to CSV, JSON, and Excel.
       kubespawner_override:
-        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub@sha256:fb3c9c71cb31f007e8e522e07e41fe358a7c35f1b32ce0366ef82040ab7bdee1
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub@sha256:de8772610237fe4179475913f9df0f36dc1cb63233fb4f987a42bcb4e60e47e0
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
         uid: 1000

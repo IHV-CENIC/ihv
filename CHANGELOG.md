@@ -2,6 +2,23 @@
 
 ## 2026-09-16
 
+- Reorganize TODO by urgency and remove 36 completed tasks and subtasks after checking their
+  changelog coverage. Retain all 54 open items, shorten completed rollout history, and separate
+  core recovery, maintenance, conditional cleanup, watch-only incidents, and deferred CVAT
+  work.
+
+- Complete the Dagster West recovery checks recorded during the September 15 recovery. The
+  normal direct-ODM run `abd62b39-31be-4485-ac53-5e0a8899d93e` passed with candidate records
+  unchanged, and its original schedule resumed. The archive job verified 73,357 files and
+  50,836,637,922 bytes. A second West node passed inventory and size checks and rehashed 35
+  files totaling 819,603,213 bytes. Completeness against unavailable Central storage remains
+  unproven.
+
+- Export long sensor selections in daily batches with bounded memory and progress updates.
+  Split timed-out batches and publish files only after the full selection succeeds. Use direct
+  device filters and keep measurement discovery to a separate short interval. Request 20 GiB
+  for new Sensor Data homes to hold large exports.
+
 - Restore native ThingsBoard readiness to three of three on West. Retire only the stranded
   replica's ownership while preserving its Pod and claims. Verify the fresh replacement's
   quorum, TLS, replay, device parity, and read-only state with current sensor ingestion. Keep
@@ -14,16 +31,32 @@
   reason justifies less. Raise both Influx CPU requests and limits to 1 CPU while retaining
   existing memory budgets. Track the remaining workload audit.
 
+- Release the reviewed Sensor Data notebook with one current copy refreshed on each launch.
+  Repair unwritable checkpoint folders at startup and retain their backups. Clarify Hub
+  sign-in, format selection, and the separate daily EM500 battery schedule.
+
 - Review current service health and 12 hours of alerts. Sensors, Influx, Dagster, and
   monitoring pass live checks. Identify reduced ThingsBoard West database redundancy after a
   node became unreachable. Prioritize its recovery over handoff testing. Track
   reference-ingestion failure and distinguish recovered jobs, retained test records, and
   resource-sizing alerts.
 
+- Add slope, label, coordinate, and altitude filters to sensor exports. Let notebook users
+  choose output formats, defaulting to CSV. Split oversized Excel exports into numbered
+  workbooks with repeated headers and preserved observation order. Discover measurements across
+  a selected sensor type, with inferred dtypes and reporting device counts.
+
+- Include slope, coordinates, label, and altitude in sensor exports. Add a notebook cell that
+  lists a selected device's observed measurements and inferred dtypes for a date range.
+
 - Verify isolated Timescale recovery after required WAL history expires. A fresh East copy
   recovered all six canary rows and received a seventh write. Verified TLS, rejected writes,
   replay, and complete canary parity passed. Production state and retention remained unchanged.
   All recorded fixture resources were removed. Production failover remains pending.
+
+- Expand the sensor export notebook's filter guidance with date ranges, tuple syntax, exact
+  matching, combined selections, and measurement discovery examples. Track the shared
+  JupyterHub checkpoint permission repair separately from the completed single-user repair.
 
 - Verify the independent Pacific TimescaleDB copy on Hawaii compute and a separate regional
   claim. SQL recovery, verified TLS, rejected writes, replay, and nonempty samples from both
