@@ -2,6 +2,12 @@
 
 ## 2026-09-16
 
+- Review current service health and 12 hours of alerts. Sensors, Influx, Dagster, and
+  monitoring pass live checks. Identify reduced ThingsBoard West database redundancy after a
+  node became unreachable. Prioritize its recovery over handoff testing. Track
+  reference-ingestion failure and distinguish recovered jobs, retained test records, and
+  resource-sizing alerts.
+
 - Verify isolated Timescale recovery after required WAL history expires. A fresh East copy
   recovered all six canary rows and received a seventh write. Verified TLS, rejected writes,
   replay, and complete canary parity passed. Production state and retention remained unchanged.

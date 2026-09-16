@@ -45,6 +45,16 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
 
 ## Pending Tasks
 
+- [ ] Investigate the September 16 reference-ingestion failure. Job
+      `ihv-reference-ingest-nightly-29825940` failed with `BackoffLimitExceeded` at 11:00 UTC.
+      Its Pod logs are unavailable, and no newer success clears the alert. Recover its failure
+      bundle or reproduce the failure. Verify normal ingestion before closing this item.
+
+- [ ] Recheck the Dagster worker image-pull failure if it recurs naturally. The September 16
+      15:30 UTC pod-health run found `dagster-run-9adbcbcb-f8f5-4a1f-b0fd-a74b3b23f2e0-8tjdc`
+      in `ImagePullBackOff`. Subsequent health checks and the latest 12 runs succeeded. Capture
+      image identity, pull events, registry response, and node before attributing a cause.
+
 - [x] create a document ACCESS.md that covers how to access this project's data, from the
       perspective of an external user; start with an overview of the types of data available
       (i.e. imagery - sources, types, etc, sensor data; talk about how it's sorted (blocks,
@@ -81,6 +91,13 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
   placement, Ceph locations, and S3 endpoints separately. Design every replication and recovery
   step to work without administrator action or new privileges. Use tenant-owned transfer jobs,
   application controls, and database replication.
+  - [/] Restore the third healthy West ThingsBoard database instance after the September 16
+    node interruption. `thingsboard-native-postgres-3` is stuck terminating on unreachable
+    `ucm-fiona01.ucmerced.edu`. The primary and one local replica serve current sensor data,
+    but the cluster reports only two of three instances ready. Preserve old claims and avoid
+    forced detach. Use a verified tenant-owned replacement path or an independent West copy.
+    Require streaming, data checks, and current ingestion before resuming handoff testing. See
+    the [health review](k8s/monitoring/incidents/2026-09-16-health-and-alert-review.md).
   - [/] Stabilize sensor ingestion, Dagster, and their storage and monitoring dependencies.
     Restore working service before further regional hardening. During Central maintenance, no
     active workload should require Central storage. Move required work to verified West
