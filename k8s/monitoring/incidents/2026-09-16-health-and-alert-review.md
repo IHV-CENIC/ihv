@@ -76,3 +76,20 @@ several CVAT workers report recurring probe timeouts. CVAT remains the lowest pr
 Evidence: `/tmp/ihv-general-health-20260916/`. The Timescale handoff setup is recorded in
 `/tmp/ihv-timescale-handoff-20260916/`. Its source observer remains separate from this health
 review. No test alert or external message was sent.
+
+## Recovery and resource update
+
+At 20:52 UTC, the independent West ThingsBoard copy passed streaming, TLS, replay, device
+parity, and read-only checks. Source sensor data was 15 seconds old. Three healthy West data
+copies now exist. The native cluster still reports two ready members because instance 3 remains
+stranded. See the
+[copy evidence](../../../storage/thingsboard-regional-postgres.md#september-16-west-recovery-copy).
+
+Both Influx databases now request and allow 1 CPU. The primary retains 2 GiB requested RAM, and
+the standby retains 3 GiB. The standby completed its rollout and health check before the
+primary restarted. Both databases passed readiness and health checks after rollout. This
+confirms recovery with the new allocation, not elimination of all throttling. Workload request
+floors are now documented in the [resource policy](../README.md#pod-resource-alerts).
+
+Evidence: `/tmp/ihv-influx-request-floor-20260916/`. Native ThingsBoard recovery and reference
+ingestion remain open.

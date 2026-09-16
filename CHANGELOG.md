@@ -2,6 +2,13 @@
 
 ## 2026-09-16
 
+- Add and verify an independent West ThingsBoard database copy with separate claims and native
+  cluster host separation. Confirm TLS streaming, replay, device parity, and rejected writes.
+  Keep native-cluster recovery open because its third member remains stranded.
+- Set default workload requests to at least 1 CPU and 2 GiB RAM unless a documented workload
+  reason justifies less. Raise both Influx CPU requests and limits to 1 CPU while retaining
+  existing memory budgets. Track the remaining workload audit.
+
 - Review current service health and 12 hours of alerts. Sensors, Influx, Dagster, and
   monitoring pass live checks. Identify reduced ThingsBoard West database redundancy after a
   node became unreachable. Prioritize its recovery over handoff testing. Track

@@ -70,6 +70,11 @@ request at or below 2 GiB (2,147,483,648 bytes). Evaluate each resource separate
 be exempt for CPU and eligible for RAM. Any requested NVIDIA GPU is eligible. Completed pods
 and pods marked for deletion do not enter these resource rules.
 
+Use 1 CPU and 2 GiB RAM as the default workload request floors. Requests below these floors
+need a documented workload reason. Low observed use alone is not a reason to reduce an exempt
+allocation. Keep larger requests when the workload needs them. Set limits at least as high as
+requests, with additional headroom when measured bursts require it.
+
 | Signal              | Condition                                                    | Sustained duration |
 | ------------------- | ------------------------------------------------------------ | ------------------ |
 | CPU underuse        | At or below 20% of the pod CPU request                       | 1 hour             |

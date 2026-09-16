@@ -19,10 +19,10 @@ spec:
               value: "1073741824"
           resources:
             requests:
-              cpu: 500m
+              cpu: "1"
               memory: 2Gi
               ephemeral-storage: "0"
             limits:
-              cpu: 600m
+              cpu: "1"
               memory: 2400Mi
               ephemeral-storage: 10Gi

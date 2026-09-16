@@ -77,6 +77,15 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
       [regional storage policy](storage/regional-storage-policy.md). Record the accepted
       direction separately from migration and failover completion.
 
+- [ ] Audit workload requests against the default 1 CPU and 2 GiB RAM floors. Keep larger
+      allocations when needed. Require a documented workload reason for lower requests. Low use
+      within an exempt allocation is not sufficient justification. Influx primary and standby
+      CPU requests now meet the floor, and both databases passed rollout health checks. The
+      September 16 inventory found 52 templates below at least one floor, before exception and
+      init-container review. Evidence:
+      `/tmp/ihv-influx-request-floor-20260916/below-floor-inventory.json`. Preserve service
+      health during further rollouts.
+
 <!-- working-on: Implement West-primary operation with independent regional replicas and tested failover. -->
 
 - [/] Implement West-primary operation with independent regional replicas and tested failover.
@@ -96,8 +105,10 @@ Keep reusable development tools in `dev/`. Keep only logs and historical data in
     `ucm-fiona01.ucmerced.edu`. The primary and one local replica serve current sensor data,
     but the cluster reports only two of three instances ready. Preserve old claims and avoid
     forced detach. Use a verified tenant-owned replacement path or an independent West copy.
-    Require streaming, data checks, and current ingestion before resuming handoff testing. See
-    the [health review](k8s/monitoring/incidents/2026-09-16-health-and-alert-review.md).
+    The independent West copy passed streaming, TLS, device parity, replay, read-only, and
+    fresh-ingestion checks at 20:52 UTC. Three healthy West data copies now exist, but native
+    cluster recovery remains open because its third member is still terminating. See the
+    [health review](k8s/monitoring/incidents/2026-09-16-health-and-alert-review.md).
   - [/] Stabilize sensor ingestion, Dagster, and their storage and monitoring dependencies.
     Restore working service before further regional hardening. During Central maintenance, no
     active workload should require Central storage. Move required work to verified West

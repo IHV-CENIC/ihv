@@ -21,7 +21,7 @@ def _container(relative_path: str) -> dict[str, Any]:
 
 
 def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
-    """Keep bounded query headroom while reserving measured steady-state capacity."""
+    """Keep bounded query headroom while reserving the default CPU request floor."""
 
     primary = _container("sensors/influxdb/influxdb-primary-resource-patch.yaml")
     standby = _container("sensors/influxdb/influxdb-standby-resource-patch.yaml")
@@ -42,11 +42,11 @@ def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
         ],
         "resources": {
             "requests": {
-                "cpu": "500m",
+                "cpu": "1",
                 "memory": "2Gi",
                 "ephemeral-storage": "0",
             },
-            "limits": {"cpu": "600m", "memory": "2400Mi", "ephemeral-storage": "10Gi"},
+            "limits": {"cpu": "1", "memory": "2400Mi", "ephemeral-storage": "10Gi"},
         },
     }
     assert standby == {
@@ -64,8 +64,8 @@ def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
             {"name": "INFLUXD_QUERY_MAX_MEMORY_BYTES", "value": "536870912"},
         ],
         "resources": {
-            "requests": {"cpu": "600m", "memory": "3Gi"},
-            "limits": {"cpu": "600m", "memory": "3Gi"},
+            "requests": {"cpu": "1", "memory": "3Gi"},
+            "limits": {"cpu": "1", "memory": "3Gi"},
         },
     }
 

@@ -22,8 +22,8 @@ spec:
               value: "536870912"
           resources:
             requests:
-              cpu: 600m
+              cpu: "1"
               memory: 3Gi
             limits:
-              cpu: 600m
+              cpu: "1"
               memory: 3Gi

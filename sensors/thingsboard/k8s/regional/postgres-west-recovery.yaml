@@ -1,0 +1,115 @@
+# Independent West recovery copy while the original third instance is unavailable.
+# Keep the primary and its stranded claims in place. This replica does not route writes.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: thingsboard-postgres-west-recovery
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-postgres
+    app.kubernetes.io/part-of: thingsboard-native
+    ihv-storage-region: west
+spec:
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.9@sha256:cca50a94e2da46ddcaefb23260c805ed3b466763bd2a25e1617410176d5fd0ab
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+  enablePDB: true
+  failoverDelay: 30
+  smartShutdownTimeout: 180
+  stopDelay: 1800
+  resources:
+    limits:
+      cpu: 1000m
+      ephemeral-storage: 4Gi
+      memory: 12Gi
+    requests:
+      cpu: 1000m
+      ephemeral-storage: 1Gi
+      memory: 12Gi
+  instances: 1
+  bootstrap:
+    pg_basebackup:
+      source: thingsboard-native-postgres
+      database: thingsboard
+      owner: thingsboard
+      secret:
+        name: thingsboard-native-postgres-app
+  affinity:
+    nodeSelector:
+      topology.kubernetes.io/region: us-west
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+    tolerations:
+      - effect: NoSchedule
+        key: nautilus.io/system
+        operator: Equal
+        value: storage
+    additionalPodAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              cnpg.io/cluster: thingsboard-native-postgres
+          topologyKey: kubernetes.io/hostname
+  postgresql:
+    parameters:
+      archive_mode: "on"
+      archive_timeout: 5min
+      checkpoint_timeout: 15min
+      dynamic_shared_memory_type: posix
+      effective_cache_size: 4608MB
+      full_page_writes: "on"
+      log_destination: csvlog
+      log_directory: /controller/log
+      log_filename: postgres
+      log_rotation_age: "0"
+      log_rotation_size: "0"
+      log_truncate_on_rotation: "false"
+      logging_collector: "on"
+      maintenance_work_mem: 256MB
+      max_connections: "200"
+      max_parallel_workers: "32"
+      max_replication_slots: "32"
+      max_slot_wal_keep_size: 4GB
+      max_wal_size: 4GB
+      max_worker_processes: "32"
+      min_wal_size: 1GB
+      shared_buffers: 1536MB
+      shared_memory_type: mmap
+      shared_preload_libraries: ""
+      ssl_max_protocol_version: TLSv1.3
+      ssl_min_protocol_version: TLSv1.3
+      wal_compression: "on"
+      wal_keep_size: 2048MB
+      wal_level: logical
+      wal_log_hints: "on"
+      wal_receiver_timeout: 5s
+      wal_sender_timeout: 5s
+      work_mem: 16MB
+  storage:
+    storageClass: rook-ceph-block
+    size: 40Gi
+  walStorage:
+    storageClass: rook-ceph-block
+    size: 10Gi
+  replica:
+    primary: thingsboard-native-postgres
+    source: thingsboard-native-postgres
+  externalClusters:
+    - name: thingsboard-native-postgres
+      connectionParameters:
+        host: thingsboard-native-postgres-rw.nrp-thingsboard.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        options: -c wal_sender_timeout=60s
+        application_name: thingsboard-postgres-west-recovery
+      sslKey:
+        name: thingsboard-native-postgres-replication
+        key: tls.key
+      sslCert:
+        name: thingsboard-native-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: thingsboard-native-postgres-ca
+        key: ca.crt

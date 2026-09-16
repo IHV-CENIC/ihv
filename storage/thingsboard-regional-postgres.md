@@ -257,3 +257,24 @@ This completes initial Pacific replica deployment and monitoring verification. I
 prove extended-outage recovery, expired-history reseeding, fencing, promotion, or failback.
 Keep those rehearsals open. Do not repeat WAL-heavy tests on the failing South East storage
 topology.
+
+## September 16 West recovery copy
+
+At 20:52 UTC, `thingsboard-postgres-west-recovery` passed verification as an additional West
+replica. Its Pod runs on `rci-nrp-dtn-02.sdsu.edu`, separate from the native database nodes.
+Required Pod anti-affinity keeps future placement separate from the native cluster. Separate 40
+GiB data and 10 GiB WAL claims use `rook-ceph-block`. The maintained
+[manifest](../sensors/thingsboard/k8s/regional/postgres-west-recovery.yaml) records this copy.
+
+The replica streams asynchronously with TLS 1.3 and `sslmode=verify-full`. It replayed through
+source position `21/D9017828`, matched all 35 device identifiers and names, and reached the
+captured latest sensor timestamp. It rejected writes. Source sensor data was 15 seconds old.
+Existing database resources and claims retained their identities and specifications. Evidence:
+`/tmp/ihv-thingsboard-west-recovery-20260916/verified.json`.
+
+This adds a third healthy West data copy. It does not restore the native cluster to three ready
+members. Native instance 3 remains terminating on unreachable `ucm-fiona01.ucmerced.edu`. The
+primary and native instance 2 continue serving traffic. Production routing is unchanged.
+Preserve the stranded claims and keep native-cluster recovery open. The standard CloudNativePG
+destroy operation uses normal Pod deletion, so keeping its PVCs does not itself resolve this
+stuck deletion.
