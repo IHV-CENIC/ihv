@@ -79,7 +79,11 @@ must not make West operation depend on Central recovery or administrator action.
   [September 15 health note](k8s/monitoring/incidents/2026-09-15-health-and-alert-reconciliation.md).
   The pre-review September 17 UTC replay reported 40 due records. No historical Pod or event
   remains. See the
-  [evidence audit](k8s/monitoring/incidents/2026-09-16-node-review-evidence.md).
+  [evidence audit](k8s/monitoring/incidents/2026-09-16-node-review-evidence.md). Live readback
+  at 04:18 UTC on September 17 confirms the schedule is enabled and unchanged. Manual Job logs
+  report zero due reviews. Completion remains blocked until the September 21 scheduled run.
+  Capture its Job, Pod termination state, and logs before cleanup. Fresh evidence:
+  `/tmp/ihv-node-review-check-20260917/`.
 
 - [x] Review the 30 overdue node exclusions in the deployed registry. Include ten records newly
       due September 17 UTC. Retain all 40 with per-node evidence and September 24 review dates.
@@ -90,22 +94,24 @@ must not make West operation depend on Central recovery or administrator action.
       unchanged. See the
       [node review](k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md).
 
-- [ ] Qualify retained node exclusions before their next reviews. Review `k8s-haosu-07` and
-      `k8s-haosu-15` by September 19, and `hcc-chase-shor-c4705` by September 20. Review
-      `gp-engine.usd.edu` by September 22. Complete the per-node checks for the 40 retained
-      exclusions by September 24. Use the full hostnames in the registry. Preserve scheduler
-      taints and tenant permissions. Repeat workload checks on separate days before removal.
-      Include storage, GPU, build, or dependency paths where applicable. Recheck the two
-      incomplete workload image pulls without assuming a node or registry cause.
+- [/] Qualify retained node exclusions before their next reviews. The September 17 review
+  retained the four earliest-due exclusions after bounded checks. Their next reviews are
+  September 24, with the other 40 records. Both Haosu nodes passed Redis and read-only API
+  checks. Map passed PostGIS writes and a fresh-Pod reopen on a disposable PVC. Nebraska could
+  not schedule. Nysernet later passed cached Dagster startup and read-only West claim checks.
+  Hartford still stalls on the maintained monitoring image without PVC or ConfigMap mounts. The
+  same image passed on a control node. Keep exclusions and tenant permissions intact. Repeat
+  workload checks on separate days before removal. Include storage, GPU, build, and dependency
+  paths where applicable. See the
+  [qualification record](k8s/monitoring/incidents/2026-09-17-node-qualification.md). The local
+  registry update passed the full gate. Its six record changes still need semantic review and
+  deployment. The deployed registry retains the earlier review dates.
 
-- [ ] Audit workload requests against the default 1 CPU and 2 GiB RAM floors. Keep larger
-      allocations when needed. Require a documented workload reason for lower requests. Low use
-      within an exempt allocation is not sufficient justification. Influx primary and standby
-      CPU requests now meet the floor, and both databases passed rollout health checks. The
-      September 16 inventory found 52 templates below at least one floor, before exception and
-      init-container review. Evidence:
-      `/tmp/ihv-influx-request-floor-20260916/below-floor-inventory.json`. Preserve service
-      health during further rollouts.
+- [x] Investigate the locale warning in the maintained PostGIS Alpine image. The pinned image
+      lacks `locale`, so PostgreSQL cannot enumerate system collations. C and ICU checks passed
+      in the disposable database. Record a narrow qualification-only warning exemption.
+      Preserve production images and database settings. See the
+      [qualification record](k8s/monitoring/incidents/2026-09-17-node-qualification.md).
 
 - [ ] Add a tenant-controlled TimescaleDB readiness check. The generated Pod has no readiness
       probe. During the September 16 TLS restart, Kubernetes reported Ready before PostgreSQL
@@ -124,8 +130,6 @@ must not make West operation depend on Central recovery or administrator action.
       the JavaScript HPA minimum of one replica as an availability gap.
 
 ### 2. Next: data protection and regional recovery
-
-<!-- working-on: Implement West-primary operation with independent regional replicas and tested failover. -->
 
 - [/] Implement West-primary operation with independent regional replicas and tested failover.
   Prioritize the core outcome: healthy West services, independent authoritative data copies,
@@ -153,7 +157,6 @@ must not make West operation depend on Central recovery or administrator action.
         S3 inventory omitted these files. Include source hashes, independent copies, and a
         restore check that reconciles approval state against the live PostGIS catalog.
 
-  <!-- working-on: Remove avoidable shared Ceph mounts from Dagster service startup. -->
   - [/] Remove avoidable shared Ceph mounts from Dagster service startup. Startup isolation,
     separate-Pod S3 log reads, West worker recovery, and normal direct-ODM execution passed.
     Finish historical-output and log recovery, then prove independent regional artifact copies.
@@ -169,7 +172,6 @@ must not make West operation depend on Central recovery or administrator action.
         and prove destination reads during source unavailability. Keep historical logs and
         durable approval files in scope.
 
-  <!-- working-on: Prepare West primary storage and independent database, object, and filesystem replicas. -->
   - [/] Prepare West primary storage and independent database, object, and filesystem replicas.
     See the [remaining workload inventory](storage/regional-workload-inventory.md). Map and
     ThingsBoard regional copies passed initial TLS, read-only parity, and short mirror-outage
@@ -304,8 +306,6 @@ must not make West operation depend on Central recovery or administrator action.
       search did not finish before cancellation after 130 seconds on September 15. Compare
       direct server and proxy requests, inspect retrieval logs, and verify a bounded search
       response before closing this item.
-
-<!-- working-on: packet-storage-diagnostics -->
 
 - [/] Share packet-permanent storage diagnostics through one standalone payload. Preserve the
   common query, device filtering, output fields, and detailed renamed-device errors.

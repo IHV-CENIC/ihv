@@ -2,6 +2,21 @@
 
 ## 2026-09-16
 
+- Audit 92 live workload templates across both namespaces, including init-container requests
+  and admission defaults. Record 51 floor gaps, configuration owners, missing source contracts,
+  and rollout requirements. Preserve larger allocations and track repairs separately.
+
+- Extend retained-node qualification with Haosu Redis and read-only API checks, Map PVC write
+  and reopen checks, and bounded registry layer reads. Explain the PostGIS locale warning and
+  document its narrow qualification exemption. Retain exclusions pending separate-day checks
+  and unresolved runtime-pull evidence. Record the four early retention reviews with September
+  24 rechecks. Verify Nysernet's bounded recovery and isolate Hartford's image-startup stall
+  from PVC and ConfigMap mounts.
+
+- Recheck the enabled node-review schedule and successful manual Job. Keep scheduled-path
+  verification open until September 21 at 16:00 UTC. The historical failure cause remains
+  unknown.
+
 - Review 40 due node exclusions using incident history, node metrics, and bounded tenant Jobs.
   Retain each exclusion with its evidence, qualification requirement, and next review date.
   Record 21 startup/DNS passes, 19 unavailable placements, and 19 workload-specific passes.
