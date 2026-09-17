@@ -186,6 +186,21 @@ Neither credential belongs in a tracked manifest or end-user document.
 ./storage/scripts/set_public_read_policy.sh <bucket-name>
 ```
 
+The live `ihv-cenic` policy allows anonymous list/get under `IHV/` and `IHV_UPLOAD/_unsorted/`
+as of September 17, 2026. The policy is saved in
+[`ihv-public-read-policy.json`](ihv-public-read-policy.json). See [Access](../ACCESS.md) for
+client instructions.
+
+To reapply this policy, use a bucket-owner credential:
+
+```bash
+aws --endpoint-url https://s3-west.nrp-nautilus.io s3api put-bucket-policy \
+  --bucket ihv-cenic --policy file://storage/ihv-public-read-policy.json
+```
+
+Run this command from the repository root. It replaces the bucket policy, so review the current
+policy first. Do not use the single-prefix helper below to restore the two-prefix policy.
+
 `set_public_read_policy.sh` defaults to `IHV/PUBLISHED/` and grants anonymous list/get only for
 that prefix. Override `S3_PUBLIC_READ_PREFIX` only for another explicitly published
 data-product boundary. The wrapper rejects empty, absolute, and parent-traversing prefixes.

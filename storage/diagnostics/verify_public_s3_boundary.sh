@@ -24,8 +24,10 @@ http_status() {
 }
 
 root_list="$(http_status "${base_url}?list-type=2&max-keys=1")"
+ihv_list="$(http_status "${base_url}?list-type=2&prefix=IHV%2F&max-keys=1")"
+unsorted_list="$(http_status "${base_url}?list-type=2&prefix=IHV_UPLOAD%2F_unsorted%2F&max-keys=1")"
 published_list="$(http_status "${base_url}?list-type=2&prefix=IHV%2FPUBLISHED%2F&max-keys=1")"
-sibling_list="$(http_status "${base_url}?list-type=2&prefix=IHV%2FSORTED%2F&max-keys=1")"
+sibling_list="$(http_status "${base_url}?list-type=2&prefix=IHV_UPLOAD%2F_reference%2F&max-keys=1")"
 direct_get="$(http_status "${base_url}/IHV/PUBLISHED/.DS_Store")"
 put_status="$(http_status --request PUT --data-binary 'anonymous write probe' "${base_url}/${probe_key}")"
 delete_status="$(http_status --request DELETE "${base_url}/${probe_key}")"
@@ -39,6 +41,8 @@ if [[ "${put_status}" =~ ^2 ]]; then
 fi
 
 printf 'root_list=%s\n' "${root_list}"
+printf 'ihv_list=%s\n' "${ihv_list}"
+printf 'unsorted_list=%s\n' "${unsorted_list}"
 printf 'published_list=%s\n' "${published_list}"
 printf 'sibling_list=%s\n' "${sibling_list}"
 printf 'published_direct_get=%s\n' "${direct_get}"
@@ -46,6 +50,8 @@ printf 'published_put=%s\n' "${put_status}"
 printf 'published_delete=%s\n' "${delete_status}"
 
 [[ "${root_list}" == "403" ]]
+[[ "${ihv_list}" == "200" ]]
+[[ "${unsorted_list}" == "200" ]]
 [[ "${published_list}" == "200" ]]
 [[ "${sibling_list}" == "403" ]]
 [[ "${direct_get}" == "200" ]]

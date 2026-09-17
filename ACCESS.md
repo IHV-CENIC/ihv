@@ -3,8 +3,8 @@
 This guide covers how an external user can view or query the Iron Horse Vineyard project data.
 It explains the main access paths and links to detailed project documents.
 
-In this guide, public storage access means an internet-reachable endpoint with a project-issued
-read-only credential.
+Public storage access allows anonymous listing and downloads under `IHV/` and
+`IHV_UPLOAD/_unsorted/`. No account or access key is required for these prefixes.
 
 ## Data overview
 
@@ -84,7 +84,7 @@ See [Current Sorting Workflow](map/SORTING.md) for assignment and review rules. 
 | ------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------ |
 | [Map web application](https://map-ihv-cenic.nrp-nautilus.io) | Visual exploration by block, date, sensor, and published asset    | Public viewing, with sign-in for private field records |
 | ThingsBoard dashboards                                       | Live and historical sensor charts                                 | Public read-only dashboards                            |
-| S3-compatible storage                                        | Original media, sorted capture sets, and derived files            | Public endpoint with an issued read-only credential    |
+| S3-compatible storage                                        | Original media, sorted capture sets, and derived files            | Anonymous read access to the two public prefixes       |
 | STAC API                                                     | Catalog search and published raster discovery                     | Public read-only HTTP requests                         |
 | PostGIS and QGIS                                             | Spatial analysis and direct catalog queries                       | Approved read-only database account and tunnel         |
 | JupyterHub                                                   | Notebook analysis near the stored data                            | Approved institutional CILogon account                 |
@@ -124,22 +124,71 @@ The S3-compatible endpoint is:
 https://s3-west.nrp-nautilus.io
 ```
 
-External collaborators can use a project-issued read-only credential with an S3-compatible
-client. The main data locations are:
+The bucket is `ihv-cenic`. These prefixes allow anonymous listing and downloads, including all
+current and future objects below them:
 
-- `s3://ihv-cenic/IHV_UPLOAD/_unsorted/` for raw field intake.
-- `s3://ihv-cenic/IHV/SORTED/` for reviewed and organized captures.
-- `s3://ihv-cenic/IHV/PUBLISHED/` for products approved for anonymous public delivery.
+- `s3://ihv-cenic/IHV/` includes sorted captures, published products, and other IHV files.
+- `s3://ihv-cenic/IHV_UPLOAD/_unsorted/` contains raw field intake.
 
-The endpoint is reachable from the public internet. The raw and sorted prefixes do not allow
-anonymous listing. Request a read-only access key from a project maintainer. Never use that
-credential for uploads or changes.
+No username, access key, or secret key is required. Anonymous uploads and deletions are denied.
+Bucket-root listing and other prefixes, including `IHV_UPLOAD/_reference/`, remain private.
+Start clients at a public prefix instead of the bucket root. Keep the trailing slash.
 
-The `IHV/PUBLISHED/` prefix allows anonymous list and download access. Its public files use
-URLs below `https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/`.
+### List and download with the AWS CLI
 
-See [Storage](storage/README.md) for supported S3 clients, mount options, and prefix details.
-See [Security](SECURITY.md) for the current read and write boundaries.
+Install the AWS CLI. Use `--no-sign-request` on each command to access files without
+credentials.
+
+List either public prefix:
+
+```bash
+aws --endpoint-url https://s3-west.nrp-nautilus.io --no-sign-request \
+  s3 ls s3://ihv-cenic/IHV/
+
+aws --endpoint-url https://s3-west.nrp-nautilus.io --no-sign-request \
+  s3 ls s3://ihv-cenic/IHV_UPLOAD/_unsorted/
+```
+
+Add folder names to the path to browse a capture set. Replace the example key below with an
+existing file:
+
+```bash
+aws --endpoint-url https://s3-west.nrp-nautilus.io --no-sign-request \
+  s3 cp "s3://ihv-cenic/IHV/path/to/file.ext" ./
+```
+
+To download a selected folder, replace the example prefix below with that folder:
+
+```bash
+aws --endpoint-url https://s3-west.nrp-nautilus.io --no-sign-request \
+  s3 cp "s3://ihv-cenic/IHV_UPLOAD/_unsorted/path/to/capture/" ./capture/ --recursive
+```
+
+### Use HTTPS or another S3 client
+
+Download a known file using this URL format:
+
+```text
+https://s3-west.nrp-nautilus.io/ihv-cenic/<object-key>
+```
+
+The object key must start with `IHV/` or `IHV_UPLOAD/_unsorted/`. URL-encode spaces as `%20`
+and other special characters within each path segment. Folder URLs are not HTML file browsers.
+These links return S3 XML listings:
+
+- [List IHV](https://s3-west.nrp-nautilus.io/ihv-cenic?list-type=2&prefix=IHV%2F&delimiter=%2F)
+- [List raw intake](https://s3-west.nrp-nautilus.io/ihv-cenic?list-type=2&prefix=IHV_UPLOAD%2F_unsorted%2F&delimiter=%2F)
+
+For another S3 client, select anonymous access and enter the endpoint, bucket, and public
+prefix. Clients that require bucket-root discovery can fail with `403`. Use the AWS CLI
+commands above in that case.
+
+Project-issued credentials remain necessary for private prefixes. The existing
+`S3_READ_USERNAME` identity has bucket-wide read access. Its credentials are not needed for
+these public downloads.
+
+See [Storage](storage/README.md) for maintenance details and [Security](SECURITY.md) for access
+boundaries.
 
 ## STAC catalog
 

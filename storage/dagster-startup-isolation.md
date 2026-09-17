@@ -82,6 +82,26 @@ temporarily unavailable. Sign-in is no longer the blocker. No credentials were c
 use the administrator-only HA pool as a dependency. Prepare separate destination jobs and
 verify credentials, version retention, and reads from each independent copy before rollout.
 
+### September 17 access recheck
+
+The authenticated portal still reports East unavailable after Refresh. Selecting Central also
+reports that pool unavailable. The selector offers West, Central, and East. All three existing
+S3 credential Secrets in `ihv-cenic` reference West endpoints. No S3-named credential Secret
+exists in `nrp-thingsboard`. This is a check of known credential references, not a search of
+unrelated secret contents.
+
+Unauthenticated requests to the documented West, East, and Central HTTPS endpoints returned
+HTTP 200. That proves endpoint response only. It does not prove tenant authentication, bucket
+access, or usable storage. Regional object-copy deployment remains blocked on tenant access. No
+credentials, buckets, workloads, or source files changed during this check.
+
+Resume by obtaining an available public-pool credential through the portal. Verify
+authenticated bucket access and version support before deploying a bounded copy job. Then
+verify destination hashes and reads from a separate Pod without source access. Keep historical
+log completeness and independent object copies open. Existing approval backups on S3 and
+Pacific CephFS remain separate, verified coverage. Evidence is in
+`/tmp/ihv-regional-artifacts-20260917/`.
+
 ## Deployment verification
 
 Save the live Deployments and original instance ConfigMap. Create the new ConfigMap before

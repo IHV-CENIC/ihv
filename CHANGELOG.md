@@ -2,6 +2,20 @@
 
 ## 2026-09-17
 
+- Reject South East CephFS and relocation of the RBD client after isolated bootstrap and replay
+  failures. Verify crash recovery on the East CephFS control. Preserve production storage and
+  keep South East expiration drills paused.
+
+- Reject sparse WAL initialization as a sufficient South East mitigation after an isolated
+  replica still waited in `WALSync` after 123 seconds elapsed. Preserve production settings and
+  keep recovery drills paused for that copy.
+
+- Reproduce South East RBD synchronization stalls on both Gatech nodes and fresh volumes.
+  Restore the maintained regional selector. Keep storage repair and expiration drills open.
+
+- Recheck tenant regional S3 access. Record unavailable East and Central portal access and
+  West-only credential references. Keep independent artifact-copy deployment open.
+
 - Register both direct-ODM backup jobs for failure, daily freshness, and deadline monitoring.
   Verify failure and recovery with real Prometheus rule replay.
 

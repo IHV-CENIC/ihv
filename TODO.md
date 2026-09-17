@@ -206,13 +206,15 @@ must not make West operation depend on Central recovery or administrator action.
     completeness against unavailable Central storage. See
     [startup isolation](storage/dagster-startup-isolation.md).
 
-  - [ ] Establish tenant-owned regional S3 access and deploy verified artifact copies. Existing
-        runtime credentials target West. The authenticated NRP portal now shows the West
-        account, but reports East temporarily unavailable. Sign-in is no longer the blocker.
-        Recheck East public-pool access after recovery. Use tenant-owned credentials, not
-        administrator-only HA access. Deploy separate destination jobs with retained versions
-        and prove destination reads during source unavailability. Keep historical logs and
-        durable approval files in scope.
+  - [/] Establish tenant-owned regional S3 access and deploy verified artifact copies. Existing
+    runtime credentials target West. The authenticated NRP portal now shows the West account,
+    but reports East temporarily unavailable. Sign-in is no longer the blocker. The September
+    17 authenticated recheck found both East and Central unavailable in the portal. All three
+    existing S3 credential Secrets target West. Public HTTPS responses do not prove
+    authenticated regional access. Evidence: `/tmp/ihv-regional-artifacts-20260917/`. Recheck
+    public-pool access after recovery. Use tenant-owned credentials, not administrator-only HA
+    access. Deploy separate destination jobs with retained versions and prove destination reads
+    during source unavailability. Keep historical logs and durable approval files in scope.
 
   - [/] Prepare West primary storage and independent database, object, and filesystem replicas.
     See the [remaining workload inventory](storage/regional-workload-inventory.md). Map and
@@ -223,14 +225,25 @@ must not make West operation depend on Central recovery or administrator action.
     connection-failure trace and capture diagnostics if it recurs naturally. For ThingsBoard,
     verify extended outages, expired-history reseeding, credential rotation, and controlled
     promotion. Keep image, settings, and credential-reference parity tests. Synchronize
-    credentials before promotion. Use shared generation if more templates are added. Diagnose
-    repeated South East `WALInitSync` and sender timeouts before another expiration drill. Two
-    guarded drills stopped after four WAL switches; an alternate Gatech node also failed
-    shared-position checks. Cleanup and subsequent parity passed. No drill is running. Preserve
-    both traces, both production mirrors, and `thingsboard-postgres-east-expiry-drill`. Do not
-    repeat WAL generation on the same failing topology. Reconcile the temporary live hostname
-    selector after diagnosis. See
-    [Map replication](storage/map-postgis-regional-replication.md) and
+    credentials before promotion. Use shared generation if more templates are added. Mitigate
+    confirmed South East synchronization stalls before another expiration drill. September 17
+    probes reproduced 109–156 second fsync stalls on fresh volumes on both Gatech nodes. The
+    live receiver also stalled in `WALSync`. The temporary hostname selector is removed.
+    Storage-path diagnosis is recorded. A disposable replica with `wal_init_zero=off` still had
+    not flushed or replayed the target after 123 seconds. It still waited in `WALSync`. Reject
+    sparse initialization as a sufficient mitigation. Qualify another storage path or
+    replacement with isolated replay and recovery tests. South East CephFS failed bootstrap.
+    South East RBD also exceeded the 60-second replay limit from MGHPCC compute. Neither
+    alternative qualified. Keep South East expiration drills paused and preserve its claims.
+    Continue independent recovery tests on healthy East and Pacific storage with an isolated
+    writer. Do not generate production WAL to retest these failed paths. Evidence:
+    `/tmp/ihv-wal-cephfs-20260917/`. A verified mitigation remains open. Evidence:
+    `/tmp/ihv-wal-mitigation-20260917/`. Two guarded drills stopped after four WAL switches; an
+    alternate Gatech node also failed shared-position checks. Cleanup and subsequent parity
+    passed. No drill is running. Preserve both traces, both production mirrors, and
+    `thingsboard-postgres-east-expiry-drill`. Do not repeat WAL generation on the same failing
+    topology. Post-cleanup parity passed on all five remote copies. The original claims remain
+    intact. See [Map replication](storage/map-postgis-regional-replication.md) and
     [ThingsBoard replication](storage/thingsboard-regional-postgres.md).
 
   - [/] Add independent TimescaleDB replicas and verify recovery. West, East, and Pacific
@@ -352,10 +365,10 @@ must not make West operation depend on Central recovery or administrator action.
 - [/] Share packet-permanent storage diagnostics through one standalone payload. Preserve the
   common query, device filtering, output fields, and detailed renamed-device errors.
 
-- [/] generate a list of sensors (including their 'nice' labels and block/slope) that are
-  dropping packets due to rf signal issues; give a brief summary of things we have done to
-  mitigate these issues, and how effective they have been; give a brief list of additional
-  steps we could take to improve without adding new hardware.
+- [x] generate a list of sensors (including their 'nice' labels and block/slope) that are
+      dropping packets due to rf signal issues; give a brief summary of things we have done to
+      mitigate these issues, and how effective they have been; give a brief list of additional
+      steps we could take to improve without adding new hardware.
 
   The September 6–9 report covers 25 active devices. See the
   [sensor RF report](sensors/chirpstack/sensor-rf-summary-2026-09-09.md) for 12 likely RF-loss

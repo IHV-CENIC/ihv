@@ -308,3 +308,173 @@ process state is unconfirmed because the node and metrics endpoint are unreachab
 reuse its retained claims or clear the fence until its process stop is verified. This operation
 does not prove general failover or repair the failed node. Evidence:
 `/tmp/ihv-native-replica-retirement-20260916/`.
+
+## September 17 South East storage diagnosis
+
+The retained source logs from a 24-hour request contain 62 sender timeouts for South East. The
+isolated native-instance timeout in that capture is not included in this count. A short
+read-only sample passed, but a longer capture reproduced the storage wait. South East spent 35
+of 60 receiver samples in `WALSync`. Its last-message age reached 135.9 seconds. East and
+Pacific continued receiving. The captured-trace checker returned failure for `WALSync` samples
+whose message age exceeded the regional sender's 60-second timeout.
+
+Three disposable Jobs used the production PostgreSQL image, one CPU, and 2 GiB RAM each. Each
+mounted a fresh 2 GiB regional RBD claim and a local scratch directory. The probe wrote and
+synced three new 16 MiB files per location. It then tested sparse file initialization. No
+production WAL files, retention settings, or durability settings changed.
+
+| Placement and storage       | Full-file fsync times, seconds | Sparse-file fsync range, seconds |
+| --------------------------- | ------------------------------ | -------------------------------- |
+| Rich Gatech, South East RBD | 156.088, 0.585, 108.963        | 0.058–0.065                      |
+| BCDC Gatech, South East RBD | 0.439, 148.445, 0.550          | 0.068–0.222                      |
+| MGHPCC, East RBD            | 1.810, 1.498, 1.026            | 0.069–0.071                      |
+
+All local scratch full-file syncs finished within 0.035 seconds. During the long regional
+syncs, both Gatech probe files had reached 16 MiB. Their processes waited on kernel page or
+folio completion. The probe contains no PostgreSQL process or connection to the West writer.
+
+These results demonstrate intermittent file synchronization stalls through South East RBD on
+both tested Gatech nodes and fresh volumes. A single old PVC, one node, or the PostgreSQL
+replication connection cannot explain all observations. The results do not distinguish Ceph
+backend behavior from shared network or block-client behavior. They establish a storage-path
+contributor, not a repair or the cause of every historical timeout.
+
+PostgreSQL documents
+[sparse WAL initialization](https://www.postgresql.org/docs/16/runtime-config-wal.html#GUC-WAL-INIT-ZERO),
+but this small file probe does not qualify that setting for the replica. Keep `fsync`,
+full-page writes, WAL initialization, and existing timeout settings unchanged. Validate any
+proposed mitigation in an isolated PostgreSQL replica before production use. Continue recovery
+testing with healthy independent copies; South East remains unqualified for WAL expiration
+drills.
+
+The temporary Rich-only selector was removed with UID and resource-version checks. The
+maintained `us-east` and `gatech` constraints remain. Both nodes reproduced the storage stall,
+so retaining that diagnostic hostname restriction has no demonstrated benefit. This placement
+cleanup is not a storage repair. Preserve all production copies and the existing expiry-drill
+copy.
+
+After the selector change, the replacement Pod became ready on Rich. All five remote copies
+replayed through source position `22/EA018930`, matched 35 device records and their sampled
+hash, and reached the captured sensor timestamp. They remained in recovery. Both South East PVC
+UIDs and bound volumes are unchanged. The three disposable Jobs, their claims, and the probe
+ConfigMap were removed. This parity pass proves recovery at that observation, not repair of the
+intermittent sync stalls.
+
+Evidence is in `/tmp/ihv-southeast-wal-20260917/`: `watch.json`, `watch-verdict.json`, the
+three `wal-storage-probe-0917-*.jsonl` files, resource captures, and parity results. The
+initial watch script only rejected missing receivers and `WALInitSync`; its zero exit status
+did not cover `WALSync`. The corrected trace predicate captures the observed failure
+explicitly.
+
+Repository lint and both semantic reviews passed for this diagnosis and placement cleanup. The
+storage mitigation and expired-history recovery tests remain open.
+
+## September 17 sparse WAL qualification
+
+An isolated PostgreSQL replica failed the sparse-initialization qualification. With
+`wal_init_zero=off`, its receiver still waited in `WALSync` at 123.7 seconds elapsed. It had
+neither flushed nor replayed the captured target position, `0/40060C8`. The retained trace
+contains 22 samples beyond 60 seconds in that state. Sparse initialization alone does not
+remove the observed synchronization failure. Do not deploy this candidate as the South East
+mitigation.
+
+Two disposable Jobs used the production PostgreSQL 16.9 image. Each received one CPU, 2 GiB
+RAM, and a fresh 2 GiB South East RBD claim. Both ran on BCDC. Database files used local
+scratch storage. WAL files used the new regional claims. Neither Job had production credentials
+or a connection to the production writer.
+
+The first Job began a standalone comparison with full WAL initialization. Its first two
+transaction and WAL-switch cycles took 75.7 and 187.6 seconds. Samples captured both
+`WALInitSync` and `WALSync`. The comparison stopped during its third baseline cycle after the
+separate replica test failed. The standalone sparse arm and crash-recovery checks did not run.
+These partial results are a failure reproduction, not a completed performance comparison.
+
+The second Job connected a local scratch-backed primary to a replica through a Unix socket. The
+replica used sparse WAL initialization from startup. Runtime checks confirmed recovery mode,
+`fsync=on`, `full_page_writes=on`, and checksums enabled. Both fixture servers retained
+synchronous commits. WAL recycling was disabled in the fixtures to exercise new segments. That
+fixture setting was not applied to production. The first switch and subsequent insert produced
+the retained receiver failure. The test stopped before later switches or the planned
+crash-recovery check with the source stopped. No recovery qualification is claimed.
+
+The two tests overlapped on BCDC. This limits performance comparisons between their timings.
+The sparse receiver's observed failure still rules out qualification under the tested load. The
+earlier independent file probes remain separate evidence for storage-path stalls.
+
+Production manifests, database settings, and claims were not changed. The disposable Jobs,
+claims, and ConfigMaps were removed after their logs were captured. Keep all production copies
+and the existing expiry-drill copy. Qualify another storage path or replacement with isolated
+replication and recovery tests before repeating an expiration drill on South East.
+
+Evidence is in `/tmp/ihv-wal-mitigation-20260917/`. The directory contains both fixture
+scripts, resource specifications, Pod placement, PostgreSQL logs, receiver samples, and
+`verdict.json`. The verdict records a failed qualification and explicitly marks crash recovery
+incomplete.
+
+After cleanup, all five remote copies replayed through source position `22/F901DE08`. They
+matched all 35 device records and the sampled hash, and reached the captured sensor timestamp.
+They remained in recovery with streaming receivers and checksums enabled. The South East
+Cluster retained its UID and complete specification. This parity pass is a current recovery
+observation, not a repair of the storage stall. The first cleanup wait timed out while a
+fixture Pod terminated. A subsequent API inventory confirmed that all fixture resources were
+absent. No forced deletion was used.
+
+## September 17 alternative storage qualification
+
+Neither tested South East alternative qualified. A new CephFS claim failed during bootstrap.
+The existing RBD storage class also failed the replay deadline when its client ran at MGHPCC.
+Keep production storage and placement unchanged. Do not resume South East expiration drills.
+
+The live storage-class inventory exposes `rook-cephfs-south-east`. It uses the same
+`rook-south-east` Ceph cluster as South East RBD, but a different pool and filesystem client.
+Thus it is an alternative access path, not an independent regional backend. The
+[NRP storage inventory](https://nrp.ai/documentation/userdocs/storage/ceph/) lists both classes
+in South East. No shared storage settings were changed.
+
+Three sequentially started fixtures used the production PostgreSQL 16.9 image, one CPU, 2 GiB
+RAM, and fresh 2 GiB claims. Each primary used local scratch storage. Each replica placed both
+data and WAL on its claim. Primary-to-replica connections used a local Unix socket. No fixture
+had production credentials or a connection to the production writer.
+
+The script kept WAL initialization, fsync, full-page writes, synchronous commits, and checksums
+enabled. It disabled WAL recycling to exercise new segments. It required durable replay within
+60 seconds per cycle. Replacement qualification also required all eight cycles below 10 seconds
+and crash recovery with the source stopped. These are separate checks. A completed Job does not
+imply that the replacement timing target passed.
+
+| Storage and compute                 | Observed result                                                                                    | Qualification                                             |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| South East CephFS on BCDC           | Base backup failed after its local WAL sender timed out                                            | Failed before replay or crash recovery                    |
+| East CephFS on BCDC                 | Eight replay cycles completed, maximum 39.4 seconds; crash recovery passed with the source stopped | Functional control passed; 10-second timing target failed |
+| South East RBD on MGHPCC service-01 | Six cycles completed; cycle seven remained in `WALInitSync` at 60.84 seconds elapsed               | Replay deadline failed; crash recovery not reached        |
+
+The first CephFS launch could not create its replica directory because the fresh mount had root
+ownership and mode 0755. An initialization container set ownership to UID and GID 26 and mode
+0770 on that disposable mount only. Both CephFS fixtures then used that preparation step. The
+RBD fixture used the existing volume-group configuration without that step.
+
+After the ownership fix, the South East CephFS backup processes waited in
+`ceph_mdsc_wait_request`. The source logged a replication timeout at 21:22:03 UTC. The backup
+then reported that the WAL-stream connection had closed. This was a storage-path qualification
+failure during bootstrap, not a completed WAL-replay test.
+
+The East control restored all eight rows and their combined hash after an immediate replica
+shutdown. Its source remained stopped during restart and verification. This proves the tested
+process-crash recovery, not power-loss recovery or regional failover. Its slower replay times
+also prevent a claim that CephFS met the replacement timing target.
+
+The RBD failure at MGHPCC shows that a Gatech client host is not required to reproduce the
+South East stall. It does not isolate the Ceph backend from shared network or client behavior.
+The two final fixtures overlapped on different compute nodes. They used different storage
+regions and drivers, so their timings are not a controlled performance comparison.
+
+All three Jobs, claims, and ConfigMaps were removed after evidence capture. No Kubernetes
+resource was force-deleted. The original Cluster and PVC specifications and UIDs matched for
+all 62 existing objects checked. All five remote copies passed a fresh parity check through
+source position `23/1085E70`. They matched the device sample and reached the captured sensor
+timestamp. This confirms recovery at that observation, not repair of the intermittent failure.
+
+Evidence is in `/tmp/ihv-wal-cephfs-20260917/`: fixture scripts and manifests, storage-class
+records, process waits, PostgreSQL logs, `verdict.json`, cleanup, and parity checks. Continue
+independent recovery qualification on healthy East and Pacific storage with an isolated writer.
+A South East mitigation or replacement remains open.

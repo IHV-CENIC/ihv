@@ -92,3 +92,15 @@ The S3 policy helper now defaults to `IHV/PUBLISHED/` and will not restore the p
 whole-bucket anonymous-read policy. If Ceph identity policy supports per-prefix restriction,
 further limit `s3-readonly-credentials` to `IHV_UPLOAD/_reference/` and `IHV/PUBLISHED/`. Its
 current bucket-wide scope is read-only but broader than those two consumers need.
+
+## S3 public access update: September 17, 2026
+
+The bucket policy now allows anonymous listing and downloads under `IHV/` and
+`IHV_UPLOAD/_unsorted/`, including future objects. This replaces the narrower public boundary
+recorded in the historical audit above. The read identity remains bucket-wide read-only.
+Bucket-root listing and other prefixes remain private. Anonymous writes and deletions are not
+granted.
+
+The applied policy is
+[storage/ihv-public-read-policy.json](storage/ihv-public-read-policy.json). See
+[ACCESS.md](ACCESS.md#read-only-object-storage) for anonymous client instructions.
