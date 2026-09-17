@@ -1,6 +1,30 @@
 # Changelog
 
+## 2026-09-17
+
+- Add independent S3 and Pacific backups for direct-ODM approval and history files. Verify
+  content hashes and isolated restores against the live PostGIS catalog. Bound each destination
+  to 30 archive versions and verify tenant-owned S3 pruning.
+
 ## 2026-09-16
+
+- Verify InfluxDB standby reconciliation recovery and zero current metadata drift. Retain the
+  unproved timeout cause as a watch-only incident with endpoint capture steps.
+
+- Record the September 17 archive backlog threshold failure, verified delivery completion, and
+  recurrence evidence needed to identify the transport cause.
+
+- Keep at least two ThingsBoard JavaScript executors and spread them across hosts. Record the
+  West interruption evidence without attributing an unproved node cause.
+
+- Add tenant-controlled TimescaleDB SQL readiness through a native sidecar and a ready-writer
+  Service. Route the bridge and watchdog through ready endpoints. Preserve Patroni and
+  replication endpoints. Verify denied-login removal and recovery in an isolated cluster.
+  Declare both external physical slots in Patroni after the rollout exposed unmanaged-slot
+  deletion. Restore streaming and verify the unchanged PVC and authenticated SQL routing.
+
+- Review and deploy six retained-node evidence and review-date updates. Verify exact ConfigMap
+  readback while preserving exclusion memberships. Keep separate-day qualification open.
 
 - Audit 92 live workload templates across both namespaces, including init-container requests
   and admission defaults. Record 51 floor gaps, configuration owners, missing source contracts,
@@ -15,7 +39,7 @@
 
 - Recheck the enabled node-review schedule and successful manual Job. Keep scheduled-path
   verification open until September 21 at 16:00 UTC. The historical failure cause remains
-  unknown.
+  unknown. Readback at 05:34 UTC on September 17 confirmed the same schedule and manual result.
 
 - Review 40 due node exclusions using incident history, node metrics, and bounded tenant Jobs.
   Retain each exclusion with its evidence, qualification requirement, and next review date.

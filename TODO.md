@@ -83,7 +83,9 @@ must not make West operation depend on Central recovery or administrator action.
   at 04:18 UTC on September 17 confirms the schedule is enabled and unchanged. Manual Job logs
   report zero due reviews. Completion remains blocked until the September 21 scheduled run.
   Capture its Job, Pod termination state, and logs before cleanup. Fresh evidence:
-  `/tmp/ihv-node-review-check-20260917/`.
+  `/tmp/ihv-node-review-check-20260917/`. Readback at 05:34 UTC confirmed the same schedule,
+  last scheduled time, and successful manual Job with zero due reviews. Evidence:
+  `/tmp/ihv-node-review-check-20260917-0533/`.
 
 - [x] Review the 30 overdue node exclusions in the deployed registry. Include ten records newly
       due September 17 UTC. Retain all 40 with per-node evidence and September 24 review dates.
@@ -104,8 +106,10 @@ must not make West operation depend on Central recovery or administrator action.
   workload checks on separate days before removal. Include storage, GPU, build, and dependency
   paths where applicable. See the
   [qualification record](k8s/monitoring/incidents/2026-09-17-node-qualification.md). The local
-  registry update passed the full gate. Its six record changes still need semantic review and
-  deployment. The deployed registry retains the earlier review dates.
+  registry update passed the full gate. Standards and Intent reviews cleared the six record
+  changes. The deployed ConfigMap now matches the maintained registry and checker. Keep
+  separate-day qualification open. Deployment evidence:
+  `/tmp/ihv-node-qualification-deploy-20260917/`.
 
 - [x] Investigate the locale warning in the maintained PostGIS Alpine image. The pinned image
       lacks `locale`, so PostgreSQL cannot enumerate system collations. C and ICU checks passed
@@ -113,21 +117,49 @@ must not make West operation depend on Central recovery or administrator action.
       Preserve production images and database settings. See the
       [qualification record](k8s/monitoring/incidents/2026-09-17-node-qualification.md).
 
-- [ ] Add a tenant-controlled TimescaleDB readiness check. The generated Pod has no readiness
-      probe. During the September 16 TLS restart, Kubernetes reported Ready before PostgreSQL
-      accepted connections. Database checks later passed. Use an operator-supported per-cluster
-      setting or a reconciled tenant-owned design. Verify that service readiness waits for SQL
-      access without making administrator changes a prerequisite. Operator 1.14 has no
-      per-cluster readiness setting and drops sidecar probes. A namespace service account
-      cannot read nodes or namespaces, and our user cannot create cluster bindings. A stock
-      tenant operator does not fit existing permissions. Keep explicit SQL checks during
-      rollouts while designing the tenant-controlled repair.
+- [x] Add a tenant-controlled TimescaleDB readiness check. Native-sidecar SQL readiness and the
+      ready-writer Service are deployed. Bridge and watchdog routing uses the ready Service.
+      Isolated denied-login and recovery checks passed. Production SQL passed full TLS
+      verification, and the PVC identity is unchanged. The writer restart exposed unmanaged
+      replication-slot deletion. Operator-managed permanent declarations restored both regional
+      streams with zero measured lag. Bridge progress and watchdog SQL connectivity passed. The
+      full gate and both semantic reviews passed. See the
+      [runtime record](sensors/influxdb/runtime/README.md#tenant-controlled-sql-readiness).
 
-- [ ] Review the September 16 West node interruption on `nautilus-ext-gpu01.fullerton.edu`.
-      Namespace events showed NodeNotReady, NoExecute eviction, and ConfigMap registration
-      failures. Kubernetes replaced the affected JavaScript and rule-engine pods. Recovery does
-      not prove the node cause. Correlate natural recurrence before changing exclusions. Review
-      the JavaScript HPA minimum of one replica as an availability gap.
+- [x] Review the September 16 West node interruption on `nautilus-ext-gpu01.fullerton.edu`.
+      Saved events confirm interruption and replacement, not the node cause. Raise the
+      JavaScript HPA minimum to two and add hostname spreading. Both replacement executors are
+      ready on separate hosts, joined Kafka, and passed local health checks. The full gate
+      passed 4,001 main tests and 145 Dagster tests. Both semantic reviews found no blockers.
+      See the [incident record](k8s/monitoring/incidents/2026-09-17-west-node-interruption.md).
+
+- [ ] Watch for natural recurrence of the West node interruption on
+      `nautilus-ext-gpu01.fullerton.edu`. Capture namespace events, Pod identities, termination
+      states, and application logs before cleanup. Correlate available monitoring timestamps.
+      The node cause remains unknown. Keep exclusions unchanged until evidence supports a
+      change. See the
+      [incident record](k8s/monitoring/incidents/2026-09-17-west-node-interruption.md).
+
+- [x] Review the September 17 06:19–06:21 UTC archive deadman delivery-backlog reports.
+      Retained samples prove the age threshold failed and cleared at 06:21:45 UTC. All 357
+      delivery records in the 06:00–06:22 window are delivered. The current checker reproduced
+      all 19 retained verdicts. Transport cause remains unknown. See the
+      [review](k8s/monitoring/incidents/2026-09-17-archive-delivery-backlog.md).
+
+- [ ] Watch for archive delivery-backlog recurrence. Capture destination, attempt count, HTTP
+      status, and sanitized transport errors before replay clears them. Correlate watchdog and
+      destination health. Preserve queued records and retry policy. See the
+      [review](k8s/monitoring/incidents/2026-09-17-archive-delivery-backlog.md).
+
+- [x] Review the September 17 InfluxDB standby reconcile timeout. Retained Pod states confirm
+      the failed attempt and successful retry. The 12:37 and 13:37 UTC runs report two buckets,
+      two streams, and zero drift. The failing endpoint and cause remain unknown. See the
+      [review](k8s/monitoring/incidents/2026-09-17-influx-standby-reconcile.md).
+
+- [ ] Watch for InfluxDB standby reconcile timeout recurrence. Capture the full traceback,
+      request method and endpoint, Pod identity and placement, and retry result before cleanup.
+      Correlate endpoint health and events. Keep tokens and payloads out of evidence. See the
+      [review](k8s/monitoring/incidents/2026-09-17-influx-standby-reconcile.md).
 
 ### 2. Next: data protection and regional recovery
 
@@ -153,9 +185,16 @@ must not make West operation depend on Central recovery or administrator action.
     replication before continuing. See the
     [operational checkpoint](storage/operational-status-2026-09-15.md).
 
-  - [ ] Add durable backup coverage for direct-ODM approval and history files. The accessible
-        S3 inventory omitted these files. Include source hashes, independent copies, and a
-        restore check that reconciles approval state against the live PostGIS catalog.
+  - [x] Add durable backup coverage for direct-ODM approval and history files. Daily S3 and
+        Pacific copies verify 140 files and retain 30 archive versions. Independent restores
+        matched 44 completed approvals against the live PostGIS catalog and preserved one
+        failed approval. The full gate passed 4,016 main tests and 145 Dagster tests. Both
+        reviews have no blockers. See the
+        [backup runbook](storage/recovery/odm-state-backup.md).
+
+  - [ ] Register `direct-odm-state-backup-s3` and `direct-odm-state-backup-pacific` in the
+        CronJob failure and daily last-success alert rules. Verify rule coverage and recovery.
+        Until then, inspect both CronJob histories and Job logs for failed or missed copies.
 
   - [/] Remove avoidable shared Ceph mounts from Dagster service startup. Startup isolation,
     separate-Pod S3 log reads, West worker recovery, and normal direct-ODM execution passed.
@@ -383,12 +422,20 @@ must not make West operation depend on Central recovery or administrator action.
 
 Capture new evidence during normal work. Do not treat a successful retry as proof of cause.
 
+- [ ] Capture certificate admission failures if they recur naturally. The September 17
+      TimescaleDB certificate dry run returned `webhook.cert-manager.io` EOF. The identical
+      retry and certificate issuance passed. No admission policy changed. Preserve the exact
+      request and response before attributing a cause. Evidence:
+      `/tmp/ihv-timescale-readiness-20260917/`.
+
 - [ ] Capture the kubectl watch-cancellation message if it recurs. During the September 17
       manual node review, `kubectl wait` reported `Failed to watch: context canceled`, then
       reported completion with exit 0. Direct Job status, container exit status, and logs
       confirmed success. Do not attribute this message to a cluster failure without new
       evidence. See the
-      [node review](k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md).
+      [node review](k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md). The warning
+      recurred during the TimescaleDB certificate wait. Direct readback confirmed the new
+      certificate generation was Ready. Evidence: `/tmp/ihv-timescale-readiness-20260917/`.
 
 - [ ] Capture the reference-ingestion failure if it recurs naturally. The September 16 morning
       Job has no retained Pod logs or expected failure bundle. Recovery and a separate

@@ -288,6 +288,29 @@ def test_js_executor_uses_bounded_single_result_kafka_writes():
     assert env["TB_QUEUE_KAFKA_REQUEST_TIMEOUT_MS"] == "120000"
 
 
+def test_js_executor_retains_replicas_across_hosts():
+    """Keep one host loss from removing every JavaScript executor."""
+
+    documents = {
+        (document["kind"], document["metadata"]["name"]): document
+        for _, document in _documents()
+    }
+    name = "thingsboard-native-js"
+    deployment = documents[("Deployment", name)]["spec"]
+    hpa = documents[("HorizontalPodAutoscaler", name)]["spec"]
+    assert deployment["replicas"] >= 2
+    assert hpa["minReplicas"] >= 2
+    assert hpa["scaleTargetRef"]["name"] == name
+    constraints = deployment["template"]["spec"]["topologySpreadConstraints"]
+    assert any(
+        constraint["topologyKey"] == "kubernetes.io/hostname"
+        and constraint["maxSkew"] == 1
+        and constraint["whenUnsatisfiable"] == "DoNotSchedule"
+        and constraint["labelSelector"]["matchLabels"] == deployment["selector"]["matchLabels"]
+        for constraint in constraints
+    )
+
+
 def test_disruption_budgets_allow_guarded_rolling_updates():
     """Allow one unavailable Pod per rolling deployment, and set no minimum available."""
 

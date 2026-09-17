@@ -1,0 +1,180 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: direct-odm-backup-pacific-v1
+  namespace: ihv-cenic
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: rook-cephfs-pacific
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: direct-odm-state-backup-s3
+  namespace: ihv-cenic
+spec:
+  schedule: 11 9 * * *
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels:
+            app: direct-odm-state-backup
+            destination: s3
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/arch: amd64
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+          containers:
+            - name: backup
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0
+              command:
+                - python
+                - /scripts/odm_state_backup.py
+                - backup
+                - /source
+                - s3://ihv-cenic/IHV/BACKUPS/direct-odm-state/v1
+              env:
+                - name: PYTHONPATH
+                  value: /workspace
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_SECRET_ACCESS_KEY
+                - name: S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: S3_ENDPOINT_URL
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: 2Gi
+                  ephemeral-storage: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 2Gi
+                  ephemeral-storage: 1Gi
+              volumeMounts:
+                - name: source
+                  mountPath: /source
+                  subPath: map-ingestion-west/reports
+                  readOnly: true
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: source
+              persistentVolumeClaim:
+                claimName: map-dagster-data-west-v1
+                readOnly: true
+            - name: scripts
+              configMap:
+                name: direct-odm-state-backup
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: direct-odm-state-backup-pacific
+  namespace: ihv-cenic
+spec:
+  schedule: 21 9 * * *
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels:
+            app: direct-odm-state-backup
+            destination: pacific
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/arch: amd64
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - pacific
+          containers:
+            - name: backup
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0
+              command:
+                - python
+                - /scripts/odm_state_backup.py
+                - backup
+                - /source
+                - /backup/snapshots
+              env:
+                - name: PYTHONPATH
+                  value: /workspace
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: 2Gi
+                  ephemeral-storage: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 2Gi
+                  ephemeral-storage: 1Gi
+              volumeMounts:
+                - name: source
+                  mountPath: /source
+                  subPath: map-ingestion-west/reports
+                  readOnly: true
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: destination
+                  mountPath: /backup
+          volumes:
+            - name: source
+              persistentVolumeClaim:
+                claimName: map-dagster-data-west-v1
+                readOnly: true
+            - name: scripts
+              configMap:
+                name: direct-odm-state-backup
+            - name: destination
+              persistentVolumeClaim:
+                claimName: direct-odm-backup-pacific-v1

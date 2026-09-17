@@ -61,7 +61,7 @@ spec:
             - name: INFLUXDB_BUCKETS
               value: ""
             - name: POSTGRES_HOST
-              value: thingsboard-timescaledb
+              value: thingsboard-timescaledb-ready
             - name: POSTGRES_DB
               value: timescaledb
             - name: POSTGRES_USER

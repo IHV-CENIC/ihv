@@ -160,3 +160,22 @@ existing West claim was mounted read-only and was not changed or deleted. Profil
 and generated workload exclusions remain unchanged. The 12 focused registry tests passed. The
 September 21 dated review check reports no due records. Scheduled-path verification still
 requires the September 21 controller run.
+
+## Reviewed registry deployment
+
+Standards and Intent reviews cleared the six retained-node record changes. Captured metrics
+confirm `CPUFailed=true` for Haosu-15 and issue `1733`, unschedulable, and unreachable taints
+for Nebraska. These samples support retention. They do not establish the earlier failure
+causes.
+
+A resource-version-guarded ConfigMap patch deployed the maintained registry. Exact readback
+matched the registry and checker. All exclusion memberships and render targets remain
+unchanged. The 12 focused registry tests passed. The September 21 dated check reports no due
+records. Separate-day qualification and the actual September 21 scheduled run remain open.
+
+The frozen deployment diff, metric samples, reviews, and live evidence are retained in
+`/tmp/ihv-node-qualification-deploy-20260917/`.
+
+Job `ihv-node-review-qualification-20260917` completed at 05:38:17 UTC. Its container exited
+zero on `nautilus-it-cpu15.fullerton.edu` and reported no due reviews. This manual run verifies
+the deployed payload, but does not verify the scheduled controller path.

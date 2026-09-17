@@ -417,9 +417,9 @@ connection, and the canary table was removed. Database identity, extensions, cla
 resource settings were preserved. SQL reported a 4,096 MB WAL limit. The operator recreated the
 StatefulSet with the expected certificate, group, and configuration changes.
 
-The generated Pod has no readiness probe. It reported Ready before PostgreSQL accepted
+The generated Pod had no readiness probe. It reported Ready before PostgreSQL accepted
 connections during this restart. SQL checks subsequently passed. Keep explicit database checks
-in rollout verification until tenant-controlled readiness is implemented.
+in rollout verification alongside the tenant-controlled readiness check below.
 
 The WAL limit takes effect at checkpoints. It is not a strict disk quota. A replica that falls
 behind retained history can need a new base backup. Keep West writes available and reseed that
@@ -451,13 +451,61 @@ recovery mode, rejected writes, authenticated streaming, replay position, and da
 the West writer active. Extended-outage catch-up, expired-history reseeding, monitoring, and
 coordinated promotion remain required before regional failover is complete.
 
-The installed operator controls readiness globally. Version 1.14 has no per-cluster setting,
-and its sidecar conversion drops probe fields. A stock namespace-owned operator needs cluster
-reads that our service account lacks. Our user cannot create the required cluster bindings. The
-capability probe completed and was removed. Continue explicit SQL checks during rollouts while
-the tenant-controlled readiness design remains open. See the
-[operator readiness setting](https://postgres-operator.readthedocs.io/en/latest/reference/operator_parameters/)
-and evidence in `/tmp/ihv-timescale-readiness-20260916/`.
+### Tenant-controlled SQL readiness
+
+`timescaledb-readiness.patch.yaml` adds a native sidecar through the PostgreSQL resource's
+`initContainers` field. Operator 1.14 preserves this container and its readiness probe. The
+ordinary `sidecars` conversion drops probe fields. No operator configuration or new cluster
+permissions are required. See the
+[operator implementation](https://github.com/zalando/postgres-operator/blob/v1.14.0/pkg/cluster/k8sres.go)
+and
+[native sidecar contract](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/).
+
+The probe executes `SELECT 1` against local PostgreSQL over TLS every five seconds. It uses the
+existing postgres Secret, a two-second connection timeout, and a two-second statement timeout.
+One failure marks the Pod unready. This checks SQL access, not application-schema completeness
+or replication parity. The native sidecar has no startup probe, so it does not block PostgreSQL
+startup while waiting for SQL. Its image is pinned to the verified Spilo digest. Requests and
+limits are 1 CPU and 2 GiB RAM.
+
+Patroni's existing primary Service has no selector and publishes its own endpoints. It can
+advertise a ready endpoint while the Pod is unready. `timescaledb-ready-service.yaml` selects
+only ready Pods with the existing cluster and master-role labels. The bridge and watchdog use
+this Service. Patroni and regional replication retain their existing endpoints. The server
+certificate includes both Service names. A replica cannot enter the application Service while
+its role label remains `replica`.
+
+Declare the East and Pacific physical slots in the source patch before a writer rollout.
+Patroni removes unmanaged slots during reconciliation. The readiness rollout exposed this
+missing declaration, and the operator-managed declarations restored both streaming connections.
+The existing 4 GiB retention bound remains unchanged. See the
+[permanent-slot contract](https://opensource.zalando.com/postgres-operator/docs/reference/cluster_manifest.html).
+
+Apply the certificate and ready Service before changing the PostgreSQL resource. Confirm the
+new certificate is issued before restarting the database. Apply the readiness patch through the
+operator, then verify SQL access and a ready EndpointSlice. Update bridge and watchdog routing
+only after these checks pass. The single-instance database restarts when this patch is applied.
+Merge any future init containers into the patch instead of replacing their array.
+
+```sh
+kubectl -n nrp-thingsboard patch postgresql thingsboard-timescaledb \
+  --type=merge --patch-file sensors/influxdb/runtime/timescaledb-replication-source.patch.yaml
+kubectl apply -f sensors/influxdb/runtime/timescaledb-certificates.yaml
+kubectl apply -f sensors/influxdb/runtime/timescaledb-ready-service.yaml
+kubectl -n nrp-thingsboard patch postgresql thingsboard-timescaledb \
+  --type=merge --patch-file sensors/influxdb/runtime/timescaledb-readiness.patch.yaml
+```
+
+An isolated operator-managed cluster verified the full failure and recovery path. Denied SQL
+login made the Pod unready and removed its ready application endpoint. Restoring login restored
+both. The original selectorless endpoint remained ready during that failure, confirming why the
+application Service is necessary. Initial connection-refused probe events are expected while
+SQL starts. Evidence is in `/tmp/ihv-timescale-readiness-20260917/`. The production rollout
+preserved the PVC UID and backing volume. SQL through the ready Service passed full hostname
+and CA verification. Both replicas resumed streaming with zero measured replay lag after the
+slot repair. The bridge rollout passed, and both target watermarks advanced after the routing
+change. A SQL-only Job using the watchdog image passed through the new hostname without
+invoking alert delivery.
 
 At 17:35 UTC on September 16, the East PVC was Bound and independent of the source claims. The
 Pod ran on `service-02.nrp.mghpcc.org`. PostgreSQL reported 16.1 GB copied out of 24.5 GB. The
@@ -637,3 +685,25 @@ were unchanged. The borrowed namespace CA and startup ConfigMap were preserved. 
 proves recovery of expired history in the isolated fixture. It does not prove production
 recovery time, promotion, application failover, or return to West. Evidence is in
 `/tmp/ihv-timescale-recovery-20260916/`.
+
+### Readiness rollout evidence
+
+The rollout used the installed operator and existing namespace permissions. Its native sidecar
+retained the declared probe after reconciliation. The source log recorded both unmanaged-slot
+deletions at 06:06:06 UTC on September 17. Declaring those slots in the PostgreSQL resource
+restored streaming. Patroni's dynamic configuration and both active physical slots now agree.
+
+The expanded full gate passed 4,000 main tests and 145 Dagster tests, including the slot
+regression test. Standards and Intent reviews found no blockers. The disposable cluster, claim,
+and credentials were removed through normal deletion.
+
+One certificate admission dry run returned webhook `EOF`. The next request and issuance passed.
+This proves recovery, not the admission failure cause. The existing kubectl watch-cancellation
+warning recurred, but direct certificate readback confirmed issuance.
+
+OIDC discovery later timed out against the local resolver's old `137.164.28.180` address. A
+public resolver returned `67.58.51.132`, where the same HTTPS endpoint passed certificate
+validation. After DNS expiry and a local cache flush, normal discovery and tenant
+authentication resumed. No persistent DNS, VPN, permission, or TLS setting changed.
+Authentication delayed production observation, so the isolated test supplies the complete
+failure-and-recovery trace.

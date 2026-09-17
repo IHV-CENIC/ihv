@@ -31,7 +31,7 @@ spec:
                       key: admin-token
                       name: nrp-thingsboard-influxdb-influxdb2-auth
                 - name: POSTGRES_HOST
-                  value: thingsboard-timescaledb
+                  value: thingsboard-timescaledb-ready
                 - name: POSTGRES_DB
                   value: timescaledb
                 - name: POSTGRES_USER

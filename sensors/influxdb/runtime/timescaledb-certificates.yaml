@@ -56,6 +56,10 @@ spec:
     - thingsboard-timescaledb.nrp-thingsboard
     - thingsboard-timescaledb.nrp-thingsboard.svc
     - thingsboard-timescaledb.nrp-thingsboard.svc.cluster.local
+    - thingsboard-timescaledb-ready
+    - thingsboard-timescaledb-ready.nrp-thingsboard
+    - thingsboard-timescaledb-ready.nrp-thingsboard.svc
+    - thingsboard-timescaledb-ready.nrp-thingsboard.svc.cluster.local
   privateKey:
     algorithm: ECDSA
     size: 256

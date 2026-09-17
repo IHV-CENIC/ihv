@@ -1,0 +1,58 @@
+# Apply to the PostgreSQL resource after creating the ready Service.
+spec:
+  initContainers:
+    - name: sql-readiness
+      image: ghcr.io/zalando/spilo-17@sha256:23861da069941ff5345e6a97455e60a63fc2f16c97857da8f85560370726cbe7
+      restartPolicy: Always
+      command:
+        - python3
+        - -c
+        - import signal; signal.pause()
+      env:
+        - name: PGHOST
+          value: 127.0.0.1
+        - name: PGPORT
+          value: "5432"
+        - name: PGDATABASE
+          value: postgres
+        - name: PGUSER
+          value: postgres
+        - name: PGSSLMODE
+          value: require
+        - name: PGCONNECT_TIMEOUT
+          value: "2"
+        - name: PGOPTIONS
+          value: -c statement_timeout=2000
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgres.thingsboard-timescaledb.credentials.postgresql.acid.zalan.do
+              key: password
+      readinessProbe:
+        exec:
+          command:
+            - psql
+            - -X
+            - -w
+            - -Atqc
+            - SELECT 1
+        periodSeconds: 5
+        timeoutSeconds: 3
+        failureThreshold: 1
+        successThreshold: 1
+      resources:
+        requests:
+          cpu: "1"
+          memory: 2Gi
+        limits:
+          cpu: "1"
+          memory: 2Gi
+      securityContext:
+        runAsUser: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL

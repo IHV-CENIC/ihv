@@ -161,8 +161,9 @@ and working-directory mount. Its serialized launcher selected the new instance c
 No additional processing Jobs remained in the inventory. The original schedule is running
 again.
 
-Historical Central completeness remains unproven. Add durable backup coverage for the recovered
-approval and history files. Recovery evidence is in `/tmp/ihv-odm-state-recovery-20260915/`.
+Historical Central completeness remains unproven. The recovered approval and history files now
+have [verified S3 and Pacific backups](recovery/odm-state-backup.md). Recovery evidence is in
+`/tmp/ihv-odm-state-recovery-20260915/`.
 
 Recovery evidence is in `/tmp/ihv-central-to-west-20260915/`. The suspended Influx slice passed
 17 focused tests and the full gate passed 3,937 main tests plus 144 Dagster tests. That gate

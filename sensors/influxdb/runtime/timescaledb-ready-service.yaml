@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-timescaledb-ready
+  namespace: nrp-thingsboard
+spec:
+  selector:
+    application: spilo
+    cluster-name: thingsboard-timescaledb
+    spilo-role: master
+  ports:
+    - name: postgresql
+      port: 5432
+      targetPort: 5432

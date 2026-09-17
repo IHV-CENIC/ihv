@@ -282,6 +282,13 @@ spec:
                     operator: In
                     values:
                       - us-west
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: thingsboard-native-js
       containers:
         - name: js-executor
           image: thingsboard/tb-js-executor:4.3.1.3@sha256:20a5fe626da1516340b174e8f3b44d7ef40ab9471538919996008d2c2c101f43

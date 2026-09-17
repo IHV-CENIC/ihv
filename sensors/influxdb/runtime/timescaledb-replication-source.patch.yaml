@@ -1,6 +1,12 @@
 # Patch the existing Zalando resource after the isolated certificate checks pass.
 # Preserve the image, West placement, resources, claims, and application credentials.
 spec:
+  patroni:
+    slots:
+      ihv_timescaledb_east:
+        type: physical
+      ihv_timescaledb_pacific:
+        type: physical
   spiloFSGroup: 103
   tls:
     secretName: thingsboard-timescaledb-native-server
