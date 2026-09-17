@@ -52,35 +52,51 @@ must not make West operation depend on Central recovery or administrator action.
 
 ### 1. Immediate: core service health and operational alerts
 
-- [/] Investigate the September 16 reference-ingestion failure. Job
-  `ihv-reference-ingest-nightly-29825940` failed with `BackoffLimitExceeded` at 11:00 UTC. Its
-  Pod logs are unavailable, and no newer success clears the alert. Recover its failure bundle
-  or reproduce the failure. Verify normal ingestion before closing this item. The controlled
-  rerun `ihv-reference-ingest-recovery-20260916` is pending scheduling. Separate West probes
-  passed read-only S3 synchronization and Qdrant index setup. The original error remains
-  unproven. Observe this same rerun and capture its logs. Evidence:
-  `/tmp/ihv-reference-recovery-20260916/`.
+- [x] Investigate the September 16 reference-ingestion failure. The existing recovery Job
+      completed at 22:04:59 UTC with 542 PDFs skipped and no failures. A separate West GPU
+      probe indexed one PDF from fresh state, verified 20 stored parent/child vectors, and
+      passed the second-run skip check. Its isolated collection was removed. Recovery is
+      verified, but the original cause remains unknown. Retain the watch-only follow-up below.
+      Evidence: `/tmp/ihv-reference-task-20260916/`.
 
-- [/] Stabilize sensor ingestion, Dagster, and their storage and monitoring dependencies.
-  Verify current service health and recent alerts before further regional hardening. Keep
-  active workloads independent of Central storage during maintenance. West recovery, guarded
-  sensor migration, historical archive checks, and native ThingsBoard redundancy have passed.
-  Resolve the reference-ingestion failure above and review outstanding monitoring evidence. See
+- [x] Stabilize sensor ingestion, Dagster, and their storage and monitoring dependencies.
+      Current application checks and all 13 scrape targets pass. Native ThingsBoard readiness
+      is three of three. Reference recovery and fresh-state PDF indexing passed. Repair
+      measured archive-check CPU throttling with the default 1 CPU and 2 GiB RAM allocation.
+      Normal checks now finish in seconds, old runs drained, and the near-deadline alert
+      cleared at 23:35 UTC. Keep node-review, deferred CVAT work, and Central recovery in their
+      separate items. See the
+      [September 16 health review](k8s/monitoring/incidents/2026-09-16-health-and-alert-review.md).
+
+- [/] Finish the September 14 node-review failure investigation. Historical Prometheus data
+  confirms Job `ihv-cluster-node-review-29823360` was created at 16:00:09 UTC and started at
+  16:00:11 UTC. Samples from 16:02 UTC show `BackoffLimitExceeded` and no success. The deployed
+  checker returned 1 for 30 overdue exclusions before the review. This does not prove the old
+  failure cause. The exclusion review is complete. A manual run passed September 17 at 04:10:15
+  UTC and updated the last-success time. Verify the September 21 run at 16:00 UTC. The last
+  scheduled run remains September 14. Evidence: `/tmp/ihv-health-continuation-20260916/`. See
   the
-  [September 16 health review](k8s/monitoring/incidents/2026-09-16-health-and-alert-review.md)
-  and [operational checkpoint](storage/operational-status-2026-09-15.md).
+  [September 15 health note](k8s/monitoring/incidents/2026-09-15-health-and-alert-reconciliation.md).
+  The pre-review September 17 UTC replay reported 40 due records. No historical Pod or event
+  remains. See the
+  [evidence audit](k8s/monitoring/incidents/2026-09-16-node-review-evidence.md).
 
-- [ ] Investigate the September 14 node-review schedule without a retained Job. The last
-      successful run was September 7. Check scheduling evidence and the next run before
-      claiming recovery. See the
-      [September 15 health note](k8s/monitoring/incidents/2026-09-15-health-and-alert-reconciliation.md).
+- [x] Review the 30 overdue node exclusions in the deployed registry. Include ten records newly
+      due September 17 UTC. Retain all 40 with per-node evidence and September 24 review dates.
+      Nineteen workload probes passed. Two image pulls did not finish within their deadlines.
+      Nineteen initial probes could not schedule. All probe resources were removed. The
+      deployed ConfigMap matches the maintained registry and script, including the Map entry.
+      The manual checker passed at 04:10:15 UTC with zero due reviews. Workload memberships are
+      unchanged. See the
+      [node review](k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md).
 
-- [ ] Review the 30 overdue node exclusions in the deployed registry. Check the incident
-      evidence for each node and use tenant-accessible workload checks where needed. Record
-      whether to retain or remove each exclusion, with its reason and evidence. Update
-      `last_reviewed` and `review_due` only after that review. Synchronize the maintained
-      registry, affected workload manifests, and deployed review ConfigMap. Verify the weekly
-      review result. Do not remove exclusions or advance dates merely to clear an alert.
+- [ ] Qualify retained node exclusions before their next reviews. Review `k8s-haosu-07` and
+      `k8s-haosu-15` by September 19, and `hcc-chase-shor-c4705` by September 20. Review
+      `gp-engine.usd.edu` by September 22. Complete the per-node checks for the 40 retained
+      exclusions by September 24. Use the full hostnames in the registry. Preserve scheduler
+      taints and tenant permissions. Repeat workload checks on separate days before removal.
+      Include storage, GPU, build, or dependency paths where applicable. Recheck the two
+      incomplete workload image pulls without assuming a node or registry cause.
 
 - [ ] Audit workload requests against the default 1 CPU and 2 GiB RAM floors. Keep larger
       allocations when needed. Require a documented workload reason for lower requests. Low use
@@ -320,6 +336,11 @@ must not make West operation depend on Central recovery or administrator action.
       remote-stage probes passed. The cause is unproven. Scripts and evidence are in
       `tmp/task-credential-containment/`.
 
+- [ ] Reconcile the local sensor summary with the prose gate before including it in a change.
+      The reference-ingestion review found an em dash in the unrelated untracked
+      `sensors/sensor-data-summary.txt`. The default prose check includes that file and fails.
+      Preserve its data and ownership. The reference-ingestion records pass scoped checks.
+
 - [ ] Make the nightly payload installation test independent of live PyPI availability.
       Preserve real dependency installation and isolated CLI import checks, using a verified
       local wheel source for the test. The September 15 full gate failed on PyPI DNS
@@ -361,6 +382,20 @@ must not make West operation depend on Central recovery or administrator action.
 ### 5. Watch-only: investigate on recurrence or new evidence
 
 Capture new evidence during normal work. Do not treat a successful retry as proof of cause.
+
+- [ ] Capture the kubectl watch-cancellation message if it recurs. During the September 17
+      manual node review, `kubectl wait` reported `Failed to watch: context canceled`, then
+      reported completion with exit 0. Direct Job status, container exit status, and logs
+      confirmed success. Do not attribute this message to a cluster failure without new
+      evidence. See the
+      [node review](k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md).
+
+- [ ] Capture the reference-ingestion failure if it recurs naturally. The September 16 morning
+      Job has no retained Pod logs or expected failure bundle. Recovery and a separate
+      fresh-state PDF test passed. Capture container logs, termination reasons, and failure
+      bundles before cleanup on recurrence. The retained failed Job still alerts. ONNX
+      provider-placement warnings appeared during successful indexing. Investigate them if
+      indexing fails or measured performance regresses. Do not infer the original cause.
 
 - [ ] Recheck the Dagster worker image-pull failure if it recurs naturally. The September 16
       15:30 UTC pod-health run found `dagster-run-9adbcbcb-f8f5-4a1f-b0fd-a74b3b23f2e0-8tjdc`

@@ -171,11 +171,11 @@ spec:
                     - ALL
               resources:
                 requests:
-                  cpu: 25m
-                  memory: 64Mi
+                  cpu: "1"
+                  memory: 2Gi
                 limits:
-                  cpu: 25m
-                  memory: 64Mi
+                  cpu: "1"
+                  memory: 2Gi
               volumeMounts:
                 - name: temporary
                   mountPath: /tmp

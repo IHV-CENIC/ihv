@@ -2,6 +2,27 @@
 
 ## 2026-09-16
 
+- Review 40 due node exclusions using incident history, node metrics, and bounded tenant Jobs.
+  Retain each exclusion with its evidence, qualification requirement, and next review date.
+  Record 21 startup/DNS passes, 19 unavailable placements, and 19 workload-specific passes.
+  Retain two bounded image-pull results without claiming their cause. Preserve memberships.
+  Synchronize all 44 registry records to the deployed ConfigMap and verify a manual review with
+  zero due records.
+
+- Audit node-review evidence and record deployed registry drift. Confirm 40 due reviews at
+  September 17 UTC, missing historical execution records, and the pending September 21 run.
+  Preserve exclusion policy and review dates while the investigation remains open.
+
+- Remove measured CPU throttling from archive heartbeat checks. Raise the CronJob to the
+  default 1 CPU and 2 GiB RAM allocation. A paired probe reduced import time from 170.27
+  seconds to 1.56 seconds. The first normal checks completed in three seconds and one second.
+  Preserve freshness thresholds and alert behavior.
+
+- Verify reference-ingestion recovery and fresh-state PDF indexing with the deployed GPU image.
+  Read back 20 parent/child vectors, verify the second-run skip, and remove the isolated test
+  collection. Retain the unknown original cause as watch-only work. Document the ONNX warning
+  disposition and the retained failed Job alert.
+
 - Reorganize TODO by urgency and remove 36 completed tasks and subtasks after checking their
   changelog coverage. Retain all 54 open items, shorten completed rollout history, and separate
   core recovery, maintenance, conditional cleanup, watch-only incidents, and deferred CVAT

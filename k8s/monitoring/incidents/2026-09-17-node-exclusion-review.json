@@ -1,0 +1,1459 @@
+{
+  "reviewed_at": "2026-09-17T04:03:04.110240+00:00",
+  "scope": "40 records due on or before 2026-09-17",
+  "decision_policy": "Retain pending the recorded qualification; no hostname or profile membership changes.",
+  "raw_evidence": "/tmp/ihv-node-exclusion-review-20260917",
+  "nodes": [
+    {
+      "node": "bak-hpc1.csub.edu",
+      "profiles": ["monitoring"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [
+        {
+          "key": "nautilus.io/issue",
+          "value": "1731",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unschedulable",
+          "value": "",
+          "effect": "NoSchedule"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-00",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "bak-hpc2.csub.edu",
+      "profiles": ["monitoring", "csub-storage", "cvat-autoscaler"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "sensors/thingsboard/k8s/native/01-coordination.yaml",
+        "ingestion/sensors/k8s/sensor-ingestion.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+        "k8s/monitoring/README.md",
+        "map/ARCHITECTURE.md",
+        "sensors/thingsboard/UPGRADE.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [
+        {
+          "key": "nautilus.io/issue",
+          "value": "1731",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unschedulable",
+          "value": "",
+          "effect": "NoSchedule"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-01",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "dtn-sp.testbeds.rnp.br",
+      "profiles": ["dagster-runs", "dagster-steps"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": ["ingestion/dagster/k8s/dagster.yaml"],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-02",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed after sampled Ready interruptions. Sustained recovery is not established.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-00",
+        "namespace": "ihv-cenic",
+        "kind": "dagster",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained Dagster import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "read-only West RWX claim statvfs and scandir"
+        ]
+      }
+    },
+    {
+      "node": "gpn-cisco1-nautilus.greatplains.net",
+      "profiles": ["monitoring", "dagster-health", "cvat-autoscaler"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "ingestion/dagster/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-03",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-01",
+        "namespace": "nrp-thingsboard",
+        "kind": "monitor",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:26f2f0237d943c493fc86ccb767129f8b7ee4d101876bd8c3ae283c5bf1d2467",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained module import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "30 TCP DNS lookups"
+        ]
+      }
+    },
+    {
+      "node": "gpn-cisco2-nautilus.greatplains.net",
+      "profiles": ["monitoring", "dagster-health", "cvat-autoscaler"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "ingestion/dagster/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-04",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-02",
+        "namespace": "nrp-thingsboard",
+        "kind": "monitor",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:26f2f0237d943c493fc86ccb767129f8b7ee4d101876bd8c3ae283c5bf1d2467",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained module import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "30 TCP DNS lookups"
+        ]
+      }
+    },
+    {
+      "node": "gpn-fiona-mizzou-7.rnet.missouri.edu",
+      "profiles": ["monitoring", "dagster-health", "cvat-autoscaler"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "ingestion/dagster/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-05",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed after sampled Ready interruptions. Sustained recovery is not established.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-03",
+        "namespace": "nrp-thingsboard",
+        "kind": "monitor",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:26f2f0237d943c493fc86ccb767129f8b7ee4d101876bd8c3ae283c5bf1d2467",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained module import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "30 TCP DNS lookups"
+        ]
+      }
+    },
+    {
+      "node": "gpu-17.nrp.mghpcc.org",
+      "profiles": ["dagster-runs", "dagster-steps"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": ["ingestion/dagster/k8s/dagster.yaml"],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-06",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-04",
+        "namespace": "ihv-cenic",
+        "kind": "dagster",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained Dagster import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "read-only West RWX claim statvfs and scandir"
+        ]
+      }
+    },
+    {
+      "node": "hcc-nrp-sec-c1109.unl.edu",
+      "profiles": ["monitoring", "cvat-autoscaler", "purpleair"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "PurpleAir and two CVAT autoscaler runs stalled during container startup on September 9.",
+      "prior_last_reviewed": "2026-09-10",
+      "prior_review_due": "2026-09-17",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "unknown",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoExecute"
+        },
+        {
+          "key": "nautilus.io/issue",
+          "value": "1733",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unschedulable",
+          "value": "",
+          "effect": "NoSchedule"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-07",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "hcc-nrp-shor-c5834.unl.edu",
+      "profiles": ["monitoring"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "unknown",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [
+        {
+          "key": "nautilus.io/issue",
+          "value": "1733",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unschedulable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoExecute"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-08",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "hpc-nrp-g1.nmsu.edu",
+      "profiles": ["dagster-runs", "dagster-steps"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": ["ingestion/dagster/k8s/dagster.yaml"],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-09",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed after sampled Ready interruptions. Sustained recovery is not established.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-05",
+        "namespace": "ihv-cenic",
+        "kind": "dagster",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained Dagster import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "read-only West RWX claim statvfs and scandir"
+        ]
+      }
+    },
+    {
+      "node": "k8s-3090-01.clemson.edu",
+      "profiles": ["monitoring"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-10",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-06",
+        "namespace": "nrp-thingsboard",
+        "kind": "monitor",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:26f2f0237d943c493fc86ccb767129f8b7ee4d101876bd8c3ae283c5bf1d2467",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained module import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "30 TCP DNS lookups"
+        ]
+      }
+    },
+    {
+      "node": "k8s-3090-01.usd.edu",
+      "profiles": ["monitoring", "dagster-health", "cvat-autoscaler"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "ingestion/dagster/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-11",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-07",
+        "namespace": "nrp-thingsboard",
+        "kind": "monitor",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:26f2f0237d943c493fc86ccb767129f8b7ee4d101876bd8c3ae283c5bf1d2467",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained module import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "30 TCP DNS lookups"
+        ]
+      }
+    },
+    {
+      "node": "k8s-a100-01.suncorridor.org",
+      "profiles": ["dagster-runs", "dagster-steps"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": ["ingestion/dagster/k8s/dagster.yaml"],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-12",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-08",
+        "namespace": "ihv-cenic",
+        "kind": "dagster",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained Dagster import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "read-only West RWX claim statvfs and scandir"
+        ]
+      }
+    },
+    {
+      "node": "k8s-chase-ci-02.calit2.optiputer.net",
+      "profiles": ["nerfstudio-build", "ml-build"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
+        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+        "notebooks/k8s/build-yolo-jupyterhub.job.yaml"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [
+        {
+          "key": "remediation.medik8s.io/self-node-remediation",
+          "value": "",
+          "effect": "NoSchedule"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-13",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "k8s-chase-ci-05.calit2.optiputer.net",
+      "profiles": [
+        "monitoring",
+        "dagster-runs",
+        "dagster-health",
+        "dagster-steps",
+        "cvat-autoscaler"
+      ],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "ingestion/dagster/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "unknown",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoExecute"
+        },
+        {
+          "key": "node.kubernetes.io/unschedulable",
+          "value": "",
+          "effect": "NoSchedule"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-14",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "k8s-haosu-17.sdsc.optiputer.net",
+      "profiles": ["nerfstudio-build", "ml-build"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
+        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+        "notebooks/k8s/build-yolo-jupyterhub.job.yaml"
+      ],
+      "current_ready": "unknown",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [
+        {
+          "key": "nautilus.io/issue",
+          "value": "1713",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "remediation.medik8s.io/self-node-remediation",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unschedulable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoExecute"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-15",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "k8s-haosu-18.sdsc.optiputer.net",
+      "profiles": ["nerfstudio-build", "ml-build"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
+        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+        "notebooks/k8s/build-yolo-jupyterhub.job.yaml"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-16",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-09",
+        "namespace": "ihv-cenic",
+        "kind": "build",
+        "image": "gcr.io/kaniko-project/executor:v1.24.0-slim",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained Kaniko image",
+          "ConfigMap Dockerfile",
+          "scratch image build",
+          "local workspace tar verification",
+          "no publish"
+        ]
+      }
+    },
+    {
+      "node": "k8s-haosu-23.sdsc.optiputer.net",
+      "profiles": ["nerfstudio-build", "ml-build"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",
+        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+        "notebooks/k8s/build-yolo-jupyterhub.job.yaml"
+      ],
+      "current_ready": "false",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [
+        {
+          "key": "nautilus.io/issue",
+          "value": "1713",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/not-ready",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unschedulable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/not-ready",
+          "value": "",
+          "effect": "NoExecute"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-17",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "msu-nrp.aglt2.org",
+      "profiles": ["dagster-runs", "dagster-steps"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": ["ingestion/dagster/k8s/dagster.yaml"],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-18",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-10",
+        "namespace": "ihv-cenic",
+        "kind": "dagster",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained Dagster import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "read-only West RWX claim statvfs and scandir"
+        ]
+      }
+    },
+    {
+      "node": "nautilus-ext-gpu01.fullerton.edu",
+      "profiles": [
+        "monitoring",
+        "dagster-health",
+        "dagster-steps",
+        "cvat-autoscaler",
+        "weather-gov"
+      ],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Containerd socket refused four IHV Jobs at 16:15 UTC; node has active GPU bus and NVRM RPC faults and 21 observed boot-time changes in 24 hours.",
+      "prior_last_reviewed": "2026-09-10",
+      "prior_review_due": "2026-09-17",
+      "evidence": [
+        "ingestion/dagster/k8s/dagster.yaml",
+        "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [
+        {
+          "key": "remediation.medik8s.io/self-node-remediation",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/out-of-service",
+          "value": "nodeshutdown",
+          "effect": "NoExecute"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-19",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "nautilus-it-gpu05.fullerton.edu",
+      "profiles": ["dagster-runs", "dagster-steps"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": ["ingestion/dagster/k8s/dagster.yaml"],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [
+        {
+          "key": "nautilus.io/reservation",
+          "value": "csuf",
+          "effect": "NoSchedule"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-20",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "nautilus-it-gpu06.fullerton.edu",
+      "profiles": ["dagster-runs", "dagster-steps"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": ["ingestion/dagster/k8s/dagster.yaml"],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [
+        {
+          "key": "nautilus.io/reservation",
+          "value": "csuf",
+          "effect": "NoSchedule"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-21",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "nautilus01.hsrn.nyu.edu",
+      "profiles": ["monitoring", "dagster-health"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "ingestion/dagster/k8s/dagster.yaml",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-22",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-11",
+        "namespace": "nrp-thingsboard",
+        "kind": "monitor",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:26f2f0237d943c493fc86ccb767129f8b7ee4d101876bd8c3ae283c5bf1d2467",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained module import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "30 TCP DNS lookups"
+        ]
+      }
+    },
+    {
+      "node": "nautilus02.hsrn.nyu.edu",
+      "profiles": ["monitoring"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "unknown",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [
+        {
+          "key": "remediation.medik8s.io/self-node-remediation",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoExecute"
+        },
+        {
+          "key": "node.kubernetes.io/unschedulable",
+          "value": "",
+          "effect": "NoSchedule"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-23",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "nrp-c11.nysernet.org",
+      "profiles": ["dagster-runs", "dagster-steps"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": ["ingestion/dagster/k8s/dagster.yaml"],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-24",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-12",
+        "namespace": "ihv-cenic",
+        "kind": "dagster",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained Dagster import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "read-only West RWX claim statvfs and scandir"
+        ]
+      }
+    },
+    {
+      "node": "nrp-c17.nysernet.org",
+      "profiles": ["dagster-runs", "dagster-steps"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": ["ingestion/dagster/k8s/dagster.yaml"],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-25",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the workload image did not finish pulling before the 150-second deadline. No container failure cause is established.",
+      "next_check": "Verify workload image startup, then repeat the recorded checks.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-13",
+        "namespace": "ihv-cenic",
+        "kind": "dagster",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0",
+        "deadline_seconds": 150,
+        "outcome": "failed-or-incomplete",
+        "checks": [
+          "maintained Dagster import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "read-only West RWX claim statvfs and scandir"
+        ],
+        "last_observed_stage": "Pulling image; container not started",
+        "cleanup": "Job and Pod deletion verified; probe ConfigMaps removed"
+      }
+    },
+    {
+      "node": "pas.hart2.net.internet2.edu",
+      "profiles": ["monitoring", "internet2-hartford", "dagster-health", "purpleair"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "sensors/purpleair/k8s/purpleair-sync.yaml",
+        "ingestion/dagster/k8s/dagster.yaml",
+        "storage/k8s/s3-to-cephfs-cronjob.yaml",
+        "k8s/monitoring/README.md",
+        "storage/README.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-26",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the workload image did not finish pulling before the 150-second deadline. No container failure cause is established.",
+      "next_check": "Verify workload image startup, then repeat the recorded checks.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-14",
+        "namespace": "nrp-thingsboard",
+        "kind": "monitor",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:26f2f0237d943c493fc86ccb767129f8b7ee4d101876bd8c3ae283c5bf1d2467",
+        "deadline_seconds": 150,
+        "outcome": "failed-or-incomplete",
+        "checks": [
+          "maintained module import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "30 TCP DNS lookups"
+        ],
+        "last_observed_stage": "Pulling image; container not started",
+        "cleanup": "Job and Pod deletion verified; probe ConfigMaps removed"
+      }
+    },
+    {
+      "node": "pas.loui.net.internet2.edu",
+      "profiles": ["dagster-runs", "dagster-steps"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": ["ingestion/dagster/k8s/dagster.yaml"],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-27",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-15",
+        "namespace": "ihv-cenic",
+        "kind": "dagster",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained Dagster import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "read-only West RWX claim statvfs and scandir"
+        ]
+      }
+    },
+    {
+      "node": "pas.pitt.net.internet2.edu",
+      "profiles": ["monitoring", "dagster-health"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "ingestion/dagster/k8s/dagster.yaml",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-28",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-16",
+        "namespace": "nrp-thingsboard",
+        "kind": "monitor",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:26f2f0237d943c493fc86ccb767129f8b7ee4d101876bd8c3ae283c5bf1d2467",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained module import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "30 TCP DNS lookups"
+        ]
+      }
+    },
+    {
+      "node": "ren-gp-argo-01.madren.org",
+      "profiles": ["dagster-runs", "dagster-services", "dagster-steps"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": ["ingestion/dagster/k8s/dagster.yaml"],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-29",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed after sampled Ready interruptions. Sustained recovery is not established.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-17",
+        "namespace": "ihv-cenic",
+        "kind": "dagster",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained Dagster import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "read-only West RWX claim statvfs and scandir"
+        ]
+      }
+    },
+    {
+      "node": "ry-gpu-15.sdsc.optiputer.net",
+      "profiles": ["monitoring", "dagster-health", "dagster-services", "cvat-autoscaler"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Dagster daemon and webserver containers failed to start with runtime EOF on September 11.",
+      "prior_last_reviewed": "2026-09-11",
+      "prior_review_due": "2026-09-17",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "ingestion/dagster/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+        "k8s/monitoring/incidents/2026-09-11-alert-recovery.md",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-30",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "ry-gpu-16.sdsc.optiputer.net",
+      "profiles": ["monitoring", "dagster-health", "cvat-autoscaler"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
+        "ingestion/dagster/k8s/dagster.yaml",
+        "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-31",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "ucsd-nrp.cern.ch",
+      "profiles": ["ml-build"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Legacy exclusion imported into the registry in commit 99e5d44b; exact incident details are incomplete.",
+      "prior_last_reviewed": null,
+      "prior_review_due": "2026-09-14",
+      "evidence": [
+        "notebooks/k8s/build-sam3-jupyterhub.job.yaml",
+        "notebooks/k8s/build-yolo-jupyterhub.job.yaml"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [
+        {
+          "key": "nautilus.io/reservation",
+          "value": "sense",
+          "effect": "NoSchedule"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-32",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "hcc-nrp-shor-c5930.unl.edu",
+      "profiles": ["postgres-backup"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Backup stayed in image pull backoff for its entire two-hour deadline on September 10.",
+      "prior_last_reviewed": "2026-09-10",
+      "prior_review_due": "2026-09-17",
+      "evidence": ["k8s/monitoring/incidents/2026-09-10-alert-causes.md"],
+      "current_ready": "unknown",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [
+        {
+          "key": "nautilus.io/issue",
+          "value": "1733",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unschedulable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoSchedule"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-33",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "hcc-nrp-shor-c5226.unl.edu",
+      "profiles": ["postgres-backup"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Backup recovery could attach its Ceph volume but MountDevice repeatedly timed out on September 10.",
+      "prior_last_reviewed": "2026-09-10",
+      "prior_review_due": "2026-09-17",
+      "evidence": ["k8s/monitoring/incidents/2026-09-10-alert-causes.md"],
+      "current_ready": "unknown",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [
+        {
+          "key": "nautilus.io/issue",
+          "value": "1733",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unschedulable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoExecute"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-34",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "hcc-nrp-pki-c1703.unl.edu",
+      "profiles": ["purpleair"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "PurpleAir container never started before its five-minute deadline on September 10.",
+      "prior_last_reviewed": "2026-09-10",
+      "prior_review_due": "2026-09-17",
+      "evidence": ["k8s/monitoring/incidents/2026-09-10-alert-causes.md"],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "1",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-35",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed. Repeated workload success is still required before removal.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-18",
+        "namespace": "nrp-thingsboard",
+        "kind": "collector",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:7665abc10268a2748db70944e1790dcce925cf6fe8c5c597eb68b7da19c5f71d",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained collector import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection"
+        ]
+      }
+    },
+    {
+      "node": "tusk-ps.sox.net",
+      "profiles": ["dagster-health"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Dagster health container stayed in PodInitializing throughout its five-minute deadline on September 10.",
+      "prior_last_reviewed": "2026-09-10",
+      "prior_review_due": "2026-09-17",
+      "evidence": ["k8s/monitoring/incidents/2026-09-10-alert-causes.md"],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-36",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed after sampled Ready interruptions. Sustained recovery is not established.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-19",
+        "namespace": "ihv-cenic",
+        "kind": "health",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:b80d693ee0aedba30bfa5150baf24cb582b3685b08eabf7d068e36dfc327dbe6",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained health CLI --help",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection"
+        ]
+      }
+    },
+    {
+      "node": "hcc-prp-c5038.unl.edu",
+      "profiles": ["monitoring", "dagster-health", "cvat-autoscaler"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Containerd EOF failures affected Dagster health and two monitors; seven observed boot-time changes in 24 hours.",
+      "prior_last_reviewed": "2026-09-10",
+      "prior_review_due": "2026-09-17",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "unknown",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "nautilus.io/issue",
+          "value": "1713",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unschedulable",
+          "value": "",
+          "effect": "NoSchedule"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-37",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "hcc-chase-shor-c4709.unl.edu",
+      "profiles": ["monitoring", "dagster-health", "cvat-autoscaler"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Missing NVIDIA runtime binary failed the email Job at 16:52 UTC; a later bounded runtime probe passed. Keep excluded pending stability review.",
+      "prior_last_reviewed": "2026-09-10",
+      "prior_review_due": "2026-09-17",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "unknown",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [
+        {
+          "key": "nautilus.io/issue",
+          "value": "1733",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unschedulable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoSchedule"
+        },
+        {
+          "key": "node.kubernetes.io/unreachable",
+          "value": "",
+          "effect": "NoExecute"
+        }
+      ],
+      "probe_job": "ihv-node-review-probe-0917-38",
+      "probe_result": "No placement before the 90-second deadline",
+      "reason": "Retain: no workload qualification was possible because the bounded probe did not schedule.",
+      "next_check": "Repeat normal scheduler placement, then test the excluded workload. Do not add taint tolerations."
+    },
+    {
+      "node": "starlightdtn108.scidmz.northwestern.edu",
+      "profiles": ["monitoring"],
+      "decision": "retain",
+      "reviewed": "2026-09-17",
+      "next_review": "2026-09-24",
+      "prior_reason": "Reproduced internal and external DNS EAI_AGAIN errors over UDP and TCP; control node passed. Calico also timed out reaching the API service.",
+      "prior_last_reviewed": "2026-09-10",
+      "prior_review_due": "2026-09-17",
+      "evidence": [
+        "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
+        "k8s/monitoring/README.md"
+      ],
+      "current_ready": "true",
+      "ready_true_minimum_7d": "0",
+      "blocking_taints": [],
+      "probe_job": "ihv-node-review-probe-0917-39",
+      "probe_result": "Startup and 9 DNS lookups passed",
+      "reason": "Retain: the bounded workload check passed after sampled Ready interruptions. Sustained recovery is not established.",
+      "next_check": "Repeat the recorded workload checks on separate days before removal. Include full dependency or accelerator paths where applicable.",
+      "workload_probe": {
+        "job": "ihv-node-workload-probe-0917-20",
+        "namespace": "nrp-thingsboard",
+        "kind": "monitor",
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:26f2f0237d943c493fc86ccb767129f8b7ee4d101876bd8c3ae283c5bf1d2467",
+        "deadline_seconds": 150,
+        "outcome": "passed",
+        "checks": [
+          "maintained module import",
+          "ConfigMap mount",
+          "9 DNS lookups",
+          "sensor API TCP connection",
+          "30 TCP DNS lookups"
+        ]
+      }
+    }
+  ],
+  "workload_probe_summary": {
+    "attempted": 21,
+    "passed": 19,
+    "image_pull_incomplete": 2,
+    "initial_unavailable_nodes": 19
+  },
+  "verification": {
+    "manual_job": "ihv-cluster-node-review-manual-20260917",
+    "completed_at": "2026-09-17T04:10:15Z",
+    "pod_node": "nautilus-it-cpu05.fullerton.edu",
+    "exit_code": 0,
+    "as_of": "2026-09-17",
+    "due": [],
+    "configmap_matches_maintained": true,
+    "probe_cleanup_verified": true,
+    "focused_tests_passed": 12,
+    "main_tests_passed": 3997,
+    "dagster_tests_passed": 145,
+    "standards_review": "passed after workload-specific probes",
+    "intent_review": "passed",
+    "watch_message": "Failed to watch: context canceled. Direct readbacks confirmed completion."
+  }
+}
