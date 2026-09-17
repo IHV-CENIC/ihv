@@ -88,14 +88,25 @@ GiB Pacific claim for the next temporary archive. An oversized source fails befo
 creation. A failed readback does not prune old copies. An unchanged snapshot reuses its
 address.
 
-Inspect both CronJob histories and Job logs for backup or retention failure. The existing
-CronJob alert allowlist does not yet include these new jobs. Alert registration remains an
-explicit follow-up; a successful manual run does not prove scheduled alert coverage. Inspect a
-failed Job before retrying. If source state exceeds its bound, review growth and provision
-capacity before raising the limits. If pruning fails, preserve the verified current archive and
-resolve destination permissions or availability. Do not remove the source or the other
-destination to clear an alert. Per-workload lag and free-space alerts remain separate
-regional-policy work.
+Both backup jobs are registered in the CronJob failure, last-success, and near-deadline rules.
+A terminal failure newer than the last success alerts after two minutes. A later success clears
+that warning. Last-success age alerts after 30 hours, with a five-minute pending period. The
+same grace applies from creation before the first success. Suspension suppresses freshness
+alerts. Near-deadline warnings remain Prometheus diagnostics. Inspect a failed Job before
+retrying. If source state exceeds its bound, review growth and provision capacity before
+raising the limits. If pruning fails, preserve the verified current archive and resolve
+destination permissions or availability. Do not remove the source or the other destination to
+clear an alert. Per-workload lag and free-space alerts remain separate regional-policy work.
 
 Daily scheduling permits up to one day of normal backup lag, plus any failed-run interval.
 Thirty versions are not necessarily thirty days when manual backups capture extra changes.
+
+## September 17 alert verification
+
+Prometheus loaded the backup failure, freshness, and near-deadline expressions and reported
+healthy evaluation. Exporter creation metrics were present for both jobs. Real Prometheus
+replay verified seven lifecycle cases per destination, including failure and stale-state
+recovery. The same replay passed against expressions read back from live Prometheus. These
+checks did not create production failures or send test notifications. Scheduled execution and
+notification delivery remain distinct from rule verification. Evidence is in
+`/tmp/ihv-odm-alerts-20260917/`.

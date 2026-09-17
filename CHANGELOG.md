@@ -2,6 +2,9 @@
 
 ## 2026-09-17
 
+- Register both direct-ODM backup jobs for failure, daily freshness, and deadline monitoring.
+  Verify failure and recovery with real Prometheus rule replay.
+
 - Add independent S3 and Pacific backups for direct-ODM approval and history files. Verify
   content hashes and isolated restores against the live PostGIS catalog. Bound each destination
   to 30 archive versions and verify tenant-owned S3 pruning.

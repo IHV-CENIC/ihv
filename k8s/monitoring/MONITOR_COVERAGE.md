@@ -61,6 +61,8 @@ for a CronJob that has never succeeded equals the listed maximum age.
 | `ihv-cenic`       | `ihv-cephfs-free-space-health`       | Hourly           | 3 hours                              | Wrapper SMTP and S3 diagnostics                                       |
 | `ihv-cenic`       | `ihv-weather-gov-observation-sync`   | Hourly           | 3 hours                              | Generic cluster Job monitoring only                                   |
 | `nrp-thingsboard` | `influxdb-standby-reconcile`         | Hourly           | 3 hours                              | InfluxDB chart reconciliation path                                    |
+| `ihv-cenic`       | `direct-odm-state-backup-s3`         | Daily 09:11 UTC  | 30 hours                             | Verified S3 approval and history archive                              |
+| `ihv-cenic`       | `direct-odm-state-backup-pacific`    | Daily 09:21 UTC  | 30 hours                             | Verified Pacific approval and history archive                         |
 | `ihv-cenic`       | `jhub-proxy-restart`                 | Daily            | 30 hours                             | Wrapper SMTP and S3 diagnostics                                       |
 | `nrp-thingsboard` | `influxdb-backup`                    | Daily            | 30 hours                             | InfluxDB chart backup path                                            |
 | `nrp-thingsboard` | `influxdb-backup-central`            | Daily            | 30 hours                             | InfluxDB chart backup path                                            |

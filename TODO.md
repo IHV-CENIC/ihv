@@ -192,9 +192,12 @@ must not make West operation depend on Central recovery or administrator action.
         reviews have no blockers. See the
         [backup runbook](storage/recovery/odm-state-backup.md).
 
-  - [ ] Register `direct-odm-state-backup-s3` and `direct-odm-state-backup-pacific` in the
-        CronJob failure and daily last-success alert rules. Verify rule coverage and recovery.
-        Until then, inspect both CronJob histories and Job logs for failed or missed copies.
+  - [x] Register `direct-odm-state-backup-s3` and `direct-odm-state-backup-pacific` in the
+        CronJob failure, daily last-success, and near-deadline alert rules. Prometheus loaded
+        the rules with healthy evaluation. Both destinations passed seven lifecycle replay
+        cases against the live expressions. The full gate passed 4,018 main tests and 145
+        Dagster tests. Both reviews passed. Notification delivery was not tested. See the
+        [backup runbook](storage/recovery/odm-state-backup.md#september-17-alert-verification).
 
   - [/] Remove avoidable shared Ceph mounts from Dagster service startup. Startup isolation,
     separate-Pod S3 log reads, West worker recovery, and normal direct-ODM execution passed.
