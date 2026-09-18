@@ -335,3 +335,14 @@ mount. The archive dead-man runs directly from that image at `/opt/ihv-runtime`.
 script-copy container or second Python image pull. The reconciler does not stage a source
 ConfigMap. See
 [the image deployment steps](../../k8s/FAILURE_LOGGING_IMPLEMENTATION.md#deployment-steps).
+
+## Anonymous sensor API
+
+`influx-public-api.yaml` scrapes both public sensor API replicas and alerts on sustained
+throttling, repeated standby query failures, and missing metrics. The shared reconcile script
+applies it. Rules use `team=ihv` and `namespace=nrp-thingsboard` for the existing email bridge.
+
+A throttling alert requires at least 30 rejections in a five-minute window for ten minutes. A
+short burst stays silent. See the [API runbook](../../sensors/influxdb/public_api/README.md)
+for limits and response steps. Run its PromQL replay with
+`tests/test_influx_public_monitoring.py`.

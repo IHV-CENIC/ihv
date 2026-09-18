@@ -116,6 +116,45 @@ ThingsBoard public links provide read-only charts. See
 [Sensor Dashboards](sensors/dashboard/README.md) for the full dashboard inventory and
 measurement definitions.
 
+## Anonymous sensor readings API
+
+The InfluxDB standby serves allowlisted sensor readings without an account or access key. List
+the supported measurements:
+
+```bash
+curl --fail https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/measurements
+```
+
+Read temperature observations from the last 24 hours:
+
+```bash
+curl --fail 'https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1/readings?measurement=temperature&limit=1000'
+```
+
+Each JSON reading contains a timestamp, a generated sensor alias, a measurement, and a numeric
+value. Device UIDs, names, raw payloads, coordinates, and radio metadata are omitted. The API
+accepts fixed query parameters rather than arbitrary Flux queries.
+
+ATMOS weather readings use names such as `atmos_air_temperature_c`, `atmos_solar_w_m2`, and
+`atmos_precipitation_mm`. Soil matric readings use `matric_potential_kpa` and
+`matric_temperature_c`. These return decoded numeric values while keeping source packets
+private.
+
+UV-A irradiance uses `uv_a_irradiance_w_m2`. PurpleAir provides PM1, PM2.5, and PM10 for both
+A/B channels and both stored estimates, plus temperature, humidity, and pressure. Use
+`purpleair_pm2_5_atm_a_ug_m3` for channel A atmospheric PM2.5. PurpleAir temperature uses
+`purpleair_temperature_f` and retains Fahrenheit units.
+
+Use timezone-aware `start` and `stop` timestamps for a selected window of up to 31 days. Pages
+contain up to 50,000 readings. If `next_offset` is not null, request that offset with identical
+dates, measurement, and limit. Reuse the response dates when the first request omitted them.
+Decoded error packets are omitted, so continue even after an empty page if `next_offset` is
+present.
+
+For `429` responses, wait for the `Retry-After` delay before retrying. See the
+[public sensor API guide](sensors/influxdb/public_api/README.md) for parameters, privacy
+boundaries, limits, and monitoring.
+
 ## Read-only object storage
 
 The S3-compatible endpoint is:

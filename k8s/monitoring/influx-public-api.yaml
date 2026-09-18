@@ -1,0 +1,67 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ihv-influx-public-api
+  namespace: nrp-thingsboard
+  labels:
+    prometheus: k8s
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  namespaceSelector:
+    matchNames: [nrp-thingsboard]
+  selector:
+    matchLabels:
+      app: ihv-influx-public-api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ihv-influx-public-api
+  namespace: nrp-thingsboard
+  labels:
+    prometheus: k8s
+    role: alert-rules
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  groups:
+    - name: ihv-influx-public-api
+      interval: 30s
+      rules:
+        - alert: IHVInfluxPublicAPISustainedThrottling
+          expr: sum(increase(ihv_influx_public_requests_total{namespace="nrp-thingsboard",status="429"}[5m])) >= 30
+          for: 10m
+          labels:
+            namespace: nrp-thingsboard
+            team: ihv
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: Anonymous sensor API has sustained throttling
+            description: At least 30 requests per five-minute window have been rejected for ten minutes. Review query latency and traffic before changing limits.
+        - alert: IHVInfluxPublicAPIQueryFailures
+          expr: sum(increase(ihv_influx_public_requests_total{namespace="nrp-thingsboard",status=~"502|503"}[5m])) >= 5
+          for: 5m
+          labels:
+            namespace: nrp-thingsboard
+            team: ihv
+            severity: warning
+            runbook: ihv-monitoring
+          annotations:
+            summary: Anonymous sensor API cannot read its standby
+            description: At least five standby query failures per five-minute window have persisted for five minutes. Check standby health and the read authorization.
+        - alert: IHVInfluxPublicAPIMetricsMissing
+          expr: absent(up{namespace="nrp-thingsboard",service="ihv-influx-public-api"}) or max(up{namespace="nrp-thingsboard",service="ihv-influx-public-api"}) == 0
+          for: 5m
+          labels:
+            namespace: nrp-thingsboard
+            team: ihv
+            severity: critical
+            runbook: ihv-monitoring
+          annotations:
+            summary: Anonymous sensor API metrics are unavailable
+            description: No public API replica has been scraped successfully for five minutes. Check its Deployment and ServiceMonitor.

@@ -2,6 +2,19 @@
 
 ## 2026-09-17
 
+- Add Apogee UV-A and 15 PurpleAir environmental fields to the anonymous sensor API. Preserve
+  separate PM channels and estimates, use private provider identities for stable public
+  aliases, and exclude source IDs, location, firmware, and radio metadata.
+
+- Extend anonymous sensor queries with 16 ATMOS weather fields and matric potential and
+  temperature from all four matric sensors. Decode private packets, omit sensor error values,
+  and preserve pagination through omitted packets. Record remaining public API coverage gaps.
+
+- Add anonymous sensor queries against the InfluxDB standby with a dedicated bucket-read
+  credential. Exclude device identifiers and raw metadata through fixed queries and an explicit
+  response schema. Add public access instructions and sustained throttling, query failure, and
+  metrics availability alerts through the existing IHV monitoring path.
+
 - Reject South East CephFS and relocation of the RBD client after isolated bootstrap and replay
   failures. Verify crash recovery on the East CephFS control. Preserve production storage and
   keep South East expiration drills paused.

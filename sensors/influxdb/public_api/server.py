@@ -1,0 +1,215 @@
+"""Serve a sanitized, anonymous, read-only API using only the InfluxDB standby."""
+
+from __future__ import annotations
+
+from collections import Counter
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import csv
+import json
+import os
+import threading
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from sensors.influxdb.public_api.query import (
+    MEASUREMENTS,
+    PublicResponse,
+    Selection,
+    public_rows,
+)
+
+
+class NoRedirect(HTTPRedirectHandler):
+    """Prevent forwarding the read credential to a different HTTP endpoint."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        """Fail closed if the standby unexpectedly sends a redirect."""
+        fp.close()
+        raise ValueError("Unexpected upstream redirect")
+
+
+MAX_RESPONSE_BYTES = 16 * 1024 * 1024
+
+
+class PublicAPI:
+    """Own the read credential, anonymous quota, and low-cardinality metrics."""
+
+    def __init__(
+        self,
+        token: str,
+        alias_key: bytes,
+        *,
+        host: str = "http://influxdb-standby:80",
+        rate: float = 10,
+        burst: int = 120,
+        concurrency: int = 8,
+    ) -> None:
+        """Require credentials before serving and bound concurrent upstream queries."""
+        if not token or len(alias_key) < 32:
+            raise ValueError("A read token and an alias key of at least 32 bytes are required")
+        if rate <= 0 or burst < 1 or concurrency < 1:
+            raise ValueError("Rate, burst, and concurrency must be positive")
+        self.token, self.alias_key, self.host = token, alias_key, host.rstrip("/")
+        self.rate, self.burst = rate, burst
+        self.tokens, self.updated = float(burst), time.monotonic()
+        self.lock = threading.Lock()
+        self.slots = threading.BoundedSemaphore(concurrency)
+        self.counts: Counter[int] = Counter()
+
+    def admit(self) -> bool:
+        """Apply a global per-process bucket without trusting forwarded client headers."""
+        with self.lock:
+            now = time.monotonic()
+            self.tokens = min(self.burst, self.tokens + (now - self.updated) * self.rate)
+            self.updated = now
+            if self.tokens < 1:
+                return False
+            self.tokens -= 1
+            return True
+
+    def record(self, status: int) -> None:
+        """Record only status codes, never URLs, identities, or response values."""
+        with self.lock:
+            self.counts[status] += 1
+
+    def metrics(self) -> bytes:
+        """Expose stable zero series so rate calculations include the first rejection."""
+        with self.lock:
+            lines = ["# TYPE ihv_influx_public_requests_total counter"]
+            for status in (200, 400, 404, 405, 429, 502, 503):
+                lines.append(
+                    f'ihv_influx_public_requests_total{{status="{status}"}} '
+                    f"{self.counts[status]}"
+                )
+            return ("\n".join(lines) + "\n").encode()
+
+    def query(self, selection: Selection) -> PublicResponse:
+        """Read a bounded CSV response with no redirects or primary fallback configured."""
+        payload = {
+            "query": selection.flux(),
+            "type": "flux",
+            "dialect": {"annotations": [], "header": True},
+        }
+        request = Request(
+            self.host + "/api/v2/query?" + urlencode({"org": "Iron Horse Vineyards"}),
+            data=json.dumps(payload).encode(),
+            headers={
+                "Authorization": f"Token {self.token}",
+                "Content-Type": "application/json",
+                "Accept": "application/csv",
+            },
+        )
+        try:
+            with build_opener(NoRedirect()).open(request, timeout=60) as response:
+                raw = response.read(MAX_RESPONSE_BYTES + 1)
+        except HTTPError as error:
+            error.close()
+            raise ValueError("Standby query failed") from None
+        if len(raw) > MAX_RESPONSE_BYTES:
+            raise ValueError("Upstream response exceeded the response limit")
+        return public_rows(raw.decode(), selection, self.alias_key)
+
+    def get(self, path: str) -> tuple[int, object]:
+        """Handle approved public routes and discard all upstream error details."""
+        route = urlsplit(path)
+        if route.path not in ("/anonymous/v1/readings", "/anonymous/v1/measurements"):
+            return 404, {"error": "Unknown endpoint"}
+        if not self.admit():
+            return 429, {"error": "Request capacity reached; retry shortly"}
+        if route.path.endswith("/measurements"):
+            if route.query:
+                return 400, {"error": "This endpoint takes no parameters"}
+            return 200, {"measurements": sorted(MEASUREMENTS)}
+        try:
+            selection = Selection.parse(route.query)
+        except (ValueError, OverflowError):
+            return 400, {
+                "error": "Invalid selection: use measurement, timezone-aware start/stop, "
+                "limit, and offset"
+            }
+        if not self.slots.acquire(blocking=False):
+            return 429, {"error": "Query capacity reached; retry shortly"}
+        try:
+            return 200, self.query(selection)
+        except (
+            HTTPError,
+            URLError,
+            TimeoutError,
+            OSError,
+            ValueError,
+            KeyError,
+            csv.Error,
+            OverflowError,
+        ):
+            return 502, {
+                "error": "Standby query unavailable; retry or select a smaller time window"
+            }
+        finally:
+            self.slots.release()
+
+
+def handler_for(api: PublicAPI) -> type[BaseHTTPRequestHandler]:
+    """Create handlers that never log client queries or upstream credentials."""
+
+    class Handler(BaseHTTPRequestHandler):
+        """Expose health and metrics internally, and two public read routes."""
+
+        def setup(self) -> None:
+            """Set an idle socket timeout before parsing request headers."""
+            self.request.settimeout(70)
+            super().setup()
+
+        def log_message(self, format: str, *args: object) -> None:
+            """Suppress default URL-bearing access logs."""
+
+        def respond(
+            self, status: int, body: bytes, content_type: str = "application/json"
+        ) -> None:
+            """Send one bounded response with anonymous browser access enabled."""
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            if status == 429:
+                self.send_header("Retry-After", "5")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self) -> None:
+            """Serve process health, private metrics, or a sanitized API response."""
+            if self.path == "/healthz":
+                self.respond(200, b'{"status":"ok"}')
+                return
+            if self.path == "/metrics":
+                self.respond(200, api.metrics(), "text/plain; version=0.0.4")
+                return
+            status, body = api.get(self.path)
+            api.record(status)
+            self.respond(status, json.dumps(body, allow_nan=False).encode())
+
+        def do_POST(self) -> None:
+            """Reject every mutation and raw Flux request without reading its body."""
+            api.record(405)
+            self.respond(405, b'{"error":"Only GET is supported"}')
+
+        do_PUT = do_POST
+        do_DELETE = do_POST
+        do_PATCH = do_POST
+
+    return Handler
+
+
+def main() -> None:
+    """Start the public API with only its dedicated read-only Secret."""
+    api = PublicAPI(os.environ["INFLUX_PUBLIC_TOKEN"], os.environ["SENSOR_ALIAS_KEY"].encode())
+    server = ThreadingHTTPServer(("0.0.0.0", 8080), handler_for(api))
+    server.daemon_threads = True
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

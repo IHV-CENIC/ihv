@@ -104,3 +104,17 @@ granted.
 The applied policy is
 [storage/ihv-public-read-policy.json](storage/ihv-public-read-policy.json). See
 [ACCESS.md](ACCESS.md#read-only-object-storage) for anonymous client instructions.
+
+## Anonymous sensor API: September 17, 2026
+
+`/anonymous/v1/` on the Influx hostname serves approved numeric measurements from the standby.
+The API constructs fixed Flux queries and returns only timestamps, generated sensor aliases,
+measurement aliases, and numeric values. It does not accept arbitrary query programs. Device
+IDs, names, raw payloads, coordinates, and other source tags are excluded.
+
+A dedicated standby authorization grants only read access to `ihv`. Network egress permits only
+standby queries and DNS. There is no primary fallback. The existing authenticated Influx routes
+retain their existing token requirements and data scope.
+
+Status-only metrics support sustained throttling, query failure, and scrape failure alerts. See
+the [public API guide](sensors/influxdb/public_api/README.md) for deployment and limits.

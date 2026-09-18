@@ -1,0 +1,156 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ihv-influx-public-api
+  namespace: nrp-thingsboard
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ihv-influx-public-api
+  template:
+    metadata:
+      labels:
+        app: ihv-influx-public-api
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values: [us-west]
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: ihv-influx-public-api
+                topologyKey: kubernetes.io/hostname
+      containers:
+        - name: api
+          image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+          command: [python, -m, sensors.influxdb.public_api.server]
+          workingDir: /app
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+          envFrom:
+            - secretRef:
+                name: ihv-influx-public-read
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: "2"
+              memory: 3Gi
+            limits:
+              cpu: "2"
+              memory: 3Gi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 15
+          volumeMounts:
+            - name: source
+              mountPath: /app/sensors/influxdb/public_api
+              readOnly: true
+            - name: source
+              mountPath: /app/sensors/influxdb/sensor_notebook_sources.py
+              subPath: sensor_notebook_sources.py
+              readOnly: true
+      volumes:
+        - name: source
+          configMap:
+            name: ihv-influx-public-api-source
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ihv-influx-public-api
+  namespace: nrp-thingsboard
+  labels:
+    app: ihv-influx-public-api
+spec:
+  selector:
+    app: ihv-influx-public-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ihv-influx-public-api
+  namespace: nrp-thingsboard
+spec:
+  podSelector:
+    matchLabels:
+      app: ihv-influx-public-api
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: influxdb-standby
+      ports:
+        - protocol: TCP
+          port: 8086
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ihv-influx-public-api
+  namespace: nrp-thingsboard
+  annotations:
+    haproxy.org/timeout-connect: 10s
+    haproxy.org/timeout-server: 70s
+spec:
+  ingressClassName: haproxy
+  rules:
+    - host: nrp-thingsboard-influxdb.nrp-nautilus.io
+      http:
+        paths:
+          - path: /anonymous/
+            pathType: Prefix
+            backend:
+              service:
+                name: ihv-influx-public-api
+                port:
+                  number: 8080
+  tls:
+    - hosts: [nrp-thingsboard-influxdb.nrp-nautilus.io]

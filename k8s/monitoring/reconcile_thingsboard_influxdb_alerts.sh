@@ -13,6 +13,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
 readonly MANIFEST="${SCRIPT_DIR}/thingsboard-influxdb-alerts.yaml"
 readonly CRONJOB_MONITOR_MANIFEST="${SCRIPT_DIR}/ihv-cronjob-alerts.yaml"
+readonly PUBLIC_API_MANIFEST="${SCRIPT_DIR}/influx-public-api.yaml"
 readonly RESOURCE_MANIFEST="${SCRIPT_DIR}/pod-resource-alerts.yaml"
 readonly BRIDGE_MANIFEST="${SCRIPT_DIR}/prometheus-email-bridge.yaml"
 readonly DEADMAN_MANIFEST="${SCRIPT_DIR}/chirpstack-archive-deadman.yaml"
@@ -90,6 +91,7 @@ sync_deadman_token_secret() {
 
 kubectl apply --dry-run=server -f "${RESOURCE_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${MANIFEST}" >/dev/null
+kubectl apply --dry-run=server -f "${PUBLIC_API_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${CRONJOB_MONITOR_MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${BRIDGE_MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${DEADMAN_MANIFEST}" >/dev/null
@@ -97,6 +99,7 @@ sync_smtp_secret
 sync_deadman_token_secret
 kubectl apply -f "${RESOURCE_MANIFEST}"
 kubectl apply -f "${MANIFEST}"
+kubectl apply -f "${PUBLIC_API_MANIFEST}"
 kubectl apply -f "${CRONJOB_MONITOR_MANIFEST}"
 kubectl apply -f "${BRIDGE_MANIFEST}"
 kubectl apply -f "${DEADMAN_MANIFEST}"
