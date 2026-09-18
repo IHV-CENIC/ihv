@@ -1,6 +1,51 @@
 # Changelog
 
+## 2026-09-18
+
+- Add automatic carry of existing upload baselines after verified sorting moves. Retain copy
+  identities, reject changed evidence, and preserve database backups and audit reports. Test
+  persisted retries, copy-to-upload behavior, and the isolated image build payload.
+
+- Apply 35 approved M3M assignments across 46,385 files and align Mac Studio folders. Preserve
+  coverage estimates, same-day groups, three incomplete tags, and both held upload chunks.
+  Publish the merged move history in S3 and WebDAV. Carry 26,339 existing upload baselines to
+  verified destination paths and confirm zero repeat selections before resuming the uploader.
+
+- Fix TiTiler masks for float ODM rasters with byte-valued alpha. Deploy the reader through a
+  source-hashed ConfigMap and verify live statistics, previews, and map tiles. Preserve source
+  COGs and add image-runtime regression tests.
+
+- Finish July 13 source review and recheck same-day boundary groups across 56 reviewed M3M
+  captures. Record ten new complementary groups and update eleven approved coverage statuses.
+  Keep the 35 approved assignments unchanged, reject cross-date groups, and defer all moves.
+
+- Record seven July 3 approvals and coverage reports for 35 deferred M3M sets. Review ten more
+  captures with three pending assignments and seven mixed holds. Keep the F proposal incomplete
+  at 89.993% and use unrounded coverage values to decide its planned status tag.
+
+- Record six June 26 approvals and coverage reports for 28 deferred M3M sets. Review ten more
+  captures with seven pending assignments, five incomplete proposals, and three mixed holds.
+  Include 13 numeric boundary estimates and retain the deferred-move requirement.
+
 ## 2026-09-17
+
+- Record the June 8 Big 3 approval and publish coverage reports for 22 deferred M3M sets.
+  Review the next ten captures with numeric area estimates, six pending assignments, and four
+  mixed holds. Mark four proposals incomplete and record three extra upload chunks.
+
+- Record four route approvals and add GPS-footprint area coverage metadata and planned copy
+  tags to all 21 deferred M3M sets. Tag five sets incomplete and retain seven partial sets in
+  three groups whose footprint unions exceed 90%. Include individual and combined numeric
+  coverage in HTML, CSV, and JSON review reports. Preserve separate captures and defer moves.
+
+- Record four more approved M3M assignments with verified cloud reports. Keep the mixed July 24
+  set on hold and continue the Big 3 and Big 4 route review.
+
+- Record six approved M3M assignments for the deferred move queue. Prepare the next five
+  smaller-flight reviews and confirm H5 photo positions in the mixed July 24 set.
+
+- Recheck 19,793 M3M source files against the saved sorting review and confirm empty proposed
+  destinations. Preserve deferred approvals and the source-review hold on media moves.
 
 - Add Apogee UV-A and 15 PurpleAir environmental fields to the anonymous sensor API. Preserve
   separate PM channels and estimates, use private provider identities for stable public

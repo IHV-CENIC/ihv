@@ -98,7 +98,7 @@ if [[ "${MAP_SENSOR_MIGRATION_BOOTSTRAP:-false}" == true ]]; then
 fi
 PYTHONPATH="$repo_root${PYTHONPATH:+:$PYTHONPATH}" "${PYTHON:-python3}" -m k8s.sensor_migration_deploy "${migration_args[@]}"
 
-kubectl -n "$namespace" apply -f "$repo_root/map/k8s/titiler.yaml"
+MAP_NAMESPACE="$namespace" "$repo_root/map/scripts/deploy_titiler.sh"
 kubectl -n "$namespace" apply -f "$rendered_auth_manifest"
 kubectl -n "$namespace" apply -f "$rendered_field_capture_manifest"
 kubectl -n "$namespace" apply -f "$rendered_field_capture_stt_manifest"

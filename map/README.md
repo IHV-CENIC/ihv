@@ -530,10 +530,22 @@ browser-persistence contract.
 
 ### Deploy the serving stack
 
-The pinned TiTiler image is `ghcr.io/developmentseed/titiler:2.2.1`. The deployment reads the
-dedicated `s3-readonly-credentials` Secret when it needs private S3 access. Published HTTPS
-COGs work without exposing credentials to the browser. Build and push the frontend, then apply
-its immutable manifest digest with:
+The pinned TiTiler image is `ghcr.io/developmentseed/titiler:2.2.1`. Deploy TiTiler with
+`map/scripts/deploy_titiler.sh`. The full stack deploy script calls this helper. It creates a
+source-hashed ConfigMap for `map/tiler/ihv_titiler.py`, applies the deployment, and waits for
+its rollout. Do not apply the TiTiler manifest with its unresolved ConfigMap placeholder.
+
+The COG reader handles float rasters whose alpha band stores byte values from 0 through 255. It
+corrects their mask before statistics, expressions, or image scaling. Standard byte alpha,
+full-range float alpha, and explicit nodata retain their normal behavior. This prevents empty
+map tiles from valid ODM rasters without changing the source COG. Run
+`python -W error -m unittest discover -s tests -p test_map_titiler_alpha.py` in the pinned
+TiTiler image to check real raster fixtures. These tests skip when the image dependencies are
+absent from the local Python environment.
+
+The deployment reads the dedicated `s3-readonly-credentials` Secret when it needs private S3
+access. Published HTTPS COGs work without exposing credentials to the browser. Build and push
+the frontend, then apply its immutable manifest digest with:
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=20260718-field-capture-auth bash \
@@ -1965,8 +1977,13 @@ The build script performs these steps:
    Skopeo pushes that tarball to
    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:<tag>`.
 5. [../k8s/wait_job.sh](../k8s/wait_job.sh) waits for the build Job to complete.
-6. The script verifies the pushed manifest and prints immutable `MAP_DAGSTER_IMAGE`, audit-tag
-   `MAP_DAGSTER_IMAGE_TAG`, and `MAP_DAGSTER_BUILD_JOB` exports on stdout.
+6. The script verifies the pushed manifest and runs the published image in an isolated Job.
+   After its sorting imports pass, the script prints immutable `MAP_DAGSTER_IMAGE`, audit-tag
+   `MAP_DAGSTER_IMAGE_TAG`, `MAP_DAGSTER_BUILD_JOB`, and `MAP_DAGSTER_VERIFY_JOB` exports.
+
+The isolated check uses `ingestion/dagster/verify_dagster_image_in_k8s.sh`. Its Pod has no
+source mounts and imports the guarded copy owner and receipt module from the published image.
+This checks the final image even when the build context exposes files omitted by `COPY`.
 
 For a build where you want to keep the emitted variables in the current shell, run:
 

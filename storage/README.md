@@ -245,19 +245,20 @@ reading file contents. It lists current S3 object identities and checks stored t
 ETag, and server modification time match. Equal-size legacy files can use an approved local
 size/time baseline when S3 has a missing or different stored timestamp. Create it once with
 `upload_metadata.py --plan-only --establish-legacy-baseline` and the usual tree arguments.
-Normal runs read this baseline but never extend it. Later local size/time changes or remote
-identity changes select an upload. Repeating baseline creation does not reset existing entries.
-Baselines live under `~/Library/Application Support/IHV/upload-baselines/`, separate from the
-replaceable metadata cache, and are scoped to endpoint, destination, and local source root.
-They record an accepted starting point, not verified content. Sunday's full content audit still
-detects differences that preserve file size and time. Missing timestamps without a matching
-baseline select an upload. It then runs `rclone copy --no-check-dest --retries 1` for the
-selected files only. Transfers retain normal integrity checks, use eight workers, and report
-progress each minute. `UPLOAD_CHECKERS` and `UPLOAD_TRANSFERS` override the worker counts.
-`UPLOAD_PLAN_ONLY=1` reports the proposed file count and bytes without transfers.
-`UPLOAD_METADATA_CACHE_DIR` sets the cache location. The installer creates an isolated
-`upload-venv` with boto3. `UPLOAD_PYTHON` can select another Python interpreter with boto3
-installed.
+Normal upload selection reads this baseline without adding approvals. Pre-upload reconciliation
+can carry an existing approval through a verified sorting copy, as described below. Later local
+size/time changes or remote identity changes select an upload. Repeating baseline creation does
+not reset existing entries. Baselines live under
+`~/Library/Application Support/IHV/upload-baselines/`, separate from the replaceable metadata
+cache, and are scoped to endpoint, destination, and local source root. They record an accepted
+starting point, not verified content. Sunday's full content audit still detects differences
+that preserve file size and time. Missing timestamps without a matching baseline select an
+upload. It then runs `rclone copy --no-check-dest --retries 1` for the selected files only.
+Transfers retain normal integrity checks, use eight workers, and report progress each minute.
+`UPLOAD_CHECKERS` and `UPLOAD_TRANSFERS` override the worker counts. `UPLOAD_PLAN_ONLY=1`
+reports the proposed file count and bytes without transfers. `UPLOAD_METADATA_CACHE_DIR` sets
+the cache location. The installer creates an isolated `upload-venv` with boto3. `UPLOAD_PYTHON`
+can select another Python interpreter with boto3 installed.
 
 The Sunday 02:00 Pacific run also performs the Saturday-night content audit after both uploads
 finish. The audit compares complete local and S3 contents with
@@ -309,6 +310,22 @@ drains historical copies from `/Volumes/ihv-studio-ext/IHV-UPLOAD-QUARANTINE/` i
 storage during the same pass. It removes byte-identical duplicates only after it compares them
 with that canonical destination. A timestamped quarantine sibling holds only unsafe report rows
 or differing destination conflicts.
+
+After local moves, `upload_baseline_carry.py` carries existing legacy approvals from unsorted
+paths to their verified copy destinations. New sorting receipts retain source and destination
+size, ETag, and server time. The source identity must match its approved baseline. The current
+destination identity must match its receipt, and the local size and time must remain unchanged.
+
+The carry step rejects unsafe paths and conflicting target rows. Each target database gets a
+SQLite backup and an insert-only transaction. Each attempt retains its plan, backups, and
+result under the reconciliation report's `baseline-carry/` directory. Interrupted first writes
+can be retried. Original baseline rows remain available.
+
+Old receipts without these identities cannot authorize a carry. They are counted in the audit,
+and normal upload selection remains conservative. This automation preserves an existing legacy
+size/time approval; it does not verify file contents or approve new files. The nightly wrapper
+prefers the installed `upload-venv` for reconciliation. An explicit `IHV_PYTHON` override must
+also provide boto3 when a carry needs fresh S3 checks.
 
 The same pre-upload step also applies the existing sorted-folder prefix alignment locally with
 `rclone moveto`. It reads a sorted mismatch correction report from `SORTED_MISMATCH_REPORT_URI`

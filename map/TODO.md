@@ -33,6 +33,56 @@
 - [/] Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September
   14, 2026.
   - Establish a current inventory baseline and rank review blockers.
+  - September 18 execution instruction: apply the 35 approved assignments now and verify the
+    pipeline. This supersedes the earlier move deferral below. Keep the four pending proposals
+    and all mixed holds outside execution. The pinned approval contains 46,385 files and
+    711,838,501,493 bytes. Preserve all individual coverage estimates, same-day groups, and the
+    14 complete, 18 group-qualified, and three incomplete status tags.
+  - September 18 pipeline checks: a fresh extractor run on newly sorted May 27 Big 2 data
+    produced 13 successful outputs across ExifTool, GDALinfo, and Rasterio. All 44 completed
+    ODM datasets have live STAC items, accessible public COGs, and nonempty pixel statistics
+    through the frontend proxy. Deployed the TiTiler reader fix for float rasters with
+    byte-valued alpha. Verified a decoded preview, correct transparency, and the deployed
+    source hash. All six frontend vegetation-index requests return nonempty tiles through the
+    public HTTPS route. Four regression tests pass in the pinned TiTiler image. The older
+    December 16 H4 COG failure remains a separate recovery task.
+  - [x] Apply all 35 approved cloud assignments and align their Mac Studio folders. Verify all
+        46,385 destination files and preserve local device, inode, size, and modification time.
+        Both held upload chunks remain. Publish and read back the merged copy report in S3 and
+        WebDAV, retaining all 106,094 operations. Release both operation locks after
+        verification. The Mac uploader resumed its coordination wait at 14:32 UTC. Cloud
+        receipts: `m3m-apply-20260918-execution-03/`. Publication receipts:
+        `m3m-apply-20260918-publication/`. Both folders are in the map-ingestion reports
+        prefix. The S3 endpoint rejected correct conditional-update ETags. Recovery used the
+        shared writer lock, exact prior-byte checks, immutable backups, and full readback.
+        WebDAV retained its conditional update. This guard requires cooperating S3 writers.
+  - [x] Verify registration for all 35 approved S3 inventories in an isolated report catalog. A
+        repeat skips all 35 duplicates. Fresh upload selection first found 26,339 existing
+        legacy baselines still bound to unsorted paths. Carry those exact snapshots after
+        source ETag, size, local identity, and timestamp checks. Preserve the original database
+        backup. The repeat uses the actual updated Mac baseline and a fresh cache. It selects
+        zero of all 46,385 moved files and creates no baselines. Resume the scheduled uploader
+        after this check. Automatic baseline carry for future moves remains a separate task.
+  - [x] Refresh both full inventory reports after publication. Sorted run
+        `c562c299-ec6f-4c41-8e07-d580e376ff2d` passed all 332 steps. Unsorted run
+        `b3b4a01a-ad05-42bf-939e-1c13cf2cddff` passed all 121 steps. Verify all 35 destination
+        sets and 46,385 file keys and sizes. No approved source set remains in the unsorted
+        review table. The sorted report retains 15 sets with heuristic split, continuation, or
+        grouping findings alongside the approved assignments. Keep those findings in the
+        evidence. The actual scheduled Mac upload completed at 15:31:29 UTC. Its full upload
+        and sorted trees selected zero files after reconciliation. Applied report:
+        `/Users/josephording/Downloads/ihv-m3m-applied-2026-09-18/index.html`. Cloud report
+        folder: `m3m-applied-20260918/` in the map-ingestion reports prefix. The broader
+        source-review queue remains open. New full ODM processing was not launched.
+  - Current review rule: never group sets from different capture dates. Before classifying a
+    partial set, check its same-day scan companions for each associated boundary, especially
+    the Big routes. Include reviewed companions already in the sorted archive. Preserve
+    multiple boundary associations and separate source folders. Exclude travel-only boundary
+    associations. Report individual coverage, group union coverage, and the best individual
+    value. Count overlap once. Individual coverage below 90% is incomplete unless its same-day
+    group exceeds 90%. Use unrounded ratios. Coverage grouping does not approve assignments.
+    Earlier individual-only and video-only checkpoints below are historical. The same-day group
+    assessment supersedes their effective coverage status where applicable.
   - [x] Generate a GPS comparison image for each M3M, Mini, and i360 capture in the report
         snapshot, including deferred NO_GPS sets. The gallery has 434 physical sets: 207 M3M,
         64 Mini, and 163 i360. It contains 381 GPS maps and 53 deferred NO_GPS cards. All 86
@@ -79,10 +129,188 @@
     photo-GPS crosscheck: `DJI_202607201325_004`, `DJI_202607201602_006`, and
     `DJI_202607221538_007`. Preserve 2,662 files (26,071,906,402 bytes). Durable records:
     `m3m-h2-approval-20260913.json`, `m3m-h2-intake-20260913.json`, and
-    `m3m-h2-deferred-20260913.json` in the map-ingestion reports prefix. Seven sets are now
-    approved for the final move queue. Five further Big 2 assignments and one H4 assignment
-    await approval. Five smaller flights need separate review. Evidence and exact proposed
+    `m3m-h2-deferred-20260913.json` in the map-ingestion reports prefix. Twenty-one sets are
+    now approved for the final move queue. On September 17, the user approved the five
+    remaining Big 2 proposals and the July 27 H4 proposal. Four smaller-flight assignments are
+    also approved. The mixed July 24 set remains on hold. Evidence and exact proposed
     destinations: `/tmp/ihv-m3m-big2-remaining-20260913/review.md`.
+  - September 17 review checkpoint: all 19,793 source files across 14 M3M sets still match the
+    saved keys, sizes, and ETags. All nine proposed destination prefixes were empty. The user
+    then approved five Big 2 proposals and one H4 proposal, covering 16,639 files
+    (164,911,693,338 bytes). The three H2 assignments remain approved and deferred. Five
+    smaller flights still need individual review. No media moved. Fresh inventory and
+    comparison evidence: `/tmp/ihv-sorting-resume-20260917/verification.json`. The September 13
+    GPS assessment remains the basis for the proposed labels. Recheck under the shared lock
+    before moves.
+  - Saved the September 17 approvals as `m3m-six-approval-20260917.json`,
+    `m3m-six-intake-20260917.json`, and `m3m-six-deferred-20260917.json` in the reports prefix.
+    Cloud readback matches all three local records. Both reviews pass. Keep all six sets
+    separate. The complete deferred queue now contains 13 sets and 25,625 files
+    (269,898,048,144 bytes). Recheck all sources and destinations under the shared lock before
+    any move. No media move job was launched.
+  - The user approved four smaller flights from the Big 2 assessment. Assign H4 to May 29
+    `DJI_202605291316_003`, June 3 `DJI_202606031418_006`, and July 20 `DJI_202607201400_005`,
+    plus H1 for June 1 `DJI_202606011140_001`. Hold July 24 `DJI_202607241301_016` for a
+    mixed-set decision. Both RGB photo GPS positions are in H5 and match the MRK positions.
+    Their gimbals point about 35 degrees down. Later video tracks cover H4 and the H2 edge. Do
+    not infer a whole-set H4 assignment from sample percentages. The four approved sets contain
+    470 files (31,780,600,505 bytes). Their approval, intake, and deferred records use the
+    `m3m-four-*-20260917.json` names in the reports prefix. Cloud readback matches all three
+    local records. Both reviews pass. The full deferred queue now contains 17 sets and 26,095
+    files (301,678,648,649 bytes). No media moved. Evidence: `/tmp/ihv-m3m-four-20260917/`. The
+    July 24 set remains unapproved.
+  - Continue with the Big 3 and Big 4 route review. The September 17 report has 153 active M3M
+    sets, including the 17 approved sets that await moves. Full MRK extraction and current
+    PostGIS boundaries support four proposals: May 27 `DJI_202605271438_005` to Big 3, May 27
+    `DJI_202605271502_006` and `DJI_202605271529_007` to Big 4, and June 1
+    `DJI_202606011448_004` to Big 4. Preserve all four as separate sets. They contain 7,886
+    files. These assignments remain unapproved. All 13,099 source files across the six assessed
+    sets match the report keys, sizes, and ETags. Hold March 26 `DJI_202603261335_001`, which
+    crosses Big 3 and Big 4. Also hold June 1 `DJI_202606011407_003`, which captures Big 3 and
+    southern Big 2. These are capture passes, not only travel between blocks. Full tracks,
+    manifests, and current boundary evidence: `/tmp/ihv-m3m-four-20260917/`.
+  - [x] Apply the user-requested completeness policy to all 21 approved deferred M3M sets. Use
+        assigned-boundary area covered by the GPS footprint, not the percentage of GPS points
+        inside it or the older boundary-sample score. Tag individual coverage below 90% as
+        incomplete. A documented group qualifies only when its footprint union covers more than
+        90%. Exactly 90% is complete for an individual but does not qualify for the group
+        exception. Count overlap once. Keep each capture separate and retain group membership
+        and estimates. The current queue has nine complete sets, seven group-qualified sets,
+        and five incomplete sets. The three group unions cover 98.619% for May 27 Big 2,
+        97.951% for June 22 Big 2, and 99.172% for May 27 Big 4. Individual incomplete
+        estimates: June 1 Big 2 `DJI_202606011327_002` 85.688%, June 17 Big 2
+        `DJI_202606171244_002` 87.268%, May 29 H4 `DJI_202605291316_003` 50.180%, June 3 H4
+        `DJI_202606031418_006` 89.639%, and July 20 H4 `DJI_202607201400_005` 27.965%. These
+        are GPS-footprint estimates, not image-coverage proof. Use this rule for subsequent
+        review batches. Unknown coverage must stay unknown.
+  - Use `m3m-coverage-approval-20260917.json` as the authoritative deferred move manifest. It
+    supersedes the five earlier batch manifests, preserves their approved source and
+    destination identities, and adds coverage metadata and planned destination copy tags.
+    `m3m-deferred-queue-20260917.json` identifies that manifest and its checksum. The queue
+    contains 21 sets and 33,981 files (380,048,343,041 bytes). The four latest route approvals
+    are recorded under the `m3m-routes-*-20260917.json` names. No media moved. Coverage tags
+    take effect on destination objects during the final approved move batch. Recheck sources
+    and destinations under the shared lock first. Measurement evidence:
+    `m3m-coverage-assessment-20260917.json`. Local scripts and validation:
+    `/tmp/ihv-m3m-coverage-20260917/`. The HTML, CSV, and JSON review reports use the
+    `m3m-coverage-review-20260917` basename. Each row includes numeric individual coverage,
+    status, group identity, and combined group coverage where present. Cloud readback matches
+    all reports. The reports prefix also holds `m3m-coverage-evidence-20260917.zip` with
+    measurement inputs, scripts, and verification records. Both approval reviews and the
+    threshold and geometry checks pass. Scheduled intake does not yet regenerate this area
+    assessment; preserve it as an explicit review and final-batch requirement.
+  - The next six-flight review checks June 8, June 17, and June 22 with current full MRK tracks
+    and boundaries. All 15,434 source files match the saved report identities. Propose June 8
+    `DJI_202606081322_003` for Big 3, with 96.943% estimated area coverage and 2,559 files. The
+    other five sets have capture passes across multiple routes and remain held for separate
+    assignment review. Their largest-route coverage estimates are 96.814%, 65.706%, 96.838%,
+    98.671%, and 96.764%; high coverage alone does not settle mixed-route assignment. Evidence:
+    `/tmp/ihv-m3m-next-20260917/`. The June 8 Big 3 proposal is now approved below.
+  - September 17 next-ten checkpoint: approve June 8 `DJI_202606081322_003` for Big 3. Its
+    2,559 files add 24,938,822,588 bytes and 96.943% estimated coverage. The current deferred
+    queue has 22 sets, 36,540 files, and 404,987,165,629 bytes: 10 complete, seven complete by
+    group, and five incomplete. Use `m3m-coverage-approval-20260917-v2.json` and
+    `m3m-deferred-queue-20260917-v2.json`. The v2 assessment and HTML/CSV/JSON reports preserve
+    the prior 21 records and add the approved capture. Cloud readback matches all nine approval
+    artifacts. No media moved.
+  - Review the next ten captures in date order: eight June 26 sets and the first two June 29
+    sets. Propose June 26 `1026_001`, `1057_002`, `1126_003`, and `1310_007` for C High PG.
+    Their estimated area coverage is 34.273%, 32.669%, 19.546%, and 98.100%. The first three
+    form the previously documented video continuation group. Its union covers 63.510%, so all
+    three remain incomplete. The later photo survey stays separate from that video group.
+    Propose June 26 `1144_004` and `1337_008` for B North, at 52.944% and 99.507%. These six
+    proposals contain 5,038 files and were approved at the September 18 checkpoint below. Four
+    assignments have planned incomplete tags. The four mixed captures in this batch remain
+    held.
+  - Hold four mixed captures: June 26 `1213_005` covers P (45.406%) and B North (26.079%);
+    `1243_006` covers F (36.804%) and P (10.964%). June 29 `1149_001` covers Big 1 (98.669%)
+    and Big 2 (33.264%); `1224_002` covers Big 2 (63.939%) and Big 3 (32.121%). These values
+    estimate each boundary separately. Held captures have no assigned boundary or coverage tag.
+    All 12,091 reported source files match size and ETag. Three extra upload-chunk objects
+    remain in June 26 `1026_001`, `1057_002`, and `1243_006`. Keep them outside proposed copy
+    plans and reconcile them before any move. All six proposed destinations are empty. The
+    sorted scan checked 219,076 objects and found no matching source filenames. Reports:
+    `m3m-ten-review-20260917.{html,csv,json}`, `m3m-ten-measurements-20260917.json`, and
+    `m3m-ten-pending-20260917.json`. The CSV includes 14 boundary estimates for ten captures.
+    Local evidence: `/tmp/ihv-m3m-ten-20260917/`. Preserve separate folders and defer all media
+    moves until source review finishes.
+  - September 18 checkpoint: approve all six June 26 proposals from the preceding review. Add
+    5,038 files and 137,312,063,524 bytes. Preserve their two complete and four incomplete
+    coverage tags. The current deferred queue contains 28 sets, 41,578 files, and
+    542,299,229,153 bytes: 12 complete, seven complete by group, and nine incomplete. Use
+    `m3m-coverage-approval-20260918.json` and `m3m-deferred-queue-20260918.json`. Preserve the
+    two extra chunk objects in the approved source folders as holds before moves. Fresh source
+    checks match all planned files and both known extras. Destinations are empty. The seven
+    approval and coverage artifacts pass cloud readback. No media moved.
+  - Review the next ten captures: June 29 `1255_003`, eight July 3 sets, and July 8 `1157_001`.
+    Propose July 3 `1123_001` for C High PG (97.667%) and `1154_002` for B North (98.668%).
+    Propose July 3 `1255_005` for F (36.754%), `1323_006` for P (36.362%), and `1352_007` for B
+    North (49.082%), all incomplete. Propose `1423_008` and `1452_009` for C High PG, at
+    26.759% and 40.088%. Their documented video continuation group covers 63.242%, so both
+    remain incomplete. Keep the photo survey separate from this video group. These seven
+    assignments contain 4,807 files and 169,539,272,340 bytes. They are approved in the second
+    September 18 checkpoint below.
+  - Hold June 29 `1255_003` across Big 3 (61.765%) and Big 4 (96.842%). Hold July 3 `1213_003`
+    across P (98.714%) and Q (93.874%). Hold July 8 `1157_001` across Big 1 (98.556%) and Big 2
+    (25.519%). High coverage does not settle a mixed assignment. All 12,834 source files match
+    size and ETag, with no extra objects. Reports contain 13 numeric boundary estimates for ten
+    captures. Use `m3m-ten-review-20260918.{html,csv,json}`,
+    `m3m-ten-measurements-20260918.json`, and `m3m-ten-pending-20260918.json`. Evidence and
+    scripts: `/tmp/ihv-m3m-ten-20260918/`. A raw report download was truncated. Compressed
+    downloads now verify remote byte counts and SHA-256 before parsing or saving. Keep all
+    media moves deferred until source review finishes.
+  - Second September 18 checkpoint: approve the seven July 3 proposals from the preceding
+    review. Preserve all five incomplete tags and two complete tags. The deferred queue now
+    contains 35 sets, 46,385 files, and 711,838,501,493 bytes: 14 complete, seven complete by
+    group, and 14 incomplete. Use `m3m-coverage-approval-20260918-v2.json` and
+    `m3m-deferred-queue-20260918-v2.json`. Retain both earlier chunk holds. All 4,807 newly
+    approved source files match size and ETag, with no extras and empty destinations. The
+    updated HTML/CSV/JSON coverage reports retain numeric values for all 35 sets.
+  - Review the next ten captures: two July 8 sets, four July 12 sets, and four July 13 sets.
+    Propose July 12 `1112_001` for C High PG (98.114%), `1145_002` for B North (99.014%), and
+    `1223_004` for F (89.993%). These three pending assignments contain 6,597 files and
+    65,938,819,937 bytes. Tag F incomplete: its unrounded ratio is 0.8999252171372973. Do not
+    round before applying the 90% threshold. No group exception is proposed.
+  - Hold seven mixed captures. July 8 `1234_002` covers Big 2 (71.833%) and Big 3 (30.820%);
+    `1306_003` covers Big 3 (63.233%) and Big 4 (96.834%). July 12 `1204_003` covers P
+    (98.675%) and Q (97.495%). July 13 `1007_001` covers Big 1 (98.662%) and Big 2 (18.695%);
+    `1059_002` covers Big 2 (78.868%) and Big 3 (29.558%); `1134_003` covers Big 3 (97.686%)
+    and Big 2 (2.963%); `1200_004` covers B North (46.786%) and Big 4 (96.849%). These are
+    separate boundary estimates, not approved assignments or coverage tags for the held sets.
+    All 25,774 source files match size and ETag, with no extras. The reports contain 17 numeric
+    boundary estimates. Use `m3m-ten-review-20260918-b.{html,csv,json}` and
+    `m3m-ten-pending-20260918-b.json`. Evidence: `/tmp/ihv-m3m-ten-20260918-b/`. A Kubernetes
+    exec stream ended early with unexpected EOF. Report downloads now use separate compressed
+    transfers with byte-count and SHA-256 verification and bounded retries. Preserve separate
+    folders and defer media moves until source review finishes.
+  - Same-day grouping correction, September 18: finish the remaining July 13 capture,
+    `DJI_202607131232_005`. Propose its four files (4,381,999,104 bytes) for B North, with
+    52.226% individual coverage. Together with `DJI_202607131200_004`, coverage reaches only
+    52.267%; this is mostly repeated coverage. The proposal remains incomplete and unapproved.
+    Its B South segment is travel, not scan passes. All five July 13 captures are now reviewed.
+    The three July 12 proposals remain unapproved.
+  - Recheck 55 reviewed unsorted captures through July 13 and the known sorted July 3 F scan.
+    Verify 102,322 unsorted source files and 5,043 objects in the sorted F folder. Keep the
+    three known extra upload chunks held. The 77 boundary associations form 22 same-day groups.
+    Twenty groups exceed 90%. Thirteen cross the threshold only in combination, including ten
+    newly recognized groups. Best-individual and union values distinguish these groups from
+    groups with an already-complete member. Never combine dates, including for repeats. New
+    complementary unions: June 1 Big 2 98.000%; June 17 Big 2 98.833% and Big 3 93.794%; June
+    22 Big 3 93.897%; June 29 Big 2 97.202% and Big 3 93.886%; July 3 F 90.205%; July 8 Big 2
+    97.352% and Big 3 94.053%; July 13 Big 2 97.625%. The sorted July 3 F scan covers 89.979%
+    alone. Its union with the 36.754% video scan crosses 90%.
+  - Use `m3m-group-coverage-approval-20260918.json` and
+    `m3m-group-deferred-queue-20260918.json` as the current deferred records. Eleven approved
+    sets change from incomplete to `complete_group`. All 35 approved assignments, 46,385
+    operation identities, and 711,838,501,493 bytes remain unchanged. Status counts are 14
+    complete, 18 complete by group, and three incomplete. Both older chunk holds remain in the
+    queue. Tags remain planned destination tags; no media moved. Review report:
+    `m3m-same-day-review-20260918.html`, with JSON, group CSV, association CSV, and footprint
+    plots. The approved-set report uses `m3m-group-coverage-review-20260918.{html,csv,json}`.
+    Source evidence and repeatable scripts: `/tmp/ihv-m3m-groups-20260918/`. The scope does not
+    claim a complete sorted-archive audit or assessment of earlier captures that have not yet
+    been reviewed. Scheduled intake still does not regenerate this manual group assessment.
+    Retain it for subsequent reviews and the final approved move batch.
   - [x] Consolidate OFFICE into `IHV/SORTED/OFFICE/` in cloud storage and on Mac Studio. Move
         30 cloud files, delete eight Finder metadata files, and retarget the reconciliation
         ledger. Locally, move 28 files with unchanged inode, size, and mtime, delete two Finder
@@ -692,6 +920,60 @@
       recovery, `cat` returned success but transferred 11,894,784 of 16,447,550 bytes. The
       source JSON remained valid. Compressed transfer with exact size and SHA-256 checks
       succeeded. Retain verified transfers and identify the cause of the silent truncation.
+
+- [x] Carry approved legacy upload baselines automatically through verified sorting moves. The
+      September 18 check selected 26,339 moved files again because their S3 objects lacked
+      modification-time metadata and their existing baselines still used unsorted paths. The
+      current batch carries those exact snapshots to destination paths after source ETag, size,
+      local timestamp, and completed-move checks. Integrate this step with pre-upload
+      reconciliation for future moves. Preserve existing rows and reject changed local files,
+      stale remote identities, conflicting targets, and unverified copies. Use a transactional
+      backup and an audit report. Do not establish new baselines or claim content verification
+      from size and time. Add persisted-path tests and prove zero repeat selections with the
+      actual uploader and a fresh cache.
+  - Deployed September 18 to the Studio nightly payload and Dagster image
+    `sha256:5f90695a08651a62f6b3616a12628e55bfc4a9da94d19f1bc55ed58ef3271be8`. The published
+    image passed isolated import Job `verify-map-dagster-gkv47`. The live sorter produced a
+    receipt, the installed Studio reconciler carried the existing approval, and the actual
+    uploader selected zero files from a fresh cache. The source baseline stayed unchanged. The
+    isolated test object and its two baseline databases were removed after proof; retained
+    copies are in `../ihv-baseline-h4-recovery-20260918/`.
+  - The full installed nightly plan completed at 18:25 UTC: zero selections from 599,165 intake
+    files and 265,293 sorted files. Validation passed 4,084 main tests, 145 Dagster tests, and
+    12 final runtime-context tests. Four existing image-only tests were skipped. The final
+    aggregate rerun stopped at the unrelated new sensor-research document's prose threshold;
+    its prior aggregate passed. Shellcheck and the changed documents' prose checks passed.
+    Review retained one baseline-carry owner for receipt interpretation and transactional
+    writes because those checks enforce the same approval boundary.
+
+<!-- working-on: Recover the existing December 16 H4 full-resolution COG failure. -->
+
+- [/] Recover the existing December 16 H4 full-resolution COG failure for
+  `drone-multispectral-20251216-h4-dji-202512161333-007`. The current direct ODM approval
+  manifest reports `fullres_cog_job_failed`. Its old COG job no longer exists. The canonical
+  source orthophoto exists at
+  `IHV/SORTED/BLOCKS/H4/2025-12-16/m3m/DJI_202512161333_007/derivatives/odm/odm_orthophoto/odm_orthophoto.tif`
+  and contains 70,120,178,619 bytes. The saved plan still names its absent legacy path. Correct
+  that source URI before recovery. The published COG and live STAC item are absent. Check the
+  existing orthophoto, saved COG-stage logs, storage, and memory before retrying only COG
+  conversion and publication. Preserve native resolution. Earlier render attempts exhausted up
+  to 1 TiB of memory. Do not repeat the full render without a supported resource plan. The
+  September 18 pipeline check found 44 completed candidates with live STAC items and accessible
+  public COGs, plus this one failed candidate.
+  - September 18 recovery is running in `h4-cog-recovery-20260918`. It reuses the pinned source
+    on the 2 TiB `map-direct-odm-scratch` volume. Conversion has 16 CPUs, 64 GiB memory, an 8
+    GiB GDAL cache, and a 48-hour deadline. The native grid is 307,060 by 599,500 pixels with
+    four float32 bands. `h4-cog-publication-20260918` waits for conversion success, then checks
+    the grid, band semantics, overviews, and sampled pixels before upload. Publication checks
+    public range reads, a preview, and live STAC. Its finalizer preserves the other 44 manifest
+    entries and saves both stores' previous bytes before updates. Keep this item open until
+    `h4-recovery-20260918-completion.json` records success. The publication job uses the same
+    verified image as the sorter. Recovery scripts, pinned input metadata, manifests, and
+    deployment backups are retained in `../ihv-baseline-h4-recovery-20260918/`. A verified
+    archive is at
+    `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/baseline-h4-recovery-20260918/evidence.tgz`.
+    At 18:47 UTC, source integrity checking was still progressing and publication was waiting;
+    no recovered COG or STAC completion is claimed yet.
 
 ## Frontend maintenance
 

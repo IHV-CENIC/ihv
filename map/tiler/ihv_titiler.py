@@ -1,0 +1,115 @@
+"""Serve floating-point ODM imagery with its byte-valued alpha channel."""
+
+from functools import cached_property
+from typing import Any
+import warnings
+
+import numpy as np
+from rasterio.enums import ColorInterp  # type: ignore[import-not-found]
+from rio_tiler.constants import WGS84_CRS  # type: ignore[import-not-found]
+from rio_tiler.errors import ExpressionMixingWarning  # type: ignore[import-not-found]
+from rio_tiler.expression import parse_expression  # type: ignore[import-not-found]
+from rio_tiler.io import Reader  # type: ignore[import-not-found]
+from titiler.application import main  # type: ignore[import-not-found]
+
+
+class ByteAlphaReader(Reader):
+    """Keep reflectance values intact while interpreting ODM's 0..255 float alpha."""
+
+    @cached_property
+    def _byte_alpha_index(self) -> int | None:
+        """Detect byte-valued float alpha once from a bounded overview read."""
+        if (
+            self.dataset.nodata is not None
+            or ColorInterp.alpha not in self.dataset.colorinterp
+        ):
+            return None
+        index = self.dataset.colorinterp.index(ColorInterp.alpha) + 1
+        if not np.issubdtype(np.dtype(self.dataset.dtypes[index - 1]), np.floating):
+            return None
+        alpha = self.dataset.read((index,), out_shape=(1, 64, 64))[0]
+        if np.isfinite(alpha).all() and alpha.min() >= 0 and alpha.max() == 255:
+            return index
+        return None
+
+    def _normalize_alpha(self, image: Any) -> Any:
+        """Restore the validity mask before rescaling, statistics, or expressions."""
+        if self._byte_alpha_index is not None and image.alpha_mask is not None:
+            alpha = image.alpha_mask
+            image.array.mask = np.broadcast_to(alpha <= 0, image.array.shape).copy()
+            image.alpha_mask = np.clip(alpha, 0, 255).astype("uint8")
+        return image
+
+    def read(self, indexes: Any = None, expression: str | None = None, **kwargs: Any) -> Any:
+        """Normalize the source read used by previews and statistics."""
+        image = self._normalize_alpha(
+            super().read(indexes=_indexes(indexes, expression), **kwargs)
+        )
+        return image.apply_expression(expression) if expression else image
+
+    def part(
+        self,
+        bbox: Any,
+        dst_crs: Any = None,
+        bounds_crs: Any = WGS84_CRS,
+        indexes: Any = None,
+        expression: str | None = None,
+        max_size: int | None = None,
+        height: int | None = None,
+        width: int | None = None,
+        buffer: float | None = None,
+        **kwargs: Any,
+    ) -> Any:
+        """Normalize the spatial read used by map tiles and bounding boxes."""
+        image = self._normalize_alpha(
+            super().part(
+                bbox,
+                dst_crs=dst_crs,
+                bounds_crs=bounds_crs,
+                indexes=_indexes(indexes, expression),
+                max_size=max_size,
+                height=height,
+                width=width,
+                buffer=buffer,
+                **kwargs,
+            )
+        )
+        return image.apply_expression(expression) if expression else image
+
+    def point(
+        self,
+        lon: float,
+        lat: float,
+        coord_crs: Any = WGS84_CRS,
+        indexes: Any = None,
+        expression: str | None = None,
+        **kwargs: Any,
+    ) -> Any:
+        """Use the original alpha sample to preserve point-query validity."""
+        point = super().point(
+            lon, lat, coord_crs=coord_crs, indexes=_indexes(indexes, expression), **kwargs
+        )
+        options = {**self.options, **kwargs}
+        if self._byte_alpha_index is not None and options.get("nodata") is None:
+            alpha = super().point(
+                lon, lat, coord_crs=coord_crs, indexes=self._byte_alpha_index, **kwargs
+            )
+            point.array.mask = np.broadcast_to(alpha.data[0] <= 0, point.array.shape).copy()
+        return point.apply_expression(expression) if expression else point
+
+
+def _indexes(indexes: Any, expression: str | None) -> Any:
+    """Retain upstream expression band selection before normalizing the result."""
+    if indexes and expression:
+        warnings.warn(
+            "Expression overrides the supplied band indexes.",
+            ExpressionMixingWarning,
+            stacklevel=3,
+        )
+    return parse_expression(expression) if expression else indexes
+
+
+# Factory routes consult their reader at request time. Keep the upstream application,
+# middleware, and all endpoint contracts while replacing only the COG reader.
+main.cog.reader = ByteAlphaReader
+app = main.app

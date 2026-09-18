@@ -210,6 +210,9 @@ macos_install_nightly_payload() {
         scripts/nightly_upload_state.py \
         scripts/nightly_upload_policy.py \
         scripts/upload_metadata.py \
+        scripts/upload_baseline_paths.py \
+        scripts/upload_baseline_carry.py \
+        s3_copy_receipt.py \
         scripts/s3_operation_lock.py \
         scripts/s3_operation_lock_stores.py \
         scripts/reconcile_backup_before_upload.py \

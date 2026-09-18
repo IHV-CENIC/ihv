@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from io import BytesIO
 from typing import Any
 
@@ -66,13 +67,33 @@ class _FakeManagedCopyClient:
         self.tags: dict[str, list[dict[str, str]]] = {}
         self.ignore_tag_writes = False
 
-    def head_object(self, *, Bucket: str, Key: str) -> dict[str, object]:
+    def head_object(
+        self, *, Bucket: str, Key: str, IfMatch: str | None = None
+    ) -> dict[str, object]:
         """Return the configured object head or a boto3-style missing-key error."""
 
         del Bucket
         if Key not in self.objects:
             raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
-        return dict(self.objects[Key])
+        result = dict(self.objects[Key])
+        if IfMatch is not None and result["ETag"] != IfMatch:
+            raise ClientError({"Error": {"Code": "412"}}, "HeadObject")
+        return result
+
+    def list_objects_v2(self, *, Bucket, Prefix, MaxKeys):
+        """Retain fractional LIST timestamps for exact-key identity receipts."""
+        return {
+            "Contents": [
+                {
+                    "Key": key,
+                    "Size": value["ContentLength"],
+                    "ETag": value["ETag"],
+                    "LastModified": value["LastModified"],
+                }
+                for key, value in sorted(self.objects.items())
+                if key.startswith(Prefix)
+            ][:MaxKeys]
+        }
 
     def copy(
         self,
@@ -152,7 +173,11 @@ def _source_payload(
 ) -> dict[str, object]:
     """Build the object-head payload used for a review-action source object."""
 
-    return {"ETag": f'"{etag}"', "ContentLength": size}
+    return {
+        "ETag": f'"{etag}"',
+        "ContentLength": size,
+        "LastModified": datetime(2026, 1, 1, tzinfo=timezone.utc),
+    }
 
 
 def _use_client(
@@ -197,6 +222,7 @@ def test_copy_tagging_execution_uses_boto3_preflights(monkeypatch) -> None:
             "Bucket": "ihv-cenic",
             "Key": destination_key,
             "ExtraArgs": {
+                "CopySourceIfMatch": '"etag-jpg"',
                 "TaggingDirective": "REPLACE",
                 "Tagging": "ihv%3Asorting-status=approved",
             },
@@ -436,3 +462,29 @@ def test_tag_readback_failure_keeps_source_and_retry_repairs_destination(monkeyp
     assert len(client.copy_calls) == 1
     assert client.tags[destination] == [{"Key": "ihv:sorting-status", "Value": "approved"}]
     assert client.deleted_keys == [source]
+
+
+def test_replaced_destination_cannot_receive_verified_copy_receipt(monkeypatch):
+    """A replacement between copy verification and receipt capture keeps the source."""
+    source = "IHV_UPLOAD/_unsorted/source.jpg"
+    destination = "IHV/SORTED/BLOCKS/H4/destination.jpg"
+    client = _FakeManagedCopyClient({source: _source_payload()})
+    original_list = client.list_objects_v2
+
+    def replaced_before_list(**kwargs):
+        if kwargs["Prefix"] == destination:
+            client.objects[destination]["ETag"] = '"unrelated-replacement"'
+        return original_list(**kwargs)
+
+    monkeypatch.setattr(client, "list_objects_v2", replaced_before_list)
+    _use_client(monkeypatch, client)
+    result = run_copy_tagging_request(
+        _single_operation_approval(source, destination),
+        trigger_copy_tagging=True,
+        execute_copy_tagging=True,
+    )
+    row = result["operations"][0]
+    assert row["status"] == "failed"
+    assert "destination changed before copy receipt" in row["error"]
+    assert "verified_copy" not in row
+    assert source in client.objects

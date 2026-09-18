@@ -63,7 +63,7 @@ lock_module_path="${payload_root}/storage/scripts/s3_operation_lock.py"
 local_lock_module_path="${payload_root}/storage/scripts/local_operation_lock.py"
 
 python_cmd=""
-for candidate in "${IHV_PYTHON:-}" /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do
+for candidate in "${IHV_PYTHON:-}" "${here}/upload-venv/bin/python3" /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do
     [[ -n "${candidate}" ]] || continue
     if command -v "${candidate}" >/dev/null 2>&1 && \
         "${candidate}" -c 'import sys; raise SystemExit(sys.version_info < (3, 11))' >/dev/null 2>&1; then

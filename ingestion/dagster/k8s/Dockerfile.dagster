@@ -78,7 +78,7 @@ COPY map/s3_client.py /workspace/map/s3_client.py
 COPY mcp/src/ihv/ /workspace/ihv/
 COPY common/__init__.py common/environment.py common/file_hashes.py common/geographic_distance.py common/json_helpers.py common/numeric_values.py common/summary_values.py common/text_values.py common/time_helpers.py /workspace/common/
 COPY k8s/k8s_service_account.py k8s/incluster_runtime.py /workspace/k8s/
-COPY storage/nextcloud_temp_files.py storage/s3_cli.py storage/s3_object_metadata.py storage/s3_uri.py /workspace/storage/
+COPY storage/nextcloud_temp_files.py storage/s3_copy_receipt.py storage/s3_cli.py storage/s3_object_metadata.py storage/s3_uri.py /workspace/storage/
 COPY ingestion/dagster/k8s/sitecustomize.py /workspace/sitecustomize.py
 COPY ingestion/sorter/ /workspace/ingestion/sorter/
 COPY storage/__init__.py /workspace/storage/__init__.py
@@ -90,7 +90,7 @@ COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/
 RUN test -f /workspace/ingestion/dagster/dagster_defs.py \
     && test -f /workspace/ingestion/direct_odm_batch_runner.py \
     && test -f /workspace/common/environment.py \
-    && PYTHONDONTWRITEBYTECODE=1 python -c "import GIS.scripts.ugcs_route_points; import GIS.scripts.xml_namespaces; import ingestion.spatial_boundary_fit; import common.numeric_values; import common.summary_values; import common.text_values" \
+    && PYTHONDONTWRITEBYTECODE=1 python -c "import GIS.scripts.ugcs_route_points; import GIS.scripts.xml_namespaces; import ingestion.spatial_boundary_fit; import common.numeric_values; import common.summary_values; import common.text_values; import ingestion.review_action_copy_requests" \
     && test -f /workspace/ihv/subprocess_helpers.py \
     && test -f /workspace/ingestion/sorter/scan_discovery_policy.py \
     && test -f /workspace/GIS/kmz/kml_tree_queries.py \

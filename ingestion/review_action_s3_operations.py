@@ -7,6 +7,7 @@ lineage-marker, and rollback side effects; client construction and source inspec
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Mapping
 from urllib.parse import urlencode
 
@@ -15,6 +16,7 @@ from ingestion.review_action_s3_destinations import (
     destination_matches_source,
     existing_destination_copy_state,
 )
+from storage.s3_copy_receipt import listed_identity
 from storage.s3_object_metadata import normalize_s3_etag
 from storage.s3_uri import parse_s3_uri
 
@@ -62,6 +64,11 @@ def execute_copy_operation(
         source_key,
         expected_etag,
     )
+    source_identity = None
+    if source_payload is not None:
+        source_identity = listed_identity(client, bucket, source_key)
+        if source_identity[:2] != [source_payload["ContentLength"], source_payload["ETag"]]:
+            raise RuntimeError(f"source changed before copy: {source_key}")
     try:
         destination_payload = client.head_object(Bucket=bucket, Key=destination_key)
     except ClientError as exc:
@@ -79,6 +86,20 @@ def execute_copy_operation(
         )
         if destination_state is not None:
             _write_verified_copy_tags(client, bucket, destination_key, copy_tags)
+            # Existing multipart size-only matches do not prove a baseline can move.
+            if (
+                source_identity
+                and source_payload is not None
+                and source_payload["ETag"] == destination_payload["ETag"]
+            ):
+                destination_state["verified_copy"] = _copy_receipt(
+                    client,
+                    bucket,
+                    source_key,
+                    destination_key,
+                    source_identity,
+                    destination_payload,
+                )
             return destination_state
         raise FileExistsError(destination_key)
     if source_payload is None:
@@ -90,6 +111,7 @@ def execute_copy_operation(
         Bucket=bucket,
         Key=destination_key,
         ExtraArgs={
+            "CopySourceIfMatch": source_payload["ETag"],
             "TaggingDirective": "REPLACE",
             "Tagging": urlencode({str(key): str(value) for key, value in copy_tags.items()}),
         },
@@ -103,7 +125,37 @@ def execute_copy_operation(
     ):
         raise RuntimeError(f"destination copy mismatch for {destination_key}")
     _write_verified_copy_tags(client, bucket, destination_key, copy_tags)
-    return {"destination_state": "copied", "source_present": True}
+    if listed_identity(client, bucket, source_key) != source_identity:
+        raise RuntimeError(f"source changed during copy: {source_key}")
+    return {
+        "destination_state": "copied",
+        "source_present": True,
+        "verified_copy": _copy_receipt(
+            client, bucket, source_key, destination_key, source_identity, destination_payload
+        ),
+    }
+
+
+def _copy_receipt(
+    client, bucket, source_key, destination_key, source_identity, destination_payload
+):
+    """Retain exact identities after a guarded copy; this is not a content checksum."""
+    destination_identity = listed_identity(client, bucket, destination_key)
+    if destination_identity[:2] != [
+        destination_payload["ContentLength"],
+        destination_payload["ETag"],
+    ] or int(datetime.fromisoformat(destination_identity[2]).timestamp()) != int(
+        destination_payload["LastModified"].timestamp()
+    ):
+        raise RuntimeError(f"destination changed before copy receipt: {destination_key}")
+    return {
+        "version": 1,
+        "bucket": bucket,
+        "source_key": source_key,
+        "destination_key": destination_key,
+        "source_identity": source_identity,
+        "destination_identity": destination_identity,
+    }
 
 
 def _write_verified_copy_tags(

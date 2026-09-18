@@ -184,6 +184,7 @@ cp "${root}/storage/nextcloud_temp_files.py" \
 cp "${root}/common/numeric_values.py" "${tmpdir}/context/common/numeric_values.py"
 cp "${root}/storage/s3_cli.py" "${tmpdir}/context/storage/s3_cli.py"
 cp "${root}/storage/s3_object_metadata.py" "${tmpdir}/context/storage/s3_object_metadata.py"
+cp "${root}/storage/s3_copy_receipt.py" "${tmpdir}/context/storage/s3_copy_receipt.py"
 cp "${root}/storage/s3_uri.py" "${tmpdir}/context/storage/s3_uri.py"
 cp "${root}/common/summary_values.py" "${tmpdir}/context/common/summary_values.py"
 cp "${root}/common/text_values.py" "${tmpdir}/context/common/text_values.py"
@@ -245,6 +246,7 @@ image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
     "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"
 
 immutable_image="${REGISTRY_REPO}/${IMAGE_NAME}@${image_digest}"
+K8S_NAMESPACE="${K8S_NAMESPACE}" bash "${here}/verify_dagster_image_in_k8s.sh" "${immutable_image}"
 echo "Built and pushed immutable Dagster image: ${immutable_image}" >&2
 echo "export MAP_DAGSTER_IMAGE=${immutable_image}"
 echo "export MAP_DAGSTER_IMAGE_TAG=${destination_image}"

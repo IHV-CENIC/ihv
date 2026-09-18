@@ -270,6 +270,8 @@ def test_main_passes_required_mode_to_both_report_fetches(
         "copy": tmp_path / "sorting-copy-report.json",
         "mismatch": tmp_path / "sorted-media-mismatch-apply-report.json",
     }
+    fetched["copy"].write_text('{"operations": []}')
+    monkeypatch.setenv("HOME", str(tmp_path))
     required_calls: list[tuple[str, bool]] = []
     processed_plan = object()
     execution_calls: list[tuple[object, object]] = []

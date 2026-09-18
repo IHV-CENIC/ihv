@@ -19,7 +19,13 @@ import sqlite3
 import subprocess
 import tempfile
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+
+if __package__ or TYPE_CHECKING:
+    from .upload_baseline_paths import baseline_path, upload_identity
+else:
+    from upload_baseline_paths import baseline_path, upload_identity
 
 
 def timestamp_ns(value: str) -> int | None:
@@ -222,11 +228,7 @@ def main() -> None:
         ),
     )
     # Separate caches for each exact endpoint and destination without exposing credentials.
-    import hashlib
-
-    identity = hashlib.sha256(
-        json.dumps([os.environ.get("S3_ENDPOINT_URL"), bucket, prefix]).encode()
-    ).hexdigest()
+    identity = upload_identity(os.environ.get("S3_ENDPOINT_URL"), bucket, prefix)
     args.cache_dir.mkdir(parents=True, exist_ok=True)
     _progress("local-list", source=args.source)
     source = json.loads(
@@ -235,15 +237,11 @@ def main() -> None:
             + filters
         )
     )
-    baseline_identity = hashlib.sha256(
-        json.dumps([identity, str(Path(args.source).resolve())]).encode()
-    ).hexdigest()
+    baseline_file = baseline_path(args.baseline_dir, identity, Path(args.source))
     args.baseline_dir.mkdir(parents=True, exist_ok=True)
     with (
         closing(sqlite3.connect(args.cache_dir / f"{identity}.sqlite")) as cache,
-        closing(
-            sqlite3.connect(args.baseline_dir / f"{baseline_identity}.sqlite")
-        ) as baseline,
+        closing(sqlite3.connect(baseline_file)) as baseline,
     ):
         selected = select_uploads(
             source,

@@ -112,7 +112,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
         if component == "sensor-notebook":
             assert f"COPY {required} /opt/ihv/{required}" in source
         assert not any("__pycache__" in name or ".secret." in name for name in names)
-    if component in {"sorter", "sensor-reconciliation"}:
+    if component in {"sorter", "sensor-reconciliation", "dagster"}:
         payload = tmp_path / "payload"
         with tarfile.open(archive) as bundle:
             bundle.extractall(payload, filter="data")
@@ -122,7 +122,9 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                 "-c",
                 "import "
                 + (
-                    "ingestion.sorter.sort_unsorted_media_by_block"
+                    "ingestion.review_action_copy_requests"
+                    if component == "dagster"
+                    else "ingestion.sorter.sort_unsorted_media_by_block"
                     if component == "sorter"
                     else "sensors.chirpstack.sensor_store_reconciliation_job"
                 ),

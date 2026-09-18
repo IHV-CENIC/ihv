@@ -1,0 +1,112 @@
+"""Exercise the deployed TiTiler reader against actual float-alpha GeoTIFFs."""
+
+import importlib
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+from typing import Any
+
+import numpy as np
+
+
+@unittest.skipUnless(
+    importlib.util.find_spec("rio_tiler") and importlib.util.find_spec("titiler"),
+    "Run this integration test in the pinned TiTiler image.",
+)
+class TiTilerAlphaTests(unittest.TestCase):
+    """Check validity and rendering through the production reader interface."""
+
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.reader: Any = importlib.import_module("map.tiler.ihv_titiler").ByteAlphaReader
+
+    def fixture(self, dtype: str, opaque: float) -> Path:
+        """Write a bounded image with valid pixels and a transparent border."""
+        import rasterio  # type: ignore[import-not-found]
+        from rasterio.enums import ColorInterp  # type: ignore[import-not-found]
+        from rasterio.transform import from_origin  # type: ignore[import-not-found]
+
+        path = Path(self.temp.name) / "alpha.tif"
+        data = np.ones((4, 64, 64), dtype=dtype)
+        data[0] *= 0.02 if dtype == "float32" else 2
+        data[1] *= 0.03 if dtype == "float32" else 3
+        data[2] *= 0.08 if dtype == "float32" else 8
+        data[3] *= opaque
+        data[:, :16, :] = 0
+        if dtype == "float32" and opaque == 255:
+            data[3, 32, 32] = 128
+        with rasterio.open(
+            path,
+            "w",
+            driver="GTiff",
+            width=64,
+            height=64,
+            count=4,
+            dtype=dtype,
+            crs="EPSG:4326",
+            transform=from_origin(-123, 39, 0.001, 0.001),
+        ) as dataset:
+            dataset.write(data)
+            dataset.colorinterp = (
+                ColorInterp.red,
+                ColorInterp.green,
+                ColorInterp.blue,
+                ColorInterp.alpha,
+            )
+        return path
+
+    def test_float_byte_alpha_preview_statistics_and_spatial_reads(self) -> None:
+        """Keep valid samples and transparency through every affected endpoint path."""
+        with self.reader(str(self.fixture("float32", 255))) as reader:
+            image = reader.preview(max_size=64)
+            self.assertEqual(image.array.count(), 3 * 48 * 64)
+            self.assertEqual(reader.statistics(max_size=64)["b1"].valid_pixels, 48 * 64)
+            image.rescale(((0, 0.1),))
+            self.assertEqual((image.mask.min(), image.mask.max()), (0, 255))
+            self.assertGreater(image.data.max(), 0)
+            self.assertEqual(image.mask[32, 32], 128)
+            part = reader.part((-123, 38.936, -122.936, 39), width=64, height=64)
+            self.assertGreater(part.array.count(), 0)
+            self.assertEqual(reader.point(-122.968, 38.968).array.count(), 3)
+            self.assertEqual(reader.point(-122.968, 38.996).array.count(), 0)
+            expression = reader.preview(expression="b1/b2", max_size=64)
+            self.assertEqual(expression.array.count(), 48 * 64)
+            alpha_expression = reader.preview(expression="b4", max_size=64)
+            self.assertEqual(alpha_expression.array.count(), 48 * 64)
+            self.assertEqual(alpha_expression.data.max(), 255)
+            self.assertEqual(reader.point(-122.9675, 38.9675, expression="b4").data[0], 128)
+            self.assertGreater(
+                reader.part(
+                    (-123, 38.936, -122.936, 39), expression="b4", width=64, height=64
+                ).array.count(),
+                0,
+            )
+            np.testing.assert_allclose(expression.array.compressed(), 2 / 3, rtol=1e-6)
+
+    def test_uint8_alpha_retains_upstream_behavior(self) -> None:
+        """Leave ordinary byte imagery on the unmodified reader path."""
+        with self.reader(str(self.fixture("uint8", 255))) as reader:
+            self.assertEqual(reader.preview(max_size=64).array.count(), 3 * 48 * 64)
+
+    def test_full_range_float_alpha_retains_upstream_behavior(self) -> None:
+        """Leave alpha expressed in the full float range unchanged."""
+        with self.reader(
+            str(self.fixture("float32", float(np.finfo("float32").max)))
+        ) as reader:
+            self.assertEqual(reader.preview(max_size=64).array.count(), 3 * 48 * 64)
+
+    def test_explicit_nodata_overrides_alpha(self) -> None:
+        """Keep caller-selected nodata semantics ahead of alpha compatibility."""
+        with self.reader(str(self.fixture("float32", 255))) as reader:
+            self.assertEqual(
+                reader.preview(
+                    indexes=1, max_size=64, nodata=float(np.float32(0.02))
+                ).array.count(),
+                16 * 64,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

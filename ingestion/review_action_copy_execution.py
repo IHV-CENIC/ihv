@@ -181,6 +181,8 @@ def _execute_copy_move_group(
                 destination_state=str(execution.get("destination_state") or "copied"),
             )
         )
+        if execution.get("verified_copy"):
+            copied_rows[-1]["verified_copy"] = execution["verified_copy"]
     if failed_rows:
         return [
             {

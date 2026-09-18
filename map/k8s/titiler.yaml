@@ -3,7 +3,7 @@
 # The frontend proxies /titiler/ to this ClusterIP service, so TiTiler does not need a
 # separate public hostname or an additional CORS policy for the first UI slice.
 # Apply into the shared IHV namespace:
-#   kubectl -n ihv-cenic apply -f map/k8s/titiler.yaml
+#   map/scripts/deploy_titiler.sh
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -28,7 +28,9 @@ spec:
           imagePullPolicy: IfNotPresent
           command:
             - uvicorn
-            - titiler.application.main:app
+            - ihv_titiler:app
+            - --app-dir
+            - /opt/ihv
             - --host
             - 0.0.0.0
             - --port
@@ -98,9 +100,15 @@ spec:
               cpu: "1"
               memory: 2Gi
           volumeMounts:
+            - name: reader
+              mountPath: /opt/ihv
+              readOnly: true
             - name: tmp
               mountPath: /tmp
       volumes:
+        - name: reader
+          configMap:
+            name: __TITILER_READER_CONFIG__
         - name: tmp
           emptyDir: {}
 ---

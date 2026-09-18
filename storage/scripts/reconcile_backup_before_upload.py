@@ -22,6 +22,7 @@ from common.time_helpers import utc_now_compact, utc_now_iso
 
 from . import preupload_reconcile_unsorted_execution as _unsorted_execution
 from . import preupload_reconcile_unsorted_report as _unsorted_report
+from .upload_baseline_carry import carry_baselines
 from .preupload_reconcile_reports import fetch_report
 from .preupload_reconcile_local import MoveResult
 from .preupload_reconcile_rclone import rclone_s3_uri
@@ -221,6 +222,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         results.extend(sorted_results)
     _log_stage("sorted-alignment", "completed")
 
+    baseline_carry = {}
+    if copy_report is not None:
+        _log_stage("baseline-carry", "started")
+        baseline_carry = carry_baselines(
+            copy_report,
+            local_root=local_root,
+            sorted_root=sorted_root.parent,
+            baseline_dir=Path.home() / "Library/Application Support/IHV/upload-baselines",
+            endpoint=os.environ.get("S3_ENDPOINT_URL"),
+            bucket=args.s3_bucket,
+            upload_prefix=args.s3_prefix,
+            sorted_prefix=os.environ.get("SORTED_S3_PREFIX", "IHV/SORTED"),
+            audit_dir=report_dir / "baseline-carry",
+            dry_run=args.dry_run,
+        )
+        _log_stage("baseline-carry", "completed")
+
     summary = dict(Counter(row.action for row in results))
     audit = {
         "dry_run": args.dry_run,
@@ -231,6 +249,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "sorted_mismatch_report": str(mismatch_report or ""),
         "sorted_plan_csv": str(sorted_plan_csv if sorted_plan_csv.exists() else ""),
         "sorted_plan_counts": sorted_plan_counts,
+        "baseline_carry": baseline_carry,
         "summary": summary,
         "moves": [row.to_dict() for row in results],
     }
