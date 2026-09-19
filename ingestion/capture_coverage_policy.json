@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "individual_complete_at_or_above": 0.85,
+  "group_complete_strictly_above": 0.85,
+  "group_scope": "same capture date and reviewed boundary association",
+  "coverage_measure": "overlap-deduplicated footprint intersection area divided by assigned boundary area",
+  "missing_evidence_status": "unknown",
+  "estimated": true,
+  "approved_by": "Joseph Ording",
+  "approval_basis": "lower the threshold to 85%"
+}

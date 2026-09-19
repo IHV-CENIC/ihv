@@ -28,4 +28,4 @@ A cellular card uses the same empty slot proposed for RAK19713. Cellular plus LA
 
 ## Solar power
 
-The solar-kit image and original are included for further sizing. A final relay power budget still requires measured consumption for the chosen radio/cellular configuration and solar conditions. Do not use adapter input ratings as measured operating load.
+See [power-budget.md](power-budget.md) for the full calculation using the photographed 20 W panel and 88.8 Wh battery. The solar-kit image and original are included for further sizing. A final relay power budget still requires measured consumption for the chosen radio/cellular configuration and solar conditions. Do not use adapter input ratings as measured operating load.

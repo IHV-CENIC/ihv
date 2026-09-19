@@ -2,6 +2,8 @@
 
 Collected 2026-09-18 for the DLOS8N solar-powered LoRa relay investigation.
 
+See [power budget](research/power-budget.md) for the photographed 20 W / 88.8 Wh kit, LA66 relay estimates, and battery/solar calculations.
+
 ## Contents
 
 - `research/`: hardware/firmware findings, follow-up component notes, source and download manifests.

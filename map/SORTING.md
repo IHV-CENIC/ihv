@@ -67,6 +67,27 @@ uploading waits for an active report. Dagster report leases are limited to 13 ho
 beyond the run launcher's 12-hour hard deadline. A forcibly terminated report therefore keeps
 its safety margin without blocking the next nightly upload for the queue's 36-hour default.
 
+### Coverage review policy
+
+The current area-coverage policy is defined in
+[`capture_coverage_policy.json`](../ingestion/capture_coverage_policy.json). The September 18
+operator decision lowers the threshold from 90% to **85%**. An individual set is complete at
+85% or above. An incomplete set qualifies through a reviewed same-day group only when its union
+covers **more than 85%** of the assigned boundary. Count overlap once. Do not combine capture
+dates. Keep each source folder and all approved boundary associations.
+
+Apply this policy to measured footprint intersection area, not GPS-point shares or sampled
+boundary-containment scores. Keep individual coverage, group coverage, and uncovered estimates
+in each review and approval record. Classify missing evidence as unknown. GPS footprints remain
+estimates; use valid raster pixels for final orthomosaic coverage when available.
+
+This policy governs operator area reviews and planned coverage tags. The automatic spatial
+matcher's full-containment field is a separate geometric test. Historical reports and applied
+move receipts retain their original policy; the latest coverage assessment supersedes their
+current completeness classification. Current source review still defers media moves until the
+review queue is complete. Mixed-boundary approvals retain every association and do not invent
+one block destination before the mission layout is supported.
+
 ### 2. Group objects into logical capture sets
 
 `unsorted_intake_grouping.group_path` determines the set key from the relative object path:

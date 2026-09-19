@@ -28,6 +28,19 @@
 
 ## Priority Task
 
+- [ ] Keep imported Dragino reference HTML and OpenWrt source outside repository formatters.
+      The September 18 root lint and isolated full gate fail on vendor HTML/LuCI syntax under
+      `sensors/dragino-gateway/reference-pages/` and `sensors/dragino-gateway/source/`.
+      Preserve those research artifacts and their checksums. Evidence:
+      `tmp/sorting-next10-20260918/lint.log` and `tmp/gallery-gps-labels-20260918/all.log`.
+
+- [ ] Prevent return-flight paths from inflating capture coverage. The July 15 P/Q set
+      `DJI_202607151114_003` falsely covers 93.492% of F when its straight return leg enters a
+      convex footprint. Use scan segments in production estimates and retain excluded ranges.
+      Handle July 14 oblique-video scan pitch and empty sidecars. Resolve the MRK/photo clock
+      offset before automatic grouping across telemetry sources. Reproduce from
+      `m3m-next10-20260918/evidence.tgz` in the map-ingestion reports prefix.
+
 <!-- working-on: Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September 14, 2026. -->
 
 - [/] Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September
@@ -131,32 +144,143 @@
         excludes concurrently added Dragino prose that fails the shared checkout's prose gate.
         Evidence: `sources-gallery-20260918/` in the map-ingestion reports prefix. Working
         files stay under the ignored project folder `tmp/sources-gallery/`.
-  - [x] Review the six August 4 and August 11 M3M captures. Record ten user-confirmed
-        boundary associations across five sets and propose Big 4 for August 11 `1232_006`.
-        Verify all 18,082 source keys, sizes, and ETags twice. August 4 coverage for Bigs 1–4
-        is 98.601%, 97.348%, 95.831%, and 92.131%. The two confirmed August 11 captures
-        cover Bigs 1–3 at 98.604%, 97.068%, and 91.122%. The third covers Big 4 at 96.779%.
-        Preserve individual and same-day union estimates, including uncovered percentages.
-        Exclude 28 nested August 7 files from August 4 `1242_006`; all match counterparts
-        in the standalone August 7 folder by size and ETag. Retain them without deletion.
-        The earlier Ca–Cc trace in that gallery card came from this nested track. Other
-        geometric intersections do not grant route assignments. No media moved.
-        Evidence: `m3m-august-review-20260918/` in the map-ingestion reports prefix.
-        Both evidence reviews pass. Readback confirms the four published artifacts.
-        Before collector reuse, bind each sidecar read to its listed ETag and use one shared
-        assignment record for collection and rendering. No production code changed.
+  - [x] Review the six August 4 and August 11 M3M captures. Record ten user-confirmed boundary
+        associations across five sets and propose Big 4 for August 11 `1232_006`. Verify all
+        18,082 source keys, sizes, and ETags twice. August 4 coverage for Bigs 1–4 is 98.601%,
+        97.348%, 95.831%, and 92.131%. The two confirmed August 11 captures cover Bigs 1–3 at
+        98.604%, 97.068%, and 91.122%. The third covers Big 4 at 96.779%. Preserve individual
+        and same-day union estimates, including uncovered percentages. Exclude 28 nested August
+        7 files from August 4 `1242_006`; all match counterparts in the standalone August 7
+        folder by size and ETag. Retain them without deletion. The earlier Ca–Cc trace in that
+        gallery card came from this nested track. Other geometric intersections do not grant
+        route assignments. No media moved. Evidence: `m3m-august-review-20260918/` in the
+        map-ingestion reports prefix. Both evidence reviews pass. Readback confirms the four
+        published artifacts. Before collector reuse, bind each sidecar read to its listed ETag
+        and use one shared assignment record for collection and rendering. No production code
+        changed.
   - [ ] Exclude nested captures from other dates in source GPS summaries and gallery plots.
         Refresh August 4 `1242_006` after that guard is deployed. Its review geometry already
         excludes the August 7 fragment; the existing gallery plot still contains both tracks.
-  - [ ] Support one same-day mission across multiple boundaries. Retain source folders and
-        full RGB and multispectral mosaics. Add boundary-clipped views and an All view.
-        Count each product once. Measure final coverage from valid raster pixels. Keep
-        August 7 outside the August 4 group and check image overlap before joint processing.
-        Infer mission continuations from actual image or flight-log time intervals, spatial
-        overlap, and compatible capture settings. Use gaps between one set's end and the
-        next set's start. Keep separate survey sessions distinct, even on the same day.
-        Retain member intervals and the reason for each group; avoid chains that merge
-        unrelated flights across a day. Folder names and upload times are not sufficient.
+  - [ ] Support one same-day mission across multiple boundaries. Retain source folders and full
+        RGB and multispectral mosaics. Add boundary-clipped views and an All view. Count each
+        product once. Measure final coverage from valid raster pixels. Keep August 7 outside
+        the August 4 group and check image overlap before joint processing. Infer mission
+        continuations from actual image or flight-log time intervals, spatial overlap, and
+        compatible capture settings. Use gaps between one set's end and the next set's start.
+        Keep separate survey sessions distinct, even on the same day. Retain member intervals
+        and the reason for each group; avoid chains that merge unrelated flights across a day.
+        Folder names and upload times are not sufficient.
+  - [x] Use the title IHV Capture GPS Gallery and group capture cards by day, newest first.
+        Show visible counts on each date heading and hide empty dates during filtering.
+        Preserve filter values on refresh. Keep all physical captures separate. Both reviews
+        and 15 focused checks pass. Browser checks cover date order, counts, empty results, and
+        retained search filters after a changed manifest. Deploy frontend image
+        `sha256:235b0e724a872e6b7c6e25d2daeefbfb4b72566fdf06db67d72d64e7b9718299`. Evidence:
+        `tmp/gallery-days-20260918/`. The full gate remains blocked by the imported Dragino
+        files recorded above; no new full-gate result is claimed.
+  - [x] Label gallery GPS filters and cards as GPS available, GPS absent, and No GPS. Keep
+        filter values and classifications unchanged. Explain that absent GPS can await
+        extraction or cataloging, while No GPS means a reviewed absence. Deploy frontend image
+        `sha256:60d6971bfecd031021ac361c9b78728f12e354039649deb1dcb1ae46405cbe9e`. Both reviews
+        and 15 focused checks pass. The full gate remains blocked by the imported Dragino files
+        recorded above. Live browser checks confirm 381 GPS available, zero GPS absent, and 53
+        No GPS captures. Each filter works and resets to all 434 captures.
+  - [x] Review the next ten M3M captures after July 13: five from July 14, four from July 15,
+        and July 20 `1033_001`. Verify 10,466 files (213,785,501,850 bytes), plus five same-day
+        companions, for 22,094 verified files. Record proposals without moving media. Six sets
+        remain incomplete. July 14 estimates: Ca–Cc `1110_001` 23.580% and `1141_002` 23.442%,
+        with 47.022% union; B North `1211_003` 41.805%; P `1241_004` 25.717%; F `1301_005`
+        34.943%. July 15: Ca–Cc `1031_001` 97.738%; B North `1057_002` 99.023%; P/Q `1114_003`
+        98.707% and 96.529%; F `1133_004` 89.499%. July 20 `1033_001` covers Big 1 at 98.607%
+        and Big 2 at 29.363%. Its companion `1110_002` brings Big 2 to 97.390%; that companion
+        and `1144_003` bring Big 3 to 93.952%. The last companion covers Big 4 at 96.832%.
+        Their capture gaps are 3m16s and 7m27s. Later H2/H4 captures stay separate. Keep P/Q
+        and Big route associations together in each source record, with separate source
+        folders. Both companion sets were inspected for this batch; their proposed assignments
+        still need approval. Remove July 14 return frames from estimates using the recorded
+        scan-pitch ranges. Remove the July 15 P/Q straight return leg; it does not complete F.
+        Preserve the excluded evidence. Flag one empty RGB SRT and a roughly one-hour
+        MRK/photo-filename clock difference. Do not infer groups across clock sources. Reports
+        include covered and uncovered estimates, membership, timestamps, and exact source
+        identities. Evidence: `m3m-next10-20260918/` in the map-ingestion reports prefix;
+        working files stay under `tmp/sorting-next10-20260918/`. Next unreviewed capture: July
+        23 `1342_008`. Both reviews pass. S3 readback verifies the report, CSV, evidence
+        archive, and plots. Before collector reuse, bind manual index exclusions to one
+        telemetry key/hash and retain separate intervals for each clock source in a
+        mixed-source capture.
+  - [x] Apply the user-approved 85% coverage threshold and accept the last batch. The current
+        policy is `ingestion/capture_coverage_policy.json`: individual coverage at least 85%,
+        or a same-day group union strictly above 85%. Keep unrounded estimates and count
+        overlap once. Three incomplete records become complete, and five group-qualified
+        records become individually complete. Historical receipts and physical object tags
+        retain their earlier values; the new assessment governs current review status. Approve
+        all ten July 14–20 captures and both July 20 companions: 12 sets, 16,809 files. All
+        current source keys, sizes, and ETags match. Eight single-boundary sets have native
+        approval plans for 4,953 files; all eight destination prefixes are empty. Preserve the
+        four mixed-boundary approvals without inventing a single destination. Their destination
+        plans await the mission layout. Keep moves deferred until source review is complete.
+        Evidence: `m3m-85-approved-20260918/` in the reports prefix.
+  - [x] Review the next ten captures from July 23–27 under the 85% policy. Verify 14,079
+        primary files (217,975,740,700 bytes), plus three companions, for 17,694 files. Six
+        primary sets qualify and four remain incomplete. July 23 B North: `1342_008` 38.729%,
+        `1420_009` 13.505%, union 39.727%. July 23 Ca: `1448_010` 48.767%, `1521_011` 18.261%,
+        union 55.535%. July 24 Ca–Cc `1118_012` covers 97.956%, F `1154_013` 89.454%, B North
+        `1209_014` 98.915%, and P/Q `1228_015` 98.541% and 96.698%. July 27 `1158_001`,
+        `1233_002`, and companion `1308_003` cover Bigs 1–4 at 98.659%, 97.366%, 94.258%, and
+        96.858%. Their gaps are 6m46s and 5m34s. These new assignments remain proposed. Keep
+        the prior July 24 mixed H4/H5 hold and July 27 sorted H4 approval unchanged. Exclude
+        return frames and the P/Q return leg using recorded ranges and telemetry hashes. Keep
+        mixed clock intervals separate. Evidence: `m3m-next10b-20260918/` in the reports
+        prefix. Both reviews pass. All 26 published objects pass exact S3 readback. Six
+        approval tests, threshold checks, and geometry checks pass. Before script reuse, derive
+        exclusion ranges and threshold labels from their recorded policy fields. No media
+        moved. Next review: July 30 `1208_001`, `1248_002`, and `1322_003`.
+  - [x] Record the user's acceptance of the July 23–27 batch: ten primary sets and the July 27
+        `1308_003` companion. The 11 approved sets contain 16,668 files. Fresh keys, sizes, and
+        ETags match. Seven standard destination plans contain 4,948 files, and their
+        destinations are empty. Four mixed-boundary approvals await the mission layout. Keep
+        the July 24 H4/H5 hold separate. No media moved. Evidence:
+        `m3m-next10b-approved-20260918/` in the map-ingestion reports prefix.
+  - [x] Review the next ten sets from July 30 through August 17, plus two August 17 companions.
+        Verify 15,106 primary files (238,969,137,228 bytes), or 18,964 files with companions.
+        Seven primary sets qualify and three remain incomplete. July 30 Ca–Cc row videos
+        `1208_001`, `1248_002`, and `1322_003` cover 25.979%, 21.108%, and 26.929%, with a
+        54.543% union. These are camera-track estimates, not optical coverage. August 7 Ca–Cc
+        `1139_001` covers 97.668%, B North `1204_002` covers 99.186%, and P/Q `1222_003` covers
+        98.663% and 92.896%. August 17 `1153_001`, `1221_002`, and `1248_003` together cover
+        Bigs 1–4 at 98.424%, 97.172%, 93.982%, and 96.680%. Their MRK gaps are 4m17s and
+        10m42s. August 17 F `1320_004` covers 89.023%. Companion B North `1334_005` covers
+        99.319%, and Ca–Cc `1349_006` covers 97.487%. All 12 sets and their 16 boundary
+        associations remain proposed. The July 30 telemetry hashes and retained scan ranges are
+        recorded. Existing August 4 and August 11 reviews remain unchanged. Evidence:
+        `m3m-next10c-20260918/` in the reports prefix. No media moved. This reaches the last
+        date in the current M3M gallery. Reconcile older holds and review coverage before
+        declaring the source-review queue complete.
+  - September 18 closeout: all 24 objects from the accepted July 23–27 batch and the next
+    review pass exact S3 readback. Both reviews pass. Six approval tests and source, coverage,
+    and geometry checks pass. Scoped format and prose checks pass. Root lint still fails on the
+    imported Dragino files tracked above. Evidence: `tmp/sorting-next10c-20260918/`.
+  - [x] Compare July 27 H4 multispectral quality with controlled ODM reruns. Test 32 matching
+        neighbors, ultra feature quality, and 20,000 minimum features against an unchanged
+        control. All four runs use the same 335 source images and pinned ODM 3.6.2 image. The
+        control reconstructs 59 of 67 positions, 32 neighbors retains 59, ultra retains 48, and
+        20,000 features retains 62. Full renders have H4 gaps of 10.08% for the control, 6.05%
+        for 32 neighbors, and 14.27% for 20,000 features. The 32-neighbor image fills some gaps
+        with severely bent rows and seams. No candidate warrants replacement. Published layers
+        and production defaults remain unchanged. Source and single-variable checks pass.
+        Evidence: `tmp/h4-quality-tests-20260919/`; archive destination: `h4-quality-20260919/`
+        in the map-ingestion reports prefix.
+  - [x] Inspect omitted July 27 H4 eastern frames, overlap, and primary-band detail. Read all
+        67 green images and all bands at 14 positions. Consecutive problem intervals span about
+        19–23 metres and usually have zero shared tracks despite attempted matching. The
+        omitted green frames retain visible detail and 10,059–15,000 detected features. Capture
+        spacing and weak connectivity are the leading explanation. Footprint estimates depend
+        on unknown canopy clearance; no complete causal proof or repaired mosaic is claimed.
+        Evidence: `tmp/h4-frame-inspection-20260919/` and the matching reports prefix.
+  - [ ] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
+        Consider RGB-guided or alternate-primary reconstruction, with geometry checks before
+        replacement. Preserve the published layer. Keep artifacts separate by asset class and
+        run ID because RGB and multispectral share the derivatives archive path.
   - [/] Finish source-by-source review before executing further media moves, as requested. Four
     M3M Big 2 assignments are approved and deferred: May 25 `DJI_202605251306_003` and May 27
     `DJI_202605271323_002`, `DJI_202605271338_003`, and `DJI_202605271416_004`. Preserve 6,324

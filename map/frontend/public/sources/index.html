@@ -3,7 +3,7 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>IHV capture GPS gallery</title
+  /><title>IHV Capture GPS Gallery</title
   ><style>
     body {
       font: 16px system-ui;
@@ -46,6 +46,15 @@
     }
     main {
       padding: 20px 4%;
+    }
+    .capture-day {
+      margin-bottom: 32px;
+    }
+    .capture-day > h2 {
+      font-size: 20px;
+      margin: 0 0 16px;
+    }
+    .capture-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
       gap: 20px;
@@ -62,7 +71,7 @@
       aspect-ratio: 1.25;
       object-fit: contain;
     }
-    h2 {
+    h3 {
       font-size: 16px;
       overflow-wrap: anywhere;
     }
@@ -86,12 +95,12 @@
     }
   </style>
   <header>
-    <h1>IHV capture GPS gallery</h1>
+    <h1>IHV Capture GPS Gallery</h1>
     <p>
       One image per physical M3M, Mini, or i360 capture set in the ingestion reports, plus
-      deferred NO_GPS sets. Open any image for the full-size PNG. Coordinates are sampled
-      metadata, not an assignment approval. Missing-GPS cards distinguish deferred captures
-      from metadata absent in the reports.
+      reviewed NO_GPS sets. Open any image for the full-size PNG. Coordinates are sampled
+      metadata, not an assignment approval. GPS absent means GPS has not been extracted or
+      cataloged. No GPS identifies sets reviewed and classified as having no GPS.
     </p>
     <p>
       <a href="/">Back to map</a> · <a href="data/manifest.json">Manifest</a> ·
@@ -117,8 +126,8 @@
     ><select id="gps" aria-label="GPS status">
       <option value="">All GPS statuses</option>
       <option value="available">GPS available</option>
-      <option value="not_available_in_reports">GPS absent from reports</option>
-      <option value="deferred_no_gps">Deferred NO_GPS</option></select
+      <option value="not_available_in_reports">GPS absent</option>
+      <option value="deferred_no_gps">No GPS</option></select
     ><span id="count"></span>
   </nav>
   <main aria-live="polite"></main>

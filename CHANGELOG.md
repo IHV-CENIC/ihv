@@ -2,6 +2,28 @@
 
 ## 2026-09-18
 
+- Inspect July 27 H4 eastern source frames. Record sparse consecutive matches and wide capture
+  spacing, with usable green-band detail. Preserve the overlap assumptions and unresolved
+  recovery work. Keep published imagery unchanged.
+
+- Test three ODM settings against an unchanged July 27 H4 multispectral control. More matching
+  neighbors reduce gaps but retain severe distortion. More features increase gaps. Ultra
+  quality loses positions. Keep the published mosaic and production settings unchanged.
+
+- Accept 11 July 23–27 capture sets and review ten more sets plus two same-day companions under
+  the 85% coverage policy. Preserve deferred moves and separate mixed-boundary sources.
+
+- Lower operator area-coverage review to 85%, record twelve approved captures, and review ten
+  more sets with same-day groups. Retain source identities and deferred move status.
+
+- Title the page IHV Capture GPS Gallery and group captures by day, newest first. Keep date
+  headings and counts in sync with filters and automatic refresh.
+
+- Use GPS available, GPS absent, and No GPS in gallery filters and capture cards.
+
+- Review ten more M3M captures and five same-day companions. Record six incomplete sets,
+  complementary Big route coverage, capture gaps, and excluded return-flight segments.
+
 - Record August 4 and August 11 route groups with individual and union coverage estimates.
   Exclude a nested August 7 fragment and retain all source files.
 
