@@ -7,7 +7,10 @@ validation and standalone jobs.
 
 from __future__ import annotations
 
+from ingestion.capture_gallery import publish_report_gallery as _publish_report_gallery
+
 import os
+from datetime import datetime, timezone
 from typing import Any, Mapping
 
 from ingestion.dagster.dagster_artifact_io import ArtifactLocation as _ArtifactLocation
@@ -43,10 +46,19 @@ def sorted_metadata_report_output(
         The written report path and the JSON-serializable report payload.
     """
 
+    observed_at = datetime.now(timezone.utc).isoformat()
     report = _metadata_report.build_sorted_media_metadata_report(
         sorted_metadata_options(config)
     )
-    return _write_configured_report(config, "output_path", report)
+    output = _write_configured_report(config, "output_path", report)
+    _publish_report_gallery(
+        report,
+        "sorted",
+        complete=True,
+        boundary_source=config.get("boundary_source"),
+        observed_at=observed_at,
+    )
+    return output
 
 
 def unsorted_intake_report_output(
@@ -63,10 +75,19 @@ def unsorted_intake_report_output(
         The written report path and the JSON-serializable report payload.
     """
 
+    observed_at = datetime.now(timezone.utc).isoformat()
     report = _unsorted_intake.build_unsorted_media_intake_report(
         unsorted_intake_options(config)
     )
-    return _write_configured_report(config, "output_path", report)
+    output = _write_configured_report(config, "output_path", report)
+    _publish_report_gallery(
+        report,
+        "unsorted",
+        complete=not config.get("max_sets"),
+        boundary_source=config.get("boundary_source"),
+        observed_at=observed_at,
+    )
+    return output
 
 
 def sorted_metadata_options(

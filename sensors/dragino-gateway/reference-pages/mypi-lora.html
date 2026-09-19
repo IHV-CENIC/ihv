@@ -1,0 +1,396 @@
+<!doctype html>
+<html class="no-js" lang="en">
+    <head>
+        <meta name="google-site-verification" content="qDwcehfCx4XfkoTkwk7FqvPkkpav71FhXlo5brFL8Xs">
+        <meta charset="utf-8"> 	
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+
+        <!-- ========== VIEWPORT META ========== -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+
+        <!-- ========== PAGE TITLE ========== -->
+        <title>Raspberry Pi Industrial IoT Documentation</title>
+
+        <!-- ========== META TAGS ========== -->
+        <meta name="description" content="Industrial IoT Edge Gateway units and Industrial Raspberry Pi Compute Module carrier board documenation area">
+		<meta name="keywords" content="Industrial Raspberry Pi, industrial IoT Edge Gateway, Raspberry Pi Compute Module, Raspberry Pi for IoT applications">
+        <meta name="author" content="Embedded Micro Technology">
+
+        <!-- ========== FAVICON & APPLE ICONS ========== -->
+        <link rel="shortcut icon" href="/images/favicon.png">
+        <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+
+        <!-- ========== MINIFIED VENDOR CSS ========== -->
+        <link rel="stylesheet" href="/styles/vendor.css">
+        
+        <link rel="stylesheet" href="/slick/slick.css">
+        <link rel="stylesheet" href="/slick/slick-theme.css">
+        
+        <link rel="stylesheet" href="/styles/main.css">
+        <link rel="stylesheet" href="/styles/bootstrap-select.css">
+		<!-- =========== Styling for Documentation entries ====== -->
+		<style>
+			.docposts {				
+				background: #FDFDFD none repeat scroll 0 0;
+				border-radius: 5px;
+				box-shadow: 1px 3px 5px 1px rgba(0, 0, 0, 0.5);
+				display: inline-block;
+				list-style: outside none none;
+				margin: 0 0 12px;
+				padding: 0px 10px 0px 25px;
+				transition: all 0.6s ease-in 0s;
+				width: 100%;
+			}
+			.doc-rule {				
+				margin-top: 5px;
+				margin-bottom: 010px;
+				border-top: 1px solid #ccc;
+			}
+			.read-button {
+				background-color: #4285f4;
+				color: #fff;
+				border: none;
+				padding: 8px 16px;
+				font-size: 14px;
+				font-family: "Open Sans", sans-serif;
+				font-weight: bold;
+				border-radius: 5px;
+				text-decoration: none;
+				display: inline-block;
+				transition: background-color 0.3s, color 0.3s;
+			}
+			.read-button:hover {
+				background-color: #ccc;
+				color: #333;
+			}
+			.doc-title {
+				margin-top: 0.562em;
+				margin-bottom: 0px;
+			}			
+		</style>
+		<!-- =========== End Styling for Documentation entries ====== -->
+			
+		<!-- =========== Styling for Alert Banner  ============== -->
+		<style>
+			#banner {
+				background-color: #4aa3df;
+				margin: 0 !important;
+				vertical-align: bottom;
+				color: white;
+				padding: 1px;
+				position: relative;
+				font-family: "Open Sans", sans-serif;
+				font-size: 19px;			  
+			}
+
+			#dismiss {
+				position: absolute;
+				color : white;
+				right: 5px;
+				font-size: 35px;
+				cursor: pointer;
+				fill: #fff;	  
+			}
+
+			#dismiss:hover {
+			  fill: lightgray;
+			}
+		</style>
+		<!-- =========== End Styling for Alert Banner  ============= -->
+		
+		<!-- =========== Styling for Breadcrumbs  ============== -->
+		<style>
+			/* Style the list */
+			ul.breadcrumb {
+				padding: 10px 16px 10px 0px;
+				list-style: none;
+				font-family: "Open Sans", sans-serif;
+				font-weight: 400;
+				font-size: 95%;	
+				color: #787878;
+			}
+
+			/* Display list items side by side */
+			ul.breadcrumb li {
+				display: inline;
+				font-size: 95%;
+				font-weight: 400;
+			}
+
+			/* Add a › symbol before/behind each list item */
+			ul.breadcrumb li+li:before {
+				padding: 8px;
+				color: #787878;
+				font-weight: 400;
+				content: "›\00a0";
+				font-size: 95%;	
+			}
+
+			/* Add a color to all links inside the list */
+			ul.breadcrumb li a {
+				color: #217dbb;
+				font-weight: 400;
+				text-decoration: none;
+				font-size: 95%;	
+			}
+
+			/* Add a color on mouse-over */
+			ul.breadcrumb li a:hover {
+				color: #FF9727;
+				font-weight: 400;
+				text-decoration: underline;
+				font-size: 95%;	
+			} 
+		</style>
+		<!-- =========== End Styling for Breadcrumbs  ============== -->
+        
+        <!-- ========== MODERNIZR ========== -->
+    	<script src="/scripts/vendor/modernizr.js"></script>
+		
+        <!-- ========== GOOGLE RICH SNIPPITS DATA ========== -->				
+				
+    </head>
+
+<!-- ========== BODY ==========
+    .light-header: for light colored header
+    .dark-header: for dark colored header
+    ==========  ========== -->
+    
+<!--    <body class="light-header animsition body-scrolled"> -->
+        <body class="light-header body-scrolled">
+        <!-- ========== NAVIGATION ========== -->
+    	<nav class="navbar yamm navbar-fixed-top" role="navigation" style="z-index: 9999;">
+    		<div class="container-fluid">
+    			<div class="navbar-header" style="padding-bottom: 10px;">
+    				<button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar" aria-expanded="false" aria-controls="navbar">
+    					<span class="sr-only">Toggle navigation</span>
+    					<span class="icon-bar"></span>
+    					<span class="icon-bar"></span>
+    					<span class="icon-bar"></span>
+    				</button> <!-- end navbar-toggle -->
+    				<a class="navbar-left" href="/">
+    					<img src="/images/embedded-logo.png" alt="Embedded Micro Technology Ltd" class="emt-logo">
+    				</a> <!-- end navbar-brand -->
+    			</div> <!-- end navbar-header -->
+    			<div id="navbar" class="navbar-collapse collapse" >
+    				<ul class="nav navbar-nav pull-right">
+    					<li class="active dropdown">
+    						<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Products <span class="caret"></span></a>
+                            <ul class="dropdown-menu nav-dropdownmenu">
+    							<li>
+                                    <div class="yamm-content">
+                                        <div class="nav-col">
+                                            <ul>
+                                                <li><a href="/industrial-iot-edge-gateway">MyPi IoT Edge Gateway</a></li>
+                                                <li><a href="/raspberry-pi-compute-module-iot-carrier-board">MyPi Integrator Board</a></li>
+												<li><a href="/raspberry-pi-compute-module-4s-iot-carrier-board">MyPi Integrator Board NT</a></li>
+												<li><a href="/raspberry-pi-compute-module-4-iot-carrier-board">MyPi Integrator Board XT</a></li>
+												<li><a href="/raspberry-pi-compute-module-4-se-iot-carrier-board">MyPi Integrator Board SE</a></li>
+                                                <li><a href="/enclosures">Enclosures</a></li>
+                                                <li><a href="/raspberry-pi-industrial-io-hat-cards">Modular IO Cards</a></li>
+                                            </ul>
+                                        </div> <!-- end nav-col -->
+                                    </div> <!-- end yamm-content -->
+    							</li>
+    						</ul> <!-- end dropdown-menu -->
+    					</li>
+                        <li><a href="/quote">Quote Request</a></li>
+                        <li><a href="/about-us">About Us</a></li>
+    			        <li><a href="/contact-us">Contact Us</a></li>
+			            <li><a href="/documentation">Documentation</a></li>
+					</ul> <!-- end navbar-nav -->
+    			</div> <!--end nav-collapse -->
+    		</div> <!-- end container -->
+			<!-- end dropdown-menu -->				
+			 <!-- ========== Alert Banner HTML ========== -->		
+			<div id="banner">
+				<span id="dismiss"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 18 18" style="margin-bottom: -3px;"><path  d="M15 4.41 13.59 3 9 7.59 4.41 3 3 4.41 7.59 9 3 13.59 4.41 15 9 10.41 13.59 15 15 13.59 10.41 9 15 4.41Z"/></svg></span>
+				<p style="margin-bottom: 10px; margin-top: 7px; margin-right: 20px; margin-left: 20px;">Update Sep 2026  : Industrial IoT Integrator Boards, Edge Gateway Units & Raspberry Pi Compute Modules In Stock! </p>
+			</div>
+			<!-- ========== Alert Banner HTML ========== -->		
+    	</nav>
+		<!-- ========== Alert Banner JS ========== -->		
+		<script>
+			document.getElementById("dismiss").addEventListener("click", function() {
+			  document.getElementById("banner").style.display = "none";
+			});
+		</script>				
+		<!-- ========== Alert Banner JS ========== -->		
+        <!-- ========== FEATURE DETAILS ========== -->
+        <section class="se-section">
+            <div class="container">
+                <div class="row">
+                    <div class="col-md-3 col-sm-3 col-xs-3">
+                        <h3 class="underline mt30 docSize">Knowledge Base</h3>
+                        <ul class="list-group mb60">
+                        <li class="list-group-item"><a href="/documentation/baseboard-documentation">MyPi Integrator Board</a></li>
+                        <li class="list-group-item"><a href="/documentation/mypi-iot-edge-gateway">MyPi Edge Gateway</a></li>
+                        <li class="list-group-item"><a href="/documentation/installing-linux-os">Installing Linux OS </a></li>
+                        <li class="list-group-item"><a href="/documentation/gpio">GPIO</a></li>
+                        <li class="list-group-item"><a href="/documentation/3g-4g-modems">Modems</a></li>
+                        <li class="list-group-item"><a href="/documentation/wifi-configuration">WiFi Configuration</a></li>
+                        <li class="list-group-item"><a href="/documentation/sd-card-interface">SD Card Interface</a></li>
+                        <li class="list-group-item"><a href="/documentation/serial-console">Serial Console</a></li>
+                        <li class="list-group-item"><a href="/documentation/power-consumption">Power Information</a></li>
+                        <li class="list-group-item"><a href="/documentation/mypi-io-card-pcb-template">I/O PCB Design</a></li>
+                        <li class="list-group-item"><a href="/documentation/isolated-io-board">ISO-Combo I/O Board</a></li>
+                        <li class="list-group-item"><a href="/documentation/isolated-rs485">ISO-485</a></li>
+                        <li class="list-group-item"><a href="/documentation/ISO-485-DUO">ISO-485-DUO</a></li>
+                        <li class="list-group-item"><a href="/documentation/isolated-canbus">ISO-CANBUS</a></li>
+                        <li class="list-group-item"><a href="/documentation/iso-can-duo">ISO-CANDUO</a></li>
+                        <li class="list-group-item"><a href="/documentation/iso-can-duo-fd">ISO-CAN-DUO-FD</a></li>
+                        <li class="list-group-item"><a href="/documentation/isolated-mbus">ISO-MBUS</a></li>
+                        <li class="list-group-item"><a href="/documentation/isolated-1wire">ISO-1Wire</a></li>
+                        <li class="list-group-item"><a href="/documentation/isolated-adc-analogue-4-20ma-sensor-reading">ISO-ADC</a></li>
+                        <li class="list-group-item"><a href="/documentation/ups-xbee">UPS-XBEE</a></li>
+                        <li class="list-group-item"><a href="/documentation/iso-sensor-kit-1wire-adc-rs485">ISO-SENSOR-KIT</a></li>
+                        <li class="list-group-item"><a href="/documentation/iso-ble">ISO-BLE</a></li>
+                        <li class="list-group-item"><a href="/documentation/microchip-lora-RN2483-RN2903">ISO-LoRa</a></li>
+                        <li class="list-group-item"><a href="/documentation/LoRa-Concentrator">LoRa-Concentrator</a></li>
+                        <li class="list-group-item"><a href="/documentation/multi-uart-serial-board">Multi-RS232</a></li>
+                        <li class="list-group-item"><a href="/documentation/multi-rs485">Multi-485</a></li>
+                        <li class="list-group-item"><a href="/documentation/demo-applications">Demo Applications</a></li>
+                        <li class="list-group-item"><a href="/documentation/din-xbee-com">RF-COM</a></li>
+                        <li class="list-group-item"><a href="/documentation/mpcie-zigbee-telegesis-etrx357hr-lrs">mPCIe-ZigBee</a></li>
+                        <li class="list-group-item"><a href="/documentation/mpcie-xbee-rf">mPCIe-XBEE</a></li>
+                        <li class="list-group-item active"><a href="/documentation/mpcie-lora-RN2483-RN2903">mPCIe-LoRa</a></li>
+                        <li class="list-group-item"><a href="/documentation/mpcie-tcm310">mPCIe-TCM310</a></li>
+                        <li class="list-group-item"><a href="/documentation/mpcie-bluegiga-ble112">mPCIe-BLE</a></li>
+                        <li class="list-group-item"><a href="/documentation/miniPCIe-Bluetooth-5-Lair-BLE652">mPCIe-BT5</a></li>
+                        <li class="list-group-item"><a href="/documentation/ce-fcc-compliance-docs">FCC/CE Compliance Docs</a></li>
+                        </ul>
+                    </div> <!-- end col-md-3 -->
+                    <div class="col-md-9 col-sm-9 col-xs-9" id="posts" >
+
+<div class="entry" style="font-family: Helvetica; font-size: 11pt;">
+          <div class="entry-title">
+          <h4 class="underline">mPCIe-LoRa</h4>
+          </div> <p>
+	The MyPi LoRa card is based on the Microchip RN2483/RN2903 LoRa module, which is essentially a non-transparent narrow band RF transmitter capable of long range comms. In this example we will walk through an example of how to configure the MyPi LoRa card. <br />
+	<br />
+	In addition to the LoRa IO card you will need an aerial pigtail cable connected up the RF output connector(s), these are marked HF for 868/915MHz band and LF for 433Mhz Band (which is only applicable to the RN2483 LoRa module). <br />
+	<br />
+	You can read about the capabilities of the LoRa module here : <br />
+	<br />
+	<a class="btn btn-default" href="http://www.microchip.com/wwwproducts/en/RN2483" target="_blank">MicroChip LoRa Product Page</a></p>
+<p>
+	The LoRa module is connected to the Raspberry Pi system via a FTDI USB UART device, in order to make the ttyUSBx serial port for the card constantly easy to identify we use a udev rule to help us, this is called <b>10-ftdi-usbserial.rules</b> and is located <b>/etc/udev/rules.d/ </b></p>
+<pre>SUBSYSTEMS==&quot;usb&quot;,ATTRS{busnum}==&quot;1&quot;,ATTRS{product}==&quot;FT230X Basic UART&quot;,ATTRS{idProduct}==&quot;6015&quot;,ATTRS{manufacturer}==&quot;FTDI&quot;,SYMLINK+=&quot;ttyS1&quot;
+</pre>
+<p>
+	This one line creates a symlink for the mpcie FTDI USB serial port called /dev/ttyS1</p>
+<p>
+	In addition to this the /dev/mpcie1-reset system shortcut (GPIO41) is connected to the module&#39;s /RESET line to allow a hard reset of the module if it becomes unresponsive.</p>
+<p>
+	<b>Note that it&#39;s often useful to issue a reset to the LoRa module before first use on power up to ensure it&#39;s in a responsive state.</b></p>
+<p>
+	Note - the current firmware version of the Microchip LoRa module (1.01) does not require RTS/CTS flow control but these lines have been connected up.</p>
+<p>
+	The MicroChip Lora module has a few quirks, namely needing a <strong>CR</strong> and then <strong>LF </strong>at the end each serial command</p>
+<p>
+	For command line interaction with the LoRa module we don&#39;t recommend using minicom, mostly as you have to keep adding <strong>Ctrl-M Ctrl-J </strong>to the end of each command, instead install the following simple python terminal program&nbsp; :</p>
+<pre># apt-get install python-serial</pre>
+<p>
+	Then use :</p>
+<pre># python -m serial.tools.miniterm -e -p /dev/ttyS1 -b 57600
+</pre>
+<p>
+	By entering <b>sys get ver</b> and the module will respond with it&#39;s version number :</p>
+<p>
+	<img alt="Microchip LoRa RN2483 RN2903 Raspberry Pi" height="520" src="/ckfinder/userfiles/files/XBEE/mpcie-python-microchip-lora-rn2483-rN2903.png" width="675" /></p>
+<p>
+	&nbsp;</p>
+<p>
+	&nbsp;</p>
+<p>
+	If you enter a command it doesn&#39;t understand it will respond with <b>invalid_param</b></p>
+<p>
+	For more info on next steps and see the links below here :</p>
+<p>
+	<a class="btn btn-default" href="http://ww1.microchip.com/downloads/en/DeviceDoc/40001784E.pdf" target="_blank">LoRa Module Command Reference</a></p>
+<p>
+	<a class="btn btn-default" href="https://www.disk91.com/2015/technology/networks/first-step-in-lora-land-microchip-rn2483-test/" target="_blank">MicroChip LoRa Blog Post #1 - First Steps With LoRa</a></p>
+<p>
+	<a class="btn btn-default" href="https://www.rs-online.com/designspark/building-a-raspberry-pi-powered-lorawan-gateway" target="_blank">MicroChip LoRa Blog Post #2 - Setting Up A LoRa Network With Raspberry Pi 3</a></p>
+<p>
+	<a class="btn btn-default" href="http://jensd.be/764/network/configure-a-lora-device-based-on-the-microchip-rn2483" target="_blank">MicroChip LoRa Blog Post #3 - Setting Up A LoRa Network</a></p>
+<p>
+	<a class="btn btn-default" href="https://electronza.com/raspberry-pi-cheap-lora-gateway/" target="_blank">LoRa Blog Post #4 - Setting Up A Cheap LoRa Gateway</a></p>
+<p>
+	<a class="btn btn-default" href="https://www.loraserver.io//" target="_blank">LoRa Blog Post #5 - Lora Server Project</a></p>
+</div>                    </div> <!-- end col-md-9 -->
+                </div> <!-- end row -->
+            </div> <!-- end container -->
+        </section>
+    <!-- ========== CTA SECTION ========== -->
+        <section class="se-section primary-bg">
+            <div class="container">
+                <div class="row text-center">
+                    <h3>Contact us now to discuss your project</h3>
+                    <p>Ready to order, contact us today for pricing or samples</p>
+                    <a href="/contact-us" class="btn se-btn-black btn-rounded">Contact Us</a>
+                </div> <!-- end row -->
+            </div> <!-- end container -->
+        </section>
+
+        <!-- ========== FOOTER ========== -->
+        <footer class="light-footer">
+            <div class="container">
+                <div class="row">
+                    <div class="col-md-4 col-sm-12 col-xs-12 hidden-xs mb20">
+                        <img src="/images/embedded-logo.png" alt="Embedded Micro Technology Ltd" class="emt-logo">                                                     
+                    </div>
+
+                    <div class="col-md-3 col-sm-3 col-xs-offset-2 col-xs-4">
+                        <h6 class="mtn">PAGES</h6>
+                        <ul>                            
+                            <li><a href="/industrial-iot-edge-gateway">MyPi IoT Edge Gateway</a></li>
+                            <li><a href="/raspberry-pi-compute-module-iot-carrier-board">MyPi Integrator Board</a></li>
+                            <li><a href="/raspberry-pi-compute-module-4s-iot-carrier-board">MyPi Integrator Board NT</a></li>
+							<li><a href="/raspberry-pi-compute-module-4-iot-carrier-board">MyPi Integrator Board XT</a></li>
+							<li><a href="/raspberry-pi-compute-module-4-se-iot-carrier-board">MyPi Integrator Board SE</a></li>
+                            <li><a href="/raspberry-pi-industrial-io-hat-cards">Modular IO Cards</a></li>
+                            <li><a href="/enclosures">Enclosures</a></li>
+                            <li><a href="/documentation">Documentation</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="col-md-2 col-sm-3 col-xs-offset-1 col-xs-4">
+                        <h6 class="mtn">OTHER</h6>
+                        <ul>
+                            <li><a href="/quote">Quote Request</a></li>
+                            <li><a href="/contact-us">Contact Us</a></li>
+							<li><a href="/about-us">About Us</a></li>
+                            <li><a href="/privacy-policy">Privacy Policy</a></li>
+                            <li><a href="/terms-of-service">Sales Terms & Conditions</a></li>
+                        </ul>
+                    </div>
+                </div> <!-- end row -->                
+                <div class="row footer-bottom">
+                    <div class="col-md-6">
+                        <!-- Breadcrumb trail -->
+                        <ul class="breadcrumb">
+                                <li><a href="/">Home</a></li>                          
+                                <li>Documentation</li>
+                        </ul>  
+                        <!-- Breadcrumb trail -->    
+                        <p>Copyright &copy; Embedded Micro Technology 2026. All Rights Reserved.<br>Raspberry Pi is a trademark of Raspberry Pi Ltd</p>
+                    </div>
+                    <div class="col-md-6 text-right">
+                        <!-- <h6><a href="http://www.facebook.com/embeddedpi">FACEBOOK</a></h6>  -->
+                        <!-- <h6><a href="http://www.twitter.com/embeddedpi">TWITTER</a></h6>    -->
+                        <!-- <h6><a href="#">LINKEDIN</a></h6>                                   --> 
+                    </div>
+                </div> <!-- end footer-bottom -->
+            </div> <!-- end container -->
+        </footer>
+
+    	<script src="/scripts/vendor.js"></script>
+		<script src="//code.jquery.com/jquery-1.11.0.min.js"></script>
+		<script src="//code.jquery.com/jquery-migrate-1.2.1.min.js"></script>
+        <!-- ========== MINIFIED PLUGINS JS ========== -->
+    	<script src="/scripts/plugins.js"></script>
+        <script src="/slick/slick.js"></script>
+    	<script src="/scripts/main.js"></script>
+    </body>
+</html>

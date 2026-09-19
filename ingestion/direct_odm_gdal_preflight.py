@@ -10,7 +10,11 @@ def gdal_tool_preflight() -> str:
         Bash fragment that requires every GDAL executable used by ordinary and recovery paths.
     """
 
-    return 'for tool in gdalbuildvrt gdal_translate gdalinfo; do command -v "$tool"; done\n'
+    return (
+        'export PATH="/code/SuperBuild/install/bin:$PATH"\n'
+        'export LD_LIBRARY_PATH="/code/SuperBuild/install/lib:${LD_LIBRARY_PATH:-}"\n'
+        'for tool in gdalbuildvrt gdal_translate gdalinfo; do command -v "$tool"; done\n'
+    )
 
 
 __all__ = ["gdal_tool_preflight"]

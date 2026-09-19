@@ -48,6 +48,7 @@ def test_batch_approval_queues_still_images_and_excludes_video_only_m3m() -> Non
             "required_follow_up": "frame_extraction_policy",
             "set_prefix": "IHV/SORTED/BLOCKS/H4/2026-07-17/m3m/DJI_VIDEO",
             "total_size": 20,
+            "source_inputs": [],
         }
     ]
     assert manifest["skipped_sets"][0]["reason"] == "status_needs_review"

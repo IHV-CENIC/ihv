@@ -12,11 +12,11 @@ from dev.path_validation import (
     run_path_validation_command as _run_path_validation_command,
 )
 
-_UPSTREAM_HOST = re.compile(r"(?<=http://)[a-z][a-z0-9-]*(?=:\d+)")
+_UPSTREAM_HOST = re.compile(r"(https?://)[a-z][a-z0-9.-]*(?=[:/])")
 
 
 def testable_nginx_config(server_fragment: str, *, pid_path: Path) -> str:
-    """Wrap a server fragment and replace cluster-only upstream hostnames.
+    """Wrap a server fragment and replace upstream hostnames for offline validation.
 
     Args:
         server_fragment: Checkout-owned ``server`` configuration body.
@@ -26,7 +26,7 @@ def testable_nginx_config(server_fragment: str, *, pid_path: Path) -> str:
         Standalone Nginx configuration suitable for ``nginx -t``.
     """
 
-    local_fragment = _UPSTREAM_HOST.sub("127.0.0.1", server_fragment)
+    local_fragment = _UPSTREAM_HOST.sub(r"\g<1>127.0.0.1", server_fragment)
     return f"pid {pid_path};\nevents {{}}\nhttp {{\n{local_fragment}\n}}\n"
 
 

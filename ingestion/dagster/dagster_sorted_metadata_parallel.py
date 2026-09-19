@@ -6,6 +6,8 @@ metadata helpers remain private dependencies of those declarations.
 
 from __future__ import annotations
 
+from ingestion.capture_gallery import publish_report_gallery as _publish_report_gallery
+
 from functools import partial
 from pathlib import Path as _Path
 from typing import Any
@@ -46,6 +48,7 @@ from ingestion.dagster.dagster_report_writers import (
 )
 from ingestion.dagster.dagster_parallel_report_sets import (
     emit_report_set_paths as _emit_report_set_paths,
+    report_run_observed_at as _report_run_observed_at,
     extract_report_set as _extract_report_set,
 )
 from ingestion.dagster.dagster_run_config import (
@@ -125,6 +128,7 @@ def sorted_metadata_extract_set(context, relative_set_path: str) -> str:
         options_from_config=_sorted_metadata_options,
         build_report=_build_sorted_metadata_report_for_set,
         partial_label="sorted metadata",
+        gallery_state="sorted",
     )
 
 
@@ -162,6 +166,13 @@ def sorted_metadata_merge_sets(
             _sorted_metadata_options(config),
         )
         output_path, report = _write_configured_report(config, "output_path", report)
+        _publish_report_gallery(
+            report,
+            "sorted",
+            complete=True,
+            boundary_source=config.get("boundary_source"),
+            observed_at=_report_run_observed_at(context),
+        )
         assert isinstance(output_path, _Path)  # The S3 configuration was rejected above.
         tag_mismatch_paths = _write_sorted_media_tag_mismatch_reports(
             report,

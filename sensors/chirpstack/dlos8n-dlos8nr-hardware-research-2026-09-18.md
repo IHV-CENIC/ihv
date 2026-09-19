@@ -102,11 +102,82 @@ unavailable, and its application records a long-term confidentiality request. Th
 exhibit is approximately 243 KB, but its contents were not accessible.
 [Internal-photo exhibit 5020552](https://fccid.io/ZHZDLOS8/Internal-Photos/Internal-photos-5020552)
 is indexed as a public six-page PDF for the original DLOS8. Attempts to retrieve the actual PDF
-failed; the FCC attachment endpoint returned HTTP 403. Its photos were therefore not visually
-inspected and cannot support a board comparison.
+failed; the FCC attachment endpoint returned HTTP 403. Subsequently, the user supplied saved
+HTML exhibits, and the live Chrome tab successfully displayed the internal photographs; see
+the supplemental findings below. These photos cover the original DLOS8, not an N/NR comparison.
 
 The FCC's own search endpoint also returned HTTP 403. The findings above use mirrored filing
 indexes and metadata. Neither the original DLOS8 filing nor the separate LPS8N/PG1302 entries
 should be treated as an established filing for the user's DLOS8N or a DLOS8NR without matching
 label or model-coverage evidence. No N-versus-NR schematic comparison was possible from the
 accessible exhibits.
+
+
+## Supplemental vendor downloads and user-supplied FCC pages
+
+The user supplied `/Users/josephording/Downloads/dlos8n-fcc.html` and
+`/Users/josephording/Downloads/dlos8n-fcc-test-report.html`, with associated asset directories.
+Their filenames say dlos8n, but their source pages identify model DLOS8, FCC ID ZHZDLOS8.
+The saved HTML retains PDF viewer canvas elements but not the rendered page pixels or PDFs.
+The linked live internal-photo page was successfully viewed in Chrome.
+
+### Actual internal photographs
+
+[Internal photos, exhibit 5020552](https://fccid.io/ZHZDLOS8/Internal-Photos/Internal-photos-5020552):
+
+- Page 1 identifies test model DLOS8 and report GTS202010000055.
+- Page 2 shows LTE main/diversity antennas and board marking DLOS8-V1.2.
+- Pages 4–5 show a removable blue LoRa concentrator board. Its underside is marked
+  `SX1301 LoRaWAN Concentrator` and `PG1301 V1.4`.
+- Page 5 shows a Quectel EC25-A cellular module.
+- Page 6 shows a Dragino HE-4025 module with FCC ID ZHZHE.
+
+This is positive evidence that these photos concern the older SX1301 generation. It does not
+establish the DLOS8NR board contents or show that a serial relay radio exists in a DLOS8N.
+The related-exhibit table labels Schematics and Block Diagram as metadata only.
+
+### Test report
+
+The [vendor-hosted report](https://www.dragino.com/downloads/downloads/LoRa_Gateway/DLOS8/Certificate/FCC/GTS202010000055F01%C2%A0Lora%2015.247---DLOS8.pdf)
+identifies DLOS8/ZHZDLOS8 on page 1, issued November 4, 2020. Page 6 describes an engineering
+sample and gives both hardware and software versions as N/A. The 12 V, 1 A entry is its
+power-adapter rating, not a measured operating-consumption result. Thus the report cannot
+resolve N/NR firmware compatibility or supply the missing repeater power budget.
+
+### Firmware directory and comparison list
+
+The [DLOS8 firmware directory](https://www.dragino.com/downloads/index.php?dir=LoRa_Gateway/DLOS8/Firmware/)
+contains shared release builds, older test builds, application notes, scripts and packages.
+Its Packages/dragino listing includes gateway-forwarder releases through 2.8.5-4; no specifically
+named DLOS8NR conversion image or standalone forwarder 3.x package was found in the inspected
+listings. This was a directory inspection, not a binary audit of each image.
+
+The [gateway comparison PDF](https://www.dragino.com/downloads/downloads/LoRa_Gateway/Dragino%20LoRa%20Gateway%20Compare%20List.pdf)
+covers LG01, LG01-N, LG02, LPS8 and LG308 generations, not DLOS8N or DLOS8NR. Its LG02 repeater
+entry concerns a different SX127x-based platform and does not establish SX1302 gateway conversion.
+
+The conclusion remains bounded: the public relay implementation requires an additional serial
+radio; a supported firmware-only N-to-NR conversion and the production NR bill of materials
+have not been verified.
+
+
+## User gateway photographs inspected
+
+All twelve user-supplied HEIC photos were inspected via temporary JPEG conversions, without
+modifying originals. Photo AC2E1981 shows motherboard marking `DLOS8N-v2.0.0`.
+Photo BF69617F shows PG1302, bands 915/920/923 and FCC ID ZHZPG1302. The latter is a
+confirmed label on the installed concentrator, not necessarily the whole gateway's FCC ID.
+Photos 8D150A1B/C8EF43C7 show the upright SDaPo PM3812T power module. Manufacturer
+[documentation](https://sdapo.com/upfile/2022/11/1667630172542.pdf) identifies this family as PoE modules.
+No separate LA66 or identifiable dedicated LA66 footprint was visible. Some board areas remain
+obscured by the concentrator, shields and underside antenna, so absence is not established.
+
+The CONFIG/RX/TX markings near the PG1302 antenna connection are status LEDs according to the
+[PG1302 manual](https://wiki.dragino.com/docs/LoRaWAN-Gateway/lora-concentrators/pg1302/), not UART pins.
+The four-pin groups by the GPS/antenna assembly cannot be assigned a serial pinout from the photos.
+A USB-A host socket is visibly present beside the barrel power connector.
+
+A useful independent finding: Dragino explicitly documents DLOS8N operation with an LA66 USB
+adapter in its [LBT instructions](https://docs.dragino.com/docs/LoRaWAN-Gateway/configuration/listen-before-talk-feature-lbt/).
+This establishes a supported USB attachment route under appropriate firmware. LBT is not relay
+operation, and its firmware should not be described as a repeater conversion.

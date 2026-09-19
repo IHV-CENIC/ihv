@@ -2,6 +2,21 @@
 
 ## 2026-09-18
 
+- Record August 4 and August 11 route groups with individual and union coverage estimates.
+  Exclude a nested August 7 fragment and retain all source files.
+
+- Add an Imagery Sources gallery with per-capture GPS plots and automatic metadata-report
+  updates.
+
+- Activate the ODM image's GDAL environment for rendering and COG conversion. Add same-day
+  photo-group inputs with collision checks and retained source and coverage provenance. Keep
+  UgCS products in their canonical publication namespace. Read every STAC page in the map.
+
+- Rename imagery grouping and sorting to Boundary. Remove redundant Block group prefixes and
+  label UgCS routes with their source. Show available RGB and multispectral counts out of
+  available published raster layers, matching the imagery header total. Prevent stale HTML
+  after same-size frontend rebuilds with fixed timestamps.
+
 - Add automatic carry of existing upload baselines after verified sorting moves. Retain copy
   identities, reject changed evidence, and preserve database backups and audit reports. Test
   persisted retries, copy-to-upload behavior, and the isolated image build payload.

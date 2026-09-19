@@ -1,0 +1,23 @@
+[
+  {
+    "repository": "openwrt_lede-18.06",
+    "origin": "https://github.com/dragino/openwrt_lede-18.06.git",
+    "commit": "d66a51c8ecd916f3cd76bc5ab4f3445314ea4f03",
+    "branch": "master",
+    "status": "M .config.FULL\n?? .DS_Store\n?? openwrt/.DS_Store\n?? openwrt/package/.DS_Store\n?? openwrt/target/.DS_Store"
+  },
+  {
+    "repository": "dragino_fwd_src",
+    "origin": "https://github.com/dragino/dragino_fwd_src.git",
+    "commit": "f3145cb8a29d400a40801c84de01c6eaa809c3e1",
+    "branch": "main",
+    "status": "?? .DS_Store\n?? src/.DS_Store\n?? src/station/.DS_Store\n?? src/station/deps/.DS_Store\n?? src/station/deps/mbedtls/.DS_Store"
+  },
+  {
+    "repository": "dragino-packages",
+    "origin": "https://github.com/dragino/dragino-packages.git",
+    "commit": "491112f54ae6f3526dedfbc5400c43e18888388a",
+    "branch": "master",
+    "status": "?? .DS_Store"
+  }
+]

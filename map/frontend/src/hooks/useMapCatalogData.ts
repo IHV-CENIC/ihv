@@ -7,7 +7,6 @@ import {
   buildMapDatasets,
   buildMapSensors,
   hasSourceFeatures,
-  sourceFeatures,
 } from "../catalog/mapCatalogRecords";
 import { fetchMapCatalogSources } from "../catalog/mapCatalogRequests";
 import type { Boundary, Dataset, PersistedUiState, Sensor } from "../types";
@@ -39,9 +38,12 @@ export function useMapCatalogData(initialUiState: PersistedUiState) {
       } = await fetchMapCatalogSources();
       if (cancelled) return;
 
+      const availableDatasets =
+        datasetResult.status === "fulfilled"
+          ? buildMapDatasets(datasetResult.value, initialUiState)
+          : [];
       if (datasetResult.status === "fulfilled") {
-        const restored = buildMapDatasets(datasetResult.value, initialUiState);
-        setDatasets(restored);
+        setDatasets(availableDatasets);
         setDatasetsLoaded(true);
       }
 
@@ -61,20 +63,10 @@ export function useMapCatalogData(initialUiState: PersistedUiState) {
       if (errors.length) {
         setStatus({ message: `Map layer warning: ${errors.join("; ")}`, state: "error" });
       } else {
-        const rasterCount =
-          datasetResult.status === "fulfilled"
-            ? sourceFeatures(datasetResult.value).length
-            : 0;
-        const boundaryCount =
-          boundaryResult.status === "fulfilled"
-            ? sourceFeatures(boundaryResult.value).length
-            : 0;
-        const sensorCount =
-          sensorResult.status === "fulfilled" ? sourceFeatures(sensorResult.value).length : 0;
+        const rgbCount = availableDatasets.filter(({ kind }) => kind === "rgb").length;
+        const multispectralCount = availableDatasets.length - rgbCount;
         setStatus({
-          message:
-            `${rasterCount} published raster layer${rasterCount === 1 ? "" : "s"}, ` +
-            `${boundaryCount} vineyard boundaries, and ${sensorCount} sensor points ready.`,
+          message: `${rgbCount} RGB, ${multispectralCount} Multispectral out of ${availableDatasets.length} published layers`,
           state: "ready",
         });
       }

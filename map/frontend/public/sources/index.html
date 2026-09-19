@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>IHV capture GPS gallery</title
+  ><style>
+    body {
+      font: 16px system-ui;
+      margin: 0;
+      background: #f2f3ef;
+      color: #202925;
+    }
+    header {
+      padding: 24px 4%;
+      background: #203c32;
+      color: white;
+    }
+    h1 {
+      margin: 0 0 8px;
+    }
+    header p {
+      max-width: 950px;
+      line-height: 1.5;
+    }
+    nav {
+      padding: 16px 4%;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: white;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    input,
+    select {
+      font: inherit;
+      padding: 8px;
+      border: 1px solid #aaa;
+      border-radius: 5px;
+    }
+    input {
+      flex: 1;
+      min-width: 200px;
+    }
+    main {
+      padding: 20px 4%;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+      gap: 20px;
+    }
+    article {
+      background: white;
+      border-radius: 8px;
+      padding: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px #0001;
+    }
+    img {
+      width: 100%;
+      aspect-ratio: 1.25;
+      object-fit: contain;
+    }
+    h2 {
+      font-size: 16px;
+      overflow-wrap: anywhere;
+    }
+    code {
+      font-size: 11px;
+      overflow-wrap: anywhere;
+      color: #566;
+    }
+    article p {
+      font-size: 13px;
+    }
+    a {
+      color: inherit;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #count {
+      padding: 4px;
+      align-self: center;
+    }
+  </style>
+  <header>
+    <h1>IHV capture GPS gallery</h1>
+    <p>
+      One image per physical M3M, Mini, or i360 capture set in the ingestion reports, plus
+      deferred NO_GPS sets. Open any image for the full-size PNG. Coordinates are sampled
+      metadata, not an assignment approval. Missing-GPS cards distinguish deferred captures
+      from metadata absent in the reports.
+    </p>
+    <p>
+      <a href="/">Back to map</a> · <a href="data/manifest.json">Manifest</a> ·
+      <span id="updated">Loading captures…</span>
+    </p>
+  </header>
+  <nav>
+    <input
+      id="search"
+      type="search"
+      placeholder="Search date, folder, block, or set"
+      aria-label="Search capture sets"
+    /><select id="source" aria-label="Source">
+      <option value="">All sources</option>
+      <option>m3m</option>
+      <option>mini</option>
+      <option>i360</option></select
+    ><select id="state" aria-label="State">
+      <option value="">All states</option>
+      <option>unsorted</option>
+      <option>sorted</option>
+      <option>NO_GPS</option></select
+    ><select id="gps" aria-label="GPS status">
+      <option value="">All GPS statuses</option>
+      <option value="available">GPS available</option>
+      <option value="not_available_in_reports">GPS absent from reports</option>
+      <option value="deferred_no_gps">Deferred NO_GPS</option></select
+    ><span id="count"></span>
+  </nav>
+  <main aria-live="polite"></main>
+  <script src="gallery.js"></script>
+</html>

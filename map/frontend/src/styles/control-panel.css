@@ -448,3 +448,15 @@ button:not([data-slot="button"]):focus-visible {
 .empty-state {
   margin: 0;
 }
+
+.imagery-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.imagery-status-row .status {
+  flex: 1;
+  min-width: 0;
+}

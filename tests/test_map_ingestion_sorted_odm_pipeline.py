@@ -335,3 +335,26 @@ def _metadata_report() -> dict[str, object]:
             ]
         },
     }
+
+
+def test_ugcs_group_preserves_inputs_coverage_and_public_namespace() -> None:
+    """Group products retain both source identities and the canonical UgCS path."""
+    report = _metadata_report()
+    source = report["set_validation"]["sets"][0]
+    source["set_prefix"] = "IHV/SORTED/UGCS/Big-2/2026-01-08/m3m/group-001"
+    source["source_inputs"] = [
+        {"dataset_id": "source-one", "set_prefix": "first", "capture_date": "2026-01-08"},
+        {"dataset_id": "source-two", "set_prefix": "second", "capture_date": "2026-01-08"},
+    ]
+    source["extracted_metadata"]["coverage_evidence"] = {"ratio": 0.95, "estimated": True}
+    plan = build_sorted_odm_pipeline_report(
+        report, selected_set_id=source["relative_set_path"]
+    )
+    product = plan["orthomosaic_products"][0]
+    assert (
+        product["storage_uri"]
+        == "s3://ihv-cenic/IHV/PUBLISHED/COG/UGCS/Big-2/2026-01-08/m3m/group-001/odm_orthophoto.cog.tif"
+    )
+    assert product["derived_from"] == ["source-one", "source-two"]
+    assert product["source_metadata"]["source_inputs"] == source["source_inputs"]
+    assert product["source_metadata"]["coverage_evidence"]["ratio"] == 0.95

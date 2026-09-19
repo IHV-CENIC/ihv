@@ -29,6 +29,8 @@ SOURCE_PROVENANCE_FIELDS = (
     "required_tools",
     "set_name",
     "sidecar_count",
+    "coverage_evidence",
+    "source_inputs",
     "source",
 )
 
@@ -89,6 +91,8 @@ def prepare_sorted_odm_set(
     extracted.setdefault("capture_date", capture_date)
     extracted.setdefault("set_name", set_name)
     extracted.setdefault("source", source)
+    if set_record.get("source_inputs"):
+        extracted["source_inputs"] = copy.deepcopy(set_record["source_inputs"])
     block_id = _stripped_text(path_metadata.get("block_id"))
     dataset_id = source_dataset_id(set_record)
     return (
@@ -142,6 +146,13 @@ def build_orthomosaic_product(
     published_key = "/".join(
         ("IHV/PUBLISHED/COG/BLOCKS", relative_set_path.strip("/"), "odm_orthophoto.cog.tif")
     )
+    canonical_prefix = _stripped_text(candidate.get("destination_prefix"))
+    if canonical_prefix.startswith("IHV/SORTED/"):
+        published_key = (
+            "IHV/PUBLISHED/COG/"
+            + canonical_prefix.removeprefix("IHV/SORTED/").strip("/")
+            + "/odm_orthophoto.cog.tif"
+        )
     asset_class = _stripped_text(prepared_set["asset_class"])
     modality = (
         "multispectral_orthomosaic"
@@ -158,7 +169,10 @@ def build_orthomosaic_product(
         "capture_end": _capture_end(extracted, str(candidate["capture_date"])),
         "capture_start": _capture_start(extracted, str(candidate["capture_date"])),
         "dataset_id": _derived_dataset_id(prepared_set),
-        "derived_from": [str(prepared_set["dataset_id"])],
+        "derived_from": [
+            str(item["dataset_id"]) for item in extracted.get("source_inputs", [])
+        ]
+        or [str(prepared_set["dataset_id"])],
         "media_type": COG_MEDIA_TYPE,
         "modality": modality,
         "odm_orthophoto_uri": orthophoto_uri,

@@ -77,7 +77,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:16c1e72783a5227e01ee86dcd23960ffab6a8f9c35bf17cf9b9cfeed139e3afb
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance-west-v2
@@ -98,6 +98,7 @@ data:
           - MAP_AWS_CLI=/usr/local/bin/aws
           - MAP_INGESTION_STORE_ROOT=/var/lib/map-ingestion
           - MAP_REVIEW_ACTION_COPY_WORKERS=4
+          - MAP_CAPTURE_GALLERY_URI=s3://ihv-cenic/IHV/PUBLISHED/SOURCES
           - MAP_SORTED_MEDIA_URI=s3://ihv-cenic/IHV/SORTED/
           - MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE=throughput
           - MAP_SORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org # node-exclusions-csv: dagster-steps
@@ -514,7 +515,7 @@ spec:
                       - ry-gpu-15.sdsc.optiputer.net
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:16c1e72783a5227e01ee86dcd23960ffab6a8f9c35bf17cf9b9cfeed139e3afb
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -538,6 +539,8 @@ spec:
                   key: WEBDAV_PASS
             - name: MAP_INGESTION_STORE_ROOT
               value: /var/lib/map-ingestion
+            - name: MAP_CAPTURE_GALLERY_URI
+              value: s3://ihv-cenic/IHV/PUBLISHED/SOURCES
             - name: MAP_SORTED_MEDIA_URI
               value: s3://ihv-cenic/IHV/SORTED/
             - name: MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE
@@ -702,7 +705,7 @@ spec:
                       - ry-gpu-15.sdsc.optiputer.net
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:935124e274f5640dfaeb08850e4e9ff109972a1e208affd19aacc7c62c3018b0
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:16c1e72783a5227e01ee86dcd23960ffab6a8f9c35bf17cf9b9cfeed139e3afb
           imagePullPolicy: IfNotPresent
           env:
             - name: DAGSTER_HOME
@@ -723,6 +726,8 @@ spec:
                   key: WEBDAV_PASS
             - name: MAP_INGESTION_STORE_ROOT
               value: /var/lib/map-ingestion
+            - name: MAP_CAPTURE_GALLERY_URI
+              value: s3://ihv-cenic/IHV/PUBLISHED/SOURCES
             - name: MAP_SORTED_MEDIA_URI
               value: s3://ihv-cenic/IHV/SORTED/
             - name: MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE

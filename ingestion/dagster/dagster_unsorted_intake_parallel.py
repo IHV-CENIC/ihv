@@ -6,6 +6,8 @@ intake-processing helpers remain private dependencies of those declarations.
 
 from __future__ import annotations
 
+from ingestion.capture_gallery import publish_report_gallery as _publish_report_gallery
+
 from functools import partial
 from typing import Any
 
@@ -41,6 +43,7 @@ from ingestion.dagster.dagster_report_writers import (
 )
 from ingestion.dagster.dagster_parallel_report_sets import (
     emit_report_set_paths as _emit_report_set_paths,
+    report_run_observed_at as _report_run_observed_at,
     extract_report_set as _extract_report_set,
 )
 from ingestion.dagster.dagster_run_config import (
@@ -117,6 +120,7 @@ def unsorted_intake_extract_set(context, relative_set_path: str) -> str:
         options_from_config=_unsorted_intake_options,
         build_report=_build_unsorted_report_for_set,
         partial_label="unsorted intake",
+        gallery_state="unsorted",
     )
 
 
@@ -149,6 +153,13 @@ def unsorted_intake_merge_sets(
             _unsorted_intake_options(config),
         )
         output_path, report = _write_configured_report(config, "output_path", report)
+        _publish_report_gallery(
+            report,
+            "unsorted",
+            complete=not config.get("max_sets"),
+            boundary_source=config.get("boundary_source"),
+            observed_at=_report_run_observed_at(context),
+        )
         artifacts = _write_unsorted_review_table_artifacts(
             str(output_path),
             str(config["output_base_path"]),

@@ -418,3 +418,46 @@ def test_react_frontend_retains_boundary_and_sensor_assets() -> None:
     assert {feature["id"] for feature in sensors["features"]} == {
         record["sensor_id"] for record in sensor_records_from_csv()
     }
+
+
+def test_catalog_follows_post_tokens_and_rejects_pagination_cycles() -> None:
+    """Later raster pages remain visible without following unproxied STAC links."""
+    script = r"""
+import fs from "node:fs";
+import assert from "node:assert/strict";
+import { stripTypeScriptTypes } from "node:module";
+let source = fs.readFileSync("map/frontend/src/catalog/mapCatalogRequests.ts", "utf8");
+source = source.replace(/import\s*\{[\s\S]*?\}\s*from "\.\.\/mapPublicSources";/,
+  'const STAC_SEARCH_URL="/stac/search", ' +
+  'BOUNDARY_GEOJSON_URL="/boundaries", SENSOR_GEOJSON_URL="/sensors";');
+const moduleUrl = "data:text/javascript," + encodeURIComponent(stripTypeScriptTypes(source));
+const {fetchMapCatalogSources} = await import(moduleUrl);
+let cycle = false;
+const requests = [];
+globalThis.fetch = async (url, options) => {
+  requests.push({url, options});
+  if (url !== "/stac/search") return {ok:true, json:async()=>({features:[]})};
+  const body = JSON.parse(options.body);
+  return {ok:true, json:async()=>({
+    features: [{id:body.token ? "later-raster" : "first-raster"}],
+    links: body.token && !cycle ? [] : [{rel:"next", href:"http://wrong-host/search",
+      method:"POST", body:{token:"page-two"}}]})};
+};
+const result = await fetchMapCatalogSources();
+assert.deepEqual(result.datasets.value.features.map(f=>f.id),
+  ["first-raster", "later-raster"]);
+assert(requests.every(r=>r.options.credentials === "omit"));
+assert(requests.every(r=>r.url.startsWith("/")));
+cycle=true;
+const failed = await fetchMapCatalogSources();
+assert.equal(failed.datasets.status,"rejected");
+assert.equal(failed.boundaries.status,"fulfilled");
+assert.equal(failed.sensors.status,"fulfilled");
+"""
+    subprocess.run(
+        ["node", "--disable-warning=ExperimentalWarning", "--input-type=module", "-e", script],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )

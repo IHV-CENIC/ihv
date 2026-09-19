@@ -9,6 +9,7 @@ import {
 /** JSON payload shape shared by the public map sources. */
 export type MapSourcePayload = {
   features?: unknown;
+  links?: { rel?: string; body?: { token?: string } }[];
 };
 
 /** Settled responses from the three independent public map sources. */
@@ -29,6 +30,30 @@ async function fetchMapSource(
   return response.json() as Promise<MapSourcePayload>;
 }
 
+/** Read every STAC page through the public proxy, including catalogs larger than 100 items. */
+async function fetchCatalog(): Promise<MapSourcePayload> {
+  const features: unknown[] = [];
+  const tokens = new Set<string>();
+  let token: string | undefined;
+  do {
+    const page = await fetchMapSource(STAC_SEARCH_URL, "STAC search", {
+      body: JSON.stringify({ limit: 100, ...(token ? { token } : {}) }),
+      headers: { "content-type": "application/json" },
+      method: "POST",
+    });
+    if (!Array.isArray(page.features))
+      throw new Error("STAC search returned invalid features");
+    features.push(...page.features);
+    const next = page.links?.find(({ rel }) => rel === "next");
+    token = next?.body?.token;
+    if (next && (!token || tokens.has(token))) {
+      throw new Error("STAC search returned an invalid pagination token");
+    }
+    if (token) tokens.add(token);
+  } while (token);
+  return { features };
+}
+
 /**
  * Fetch all public map sources independently so an unavailable source does not hide others.
  *
@@ -37,11 +62,7 @@ async function fetchMapSource(
  */
 export async function fetchMapCatalogSources(): Promise<MapCatalogSourceResults> {
   const [datasets, boundaries, sensors] = await Promise.allSettled([
-    fetchMapSource(STAC_SEARCH_URL, "STAC search", {
-      body: JSON.stringify({ limit: 100 }),
-      headers: { "content-type": "application/json" },
-      method: "POST",
-    }),
+    fetchCatalog(),
     fetchMapSource(BOUNDARY_GEOJSON_URL, "Boundary layer"),
     fetchMapSource(SENSOR_GEOJSON_URL, "Sensor layer"),
   ]);

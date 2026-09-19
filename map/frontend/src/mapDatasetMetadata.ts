@@ -1,5 +1,7 @@
 /** Interpret public STAC metadata as validated raster datasets and display identities. */
 
+import boundaryAliases from "../../../ingestion/boundary_aliases.json";
+
 import type { DatasetKind, MapFeature, RasterAsset, VegetationIndex } from "./types";
 
 const SUPPORTED_VEGETATION_INDICES: ReadonlyArray<VegetationIndex> = [
@@ -103,6 +105,20 @@ export function isTinyOrthomosaicCog(feature: MapFeature, asset: RasterAsset): b
 export function datasetBlock(feature: MapFeature): string {
   const block = String(feature.properties?.["ihv:block_id"] || "").trim();
   return block || "All";
+}
+
+/** Name an imagery boundary, including the provenance of known UgCS routes. */
+export function datasetBoundaryLabel(feature: MapFeature): string {
+  const boundary = datasetBlock(feature);
+  const normalized = boundary.toLowerCase();
+  for (const [canonical, alias] of Object.entries(boundaryAliases.routes)) {
+    if (
+      [canonical, alias.path, alias.display].some((name) => name.toLowerCase() === normalized)
+    ) {
+      return `UgCS - ${alias.display}`;
+    }
+  }
+  return boundary;
 }
 
 /** Build the stable `source - format - block` label used by dataset controls. */

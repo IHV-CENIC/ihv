@@ -576,9 +576,10 @@ lockfile. It runs `npm ci` and the Vite build in Kaniko. It publishes the result
 through Skopeo with the namespace registry secret, then resolves the registry manifest digest.
 
 The deployment helper rejects mutable image tags and applies only that digest. Thus, the
-bundle, Nginx proxy configuration, and rollout are atomic and reproducible. The image serves
-React, shadcn/ui, MapLibre 6.4.1, and all app assets. Thus, the map has no runtime dependency
-on a third-party JavaScript CDN.
+bundle, Nginx proxy configuration, and rollout are atomic and reproducible. HTML responses
+disable ETag and modification-time validation because reproducible images use fixed timestamps.
+The image serves React, shadcn/ui, MapLibre 6.4.1, and all app assets. Thus, the map has no
+runtime dependency on a third-party JavaScript CDN.
 
 Vite resolves the MapLibre application code from the installed package source so Rolldown can
 split it at module boundaries. The matching upstream worker modules remain explicit same-origin
@@ -615,14 +616,19 @@ explicit HTTP(S) GeoTIFF assets, and labels each layer as
 from product metadata, and missing block IDs render as `All`.
 
 The imagery toolbar sits beside the all/none/invert actions. It can show no groups or group
-layers by type, block, or date. It can independently sort the catalog controls by type, block,
-or date. A button immediately right of the sort selector reverses the catalog between ascending
-and descending order. The Active Layers draw order stays unchanged.
+layers by type, boundary, or date. It can independently sort the catalog controls by type,
+boundary, or date. A button immediately right of the sort selector reverses the catalog between
+ascending and descending order. Boundary group labels omit the `Block` prefix. UgCS routes use
+labels such as `UgCS - Big 1`, based on the shared boundary aliases. Boundary-tab selections do
+not filter imagery. The Active Layers draw order stays unchanged.
 
 Type grouping retains RGB and multispectral categories. Static vegetation products remain in
 the multispectral group and show their index type. The public map omits cloud-optimized
 orthomosaics whose STAC footprint is smaller than 50 m in both dimensions. It retains their
-source and catalog records.
+source and catalog records. The imagery status reports available RGB and multispectral counts
+out of the same available-layer total used by the header. Both exclude source-only catalog
+records and hidden tiny orthomosaics. The header count means selected layers out of available
+layers.
 
 Each multispectral orthomosaic exposes an NDVI, NDRE, GNDVI, MSAVI, EVI, or NDWI selector. This
 renders the matching TiTiler expression against the confirmed Red, Green, NIR, and RedEdge band
@@ -2304,3 +2310,30 @@ fallback expiry that covers both queue waiting and the processing lease.
 Automatic intake excludes `M3M/MISC/` and `I360/9 Jun data/MISC/`, including their children.
 These camera support folders remain in storage but do not create capture review rows or
 extraction jobs. The manual `NO_GPS/` backlog also stays outside automatic intake.
+
+Direct ODM batches can include `source_inputs` for reviewed same-day photo groups. Each input
+retains its dataset ID, source prefix, and capture date. Downloads reject cross-date folders
+and colliding image names. Original folders remain intact. Derived records retain contributing
+sources and capture coverage estimates; those estimates do not prove the final raster's
+coverage. Video coverage does not establish multispectral coverage. Canonical sorted UgCS
+inputs publish under `IHV/PUBLISHED/COG/UGCS/`. The frontend follows STAC continuation tokens
+through the public proxy so catalogs larger than 100 records remain visible.
+
+### Capture Sources gallery
+
+The Imagery menu's **Sources** button opens `/sources/`. The gallery shows one GPS plot per
+physical M3M, Mini, or i360 capture. Filters select the source, inventory state, GPS status, or
+search text. The page checks for updates each minute and retains the filters.
+
+Sorted and unsorted metadata steps publish each capture after saving its report. Complete
+reports at the canonical inventory root also remove stale entries. Scoped reports retain other
+entries. Observation timestamps preserve newer results when an older refresh finishes late.
+File tracks stay separate. A single GPS position stays a point. Plots show current PostGIS
+boundaries and stored folder labels. They do not approve assignments or group capture dates.
+
+`MAP_CAPTURE_GALLERY_URI` enables publication. The cluster uses
+`s3://ihv-cenic/IHV/PUBLISHED/SOURCES`. Immutable PNGs are uploaded before the manifest
+changes. A Postgres advisory lock serializes manifest updates across pods. Failed publication
+fails the metadata step so its retry can finish the update. The webapp proxies this public
+prefix through `/sources/data/` with read-only access. The source reports and extraction caches
+remain separate.

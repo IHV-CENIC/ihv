@@ -117,7 +117,46 @@
         against the saved full-file GPS reference. Both reviews pass. Validation passes: 25
         focused tests, 3,705 main tests, and 126 Dagster tests. Evidence:
         `i360-auto-range-verification-20260914.json` in the reports prefix.
-  - [ ] Regenerate the capture gallery automatically after routine metadata-report updates.
+
+  - [x] Regenerate the capture gallery automatically after routine metadata-report updates. The
+        Imagery status row now has a Sources button linking to `/sources/`. Each sorted or
+        unsorted metadata step publishes its GPS plot. Complete root reports reconcile the
+        inventory and deferred NO_GPS cards. Scoped reports cannot remove unrelated entries.
+        Observation timestamps preserve newer results during older refreshes. The live gallery
+        contains 434 captures: 263 sorted, 118 unsorted, and 53 NO_GPS. All 381 GPS captures
+        retain GPS. A real H4 extraction automatically published its card, and reconciliation
+        removed its stale unsorted entry. Browser checks cover placement, filtering, images,
+        and filter retention during refresh. Both reviews pass. The isolated full gate passes
+        4,100 main tests and 147 Dagster tests, with four existing TiTiler skips. Isolation
+        excludes concurrently added Dragino prose that fails the shared checkout's prose gate.
+        Evidence: `sources-gallery-20260918/` in the map-ingestion reports prefix. Working
+        files stay under the ignored project folder `tmp/sources-gallery/`.
+  - [x] Review the six August 4 and August 11 M3M captures. Record ten user-confirmed
+        boundary associations across five sets and propose Big 4 for August 11 `1232_006`.
+        Verify all 18,082 source keys, sizes, and ETags twice. August 4 coverage for Bigs 1–4
+        is 98.601%, 97.348%, 95.831%, and 92.131%. The two confirmed August 11 captures
+        cover Bigs 1–3 at 98.604%, 97.068%, and 91.122%. The third covers Big 4 at 96.779%.
+        Preserve individual and same-day union estimates, including uncovered percentages.
+        Exclude 28 nested August 7 files from August 4 `1242_006`; all match counterparts
+        in the standalone August 7 folder by size and ETag. Retain them without deletion.
+        The earlier Ca–Cc trace in that gallery card came from this nested track. Other
+        geometric intersections do not grant route assignments. No media moved.
+        Evidence: `m3m-august-review-20260918/` in the map-ingestion reports prefix.
+        Both evidence reviews pass. Readback confirms the four published artifacts.
+        Before collector reuse, bind each sidecar read to its listed ETag and use one shared
+        assignment record for collection and rendering. No production code changed.
+  - [ ] Exclude nested captures from other dates in source GPS summaries and gallery plots.
+        Refresh August 4 `1242_006` after that guard is deployed. Its review geometry already
+        excludes the August 7 fragment; the existing gallery plot still contains both tracks.
+  - [ ] Support one same-day mission across multiple boundaries. Retain source folders and
+        full RGB and multispectral mosaics. Add boundary-clipped views and an All view.
+        Count each product once. Measure final coverage from valid raster pixels. Keep
+        August 7 outside the August 4 group and check image overlap before joint processing.
+        Infer mission continuations from actual image or flight-log time intervals, spatial
+        overlap, and compatible capture settings. Use gaps between one set's end and the
+        next set's start. Keep separate survey sessions distinct, even on the same day.
+        Retain member intervals and the reason for each group; avoid chains that merge
+        unrelated flights across a day. Folder names and upload times are not sufficient.
   - [/] Finish source-by-source review before executing further media moves, as requested. Four
     M3M Big 2 assignments are approved and deferred: May 25 `DJI_202605251306_003` and May 27
     `DJI_202605271323_002`, `DJI_202605271338_003`, and `DJI_202605271416_004`. Preserve 6,324
@@ -909,6 +948,11 @@
       the public Scout listing returns `200 {"events":[]}`. CILogon callback registration is
       the remaining external deployment blocker.
 
+- [ ] Diagnose the public Scout listing timeout observed during Sources verification. On
+      September 18, the existing webapp returned HTTP 504 from
+      `/field-capture-api/v1/public/scout/events` after about 51 seconds. Check the API and
+      database connection before treating a retry as a repair. The Sources gallery uses S3.
+
 - [ ] Investigate the `sphinx.sdstate.edu` NotReady event and stale evicted pods. Kubernetes
       reported NodeNotReady at 03:28 UTC on September 14, then eviction at 03:33 UTC. The old
       daemon and webserver pods blocked a Recreate rollout until their stale records were
@@ -960,11 +1004,11 @@
   to 1 TiB of memory. Do not repeat the full render without a supported resource plan. The
   September 18 pipeline check found 44 completed candidates with live STAC items and accessible
   public COGs, plus this one failed candidate.
-  - September 18 recovery is running in `h4-cog-recovery-20260918`. It reuses the pinned source
-    on the 2 TiB `map-direct-odm-scratch` volume. Conversion has 16 CPUs, 64 GiB memory, an 8
-    GiB GDAL cache, and a 48-hour deadline. The native grid is 307,060 by 599,500 pixels with
-    four float32 bands. `h4-cog-publication-20260918` waits for conversion success, then checks
-    the grid, band semantics, overviews, and sampled pixels before upload. Publication checks
+  - September 18 recovery started in `h4-cog-recovery-20260918`. It reuses the pinned source on
+    the 2 TiB `map-direct-odm-scratch` volume. Conversion has 16 CPUs, 64 GiB memory, an 8 GiB
+    GDAL cache, and a 48-hour deadline. The native grid is 307,060 by 599,500 pixels with four
+    float32 bands. `h4-cog-publication-20260918` waits for conversion success, then checks the
+    grid, band semantics, overviews, and sampled pixels before upload. Publication checks
     public range reads, a preview, and live STAC. Its finalizer preserves the other 44 manifest
     entries and saves both stores' previous bytes before updates. Keep this item open until
     `h4-recovery-20260918-completion.json` records success. The publication job uses the same
@@ -974,6 +1018,40 @@
     `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/baseline-h4-recovery-20260918/evidence.tgz`.
     At 18:47 UTC, source integrity checking was still progressing and publication was waiting;
     no recovered COG or STAC completion is claimed yet.
+  - The later live check found conversion failed at 19:24 UTC because `gdalinfo` was absent
+    from the container command's PATH. Download and integrity checking completed. The dependent
+    publication job stopped without publishing. Repair and verify the conversion toolchain
+    before retrying against the retained source on the scratch volume.
+  - The corrected preflight adds the ODM image's SuperBuild binary and library directories. The
+    exact image passed checks for all three GDAL tools. Recovery and publication resumed in
+    `h4-cog-recovery-v2-20260918` and `h4-cog-publication-v2-20260918`. Conversion opened the
+    native grid successfully. Completion still requires the validation and publication report.
+
+<!-- working-on: Process and publish orthomosaics for the 35 assignments sorted on September 18. -->
+
+- [/] Process and publish orthomosaics for the 35 assignments sorted on September 18. The apply
+  report confirms full ODM processing was not launched. Registration checks used an isolated
+  report catalog. A live catalog check found no matching captures among its 94 records.
+  Preserve same-day complementary groups and boundary associations when preparing the batch.
+  Complete rendering, COG conversion, and live publication before claiming these sets appear in
+  the imagery menu.
+  - The fresh inventory produced 21 photo-processing candidates, including same-day groups.
+    Twelve video or insufficient-photo inputs are recorded separately. Five companion folders
+    remain in unsorted storage; processing reads them without moving or deleting the sources.
+    The durable `ortho-completion-controller-v6-20260918` job advances two active workspaces.
+    Its manifest, plans, verification, and registration reports are retained on the scratch
+    volume and in S3 under `ortho-completion-20260918/`. The July 27 H4 orthomosaic passed COG,
+    pixel, preview, and live catalog checks. The June 3 H4 render is active, and the May 25 Big
+    2 input download has started. Local inputs and manifests are in
+    `../ihv-ortho-completion-20260918/`.
+  - Keep source capture coverage estimates distinct from actual output coverage. Video-only
+    inputs need verified frame extraction and GPS before they can produce RGB orthomosaics.
+    Never treat their coverage as multispectral coverage. Keep this item open during
+    processing. The full repository gate passed 4,236 tests with four existing image-runtime
+    skips. Both review axes passed after the group-download retry repair. Before registration,
+    the controller checks image-band statistics and a PNG preview. Publication uses a
+    persistent lease. After an eviction, inspect `publication-lease.json` and confirm that its
+    recorded pod has stopped before releasing the token.
 
 ## Frontend maintenance
 

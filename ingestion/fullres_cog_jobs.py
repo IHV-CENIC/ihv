@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from ingestion.direct_odm_gdal_preflight import gdal_tool_preflight
 from ingestion.kubernetes_job_identity import (
     bounded_kubernetes_job_name,
     kubernetes_stage_labels,
@@ -119,7 +120,8 @@ def _cog_container() -> dict[str, Any]:
         "command": ["/bin/bash", "-c"],
         "args": [
             "set -euo pipefail\n"
-            "gdal_translate -of COG -co COMPRESS=DEFLATE -co PREDICTOR=2 -co BIGTIFF=IF_SAFER \\\n  -co BLOCKSIZE=512 -co NUM_THREADS=8 -co RESAMPLING=AVERAGE \\\n  /work/input/odm_orthophoto.tif /work/odm_orthophoto.cog.tif\n"
+            + gdal_tool_preflight()
+            + "gdal_translate -of COG -co COMPRESS=DEFLATE -co PREDICTOR=2 -co BIGTIFF=IF_SAFER \\\n  -co BLOCKSIZE=512 -co NUM_THREADS=8 -co RESAMPLING=AVERAGE \\\n  /work/input/odm_orthophoto.tif /work/odm_orthophoto.cog.tif\n"
             "python3 - <<'PY'\n"
             "import json, subprocess\n"
             "source = json.loads(subprocess.check_output(['gdalinfo', '-json', '/work/input/odm_orthophoto.tif']))\n"

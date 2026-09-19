@@ -10,6 +10,7 @@ the shared namespace and scratch PVC belong to
 
 from __future__ import annotations
 
+import shlex
 from collections.abc import Mapping
 from typing import Any, Literal
 
@@ -33,6 +34,7 @@ from ingestion.kubernetes_rclone_container import (
     build_rclone_container,
     build_rclone_source_download_script,
     build_rclone_transfer_job,
+    rclone_config_script,
 )
 from common.text_values import identifier_slug as _identifier_slug
 
@@ -110,6 +112,8 @@ def build_direct_odm_transfer_job(
             f"/workspace/{job_id}",
             profile,
         )
+        if entry.get("source_inputs"):
+            container["args"][0] = _group_download_script(entry, f"/workspace/{job_id}")
     else:
         container = _workspace_upload_container(
             str(entry["set_prefix"]).strip("/"),
@@ -128,6 +132,55 @@ def build_direct_odm_transfer_job(
         container=container,
         workspace_volume=direct_odm_scratch_workspace_volume(),
     )
+
+
+def _group_download_script(entry: Mapping[str, Any], workdir: str) -> str:
+    """Download same-day group members without overwriting colliding image names.
+
+    Args:
+        entry: Approved group with source prefixes and capture dates.
+        workdir: Isolated group workspace on the scratch volume.
+
+    Returns:
+        Shell script that preserves member downloads and flattens unique image names.
+
+    Raises:
+        ValueError: If a member has a different date or an unsafe source prefix.
+    """
+
+    date = str(entry["path_metadata"]["capture_date"])
+    script = (
+        rclone_config_script()
+        + f"rm -rf {shlex.quote(workdir)}\n"
+        + f"mkdir -p {shlex.quote(workdir + '/images')}\n"
+    )
+    for index, member in enumerate(entry["source_inputs"]):
+        prefix = str(member["set_prefix"]).strip("/")
+        sorted_source = prefix.startswith("IHV/SORTED/") and f"/{date}/m3m/" in prefix
+        raw_source = prefix.startswith("IHV_UPLOAD/_unsorted/M3M/DJI_" + date.replace("-", ""))
+        if (
+            member.get("capture_date") != date
+            or not (sorted_source or raw_source)
+            or ".." in prefix.split("/")
+            or "/derivatives/" in prefix
+        ):
+            raise ValueError("ODM group members must be same-day M3M sources")
+        member_dir = f"{workdir}/member-{index}"
+        script += build_rclone_source_download_script(
+            source_prefix=prefix,
+            workdir=member_dir,
+            destination_name="images",
+            include_patterns=_DIRECT_ODM_SOURCE_PATTERNS,
+        )
+        script += (
+            f"find {shlex.quote(member_dir + '/images')} -type f -exec sh -c '"
+            'for source do target="$1/$(basename "$source")"; '
+            'if [ "$source" = "$1" ]; then continue; fi; '
+            'test ! -e "$target" || exit 1; mv "$source" "$target" || exit 1; '
+            "done' sh " + shlex.quote(workdir + "/images") + " {} +\n"
+        )
+        script += f"rm -rf {shlex.quote(member_dir)}\n"
+    return script
 
 
 def _download_container(

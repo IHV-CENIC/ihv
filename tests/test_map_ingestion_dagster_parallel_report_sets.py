@@ -133,3 +133,40 @@ def test_parallel_job_adapters_delegate_per_set_mechanics() -> None:
         "emit_report_set_paths",
         "extract_report_set",
     }
+
+
+def test_extract_report_set_publishes_after_persistence(tmp_path, monkeypatch):
+    """A completed extraction publishes its own gallery entry before the full merge."""
+    calls = []
+    monkeypatch.setattr(
+        dagster_parallel_report_sets,
+        "_publish_report_gallery",
+        lambda report, state, **kwargs: calls.append((report, state)),
+    )
+    report = {"sets": []}
+    context = _Context({"source": "s3://bucket/prefix", "partial_output_root": str(tmp_path)})
+    output = extract_report_set(
+        context,
+        "one",
+        config_from_op=_config_from_op,
+        options_from_config=_options_from_config,
+        build_report=lambda *args: report,
+        partial_label="unsorted intake",
+        gallery_state="unsorted",
+    )
+    assert Path(output).is_file()
+    assert calls == [(report, "unsorted")]
+
+
+def test_gallery_generation_uses_run_creation_time(monkeypatch):
+    """All steps in one metadata run use the same ordering watermark."""
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("MAP_CAPTURE_GALLERY_URI", "s3://test/gallery")
+    created = datetime(2026, 7, 8, tzinfo=timezone.utc)
+    instance = SimpleNamespace(
+        get_run_record_by_id=lambda _: SimpleNamespace(create_timestamp=created)
+    )
+    context = SimpleNamespace(instance=instance, run_id="same-run")
+    assert dagster_parallel_report_sets.report_run_observed_at(context) == created.isoformat()

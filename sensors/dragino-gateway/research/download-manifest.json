@@ -1,0 +1,134 @@
+[
+  {
+    "file": "documents/dragino-gateway-comparison.pdf",
+    "url": "https://www.dragino.com/downloads/downloads/LoRa_Gateway/Dragino%20LoRa%20Gateway%20Compare%20List.pdf",
+    "status": "saved",
+    "bytes": 229180
+  },
+  {
+    "file": "documents/sdapo-poe.pdf",
+    "url": "https://sdapo.com/upfile/2022/11/1667630172542.pdf",
+    "status": "saved",
+    "bytes": 6189121
+  },
+  {
+    "file": "documents/liya-lrm001-915.pdf",
+    "url": "https://www.liyatech.com/upload/products/20230519033348899.pdf",
+    "status": "saved",
+    "bytes": 556829
+  },
+  {
+    "file": "documents/delta-pzlx1002.pdf",
+    "url": "https://media.delta-components.de/products/ACC_Mini/102142/PZLX1002_LoRa_Full-Half-size_mini_PCIe_Module_Type_1_Version_20.07.2021.pdf",
+    "status": "saved",
+    "bytes": 1467339
+  },
+  {
+    "file": "documents/quectel-ec25-series.pdf",
+    "url": "https://www.quectel.com/content/uploads/2026/03/Quectel_EC25_Series_Mini_PCIe_LTE_Standard_Module_Specification_V2.7.pdf",
+    "status": "saved",
+    "bytes": 413756
+  },
+  {
+    "file": "documents/quectel-eg95-series.pdf",
+    "url": "https://quectel.com/content/uploads/2024/03/Quectel_EG95_Series_LTE_Standard_Specification_V2.3-1.pdf",
+    "status": "saved",
+    "bytes": 395344
+  },
+  {
+    "file": "fcc/dlos8-test-report.pdf",
+    "url": "https://www.dragino.com/downloads/downloads/LoRa_Gateway/DLOS8/Certificate/FCC/GTS202010000055F01%C2%A0Lora%2015.247---DLOS8.pdf",
+    "status": "saved",
+    "bytes": 5064032
+  },
+  {
+    "file": "reference-pages/dlos8n-manual.html",
+    "url": "https://docs.dragino.com/docs/LoRaWAN-Gateway/outdoor-gateways/dlos8n/",
+    "status": "saved",
+    "bytes": 185923
+  },
+  {
+    "file": "reference-pages/dlos8nr-manual.html",
+    "url": "https://docs.dragino.com/docs/LoRaWAN-Gateway/LoRaWAN-Relay-Gateway/dlos8nr/",
+    "status": "saved",
+    "bytes": 186566
+  },
+  {
+    "file": "reference-pages/pg1302-manual.html",
+    "url": "https://wiki.dragino.com/docs/LoRaWAN-Gateway/lora-concentrators/pg1302/",
+    "status": "saved",
+    "bytes": 91918
+  },
+  {
+    "file": "reference-pages/la66-usb-lbt.html",
+    "url": "https://docs.dragino.com/docs/LoRaWAN-Gateway/configuration/listen-before-talk-feature-lbt/",
+    "status": "saved",
+    "bytes": 29666
+  },
+  {
+    "file": "reference-pages/cellular-installation.html",
+    "url": "https://wiki.dragino.com/docs/LoRaWAN-Gateway/configuration/gateway-4g-module-installation-guide/",
+    "status": "saved",
+    "bytes": 25486
+  },
+  {
+    "file": "reference-pages/dlos8n-product.html",
+    "url": "https://www.dragino.com/products/lora-lorawan-gateway/item/225-dlos8n.html",
+    "status": "unavailable",
+    "error": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "file": "reference-pages/rak19713-datasheet.html",
+    "url": "https://docs.rakwireless.com/product-categories/wislink/rak19713/datasheet/",
+    "status": "saved",
+    "bytes": 40692
+  },
+  {
+    "file": "reference-pages/rak19713-quickstart.html",
+    "url": "https://docs.rakwireless.com/product-categories/wislink/rak19713/quickstart/",
+    "status": "saved",
+    "bytes": 62107
+  },
+  {
+    "file": "reference-pages/rak19713-firmware.html",
+    "url": "https://docs.rakwireless.com/product-categories/wislink/rak19713/firmware/",
+    "status": "saved",
+    "bytes": 66576
+  },
+  {
+    "file": "reference-pages/firmware-directory.html",
+    "url": "https://www.dragino.com/downloads/index.php?dir=LoRa_Gateway/DLOS8/Firmware/",
+    "status": "unavailable",
+    "error": "HTTP Error 406: Not Acceptable"
+  },
+  {
+    "file": "reference-pages/fcc-dlos8-index.html",
+    "url": "https://fccid.io/ZHZDLOS8",
+    "status": "saved",
+    "bytes": 36617
+  },
+  {
+    "file": "reference-pages/fcc-dlos8-internal-photos.html",
+    "url": "https://fccid.io/ZHZDLOS8/Internal-Photos/Internal-photos-5020552",
+    "status": "unavailable",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "file": "reference-pages/rokland-ec25.html",
+    "url": "https://store.rokland.com/products/quectel-ec25-v-ec25a-mini-pcie-4g-lte-gnss-gps-cellular-module",
+    "status": "saved",
+    "bytes": 589566
+  },
+  {
+    "file": "reference-pages/rokland-rak8213-eg95.html",
+    "url": "https://store.rokland.com/products/ahpi7292s-wireless-modules-for-the-wisgate-connect-pid-sku-510043",
+    "status": "saved",
+    "bytes": 592921
+  },
+  {
+    "file": "reference-pages/mypi-lora.html",
+    "url": "https://www.embeddedpi.com/documentation/mpcie-lora-RN2483-RN2903/mpcie-lora-RN2483-RN2903",
+    "status": "saved",
+    "bytes": 21551
+  }
+]

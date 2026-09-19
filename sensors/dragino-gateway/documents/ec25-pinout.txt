@@ -1,0 +1,3855 @@
+EC25 Mini PCIe
+Hardware Design
+
+LTE Module Series
+
+Rev. EC25_Mini_PCIe_Hardware_Design_V1.1
+
+Date: 2017-01-24
+
+
+
+
+                                           www.quectel.com
+                                                                             LTE Module Series
+                                                                EC25 Mini PCIe Hardware Design
+
+
+
+
+Our aim is to provide customers with timely and comprehensive service. For any
+assistance, please contact our company headquarters:
+
+Quectel Wireless Solutions Co., Ltd.
+Office 501, Building 13, No.99, Tianzhou Road, Shanghai, China, 200233
+Tel: +86 21 5108 6236
+Email: info@quectel.com
+
+
+Or our local office. For more information, please visit:
+
+
+
+
+                            l
+http://www.quectel.com/support/salesupport.aspx
+
+
+
+
+                         t e
+For technical support, or to report documentation errors, please visit:
+
+
+
+
+                       c            l
+http://www.quectel.com/support/techsupport.aspx
+
+
+
+
+                                  a
+Or email to: Support@quectel.com
+
+
+
+GENERAL NOTES
+
+
+
+
+                   ue       n t i
+QUECTEL OFFERS THE INFORMATION AS A SERVICE TO ITS CUSTOMERS. THE INFORMATION
+
+
+
+
+                Q ide
+PROVIDED IS BASED UPON CUSTOMERS’ REQUIREMENTS. QUECTEL MAKES EVERY EFFORT
+TO ENSURE THE QUALITY OF THE INFORMATION IT MAKES AVAILABLE. QUECTEL DOES NOT
+MAKE ANY WARRANTY AS TO THE INFORMATION CONTAINED HEREIN, AND DOES NOT ACCEPT
+
+
+
+
+                     f
+ANY LIABILITY FOR ANY INJURY, LOSS OR DAMAGE OF ANY KIND INCURRED BY USE OF OR
+RELIANCE UPON THE INFORMATION. THE INFORMATION SUPPLIED HEREIN IS SUBJECT TO
+
+
+
+
+                   n
+CHANGE WITHOUT PRIOR NOTICE.
+
+
+
+
+                  o
+COPYRIGHT
+
+
+
+
+                C
+THE INFORMATION CONTAINED HERE IS PROPRIETARY TECHNICAL INFORMATION OF
+QUECTEL CO., LTD. TRANSMITTING, REPRODUCTION, DISSEMINATION AND EDITING OF THIS
+DOCUMENT AS WELL AS UTILIZATION OF THE CONTENT ARE FORBIDDEN WITHOUT
+PERMISSION. OFFENDERS WILL BE HELD LIABLE FOR PAYMENT OF DAMAGES. ALL RIGHTS
+ARE RESERVED IN THE EVENT OF A PATENT GRANT OR REGISTRATION OF A UTILITY MODEL
+OR DESIGN.
+
+
+
+Copyright © Quectel Wireless Solutions Co., Ltd. 2017. All rights reserved.
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                     Confidential / Released              1 / 42
+                                                                     LTE Module Series
+                                                        EC25 Mini PCIe Hardware Design
+
+
+
+
+About the Document
+
+History
+
+ Revision   Date
+
+
+
+
+                      t el Author             Description
+
+
+
+
+                    c            l
+                           Mountain ZHOU/
+ 1.0        2016-06-07                        Initial
+                           Frank WANG
+
+
+
+
+                 e           i a
+                                              1. Deleted description of EC25-AUT Mini PCIe
+
+
+
+
+                           t
+                                                 in Table 1.
+
+
+
+
+                u
+                                              2. Added description of EC25-AU and EC25-J
+
+
+
+
+                         n
+                                                 Mini PCIe in Table 1.
+
+
+
+
+             Q ide
+                                              3. Updated key features of EC25 Mini PCIe in
+                           Lyndon LIU/
+ 1.1        2017-01-24                           Table 2.
+                           Frank WANG
+                                              4. Added current consumption in Chapter 4.7.
+
+
+
+
+                  f
+                                              5. Updated conducted RF receiving sensitivity
+                                                 of EC25-A Mini PCIe in Table 17.
+
+
+
+
+                n
+                                              6. Added conducted RF receiving sensitivity of
+                                                 EC25-J Mini PCIe in Table 18.
+
+
+
+
+             C o
+
+EC25_Mini_PCIe_Hardware_Design              Confidential / Released                  2 / 42
+                                                                                                                    LTE Module Series
+                                                                                                       EC25 Mini PCIe Hardware Design
+
+
+
+
+Contents
+
+About the Document ................................................................................................................................... 2
+Contents ....................................................................................................................................................... 3
+Table Index ................................................................................................................................................... 5
+Figure Index ................................................................................................................................................. 6
+
+1     Introduction .......................................................................................................................................... 7
+      1.1.   Safety Information...................................................................................................................... 8
+
+2     Product Concept .................................................................................................................................. 9
+
+
+
+
+                                     l
+      2.1.  General Description ................................................................................................................... 9
+      2.2.  Description of Product Series .................................................................................................. 10
+
+
+
+
+                                  t e
+      2.3.  Key Features ........................................................................................................................... 11
+
+
+
+
+                                             l
+      2.4.  Functional Diagram ................................................................................................................. 13
+
+
+
+
+                                c
+3     Application Interface ......................................................................................................................... 14
+
+
+
+
+                             e           i a
+      3.1.    General Description ................................................................................................................. 14
+
+
+
+
+                                       t
+      3.2.    EC25 Mini PCIe Interface ........................................................................................................ 14
+
+
+
+
+                            u
+           3.2.1. Definition of Interface ..................................................................................................... 14
+
+
+
+
+                                     n
+           3.2.2. Pin Assignment .............................................................................................................. 17
+
+
+
+
+                         Q ide
+      3.3.    Power Supply........................................................................................................................... 18
+      3.4.    USIM Card Interface ................................................................................................................ 19
+      3.5.    USB Interface .......................................................................................................................... 20
+
+
+
+
+                              f
+      3.6.    UART Interface ........................................................................................................................ 21
+      3.7.    PCM and I2C Interfaces .......................................................................................................... 22
+
+
+
+
+                            n
+      3.8.    Control Signals ........................................................................................................................ 24
+           3.8.1. RI Signal ......................................................................................................................... 25
+
+
+
+
+                           o
+           3.8.2. DTR Signal ..................................................................................................................... 25
+           3.8.3. W_DISABLE# Signal...................................................................................................... 25
+
+
+
+
+                         C
+           3.8.4. PERST# Signal .............................................................................................................. 25
+           3.8.5. LED_WWAN# Signal ..................................................................................................... 26
+           3.8.6. WAKE# Signal ................................................................................................................ 27
+      3.9.    Antenna Interfaces .................................................................................................................. 27
+
+4     Electrical and Radio Characteristics ............................................................................................... 29
+      4.1.    General Description ................................................................................................................. 29
+      4.2.    Power Supply Requirements ................................................................................................... 29
+      4.3.    I/O Requirements..................................................................................................................... 30
+      4.4.    RF Characteristics ................................................................................................................... 30
+      4.5.    GNSS Receiver ....................................................................................................................... 32
+      4.6.    ESD Characteristics ................................................................................................................ 33
+      4.7.    Current Consumption .............................................................................................................. 33
+
+5     Dimensions and Packaging .............................................................................................................. 38
+      5.1.  General Description ................................................................................................................. 38
+
+
+
+EC25_Mini_PCIe_Hardware_Design                                                     Confidential / Released                                             3 / 42
+                                                                                                          LTE Module Series
+                                                                                             EC25 Mini PCIe Hardware Design
+
+
+    5.2.      Mechanical Dimensions of EC25 Mini PCIe............................................................................ 38
+    5.3.      Standard Dimensions of Mini PCI Express ............................................................................. 39
+    5.4.      Packaging Specification........................................................................................................... 40
+
+6   Appendix References ........................................................................................................................ 41
+
+
+
+
+                              t el
+                         e  c        i a l
+                        u        n t
+                     Q ide
+                        n f
+                     C o
+
+EC25_Mini_PCIe_Hardware_Design                                            Confidential / Released                                       4 / 42
+                                                                                                            LTE Module Series
+                                                                                               EC25 Mini PCIe Hardware Design
+
+
+
+
+Table Index
+
+TABLE 1: DESCRIPTION OF EC25 MINI PCIE ................................................................................................ 10
+TABLE 2: KEY FEATURES OF EC25 MINI PCIE .............................................................................................. 11
+TABLE 3: DEFINITION OF I/O PARAMETERS ................................................................................................. 14
+TABLE 4: DESCRIPTION OF PINS .................................................................................................................. 15
+TABLE 5: DEFINITION OF VCC_3V3 AND GND PINS .................................................................................... 18
+TABLE 6: USIM PIN DEFINITION ..................................................................................................................... 19
+TABLE 7: PIN DEFINITION OF USB INTERFACE ........................................................................................... 20
+TABLE 8: PIN DEFINITION OF THE UART INTERFACE ................................................................................. 21
+
+
+
+
+                                   l
+TABLE 9: PIN DEFINITION OF PCM AND I2C INTERFACES ......................................................................... 22
+TABLE 10: PIN DEFINITION OF CONTROL SIGNALS .................................................................................... 24
+
+
+
+
+                                t e
+TABLE 11: RADIO OPERATIONAL STATES..................................................................................................... 25
+
+
+
+
+                                           l
+TABLE 12: INDICATIONS OF NETWORK STATUS ......................................................................................... 26
+
+
+
+
+                              c
+TABLE 13: ANTENNA REQUIREMENTS.......................................................................................................... 27
+
+
+
+
+                                         a
+TABLE 14: POWER SUPPLY REQUIREMENTS .............................................................................................. 29
+
+
+
+
+                           e           i
+TABLE 15: I/O REQUIREMENTS ...................................................................................................................... 30
+
+
+
+
+                          u          t
+TABLE 16: EC25 MINI PCIE CONDUCTED RF OUTPUT POWER ................................................................. 30
+
+
+
+
+                                   n
+TABLE 17: EC25-A MINI PCIE CONDUCTED RF RECEIVING SENSITIVITY ................................................ 31
+TABLE 18: EC25-J MINI PCIE CONDUCTED RF RECEIVING SENSITIVITY ................................................ 31
+
+
+
+
+                       Q ide
+TABLE 19: EC25-E MINI PCIE CONDUCTED RF RECEIVING SENSITIVITY ................................................ 32
+TABLE 20: EC25-V MINI PCIE CONDUCTED RF RECEIVING SENSITIVITY ................................................ 32
+TABLE 21: ESD CHARACTERISTICS OF EC25 MINI PCIE ............................................................................ 33
+
+
+
+
+                            f
+TABLE 22: CURRENT CONSUMPTION OF EC25-A MINI PCIE ..................................................................... 33
+TABLE 23: CURRENT CONSUMPTION OF EC25-E MINI PCIE ..................................................................... 34
+
+
+
+
+                          n
+TABLE 24: CURRENT CONSUMPTION OF EC25-V MINI PCIE ..................................................................... 37
+
+
+
+
+                         o
+TABLE 25: GNSS CURRENT CONSUMPTION OF EC25 MINI PCIE SERIES MODULE............................... 37
+TABLE 26: RELATED DOCUMENTS ................................................................................................................ 41
+
+
+
+
+                       C
+TABLE 27: TERMS AND ABBREVIATIONS ...................................................................................................... 41
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                                              Confidential / Released                                        5 / 42
+                                                                                                                            LTE Module Series
+                                                                                                               EC25 Mini PCIe Hardware Design
+
+
+
+
+Figure Index
+
+FIGURE 1: FUNCTIONAL DIAGRAM ............................................................................................................... 13
+FIGURE 2: PIN ASSIGNMENT ......................................................................................................................... 17
+FIGURE 3: REFERENCE DESIGN OF POWER SUPPLY ............................................................................... 18
+FIGURE 4: REFERENCE CIRCUIT OF USIM CARD INTERFACE WITH A 6-PIN USIM CARD CONNECTOR
+........................................................................................................................................................................... 19
+FIGURE 5: REFERENCE CIRCUIT OF USB INTERFACE .............................................................................. 20
+FIGURE 6: TIMING IN PRIMARY MODE .......................................................................................................... 23
+FIGURE 7: TIMING IN AUXILIARY MODE........................................................................................................ 23
+
+
+
+
+                                       l
+FIGURE 8: REFERENCE CIRCUIT OF PCM APPLICATION WITH AUDIO CODEC ...................................... 24
+FIGURE 9: RI BEHAVIOR ................................................................................................................................. 25
+
+
+
+
+                                    t e
+FIGURE 10: TIMING OF RESETTING MODULE ............................................................................................. 26
+
+
+
+
+                                               l
+FIGURE 11: LED_WWAN# SIGNAL REFERENCE CIRCUIT DIAGRAM ......................................................... 26
+
+
+
+
+                                  c
+FIGURE 12: WAKE# BEHAVIOR ...................................................................................................................... 27
+
+
+
+
+                                             a
+FIGURE 13: DIMENSIONS OF THE RF CONNECTOR (UNIT: MM) ............................................................... 28
+
+
+
+
+                               e           i
+FIGURE 14: MECHANICALS OF U.FL-LP CONNECTORS ............................................................................. 28
+
+
+
+
+                              u          t
+FIGURE 15: MECHANICAL DIMENSIONS OF EC25 MINI PCIE (UNIT: MM) ................................................. 38
+
+
+
+
+                                       n
+FIGURE 16: STANDARD DIMENSIONS OF MINI PCI EXPRESS (UNIT: MM) ............................................... 39
+FIGURE 17: DIMENSIONS OF THE MINI PCI EXPRESS CONNECTOR (MOLEX 679100002, UNIT: MM).. 40
+
+
+
+
+                           Q ide
+                              n f
+                           C o
+
+EC25_Mini_PCIe_Hardware_Design                                                           Confidential / Released                                                  6 / 42
+                                                                                LTE Module Series
+                                                                   EC25 Mini PCIe Hardware Design
+
+
+
+
+1 Introduction
+This document defines EC25 Mini PCIe module, and describes its hardware interfaces which are
+connected with your application as well as its air interfaces.
+
+This document can help you to quickly understand the interface specifications, electrical and mechanical
+
+
+
+
+                            l
+details as well as other related information of EC25 Mini PCIe module. To facilitate its application in
+different fields, relevant reference design documents are also provided. Associated with application note
+
+
+
+
+                         t e
+and user guide of EC25 Mini PCIe module, you can use the module to design and set up mobile
+
+
+
+
+                                    l
+applications easily.
+
+
+
+
+                    e  c      t i a
+                   u
+                Q ide       n
+                   n f
+                C o
+
+EC25_Mini_PCIe_Hardware_Design                        Confidential / Released                     7 / 42
+                                                                                  LTE Module Series
+                                                                     EC25 Mini PCIe Hardware Design
+
+
+
+1.1. Safety Information
+
+The following safety precautions must be observed during all phases of the operation, such as usage,
+service or repair of any cellular terminal or mobile incorporating EC25 Mini PCIe module. Manufacturers
+of the cellular terminal should send the following safety information to users and operating personnel, and
+incorporate these guidelines into all manuals supplied with the product. If not so, Quectel assumes no
+liability for customers’ failure to comply with these precautions.
+
+
+
+                      Full attention must be given to driving at all times in order to reduce the risk of an
+
+
+
+
+                             l
+                      accident. Using a mobile while driving (even with a handsfree kit) causes
+                      distraction and can lead to an accident. You must comply with laws and regulations
+
+
+
+
+                          t e
+                      restricting the use of wireless devices while driving.
+
+
+
+
+                        c            l
+                      Switch off the cellular terminal or mobile before boarding an aircraft. Make sure it is
+
+
+
+
+                                   a
+                      switched off. The operation of wireless appliances in an aircraft is forbidden, so as
+
+
+
+
+                     e         t i
+                      to prevent interference with communication systems. Consult the airline staff about
+
+
+
+
+                    u
+                      the use of wireless devices on boarding the aircraft, if your device offers an
+
+
+
+
+                             n
+                      Airplane Mode which must be enabled prior to boarding an aircraft.
+
+
+
+
+                 Q ide
+                      Switch off your wireless device when in hospitals, clinics or other health care
+                      facilities. These requests are desinged to prevent possible interference with
+                      sensitive medical equipment.
+
+
+
+
+                      f
+                      Cellular terminals or mobiles operating over radio frequency signal and cellular
+
+
+
+
+                    n
+                      network cannot be guaranteed to connect in all conditions, for example no mobile
+                      fee or with an invalid USIM/SIM card. While you are in this condition and need
+
+
+
+
+                   o
+                      emergent help, please remember using emergency call. In order to make or
+                      receive a call, the cellular terminal or mobile must be switched on and in a service
+
+
+
+
+                 C
+                      area with adequate cellular signal strength.
+
+
+                      Your cellular terminal or mobile contains a transmitter and receiver. When it is ON,
+                      it receives and transmits radio frequency energy. RF interference can occur if it is
+                      used close to TV set, radio, computer or other electric equipment.
+
+
+                      In locations with potentially explosive atmospheres, obey all posted signs to turn
+                      off wireless devices such as your phone or other cellular terminals. Areas with
+                      potentially explosive atmospheres include fuelling areas, below decks on boats,
+                      fuel or chemical transfer or storage facilities, areas where the air contains
+                      chemicals or particles such as grain, dust or metal powders, etc.
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                         Confidential / Released                       8 / 42
+                                                                              LTE Module Series
+                                                                 EC25 Mini PCIe Hardware Design
+
+
+
+
+2 Product Concept
+2.1. General Description
+
+
+
+
+                            l
+EC25 Mini PCIe module provides data connectivity on LTE-FDD, LTE-TDD, WCDMA and GSM networks
+with PCI Express Mini Card 1.2 standard interface. It supports embedded operating systems such as
+
+
+
+
+                           e
+WinCE, Linux, Android, etc., and also provides audio, high-speed data transmission and GNSS
+
+
+
+
+                         t
+functionalities for your applications.
+
+
+
+
+                       c          a l
+EC25 Mini PCIe module can be applied in the following fields:
+
+
+
+
+                   ue         t i
+   PDA and Laptop Computer
+
+
+
+
+                            n
+   Remote Monitor System
+   Vehicle System
+
+
+
+
+                Q ide
+   Wireless POS System
+   Intelligent Meter Reading System
+   Wireless Router and Switch
+
+
+
+
+                     f
+   Other Wireless Terminal Devices
+
+
+
+
+                   n
+This chapter generally introduces the following aspects of EC25 Mini PCIe module:
+
+
+
+
+                  o
+   Product Series
+   Key Features
+
+
+
+
+                C
+   Functional Diagram
+
+
+NOTE
+EC25 Mini PCIe contains Telematics version and Data-only version. Telematics version supports voice
+and data functions, while Data-only version only supports data function.
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                       Confidential / Released                9 / 42
+                                                                               LTE Module Series
+                                                                  EC25 Mini PCIe Hardware Design
+
+
+
+2.2. Description of Product Series
+
+The following table shows the product series of EC25 Mini PCIe module.
+
+
+
+Table 1: Description of EC25 Mini PCIe
+
+
+ Product Series                Description
+
+                               Support WCDMA: B2/B4/B5
+                               Support LTE-FDD: B2/B4/B12
+
+
+
+
+                            l
+ EC25-A Mini PCIe              Support LTE/WCDMA receive diversity
+                               Support GNSS1)
+
+
+
+
+                         t e
+                               Support digital audio2)
+
+
+
+
+                                    l
+                               Support GSM: 850/900/1800/1900MHz
+
+
+
+
+                       c
+                               Support WCDMA: B1/B2/B5/B8
+
+
+
+
+                    e           i a
+                               Support LTE-FDD: B1/B2/B3/B4/B5/B7/B8/B28
+
+
+
+
+                              t
+ EC25-AU Mini PCIe3)           Support LTE-TDD: B40
+
+
+
+
+                   u
+                               Support LTE/WCDMA receive diversity3)
+
+
+
+
+                            n
+                               Support GNSS1)
+
+
+
+
+                Q ide
+                               Support digital audio2)
+                               Support WCDMA: B1/B6/B8/B19
+                               Support LTE-FDD: B1/B3/B8/B18/B19/B26
+                               Support LTE-TDD: B41
+
+
+
+
+                     f
+ EC25-J Mini PCIe
+                               Support LTE/WCDMA receive diversity
+
+
+
+
+                   n
+                               Support GNSS1)
+                               Support digital audio2)
+
+
+
+
+                  o
+                               Support GSM: 900/1800MHz
+                               Support WCDMA: B1/B5/B8
+
+
+
+
+                C
+                               Support LTE-FDD: B1/B3/B5/B7/B8/B20
+ EC25-E Mini PCIe              Support LTE-TDD: B38/B40/B41
+                               Support LTE/WCDMA receive diversity
+                               Support GNSS1)
+                               Support digital audio2)
+                               Support LTE-FDD: B4/B13
+                               Support LTE receive diversity
+ EC25-V Mini PCIe
+                               Support GNSS1)
+                               Support digital audio2)
+
+
+
+ NOTES
+  SS
+1. 1) GNSS function is optional.
+2. 2) Digital audio (PCM) function is only supported in Telematics version.
+
+
+
+EC25_Mini_PCIe_Hardware_Design                       Confidential / Released              10 / 42
+                                                                                 LTE Module Series
+                                                                    EC25 Mini PCIe Hardware Design
+
+
+     3)
+3.        B2 band on EC25-AU Mini PCIe module does not support receive diversity.
+
+
+
+
+2.3. Key Features
+
+The following table describes the detailed features of EC25 Mini PCIe module.
+
+
+
+Table 2: Key Features of EC25 Mini PCIe
+
+
+
+
+                               l
+ Feature                        Details
+
+
+
+
+                            t e
+ Function Interface             PCI Express Mini Card 1.2 Standard Interface
+
+
+
+
+                          c            l
+                                Supply voltage: 3.0~3.6V
+ Power Supply
+
+
+
+
+                                     a
+                                Typical supply voltage: 3.3V
+
+
+
+
+                       e           i
+                                Class 4 (33dBm±2dB) for GSM850
+
+
+
+
+                      u          t
+                                Class 4 (33dBm±2dB) for GSM900
+
+
+
+
+                               n
+                                Class 1 (30dBm±2dB) for DCS1800
+                                Class 1 (30dBm±2dB) for PCS1900
+
+
+
+
+                   Q ide
+                                Class E2 (27dBm±3dB) for GSM850 8-PSK
+ Transmitting Power             Class E2 (27dBm±3dB) for GSM900 8-PSK
+                                Class E2 (26dBm±3dB) for DCS1800 8-PSK
+
+
+
+
+                        f
+                                Class E2 (26dBm±3dB) for PCS1900 8-PSK
+                                Class 3 (24dBm+1/-3dB) for WCDMA bands
+
+
+
+
+                      n
+                                Class 3 (23dBm±2dB) for LTE-FDD bands
+
+
+
+
+                     o
+                                Class 3 (23dBm±2dB) for LTE-TDD bands
+                                Support up to non-CA Cat 4
+
+
+
+
+                   C
+                                Support 1.4 to 20MHz RF bandwidth
+ LTE Features                   Support MIMO in DL direction
+                                FDD: Max 50Mbps (UL), 150Mbps (DL)
+                                TDD: Max 35Mbps (UL), 130Mbps (DL)
+                                Support 3GPP R8 DC-HSPA+
+                                Support 16-QAM, 64-QAM and QPSK modulation
+ WCDMA Features
+                                3GPP R6 Cat 6 HSUPA: Max 5.76Mbps (UL)
+                                3GPP R8 Cat 24 DC-HSPA+: Max 42Mbps (DL)
+                                R99:
+                                CSD: 9.6kbps, 14.4kbps
+                                GPRS:
+ GSM Features                   Support GPRS multi-slot class 12 (12 by default)
+                                Coding scheme: CS-1, CS-2, CS-3 and CS-4
+                                Maximum of four Rx time slots per frame
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                         Confidential / Released              11 / 42
+                                                                               LTE Module Series
+                                                                  EC25 Mini PCIe Hardware Design
+
+
+                             EDGE:
+                             Support EDGE multi-slot class 12 (12 by default)
+                             Support GMSK and 8-PSK for different MCS (Modulation and Coding
+                             Scheme)
+                             Downlink coding schemes: CS 1-4, MCS 1-9
+                             Uplink coding schemes: CS 1-4, MCS 1-9
+                             Support TCP/UDP/PPP/FTP/HTTP/NTP/PING/QMI/HTTPS*/SMTP*/
+                             MMS*/FTPS*/SMTPS*/SSL* protocols
+Internet Protocol Features   Support the protocols PAP (Password Authentication Protocol) and CHAP
+                             (Challenge Handshake Authentication Protocol) usually used for PPP
+                             connections
+
+
+
+
+                             l
+                             Text and PDU mode
+                             Point to point MO and MT
+
+
+
+
+                            e
+SMS
+
+
+
+
+                          t
+                             SMS cell broadcast
+
+
+
+
+                                     l
+                             SMS storage: ME by default
+
+
+
+
+                        c
+USIM Interface               Support USIM/SIM card: 1.8V, 3.0V
+
+
+
+
+                     e           i a
+                             Baud rate can reach up to 230400bps, 115200bps by default
+
+
+
+
+                               t
+UART Interface
+
+
+
+
+                    u
+                             Used for AT command communication
+
+
+
+
+                             n
+                             Support one digital audio interface: PCM interface
+                             GSM: HR/FR/EFR/AMR/AMR-WB
+
+
+
+
+                 Q ide
+Audio Feature                WCDMA: AMR/AMR-WB
+                             LTE: AMR/AMR-WB
+                             Support echo cancellation and noise suppression
+
+
+
+
+                      f
+                             Support 8-bit A-law*, μ-law* and 16-bit linear data formats
+                             Support long frame synchronization and short frame synchronization
+
+
+
+
+                    n
+PCM Interface
+                             Support master and slave mode, but must be the master in long frame
+
+
+
+
+                   o
+                             synchronization
+                             Compliant with USB 2.0 specification (slave only); the data transfer rate
+
+
+
+
+                 C
+                             can reach up to 480Mbps
+                             Used for AT command communication, data transmission, firmware
+USB Interface
+                             upgrade, software debugging, GNSS NMEA output and voice over USB*
+                             USB Driver: Windows XP, Windows Vista, Windows 7, Windows 8/8.1,
+                             Windows 10, Linux 2.6 or later, Android 4.0/4.2/4.4/5.0/5.1/6.0
+Antenna Interface            Include main antenna, diversity antenna and GNSS antenna
+
+Rx-diversity                 Support LTE/WCDMA Rx-diversity
+                             Gen8C Lite of Qualcomm
+GNSS Features
+                             Protocol: NMEA 0183
+                             Compliant with 3GPP TS 27.007, 27.005 and Quectel enhanced AT
+AT Commands
+                             commands
+                             Size: (51.0±0.1) × (30.0±0.1) × (4.9±0.2 mm)
+Physical Characteristics
+                             Weight: approx. 9.8g
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                      Confidential / Released                    12 / 42
+                                                                                      LTE Module Series
+                                                                         EC25 Mini PCIe Hardware Design
+
+
+                                     Operation temperature range: -35°C ~ +75°C1)
+ Temperature Range
+                                     Extended temperature range: -40°C ~ +80°C2)
+ Firmware Upgrade                    USB interface and DFOTA*
+
+ RoHS                                All hardware components are fully compliant with EU RoHS directive
+
+
+
+ NOTES
+
+1.         “*” means under development.
+           1)
+2.            Within operating temperature range, the module is 3GPP compliant.
+           2)
+3.            Within extended temperature range, the module remains the ability to establish and maintain a
+
+
+
+
+                                    l
+           voice, SMS, data transmission, emergency call, etc. There is no unrecoverable malfunction; there are
+
+
+
+
+                                   e
+           also no effects on radio spectrum and no harm to radio network. Only one or more parameters like
+
+
+
+
+                                 t
+           Pout might reduce in their value and exceed the specified tolerances. When the temperature returns
+
+
+
+
+                                            l
+           to normal operating temperature levels, the module is compliant with 3GPP specification again.
+
+
+
+
+                            e  c      t i a
+                           u
+2.4. Functional Diagram
+
+
+
+
+                        Q ide       n
+The following figure shows the block diagram of EC25 Mini PCIe.
+
+
+                        VCC        Boost          VBAT
+
+
+
+
+                             f
+                                   Circuit
+                                                                                                   Main
+                                                                                    Main
+                                                                                                  Antenna
+
+
+
+
+                           n
+                        USB                                                       Antenna
+                                                                                  Interface
+
+
+
+
+                          o
+     Mini PCI Express
+                        PCM&I2C                                                                    GNSS
+                                                                                   GNSS
+                                                            EC25                                  Antenna
+                        UART                                                      Antenna
+                                                            Module
+
+
+
+
+                        C
+                                                                                  Interface
+                        USIM                                                                       Diversity
+
+         Interface
+                                                                                  Diversity
+                                                                                  Antenna          Antenna
+                                                                                  Interface
+                        W_DISABLE#
+                        PERST#
+                        DTR
+                        WAKE#
+                        RI
+                        LED_WWAN#
+
+
+
+                                             Figure 1: Functional Diagram
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                              Confidential / Released                     13 / 42
+                                                                                 LTE Module Series
+                                                                    EC25 Mini PCIe Hardware Design
+
+
+
+
+3 Application Interface
+3.1. General Description
+
+
+
+
+                            l
+The physical connections and signal levels of EC25 Mini PCIe comply with PCI Express Mini CEM
+specifications. This chapter mainly describes the following interfaces’ definition and application of EC25
+
+
+
+
+                           e
+Mini PCIe:
+
+
+
+
+                       c t          l
+    Power supply
+
+
+
+
+                                  a
+    USIM card interface
+
+
+
+
+                    e           i
+    USB interface
+
+
+
+
+                   u          t
+    UART interface
+
+
+
+
+                            n
+    PCM&I2C interfaces
+    Control signals
+
+
+
+
+                Q ide
+    Antenna interface
+
+
+
+
+                     f
+3.2. EC25 Mini PCIe Interface
+
+
+
+
+                   n
+3.2.1. Definition of Interface
+
+
+
+
+                  o
+The following tables show the pin definition and description of EC25 Mini PCIe on the 52-pin application.
+
+
+
+
+                C
+Table 3: Definition of I/O Parameters
+
+Type                          Description
+
+IO                            Bidirectional
+
+DI                            Digital input
+
+DO                            Digital output
+
+OC                            Open collector
+
+PI                            Power input
+
+PO                            Power output
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                        Confidential / Released                      14 / 42
+                                                                           LTE Module Series
+                                                              EC25 Mini PCIe Hardware Design
+
+
+Table 4: Description of Pins
+
+          Mini PCI Express     EC25 Mini PCIe
+Pin No.                                         I/O     Description                    Comment
+          Standard Name        Pin Name
+                                                        Output signal can be used
+1         WAKE#                WAKE#            OC
+                                                        to wake up the host.
+2         3.3Vaux              VCC_3V3          PI      3.3V DC supply
+
+3         COEX1                RESERVED                 Reserved
+
+4         GND                  GND                      Mini card ground
+
+
+
+
+                             l
+5         COEX2                RESERVED                 Reserved
+
+
+
+
+                            e
+6         1.5V                 NC
+
+
+
+
+                          t
+7         CLKREQ#              RESERVED                 Reserved
+
+
+
+
+                        c            l
+                                                        Power source for the USIM
+
+
+
+
+                                   a
+8         UIM_PWR              USIM_VDD         PO
+
+
+
+
+                     e
+                                                        card
+
+
+
+
+                               t i
+9         GND                  GND                      Mini card ground
+
+
+
+
+                    u        n
+10        UIM_DATA             USIM_DATA        IO      USIM data signal
+
+
+
+
+                 Q ide
+                                                                                       Connect to
+11        REFCLK-              UART_RX          DI      UART receive data
+                                                                                       DTE’s TX
+12        UIM_CLK              USIM_CLK         DO      USIM clock signal
+
+
+
+
+                      f
+                                                                                       Connect to
+13        REFCLK+              UART_TX          DO      UART transmit data
+                                                                                       DTE’s RX
+
+
+
+
+                    n
+14        UIM_RESET            USIM_RST         DO      USIM reset signal
+
+
+
+
+                   o
+15        GND                  GND                      Mini card ground
+
+
+
+
+                 C
+16        UIM_VPP              RESERVED                 Reserved
+                                                        Output signal can be used
+17        RESERVED             RI               DO
+                                                        to wake up the host.
+18        GND                  GND                      Mini card ground
+
+19        RESERVED             RESERVED                 Reserved
+                                                                                       Pull-up by
+                                                        Disable wireless
+20        W_DISABLE#           W_DISABLE#       DI                                     default
+                                                        communications
+                                                                                       Active low
+21        GND                  GND                      Mini card ground
+
+22        PERST#               PERST#           DI      Functional reset to the card   Active low
+                                                                                       Connect to
+23        PERn0                UART_CTS         DI      UART clear to send
+                                                                                       DTE’s RTS
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                    Confidential / Released                    15 / 42
+                                                               LTE Module Series
+                                                  EC25 Mini PCIe Hardware Design
+
+
+
+24      3.3Vaux          RESERVED           Reserved
+                                                                          Connect to
+25      PERp0            UART_RTS    DO     UART request to send
+                                                                          DTE’s CTS
+26      GND              GND                Mini card ground
+
+27      GND              GND                Mini card ground
+
+28      1.5V             NC
+
+29      GND              GND                Mini card ground
+                                                                          Require
+
+
+
+
+                           l
+                                                                          external
+30      SMB_CLK          I2C_SCL     DO     I2C serial clock
+                                                                          pull-up to
+
+
+
+
+                          e
+                                                                          1.8V.
+
+
+
+
+                        t          l
+31      PETn0            DTR         DI     Sleep mode control
+
+
+
+
+                      c
+                                                                          Require
+
+
+
+
+                   e           i a
+                                                                          external
+32      SMB_DATA         I2C_SDA     IO     I2C serial data
+
+
+
+
+                             t
+                                                                          pull-up to
+
+
+
+
+                  u
+                                                                          1.8V.
+
+
+
+
+                           n
+33      PETp0            RESERVED           Reserved
+
+
+
+
+               Q ide
+34      GND              GND                Mini card ground
+
+35      GND              GND                Mini card ground
+
+
+
+
+                    f
+36      USB_D-           USB_DM      IO     USB differential data (-)
+
+
+
+
+                  n
+37      GND              GND                Mini card ground
+
+
+
+
+                 o
+38      USB_D+           USB_DP      IO     USB differential data (+)
+
+
+
+
+               C
+39      3.3Vaux          VCC_3V3     PI     3.3V DC supply
+
+40      GND              GND                Mini card ground
+
+41      3.3Vaux          VCC_3V3     PI     3.3V DC supply
+                                            Active-low. LED signal for
+42      LED_WWAN#        LED_WWAN#   OC     indicating the state of the
+                                            card.
+43      GND              GND                Mini card ground
+
+44      LED_WLAN#        RESERVED           Reserved
+
+45      RESERVED         PCM_CLK*    IO     PCM clock signal
+
+46      LED_WPAN#        RESERVED           Reserved
+
+47      RESERVED         PCM_DOUT*   DO     PCM data output
+
+
+
+EC25_Mini_PCIe_Hardware_Design        Confidential / Released                    16 / 42
+                                                                                      LTE Module Series
+                                                                         EC25 Mini PCIe Hardware Design
+
+
+
+48         1.5V                 NC
+
+49         RESERVED             PCM_DIN*              DI     PCM data input
+
+50         GND                  GND                          Mini card ground
+
+51         RESERVED             PCM_SYNC*             IO     PCM frame synchronization
+
+52         3.3Vaux              VCC_3V3               PI     3.3V DC supply
+
+
+
+NOTES
+
+
+
+
+                              l
+1.   Keep all NC, reserved and unused pins unconnected.
+2.   “*” means the digital audio (PCM) function is only supported on Telematics version.
+
+
+
+3.2.2. Pin Assignment
+
+
+
+
+                         c t e        l
+                      e           i a
+The following figure shows the pin assignment of EC25 Mini PCIe module. The top side contains EC25
+
+
+
+
+                     u          t
+module and antenna connectors.
+
+
+
+
+                  Q ide       n
+                       f
+                                        PIN1                     PIN2
+
+
+
+
+                    on
+                                                TOP        BOT
+
+
+
+
+                  C
+                                        PIN51                    PIN52
+
+
+
+
+                                       Figure 2: Pin Assignment
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                         Confidential / Released                   17 / 42
+                                                                                           LTE Module Series
+                                                                              EC25 Mini PCIe Hardware Design
+
+
+
+3.3. Power Supply
+
+The following table shows pin definition of VCC_3V3 pins and ground pins.
+
+
+
+Table 5: Definition of VCC_3V3 and GND Pins
+
+
+Pin No.                  Pin Name              I/O          Power Domain           Description
+
+2, 39, 41, 52            VCC_3V3               PI           3.0~3.6V               3.3V DC supply
+
+
+
+
+                             l
+4, 9, 15, 18, 21,
+26, 27, 29, 34, 35,      GND                                                       Mini card ground
+
+
+
+
+                          t e
+37, 40, 43, 50
+
+
+
+
+                        c            l
+The typical supply voltage of EC25 Mini PCIe is 3.3V. In the 2G networks, the input peak current may
+
+
+
+
+                                   a
+reach to 2.7A during the transmitting time. Therefore, the power supply must be able to provide enough
+
+
+
+
+                     e           i
+current, and a bypass capacitor of no less than 470µF with low ESR should be used to prevent the
+
+
+
+
+                    u          t
+voltage from dropping.
+
+
+
+
+                             n
+The following figure shows a reference design of power supply. The precision of resistor R2 and R3 is 1%,
+
+
+
+
+                 Q ide
+and the capacitor C3 needs a low ESR.
+
+                                         MIC29302WU    U1
+
+
+
+
+                      f
+ LDO_IN                                                                                                VCC_3V3
+                                    2 IN              OUT 4
+
+
+
+
+                    n
+          D1                      R1      EN    GND   ADJ        R2
+                 C1          C2
+
+
+
+
+                   o
+          TVS    470uF       100nF 51K
+                                         1     3      5           82K 1% R4
+                                                                                  C3    C4      C5     C6
+
+
+
+
+                 C
+                                                                 R3        470R   470uF 100nF   33pF   10pF
+
+                      R5                                          47K 1%
+                      4.7K
+
+      MCU_POWER        R6
+       _ON/OFF         47K
+
+
+
+                                  Figure 3: Reference Design of Power Supply
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                                 Confidential / Released                        18 / 42
+                                                                                    LTE Module Series
+                                                                       EC25 Mini PCIe Hardware Design
+
+
+
+3.4. USIM Card Interface
+
+The following table shows the pin definition of USIM card interface.
+
+
+
+Table 6: USIM Pin Definition
+
+
+Pin No.       Pin Name              I/O         Power Domain       Description
+
+8             USIM_VDD              PO          1.8V/3.0V          Power source for the USIM card
+
+
+
+
+                             l
+10            USIM_DATA             IO          1.8V/3.0V          USIM data signal
+
+
+
+
+                          t e
+12            USIM_CLK              DO          1.8V/3.0V          USIM clock signal
+
+
+
+
+                        c            l
+14            USIM_RST              DO          1.8V/3.0V          USIM reset signal
+
+
+
+
+                     e         t i a
+EC25 Mini PCIe supports 1.8V and 3.0V USIM cards. The following figure shows a reference design for a
+
+
+
+
+                    u
+6-pin USIM card connector.
+
+
+
+
+                 Q ide       n
+                                           USIM_VDD
+                                                                               100nF
+              Module
+                                                15K
+                     GND                                               USIM Card Connector
+
+
+
+
+                      f
+                USIM_VDD                                                 VCC           GND
+                                     22R
+                USIM_RST                                                 RST           VPP
+                                     22R
+                USIM_CLK                                                 CLK             IO
+
+
+
+
+                    n
+                                     22R
+
+
+
+
+                   o
+               USIM_DATA
+
+                                           33pF 33pF33pF 33pF
+
+
+
+
+                 C
+                                                   GND          GND
+
+
+       Figure 4: Reference Circuit of USIM Card Interface with a 6-Pin USIM Card Connector
+
+
+In order to enhance the reliability and availability of the USIM card in your application, please follow the
+criteria below in USIM circuit design:
+
+    Keep layout of USIM card as close to the module as possible. Keep the trace length as less than
+     200mm as possible.
+    Keep USIM card signal away from RF and power supply traces.
+    Keep the trace width of ground and USIM_VDD no less than 0.5mm to maintain the same electric
+     potential. The decouple capacitor of USIM_VDD should be less than 1uF and must near to USIM
+     card connector.
+
+
+
+EC25_Mini_PCIe_Hardware_Design                           Confidential / Released                    19 / 42
+                                                                                      LTE Module Series
+                                                                         EC25 Mini PCIe Hardware Design
+
+
+    To avoid cross-talk between USIM_DATA and USIM_CLK, keep them away from each other and
+     shield them with surrounded ground.
+    In order to offer good ESD protection, it is recommended to add a TVS whose parasitic capacitance
+     should not be more than 50pF. The 22 ohm resistors should be added in series between the module
+     and the USIM card so as to suppress EMI spurious transmission and enhance ESD protection. The
+     33pF capacitors are used for filtering interference of GSM900. Please note that the USIM peripheral
+     circuit should be close to the USIM card connector.
+    The pull-up resistor on USIM_DATA line can improve anti-jamming capability when long layout trace
+     and sensitive occasion are applied, and should be placed close to the USIM card connector.
+
+
+
+
+                             l
+3.5. USB Interface
+
+
+
+
+                          t e
+The following table shows the pin definition of USB interface.
+
+
+
+
+                     e  c        i a l
+Table 7: Pin Definition of USB Interface
+
+
+
+
+                    u          t
+Pin No.    Pin Name     I/O       Description                    Comment
+
+
+
+
+                 Q ide       n
+36         USB_DM       IO        USB differential data (-)      Require differential impedance of 90Ω
+
+38         USB_DP       IO        USB differential data (+)      Require differential impedance of 90Ω
+
+
+
+
+                      f
+EC25 Mini PCIe is compliant with USB 2.0 specification. It can only be used as a slave device. Meanwhile,
+
+
+
+
+                    n
+it supports high speed (480Mbps) mode and full speed (12Mbps) mode. The USB interface is used for AT
+command communication, data transmission, GNSS NMEA output, software debugging, firmware
+
+
+
+
+                   o
+upgrade and voice over USB*. The following figure shows a reference circuit of USB interface.
+
+
+
+
+                 C
+                                                                Test Points
+                              Minimize this stub
+
+               Module                         R3      NM_0R
+                                                                                       MCU
+                                              R4      NM_0R
+
+
+                                                                 ESD Array
+
+                                              R1      0R                             USB_DM
+                  USB_DM
+                                              R2      0R
+                  USB_DP                                                             USB_DP
+
+                                         Close to Module                             GND
+                      GND
+
+
+
+
+                              Figure 5: Reference Circuit of USB Interface
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                             Confidential / Released                   20 / 42
+                                                                                   LTE Module Series
+                                                                      EC25 Mini PCIe Hardware Design
+
+
+In order to ensure the integrity of USB data line signal, components R1, R2, R3 and R4 must be placed
+close to the module, and also these resistors should be placed close to each other. The extra stubs of
+trace must be as short as possible.
+
+In order to ensure the USB interface design corresponding with the USB 2.0 specification, please comply
+with the following principles:
+
+    It is important to route the USB signal traces as differential pairs with total grounding. The impedance
+     of USB differential trace is 90 ohm.
+    Do not route signal traces under crystals, oscillators, magnetic devices or RF signal traces. It is
+     important to route the USB differential traces in inner-layer with ground shielding on not only upper
+
+
+
+
+                             l
+     and lower layers but also right and left sides.
+    If USB connector is used, please keep the ESD protection components to the USB connector as
+
+
+
+
+                            e
+     close as possible. Pay attention to the influence of junction capacitance of ESD protection
+
+
+
+
+                          t
+     components on USB data lines. Typically, the capacitance value should be less than 2pF.
+
+
+
+
+                        c            l
+    Keep traces of USB data test points short to avoid noise coupled on USB data lines. If possible,
+
+
+
+
+                                   a
+     reserve a 0R resistor on these two lines.
+
+
+
+ NOTES
+   S
+
+
+
+
+                    ue       n t i
+                 Q ide
+1. There are three preconditions when enabling EC25 Mini PCIe to enter into the sleep mode:
+   a) Execute AT+QSCLK=1 command to enable the sleep mode. Please refer to document [2] for
+        details.
+   b) DTR pin should be kept in high level (pull-up internally).
+
+
+
+
+                      f
+   c) USB interface on Mini PCIe must be connected with the USB interface of the host and please
+        guarantee the USB of the host is in suspended state.
+
+
+
+
+                    n
+2. “*” means under development.
+
+
+
+
+                 C
+3.6. UART Interface
+
+                   o
+The following table shows the pin definition of the UART interface.
+
+
+Table 8: Pin Definition of the UART Interface
+
+Pin No.     EC25 Mini PCIe Pin Name           I/O        Power Domain       Description
+
+11          UART_RX                           DI         3.3V               UART receive data
+
+13          UART_TX                           DO         3.3V               UART transmit data
+
+23          UART_CTS                          DI         3.3V               UART clear to send
+
+25          UART_RTS                          DO         3.3V               UART request to send
+
+
+
+EC25_Mini_PCIe_Hardware_Design                          Confidential / Released                      21 / 42
+                                                                                 LTE Module Series
+                                                                    EC25 Mini PCIe Hardware Design
+
+
+The UART interface supports 9600, 19200, 38400, 57600, 115200 and 230400bps baud rate. The default
+is 115200bps. This interface can be used for AT command communication.
+
+
+
+ NOTE
+
+AT+IPR command can be used to set the baud rate of the UART, and AT+IFC command can be used to
+set the hardware flow control (hardware flow control is disabled by default). Please refer to document [2]
+for details.
+
+
+
+
+                             l
+3.7. PCM and I2C Interfaces
+
+
+
+
+                          t e
+The following table shows the pin definition of PCM and 12C interfaces that can be applied in audio codec
+
+
+
+
+                                     l
+design.
+
+
+
+
+                     e  c      t i a
+Table 9: Pin Definition of PCM and I2C Interfaces
+
+
+
+
+                    u        n
+Pin No.     Pin Name             I/O          Power Domain           Description
+
+
+
+
+                 Q ide
+45          PCM_CLK              IO           1.8V                   PCM clock signal
+
+47          PCM_DOUT             DO           1.8V                   PCM data output
+
+
+
+
+                      f
+49          PCM_DIN              DI           1.8V                   PCM data input
+
+
+
+
+                    n
+51          PCM_SYNC             IO           1.8V                   PCM frame synchronization
+
+
+
+
+                   o
+                                                                     I2C serial clock, require external
+30          I2C_SCL              DO           1.8V
+                                                                     pull-up to 1.8V.
+
+
+
+
+                 C
+                                                                     I2C serial data, require external
+32          I2C_SDA              IO           1.8V
+                                                                     pull-up to 1.8V.
+
+
+EC25 Mini PCIe provides one PCM digital interface, which supports 8-bit A-law* and μ-law*, and also
+supports 16-bit linear data formats and the following modes:
+
+    Primary mode (short frame synchronization, works as either master or slave)
+    Auxiliary mode (long frame synchronization, works as master only)
+
+
+
+ NOTE
+
+“*” means under development.
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                        Confidential / Released                      22 / 42
+                                                                                      LTE Module Series
+                                                                         EC25 Mini PCIe Hardware Design
+
+
+In primary mode, the data is sampled on the falling edge of the PCM_CLK and transmitted on the rising
+edge. The PCM_SYNC falling edge represents the MSB. In this mode, PCM_CLK supports 128, 256, 512,
+1024 and 2048kHz for different speed codecs. The following figure shows the timing relationship in
+primary mode with 8kHz PCM_SYNC and 2048kHz PCM_CLK.
+
+
+                                                     125us
+
+
+                  PCM_CLK                 1     2                 255    256
+
+
+
+
+                   PCM_SYNC
+
+
+
+
+                            l
+                                          MSB           LSB                     MSB
+
+
+
+
+                         t e
+                   PCM_DOUT
+
+
+
+
+                       c            l
+                                          MSB               LSB                 MSB
+
+
+
+
+                                  a
+                   PCM_DIN
+
+
+
+
+                   ue       n t i   Figure 6: Timing in Primary Mode
+
+
+
+
+                Q ide
+In auxiliary mode, the data is sampled on the falling edge of the PCM_CLK and transmitted on the rising
+edge; while the PCM_SYNC rising edge represents the MSB. In this mode, PCM interface operates with a
+
+
+
+
+                     f
+128kHz PCM_CLK and an 8kHz, 50% duty cycle PCM_SYNC only. The following figure shows the timing
+relationship in auxiliary mode with 8kHz PCM_SYNC and 128kHz PCM_CLK.
+
+
+
+
+                  on
+                                                    125us
+
+
+
+
+                C
+               PCM_CLK          1     2                                 15     16
+
+
+
+
+               PCM_SYNC
+
+                                MSB                                            LSB
+               PCM_DOUT
+
+                                MSB                                            LSB
+
+               PCM_DIN
+
+
+
+
+                                 Figure 7: Timing in Auxiliary Mode
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                         Confidential / Released                   23 / 42
+                                                                                        LTE Module Series
+                                                                           EC25 Mini PCIe Hardware Design
+
+
+Clock and mode can be configured by AT command, and the default configuration is master mode using
+short frame synchronization format with 2048kHz PCM_CLK and 8kHz PCM_SYNC. In addition, EC25
+Mini PCIe’s firmware has integrated the configuration on some PCM codec’s application with I2C interface.
+Please refer to document [2] for details about AT+QDAI command.
+
+The following figure shows a reference design of PCM interface with an external codec IC.
+
+
+                                                                           MIC_BIAS
+                    PCM_CLK                                   BCLK
+                   PCM_SYNC                                   FS
+                                                                                                 BIAS
+                                                                                MIC+
+                   PCM_DOUT                                   DACIN             MIC-
+
+
+
+
+                              l
+                     PCM_DIN                                  ADCOUT
+
+
+
+
+                             e
+                                                                              SPKOUT+
+
+
+
+
+                           t
+                      I2C_SCL                                 SCLK
+
+
+
+
+                         c            l
+                      I2C_SDA                                 SDIN            SPKOUT-
+
+
+
+
+                                    a
+                 Module                                               Codec
+                                         2.2K   2.2K
+
+
+
+
+                      e         t i
+                             1.8V
+
+
+
+
+                     u        n
+                  Figure 8: Reference Circuit of PCM Application with Audio Codec
+
+
+
+
+                  Q ide
+3.8. Control Signals
+
+
+
+
+                     n f
+The following table shows the pin definition of control signals.
+
+
+
+
+                    o
+Table 10: Pin Definition of Control Signals
+
+
+
+
+                  C
+Pin No.     Pin Name                I/O                Power Domain     Description
+
+                                                                        Output signal can be used to wake up
+17          RI                      DO                 3.3V
+                                                                        the host.
+
+31          DTR                     DI                 3.3V             Sleep mode control
+
+                                                                        Disable wireless communications;
+20          W_DISABLE#              DI                 3.3V
+                                                                        pull-up by default, active low.
+
+22          PERST#                  DI                 3.3V             Functional reset to the card; active low.
+
+                                                                        Active-low. LED signal for indicating the
+42          LED_WWAN#               OC
+                                                                        state of the module.
+                                                                        Output signal can be used to wake up
+1           WAKE#                   OC
+                                                                        the host.
+
+
+
+EC25_Mini_PCIe_Hardware_Design                                 Confidential / Released                      24 / 42
+                                                                                 LTE Module Series
+                                                                    EC25 Mini PCIe Hardware Design
+
+
+
+3.8.1. RI Signal
+
+The RI signal can be used to wake up the host. When URC returns, there will be the following behavior on
+the RI pin after executing AT+QCFG=“risignaltype”,“physical” command.
+
+
+                                                 120 ms
+                           High
+
+
+
+
+                           Low
+                                               URC return
+
+
+
+
+                            el
+                                         Figure 9: RI Behavior
+
+
+
+3.8.2. DTR Signal
+
+
+
+
+                        c t        a l
+                     e         t i
+The DTR signal supports sleep control function. Driving it to low level will wake up the module.
+
+
+
+
+                    u
+                 Q ide       n
+3.8.3. W_DISABLE# Signal
+
+EC25 Mini PCIe provides W_DISABLE# signal to disable wireless communications through hardware
+operation. The following table shows the radio operational states of the module. Please refer to
+
+
+
+
+                      f
+document [2] for related AT commands.
+
+
+
+
+                    n
+Table 11: Radio Operational States
+
+
+
+
+                   o
+W_DISABLE#                        AT Commands                    Radio Operation
+
+
+
+
+                 C
+High Level                        AT+CFUN=1                      Enabled
+
+                                  AT+CFUN=0
+High Level                                                       Disabled
+                                  AT+CFUN=4
+                                  AT+CFUN=0
+Low Level                         AT+CFUN=1                      Disabled
+                                  AT+CFUN=4
+
+
+
+3.8.4. PERST# Signal
+
+The PERST# signal can be used to force a hardware reset on the card. You can reset the module by
+driving the PERST# to a low level voltage with the time frame of 150~460ms and then releasing it. The
+reset scenario is illustrated in the following figure.
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                         Confidential / Released                     25 / 42
+                                                                                  LTE Module Series
+                                                                     EC25 Mini PCIe Hardware Design
+
+
+
+
+                          VCC_3V3
+                                                      ≤460ms
+
+                                         ≥150ms
+                         PERST#                                        VIH≥2.3V
+                                                    VIL≤0.5V
+
+
+                          Module         Running        Resetting       Restart
+                          Status
+
+
+
+
+                             l
+                                Figure 10: Timing of Resetting Module
+
+
+
+
+                          t e        l
+3.8.5. LED_WWAN# Signal
+
+
+
+
+                        c          a
+The LED_WWAN# signal of EC25 Mini PCIe is used to indicate the network status of the module, which
+
+
+
+
+                     e           i
+can absorb the current up to 40mA. According to the following circuit, in order to reduce the current of the
+
+
+
+
+                               t
+LED, a resistor must be placed in series with the LED. The LED is emitting light when the LED_WWAN#
+
+
+
+
+                    u        n
+output signal is active low.
+
+
+
+
+                 Q ide
+                         LED_WWAN#                              R
+                                                                              VCC
+
+
+
+
+                    n f
+                       Figure 11: LED_WWAN# Signal Reference Circuit Diagram
+
+
+
+
+                   o
+The following table shows the network status indications of the LED_WWAN# signal.
+
+
+
+
+                 C
+Table 12: Indications of Network Status
+
+
+LED_WWAN#                               Description
+
+Low Level (Light on)                    Registered on network
+
+                                            No network coverage or not registered
+High-impedance (Light off)                  W_DISABLE# signal is at low level. (Disable the RF)
+                                            AT+CFUN=0, AT+CFUN=4
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                         Confidential / Released                      26 / 42
+                                                                                 LTE Module Series
+                                                                    EC25 Mini PCIe Hardware Design
+
+
+
+3.8.6. WAKE# Signal
+
+The WAKE# signal is an open collector signal which is similar to RI signal, but a host pull-up resistor and
+AT+QCFG=“risignaltype”,“physical” command are required. When URC returns, there will be 120ms
+low level pulse output as below.
+
+
+                                                 120ms
+                           High
+                           (external
+                           pull-up)
+
+
+
+
+                             l
+                           Low
+                                               URC return
+
+
+
+
+                          t e
+                                         Figure 12: WAKE# Behavior
+
+
+
+
+                     e
+3.9. Antenna Interfaces
+
+
+                        c        i a l
+                    u        n t
+EC25 Mini PCIe antenna interfaces include a main antenna interface, an Rx-diversity antenna interface
+
+
+
+
+                 Q ide
+and a GNSS antenna interface. And Rx-diversity function is enabled by default.
+
+The following table shows the requirement on main antenna, Rx-diversity antenna and GNSS antenna.
+
+
+
+
+                    n f
+Table 13: Antenna Requirements
+
+
+
+
+                   o
+ Type                                  Requirements
+
+                                       Frequency range: 1561~1615MHz
+
+
+
+
+                 C
+                                       Polarization: RHCP or linear
+ GNSS
+                                       VSWR: <2 (Typ.)
+                                       Passive antenna gain: >0dBi
+                                       VSWR: ≤2
+                                       Gain (dBi): 1
+                                       Max Input Power (W): 50
+                                       Input Impedance (ohm): 50
+                                       Polarization Type: Vertical
+ GSM/WCDMA/LTE                         Cable Insertion Loss: <1dB
+                                       (GSM900, WCDMA B5/B8, LTE B5/B8/B12/B17/B20)
+                                       Cable Insertion Loss: <1.5dB
+                                       (GSM1800, WCDMA B1/B2/B3/B4, LTE B1/B2/B3/B4)
+                                       Cable insertion loss: <2dB
+                                       (LTE B7/B38/B40/B41)
+
+
+
+EC25_Mini_PCIe_Hardware_Design                         Confidential / Released                      27 / 42
+                                                                                LTE Module Series
+                                                                   EC25 Mini PCIe Hardware Design
+
+
+The following figure shows the overall sizes of RF connector.
+
+
+
+
+                         t el
+                    e  c        i a l
+                              t
+                       Figure 13: Dimensions of the RF Connector (Unit: mm)
+
+
+
+
+                   u
+                Q ide       n
+U.FL-LP serial connectors listed in the following figure can be used to match the RF connector.
+
+
+
+
+                   n f
+                C o
+                           Figure 14: Mechanicals of U.FL-LP Connectors
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                        Confidential / Released                     28 / 42
+                                                                                 LTE Module Series
+                                                                    EC25 Mini PCIe Hardware Design
+
+
+
+
+4 Electrical and Radio Characteristics
+4.1. General Description
+
+
+
+
+                             l
+This chapter mainly describes the following electrical and radio characteristics of EC25 Mini PCIe:
+
+
+
+
+                            e
+   Power supply requirements
+
+
+
+
+                          t
+   I/O requirements
+
+
+
+
+                        c            l
+   Current consumption
+
+
+
+
+                                   a
+   RF characteristics
+
+
+
+
+                     e           i
+   GNSS receiver
+
+
+
+
+                    u          t
+   ESD characteristics
+
+
+
+
+                 Q ide       n
+4.2. Power Supply Requirements
+
+
+
+
+                      f
+The input voltage of EC25 Mini PCIe is 3.3V±9%, as specified by PCI Express Mini CEM Specifications
+1.2. The following table shows the power supply requirements of EC25 Mini PCIe.
+
+
+
+
+                   on
+Table 14: Power Supply Requirements
+
+
+
+
+                 C
+Parameter         Description            Min.          Typ.            Max.             Unit
+
+VCC_3V3           Power Supply           3.0           3.3             3.6              V
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                        Confidential / Released                         29 / 42
+                                                                                 LTE Module Series
+                                                                    EC25 Mini PCIe Hardware Design
+
+
+
+4.3. I/O Requirements
+
+The following table shows the I/O requirements of EC25 Mini PCIe.
+
+
+
+Table 15: I/O Requirements
+
+
+Parameter     Description                Min.                 Max.               Unit
+
+VIH           Input High Voltage         0.7 × VCC_3V3        VCC_3V3+0.3        V
+
+
+
+
+                            l
+VIL           Input Low Voltage          -0.3                 0.3 × VCC_3V3      V
+
+
+
+
+                           e
+VOH           Output High Voltage        VCC_3V3-0.5          VCC_3V3            V
+
+
+
+
+                         t          l
+VOL           Output Low Voltage         0                    0.4                V
+
+
+
+ NOTES
+
+
+
+
+                    e  c      t i a
+                   u
+   S
+
+
+
+
+                            n
+1. The PCM and I2C interfaces belong to 1.8V power domain and other I/O interfaces belong to
+   VCC_3V3 power domain.
+
+
+
+
+                Q ide
+2. The maximum voltage value of VIL for PERST# signal and W_DISABLE# signal is 0.5V.
+
+
+
+
+                     f
+4.4. RF Characteristics
+
+
+
+
+                  on
+The following tables show the conducted RF output power and receiving sensitivity of EC25 Mini PCIe
+module.
+
+
+
+
+                C
+Table 16: EC25 Mini PCIe Conducted RF Output Power
+
+
+Frequency                                         Max.                        Min.
+
+GSM850/GSM900                                     33dBm±2dB                   5dBm±5dB
+
+DCS1800/PCS1900                                   30dBm±2dB                   0dBm±5dB
+
+GSM850/GSM900 (8-PSK)                             27dBm±3dB                   5dBm±5dB
+
+DCS1800/PCS1900 (8-PSK)                           26dBm±3dB                   0dBm±5dB
+
+WCDMA bands                                       24dBm+1/-3dB                <-50dBm
+
+LTE-FDD bands                                     23dBm±2dB                   <-44dBm
+
+
+
+EC25_Mini_PCIe_Hardware_Design                      Confidential / Released                 30 / 42
+                                                                           LTE Module Series
+                                                              EC25 Mini PCIe Hardware Design
+
+
+
+LTE-TDD bands                                 23dBm±2dB                   <-44dBm
+
+
+
+Table 17: EC25-A Mini PCIe Conducted RF Receiving Sensitivity
+
+
+Frequency            Primary           Diversity          SIMO               3GPP (SIMO)
+
+WCDMA B2             -110.0dBm         /                  /                  -104.7dBm
+
+WCDMA B4             -110.0dBm         /                  /                  -106.7dBm
+
+
+
+
+                            l
+WCDMA B5             -110.5dBm         /                  /                  -104.7dBm
+
+
+
+
+                           e
+LTE FDD B2 (10M)     -98.0dBm          -98.0dBm           -101.0dBm          -94.3dBm
+
+
+
+
+                         t          l
+LTE FDD B4 (10M)     -97.5dBm          -99.0dBm           -101.0dBm          -96.3dBm
+
+
+
+
+                       c          a
+LTE FDD B12 (10M)    -96.5dBm          -98.0dBm           -101.0dBm          -93.3dBm
+
+
+
+
+                   ue       n t i
+Table 18: EC25-J Mini PCIe Conducted RF Receiving Sensitivity
+
+
+
+
+                Q ide
+Frequency            Primary           Diversity          SIMO               3GPP (SIMO)
+
+WCDMA B1             -110.0dBm         /                  /                  -106.7dBm
+
+
+
+
+                     f
+WCDMA B6             -110.5dBm         /                  /                  -106.7dBm
+
+
+
+
+                   n
+WCDMA B8             -110.5dBm         /                  /                  -106.7dBm
+
+
+
+
+                  o
+WCDMA B19            -110.5dBm         /                  /                  -106.7dBm
+
+
+
+
+                C
+LTE-FDD B1 (10M)     -97.5dBm          -98.7dBm           -100.2dBm          -96.3dBm
+
+LTE-FDD B3 (10M)     -96.5dBm          -97.1dBm           -100.5dBm          -93.3dBm
+
+LTE-FDD B8 (10M)     -98.4dBm          -99.0dBm           -101.2dBm          -93.3dBm
+
+LTE-FDD B18 (10M)    -99.5dBm          -99.0dBm           -101.7dBm          -96.3dBm
+
+LTE-FDD B19 (10M)    -99.2dBm          -99.0dBm           -101.4dBm          -96.3dBm
+
+LTE-FDD B26 (10M)    -99.5dBm          -99.0dBm           -101.5dBm          -93.8dBm
+
+LTE-TDD B41 (10M)    -95.0dBm          -95.7dBm           -99.0dBm           -94.3dBm
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                  Confidential / Released                  31 / 42
+                                                                                LTE Module Series
+                                                                   EC25 Mini PCIe Hardware Design
+
+
+Table 19: EC25-E Mini PCIe Conducted RF Receiving Sensitivity
+
+
+Frequency              Primary             Diversity           SIMO               3GPP (SIMO)
+
+GSM900                 -109.0dBm           /                   /                  -102.0dBm
+
+DCS1800                -109.0dBm           /                   /                  -102.0dbm
+
+WCDMA B1               -110.5dBm           /                   /                  -106.7dBm
+
+WCDMA B5               -110.5dBm           /                   /                  -104.7dBm
+
+
+
+
+                            l
+WCDMA B8               -110.5dBm           /                   /                  -103.7dBm
+
+
+
+
+                           e
+LTE-FDD B1 (10M)       -98.0dBm            -98.0dBm            -101.5dBm          -96.3dBm
+
+
+
+
+                         t          l
+LTE-FDD B3 (10M)       -96.5dBm            -98.5dBm            -101.5dBm          -93.3dBm
+
+
+
+
+                       c          a
+LTE-FDD B5 (10M)       -98.0dBm            -98.5dBm            -101.0dBm          -94.3dBm
+
+
+
+
+                    e         t i
+LTE-FDD B7 (10M)       -97.0dBm            -94.5dBm            -99.5dBm           -94.3dBm
+
+
+
+
+                   u        n
+LTE-FDD B8 (10M)       -97.0dBm            -97.0dBm            -101.0dBm          -93.3dBm
+
+
+
+
+                Q ide
+LTE-FDD B20 (10M)      -97.5dBm            -99.0dBm            -102.5dBm          -93.3dBm
+
+LTE-TDD B38 (10M)      -96.7dBm            -97.0dBm            -100.0dBm          -96.3dBm
+
+
+
+
+                     f
+LTE-TDD B40 (10M)      -96.3dBm            -98.0dBm            -101.0dBm          -96.3dBm
+
+
+
+
+                   n
+LTE-TDD B41 (10M)      -95.2dBm            -95.7dBm            -99.0dBm           -94.3dBm
+
+
+
+
+                C o
+Table 20: EC25-V Mini PCIe Conducted RF Receiving Sensitivity
+
+
+Frequency
+
+LTE-FDD B4 (10M)
+
+LTE-FDD B13 (10M)
+                       Primary
+
+                       -97.5dBm
+
+                       -95.0dBm
+                                           Diversity
+
+                                           -99.0dBm
+
+                                           -97.0dBm
+                                                               SIMO
+
+                                                               -101.0dBm
+
+                                                               -100.0dBm
+                                                                                  3GPP (SIMO)
+
+                                                                                  -96.3dBm
+
+                                                                                  -93.3dBm
+
+
+
+
+4.5. GNSS Receiver
+
+EC25 Mini PCIe integrates a GNSS receiver that supports IZat Gen 8C Lite of Qualcomm (GPS,
+GLONASS, BeiDou, Galileo, QZSS). Meanwhile, it supports Qualcomm gpsOneXTRA technology (one
+kind of A-GNSS). This technology will download XTRA file from the internet server to enhance the TTFF.
+
+
+
+EC25_Mini_PCIe_Hardware_Design                      Confidential / Released                    32 / 42
+                                                                                LTE Module Series
+                                                                   EC25 Mini PCIe Hardware Design
+
+
+XTRA file contains predicted GPS and GLONASS satellites coordinates and clock biases valid for up to 7
+days. It is best if XTRA file is downloaded every 1-2 days. Additionally, EC25 Mini PCIe can support
+standard NMEA-0183 protocol and output NMEA messages with 1Hz via USB NMEA interface.
+
+EC25 Mini PCIe GNSS engine is switched off by default. You must switch on it by AT command. Please
+refer to document [3] for more details about GNSS engine technology and configurations. A passive
+antenna should be used for the GNSS engine.
+
+
+
+4.6. ESD Characteristics
+
+
+
+
+                             l
+The following table shows the ESD characteristics of EC25 Mini PCIe.
+
+
+
+
+                        c t e        l
+Table 21: ESD Characteristics of EC25 Mini PCIe
+
+
+
+
+                     e           i a
+Part                            Contact Discharge          Air Discharge         Unit
+
+
+
+
+                    u          t
+Power Supply and GND            +/-5                       +/-10                 kV
+
+
+
+
+                 Q ide       n
+Antenna Interface               +/-4                       +/-8                  kV
+
+USB Interface                   +/-4                       +/-8                  kV
+
+
+
+
+                      f
+USIM Interface                  +/-4                       +/-8                  kV
+
+
+
+
+                    n
+Others                          +/-0.5                     +/-1                  kV
+
+
+
+
+                   o
+4.7. Current Consumption
+
+
+
+
+                 C
+The following tables describe the current consumption of EC25 Mini PCIe series module.
+
+
+
+Table 22: Current Consumption of EC25-A Mini PCIe
+
+Parameter    Description     Conditions                                        Typ.        Unit
+
+                             AT+CFUN=0 (USB disconnected)                      3.6         mA
+
+                             WCDMA PF=64 (USB disconnected)                    4.4         mA
+IVBAT        Sleep state
+                             WCDMA PF=128 (USB disconnected)                   3.8         mA
+
+                             LTE-FDD PF=64 (USB disconnected)                  5.9         mA
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                      Confidential / Released                     33 / 42
+                                                                        LTE Module Series
+                                                           EC25 Mini PCIe Hardware Design
+
+
+
+                          LTE-FDD PF=128 (USB disconnected)              4.8      mA
+
+                          WCDMA PF=64 (USB disconnected)                 27.0     mA
+
+                          WCDMA PF=64 (USB connected)                    40.0     mA
+            Idle state
+                          LTE-FDD PF=64 (USB disconnected)               43.0     mA
+
+                          LTE-FDD PF=64 (USB connected)                  59.0     mA
+
+                          WCDMA B2 HSDPA @22.63dBm                       764.0    mA
+
+                          WCDMA B2 HSUPA @23.19dBm                       741.0    mA
+
+
+
+
+                           l
+            WCDMA data    WCDMA B4 HSDPA @22.45dBm                       745.0    mA
+
+
+
+
+                          e
+            transfer
+
+
+
+
+                        t
+            (GNSS OFF)    WCDMA B4 HSUPA @22.57dBm                       752.0    mA
+
+
+
+
+                      c            l
+                          WCDMA B5 HSDPA @22.49dBm                       616.0    mA
+
+
+
+
+                   e           i a
+                          WCDMA B5 HSUPA @22.43dBm                       637.0    mA
+
+
+
+
+                  u          t
+                          LTE-FDD B2 @22.92dBm                           977.0    mA
+
+
+
+
+                           n
+            LTE data
+            transfer      LTE-FDD B4 @23.42dBm                           1094.0   mA
+
+
+
+
+               Q ide
+            (GNSS OFF)
+                          LTE-FDD B12 @23.39dBm                          847.0    mA
+
+                          WCDMA B2 @23.59dBm                             861.0    mA
+
+
+
+
+                    f
+            WCDMA
+                          WCDMA B4 @23.47dBm                             812.0    mA
+
+
+
+
+                  n
+            voice call
+                          WCDMA B5 @23.46dBm                             683.0    mA
+
+
+
+
+               C o
+Table 23: Current Consumption of EC25-E Mini PCIe
+
+Parameter   Description   Conditions
+
+                          AT+CFUN=0 (USB disconnected)
+
+                          GSM DRX=2 (USB disconnected)
+                                                                         Typ.
+
+                                                                         3.9
+
+                                                                         5.1
+                                                                                  Unit
+
+                                                                                  mA
+
+                                                                                  mA
+
+                          GSM DRX=9 (USB disconnected)                   4.3      mA
+IVBAT       Sleep state
+                          WCDMA PF=64 (USB disconnected)                 5.5      mA
+
+                          WCDMA PF=128 (USB disconnected)                4.8      mA
+
+                          LTE-FDD PF=64 (USB disconnected)               5.8      mA
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                 Confidential / Released                 34 / 42
+                                                                     LTE Module Series
+                                                        EC25 Mini PCIe Hardware Design
+
+
+
+                       LTE-FDD PF=128 (USB disconnected)             5.0     mA
+
+                       LTE-TDD PF=64 (USB disconnected)              5.8     mA
+
+                       LTE-TDD PF=128 (USB disconnected)             4.9     mA
+
+                       GSM DRX=5 (USB disconnected)                  30.0    mA
+
+                       GSM DRX=5 (USB connected)                     43.0    mA
+
+                       WCDMA PF=64 (USB disconnected)                31.0    mA
+
+
+
+
+                         l
+                       WCDMA PF=64 (USB connected)                   45.0    mA
+          Idle state
+
+
+
+
+                        e
+                       LTE-FDD PF=64 (USB disconnected)              31.0    mA
+
+
+
+
+                      t          l
+                       LTE-FDD PF=64 (USB connected)                 44.0    mA
+
+
+
+
+                    c          a
+                       LTE-TDD PF=64 (USB disconnected)              32.0    mA
+
+
+
+
+                 e         t i
+                       LTE-TDD PF=64 (USB connected)                 44.0    mA
+
+
+
+
+                u        n
+                       GSM900 4DL/1UL @33.08dBm                      372.0   mA
+
+
+
+
+             Q ide
+                       GSM900 3DL/2UL @31.03dBm                      626.0   mA
+
+                       GSM900 2DL/3UL @29.86dBm                      706.0   mA
+
+
+
+
+                  f
+          GPRS data    GSM900 1DL/4UL @29.44dBm                      767.0   mA
+
+
+
+
+                n
+          transfer
+          (GNSS OFF)   DCS1800 4DL/1UL @30.39dBm                     262.0   mA
+
+
+
+
+               o
+                       DCS1800 3DL/2UL @30.19dBm                     417.0   mA
+
+
+
+
+             C
+                       DCS1800 2DL/3UL @30.02dBm                     564.0   mA
+
+                       DCS1800 1DL/4UL @29.86dBm                     709.0   mA
+
+                       GSM900 4DL/1UL @27.59dBm                      233.0   mA
+
+                       GSM900 3DL/2UL @27.45dBm                      370.0   mA
+
+          EDGE data    GSM900 2DL/3UL @27.31dBm                      500.0   mA
+          transfer
+          (GNSS OFF)   GSM900 1DL/4UL @27.14dBm                      623.0   mA
+
+                       DCS1800 4DL/1UL @26.24dBm                     224.0   mA
+
+                       DCS1800 3DL/2UL @26.13dBm                     334.0   mA
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design             Confidential / Released                35 / 42
+                                                                  LTE Module Series
+                                                     EC25 Mini PCIe Hardware Design
+
+
+
+                       DCS1800 2DL/3UL @25.97dBm                   440.0    mA
+
+                       DCS1800 1DL/4UL @25.82dBm                   553.0    mA
+
+                       WCDMA B1 HSDPA @22.49dBm                    798.0    mA
+
+                       WCDMA B1 HSUPA @21.87dBm                    788.0    mA
+
+          WCDMA data   WCDMA B5 HSDPA @22.66dBm                    781.0    mA
+          transfer
+          (GNSS OFF)   WCDMA B5 HSUPA @21.99dBm                    770.0    mA
+
+
+
+
+                         l
+                       WCDMA B8 HSDPA @22.23dBm                    655.0    mA
+
+
+
+
+                        e
+                       WCDMA B8 HSUPA @21.68dBm                    659.0    mA
+
+
+
+
+                      t          l
+                       LTE-FDD B1 @23.12dBm                        940.0    mA
+
+
+
+
+                    c          a
+                       LTE-FDD B3 @22.75dBm                        989.0    mA
+
+
+
+
+                 e         t i
+                       LTE-FDD B5 @22.92dBm                        962.0    mA
+
+
+
+
+                u        n
+                       LTE-FDD B7 @23.42dBm                        1188.0   mA
+
+
+
+
+             Q ide
+          LTE data
+          transfer     LTE-FDD B8 @22.97dBm                        911.0    mA
+          (GNSS OFF)
+                       LTE-FDD B20 @22.51dBm                       946.0    mA
+
+
+
+
+                  f
+                       LTE-TDD B38 @22.58dBm                       686.0    mA
+
+
+
+
+                n
+                       LTE-TDD B40 @22.31dBm                       576.0    mA
+
+
+
+
+               o
+                       LTE-TDD B41 @22.03dBm                       611.0    mA
+
+
+
+
+             C
+                       GSM900 PCL=5 @33.31dBm                      367.0    mA
+          GSM
+          voice call
+                       DCS1800 PCL=0 @20.48dBm                     248.0    mA
+
+                       WCDMA B1 @23.18dBm                          868.0    mA
+          WCDMA
+                       WCDMA B5 @22.62dBm                          808.0    mA
+          voice call
+                       WCDMA B8 @23.02dBm                          728.0    mA
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design           Confidential / Released                 36 / 42
+                                                                        LTE Module Series
+                                                           EC25 Mini PCIe Hardware Design
+
+
+Table 24: Current Consumption of EC25-V Mini PCIe
+
+Parameter   Description   Conditions                                     Typ.    Unit
+
+                          AT+CFUN=0 (USB disconnected)                   3.4     mA
+
+            Sleep state   LTE-FDD PF=64 (USB disconnected)               4.8     mA
+
+                          LTE-FDD PF=128 (USB disconnected)              4.3     mA
+
+IVBAT                     LTE-FDD PF=64 (USB disconnected)               30.0    mA
+            Idle state
+                          LTE-FDD PF=64 (USB connected)                  42.0    mA
+
+
+
+
+                           l
+            LTE data      LTE-FDD B4 @23.3dBm                            873.0   mA
+
+
+
+
+                          e
+            transfer
+
+
+
+
+                        t
+            (GNSS OFF)    LTE-FDD B13 @22.13dBm                          638.0   mA
+
+
+
+
+                   e  c        i a l
+Table 25: GNSS Current Consumption of EC25 Mini PCIe Series Module
+
+
+
+
+                  u          t
+Parameter   Description   Conditions                                     Typ.    Unit
+
+
+
+
+                           n
+                          Cold start @Passive Antenna                    75.0    mA
+
+
+
+
+               Q ide
+            Searching
+            (AT+CFUN=0)   Lost state @Passive Antenna                    74.0    mA
+IVBAT
+                          Instrument environment                         44.0    mA
+
+
+
+
+                    f
+(GNSS)
+            Tracking
+                          Open Sky @Passive Antenna                      53.0    mA
+
+
+
+
+                  n
+            (AT+CFUN=0)
+                          Open Sky @Active Antenna                       58.0    mA
+
+
+
+
+               C o
+
+EC25_Mini_PCIe_Hardware_Design                 Confidential / Released                37 / 42
+                                                                            LTE Module Series
+                                                               EC25 Mini PCIe Hardware Design
+
+
+
+
+5 Dimensions and Packaging
+5.1. General Description
+
+
+
+
+                           l
+This chapter mainly describes mechanical dimensions as well as packaging specification of EC25 Mini
+PCIe module.
+
+
+
+
+                      c t e        l
+5.2. Mechanical Dimensions of EC25 Mini PCIe
+
+
+
+
+                  ue         t i a
+               Q ide       n
+                  n f
+               C o
+                 Figure 15: Mechanical Dimensions of EC25 Mini PCIe (Unit: mm)
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                    Confidential / Released                   38 / 42
+                                                                             LTE Module Series
+                                                                EC25 Mini PCIe Hardware Design
+
+
+
+5.3. Standard Dimensions of Mini PCI Express
+
+The following figure shows the standard dimensions of Mini PCI Express. Please refer to document [1]
+for detailed A and B.
+
+
+
+
+                         t el
+                    e  c        i a l
+                   u        n t
+                Q ide
+                   n f
+                C o
+                 Figure 16: Standard Dimensions of Mini PCI Express (Unit: mm)
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                     Confidential / Released                   39 / 42
+                                                                              LTE Module Series
+                                                                 EC25 Mini PCIe Hardware Design
+
+
+EC25 Mini PCIe adopts a standard Mini PCI Express connector which compiles with the directives and
+standards listed in the document [1]. The following figure takes the Molex 679100002 as an example.
+
+
+
+
+                         t el
+                    e  c        i a l
+                   u        n t
+                Q ide
+     Figure 17: Dimensions of the Mini PCI Express Connector (Molex 679100002, Unit: mm)
+
+
+
+
+                   n f
+5.4. Packaging Specification
+
+
+
+
+                  o
+The EC25 Mini PCIe is packaged in a tray. Each tray contains 10pcs of modules. The smallest package of
+
+
+
+
+                C
+EC25 Mini PCIe contains 100pcs.
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                      Confidential / Released                    40 / 42
+                                                                             LTE Module Series
+                                                                EC25 Mini PCIe Hardware Design
+
+
+
+
+6 Appendix References
+Table 26: Related Documents
+
+
+ SN      Document Name                                      Remark
+
+
+
+
+                            l
+         PCI Express Mini Card Electromechanical
+ [1]                                                        Mini PCI Express Specification
+
+
+
+
+                           e
+         Specification Revision 1.2
+
+
+
+
+                         t
+ [2]     Quectel_EC25&EC21_AT_Commands_Manual               EC25 and EC21 AT Commands Manual
+
+
+
+
+                       c            l
+         Quectel_EC25&EC21_GNSS_AT_Commands_                EC25 and EC21 GNSS AT Commands
+
+
+
+
+                                  a
+ [3]
+
+
+
+
+                    e           i
+         Manual                                             Manual
+
+
+
+
+                   u        n t
+Table 27: Terms and Abbreviations
+
+
+
+
+                Q ide
+ Abbreviation             Description
+
+ AMR                      Adaptive Multi-rate
+
+
+
+
+                     f
+ bps                      Bits Per Second
+
+
+
+
+                   n
+ CS                       Coding Scheme
+
+
+
+
+                  o
+ DC-HSPA+                 Dual-carrier High Speed Packet Access
+
+
+
+
+                C
+ DFOTA                    Delta Firmware Upgrade Over The Air
+
+ DL                       Down Link
+
+ EFR                      Enhanced Full Rate
+
+ ESD                      Electrostatic Discharge
+
+ FDD                      Frequency Division Duplexing
+
+ FR                       Full Rate
+
+                          GLObalnaya Navigatsionnaya Sputnikovaya Sistema, the Russian Global
+ GLONASS
+                          Navigation Satellite System
+
+ GMSK                     Gaussian Minimum Shift Keying
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                      Confidential / Released                  41 / 42
+                                                                         LTE Module Series
+                                                            EC25 Mini PCIe Hardware Design
+
+
+
+GNSS                  Global Navigation Satellite System
+
+GPS                   Global Positioning System
+
+GSM                   Global System for Mobile Communications
+
+HR                    Half Rate
+
+kbps                  Kilo Bits Per Second
+
+LED                   Light Emitting Diode
+
+
+
+
+                         l
+LTE                   Long-Term Evolution
+
+
+
+
+                        e
+Mbps                  Million Bits Per Second
+
+
+
+
+                      t          l
+ME                    Mobile Equipment (Module)
+
+
+
+
+                    c          a
+MIMO                  Multiple-Input Multiple-Output
+
+
+
+
+                 e         t i
+MMS                   Multimedia Messaging Service
+
+
+
+
+                u        n
+MO                    Mobile Originated
+
+
+
+
+             Q ide
+MT                    Mobile Terminated
+
+PCM                   Pulse Code Modulation
+
+
+
+
+                  f
+PDU                   Protocol Data Unit
+
+
+
+
+                n
+PPP                   Point-to-Point Protocol
+
+
+
+
+               o
+RF                    Radio Frequency
+
+
+
+
+             C
+Rx                    Receive
+
+USIM                  Universal Subscriber Identification Module
+
+SIMO                  Single Input Multiple Output
+
+SMS                   Short Message Service
+
+UART                  Universal Asynchronous Receiver & Transmitter
+
+UL                    Up Link
+
+URC                   Unsolicited Result Code
+
+WCDMA                 Wideband Code Division Multiple Access
+
+
+
+
+EC25_Mini_PCIe_Hardware_Design                  Confidential / Released             42 / 42
+

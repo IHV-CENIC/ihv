@@ -313,7 +313,9 @@ def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
     assert direct_odm_transfer_source.count("build_rclone_transfer_job(") == 1
     assert i360_transfer_source.count("build_rclone_transfer_job(") == 1
     for source in (direct_odm_transfer_source, i360_transfer_source):
-        assert source.count("build_rclone_source_download_script(") == 1
+        assert source.count("build_rclone_source_download_script(") == (
+            2 if source == direct_odm_transfer_source else 1
+        )
         assert "build_kubernetes_job_manifest(" not in source
         assert "--filter '- derivatives/**'" not in source
     assert "build_rclone_transfer_job(" not in fullres_cog_source
@@ -470,3 +472,109 @@ def _entry() -> dict[str, str]:
         "dataset_id": "drone-multispectral-20260108-h4-dji-202601081557-002",
         "set_prefix": "IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002",
     }
+
+
+def test_group_download_rejects_cross_day_sources() -> None:
+    """A declared capture date cannot admit a different day's folder."""
+    entry = _entry()
+    entry["path_metadata"] = {"capture_date": "2026-05-27"}
+    entry["source_inputs"] = [
+        {
+            "set_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202605281323_002",
+            "capture_date": "2026-05-27",
+        }
+    ]
+    with pytest.raises(ValueError, match="same-day"):
+        build_direct_odm_transfer_job(entry, stage="source-download", batch_id="group")
+
+
+def test_odm_and_cog_preflight_activate_image_gdal() -> None:
+    """Overridden container entrypoints must expose the image's native GDAL tools."""
+    script = direct_odm_gdal_preflight.gdal_tool_preflight()
+    assert 'export PATH="/code/SuperBuild/install/bin:$PATH"' in script
+    assert (
+        'export LD_LIBRARY_PATH="/code/SuperBuild/install/lib:${LD_LIBRARY_PATH:-}"' in script
+    )
+    assert script.index("export PATH=") < script.index("command -v")
+
+
+def test_group_download_preserves_unique_names_and_rejects_collision(tmp_path: Path) -> None:
+    """Two source folders cannot silently overwrite a same-named image."""
+    import os
+    import subprocess
+
+    executable = tmp_path / "rclone"
+    executable.write_text('#!/bin/sh\nmkdir -p "$3"\nprintf image > "$3/same.jpg"\n')
+    executable.chmod(0o755)
+    entry = _entry()
+    entry["path_metadata"] = {"capture_date": "2026-05-27"}
+    entry["source_inputs"] = [
+        {
+            "set_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202605271323_002",
+            "capture_date": "2026-05-27",
+        },
+        {
+            "set_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202605271338_003",
+            "capture_date": "2026-05-27",
+        },
+    ]
+    script = direct_odm_transfer_jobs_script = (
+        direct_odm_batch_transfer_jobs._group_download_script(entry, str(tmp_path / "work"))
+    )
+    script = script.replace("/config/rclone", str(tmp_path / "config"))
+    result = subprocess.run(
+        ["sh", "-c", script],
+        env={
+            **os.environ,
+            "PATH": str(tmp_path) + ":" + os.environ["PATH"],
+            "AWS_S3_ENDPOINT": "https://example.invalid",
+        },
+        capture_output=True,
+    )
+    assert result.returncode != 0, direct_odm_transfer_jobs_script
+    assert (tmp_path / "work/images/same.jpg").read_text() == "image"
+
+
+def test_group_download_restarts_after_later_member_failure(tmp_path: Path) -> None:
+    """A partial staging attempt cannot poison a later successful retry."""
+    import os
+    import subprocess
+
+    executable = tmp_path / "rclone"
+    marker = tmp_path / "failed-once"
+    executable.write_text(
+        "#!/bin/sh\n"
+        'case "$2" in *1338*) if [ ! -e "$FAIL_MARKER" ]; then '
+        'touch "$FAIL_MARKER"; exit 1; fi;; esac\n'
+        'mkdir -p "$3"\nprintf image > "$3/$(basename "$2").jpg"\n'
+    )
+    executable.chmod(0o755)
+    entry = _entry()
+    entry["path_metadata"] = {"capture_date": "2026-05-27"}
+    entry["source_inputs"] = [
+        {
+            "set_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202605271323_002",
+            "capture_date": "2026-05-27",
+        },
+        {
+            "set_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202605271338_003",
+            "capture_date": "2026-05-27",
+        },
+    ]
+    script = direct_odm_batch_transfer_jobs._group_download_script(
+        entry, str(tmp_path / "work")
+    )
+    script = script.replace("/config/rclone", str(tmp_path / "config"))
+    env = {
+        **os.environ,
+        "PATH": str(tmp_path) + ":" + os.environ["PATH"],
+        "AWS_S3_ENDPOINT": "https://example.invalid",
+        "FAIL_MARKER": str(marker),
+    }
+    first = subprocess.run(["sh", "-c", script], env=env, capture_output=True)
+    assert first.returncode != 0
+    assert len(list((tmp_path / "work/images").glob("*.jpg"))) == 1
+    second = subprocess.run(["sh", "-c", script], env=env, capture_output=True)
+    assert second.returncode == 0, second.stderr
+    assert len(list((tmp_path / "work/images").glob("*.jpg"))) == 2
+    assert not list((tmp_path / "work").glob("member-*"))

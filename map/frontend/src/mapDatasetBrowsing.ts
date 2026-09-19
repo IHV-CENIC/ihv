@@ -1,6 +1,6 @@
 /** Derive the public imagery browser's grouping and stable catalog sort order. */
 
-import { datasetBlock, datasetDate, formatDatasetName } from "./mapDatasetMetadata";
+import { datasetBoundaryLabel, datasetDate, formatDatasetName } from "./mapDatasetMetadata";
 import { DATASET_LABELS } from "./mapRasterRendering";
 import type { Dataset, DatasetGrouping, DatasetSort, DatasetSortDirection } from "./types";
 
@@ -10,7 +10,7 @@ export const DATASET_GROUPING_OPTIONS: ReadonlyArray<{
 }> = [
   { value: "none", label: "No groups" },
   { value: "type", label: "Type" },
-  { value: "block", label: "Block" },
+  { value: "block", label: "Boundary" },
   { value: "date", label: "Date" },
 ];
 
@@ -19,7 +19,7 @@ export const DATASET_SORT_OPTIONS: ReadonlyArray<{
   value: DatasetSort;
 }> = [
   { value: "type", label: "Type" },
-  { value: "block", label: "Block" },
+  { value: "block", label: "Boundary" },
   { value: "date", label: "Date" },
 ];
 
@@ -37,7 +37,7 @@ function typeLabel(dataset: Dataset): string {
 
 function sortValue(dataset: Dataset, sort: DatasetSort): string {
   if (sort === "type") return typeLabel(dataset);
-  if (sort === "block") return datasetBlock(dataset.feature);
+  if (sort === "block") return datasetBoundaryLabel(dataset.feature);
   return dataset.date || "9999-12-31";
 }
 
@@ -63,8 +63,8 @@ function groupDefinition(dataset: Dataset, grouping: Exclude<DatasetGrouping, "n
     return { key: `type:${label.toLowerCase()}`, label };
   }
   if (grouping === "block") {
-    const block = datasetBlock(dataset.feature);
-    return { key: `block:${block}`, label: `Block ${block}` };
+    const block = datasetBoundaryLabel(dataset.feature);
+    return { key: `block:${block}`, label: block };
   }
   const date = datasetDate(dataset.feature) || "Date unknown";
   return { key: `date:${date}`, label: date === "Date unknown" ? date : `Captured ${date}` };

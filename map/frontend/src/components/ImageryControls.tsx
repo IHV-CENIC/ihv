@@ -45,7 +45,11 @@ export function ImageryControls({
       heading={
         <>
           <span className="accordion-title">Imagery</span>
-          <span className="count" aria-live="polite">
+          <span
+            className="count"
+            aria-live="polite"
+            title={`${selectedDatasetCount} selected of ${datasets.length} available imagery layers`}
+          >
             {selectedDatasetCount}/{datasets.length}
           </span>
         </>
@@ -53,9 +57,16 @@ export function ImageryControls({
       panelId="panel:imagery"
       setDisclosures={setDisclosures}
     >
-      <p className="status" data-state={status.state} role="status">
-        {status.message}
-      </p>
+      <div className="imagery-status-row">
+        <p className="status" data-state={status.state} role="status">
+          {status.message}
+        </p>
+        <Button asChild size="sm" variant="outline">
+          <a href="/sources/" target="_blank" rel="noopener noreferrer">
+            Sources
+          </a>
+        </Button>
+      </div>
       <div className="imagery-selection-toolbar">
         <FeatureSelectionActions
           ariaLabel="Imagery selection actions"
