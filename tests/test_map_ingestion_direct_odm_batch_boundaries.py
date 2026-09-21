@@ -222,6 +222,7 @@ def test_direct_odm_entry_delegates_execution_states_to_the_registry_owner() -> 
 
     assert direct_odm_batch_transitions.__all__ == ["advance_execution_state"]
     assert set(direct_odm_batch_transitions._STATE_HANDLERS) == {
+        "local_odm_submitted",
         "odm_download_submitted",
         "odm_submitted",
         "queued",
@@ -246,7 +247,7 @@ def test_direct_odm_entry_delegates_execution_states_to_the_registry_owner() -> 
     assert "_kubernetes" not in entry_source
     assert "_build_download_job" not in entry_source
     assert "def _advance_download_submitted" in transition_source
-    assert transition_source.count("_kubernetes.observe_job(") == 2
+    assert transition_source.count("_kubernetes.observe_job(") == 3
     assert "_kubernetes.job_state(" not in transition_source
     assert "def _advance_workspace_upload_submitted" not in transition_source
     assert "def _advance_cog_submitted" not in transition_source

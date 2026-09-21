@@ -129,6 +129,7 @@ def _ready_set(asset_class: str, set_name: str) -> dict[str, object]:
 
     relative = f"H4/2026-07-17/m3m/{set_name}"
     return {
+        "workspace_mode": "cephfs",
         "asset_class": asset_class,
         "file_count": 1,
         "modality": asset_class.removeprefix("drone_"),

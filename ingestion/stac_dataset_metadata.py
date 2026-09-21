@@ -15,7 +15,7 @@ from ingestion.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
     ready_sorting_candidate,
 )
-from storage.s3_uri import s3_uri
+from storage.s3_uri import parse_s3_uri, s3_uri
 from common.text_values import identifier_slug as _identifier_slug
 from common.text_values import stripped_text as _stripped_text
 
@@ -100,6 +100,10 @@ def build_dataset_metadata(
         "source_total_size": item.get("total_size"),
         "storage_uri": storage_uri,
     }
+    if storage_uri.startswith("s3://"):
+        _, storage_key = parse_s3_uri(storage_uri)
+        if storage_key.startswith("IHV/SORTED/"):
+            metadata["ihv_storage_prefix"] = storage_key.rstrip("/") + "/"
     planned_jobs = [dict(job) for job in jobs_by_set.get(report_set_id(item), [])]
     metadata.update(
         build_dataset_metadata_enrichment(

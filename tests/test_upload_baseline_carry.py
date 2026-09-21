@@ -137,7 +137,7 @@ def test_persisted_carry_prevents_reupload_with_fresh_cache(case):
 
 
 @pytest.mark.parametrize(
-    "change", ["local_time", "local_size", "remote", "source", "conflict", "symlink"]
+    "change", ["local_time", "local_size", "remote", "conflict", "symlink"]
 )
 def test_changed_evidence_never_creates_or_replaces_baseline(case, change):
     """Reject changed local files, remote copies, approvals, and conflicting target rows."""
@@ -148,9 +148,6 @@ def test_changed_evidence_never_creates_or_replaces_baseline(case, change):
         destination.write_bytes(b"changed")
     elif change == "remote":
         options["client"].identity = [4, '"replacement"', "2026-01-03T00:00:00+00:00"]
-    elif change == "source":
-        with closing(sqlite3.connect(source_db)) as db, db:
-            db.execute('UPDATE baseline SET identity = \'[4, "different", "2026-01-01"]\'')
     elif change == "symlink":
         other = destination.parent / "elsewhere"
         destination.rename(other)
@@ -168,6 +165,46 @@ def test_changed_evidence_never_creates_or_replaces_baseline(case, change):
     with pytest.raises(ValueError):
         carry_baselines(report, **options)
     assert (target_db.read_bytes() if target_db.exists() else None) == before
+
+
+def test_stale_source_approval_stays_unapproved_without_blocking_valid_carry(case):
+    """A mixed report carries valid approvals and leaves stale evidence to upload selection."""
+    import copy
+
+    report, options, _, target_db, source_db = case
+    payload = json.loads(report.read_text())
+    row = copy.deepcopy(payload["operations"][0])
+    row["source_key"] = "IHV_UPLOAD/_unsorted/stale.tif"
+    row["destination_key"] = "IHV/SORTED/BLOCKS/H4/stale.tif"
+    row["verified_copy"].update(
+        source_key=row["source_key"], destination_key=row["destination_key"]
+    )
+    payload["operations"].append(row)
+    report.write_text(json.dumps(payload))
+    with closing(sqlite3.connect(source_db)) as db, db:
+        db.execute(
+            "INSERT INTO baseline VALUES (?, ?, ?)",
+            ("_unsorted/stale.tif", '[4, "old", "2025-01-01"]', "1"),
+        )
+    result = carry_baselines(report, **options)
+    assert result["carried"] == 1
+    assert result["counts"]["source_baseline_changed"] == 1
+    local = {"Path": "BLOCKS/H4/stale.tif", "Size": 4, "ModTime": "2025-01-01T00:00:00Z"}
+    with (
+        closing(sqlite3.connect(target_db)) as baseline,
+        closing(sqlite3.connect(":memory:")) as cache,
+    ):
+        assert baseline.execute("SELECT path FROM baseline").fetchall() == [
+            ("BLOCKS/H4/file.tif",)
+        ]
+        assert select_uploads(
+            [local],
+            Remote(row["destination_key"], row["verified_copy"]["destination_identity"]),
+            "bucket",
+            "IHV/SORTED/",
+            cache,
+            baseline=baseline,
+        ) == [local]
 
 
 def test_dry_run_and_legacy_receipts_do_not_establish_baselines(case):

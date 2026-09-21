@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from typing import Any
 from urllib.parse import quote as _url_quote
 
+from ingestion.media_storage_paths import published_set_prefix
 from storage.s3_uri import s3_uri
 from common.text_values import identifier_slug as _identifier_slug
 from common.text_values import stripped_text as _stripped_text
@@ -141,18 +142,9 @@ def build_orthomosaic_product(
     """
 
     candidate = dict(prepared_set["sorting_candidate"])
-    source_uri = _stripped_text(candidate["destination_uri"])
-    relative_set_path = _stripped_text(prepared_set["relative_set_path"])
-    published_key = "/".join(
-        ("IHV/PUBLISHED/COG/BLOCKS", relative_set_path.strip("/"), "odm_orthophoto.cog.tif")
-    )
-    canonical_prefix = _stripped_text(candidate.get("destination_prefix"))
-    if canonical_prefix.startswith("IHV/SORTED/"):
-        published_key = (
-            "IHV/PUBLISHED/COG/"
-            + canonical_prefix.removeprefix("IHV/SORTED/").strip("/")
-            + "/odm_orthophoto.cog.tif"
-        )
+    canonical_prefix = _stripped_text(candidate["destination_prefix"])
+    output_prefix = published_set_prefix(canonical_prefix)
+    published_key = output_prefix + "/odm_orthophoto.cog.tif"
     asset_class = _stripped_text(prepared_set["asset_class"])
     modality = (
         "multispectral_orthomosaic"
@@ -161,7 +153,9 @@ def build_orthomosaic_product(
     )
     extracted = dict(prepared_set.get("extracted_metadata") or {})
     geometry = dict(extracted.get("capture_geometry") or {})
-    orthophoto_uri = f"{source_uri}derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
+    orthophoto_uri = s3_uri(
+        bucket, output_prefix + "/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
+    )
     return {
         "asset_class": "derived_raster",
         "bbox": geometry.get("bbox"),
@@ -169,6 +163,7 @@ def build_orthomosaic_product(
         "capture_end": _capture_end(extracted, str(candidate["capture_date"])),
         "capture_start": _capture_start(extracted, str(candidate["capture_date"])),
         "dataset_id": _derived_dataset_id(prepared_set),
+        "ihv_storage_prefix": output_prefix + "/",
         "derived_from": [
             str(item["dataset_id"]) for item in extracted.get("source_inputs", [])
         ]

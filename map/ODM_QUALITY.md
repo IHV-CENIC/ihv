@@ -1,0 +1,118 @@
+# Orthomosaic Quality
+
+The processing goal is geometric accuracy and useful image detail. Processing speed is
+secondary.
+
+## Capture eligibility
+
+Exclude whole oblique or mixed nadir/oblique sets from orthomosaic processing, as directed on
+September 20. Preserve their sources for other uses. Do not retry them with a boundary crop or
+silently remove the oblique images. Review a grouped job's other members separately before
+processing them alone. Unknown camera pitch does not establish nadir eligibility.
+
+The current batch excludes March 25 `DJI_202603251120_004`, June 3 H4 `DJI_202606031418_006`,
+and the January 17 Cd group containing oblique source `DJI_202601171530_001`. The March 25
+boundary experiment is suspended. The controller retains their approval and execution history
+and reports these exclusions separately from failures.
+
+## Production settings
+
+RGB and multispectral jobs use SIFT features, high feature quality, high point-cloud quality,
+and dense reconstruction. RGB jobs no longer use `--fast-orthophoto`. Orthophotos use lossless
+DEFLATE compression. ODM reports remain enabled.
+
+New direct-ODM jobs use `--skip-3dmodel` as directed on September 20. This skips the separate
+full 3D mesh and its textures. Dense reconstruction and the 2.5D surface used by the
+orthomosaic remain enabled. Existing jobs retain their recorded arguments and completed model
+files.
+
+Multispectral jobs process aligned bands together and retain
+`--radiometric-calibration camera`. The installed ODM 3.6.2 code uses DJI horizontal irradiance
+metadata when present with this mode. Keep automatic primary-band selection until a source
+inspection supports a different band. Check complete capture families before comparing
+RGB-guided and spectral-band reconstruction. The pinned ODM 3.6.2 implementation removes Mavic
+3M RGB photos from multispectral reconstruction because the lenses differ. Automatic selection
+therefore uses Green for these inputs. Selecting RGB alone does not bypass that filter. A joint
+RGB-guided recovery needs a separate validated workflow.
+
+The requested orthophoto resolution remains 0.1 cm/pixel, with ODM's GSD cap enabled. This
+request does not establish 1 mm image detail or positional accuracy. Measure the effective
+output resolution against the source GSD. Do not force `--ignore-gsd` to create more pixels.
+
+Standard processing tiers reserve 8 CPUs/96 GiB, 16 CPUs/192 GiB, or 32 CPUs/320 GiB. File
+count and source bytes select the tier. Explicit recovery profiles retain their measured
+reservations. Processing jobs have a 48-hour deadline. Transfers keep their smaller
+reservations.
+
+The active September batch uses a 4 TiB shared scratch volume. It admits up to four processors
+and six total workspaces. New workspace admission requires 256 GiB free reserve plus the larger
+of 64 GiB or ten times each active and proposed source inventory. This conservative estimate
+does not guarantee peak scratch usage.
+
+## Validation and limits
+
+Check reconstructed capture positions, spatial gaps, band alignment, reprojection errors, and
+geometry before concluding that a setting improved quality. Examine the actual mosaic and its
+surface model. Nonempty pixels alone do not establish accuracy.
+
+Absolute accuracy requires suitable position measurements and independent checkpoints. Inspect
+RTK status, position uncertainty, GCPs, and checkpoints before making an accuracy claim. More
+memory cannot recover missing overlap or correct bad position measurements.
+
+The July 27 H4 experiment found that ultra feature extraction reconstructed fewer positions.
+More features and more matching neighbors also failed to produce a publishable improvement. The
+high point-cloud rerun retained the same 59 of 67 positions. Its fixed-grid gaps fell from
+10.08% to 9.07%, but eastern gaps and wavy rows remained. Shot parameters also changed, so this
+is a whole-run comparison, not an isolated causal estimate for point-cloud quality. Keep the
+published H4 mosaic unchanged. Keep high feature quality as the baseline. Test higher settings
+against it on representative RGB and multispectral captures before adopting them globally.
+
+Jobs already processing retain their recorded settings. New jobs use this policy after the
+controller reload. Track older outputs for comparison and selective reprocessing. The new
+defaults are configured and tested as commands. Their image-quality improvement still requires
+completed comparisons. The existing publisher checks pixel availability, not all these quality
+criteria. Automatic publication gating remains open work in `TODO.md`.
+
+## Sources
+
+- [ODM dense reconstruction shortcut](https://docs.opendronemap.org/arguments/fast-orthophoto/)
+- [ODM point-cloud quality](https://docs.opendronemap.org/arguments/pc-quality/)
+- [ODM primary-band selection](https://docs.opendronemap.org/arguments/primary-band/)
+- [ODM multispectral calibration](https://docs.opendronemap.org/multispectral/)
+- [ODM GSD cap](https://docs.opendronemap.org/arguments/ignore-gsd/)
+
+## Local processing workspace
+
+New direct-ODM approvals use one Pod with sequential download and processor init containers,
+then a final upload container. All stages share a disk-backed `emptyDir`. The storage request
+is ten times source bytes, with a 64 GiB minimum. CPU and memory follow the existing dataset
+profile. The scheduler reserves peak resources for the whole Pod lifetime.
+
+Upload verifies remote bytes before local cleanup. Ordinary processor errors upload a separate
+checkpoint and fail the Job. OOM, eviction, deadlines, or node loss can prevent that upload.
+Explicit local retries download sources again. Existing CephFS executions keep their original
+workspace and state transitions.
+
+The September 20 pilot uses 141 approved RGB images from `DJI_202603251213_005`. Its workspace
+mounted a local XFS device on `node-2-1.sdsc.optiputer.net`. This proves local storage use, but
+does not independently establish the physical drive type. Evidence is in
+`tmp/odm-local-scratch-20260920/`.
+
+This follows the
+[NRP High I/O Jobs guide](https://nrp.ai/documentation/userdocs/running/io-jobs/).
+
+## Output storage
+
+Raw capture sets belong under `IHV/SORTED/<set path>`. Processing products belong under
+`IHV/PUBLISHED/<set path>`. Both trees use the same boundary directory aliases, date, camera,
+and set names. For example, use `BLOCKS/B-North` for storage and `B North` for display. ODM
+workspaces use `derivatives/odm` beneath the published set. The web COG uses
+`odm_orthophoto.cog.tif` beneath that same set.
+
+The September 21 migration is in progress. Existing jobs and catalog records still use their
+recorded paths. Do not deploy the new path contract without migrating those references. The
+Studio now has 60 raw sets in matching folders on each volume. Its external volume has 43
+output folders under `PUBLISHED`. Upload, bisync, and checksum schedules remain paused. The
+retired Nextcloud folder syncs remain paused to prevent restoration of old paths. Verify upload
+baselines and actual upload selection before retiring old S3 keys. See `map/TODO.md` and
+`tmp/storage-layout-20260921/` for current evidence.

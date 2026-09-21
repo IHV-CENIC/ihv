@@ -431,9 +431,9 @@ def test_nightly_durable_claim_releases_only_after_success(
             "NIGHTLY_UPLOAD_FULL_AUDIT": full_audit,
         },
     )
-    assert result.returncode == (upload_exit or audit_exit), result.stderr
+    assert result.returncode == upload_exit, result.stderr
     modes = (tmp_path / "modes.txt").read_text().splitlines()
-    assert modes == (["copy", "audit"] if full_audit == "1" and upload_exit == 0 else ["copy"])
+    assert modes == ["copy"]  # Legacy FULL_AUDIT overrides cannot rejoin the two jobs.
     arguments = [json.loads(line) for line in calls.read_text().splitlines()]
     acquire = next(args for args in arguments if "acquire" in args)
     assert "--hold-until-release" in acquire

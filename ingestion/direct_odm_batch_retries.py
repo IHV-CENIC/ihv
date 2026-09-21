@@ -1,8 +1,9 @@
 """Orchestrate operator-selected direct-ODM retries while retaining failed-job evidence.
 
 This owner validates retry policy and writes the audit report while the shared Kubernetes owner
-submits and records the replacement Job identity. It does not copy the CephFS workspace; the
-batch tick later advances the replacement normally.
+submits and records the replacement Job identity. Legacy retries reuse the CephFS workspace.
+Local retries download sources again.
+The batch tick advances either replacement normally.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from ingestion.direct_odm_batch_job_support import (
 from ingestion.direct_odm_batch_process_job import (
     build_direct_odm_job as _build_direct_job,
 )
+from ingestion.direct_odm_local_job import build_local_odm_job
 from common.json_helpers import load_json_object as _load_json_object
 from common.json_helpers import write_json_object_atomically as _write_json_object_atomically
 from common.time_helpers import utc_now_iso as _utc_now_iso
@@ -35,7 +37,7 @@ def retry_failed_direct_odm_entry(
     batch_api: Any | None = None,
     retried_at: str | None = None,
 ) -> dict[str, str]:
-    """Submit one explicit direct-ODM retry without re-copying its CephFS workspace.
+    """Submit one explicit retry with the workspace policy of its source entry.
 
     Direct processors are costly, so this is intentionally operator-selected rather than an
     automatic retry. The completed or failed source Job remains available for diagnostics while
@@ -51,7 +53,7 @@ def retry_failed_direct_odm_entry(
         retried_at: Optional UTC timestamp for deterministic audit output.
 
     Returns:
-        Dataset ID, replacement Job name, and the ``odm_submitted`` state.
+        Dataset ID, replacement Job name, and its processing state.
 
     Raises:
         ValueError: If the selected manifest entry is absent, not terminally failed, or has no
@@ -80,6 +82,12 @@ def retry_failed_direct_odm_entry(
         raise ValueError(f"direct ODM retry Job already exists: {retry_name}")
 
     job = _build_direct_job(entry, batch_id=f"direct-retry-{retry_token}")
+    local_workspace = entry.get("workspace_mode") == "node_local"
+    if local_workspace:
+        job = build_local_odm_job(
+            entry, batch_id=f"direct-retry-{retry_token}", job_name=retry_name
+        )
+    next_state = "local_odm_submitted" if local_workspace else "odm_submitted"
     labels = dict(job["metadata"]["labels"])
     labels.update(
         {
@@ -103,7 +111,7 @@ def retry_failed_direct_odm_entry(
     retry_at = retried_at or _utc_now_iso(timespec="seconds")
     execution["requeue_reason"] = reason
     execution["requeued_at"] = retry_at
-    execution["state"] = "odm_submitted"
+    execution["state"] = next_state
     execution.pop("reason", None)
     execution.setdefault("retry_history", []).append(
         {
@@ -116,7 +124,7 @@ def retry_failed_direct_odm_entry(
             "previous_state": previous_execution.get("state"),
             "reason": reason,
             "retry_token": retry_token,
-            "reused_cephfs_workspace": True,
+            "reused_cephfs_workspace": not local_workspace,
         }
     )
     _write_json_object_atomically(manifest_path, manifest)
@@ -137,7 +145,7 @@ def retry_failed_direct_odm_entry(
             "status": "submitted",
         },
     )
-    return {"dataset_id": dataset_id, "job_name": retry_name, "state": "odm_submitted"}
+    return {"dataset_id": dataset_id, "job_name": retry_name, "state": next_state}
 
 
 def _manifest_entry(manifest: Mapping[str, Any], dataset_id: str) -> dict[str, Any]:

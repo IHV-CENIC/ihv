@@ -461,3 +461,30 @@ assert.equal(failed.sensors.status,"fulfilled");
         capture_output=True,
         text=True,
     )
+
+
+def test_imagery_boundary_aliases_share_one_display_group() -> None:
+    """Catalog aliases must collapse to one imagery group while preserving route labels."""
+    script = r"""
+import fs from "node:fs";
+import assert from "node:assert/strict";
+import { stripTypeScriptTypes } from "node:module";
+let source = fs.readFileSync("map/frontend/src/mapDatasetMetadata.ts", "utf8");
+source = source.replace(/import boundaryAliases from .*?;/,
+  `const boundaryAliases = ${fs.readFileSync("ingestion/boundary_aliases.json", "utf8")};`);
+source = source.replace(/import type .*?;/gs, "");
+const encoded = Buffer.from(stripTypeScriptTypes(source)).toString("base64");
+const module = await import("data:text/javascript;base64," + encoded);
+const feature = (value) => ({properties: {"ihv:block_id": value}});
+const labels = ["B North", "B-North", "b north"]
+  .map((value) => module.datasetBoundaryLabel(feature(value)));
+assert.deepEqual(new Set(labels), new Set(["B North"]));
+assert.equal(module.datasetBoundaryLabel(feature("Big-2")), "UgCS - Big 2");
+"""
+    subprocess.run(
+        ["node", "--disable-warning=ExperimentalWarning", "--input-type=module", "-e", script],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )

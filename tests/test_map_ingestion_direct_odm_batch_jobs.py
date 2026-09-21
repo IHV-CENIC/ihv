@@ -55,7 +55,7 @@ def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
     upload = workspace_upload["spec"]["template"]["spec"]["containers"][0]
     assert process["resources"]["requests"] == {
         "cpu": "32",
-        "memory": "160Gi",
+        "memory": "320Gi",
         "ephemeral-storage": "100Gi",
     }
     assert "nvidia.com/gpu" not in process["resources"]["limits"]
@@ -153,10 +153,10 @@ def test_direct_odm_resources_scale_only_for_complete_small_source_inventories()
     """Both count and bytes must fit a tier before the processor reservation shrinks."""
 
     cases = (
-        (512, 8 * 1024**3, "compact", "8", "48Gi", "1", "4096"),
-        (1200, 16 * 1024**3, "balanced", "16", "96Gi", "2", "8192"),
-        (1201, 16 * 1024**3, "full", "32", "160Gi", "2", "16384"),
-        (512, 16 * 1024**3 + 1, "full", "32", "160Gi", "2", "16384"),
+        (512, 8 * 1024**3, "compact", "8", "96Gi", "1", "4096"),
+        (1200, 16 * 1024**3, "balanced", "16", "192Gi", "2", "8192"),
+        (1201, 16 * 1024**3, "full", "32", "320Gi", "2", "16384"),
+        (512, 16 * 1024**3 + 1, "full", "32", "320Gi", "2", "16384"),
     )
     for file_count, total_size, profile, cpu, memory, download_cpu, cache_max_mib in cases:
         entry = _entry() | {"file_count": file_count, "total_size": total_size}
@@ -578,3 +578,41 @@ def test_group_download_restarts_after_later_member_failure(tmp_path: Path) -> N
     assert second.returncode == 0, second.stderr
     assert len(list((tmp_path / "work/images").glob("*.jpg"))) == 2
     assert not list((tmp_path / "work").glob("member-*"))
+
+
+@pytest.mark.parametrize("asset_class", ["drone_rgb_image", "drone_multispectral"])
+@pytest.mark.parametrize("local_workspace", [False, True])
+def test_quality_processing_preserves_dense_geometry_and_sensor_options(
+    asset_class: str,
+    local_workspace: bool,
+) -> None:
+    """Production mosaics retain dense geometry and sensor-specific calibration."""
+    import shlex
+    from ingestion.direct_odm_local_job import build_local_odm_job
+
+    entry = _entry() | {"asset_class": asset_class}
+    builder = build_local_odm_job if local_workspace else build_direct_odm_job
+    job = builder(entry, batch_id="quality-policy")
+    pod = job["spec"]["template"]["spec"]
+    process = pod["initContainers"][1] if local_workspace else pod["containers"][0]
+    script = process["args"][0]
+    if local_workspace:
+        wrapper_args = shlex.split(script)
+        script = wrapper_args[wrapper_args.index("/bin/bash") + 2]
+    command = script[script.index("python3 run.py ") :]
+    args = shlex.split(command.replace("\\\n", " "))
+    assert args[args.index("--feature-quality") + 1] == "high"
+    assert args[args.index("--pc-quality") + 1] == "high"
+    assert args[args.index("--orthophoto-compression") + 1] == "DEFLATE"
+    assert "--fast-orthophoto" not in args
+    assert "--skip-3dmodel" in args
+    assert "--use-3dmesh" not in args
+    assert "--ignore-gsd" not in args
+    assert "--skip-report" not in args
+    assert job["spec"]["activeDeadlineSeconds"] == (216000 if local_workspace else 172800)
+    if asset_class == "drone_multispectral":
+        assert args[args.index("--radiometric-calibration") + 1] == "camera"
+        assert args[args.index("--primary-band") + 1] == "auto"
+    else:
+        assert "--radiometric-calibration" not in args
+        assert "--primary-band" not in args

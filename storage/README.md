@@ -260,22 +260,27 @@ reports the proposed file count and bytes without transfers. `UPLOAD_METADATA_CA
 the cache location. The installer creates an isolated `upload-venv` with boto3. `UPLOAD_PYTHON`
 can select another Python interpreter with boto3 installed.
 
-The Sunday 02:00 Pacific run also performs the Saturday-night content audit after both uploads
-finish. The audit compares complete local and S3 contents with
-`rclone check --download --one-way`. This includes objects without a stored S3 checksum. It
-reports differences without repairing or deleting either copy. It reads all included contents
-from S3, so the weekly audit can take several hours.
+The nightly upload runs at 02:00 and releases its inventory lock after both copies finish. The
+separate `com.ihv.checksum-audit` LaunchAgent runs on Sunday at 04:00 local time. It uses
+`rclone check --download --one-way` to compare complete local and S3 contents. This includes
+objects without stored S3 checksums. It reports differences without repairing or deleting data.
 
 The audit uses the same raw/sorted exclusions as uploads. It writes `raw.txt` and `sorted.txt`
 under `~/Library/Logs/ihv/checksum-audit/<UTC timestamp>/`. Both trees are checked even when
-the first reports differences. A failed audit marks the nightly state as failing and releases
-the inventory lock because the upload writers have finished. The existing watchdog reports that
-failure. The launch-day choice is retained through lock waits, including a wait past midnight.
+the first reports differences. Its separate status file is
+`~/Library/Application Support/IHV/checksum-audit-state.json`. Its log is
+`~/Library/Logs/ihv/ihv-checksum-audit.log`. Audit errors do not change nightly upload status.
+The existing nightly watchdog does not monitor this separate audit status.
 
-Use `UPLOAD_MODE=audit` with the shared uploader for a manual read-only audit. Set
-`UPLOAD_AUDIT_REPORT_DIR` to choose its report directory. `NIGHTLY_UPLOAD_FULL_AUDIT=0` or `1`
-overrides the wrapper's Sunday selection for an explicit run. The installed daily 02:00
-schedule continues to own both nightly copies and the weekly audit.
+The audit holds only its own local `checksum-audit.lock`. It does not hold the media inventory
+or media-tree writer lock, so uploads and ODM publication can proceed. Concurrent changes can
+produce differences during the comparison. Review or repeat those checks before any repair. The
+audit still reads all included contents and can use substantial disk and network bandwidth.
+
+For a manual audit, run `~/Library/Scripts/ihv/run-checksum-audit.sh` or kickstart its
+LaunchAgent. Set `UPLOAD_AUDIT_REPORT_DIR` to choose the report directory.
+`NIGHTLY_UPLOAD_FULL_AUDIT` no longer affects nightly uploads. The installer installs and loads
+both independent agents.
 
 The shared uploader retains an explicit `DELETE_REMOVED=1` maintenance mode for supervised
 reconciliation. That mode requires live bucket versioning, uses hash-based rename tracking, and

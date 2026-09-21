@@ -28,8 +28,8 @@ fi
 source_uri="${1:?source HTTP(S) URI or local raster is required}"
 destination_key="${2:?destination key is required}"
 destination_key="${destination_key#/}"
-if [[ "${destination_key}" != IHV/PUBLISHED/COG/* ]]; then
-	echo "Destination must be under IHV/PUBLISHED/COG/." >&2
+if [[ "${destination_key}" != IHV/PUBLISHED/* ]]; then
+	echo "Destination must be under IHV/PUBLISHED/." >&2
 	exit 2
 fi
 

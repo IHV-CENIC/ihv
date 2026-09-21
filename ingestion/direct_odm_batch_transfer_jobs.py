@@ -14,6 +14,7 @@ import shlex
 from collections.abc import Mapping
 from typing import Any, Literal
 
+from ingestion.media_storage_paths import published_set_prefix
 from ingestion.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE,
     direct_odm_scratch_workspace_volume,
@@ -114,9 +115,16 @@ def build_direct_odm_transfer_job(
         )
         if entry.get("source_inputs"):
             container["args"][0] = _group_download_script(entry, f"/workspace/{job_id}")
+        if entry.get("source_image_scope") == "root_native_only":
+            script = container["args"][0].replace("rclone copy ", "rclone copy --max-depth 1 ")
+            script += (
+                f'test "$(find /workspace/{job_id}/images -type f | wc -l)" '
+                f"-eq {int(entry['file_count'])}\n"
+            )
+            container["args"][0] = script
     else:
         container = _workspace_upload_container(
-            str(entry["set_prefix"]).strip("/"),
+            published_set_prefix(str(entry["set_prefix"]).strip("/")),
             f"/workspace/{job_id}",
         )
     return build_rclone_transfer_job(

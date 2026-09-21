@@ -191,6 +191,7 @@ macos_install_nightly_payload() {
     python3 -m venv "${MACOS_INSTALL_SCRIPTS_DIR}/upload-venv"
     "${MACOS_INSTALL_SCRIPTS_DIR}/upload-venv/bin/python3" -m pip install 'boto3>=1.43.74,<2'
     macos_install_copy_wrapper_script "run-nightly-upload.sh"
+    macos_install_copy_wrapper_script "run-checksum-audit.sh"
     cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/upload_ihv_data.sh" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
     chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
@@ -250,6 +251,7 @@ macos_install_nightly_payload() {
         return 1
     fi
     macos_install_plist "com.ihv.nightly-upload.plist.tpl"
+    macos_install_plist "com.ihv.checksum-audit.plist.tpl"
 }
 
 macos_install_upload_bisync_payload() {

@@ -14,4 +14,4 @@ def test_direct_odm_scratch_is_shared_cephfs_with_a_multi_job_quota() -> None:
     assert "namespace: ihv-cenic" in manifest
     assert "- ReadWriteMany" in manifest
     assert "storageClassName: rook-cephfs-pacific" in manifest
-    assert "storage: 2Ti" in manifest
+    assert "storage: 4Ti" in manifest

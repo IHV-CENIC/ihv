@@ -1,5 +1,57 @@
 # Changelog
 
+- Prepare matching raw and published set paths, normalize imagery boundary aliases, and exclude
+  processing outputs from raw backups. Move Studio folders and start verified S3 copies.
+  Catalog changes, upload baseline verification, and retirement of old keys remain pending.
+- Disable the separate full 3D mesh in new direct-ODM jobs. Retain high-quality dense
+  reconstruction, the orthomosaic surface, calibration, and resolution limits.
+
+- Exclude three known oblique or mixed-view processing datasets from the active ODM batch. Stop
+  the March 25 boundary experiment and preserve source files and execution history.
+
+- Exclude downloaded Dragino HTML and upstream firmware clones from Prettier. Fix formatting in
+  our research documents and preserve power formulas as literal text.
+
+- Separate the Sunday checksum audit from nightly upload. Each has its own LaunchAgent and
+  status. The read-only audit no longer holds the media inventory lock that ODM publication
+  uses.
+
+- Direct ODM now supports sequential download, processing, and verified upload on node-local
+  scratch. Existing CephFS jobs retain their state. Local retries download fresh sources.
+
+## 2026-09-19
+
+- Accept 63 pending imagery sources and queue 42 native-image sources as 32 processing
+  datasets. Preserve technical holds and all boundary associations. Verify six combined
+  missions with capture metadata and overlapping image pairs.
+
+- Review ten April–June captures with fourteen companions. Propose seven sets, retain three
+  incomplete estimates and three assignment holds, and flag exported video frames before ODM.
+  Hold the May 29 Cb video source pending review of its secondary H4 scan.
+
+- Review ten March M3M captures with four same-day companions. Keep six proposed sets
+  incomplete, hold four video-led sets, and flag two missing video counterparts for recovery.
+
+- Review ten older M3M captures with three same-day sorted companions. Propose six boundary
+  associations across five sets and hold five captures with unresolved coverage or viewing
+  direction.
+
+- Inspect the June 3 H4 nadir alignment. Extreme sparse outliers disappear, but fewer camera
+  positions reconstruct. Start an isolated dense test and retain the publication hold.
+
+- Complete the July 27 H4 high point-cloud comparison. Gaps decrease slightly, but distortion
+  remains. Preserve the published mosaic. Identify mixed viewing angles in June 3 H4 and start
+  a separate alignment recovery test with verified copies of downward-looking images.
+
+- Expand ODM scratch storage to 4 TiB and admit three more approved downloads. Verify the
+  repaired Big 4 sources and B North raster coverage. Start an isolated H4 quality comparison
+  with automatic evidence collection.
+
+- Separate active ODM and transfer admission in the ingestion recovery controller. Resume two
+  failed datasets and hold two invalid meshes for inspection.
+- Use dense RGB reconstruction and high point-cloud quality for new orthomosaics. Preserve
+  multispectral calibration, increase processing memory, and extend processing deadlines.
+
 ## 2026-09-18
 
 - Inspect July 27 H4 eastern source frames. Record sparse consecutive matches and wide capture

@@ -47,6 +47,7 @@ def build_direct_odm_batch_approval_manifest(
             candidates.append(
                 {
                     **summary,
+                    "workspace_mode": set_record.get("workspace_mode", "node_local"),
                     "approval": {
                         "approved_at": timestamp,
                         "approved_by": approved_by,

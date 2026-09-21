@@ -29,6 +29,7 @@ from ingestion.direct_odm_batch_transfer_jobs import (
 from ingestion.sorted_odm_publication import (
     public_asset_is_available as _public_asset_is_available,
 )
+from ingestion.direct_odm_local_job import build_local_odm_job, local_odm_job_name
 
 
 @dataclass(frozen=True)
@@ -119,6 +120,13 @@ def _advance_queued(transition: _Transition) -> dict[str, str]:
         transition.execution["state"] = "awaiting_public_cog"
         return _publication.advance_publication_state(transition)
     if transition.context.submit:
+        if transition.entry.get("workspace_mode") == "node_local":
+            job = build_local_odm_job(transition.entry, batch_id=transition.context.batch_id)
+            _kubernetes.submit_job(
+                transition.context.batch_api, job, transition.execution, stage="direct_odm"
+            )
+            transition.execution["state"] = "local_odm_submitted"
+            return transition.result()
         download_job = _build_transfer_job(
             transition.entry,
             stage="source-download",
@@ -189,7 +197,27 @@ def _advance_odm_submitted(transition: _Transition) -> dict[str, str]:
     return transition.result()
 
 
+def _advance_local_odm_submitted(transition: _Transition) -> dict[str, str]:
+    """Advance only after local processing and verified upload both succeed."""
+
+    observation = _kubernetes.observe_job(
+        transition.context.batch_api,
+        transition.execution,
+        stage="direct_odm",
+        default_name=local_odm_job_name(transition.dataset_id),
+    )
+    if observation.state in {"failed", "missing"}:
+        transition.execution["state"] = "failed"
+        transition.execution["reason"] = f"local_odm_job_{observation.state}"
+    elif observation.state == "succeeded":
+        transition.execution["workspace_upload_job_name"] = observation.identity.name
+        transition.execution["workspace_upload_job_namespace"] = observation.identity.namespace
+        transition.execution["state"] = "workspace_upload_submitted"
+    return transition.result()
+
+
 _STATE_HANDLERS: dict[str, _StateHandler] = {
+    "local_odm_submitted": _advance_local_odm_submitted,
     "odm_download_submitted": _advance_download_submitted,
     "odm_submitted": _advance_odm_submitted,
     "queued": _advance_queued,

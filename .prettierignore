@@ -39,3 +39,7 @@ sensors/chirpstack/codecs/em500_pp_decoder.js
 
 # Helm templates (contain Go templating that YAML formatters may rewrite)
 splat/helm/splat-argo/templates/*.yaml
+
+# Downloaded vendor pages and upstream firmware clones; preserve original bytes.
+sensors/dragino-gateway/reference-pages/
+sensors/dragino-gateway/source/

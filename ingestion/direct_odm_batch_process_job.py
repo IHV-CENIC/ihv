@@ -56,7 +56,7 @@ def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str
         name=direct_odm_job_name(dataset_id),
         namespace=DIRECT_ODM_JOB_NAMESPACE,
         labels=labels,
-        active_deadline_seconds=43200,
+        active_deadline_seconds=172800,
         containers=[
             _process_container(
                 job_id,
@@ -131,10 +131,14 @@ def _odm_options(asset_class: str) -> str:
         ValueError: If the asset class has no direct-ODM processor contract.
     """
 
+    quality_options = (
+        "--feature-quality high --pc-quality high --orthophoto-compression DEFLATE"
+        " --skip-3dmodel"
+    )
     if asset_class == "drone_multispectral":
-        return "--radiometric-calibration camera"
+        return quality_options + " --radiometric-calibration camera --primary-band auto"
     if asset_class == "drone_rgb_image":
-        return "--fast-orthophoto"
+        return quality_options
     raise ValueError(f"unsupported direct ODM asset class: {asset_class}")
 
 

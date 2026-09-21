@@ -1,5 +1,11 @@
 # Map Application TODO
 
+- [ ] Review the secondary H4 scan in May 29 `DJI_202605291338_005` before moving or processing
+      that source. Preserve its proposed Cb association and unresolved H4 association.
+      Pitch-only H4 coverage is 11.837%; the same-day native H4 `1257_002` companion estimates
+      90.646%. The Cb-only crop does not settle H4 scope. Evidence:
+      `tmp/sorting-older10c-20260919/`.
+
 ## MVP Checklist
 
 - Upload and register I360 row-video captures.
@@ -28,17 +34,97 @@
 
 ## Priority Task
 
-- [ ] Keep imported Dragino reference HTML and OpenWrt source outside repository formatters.
-      The September 18 root lint and isolated full gate fail on vendor HTML/LuCI syntax under
-      `sensors/dragino-gateway/reference-pages/` and `sensors/dragino-gateway/source/`.
-      Preserve those research artifacts and their checksums. Evidence:
-      `tmp/sorting-next10-20260918/lint.log` and `tmp/gallery-gps-labels-20260918/all.log`.
+- [ ] Audit video-frame exports before processing May 25 Big 3 source `DJI_202605251334_004`.
+      Its 12,632 TIFFs are consecutive exports from the first F video, alongside three video
+      pairs and large metadata files. Preserve their source relation and do not count them as
+      native multispectral capture families. Verify frame timing, sensor/band layout, and
+      sampling before selecting ODM inputs. Evidence: `tmp/sorting-older10c-20260919/`.
+
+- [ ] Reconcile missing video counterparts in March 25 M3M sources before moving them.
+      `DJI_202603251241_001` lacks `DJI_20260325124259_0001_D_point0.MP4` in S3.
+      `DJI_202603251254_002` lacks `DJI_20260325125705_0001_D_point0.MP4` and retains only
+      chunks 0–2 of the declared four-part upload. Check the Mac Studio originals and transfer
+      receipts. Preserve chunks and all source folders until verified recovery. Evidence:
+      `tmp/sorting-older10b-20260919/review.json`, `integrity_holds`.
+
+- [/] Validate the quality-focused ODM policy on RGB and multispectral captures. Remove the RGB
+  sparse-only shortcut, use high dense reconstruction, retain sensor calibration, and keep GSD
+  limits. Double standard processing memory and allow 48 hours. Verify the live controller uses
+  the policy for new jobs. Compare reconstruction completeness, gaps, band alignment, and
+  geometry before declaring improvement. Add publication quality gates beyond nonempty pixels.
+  Audit RTK/GCP evidence before claiming absolute accuracy. See `ODM_QUALITY.md` and
+  `tmp/odm-quality-policy-20260919/`. July 27 H4 high point-cloud comparison completed with
+  59/67 positions. Fixed-grid gaps declined from 10.08% to 9.07%, but row distortion and
+  eastern gaps remain. Keep the current publication. The comparison changes shot parameters, so
+  it does not isolate one setting.
+
+- [ ] Prepare verified ODM metadata before reserving heavy processing resources. Large M3M jobs
+      spend substantial time reading metadata with low CPU use. Preserve the pinned ODM parser,
+      metadata schema, and source-byte checks when separating this stage.
+
+- [x] Exclude known oblique sets from orthomosaic processing. The September 20 instruction
+      supersedes the March 25 boundary recovery and June 3 H4 nadir-subset experiment.
+      Controller v12 excludes March 25 `DJI_202603251120_004`, June 3 H4
+      `DJI_202606031418_006`, and the January 17 Cd group containing oblique source
+      `DJI_202601171530_001`. Preserve source files and prior execution history. The March 25
+      failure checkpoint verified 2,306 files with zero differences before the Job stopped. The
+      separate boundary experiment is suspended. Other reviewed oblique video sets remain held.
+      Evidence: `tmp/odm-oblique-exclusions-20260920/`.
+
+- [ ] Add camera-orientation eligibility checks before ODM admission. Exclude whole oblique and
+      mixed-view sets. Keep unknown pitch explicit. Audit remaining source imagery before
+      claiming all queued sets are nadir. Review the January 17 companion separately rather
+      than processing the excluded combined mission. See `ODM_QUALITY.md`.
+
+- [ ] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 still uses
+      Ceph. Metadata loading took 3 hours 43 minutes, and undistortion workers wait on Ceph I/O
+      without CPU throttling. Compare local-stage timings before migrating its workspace. New
+      direct-ODM jobs now use `--skip-3dmodel`, retaining dense reconstruction and the 2.5D
+      surface. Existing runs retain their recorded arguments. Verify the next admitted job.
+      March 25 cloud outliers caused a 964 by 668 km extent and over seven hours of rendering.
+      Add a fail-fast geometry guard for eligible nadir sets. Evidence:
+      `tmp/odm-slow-20260920/`.
+
+- [ ] Reconcile B North product coverage provenance. The June 26 grouped product plan declares
+      capture `DJI_202606261337_008` as its source but carries individual coverage metadata for
+      `DJI_202606261144_004`. Preserve the historical receipt. Correct the source-specific
+      claim through the normal publication path after checking the approved source inputs.
+      Evidence: `tmp/odm-quality-followup-20260919/report.md`.
+
+- [ ] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
+      under the September 20 whole-set oblique exclusion. Retain the following historical
+      evidence. Both failed during orthophoto rendering with OOM. H4's mesh spans 951 by 1,739
+      metres, while camera positions span 153 by 170 metres. P's mesh spans 2,162 by 665
+      metres, while camera positions span 267 by 232 metres. Inspect outliers and valid surface
+      extent before selecting a recovery. Evidence: `tmp/ingestion-reconcile-20260919/`. June 3
+      H4 includes 16 oblique capture families, of which 12 entered reconstruction. The isolated
+      June 3 nadir alignment reconstructed 57 of 72 positions, versus 64 in the original run.
+      Sparse extent is now 157 by 158 metres with no kilometre-scale outliers. The plot retains
+      survey gaps. Job `h4-june3-nadir-dense-20260919` is testing a full mosaic in a separate
+      workspace. Check geometry, coverage, rows, and band alignment before publication.
+      Preserve all 440 source files and both previous reconstructions. July 3 P has nadir
+      inputs but 23 sparse points more than 10 km from the median. This observation is not an
+      approved filtering threshold. Evidence: `tmp/odm-quality-results-20260919/` and
+      `tmp/odm-nadir-review-20260919/`.
+
+- [ ] Add an input-family check for mixed RGB and multispectral sources. June 26 B North has
+      592 RGB files but only 360 complete four-band multispectral families. The recovery
+      retains all 2,032 inputs and processes 1,440 multispectral files. It has passed band
+      matching. Preserve unmatched RGB sources and report their separate processing status.
+
+- [x] Keep imported Dragino reference HTML and OpenWrt source outside repository formatters.
+      Exclude only `sensors/dragino-gateway/reference-pages/` and its upstream `source/` clones
+      from Prettier. Format our research notes and preserve multiplication formulas in code
+      blocks. Refresh checksums for the three formatted collection documents. All 12 vendor
+      HTML snapshots remain unchanged. Evidence: `tmp/dragino-lint-20260920/`.
 
 - [ ] Prevent return-flight paths from inflating capture coverage. The July 15 P/Q set
       `DJI_202607151114_003` falsely covers 93.492% of F when its straight return leg enters a
       convex footprint. Use scan segments in production estimates and retain excluded ranges.
-      Handle July 14 oblique-video scan pitch and empty sidecars. Resolve the MRK/photo clock
-      offset before automatic grouping across telemetry sources. Reproduce from
+      June 2 Cb also shows a return leg with unchanged scan pitch. Pitch filtering alone is
+      insufficient. Scoped review evidence is in `tmp/sorting-older10c-20260919/`. Handle July
+      14 oblique-video scan pitch and empty sidecars. Resolve the MRK/photo clock offset before
+      automatic grouping across telemetry sources. Reproduce from
       `m3m-next10-20260918/evidence.tgz` in the map-ingestion reports prefix.
 
 <!-- working-on: Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September 14, 2026. -->
@@ -46,6 +132,90 @@
 - [/] Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September
   14, 2026.
   - Establish a current inventory baseline and rank review blockers.
+  - [/] Align raw sets under `IHV/SORTED` with outputs under `IHV/PUBLISHED`. Normalize
+    boundary directory aliases. Migrate pipeline and catalog references with verified copies,
+    then reconcile Studio files and upload baselines before retiring old keys. Keep active
+    processing workspaces intact. Evidence: `tmp/storage-layout-20260921/`.
+    - Studio folder moves are complete: 60 raw sets on each volume and 43 output folders on the
+      external volume. Same-volume exclusive renames preserved folder identities. Upload,
+      bisync, checksum, and retired Nextcloud folder syncs remain paused.
+    - S3 copies retain original objects and record verified identities. The supervised worker
+      resumes from receipts after pod replacement. Complete the copies, catch up outputs from
+      active jobs, migrate catalog and controller references, then verify upload selection.
+    - Preserve the distinct legacy Cd and H5 COGs under their approved Ce and H4 set paths.
+      Keep stable dataset IDs and explicit historical provenance. The March 18 P and January 7
+      I360 demonstration records are fixture exceptions, not physical migration candidates.
+  - [x] Accept all pending proposed sets and queue eligible processing. The acceptance manifest
+        contains 63 sources and 110,804 verified objects. Queue 42 native-image sources as 32
+        datasets. Preserve 21 processing holds and twelve unassigned review holds. Six combined
+        missions have camera, timing, and visual-overlap evidence. Process the two February 8
+        sources separately because their sampled camera angles differ. Keep source folders
+        fixed during processing. Store mission outputs separately and retain every boundary
+        association. Controller v9 has all 32 new datasets queued, with no errors. The prior 21
+        execution records are unchanged, and the live checkpoint matches S3. Nineteen job tests
+        and both reviews pass. Evidence: `tmp/sorting-accept-all-20260920/` and
+        `m3m-accept-all-20260920/` in the reports prefix.
+  - [ ] Verify the accepted batch through reconstruction, COG publication, and live raster
+        coverage. Inspect cross-source registration for the six combined missions. Resolve the
+        21 processing holds through frame extraction, source recovery, or the recorded scope
+        review. Physical sorting and boundary-clipped views remain separate follow-ups.
+  - [ ] Replace the acceptance controller native-root transfer overlay with a tested option in
+        the transfer owner before reuse. Preserve nested source files, while excluding them
+        from another capture date. See `tmp/sorting-accept-all-20260920/transfer-overlay.py`.
+  - [x] Review ten April 29–June 3 M3M captures with fourteen same-day companions. Verify
+        15,711 primary files and 20,378 source files overall. Seven sets have nine proposed
+        associations. Big 3 video coverage is 94.423%. May 29 still coverage is Ca 93.747%, Cb
+        97.973%, and Cc 90.450%. Two Cb video sets qualify through that same-day group. Keep
+        June 2 Cb at 31.413%, June 3 Ca at 69.874%, and B North at 33.378% incomplete. Three
+        transit-loop sets remain unassigned. Retain the May 25 frame-export processing hold.
+        Video estimates use audited pitch ranges and buffered scan regions, excluding return
+        paths even when pitch stays fixed. No files moved. Evidence:
+        `tmp/sorting-older10c-20260919/` and `m3m-older10c-20260919/` in the reports prefix.
+  - [x] Review ten March 3–26 M3M captures with four same-day companions. Verify 5,382 primary
+        files plus three preserved upload chunks, and 15,501 total source objects. Propose nine
+        associations across six sets, all retaining an incomplete boundary. March 3 G qualifies
+        through a 99.911% same-day union, but N remains 68.584%. March 25 F union is 72.264%.
+        March 26 Big 3 and Big 4 unions are 80.043% and 42.651%. Keep four video-led sets
+        unassigned and two proposed sources on integrity hold. Use MRK still positions only for
+        these estimates. Four March 25 MRK clocks are invalid, so relative photo timing remains
+        unresolved. No media moved. Evidence: `tmp/sorting-older10b-20260919/` and
+        `m3m-older10b-20260919/` in the reports prefix.
+  - [x] Review ten older M3M sets from January 17 through February 19 with three sorted
+        same-day companions. Verify 13,092 primary files and 22,336 files including companions.
+        Propose five sets for Cd, Cb, Cb/Cc, and P. January Cd union is 94.550%. February 8
+        Ca-Cc union is 99.982%, including the sorted Ca companion. P union is 88.740%. Hold the
+        Cc perimeter pass and four video-heavy captures because convex enclosures do not
+        establish interior coverage. Keep six boundary associations proposed. No media moved.
+        Evidence: `tmp/sorting-older10-20260919/` and `m3m-older10-20260919/` in the
+        map-ingestion reports prefix.
+  - [x] Separate the weekly checksum audit from nightly upload. The installed Studio agents
+        retain the 02:00 upload and run the audit independently on Sunday at 04:00. Uploads
+        release the media lock after copying. Installed schedule checks and the audit dry run
+        passed. Evidence: `tmp/separate-checksum-audit-20260920/`.
+  - [ ] Add independent checksum-audit watchdog monitoring. Read the separate
+        `checksum-audit-state.json` without changing the nightly-upload alert identity.
+  - September 20 local scratch: new approvals use sequential download, ODM, and verified upload
+    containers in one Pod. The approved 141-image March 25 pilot started on local XFS. Retain
+    the four existing CephFS processors. Controller v10 adopts the pilot and migrates queued
+    entries only. Local retries download sources again. Peak resources remain reserved
+    throughout each Pod. Completion and publication evidence remain open until the pilot
+    finishes. Evidence: `tmp/odm-local-scratch-20260920/`.
+  - [ ] Enable local PVC scratch for separate ODM stage Pods. The September 20 1 GiB
+        `local-storage` probe remained unbound. The scheduler found no matching volumes on 266
+        nodes. Other nodes failed scheduling constraints. The class has no dynamic provisioner.
+        Arrange eligible local volumes or a local provisioner, then verify cross-Pod
+        persistence, NVMe backing, and cleanup after upload verification. The test Pod and PVC
+        were deleted. Evidence: `tmp/odm-local-pvc-probe-20260920/`. Production jobs were
+        unchanged.
+  - September 19 recovery: controller v7 replaced the shared two-dataset cap with four ODM
+    slots and six active workspaces. June 26 B North passed its previous band-matching failure.
+    June 1 Big 4 resumed its partial download with byte verification. July 3 Ca–Cc advanced to
+    upload. The checkpoint has nine completed, six active, four queued, and two geometry holds.
+    Big 4 byte verification then found 106 differing local files and 1,629 matches. A second
+    repair preserves the differing files, forces their transfer, and requires a full byte
+    check. The quality controller v8 retains separate stage limits and uses a larger scratch
+    budget. Review reconciliation scanned 50 records for 118 unsorted capture names. Name
+    mentions do not prove approval. Retain all unaccepted sorting proposals.
   - September 18 execution instruction: apply the 35 approved assignments now and verify the
     pipeline. This supersedes the earlier move deferral below. Keep the four pending proposals
     and all mixed holds outside execution. The pinned approval contains 46,385 files and
@@ -92,8 +262,8 @@
     the Big routes. Include reviewed companions already in the sorted archive. Preserve
     multiple boundary associations and separate source folders. Exclude travel-only boundary
     associations. Report individual coverage, group union coverage, and the best individual
-    value. Count overlap once. Individual coverage below 90% is incomplete unless its same-day
-    group exceeds 90%. Use unrounded ratios. Coverage grouping does not approve assignments.
+    value. Count overlap once. Individual coverage below 85% is incomplete unless its same-day
+    group exceeds 85%. Use unrounded ratios. Coverage grouping does not approve assignments.
     Earlier individual-only and video-only checkpoints below are historical. The same-day group
     assessment supersedes their effective coverage status where applicable.
   - [x] Generate a GPS comparison image for each M3M, Mini, and i360 capture in the report

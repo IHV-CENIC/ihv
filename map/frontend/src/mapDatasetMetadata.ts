@@ -104,6 +104,15 @@ export function isTinyOrthomosaicCog(feature: MapFeature, asset: RasterAsset): b
 /** Return the normalized vineyard block label used by public raster controls. */
 export function datasetBlock(feature: MapFeature): string {
   const block = String(feature.properties?.["ihv:block_id"] || "").trim();
+  for (const [canonical, alias] of Object.entries(boundaryAliases.blocks)) {
+    if (
+      [canonical, alias.path, alias.display].some(
+        (name) => name.toLowerCase() === block.toLowerCase(),
+      )
+    ) {
+      return alias.display;
+    }
+  }
   return block || "All";
 }
 

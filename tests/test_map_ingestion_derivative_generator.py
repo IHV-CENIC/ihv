@@ -72,7 +72,7 @@ def test_derivative_plan_covers_supported_media_products() -> None:
         "skipped_set_count": 1,
     }
     assert jobs_by_product[("m3m-2026-03-25-dji-001", "cog")]["destination_prefix"] == (
-        "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
+        "IHV/PUBLISHED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
     )
     assert (
         jobs_by_product[("i360-2026-01-07-vid-022", "panorama")]["required_tool"]
@@ -84,10 +84,10 @@ def test_derivative_plan_covers_supported_media_products() -> None:
     assert m3m_metadata["vegetation_index_products"] == [
         {
             "destination_prefix": (
-                "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/ndvi-cog/"
+                "IHV/PUBLISHED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/ndvi-cog/"
             ),
             "destination_uri": (
-                "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/"
+                "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2026-03-25/m3m/"
                 "DJI_202603251450_001/derivatives/ndvi-cog/"
             ),
             "job_id": "m3m-2026-03-25-dji-001::ndvi-cog",

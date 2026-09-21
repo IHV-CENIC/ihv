@@ -28,6 +28,8 @@ def test_dry_run_syncs_raw_and_canonical_sorted_prefixes(tmp_path: Path) -> None
         assert result.stderr.count(f"--exclude {pattern}") == 2
     assert result.stderr.count("upload_metadata.py") == 2
     assert result.stderr.count("--workers 32 --transfers 8") == 2
+    assert "--exclude **/derivatives/**" in result.stderr
+    assert "--exclude MISSIONS/**" in result.stderr
     assert "--exclude **/_COMBINED SET - continues *.txt" in result.stderr
     assert "--exclude **/_SPLIT SET - from set *.txt" in result.stderr
     assert "--checksum" not in result.stderr

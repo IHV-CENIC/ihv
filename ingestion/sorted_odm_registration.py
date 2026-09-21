@@ -143,6 +143,8 @@ def _derived_dataset_metadata(
             "storage_uri",
         )
     }
+    if product.get("ihv_storage_prefix"):
+        metadata["ihv_storage_prefix"] = product["ihv_storage_prefix"]
     if report_uri:
         metadata["source_report"] = report_uri
     return metadata

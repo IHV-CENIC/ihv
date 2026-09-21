@@ -72,7 +72,7 @@ def carry_baselines(
 ) -> dict[str, Any]:
     """Validate completed receipts, then carry only unchanged existing source approvals.
 
-    Missing legacy receipts or source approvals are counted and skipped. A receipt that
+    Missing legacy receipts or stale source approvals are counted and skipped. A receipt that
     would carry an approval but fails identity, local-file, or conflict checks aborts before
     writes. Existing identical target rows make reruns idempotent. Audit plans precede writes;
     SQLite backups and insert-only transactions preserve all earlier approvals.
@@ -108,9 +108,13 @@ def carry_baselines(
             proof.get("bucket") != bucket
             or proof.get("source_key") != row["source_key"]
             or proof.get("destination_key") != row.get("destination_key")
-            or proof.get("source_identity") != json.loads(old[0])
         ):
-            raise ValueError(f"Source baseline does not match verified receipt: {source}")
+            raise ValueError(f"Copy receipt does not match the requested move: {source}")
+        if proof.get("source_identity") != json.loads(old[0]):
+            # An earlier upload approval cannot approve a later source version. Leave this
+            # file to normal upload selection without blocking unrelated valid approvals.
+            counts["source_baseline_changed"] += 1
+            continue
         destination_key = str(row["destination_key"])
         target_prefix = next(
             (p for p in roots if _relative(destination_key, p) is not None), None

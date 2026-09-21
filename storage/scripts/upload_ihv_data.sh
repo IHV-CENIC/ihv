@@ -254,6 +254,9 @@ raw_filters=(
 )
 sorted_filters=(
     "${common_filters[@]}"
+    # Processing outputs belong to PUBLISHED and must never return to the raw tree.
+    --exclude "**/derivatives/**"
+    --exclude "MISSIONS/**"
     # Dagster owns durable set-lineage markers. Keep local mirror sync from deleting or replacing
     # them when the backup volume predates a reviewed split or combination decision.
     --exclude "**/_COMBINED SET - continues *.txt"

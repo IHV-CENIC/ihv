@@ -55,13 +55,13 @@ def test_i360_product_policy_builds_media_sdk_contract_and_outputs() -> None:
     assert panorama["outputs"][0] == {
         "content_type": "video/mp4",
         "key": (
-            "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/"
+            "IHV/PUBLISHED/BLOCKS/H4/2026-01-07/i360/"
             "20260107_120100_022/derivatives/panorama/stabilized.mp4"
         ),
         "relative_path": "stabilized.mp4",
         "role": "stitched_video",
         "uri": (
-            "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-07/i360/"
+            "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2026-01-07/i360/"
             "20260107_120100_022/derivatives/panorama/stabilized.mp4"
         ),
     }

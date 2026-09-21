@@ -1,0 +1,139 @@
+"""Local scratch lifecycle and durable upload failure regressions."""
+
+import os
+import subprocess
+from types import SimpleNamespace
+
+import pytest
+
+from direct_odm_batch_runner_test_support import BatchApiDouble
+from ingestion.direct_odm_local_job import build_local_odm_job, _upload_script
+from ingestion.direct_odm_batch_transitions import advance_execution_state
+
+
+def entry():
+    """Return an approved native RGB source."""
+    return {
+        "dataset_id": "rgb-example",
+        "set_prefix": "IHV/SORTED/example",
+        "asset_class": "drone_rgb_image",
+        "file_count": 141,
+        "total_size": 8 * 1024**3,
+        "source_image_scope": "root_native_only",
+    }
+
+
+def test_local_job_keeps_all_stages_on_one_disk():
+    """Reserve sized local storage and retain the full-quality processor."""
+    job = build_local_odm_job(entry(), batch_id="test")
+    pod = job["spec"]["template"]["spec"]
+    assert pod["volumes"][0] == {"name": "workspace", "emptyDir": {"sizeLimit": "80Gi"}}
+    assert not any("persistentVolumeClaim" in volume for volume in pod["volumes"])
+    download, process = pod["initContainers"]
+    assert [download["name"], process["name"], pod["containers"][0]["name"]] == [
+        "download",
+        "process",
+        "upload",
+    ]
+    assert "--max-depth 1" in download["args"][0]
+    assert "-eq 141" in download["args"][0]
+    assert "--feature-quality high" in process["args"][0]
+    assert "--pc-quality high" in process["args"][0]
+    for container in [download, process, *pod["containers"]]:
+        assert container["resources"]["requests"]["ephemeral-storage"] == "80Gi"
+        assert {"name": "workspace", "mountPath": "/workspace"} in container["volumeMounts"]
+
+
+@pytest.mark.parametrize(
+    "processor_exit,check_exit,expected", [(0, 0, 0), (7, 0, 7), (0, 9, 9)]
+)
+def test_upload_verifies_before_cleanup(tmp_path, processor_exit, check_exit, expected):
+    """A failed processor or verification retains local files and fails the Job."""
+    work = tmp_path / "work"
+    (work / "odm_orthophoto").mkdir(parents=True)
+    (work / "odm_orthophoto/odm_orthophoto.tif").write_text("raster")
+    (work / "local-process.exit").write_text(str(processor_exit))
+    executable = tmp_path / "rclone"
+    executable.write_text(
+        '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n'
+        'if [ "$1" = check ]; then exit "$CHECK_EXIT"; fi\n'
+    )
+    executable.chmod(0o755)
+    calls = tmp_path / "calls"
+    script = _upload_script(str(work), "IHV/SORTED/example", "example").replace(
+        "/config/rclone", str(tmp_path / "config")
+    )
+    result = subprocess.run(
+        ["/bin/sh", "-c", script],
+        env={
+            **os.environ,
+            "PATH": str(tmp_path) + ":" + os.environ["PATH"],
+            "AWS_S3_ENDPOINT": "https://example.invalid",
+            "CALLS": str(calls),
+            "CHECK_EXIT": str(check_exit),
+        },
+        check=False,
+    )
+    assert result.returncode == expected
+    assert work.exists() == (expected != 0)
+    lines = calls.read_text().splitlines()
+    assert lines[0].startswith("copy ") and lines[1].startswith("check ")
+    assert "s3:ihv-cenic/IHV/PUBLISHED/example/derivatives/" in lines[0]
+    assert "IHV/SORTED/" not in lines[0]
+    assert "--download" in lines[1]
+    assert ("odm-checkpoints" in lines[0]) == (processor_exit != 0)
+
+
+@pytest.mark.parametrize(
+    "state,expected",
+    [
+        ("running", "local_odm_submitted"),
+        ("succeeded", "workspace_upload_submitted"),
+        ("failed", "failed"),
+        (None, "failed"),
+    ],
+)
+def test_local_transition_requires_verified_job_success(state, expected):
+    """A local processor alone cannot release publication."""
+    api = BatchApiDouble()
+    api.states[("ihv-cenic", "local-test")] = state
+    execution = {"state": "local_odm_submitted", "direct_odm_job_name": "local-test"}
+    advance_execution_state(entry(), execution, {}, {}, context=SimpleNamespace(batch_api=api))
+    assert execution["state"] == expected
+    assert not api.created
+    if state == "succeeded":
+        assert execution["workspace_upload_job_name"] == "local-test"
+
+
+def test_local_retry_redownloads_without_a_ceph_workspace(tmp_path):
+    """A failed local Job receives a distinct local retry and checkpoint identity."""
+    import json
+    from ingestion.direct_odm_batch_retries import retry_failed_direct_odm_entry
+
+    candidate = {
+        **entry(),
+        "workspace_mode": "node_local",
+        "execution": {
+            "state": "failed",
+            "direct_odm_job_name": "old-local",
+            "reason": "local_odm_job_failed",
+        },
+    }
+    manifest = tmp_path / "approval.json"
+    manifest.write_text(json.dumps({"candidates": [candidate]}))
+    api = BatchApiDouble()
+    result = retry_failed_direct_odm_entry(
+        approval_manifest_path=manifest,
+        report_root=tmp_path,
+        dataset_id=candidate["dataset_id"],
+        retry_token="retry1",
+        reason="retry local source",
+        batch_api=api,
+    )
+    assert result["state"] == "local_odm_submitted"
+    pod = api.created[0]["spec"]["template"]["spec"]
+    assert "emptyDir" in pod["volumes"][0]
+    assert result["job_name"] in pod["containers"][0]["args"][0]
+    assert api.created[0]["metadata"]["labels"]["ihv.cenic/retry-of"] == "old-local"
+    history = json.loads(manifest.read_text())["candidates"][0]["execution"]["retry_history"]
+    assert history[-1]["reused_cephfs_workspace"] is False

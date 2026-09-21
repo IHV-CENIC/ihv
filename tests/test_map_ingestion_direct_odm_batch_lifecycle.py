@@ -18,9 +18,12 @@ def test_first_tick_persists_approval_and_submits_every_still_image(
 ) -> None:
     """A capacity-driven launch submits every approved image Job with no local cap."""
 
+    report = ready_sorted_metadata_report()
+    for entry in report["set_validation"]["sets"]:
+        entry.pop("workspace_mode", None)
     metadata_path = tmp_path / "sorted-media-metadata-report.json"
     metadata_path.write_text(
-        json.dumps(ready_sorted_metadata_report()),
+        json.dumps(report),
         encoding="utf-8",
     )
     manifest_path = tmp_path / "direct-odm-batch-approval.json"
@@ -45,9 +48,9 @@ def test_first_tick_persists_approval_and_submits_every_still_image(
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["source_report"] == str(metadata_path)
     assert result["summary"]["approved_candidate_count"] == 2
-    assert result["summary"]["candidate_states"] == {"odm_download_submitted": 2}
+    assert result["summary"]["candidate_states"] == {"local_odm_submitted": 2}
     assert len(api.created) == 2
-    assert all(job["metadata"]["name"].startswith("map-download-") for job in api.created)
+    assert all(job["metadata"]["name"].startswith("map-local-odm-") for job in api.created)
     assert api.created_namespaces == ["ihv-cenic", "ihv-cenic"]
     assert manifest["summary"]["excluded_video_only_count"] == 1
     assert (tmp_path / "direct-odm-batch-latest.json").exists()
@@ -61,7 +64,7 @@ def test_workspace_upload_releases_odm_resources_before_cog_publication(
 
     metadata_path = tmp_path / "sorted-media-metadata-report.json"
     metadata_path.write_text(
-        json.dumps(ready_sorted_metadata_report()),
+        json.dumps(_legacy_metadata_report()),
         encoding="utf-8",
     )
     manifest_path = tmp_path / "direct-odm-batch-approval.json"
@@ -112,7 +115,7 @@ def test_failed_source_download_surfaces_before_the_high_resource_odm_job(
 
     metadata_path = tmp_path / "sorted-media-metadata-report.json"
     metadata_path.write_text(
-        json.dumps(ready_sorted_metadata_report()),
+        json.dumps(_legacy_metadata_report()),
         encoding="utf-8",
     )
     manifest_path = tmp_path / "direct-odm-batch-approval.json"
@@ -147,3 +150,11 @@ def test_failed_source_download_surfaces_before_the_high_resource_odm_job(
         for entry in manifest["candidates"]
     )
     assert all(not job["metadata"]["name"].startswith("map-odm-") for job in api.created)
+
+
+def _legacy_metadata_report():
+    """Keep legacy workspace transitions covered during local migration."""
+    report = ready_sorted_metadata_report()
+    for entry in report["set_validation"]["sets"]:
+        entry["workspace_mode"] = "cephfs"
+    return report

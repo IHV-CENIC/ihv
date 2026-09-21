@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from ingestion.media_storage_paths import published_set_prefix
 from ingestion.prefixes import append_prefix_tail
 from storage.s3_uri import s3_uri
 
@@ -97,7 +98,7 @@ def _build_job(
     """Build one planned derivative Job row for a source and product rule."""
 
     destination_prefix = append_prefix_tail(
-        source.source_prefix,
+        published_set_prefix(source.source_prefix),
         "derivatives",
         rule.product_name,
     )
