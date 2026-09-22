@@ -8,6 +8,7 @@ Each destination database is backed up and updated transactionally without repla
 from __future__ import annotations
 
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import hashlib
 import json
@@ -171,16 +172,24 @@ def carry_baselines(
             "s3",
             endpoint_url=endpoint,
             config=Config(
+                max_pool_connections=32,
                 connect_timeout=10,
                 read_timeout=30,
                 retries={"mode": "standard", "total_max_attempts": 3},
                 s3={"addressing_style": "path"},
             ),
         )
-    for item in planned.values():
+
+    def verify_destination(item: dict[str, Any]) -> None:
+        """Check a fresh remote identity before any approval transaction starts."""
         remote_key = item["prefix"] + item["destination"]
         if listed_identity(client, bucket, remote_key) != item["identity"]:
             raise ValueError(f"Destination changed since verified copy: {remote_key}")
+
+    # Only remote reads run concurrently. All checks finish before the audit and writes.
+    with ThreadPoolExecutor(max_workers=32) as pool:
+        for _ in pool.map(verify_destination, planned.values()):
+            pass
     audit: dict[str, Any] = {
         "dry_run": dry_run,
         "report_sha256": hashlib.sha256(report.read_bytes()).hexdigest(),

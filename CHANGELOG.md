@@ -1,8 +1,21 @@
 # Changelog
 
+- Complete the storage migration and retire 323,821 old keys while retaining original versions.
+  Verify catalog references, all 65 public rasters, and zero-change Studio backup previews.
+  Restore processing and backup schedules. New jobs use matching raw and published set paths.
+
+- Parallel identity checks preserved 30,262 existing Studio upload approvals. Unload paused
+  backup agents and validate their saved inventories before restoring schedules.
+
+- Correct six standalone ODM/COG manifests and catalog product defaults to use matching
+  published set paths. Preserve capture folders, reject retired mission output plans, and
+  update path contracts and documentation. Unassigned catalog records use the actual intake
+  root. Live reference changes remain part of the migration.
+
 - Prepare matching raw and published set paths, normalize imagery boundary aliases, and exclude
   processing outputs from raw backups. Move Studio folders and start verified S3 copies.
-  Catalog changes, upload baseline verification, and retirement of old keys remain pending.
+  Live catalog and pipeline references are updated. Upload previews selected zero files.
+  Original object versions remain available during old-key retirement.
 - Disable the separate full 3D mesh in new direct-ODM jobs. Retain high-quality dense
   reconstruction, the orthomosaic surface, calibration, and resolution limits.
 

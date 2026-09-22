@@ -51,10 +51,10 @@ def test_register_report_stac_items_writes_dataset_and_stac_item(tmp_path: Path)
     assert dataset["vegetation_index_products"] == [
         {
             "destination_prefix": (
-                "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/ndvi-cog/"
+                "IHV/PUBLISHED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/ndvi-cog/"
             ),
             "destination_uri": (
-                "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/"
+                "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2026-03-25/m3m/"
                 "DJI_202603251450_001/derivatives/ndvi-cog/"
             ),
             "job_id": "m3m-2026-03-25-dji-001::ndvi-cog",
@@ -197,10 +197,10 @@ def _prepared_report() -> dict[str, object]:
         "derivative_jobs": [
             {
                 "destination_prefix": (
-                    "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
+                    "IHV/PUBLISHED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
                 ),
                 "destination_uri": (
-                    "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/"
+                    "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2026-03-25/m3m/"
                     "DJI_202603251450_001/derivatives/cog/"
                 ),
                 "product_name": "cog",
@@ -211,10 +211,10 @@ def _prepared_report() -> dict[str, object]:
             },
             {
                 "destination_prefix": (
-                    "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/ndvi-cog/"
+                    "IHV/PUBLISHED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/ndvi-cog/"
                 ),
                 "destination_uri": (
-                    "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/"
+                    "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2026-03-25/m3m/"
                     "DJI_202603251450_001/derivatives/ndvi-cog/"
                 ),
                 "job_id": "m3m-2026-03-25-dji-001::ndvi-cog",
@@ -386,3 +386,10 @@ def _i360_grouped_report() -> dict[str, object]:
             },
         ],
     }
+
+
+def test_derivative_destination_uris_match_published_prefixes() -> None:
+    """Keep split URI literals consistent with the product's actual destination."""
+    for job in _prepared_report()["derivative_jobs"]:
+        assert job["destination_prefix"].startswith("IHV/PUBLISHED/")
+        assert job["destination_uri"] == "s3://ihv-cenic/" + job["destination_prefix"]

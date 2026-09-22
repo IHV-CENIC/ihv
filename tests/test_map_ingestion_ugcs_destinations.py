@@ -226,7 +226,10 @@ def test_route_dataset_storage_prefix_stays_sorted() -> None:
         }
     )
     assert dataset_storage_prefix(record) == "IHV/SORTED/UGCS/Big-1/2026-07-23/m3m/flight/"
-    assert dataset_storage_prefix(record, product_name="ndvi").endswith("/m3m/ndvi/")
+    assert (
+        dataset_storage_prefix(record, product_name="ndvi")
+        == "IHV/PUBLISHED/UGCS/Big-1/2026-07-23/m3m/flight/derivatives/ndvi/"
+    )
 
 
 def test_parent_archive_scan_keeps_block_corrections_in_blocks() -> None:
@@ -370,7 +373,10 @@ def test_block_display_and_directory_aliases_across_sorting(canonical: str, path
         operation = approval["approval_candidates"][0]["copy_operations"][0]
         assert operation["copy_tags"]["ihv:block-alias"] == canonical
         assert sorted_set_prefix(value, "2026-07-23", "m3m", "DJI_001") == prefix
-        assert processed_prefix(value, "2026-07-23", "m3m", "DJI_001") == prefix
+        assert (
+            processed_prefix(value, "2026-07-23", "m3m", "ndvi", set_name="DJI_001")
+            == prefix.replace("/SORTED/", "/PUBLISHED/") + "derivatives/ndvi/"
+        )
         assert (
             sorted_destination_prefix(
                 SortedMismatchS3Root("ihv-cenic", "IHV/SORTED"),

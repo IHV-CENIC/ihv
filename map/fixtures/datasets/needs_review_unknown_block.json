@@ -9,5 +9,5 @@
   "review_notes": "GPS samples did not intersect known block polygons.",
   "set_name": "DJI_20260320_unknown",
   "source": "M3M",
-  "storage_uri": "s3://ihv-cenic/IHV/UNSORTED/DJI_20260320_unknown/"
+  "storage_uri": "s3://ihv-cenic/IHV_UPLOAD/_unsorted/DJI_20260320_unknown/"
 }

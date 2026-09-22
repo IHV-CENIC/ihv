@@ -44,4 +44,6 @@ def published_set_prefix(source_prefix: str) -> str:
     if not source_prefix.startswith("IHV/SORTED/"):
         raise ValueError("Processing output requires a sorted source prefix")
     relative = canonical_set_path(source_prefix.removeprefix("IHV/SORTED/"))
+    if relative.split("/", 1)[0] == "MISSIONS":
+        raise ValueError("Processing output requires a reviewed boundary assignment")
     return "IHV/PUBLISHED/" + relative

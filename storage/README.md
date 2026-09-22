@@ -209,7 +209,9 @@ Anonymous PUT and delete remain denied.
 ### Publish a COG for HTTP clients
 
 Convert a georeferenced raster to a Cloud-Optimized GeoTIFF and upload it under the scoped
-`IHV/PUBLISHED/COG/` prefix. The source may be a local raster or a public HTTP(S) raster:
+`IHV/PUBLISHED/` prefix. Capture outputs follow the raw set's relative path. Existing
+standalone GIS products retain `IHV/PUBLISHED/COG/GIS/`. The source may be a local raster or a
+public HTTP(S) raster:
 
 ```bash
 export S3_BUCKET=ihv-cenic

@@ -102,7 +102,10 @@ def test_cli_register_process_publish_roundtrip(tmp_path: Path) -> None:
 
     assert published["processing_state"] == "published"
     assert published["processed_date"] == published["updated_at"]
-    assert product["asset_uri"] == "IHV/SORTED/BLOCKS/P/2026-03-18/M3M/ndvi/"
+    assert (
+        product["asset_uri"]
+        == "IHV/PUBLISHED/BLOCKS/P/2026-03-18/M3M/m3m-flight-20260318-p/derivatives/ndvi/"
+    )
     stac_item = json.loads(
         (
             tmp_path

@@ -95,7 +95,7 @@ spec:
                 exit 1
               fi
               rm -rf "${workdir}/images"
-              rclone copy "${workdir}" 's3:ihv-cenic/IHV/SORTED/BLOCKS/Ca/2026-02-08/m3m/DJI_202602081133_001/derivatives/odm/' \
+              rclone copy "${workdir}" 's3:ihv-cenic/IHV/PUBLISHED/BLOCKS/Ca/2026-02-08/m3m/DJI_202602081133_001/derivatives/odm/' \
                 --config /config/rclone/rclone.conf \
                 --exclude 'images/**' \
                 --exclude '.process-status'
@@ -153,7 +153,7 @@ spec:
                 --filter '+ *.TIF' \
                 --filter '- *'
               rclone copy \
-                's3:ihv-cenic/IHV/SORTED/BLOCKS/Ca/2026-02-08/m3m/DJI_202602081133_001/derivatives/odm-checkpoint-r2/' \
+                's3:ihv-cenic/IHV/PUBLISHED/BLOCKS/Ca/2026-02-08/m3m/DJI_202602081133_001/derivatives/odm-checkpoint-r2/' \
                 /workspace/odm-direct-ca-202602081133-001 \
                 --config /config/rclone/rclone.conf
               echo 'Imagery and sparse ODM checkpoint download complete'

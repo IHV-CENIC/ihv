@@ -296,3 +296,43 @@ def test_executor_report_receipt_drives_persisted_carry(case, monkeypatch):
             json.loads(db.execute("SELECT identity FROM baseline").fetchone()[0])
             == receipt["destination_identity"]
         )
+
+
+def test_parallel_identity_failure_preserves_all_prior_approvals(case, monkeypatch):
+    """Concurrent remote checks must complete before any destination row is inserted."""
+    import copy
+    import threading
+    from storage.scripts import upload_baseline_carry as owner
+
+    report, options, destination, target_db, source_db = case
+    payload = json.loads(report.read_text())
+    second = copy.deepcopy(payload["operations"][0])
+    second["source_key"] = "IHV_UPLOAD/_unsorted/second.tif"
+    second["destination_key"] = "IHV/SORTED/BLOCKS/H4/second.tif"
+    second["verified_copy"].update(
+        source_key=second["source_key"], destination_key=second["destination_key"]
+    )
+    other = destination.with_name("second.tif")
+    other.write_bytes(destination.read_bytes())
+    os.utime(other, ns=(destination.stat().st_mtime_ns, destination.stat().st_mtime_ns))
+    with closing(sqlite3.connect(source_db)) as db, db:
+        db.execute(
+            "INSERT INTO baseline SELECT ?, identity, mtime FROM baseline LIMIT 1",
+            ("_unsorted/second.tif",),
+        )
+    payload["operations"].append(second)
+    report.write_text(json.dumps(payload))
+    before = source_db.read_bytes()
+    barrier = threading.Barrier(2, timeout=5)
+
+    def remote_identity(client, bucket, key):
+        barrier.wait()
+        if key == second["destination_key"]:
+            return [4, '"changed"', "2026-01-03T00:00:00+00:00"]
+        return payload["operations"][0]["verified_copy"]["destination_identity"]
+
+    monkeypatch.setattr(owner, "listed_identity", remote_identity)
+    with pytest.raises(ValueError, match="Destination changed"):
+        carry_baselines(report, **options)
+    assert not target_db.exists()
+    assert source_db.read_bytes() == before

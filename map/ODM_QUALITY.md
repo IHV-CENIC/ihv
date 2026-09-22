@@ -111,7 +111,7 @@ workspaces use `derivatives/odm` beneath the published set. The web COG uses
 
 The September 21 migration is in progress. Existing jobs and catalog records still use their
 recorded paths. Do not deploy the new path contract without migrating those references. The
-Studio now has 60 raw sets in matching folders on each volume. Its external volume has 43
+Studio now has 60 raw sets in matching folders on each volume. Its external volume has 44
 output folders under `PUBLISHED`. Upload, bisync, and checksum schedules remain paused. The
 retired Nextcloud folder syncs remain paused to prevent restoration of old paths. Verify upload
 baselines and actual upload selection before retiring old S3 keys. See `map/TODO.md` and

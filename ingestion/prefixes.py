@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import PurePosixPath
 
 from ingestion.dataset_contracts import DatasetRecord
+from ingestion.media_storage_paths import published_set_prefix
 from ingestion.spatial_boundary_labels import (
     route_directory_name,
     block_directory_name,
@@ -72,42 +73,44 @@ def processed_prefix(
     source: str,
     product_name: str,
     *,
+    set_name: str,
     root: str = DEFAULT_ROOT,
 ) -> str:
-    """Return the canonical processed-output prefix for derived products.
+    """Place a product beneath its source set in the published tree.
 
     Args:
-        block_id: Canonical block identifier for the dataset.
-        capture_date: Capture date segment used in the sorted hierarchy.
-        source: Source-system segment such as ``drone`` or ``camera``.
-        product_name: Derived product folder such as ``ndvi``.
-        root: Top-level S3 prefix root, defaulting to ``IHV``.
+        block_id: Reviewed block or named collection.
+        capture_date: Capture date of the source set.
+        source: Source-system directory name.
+        product_name: Single product directory name.
+        set_name: Source capture-set directory name.
+        root: Top-level S3 prefix root.
 
     Returns:
-        The normalized processed-output prefix under the sorted dataset path.
+        Published source-set prefix followed by derivatives and the product name.
     """
-
-    return _join_prefix(
-        *_path_tail(sorted_location_prefix(f"{root}/SORTED/BLOCKS", block_id)),
-        capture_date,
-        source,
+    raw = sorted_set_prefix(block_id, capture_date, source, set_name)
+    published = published_set_prefix(raw)
+    return append_prefix_tail(
+        _clean_segment(root) + published.removeprefix(DEFAULT_ROOT),
+        "derivatives",
         product_name,
     )
 
 
-def unsorted_set_prefix(set_name: str, *, root: str = DEFAULT_ROOT) -> str:
+def unsorted_set_prefix(set_name: str, *, root: str = "IHV_UPLOAD") -> str:
     """Return the canonical unsorted source-set prefix.
 
     Args:
         set_name: Original set identifier or nested set tail used before a block assignment
             exists.
-        root: Top-level S3 prefix root, defaulting to ``IHV``.
+        root: Intake S3 prefix root, defaulting to ``IHV_UPLOAD``.
 
     Returns:
-        The normalized unsorted dataset prefix.
+        The normalized intake dataset prefix.
     """
 
-    return _join_prefix(root, "UNSORTED", *_path_tail(set_name))
+    return _join_prefix(root, "_unsorted", *_path_tail(set_name))
 
 
 def dataset_storage_prefix(record: DatasetRecord, *, product_name: str | None = None) -> str:
@@ -118,27 +121,21 @@ def dataset_storage_prefix(record: DatasetRecord, *, product_name: str | None = 
         product_name: Optional derived product name to route into the processed-output slot.
 
     Records without an assigned block are routed to the unsorted set area. Derived products use
-    the processed-output slot under the sorted dataset source.
+    the matching published source-set directory.
 
     Returns:
         The canonical storage prefix for the dataset record.
     """
 
+    if product_name:
+        raw = str(record.data.get("ihv_storage_prefix") or dataset_storage_prefix(record))
+        return append_prefix_tail(published_set_prefix(raw), "derivatives", product_name)
     set_name = str(record.data.get("set_name") or record.dataset_id)
     route_id = str(record.data.get("route_boundary_id") or "")
     if route_id:
-        return sorted_route_set_prefix(
-            route_id, record.capture_date, record.source, product_name or set_name
-        )
+        return sorted_route_set_prefix(route_id, record.capture_date, record.source, set_name)
     if not record.block_id:
         return unsorted_set_prefix(set_name)
-    if product_name:
-        return processed_prefix(
-            record.block_id,
-            record.capture_date,
-            record.source,
-            product_name,
-        )
     return sorted_set_prefix(record.block_id, record.capture_date, record.source, set_name)
 
 

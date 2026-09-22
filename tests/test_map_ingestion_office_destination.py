@@ -12,7 +12,10 @@ from ingestion.unsorted_intake_paths import sorting_destination_prefix
 def test_office_builders_share_top_level_destination(location: str) -> None:
     expected = "IHV/SORTED/OFFICE/2026-06-09/i360/capture/"
     assert sorted_set_prefix(location, "2026-06-09", "i360", "capture") == expected
-    assert processed_prefix(location, "2026-06-09", "i360", "capture") == expected
+    assert (
+        processed_prefix(location, "2026-06-09", "i360", "panorama", set_name="capture")
+        == expected.replace("/SORTED/", "/PUBLISHED/") + "derivatives/panorama/"
+    )
     for root in ["IHV/SORTED", "IHV/SORTED/BLOCKS"]:
         assert (
             sorting_destination_prefix(

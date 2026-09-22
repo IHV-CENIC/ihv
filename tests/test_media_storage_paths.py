@@ -41,3 +41,63 @@ def test_unsorted_source_needs_a_sorted_assignment():
     """Missing reviewed storage assignments must not create outputs in intake."""
     with pytest.raises(ValueError):
         published_set_prefix("IHV_UPLOAD/_unsorted/M3M/set")
+
+
+def test_retired_mission_prefix_cannot_create_new_outputs():
+    """Old batch plans must be relocated before they can publish again."""
+    with pytest.raises(ValueError, match="reviewed boundary assignment"):
+        published_set_prefix("IHV/SORTED/MISSIONS/2026-08-11/m3m/flight")
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "IHV/SORTED/BLOCKS/B North/2026-08-17/m3m/flight/",
+        "IHV/SORTED/UGCS/Big-1+Big-2/2026-08-11/m3m/group/",
+    ],
+)
+def test_catalog_product_preserves_explicit_source_assignment(raw):
+    """Product fallback must use the actual set assignment, not a guessed block path."""
+    from ingestion.dataset_contracts import DatasetRecord
+    from ingestion.prefixes import dataset_storage_prefix
+
+    record = DatasetRecord(
+        {
+            "dataset_id": "stable-old-id",
+            "block_id": "H4",
+            "source": "M3M",
+            "capture_start": "2026-08-17T12:00:00Z",
+            "ihv_storage_prefix": raw,
+        }
+    )
+    assert dataset_storage_prefix(record, product_name="ndvi") == (
+        published_set_prefix(raw) + "/derivatives/ndvi/"
+    )
+
+
+def test_product_without_sorted_assignment_is_rejected():
+    """Unassigned sources must not persist products in the intake tree."""
+    from ingestion.dataset_contracts import DatasetRecord
+    from ingestion.prefixes import dataset_storage_prefix
+
+    record = DatasetRecord(
+        {"dataset_id": "unassigned", "source": "M3M", "capture_start": "2026-08-17T12:00:00Z"}
+    )
+    with pytest.raises(ValueError, match="sorted source prefix"):
+        dataset_storage_prefix(record, product_name="ndvi")
+
+
+def test_unassigned_catalog_record_uses_actual_intake_root():
+    """Unassigned records must not recreate the obsolete intake root."""
+    from ingestion.dataset_contracts import DatasetRecord
+    from ingestion.prefixes import dataset_storage_prefix
+
+    record = DatasetRecord(
+        {
+            "dataset_id": "unassigned",
+            "source": "M3M",
+            "set_name": "M3M/flight",
+            "capture_start": "2026-08-17T12:00:00Z",
+        }
+    )
+    assert dataset_storage_prefix(record) == "IHV_UPLOAD/_unsorted/M3M/flight/"

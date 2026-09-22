@@ -364,8 +364,8 @@ def _derivative_report() -> dict[str, object]:
         "derivative_jobs": [
             _i360_job(),
             {
-                "destination_prefix": "IHV/SORTED/BLOCKS/H4/set/derivatives/thumbnail/",
-                "destination_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/set/derivatives/thumbnail/",
+                "destination_prefix": "IHV/PUBLISHED/BLOCKS/H4/set/derivatives/thumbnail/",
+                "destination_uri": "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/set/derivatives/thumbnail/",
                 "job_id": "i360-2026-01-07-vid-022::thumbnail",
                 "product_name": "thumbnail",
                 "product_type": "thumbnail",
@@ -385,10 +385,10 @@ def _i360_job() -> dict[str, object]:
 
     return {
         "destination_prefix": (
-            "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/derivatives/panorama/"
+            "IHV/PUBLISHED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/derivatives/panorama/"
         ),
         "destination_uri": (
-            "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-07/i360/"
+            "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2026-01-07/i360/"
             "20260107_120100_022/derivatives/panorama/"
         ),
         "job_id": "i360-2026-01-07-vid-022::panorama",
@@ -403,3 +403,10 @@ def _i360_job() -> dict[str, object]:
         ),
         "status": "planned",
     }
+
+
+def test_derivative_destination_uris_match_published_prefixes() -> None:
+    """Keep split URI literals consistent with the product's actual destination."""
+    for job in _derivative_report()["derivative_jobs"]:
+        assert job["destination_prefix"].startswith("IHV/PUBLISHED/")
+        assert job["destination_uri"] == "s3://ihv-cenic/" + job["destination_prefix"]

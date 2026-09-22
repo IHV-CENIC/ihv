@@ -826,11 +826,11 @@ The first ingestion slice lives in [ingestion/](ingestion/). It has:
   common required-field, enum, and timestamp checks and `validation.py` owns the shared error
   and clock primitives.
 
-- IHV S3 prefix helpers for canonical `IHV/SORTED/BLOCKS/BLOCK/DATE/SOURCE/set/`,
-  `IHV/SORTED/BLOCKS/BLOCK/DATE/SOURCE/<processed>/`, and `IHV/UNSORTED/set/` layouts.
-  Operational intake and sorted scans continue to use `IHV_UPLOAD/_unsorted/` and
-  `IHV/SORTED/BLOCKS/`. Published COGs currently use the explicit `IHV/PUBLISHED/COG/` delivery
-  prefix.
+- Raw captures use `IHV/SORTED/BLOCKS/<boundary>/<date>/<source>/<set>/` or the corresponding
+  `IHV/SORTED/UGCS/` tree. Processing outputs use the same relative set path under
+  `IHV/PUBLISHED/`. Products stay below their capture set in `derivatives/`. Operational intake
+  uses `IHV_UPLOAD/_unsorted/`. Existing standalone GIS publications retain
+  `IHV/PUBLISHED/COG/GIS/`; that exception does not apply to capture outputs.
 - Local JSON persistence for development, split into direct dataset and related-record query
   and write owners plus STAC and event/audit owners.
 
@@ -2316,7 +2316,7 @@ retains its dataset ID, source prefix, and capture date. Downloads reject cross-
 and colliding image names. Original folders remain intact. Derived records retain contributing
 sources and capture coverage estimates; those estimates do not prove the final raster's
 coverage. Video coverage does not establish multispectral coverage. Canonical sorted UgCS
-inputs publish under `IHV/PUBLISHED/COG/UGCS/`. The frontend follows STAC continuation tokens
+inputs publish under `IHV/PUBLISHED/UGCS/`. The frontend follows STAC continuation tokens
 through the public proxy so catalogs larger than 100 records remain visible.
 
 ### Capture Sources gallery

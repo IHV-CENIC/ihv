@@ -82,7 +82,7 @@ spec:
                 exit 1
               fi
               rm -rf "${workdir}/images"
-              rclone copy "${workdir}" 's3:ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002/derivatives/odm/' \
+              rclone copy "${workdir}" 's3:ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002/derivatives/odm/' \
                 --config /config/rclone/rclone.conf \
                 --exclude 'images/**' \
                 --exclude '.process-status'

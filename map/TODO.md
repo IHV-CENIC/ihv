@@ -34,6 +34,16 @@
 
 ## Priority Task
 
+- [x] Audit remaining retired storage paths across runtime code, manifests, tests,
+      documentation, and deployed references. Keep historical evidence and standalone GIS
+      publications intact. Verify generated output paths and record pending live migration
+      work. Fixed six standalone manifests and the catalog product fallback. Products retain
+      their source-set folder under PUBLISHED. Corrected seven split-string URIs and added
+      paired destination checks. All 100 focused tests pass. Installed Studio filters are
+      verified. The final runtime image is published and verified. The probe checked eight
+      module hashes and actual catalog output paths. Activate it with the migration cutover.
+      Evidence: `tmp/path-audit-20260921/`.
+
 - [ ] Audit video-frame exports before processing May 25 Big 3 source `DJI_202605251334_004`.
       Its 12,632 TIFFs are consecutive exports from the first F video, alongside three video
       pairs and large metadata files. Preserve their source relation and do not count them as
@@ -91,6 +101,12 @@
       claim through the normal publication path after checking the approved source inputs.
       Evidence: `tmp/odm-quality-followup-20260919/report.md`.
 
+- [ ] Recover July 24 F multispectral reconstruction before publication. ODM exited 134 during
+      texturing after producing a mesh with zero faces. The checkpoint upload verified 1,598
+      files with no differences. Inspect the geometry and reconstruction logs before selecting
+      retry parameters. Preserve the failed checkpoint through the storage migration. Job:
+      `map-local-odm-drone-multispectral-20260724-f-dji-20260-6e157b4a`.
+
 - [ ] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
       under the September 20 whole-set oblique exclusion. Retain the following historical
       evidence. Both failed during orthophoto rendering with OOM. H4's mesh spans 951 by 1,739
@@ -112,6 +128,11 @@
       retains all 2,032 inputs and processes 1,440 multispectral files. It has passed band
       matching. Preserve unmatched RGB sources and report their separate processing status.
 
+- [ ] Reconcile historical orthomosaic source-record links. The pre-migration catalog contains
+      twelve `derived_from` IDs with no matching source record. Verify the grouped capture
+      identities before adding records or changing links. Preserve existing layer IDs.
+      Evidence: `tmp/storage-layout-20260921/missing-source-records.json`.
+
 - [x] Keep imported Dragino reference HTML and OpenWrt source outside repository formatters.
       Exclude only `sensors/dragino-gateway/reference-pages/` and its upstream `source/` clones
       from Prettier. Format our research notes and preserve multiplication formulas in code
@@ -127,21 +148,87 @@
       automatic grouping across telemetry sources. Reproduce from
       `m3m-next10-20260918/evidence.tgz` in the map-ingestion reports prefix.
 
+- [x] Verify the August 17 B-North COG retry after migration restoration. Its first download
+      container exited with code 255 and reason `Unknown` on `hcc-nrp-shor-c5913.unl.edu`.
+      The controller queued an automatic retry. A retry alone does not establish the cause.
+      Preserve evidence in `tmp/storage-layout-20260921/pods-after-restoration.json` and confirm
+      public raster delivery before closing this follow-up. The retry completed, and public metadata
+      and preview decoding passed. The original exit cause remains unproven.
+
+- [/] Verify the July 24 B-North recovery after node eviction. Kubernetes recorded a taint
+      eviction and node API connectivity loss. The retry downloads fresh sources and excludes
+      `gp-engine.usd.edu` for this attempt. It remains suspended in `recovery_queued` until
+      the normal controller admission check allows it. Preserve the original failed Job and
+      evidence in `tmp/odm-recovery-20260922/`. Confirm reconstruction and public delivery.
+      The underlying node failure cause remains unproven.
+
 <!-- working-on: Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September 14, 2026. -->
 
 - [/] Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September
   14, 2026.
   - Establish a current inventory baseline and rank review blockers.
-  - [/] Align raw sets under `IHV/SORTED` with outputs under `IHV/PUBLISHED`. Normalize
+  - [x] Align raw sets under `IHV/SORTED` with outputs under `IHV/PUBLISHED`. Normalize
     boundary directory aliases. Migrate pipeline and catalog references with verified copies,
     then reconcile Studio files and upload baselines before retiring old keys. Keep active
     processing workspaces intact. Evidence: `tmp/storage-layout-20260921/`.
-    - Studio folder moves are complete: 60 raw sets on each volume and 43 output folders on the
+    - Final verification passed: 323,821 retained originals and canonical destinations, with no
+      stale active references or leftover metadata keys. Twelve Finder metadata keys were
+      retired separately with original versions retained. All 65 public raster checks passed.
+    - Released the owned migration lock and restored the prior Dagster and Studio schedule states.
+      Controller v14 completed fresh cycles and submitted four COG jobs, one workspace upload,
+      and a new B-North ODM job. Their raw and output paths use the canonical layout.
+      Fresh Studio previews selected zero files from 488,806 intake files and 248,027 sorted files.
+      The bisync dry run passed 977,612 checks with no changes or transfers.
+    - Studio folder moves are complete: 60 raw sets on each volume and 44 output folders on the
       external volume. Same-volume exclusive renames preserved folder identities. Upload,
-      bisync, checksum, and retired Nextcloud folder syncs remain paused.
-    - S3 copies retain original objects and record verified identities. The supervised worker
-      resumes from receipts after pod replacement. Complete the copies, catch up outputs from
-      active jobs, migrate catalog and controller references, then verify upload selection.
+      bisync, and checksum schedules are restored. Retired Nextcloud folder syncs remain paused. The historical Cd
+      workspace is preserved under Ce in `derivatives/legacy-cd`. Dagster ingestion schedules
+      and sensors have their prior states.
+    - The webapp boundary alias fix is deployed and its public bundle is verified. The final
+      Dagster image is deployed and verified. Controller v14 is active. Parallel
+      identity checks preserved 30,262 existing Studio upload approvals. The full gate passed
+      4,138 repository tests and 147 Dagster tests. Four existing image-only tests were
+      skipped.
+    - Both copy plans are complete: 323,821 objects and 4.14 TB. Fresh inventories match all
+      receipts, with no changed identities or unexpected legacy objects. The live catalog
+      transaction updated 126 dataset records and 125 STAC items. Readback after commit verified
+      both stores. All 91 pipeline and gallery references are installed and verified. All 65
+      published rasters passed public metadata and PNG-preview requests. Retain original object
+      versions during old-key retirement.
+    - Disabled LaunchAgents remained loaded and retried bisync. Its delete-limit guard stopped
+      those attempts. All three agents are now unloaded. Both volumes retain all 60 moved sets,
+      with no old folders restored. The saved inventories contain 110,359 moved entries on each
+      volume. Every destination has the recorded size and modification time. The inventory
+      correction is applied with the full previous state retained for rollback. Its installed
+      dry run passed 977,612 checks with no changes or transfers. Both upload previews selected
+      zero files across 488,806 unsorted files and 248,027 sorted files. No new approvals were
+      created. Backup schedules are restored after final verification.
+    - The catch-up copy completed 25,843 additional outputs without errors. Its destinations do
+      not overlap the completed initial plan. The fresh inventory found no raw
+      drift or active legacy upload jobs.
+    - The persisted controller approval and 43 changed per-dataset reports are updated.
+      Controller v14 is active. Its live configuration matches the prepared files.
+      All 91 installed references passed a fresh content check before restoration. Retained report snapshot:
+      `/work/storage-layout-20260921/persisted-reports-20260921T041456Z`.
+    - Both reviews passed the 125 applied STAC changes. Related asset and product records need
+      no changes. Live readback after commit passed. Prevent duplicate NDVI scheduling for the corrected Cd/Ce and H5/H4
+      source aliases. Preserve historical job IDs while treating each canonical destination as
+      one physical output. Evidence: `related-catalog-20260921T044841Z` in the migration
+      artifact directory.
+    - Retirement stopped at 239,000 keys before the next deletion batch.
+      Older objects with a null version omit the version header in HEAD responses.
+      The corrected check verifies the exact null version with size, ETag, and timestamp evidence.
+      All seven regression checks and the live 1,000-pair preflight passed. Both reviews passed.
+      The recovery checkpoint archive contains 239,000 receipts.
+      The first corrected batch passed, bringing verified retirements to 240,000 keys.
+    - Job `storage-layout-retirement-v3-20260921` completed all 323,821 operations.
+      It retains original object versions and uses 256 workers for read checks.
+      Recent full batches took 36 to 41 seconds per 1,000 keys.
+      The read benchmark improved, but full batch time did not improve.
+      The initial final-verification Job found the twelve Finder metadata keys.
+      After their retirement, the verifier passed with no findings. The persisted reports, S3 mirrors,
+      and controller configuration also passed checks before restoration.
+      Evidence: `retirement-final-verifier-review.json` in the migration artifact directory.
     - Preserve the distinct legacy Cd and H5 COGs under their approved Ce and H4 set paths.
       Keep stable dataset IDs and explicit historical provenance. The March 18 P and January 7
       I360 demonstration records are fixture exceptions, not physical migration candidates.

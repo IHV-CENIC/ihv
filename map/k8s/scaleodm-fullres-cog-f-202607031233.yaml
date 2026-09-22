@@ -37,7 +37,7 @@ spec:
               force_path_style = true
               EOF
               rclone copyto \
-                's3:ihv-cenic/IHV/SORTED/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004/derivatives/odm/odm_orthophoto/odm_orthophoto.tif' \
+                's3:ihv-cenic/IHV/PUBLISHED/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004/derivatives/odm/odm_orthophoto/odm_orthophoto.tif' \
                 /work/input/odm_orthophoto.tif \
                 --config /config/rclone/rclone.conf
               test -s /work/input/odm_orthophoto.tif
@@ -144,10 +144,10 @@ spec:
                 exit 1
               fi
               rclone copyto /work/odm_orthophoto.cog.tif \
-                's3:ihv-cenic/IHV/PUBLISHED/COG/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004/odm_orthophoto.cog.tif' \
+                's3:ihv-cenic/IHV/PUBLISHED/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004/odm_orthophoto.cog.tif' \
                 --config /config/rclone/rclone.conf
               rclone lsl \
-                's3:ihv-cenic/IHV/PUBLISHED/COG/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004/odm_orthophoto.cog.tif' \
+                's3:ihv-cenic/IHV/PUBLISHED/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004/odm_orthophoto.cog.tif' \
                 --config /config/rclone/rclone.conf
               echo 'Full-resolution COG published'
           envFrom:

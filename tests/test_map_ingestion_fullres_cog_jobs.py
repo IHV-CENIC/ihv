@@ -58,9 +58,7 @@ def test_fullres_cog_job_preserves_resources_paths_and_fail_fast_stages() -> Non
             "ephemeral-storage": "10Gi",
         },
     }
-    assert (
-        "IHV/PUBLISHED/COG/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002" in upload["args"][0]
-    )
+    assert "IHV/PUBLISHED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002" in upload["args"][0]
     for container in (download, worker, upload):
         assert "\n+  " not in container["args"][0]
 
@@ -142,11 +140,11 @@ def _product() -> dict[str, str]:
 
     return {
         "odm_orthophoto_uri": (
-            "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/"
+            "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2026-01-08/m3m/"
             "DJI_202601081557_002/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
         ),
         "storage_uri": (
-            "s3://ihv-cenic/IHV/PUBLISHED/COG/BLOCKS/H4/2026-01-08/m3m/"
+            "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2026-01-08/m3m/"
             "DJI_202601081557_002/odm_orthophoto.cog.tif"
         ),
     }

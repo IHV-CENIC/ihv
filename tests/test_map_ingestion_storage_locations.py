@@ -59,10 +59,10 @@ def test_storage_locations_include_raw_sorted_and_processed_paths() -> None:
     assert report["processed_locations"] == [
         {
             "destination_prefix": (
-                "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
+                "IHV/PUBLISHED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
             ),
             "destination_uri": (
-                "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/"
+                "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2026-03-25/m3m/"
                 "DJI_202603251450_001/derivatives/cog/"
             ),
             "job_id": "m3m-2026-03-25-dji-001::cog",
@@ -179,10 +179,10 @@ def _prepared_report() -> dict[str, object]:
         "derivative_jobs": [
             {
                 "destination_prefix": (
-                    "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
+                    "IHV/PUBLISHED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
                 ),
                 "destination_uri": (
-                    "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/"
+                    "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2026-03-25/m3m/"
                     "DJI_202603251450_001/derivatives/cog/"
                 ),
                 "job_id": "m3m-2026-03-25-dji-001::cog",
@@ -197,3 +197,10 @@ def _prepared_report() -> dict[str, object]:
             }
         ],
     }
+
+
+def test_derivative_destination_uris_match_published_prefixes() -> None:
+    """Keep split URI literals consistent with the product's actual destination."""
+    for job in _prepared_report()["derivative_jobs"]:
+        assert job["destination_prefix"].startswith("IHV/PUBLISHED/")
+        assert job["destination_uri"] == "s3://ihv-cenic/" + job["destination_prefix"]
