@@ -2,6 +2,22 @@
 
 ## 2026-09-23
 
+- Add an optional local ODM process memory budget for a failed-job retry. Stream process output
+  to Pod logs and keep the workspace log and exit code for the upload stage. The February 8
+  retry reached its 320 GiB memory limit after the workspace-size repair. Deploy the verified
+  runtime image. A 512 GiB retry stopped at its free-space guard on a low-disk node. Queue a
+  second retry pinned to Fiona; it could not schedule its memory request. Queue a third retry
+  on an audited high-disk node with 16 CPUs and matching ODM concurrency. The Job scheduled and
+  passed its startup disk guard. Download finished, and ODM reached image matching. Processing
+  and publication remain open.
+
+- Complete verification of the four contribution-repair products. Confirm public delivery and
+  exact source registration. Compare valid boundary pixels, local registration, and stretched
+  overview previews. Retain the H5, Cd, and March 3 joint products beside their separate
+  products. Retain the June 17 joint product beside the separate Big 2 product. Do not replace
+  an existing product because the checks do not establish better registration or optical
+  quality.
+
 - Restore TiTiler band descriptions for multi-band and reordered reads. Preserve source pixel
   values, numeric statistics, expression results, and alpha validity. Deploy the adapter and
   verify corrected live labels with exactly unchanged numeric statistics.
@@ -9,7 +25,12 @@
 - Reuse S3 connections for image extraction. Save embedded-GPS cache entries after each batch
   of 64 objects so interrupted scans retain completed work. Preserve extraction settings,
   source order, and full-object fallback. Verify deployed checkpoint recovery with 66 frames.
-  Reexecute only the failed report step and merge.
+  Reexecute only the failed report step and merge. Both pass. Verify S3 publication of the
+  391-part report and release of the retry lease.
+
+- Use one image-reader helper to resolve the S3 endpoint and region for both header and full
+  reads. Keep the existing client cache keys, environment defaults, and video path unchanged.
+  Full validation passes 4,188 main tests and 147 Dagster tests, with five runtime-only skips.
 
 - Allow an audited local ODM workspace budget above the default. Apply it to the volume and all
   container reservations. Reject invalid values and reduced budgets. Preserve processing

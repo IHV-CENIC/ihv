@@ -7,7 +7,11 @@ from types import SimpleNamespace
 import pytest
 
 from direct_odm_batch_runner_test_support import BatchApiDouble
-from ingestion.direct_odm_local_job import build_local_odm_job, _upload_script
+from ingestion.direct_odm_local_job import (
+    _local_process_script,
+    _upload_script,
+    build_local_odm_job,
+)
 from ingestion.direct_odm_batch_transitions import advance_execution_state
 
 
@@ -65,6 +69,57 @@ def test_local_workspace_override_reserves_each_stage_without_changing_processin
             assert container["resources"][role]["ephemeral-storage"] == "656Gi"
             container["resources"][role]["ephemeral-storage"] = "80Gi"
     assert larger == baseline
+
+
+def test_local_memory_override_changes_only_processor_reservation():
+    """A targeted OOM retry retains its source and processing settings."""
+    record = {**entry(), "file_count": 3485, "total_size": 35130097664}
+    baseline = build_local_odm_job(record, batch_id="test")
+    larger = build_local_odm_job({**record, "local_process_memory_gib": 512}, batch_id="test")
+    baseline_pod = baseline["spec"]["template"]["spec"]
+    pod = larger["spec"]["template"]["spec"]
+    assert baseline_pod["initContainers"][1]["resources"]["limits"]["memory"] == "320Gi"
+    for role in ("requests", "limits"):
+        assert pod["initContainers"][1]["resources"][role]["memory"] == "512Gi"
+        pod["initContainers"][1]["resources"][role]["memory"] = "320Gi"
+    assert larger == baseline
+
+
+@pytest.mark.parametrize("budget", [None, True, False, "512", 512.0, 0, -1, 319])
+def test_local_memory_override_rejects_invalid_or_reduced_budgets(budget):
+    """Explicit memory must be whole GiB and at least the selected profile."""
+    record = {**entry(), "file_count": 3485, "total_size": 35130097664}
+    with pytest.raises(ValueError, match="integer at least as large as the profile"):
+        build_local_odm_job({**record, "local_process_memory_gib": budget}, batch_id="test")
+
+
+def test_local_memory_override_respects_maximum_memory_profile():
+    """A TiB profile cannot be reduced through the local memory override."""
+    record = {**entry(), "odm_resource_profile": "maximum-memory"}
+    with pytest.raises(ValueError, match="integer at least as large as the profile"):
+        build_local_odm_job({**record, "local_process_memory_gib": 512}, batch_id="test")
+
+
+@pytest.mark.parametrize("processor_exit", [0, 7])
+def test_local_process_streams_logs_and_retains_processor_exit(tmp_path, processor_exit):
+    """The upload stage reads the true exit while Pod logs retain progress."""
+    command = f"printf 'ODM progress\\n'; exit {processor_exit}"
+    script = _local_process_script(command, str(tmp_path), "")
+    result = subprocess.run(["/bin/bash", "-c", script], capture_output=True, text=True)
+    assert result.returncode == 0
+    assert "ODM progress" in result.stdout
+    assert (tmp_path / "local-process.log").read_text() == "ODM progress\n"
+    assert (tmp_path / "local-process.exit").read_text() == f"{processor_exit}\n"
+
+
+def test_local_process_detects_log_write_failure(tmp_path):
+    """A failed tee cannot turn a successful processor into a verified upload."""
+    (tmp_path / "local-process.log").mkdir()
+    script = _local_process_script("exit 0", str(tmp_path), "")
+    result = subprocess.run(["/bin/bash", "-c", script], capture_output=True, text=True)
+    assert result.returncode == 0
+    assert "Is a directory" in result.stderr
+    assert (tmp_path / "local-process.exit").read_text() == "1\n"
 
 
 @pytest.mark.parametrize("budget", [None, True, False, "656", 656.0, 0, -1, 79])

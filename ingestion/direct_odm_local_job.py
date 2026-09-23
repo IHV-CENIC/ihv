@@ -35,7 +35,8 @@ def build_local_odm_job(
     upload and require a fresh source download.
     Successful publication is verified before the local workspace is removed.
     An optional ``local_workspace_gib`` integer can raise the default storage budget.
-    Invalid values or budgets below the default raise ``ValueError``.
+    An optional ``local_process_memory_gib`` integer can raise only the processor's
+    memory reservation and limit. Invalid or reduced budgets raise ``ValueError``.
     """
 
     job = build_direct_odm_job(entry, batch_id=batch_id)
@@ -59,6 +60,16 @@ def build_local_odm_job(
                 "Local workspace size must be an integer at least as large as the default"
             )
         size_gib = override
+    if "local_process_memory_gib" in entry:
+        memory = entry["local_process_memory_gib"]
+        default_memory = process["resources"]["requests"]["memory"]
+        default_gib = _memory_gib(default_memory)
+        if type(memory) is not int or memory < default_gib:
+            raise ValueError(
+                "Local process memory must be an integer at least as large as the profile"
+            )
+        for role in ("requests", "limits"):
+            process["resources"][role]["memory"] = f"{memory}Gi"
     storage = f"{size_gib}Gi"
     guard = (
         "filesystem=$(stat -f -c %T /workspace)\n"
@@ -67,17 +78,8 @@ def build_local_odm_job(
     )
     download["args"][0] = "set -eu\n" + guard + download["args"][0]
     command = process["args"][0]
-    exit_path = shlex.quote(workdir + "/local-process.exit")
     # The final transfer container must run even when ODM exits unsuccessfully.
-    process["args"][0] = (
-        "set -eu\n"
-        + guard
-        + "set +e\n/bin/bash -c "
-        + shlex.quote(command)
-        + f" > {shlex.quote(workdir + '/local-process.log')} 2>&1\n"
-        + f"result=$?\nprintf '%s\\n' \"$result\" > {exit_path}\n"
-        + "exit 0\n"
-    )
+    process["args"][0] = _local_process_script(command, workdir, guard)
     prefix = str(entry["set_prefix"]).strip("/")
     if not prefix.startswith(("IHV/SORTED/", "IHV_UPLOAD/_unsorted/M3M/")):
         raise ValueError("local ODM publication requires an approved source prefix")
@@ -96,6 +98,36 @@ def build_local_odm_job(
     job["metadata"]["name"] = name
     job["spec"]["activeDeadlineSeconds"] = 216000
     return job
+
+
+def _local_process_script(command: str, workdir: str, guard: str) -> str:
+    """Stream ODM output and retain its exit status for the upload stage."""
+
+    exit_path = shlex.quote(workdir + "/local-process.exit")
+    return (
+        "set -eu\n"
+        + guard
+        + "set +e\n/bin/bash -c "
+        + shlex.quote(command)
+        + f" 2>&1 | tee {shlex.quote(workdir + '/local-process.log')}\n"
+        + 'statuses=("${PIPESTATUS[@]}")\n'
+        + "result=${statuses[0]}\n"
+        + 'if [ "$result" -eq 0 ] && [ "${statuses[1]}" -ne 0 ]; then\n'
+        + "  result=${statuses[1]}\n"
+        + "fi\n"
+        + f"printf '%s\\n' \"$result\" > {exit_path}\n"
+        + "exit 0\n"
+    )
+
+
+def _memory_gib(quantity: str) -> int:
+    """Convert one of the direct-ODM profile memory quantities to GiB."""
+
+    if quantity.endswith("Gi"):
+        return int(quantity[:-2])
+    if quantity.endswith("Ti"):
+        return 1024 * int(quantity[:-2])
+    raise ValueError(f"unsupported ODM memory quantity: {quantity}")
 
 
 def _upload_script(workdir: str, prefix: str, job_name: str) -> str:

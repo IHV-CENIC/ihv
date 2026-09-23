@@ -239,6 +239,43 @@ def test_image_headers_reuse_client_and_close_bounded_bodies(monkeypatch, tmp_pa
         embedded_gps_s3._image_client.cache_clear()
 
 
+@pytest.mark.parametrize("operation", ["header", "full"])
+def test_image_reads_resolve_endpoint_and_region_once(
+    monkeypatch, tmp_path, operation
+) -> None:
+    """Both image read paths use the same resolved cache identity and defaults."""
+
+    calls = []
+
+    def read(**kwargs):
+        return {"Body": BytesIO(b"image"), "ContentLength": 5}
+
+    def client(endpoint, region):
+        calls.append((endpoint, region))
+        return SimpleNamespace(get_object=read)
+
+    monkeypatch.setattr(embedded_gps_s3, "_image_client", client)
+    monkeypatch.setenv("S3_ENDPOINT_URL", "https://default.invalid")
+    monkeypatch.delenv("AWS_DEFAULT_REGION", raising=False)
+    path = tmp_path / "image.tif"
+
+    def read_image(endpoint):
+        if operation == "header":
+            return embedded_gps_s3._download_s3_image_header_range(
+                "bucket", "image.tif", endpoint, path
+            )
+        return embedded_gps_s3._download_s3_object("bucket", "image.tif", endpoint, path)
+
+    read_image(None)
+    assert calls == [("https://default.invalid", "us-west-2")]
+    assert path.read_bytes() == b"image"
+    read_image("https://override.invalid")
+    assert calls[-1] == ("https://override.invalid", "us-west-2")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    read_image(None)
+    assert calls[-1] == ("https://default.invalid", "us-east-1")
+
+
 @pytest.mark.parametrize("code", ["InvalidRange", "AccessDenied"])
 def test_image_range_failure_uses_full_download(monkeypatch, tmp_path, code) -> None:
     """Rejected range requests retain the existing full-object fallback."""

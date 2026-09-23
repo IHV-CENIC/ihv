@@ -275,10 +275,7 @@ def _download_s3_image_header_range(
         return False
     from botocore.exceptions import BotoCoreError, ClientError
 
-    client = _image_client(
-        endpoint_url or os.environ.get("S3_ENDPOINT_URL"),
-        os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
-    )
+    client = _configured_image_client(endpoint_url)
     try:
         response = client.get_object(
             Bucket=bucket, Key=key, Range=f"bytes=0-{range_bytes - 1}"
@@ -308,6 +305,15 @@ def _image_client(endpoint_url: str | None, region_name: str) -> S3Client:
     )
 
 
+def _configured_image_client(endpoint_url: str | None) -> S3Client:
+    """Resolve image-read defaults before using the endpoint and region cache key."""
+
+    return _image_client(
+        endpoint_url or os.environ.get("S3_ENDPOINT_URL"),
+        os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
+    )
+
+
 def _download_s3_object(
     bucket: str,
     key: str,
@@ -319,10 +325,7 @@ def _download_s3_object(
     if Path(key).suffix.lower() not in _embedded_gps.VIDEO_EXTENSIONS:
         from botocore.exceptions import BotoCoreError, ClientError
 
-        client = _image_client(
-            endpoint_url or os.environ.get("S3_ENDPOINT_URL"),
-            os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
-        )
+        client = _configured_image_client(endpoint_url)
         try:
             response = client.get_object(Bucket=bucket, Key=key)
             with closing(response["Body"]) as body, local_path.open("wb") as staged:

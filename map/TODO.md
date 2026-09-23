@@ -51,16 +51,17 @@
       numbers and calculation code blocks remain unchanged. The full `make all` gate passes.
       Evidence: `tmp/vite-csp-gate-20260922/make-all.log`.
 
-<!-- working-on: Verify reconstruction and publication of the four contribution-repair groups. -->
-
-- [/] Verify reconstruction and publication of the four contribution-repair groups. Compare
-  registration and valid raster pixels before replacing existing products. Compare H5 and Cd
-  trial quality against the separate products. N remains incomplete at 68.584%. Queue:
-  `ortho-completion-controller-v20-20260923`.
+- [x] Verify reconstruction and publication of the four contribution-repair groups. Compare
+      registration and valid raster pixels before replacing existing products. Compare H5 and
+      Cd trial quality against the separate products. Retain all separate products because the
+      checks do not justify replacement. The N source capture remains incomplete at 68.584%,
+      and this verification does not claim complete N input coverage. Queue:
+      `ortho-completion-controller-v20-20260923`.
   - September 22 check: H5 and Cd completed and have public catalog records. Their separate
     products remain available. March 3 completed reconstruction and is uploading. June 17
-    remains queued for normal admission. Keep registration, optical quality, and valid-pixel
-    comparisons open. Evidence: `tmp/contribution-verification-20260922/`.
+    remains queued for normal admission. Registration, optical quality, and valid-pixel
+    comparisons remained open at this point. Evidence:
+    `tmp/contribution-verification-20260922/`.
   - Half-meter overview sampling gives joint H5 99.9869% and joint Cd 100.0000% valid boundary
     pixels. Gains over the separate-product unions are 0.0345 and 0.0347 percentage points. No
     sampled coverage is lost. Row distortion remains visible. These results do not establish
@@ -89,6 +90,16 @@
     from native sampling and does not establish full-resolution coverage. Both comparisons
     support retaining the separate products.
 
+  - Final September 23 check: June 17 is reconstructed, public, and registered with exactly its
+    three approved source IDs. Half-meter overview sampling gives Big 2 99.9995%, Big 3 100%,
+    and Big 4 100% valid boundary pixels. The separate Big 2 product remains 100%. One of three
+    Big 2 registration patches passes the match-consistency threshold. Nine of 27 local
+    cross-band checks pass. The remainder fail consistency or lack stable matches. TiTiler
+    delivery and band labels pass. A stretched overview preview shows coherent coverage without
+    a large missing area. It does not prove full-resolution optical quality. Keep the joint
+    product beside the separate Big 2 product. Evidence:
+    `tmp/contribution-verification-20260923/june17/`.
+
 <!-- working-on: Repair workspace sizing for the February 8 DJI_202602081241_003 reconstruction. -->
 
 - [/] Repair workspace sizing for the February 8 `DJI_202602081241_003` reconstruction. Its Pod
@@ -102,24 +113,49 @@
     Its download checks for 720 GiB free before transfer. The old failed Job remains intact.
     Actual peak demand and retry completion remain open. Evidence:
     `tmp/odm-workspace-20260923/`.
+  - The retry downloaded its inputs but the processor was `OOMKilled` at its 320 GiB memory
+    limit on September 23. The upload stage did not run. Sampled memory reached 285 GiB, and
+    the node had about 414 GiB available just before the kill. These samples do not show the
+    exact peak. The processor sent its log only to the lost workspace, so its last ODM stage is
+    unknown. Keep this item open until a memory-sized retry completes and publishes.
+  - A 512 GiB retry stopped at its 720 GiB free-space guard on a different node with only about
+    369 GiB free. It did not download sources or run ODM. A Fiona-pinned retry could not
+    schedule its 512 GiB memory request and was closed before any container started. A third
+    retry uses the same memory and workspace budgets on an audited node with over 3 TiB free on
+    the kubelet filesystem. Its processor reserves 16 CPUs and sets ODM concurrency to 16.
+    Controller v23 runs the verified image. The third Job scheduled on that node, and its
+    download guard measured 3,642,598,712 KiB free against the 754,974,720 KiB minimum.
+    Download finished at 21:04:57 UTC. ODM is running and has reached image matching.
+    Processing and publication remain open. Evidence: `tmp/odm-memory-20260923/`.
 
-<!-- working-on: Repair the large video-frame metadata scan that exceeded its four-hour Pod deadline. -->
+- [ ] Compare the retained June 17 joint and separate Big 2 products with other Big 2 dates.
+      Match stable landmarks in overlapping areas and record relative offsets and distortion.
+      Keep both products available. Use surveyed control points before an absolute accuracy
+      claim or product replacement.
 
-- [/] Repair the large video-frame metadata scan that exceeded its four-hour Pod deadline. Run
-  `acfe30cd-0978-4392-aec2-75b7d611aad2` failed while reading May 25 Big 3 frame headers.
-  Profile and split the slow mapped step. Retain completed outputs, retry only failed work, and
-  verify report publication and lease cleanup. Do not treat lock release as report success.
-  Evidence: `tmp/contribution-verification-20260923/metadata-failed-pod.json`.
+- [ ] Reconcile `ingestion/dagster/k8s/dagster.yaml` with the live Dagster resources before a
+      full apply. The September 23 diff includes unrelated operations and failure-runtime
+      images, commands, and live configuration text. Use targeted image patches for the ODM
+      memory rollout. Review each other difference before changing it.
+
+- [x] Repair the large video-frame metadata scan that exceeded its four-hour Pod deadline. Run
+      `acfe30cd-0978-4392-aec2-75b7d611aad2` failed while reading May 25 Big 3 frame headers.
+      Profile and split the slow mapped step. Retain completed outputs, retry only failed work,
+      and verify report publication and lease cleanup. Do not treat lock release as report
+      success. Evidence: `tmp/contribution-verification-20260923/metadata-failed-pod.json`.
   - September 23: deployed direct S3 image reads and cache checkpoints every 64 objects. The
     live 66-frame test saved 64 results before interruption and retried only two. All 390
     completed per-set reports remain available. Reexecution
-    `1ef2b498-af3e-4d86-b797-2230b6df9f36` selects only the failed step and merge. Keep final
-    publication and lease cleanup open. Production cache samples confirm completed frames 0,
-    63, 64, and 127. Evidence: `tmp/metadata-scan-20260923/`.
+    `1ef2b498-af3e-4d86-b797-2230b6df9f36` selected only the failed step and merge. Both
+    passed. The final 391-part report was published to S3, and the retry lease was released.
+    The original failed run remains intact. Production cache samples confirm completed frames
+    0, 63, 64, and 127. Evidence: `tmp/metadata-scan-20260923/`.
 
-- [ ] Consolidate image-reader endpoint and region resolution in `embedded_gps_s3.py`. Preserve
+- [x] Consolidate image-reader endpoint and region resolution in `embedded_gps_s3.py`. Preserve
       resolved endpoint/region cache keys and current environment defaults. This is a
-      maintenance follow-up from `tmp/metadata-scan-20260923/reviews.json`.
+      maintenance follow-up from `tmp/metadata-scan-20260923/reviews.json`. Both image read
+      paths pass default, endpoint-override, and region tests. Full validation passes 4,188
+      main tests and 147 Dagster tests, with five runtime-only skips.
 
 - [x] Investigate TiTiler statistics band descriptions. March 3 COG band 1 is Red in its raster
       metadata, but `/cog/statistics` labels `b1` as RedEdge when selecting bands 1–4. Preserve
