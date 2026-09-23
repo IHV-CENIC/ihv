@@ -135,10 +135,13 @@
       absolute accuracy claim or product replacement. Evidence: `map/JUNE17_BIG2_COMPARISON.md`
       and `tmp/june17-comparison-20260923/`.
 
-- [ ] Reconcile `ingestion/dagster/k8s/dagster.yaml` with the live Dagster resources before a
-      full apply. The September 23 diff includes unrelated operations and failure-runtime
-      images, commands, and live configuration text. Use targeted image patches for the ODM
-      memory rollout. Review each other difference before changing it.
+- [x] Reconcile `ingestion/dagster/k8s/dagster.yaml` with the live Dagster resources before a
+      full apply. Separate the health CronJob manifest so its image and command rollout cannot
+      join a Dagster service apply. Match the live Deployment env order. The remaining core
+      diff changes only the instance ConfigMap text; parsed values match live. The server dry
+      run accepted the core manifest with last-applied annotation warnings. No full apply was
+      made. Evidence: `map/DAGSTER_MANIFEST_RECONCILIATION.md` and
+      `tmp/dagster-manifest-reconcile-20260923/`.
 
 - [x] Repair the large video-frame metadata scan that exceeded its four-hour Pod deadline. Run
       `acfe30cd-0978-4392-aec2-75b7d611aad2` failed while reading May 25 Big 3 frame headers.
@@ -239,6 +242,11 @@
 - 3D / 3DGS / NeRF integration.
 
 ## Priority Task
+
+- [ ] Review and roll out the separate `map-dagster-run-pod-health` CronJob manifest. Verify
+      the new operations and failure-runtime images, Python module path, runtime copy command,
+      and `PYTHONPATH` before applying it. Preserve the live schedule, alert owner, node
+      exclusions, and successful history. See `map/DAGSTER_MANIFEST_RECONCILIATION.md`.
 
 - [x] Audit remaining retired storage paths across runtime code, manifests, tests,
       documentation, and deployed references. Keep historical evidence and standalone GIS

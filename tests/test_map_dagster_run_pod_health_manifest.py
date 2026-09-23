@@ -9,6 +9,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = REPO_ROOT / "ingestion/dagster/k8s/dagster.yaml"
+HEALTH_MANIFEST = REPO_ROOT / "ingestion/dagster/k8s/dagster-run-pod-health.yaml"
 
 
 def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
@@ -44,9 +45,13 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
         job_spec_config["active_deadline_seconds"] + 3600
     )
 
+    assert not any(item.get("kind") == "CronJob" for item in documents)
+    health_documents = [
+        document for document in yaml.safe_load_all(HEALTH_MANIFEST.read_text()) if document
+    ]
     cronjob = next(
         item
-        for item in documents
+        for item in health_documents
         if item.get("kind") == "CronJob"
         and item["metadata"]["name"] == "map-dagster-run-pod-health"
     )

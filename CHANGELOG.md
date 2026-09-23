@@ -2,6 +2,10 @@
 
 ## 2026-09-23
 
+- Separate the Dagster run-pod health CronJob manifest from the core service apply. Match the
+  live Deployment environment order and verify equal parsed instance settings. Keep the live
+  health CronJob running until its images and command receive an independent rollout review.
+
 - Compare the retained June 17 joint and separate Big 2 orthomosaics at stable landmarks and
   against five other capture dates. Record spatially varying relative offsets, keep both
   products public, and defer absolute accuracy claims until surveyed control is available.

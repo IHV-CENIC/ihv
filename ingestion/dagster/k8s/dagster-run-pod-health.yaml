@@ -1,0 +1,187 @@
+# Scheduled Dagster run-pod health check. Apply separately from the Dagster services.
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: map-dagster-run-pod-health
+  namespace: ihv-cenic
+  labels:
+    app: map-dagster-run-pod-health
+spec:
+  schedule: "*/10 * * * *"
+  concurrencyPolicy: Replace
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onExitCodes:
+              containerName: run-pod-health
+              operator: In
+              values:
+                - 255
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels:
+            app: map-dagster-run-pod-health
+        spec:
+          imagePullSecrets:
+            - name: gitlab-registry-push
+          serviceAccountName: map-dagster
+          automountServiceAccountToken: true
+          restartPolicy: Never
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: dagster-health
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - gpn-cisco1-nautilus.greatplains.net
+                          - gpn-cisco2-nautilus.greatplains.net
+                          - gpn-fiona-mizzou-7.rnet.missouri.edu
+                          - pas.pitt.net.internet2.edu
+                          - pas.hart2.net.internet2.edu
+                          - hcc-chase-shor-c4705.unl.edu
+                          - nautilus01.hsrn.nyu.edu
+                          - k8s-3090-01.usd.edu
+                          - ry-gpu-15.sdsc.optiputer.net
+                          - ry-gpu-16.sdsc.optiputer.net
+                          - tusk-ps.sox.net
+                          - nautilus-ext-gpu01.fullerton.edu
+                          - hcc-prp-c5038.unl.edu
+                          - hcc-chase-shor-c4709.unl.edu
+          initContainers:
+            - name: install-runtime-scripts
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:97e52aa3487d8d65736c04cfc3f5b16022abc8572f5f5652839d99d500ae3113
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -ec
+              args:
+                - cp -R /opt/ihv-runtime/. /runtime/
+              securityContext:
+                runAsUser: 0
+                runAsGroup: 0
+                runAsNonRoot: false
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 50m
+                  memory: 64Mi
+              volumeMounts:
+                - name: failure-logging-scripts
+                  mountPath: /runtime
+          containers:
+            - name: run-pod-health
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:b80d693ee0aedba30bfa5150baf24cb582b3685b08eabf7d068e36dfc327dbe6
+              imagePullPolicy: IfNotPresent
+              workingDir: /
+              command:
+                - python3
+                - -m
+                - k8s.run_with_python_failure_logging
+                - --
+                - /map-health/check_dagster_run_pods.sh
+              env:
+                - name: PYTHONPATH
+                  value: "/scripts"
+                - name: PERSIST_FAILURE_LOGS
+                  value: "1"
+                - name: MAP_DAGSTER_RUN_POD_SELECTOR
+                  value: app=map-dagster-run
+                - name: MAP_DAGSTER_RUN_POD_FIELD_SELECTOR
+                  value: status.phase!=Succeeded,status.phase!=Failed
+                - name: MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS
+                  value: "900"
+                - name: MAP_DAGSTER_RUN_POD_KUBECTL_REQUEST_TIMEOUT
+                  value: "30s"
+                - name: MAP_DAGSTER_RUN_POD_KUBECTL_ATTEMPTS
+                  value: "3"
+                - name: MAP_DAGSTER_RUN_POD_KUBECTL_RETRY_DELAY_SECONDS
+                  value: "2"
+                - name: MAP_DAGSTER_RUN_POD_SCHEDULE_MAX_AGE_SECONDS
+                  value: "240"
+                - name: MAP_DAGSTER_RUN_POD_JOB_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.labels['batch.kubernetes.io/job-name']
+                - name: MAP_DAGSTER_RUN_POD_TOKEN_MAX_AGE_SECONDS
+                  value: "300"
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: RESOURCE_TYPE
+                  value: pod
+                - name: RESOURCE_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: ALERT_RESOURCE_TYPE
+                  value: cronjob
+                - name: ALERT_RESOURCE_NAME
+                  value: map-dagster-run-pod-health
+                - name: FAILURE_ALERT_STATE_BACKEND
+                  value: kubernetes-annotation
+                - name: LOG_S3_BUCKET
+                  value: "ihv-cenic"
+                - name: LOG_S3_PREFIX
+                  value: "_logs"
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: S3_ENDPOINT_URL
+              envFrom:
+                - secretRef:
+                    name: s3-credentials
+                - secretRef:
+                    name: jhub-hub-restart-email
+                    optional: true
+                - secretRef:
+                    name: ihv-failure-slack
+                    optional: true
+              volumeMounts:
+                - name: failure-logging-scripts
+                  mountPath: /scripts
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: "500m"
+                  memory: "768Mi"
+                limits:
+                  cpu: "500m"
+                  memory: "768Mi"
+          volumes:
+            - name: failure-logging-scripts
+              emptyDir: {}

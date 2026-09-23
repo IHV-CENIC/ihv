@@ -14,7 +14,7 @@ from shell_script_test_support import write_executable
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_MANIFESTS = (
-    "ingestion/dagster/k8s/dagster.yaml",
+    "ingestion/dagster/k8s/dagster-run-pod-health.yaml",
     "mcp/k8s/qdrant.yaml",
     "mcp/k8s/sort-unsorted-cronjob.yaml",
     "mcp/k8s/sort-unsorted-job.yaml",

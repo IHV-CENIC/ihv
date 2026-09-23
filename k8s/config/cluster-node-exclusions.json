@@ -642,6 +642,7 @@
     "sensors/purpleair/k8s/purpleair-sync.yaml",
     "sensors/thingsboard/k8s/native/01-coordination.yaml",
     "ingestion/dagster/k8s/dagster.yaml",
+    "ingestion/dagster/k8s/dagster-run-pod-health.yaml",
     "ingestion/sensors/k8s/sensor-ingestion.yaml",
     "mcp/k8s/reference-ingest-cronjob.yaml",
     "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml",

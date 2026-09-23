@@ -1925,13 +1925,14 @@ The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without 
 run-config YAML block. The job ships with defaults for every config field, and the run page
 shows a readable preview in materialization metadata.
 
-The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
-The live deployments currently use immutable image
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:b0df7966f50920344c3021082dc4aafa7763d3127e972a95a2c09f2bda309d7c`
-for the webserver, daemon, and Kubernetes-launched run pods.
+The in-cluster Dagster webserver and daemon scaffold is
+[dagster.yaml](../ingestion/dagster/k8s/dagster.yaml). The run-pod health CronJob has a
+[separate manifest](../ingestion/dagster/k8s/dagster-run-pod-health.yaml) and rollout. On
+September 23, the webserver, daemon, and Kubernetes run launcher used immutable image
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:8f6f2b848914687e48e49e91b64c297c6f614fee53313f68a06c9f92734c8fa9`.
 
 That digest was published by build Job
-`build-ihv-map-dagster-20260908-report-admission-172335`. Earlier sorted verification run
+`build-ihv-map-dagster-20260923-odm-memory-logging-130607`. Earlier sorted verification run
 `90803df5-949b-4897-8456-bfd49fba047a` reached Dagster `SUCCESS`: all 128 Kubernetes Jobs
 succeeded, 95 of 100 logical sets are ready, and the only five review findings are intentional
 route-continuation candidates. Live unsorted extraction parent
@@ -2038,8 +2039,8 @@ Known successful evidence:
   `build-ihv-map-dagster-20260611-extractors-231706`, then rolled out to the webserver and
   daemon.
 - `TAG=20260611-k8s-run-launcher` is present in the GitLab registry and was the first live
-  image in [k8s/dagster.yaml](k8s/dagster.yaml) for the webserver, daemon, and Dagster run
-  launcher.
+  image in [dagster.yaml](../ingestion/dagster/k8s/dagster.yaml) for the webserver, daemon, and
+  Dagster run launcher.
 - `TAG=20260622-sorted-set-pods-ps` built and pushed as
   `build-ihv-map-dagster-20260622-sorted-set-pods-ps-201255`, then rolled out to the webserver,
   daemon, and Dagster run launcher. The live webserver reports `/usr/bin/ps`, the `k8s`
@@ -2049,16 +2050,22 @@ Known successful evidence:
   webserver, daemon, and Dagster run launcher, and invalidated embedded GPS/report caches for
   expanded I360 telemetry extraction.
 
-After the image exists, update [k8s/dagster.yaml](k8s/dagster.yaml) with its immutable digest,
-then apply the service. Build the operations image when health scripts change:
+After the image exists, update [dagster.yaml](../ingestion/dagster/k8s/dagster.yaml) with its
+immutable digest. Review the live diff before a full apply. For an image-only runtime update,
+patch the two Deployment images and the run launcher's `job_image` directly. The health CronJob
+uses a separate operations image. Review and apply its manifest on its own schedule.
 
 ```bash
-FIELD_CAPTURE_COMPONENT=operations bash k8s/build_runtime_image_in_k8s.sh
-# Set the health CronJob image to the emitted IHV_OPERATIONS_IMAGE digest before applying.
+kubectl -n ihv-cenic diff -f ingestion/dagster/k8s/dagster.yaml
 kubectl -n ihv-cenic apply -f ingestion/dagster/k8s/dagster.yaml
 kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
 kubectl -n ihv-cenic rollout status deploy/map-dagster-daemon
 ```
+
+When health scripts change, build the operations image with
+`FIELD_CAPTURE_COMPONENT=operations bash k8s/build_runtime_image_in_k8s.sh`. Set the emitted
+`IHV_OPERATIONS_IMAGE` digest in the health manifest, review its diff, and apply only
+`ingestion/dagster/k8s/dagster-run-pod-health.yaml`.
 
 The daemon evaluates the schedules defined in `ingestion.dagster.dagster_defs`: the full sorted
 metadata report refreshes nightly at `03:00 UTC`, and the full unsorted intake report refreshes
@@ -2181,12 +2188,13 @@ The `map-dagster-run-launcher` Role grants pod delete only for core `pods`, whil
 permission to clean up failed step pods after parent run failures or admission errors.
 
 Dynamic step pods still depend on shared Dagster local artifact storage because discovery
-outputs are loaded by later extraction pods. [k8s/dagster.yaml](k8s/dagster.yaml) sets
-`local_artifact_storage` to `/var/lib/map-ingestion/dagster-storage` on the
-`map-dagster-data-west-v1` West CephFS PVC. Do not move it back to the default
-`/dagster-home/storage` emptyDir path unless the job stops using dynamic cross-pod inputs. The
-write-heavy report partials and metadata caches use the S3 artifact root described above,
-leaving Dagster step outputs as the remaining PVC-backed intermediate artifact class.
+outputs are loaded by later extraction pods.
+[dagster.yaml](../ingestion/dagster/k8s/dagster.yaml) sets `local_artifact_storage` to
+`/var/lib/map-ingestion/dagster-storage` on the `map-dagster-data-west-v1` West CephFS PVC. Do
+not move it back to the default `/dagster-home/storage` emptyDir path unless the job stops
+using dynamic cross-pod inputs. The write-heavy report partials and metadata caches use the S3
+artifact root described above, leaving Dagster step outputs as the remaining PVC-backed
+intermediate artifact class.
 
 Live run `2f7ab523-8284-481c-a863-78c7ed7c42f1` verified the fan-out path: discovery found 37
 sorted media sets, the first extraction batch launched 12 simultaneous

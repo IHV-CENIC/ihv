@@ -184,7 +184,7 @@ def test_python_wrapper_manifest_consumers_use_the_package_entrypoint() -> None:
 
     repo_root = Path(__file__).resolve().parents[1]
     manifests = [
-        repo_root / "ingestion/dagster/k8s/dagster.yaml",
+        repo_root / "ingestion/dagster/k8s/dagster-run-pod-health.yaml",
         repo_root / "mcp" / "k8s" / "qdrant.yaml",
         repo_root / "notebooks" / "k8s" / "failure-log-validation-python-rclone.jobs.yaml",
         repo_root / "notebooks" / "k8s" / "jhub-hub-restart.yaml",

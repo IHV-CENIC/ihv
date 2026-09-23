@@ -334,7 +334,7 @@ def test_run_pod_health_cronjob_avoids_known_unstable_nodes() -> None:
     documents = [
         document
         for document in yaml.safe_load_all(
-            Path("ingestion/dagster/k8s/dagster.yaml").read_text()
+            Path("ingestion/dagster/k8s/dagster-run-pod-health.yaml").read_text()
         )
         if document
     ]
