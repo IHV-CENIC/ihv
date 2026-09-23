@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 type TimelineControlProps = {
   dates: string[];
@@ -19,6 +19,21 @@ export function TimelineControl({
   selectedDate,
   setSelectedDate,
 }: TimelineControlProps) {
+  const sliderRef = useRef<HTMLDivElement | null>(null);
+  const [sliderWidth, setSliderWidth] = useState(0);
+  useEffect(() => {
+    const slider = sliderRef.current;
+    if (!slider) return;
+    const observer = new ResizeObserver(([entry]) => setSliderWidth(entry.contentRect.width));
+    observer.observe(slider);
+    return () => observer.disconnect();
+  }, []);
+  const labelCount = Math.min(dates.length, Math.max(2, Math.floor(sliderWidth / 80)));
+  const labelledIndices = new Set(
+    Array.from({ length: labelCount }, (_, index) =>
+      labelCount > 1 ? Math.round((index * (dates.length - 1)) / (labelCount - 1)) : 0,
+    ),
+  );
   const selectedIndex = selectedDate ? dates.indexOf(selectedDate) : dates.length - 1;
   const marks = dates.map((date, index) => ({
     label: timestampFormatter.format(new Date(`${date}T00:00:00Z`)),
@@ -41,7 +56,7 @@ export function TimelineControl({
             : "All capture dates"}
         </output>
       </div>
-      <div className="timeline-slider" style={sliderStyle}>
+      <div className="timeline-slider" ref={sliderRef} style={sliderStyle}>
         <input
           aria-label="Select imagery date"
           aria-valuetext={dates[value] || ""}
@@ -65,7 +80,9 @@ export function TimelineControl({
               style={{ left: `${mark.position}%` }}
             >
               <span className="timeline-slider-mark-dot" />
-              <span className="timeline-slider-mark-label">{mark.label}</span>
+              {labelledIndices.has(mark.value) ? (
+                <span className="timeline-slider-mark-label">{mark.label}</span>
+              ) : null}
             </span>
           ))}
         </div>

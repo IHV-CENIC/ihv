@@ -278,3 +278,54 @@ def test_private_scout_panel_delegates_owner_lifecycle() -> None:
     assert "setFilters((current) => ({ ...current, userId: currentUserId }))" in (
         private_records_hook
     )
+
+
+def test_browser_upload_forwards_server_headers_and_allows_only_known_s3_host() -> None:
+    """The shared upload owner must send the full signed contract before completion."""
+    import subprocess
+
+    script = r"""
+import fs from "node:fs";
+import assert from "node:assert/strict";
+import { stripTypeScriptTypes } from "node:module";
+const source = fs.readFileSync("map/frontend/src/fieldCaptureCaptureApi.ts", "utf8")
+    .replace('import { fieldCaptureJson } from "./fieldCaptureTransport";',
+             'const fieldCaptureJson = globalThis.fieldCaptureJson;');
+const headers = {"Content-Type":"image/png", "x-amz-meta-field-capture-owner":"owner",
+                 "x-amz-meta-field-capture-media":"media"};
+const calls = [];
+globalThis.fieldCaptureJson = async (path, body) => {
+    calls.push(path);
+    if (path === "/media/presign") {
+        assert.equal(body.session_id, undefined);
+        return {media_id:"media", upload_url:"https://s3-west.nrp-nautilus.io/signed",
+                upload_headers:headers};
+    }
+};
+globalThis.fetch = async (url, options) => {
+    assert.equal(url, "https://s3-west.nrp-nautilus.io/signed");
+    assert.deepEqual(options.headers, headers);
+    assert.equal(options.method, "PUT");
+    assert.equal(await options.body.text(), "image");
+    calls.push("PUT");
+    return {ok:true};
+};
+const mod = await import("data:text/javascript;base64," +
+    Buffer.from(stripTypeScriptTypes(source)).toString("base64"));
+await mod.uploadCaptureMedia({blob:new Blob(["image"],{type:"image/png"}),eventId:"event",
+                            filename:"photo.png",mediaKind:"photo"});
+assert.deepEqual(calls, ["/media/presign", "PUT", "/media/media/complete"]);
+"""
+    subprocess.run(
+        ["node", "--disable-warning=ExperimentalWarning", "--input-type=module", "-e", script],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    import re
+
+    index = (ROOT / "map/frontend/index.html").read_text()
+    connect = re.search(r"connect-src ([^;]+)", index).group(1).split()
+    assert "https://s3-west.nrp-nautilus.io" in connect
+    assert "https:" not in connect and "*" not in connect

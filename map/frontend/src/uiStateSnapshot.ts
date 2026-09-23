@@ -12,6 +12,7 @@ import type {
   OverlayCardPositions,
   PersistedUiState,
   Sensor,
+  SensorGrouping,
   Viewport,
 } from "./types";
 import { UI_STATE_VERSION } from "./uiStateSchema";
@@ -27,6 +28,7 @@ export type UiStateSnapshotInput = {
   overlayCardPositions?: OverlayCardPositions;
   selectedDate?: string | null;
   sensors?: Sensor[];
+  sensorGrouping?: SensorGrouping;
   sensorsVisible?: boolean;
   viewport?: Viewport;
 };
@@ -59,12 +61,14 @@ export function buildUiStateSnapshot(
     overlayCardPositions,
     selectedDate,
     sensors,
+    sensorGrouping,
     sensorsVisible,
     viewport,
   }: UiStateSnapshotInput,
 ): PersistedUiState {
   const next: PersistedUiState = { ...current, disclosures, version: UI_STATE_VERSION };
   if (basemap) next.basemap = basemap;
+  if (sensorGrouping) next.sensorGrouping = sensorGrouping;
   if (imageryGrouping) next.imageryGrouping = imageryGrouping;
   if (imagerySort) next.imagerySort = imagerySort;
   if (imagerySortDirection) next.imagerySortDirection = imagerySortDirection;

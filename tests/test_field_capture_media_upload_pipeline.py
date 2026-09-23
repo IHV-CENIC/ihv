@@ -142,3 +142,26 @@ def test_unauthorized_upload_parent_is_checked_before_s3_presigning() -> None:
     with pytest.raises(FieldCaptureNotFoundError):
         service.presign_upload("user_123", request)
     assert presigner.called is False
+
+
+def test_presigned_upload_exposes_all_signed_browser_headers() -> None:
+    """The browser must receive every non-host header covered by the real signer."""
+    from urllib.parse import parse_qs, urlsplit
+
+    settings = FieldCaptureSettings.from_env(field_capture_settings_values())
+    media_id = uuid4()
+    upload = S3Presigner(settings.s3).create_upload(
+        owner_id="user_123",
+        parent_id=uuid4(),
+        media_id=media_id,
+        filename="photo.png",
+        content_type="image/png",
+        content_length=42,
+    )
+    signed = parse_qs(urlsplit(upload.url).query)["X-Amz-SignedHeaders"][0].split(";")
+    assert {name.lower() for name in upload.headers} == set(signed) - {"host"}
+    assert upload.headers == {
+        "Content-Type": "image/png",
+        "x-amz-meta-field-capture-owner": "user_123",
+        "x-amz-meta-field-capture-media": str(media_id),
+    }

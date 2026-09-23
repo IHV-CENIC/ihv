@@ -101,33 +101,67 @@ export function isTinyOrthomosaicCog(feature: MapFeature, asset: RasterAsset): b
   );
 }
 
-/** Return the normalized vineyard block label used by public raster controls. */
-export function datasetBlock(feature: MapFeature): string {
-  const block = String(feature.properties?.["ihv:block_id"] || "").trim();
-  for (const [canonical, alias] of Object.entries(boundaryAliases.blocks)) {
-    if (
-      [canonical, alias.path, alias.display].some(
-        (name) => name.toLowerCase() === block.toLowerCase(),
+/** Resolve approved boundary identities once for both dataset names and menu groups. */
+function datasetBoundaries(feature: MapFeature): Array<{ display: string; route: boolean }> {
+  const properties = feature.properties || {};
+  const associations = properties["ihv:source_metadata"]?.coverage_evidence?.associations;
+  const identities: Array<{ id: string; route: boolean }> = [];
+  for (const [field, route] of [
+    ["ihv:block_id", false],
+    ["ihv:route_boundary_id", true],
+  ] as const) {
+    const id = String(properties[field] || "").trim();
+    if (id) identities.push({ id, route });
+  }
+  if (Array.isArray(associations)) {
+    for (const association of associations) {
+      if (
+        association?.association_status !== "approved" ||
+        !["vineyard_block", "ugcs_route_boundary"].includes(association.boundary_type)
       )
-    ) {
-      return alias.display;
+        continue;
+      const id = String(association.boundary_id || "").trim();
+      if (id)
+        identities.push({ id, route: association.boundary_type === "ugcs_route_boundary" });
     }
   }
-  return block || "All";
+  const boundaries = new Map<string, { display: string; route: boolean }>();
+  for (const identity of identities) {
+    let display = identity.id;
+    let route = identity.route;
+    for (const [kind, aliases] of Object.entries(boundaryAliases)) {
+      for (const [canonical, alias] of Object.entries(aliases)) {
+        if (
+          [canonical, alias.path, alias.display].some(
+            (name) => name.toLowerCase() === identity.id.toLowerCase(),
+          )
+        ) {
+          display = alias.display;
+          route = kind === "routes";
+        }
+      }
+    }
+    boundaries.set(`${route}:${display.toLowerCase()}`, { display, route });
+  }
+  return [...boundaries.values()].sort((a, b) => a.display.localeCompare(b.display));
 }
 
-/** Name an imagery boundary, including the provenance of known UgCS routes. */
+/** Return normalized boundary names used by public raster controls. */
+export function datasetBlock(feature: MapFeature): string {
+  return (
+    datasetBoundaries(feature)
+      .map(({ display }) => display)
+      .join(" + ") || "All"
+  );
+}
+
+/** Name imagery boundaries, including the provenance of UgCS routes. */
 export function datasetBoundaryLabel(feature: MapFeature): string {
-  const boundary = datasetBlock(feature);
-  const normalized = boundary.toLowerCase();
-  for (const [canonical, alias] of Object.entries(boundaryAliases.routes)) {
-    if (
-      [canonical, alias.path, alias.display].some((name) => name.toLowerCase() === normalized)
-    ) {
-      return `UgCS - ${alias.display}`;
-    }
-  }
-  return boundary;
+  return (
+    datasetBoundaries(feature)
+      .map(({ display, route }) => (route ? `UgCS - ${display}` : display))
+      .join(" + ") || "All"
+  );
 }
 
 /** Build the stable `source - format - block` label used by dataset controls. */

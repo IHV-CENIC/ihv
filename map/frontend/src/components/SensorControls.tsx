@@ -12,24 +12,28 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
-import { sensorBlock, sensorName } from "../mapSensorPresentation";
-import type { Sensor } from "../types";
+import { sensorBlock, sensorName, sensorType } from "../mapSensorPresentation";
+import type { Sensor, SensorGrouping } from "../types";
 import { FeatureSelectionActions } from "./FeatureSelectionActions";
 import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";
 
 type SensorControlsProps = {
   disclosures: Record<string, boolean>;
   sensors: Sensor[];
+  grouping: SensorGrouping;
+  setGrouping: Dispatch<SetStateAction<SensorGrouping>>;
   sensorsVisible: boolean;
   setDisclosures: Dispatch<SetStateAction<Record<string, boolean>>>;
   setSensors: Dispatch<SetStateAction<Sensor[]>>;
   setSensorsVisible: Dispatch<SetStateAction<boolean>>;
 };
 
-/** Group selected sensors by block and control their visibility in the map source. */
+/** Group sensors by block or type and control their visibility in the map source. */
 export function SensorControls({
   disclosures,
   sensors,
+  grouping,
+  setGrouping,
   sensorsVisible,
   setDisclosures,
   setSensors,
@@ -38,13 +42,14 @@ export function SensorControls({
   const groupedSensors = useMemo(() => {
     const groups = new Map<string, Sensor[]>();
     for (const sensor of sensors) {
-      const block = sensorBlock(sensor.feature);
+      const block =
+        grouping === "type" ? sensorType(sensor.feature) : sensorBlock(sensor.feature);
       groups.set(block, [...(groups.get(block) || []), sensor]);
     }
     return [...groups.entries()].sort(([left], [right]) =>
       left.localeCompare(right, undefined, { numeric: true }),
     );
-  }, [sensors]);
+  }, [sensors, grouping]);
   const selectedSensorCount = sensors.filter(({ enabled }) => enabled).length;
   const updateSensor = (sensor: Sensor, enabled: boolean) => {
     setSensors((current) =>
@@ -81,6 +86,17 @@ export function SensorControls({
           setSensors((current) => current.map((item) => ({ ...item, enabled: false })))
         }
       />
+      <label className="imagery-browse-control">
+        <span>Group</span>
+        <select
+          aria-label="Group sensors"
+          value={grouping}
+          onChange={(event) => setGrouping(event.target.value as SensorGrouping)}
+        >
+          <option value="block">Block</option>
+          <option value="type">Sensor type</option>
+        </select>
+      </label>
       <Label className="layer-control" htmlFor="show-selected-sensors">
         <Switch
           checked={sensorsVisible}
@@ -95,23 +111,46 @@ export function SensorControls({
         </span>
       </Label>
       <div className="sensor-list">
-        {groupedSensors.map(([block, group]) => {
-          const key = `sensor-block:${block}`;
+        {groupedSensors.map(([label, group]) => {
+          const key = `sensor-${grouping}:${label}`;
+          const enabledCount = group.filter(({ enabled }) => enabled).length;
+          const checked =
+            enabledCount === 0
+              ? false
+              : enabledCount === group.length
+                ? true
+                : "indeterminate";
           return (
             <Accordion
               className="sensor-subgroup"
-              key={block}
+              key={key}
               {...disclosureAccordion(disclosures, setDisclosures, key)}
             >
               <AccordionItem className="border-none" value={key}>
-                <AccordionTrigger className="hover:no-underline">
-                  <span className="accordion-title">
-                    <span>{block}</span>
-                    <span className="group-count">
-                      {group.filter(({ enabled }) => enabled).length}/{group.length}
+                <div className="sensor-group-heading">
+                  <Checkbox
+                    aria-label={`Toggle ${label} sensors`}
+                    checked={checked}
+                    onCheckedChange={(value) => {
+                      const ids = new Set(group.map(({ feature }) => feature.id));
+                      setSensors((current) =>
+                        current.map((item) =>
+                          ids.has(item.feature.id)
+                            ? { ...item, enabled: value === true }
+                            : item,
+                        ),
+                      );
+                    }}
+                  />
+                  <AccordionTrigger className="hover:no-underline">
+                    <span className="accordion-title">
+                      <span>{label}</span>
+                      <span className="group-count">
+                        {enabledCount}/{group.length}
+                      </span>
                     </span>
-                  </span>
-                </AccordionTrigger>
+                  </AccordionTrigger>
+                </div>
                 <AccordionContent className="pb-0">
                   <div className="sensor-list sensor-subgroup-list">
                     {group.map((sensor) => {

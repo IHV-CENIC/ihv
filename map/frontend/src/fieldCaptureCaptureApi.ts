@@ -11,7 +11,11 @@ import { fieldCaptureJson } from "./fieldCaptureTransport";
 
 type CaptureSessionResponse = { session_id: string };
 type EventResponse = { event_id: string };
-type PresignResponse = { media_id: string; upload_url: string };
+type PresignResponse = {
+  media_id: string;
+  upload_url: string;
+  upload_headers: Record<string, string>;
+};
 
 /** Start an owned session before any browser sensor or media collection begins. */
 export async function createCaptureSession(): Promise<CaptureSessionResponse> {
@@ -94,7 +98,7 @@ export async function uploadCaptureMedia({
   });
   const response = await fetch(upload.upload_url, {
     body: blob,
-    headers: { "Content-Type": contentType },
+    headers: upload.upload_headers,
     method: "PUT",
   });
   if (!response.ok) throw new Error(`Upload failed (${response.status}).`);

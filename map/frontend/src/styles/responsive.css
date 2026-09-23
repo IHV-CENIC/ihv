@@ -48,11 +48,6 @@
     max-height: calc(100dvh - 8.25rem);
   }
 
-  .basemap-control {
-    top: calc(0.5rem + 5.75rem);
-    right: 0.5rem;
-  }
-
   .active-layers {
     top: 0.65rem;
     right: auto;

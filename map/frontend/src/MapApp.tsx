@@ -1,7 +1,7 @@
 /** Compose the public map shell, focused control surfaces, and MapLibre lifecycle hooks. */
 
 import { useCallback, useRef, useState } from "react";
-import { MapIcon, MapPinIcon } from "lucide-react";
+import { MapIcon, MapPinIcon, XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -47,6 +47,7 @@ export default function MapApp() {
       imagerySortDirection,
       overlayCardPositions,
       overlayExpanded,
+      sensorGrouping,
       sensorsVisible,
       setBasemap,
       setDisclosures,
@@ -55,6 +56,7 @@ export default function MapApp() {
       setImagerySortDirection,
       setOverlayCardPosition,
       setOverlayExpanded,
+      setSensorGrouping,
       setSensorsVisible,
     },
     enabledDatasetCount,
@@ -130,6 +132,11 @@ export default function MapApp() {
             datasets={datasets}
             disclosures={disclosures}
             grouping={imageryGrouping}
+            onShowActiveLayers={() => {
+              setOverlayExpanded("overlay:active-layers-visible", true);
+              setOverlayExpanded("overlay:active-layers", true);
+              setOverlayCardPosition("activeLayers", { x: 12, y: 12 });
+            }}
             setDatasets={setDatasets}
             setDisclosures={setDisclosures}
             setGrouping={setImageryGrouping}
@@ -146,6 +153,8 @@ export default function MapApp() {
             setDisclosures={setDisclosures}
           />
           <SensorControls
+            grouping={sensorGrouping}
+            setGrouping={setSensorGrouping}
             disclosures={disclosures}
             sensors={sensors}
             sensorsVisible={sensorsVisible}
@@ -204,8 +213,19 @@ export default function MapApp() {
             </ButtonGroup>
           ) : null}
         </div>
-        {enabledDatasetCount > 1 ? (
+        {enabledDatasetCount > 0 &&
+        overlayExpanded("overlay:active-layers-visible", enabledDatasetCount > 1) ? (
           <MapOverlayCard
+            action={
+              <Button
+                aria-label="Hide active layers"
+                onClick={() => setOverlayExpanded("overlay:active-layers-visible", false)}
+                size="icon-sm"
+                variant="ghost"
+              >
+                <XIcon aria-hidden="true" />
+              </Button>
+            }
             ariaLabel="Active layers draw order"
             cardId="activeLayers"
             className="active-layers"

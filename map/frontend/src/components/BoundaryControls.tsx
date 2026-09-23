@@ -95,27 +95,57 @@ export function BoundaryControls({
         }
       />
       <div className="boundary-list">
-        {ugcsBoundaries.length ? (
-          <Accordion
-            className="boundary-subgroup"
-            {...disclosureAccordion(disclosures, setDisclosures, "boundary-group:ugcs")}
-          >
-            <AccordionItem className="border-none" value="boundary-group:ugcs">
-              <AccordionTrigger className="hover:no-underline">
-                <span className="accordion-title">
-                  <span>UGCS</span>
-                  <span className="group-count">{ugcsBoundaries.length}</span>
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="pb-0">
-                <div className="boundary-list boundary-subgroup-list">
-                  {controls(ugcsBoundaries)}
+        {[
+          { key: "ugcs", label: "UGCS", items: ugcsBoundaries },
+          { key: "blocks", label: "Blocks", items: regularBoundaries },
+        ].map(({ key, label, items }) => {
+          if (!items.length) return null;
+          const accordionKey = `boundary-group:${key}`;
+          const enabledCount = items.filter(({ enabled }) => enabled).length;
+          const checked =
+            enabledCount === 0
+              ? false
+              : enabledCount === items.length
+                ? true
+                : "indeterminate";
+          return (
+            <Accordion
+              className="boundary-subgroup"
+              key={key}
+              {...disclosureAccordion(disclosures, setDisclosures, accordionKey)}
+            >
+              <AccordionItem className="border-none" value={accordionKey}>
+                <div className="boundary-group-heading">
+                  <Checkbox
+                    aria-label={`Toggle ${label} boundaries`}
+                    checked={checked}
+                    onCheckedChange={(value) => {
+                      const ids = new Set(items.map(({ feature }) => feature.id));
+                      setBoundaries((current) =>
+                        current.map((item) =>
+                          ids.has(item.feature.id)
+                            ? { ...item, enabled: value === true }
+                            : item,
+                        ),
+                      );
+                    }}
+                  />
+                  <AccordionTrigger className="hover:no-underline">
+                    <span className="accordion-title">
+                      <span>{label}</span>
+                      <span className="group-count">
+                        {enabledCount}/{items.length}
+                      </span>
+                    </span>
+                  </AccordionTrigger>
                 </div>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-        ) : null}
-        {controls(regularBoundaries)}
+                <AccordionContent className="pb-0">
+                  <div className="boundary-list boundary-subgroup-list">{controls(items)}</div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          );
+        })}
       </div>
     </MapControlPanel>
   );

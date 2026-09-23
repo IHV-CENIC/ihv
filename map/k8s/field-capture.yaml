@@ -59,12 +59,9 @@ spec:
           env:
             - name: FIELD_CAPTURE_S3_BUCKET
               value: ihv-cenic
+            # Signed URLs must use the HTTPS endpoint that browsers can reach.
             - name: FIELD_CAPTURE_S3_ENDPOINT_URL
-              valueFrom:
-                secretKeyRef:
-                  name: s3-credentials
-                  key: S3_ENDPOINT_URL
-                  optional: true
+              value: https://s3-west.nrp-nautilus.io
             - name: FIELD_CAPTURE_S3_REGION
               value: us-west-2
             - name: FIELD_CAPTURE_S3_ACCESS_KEY_ID
@@ -126,12 +123,9 @@ spec:
           env:
             - name: FIELD_CAPTURE_S3_BUCKET
               value: ihv-cenic
+            # Signed URLs must use the HTTPS endpoint that browsers can reach.
             - name: FIELD_CAPTURE_S3_ENDPOINT_URL
-              valueFrom:
-                secretKeyRef:
-                  name: s3-credentials
-                  key: S3_ENDPOINT_URL
-                  optional: true
+              value: https://s3-west.nrp-nautilus.io
             - name: FIELD_CAPTURE_S3_REGION
               value: us-west-2
             - name: FIELD_CAPTURE_S3_ACCESS_KEY_ID

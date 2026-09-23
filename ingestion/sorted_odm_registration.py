@@ -126,6 +126,7 @@ def _derived_dataset_metadata(
             "asset_class",
             "bbox",
             "block_id",
+            "route_boundary_id",
             "capture_end",
             "capture_start",
             "dataset_id",

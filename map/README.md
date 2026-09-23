@@ -352,9 +352,21 @@ and region are optional. The field-capture manifests map the existing generic ke
 `s3-credentials` and `map-postgis-credentials` into those names. Thus, the API and worker never
 inherit broad project S3 or Postgres configuration.
 
-Configure the S3 bucket CORS policy to permit the map origin to PUT and GET signed `IHV/SCOUT/`
-objects. Browser playback uses a short-lived signed GET URL after the protected API checks
-owner access.
+The API deployment uses `https://s3-west.nrp-nautilus.io` for signed browser URLs. Internal
+cluster endpoints are not reachable from a browser. The page policy permits this exact host.
+The upload response includes `upload_headers`. The browser sends these signed content-type and
+metadata headers with the image, audio, or video bytes.
+
+Apply the browser upload CORS rule with credentials that can configure the bucket:
+
+```bash
+python -m map.scripts.configure_field_capture_cors \
+  --endpoint-url https://s3-west.nrp-nautilus.io
+```
+
+The script preserves unrelated CORS rules. Its rule permits PUT from the map origin with the
+required upload headers. CORS does not grant object access or change the bucket access policy.
+Browser playback uses a signed GET URL after the protected API checks owner access.
 
 Better Auth trusts the `10.0.0.0/8` internal proxy range when resolving a client address from
 the Nginx forwarded-address chain. The broker remains a ClusterIP Service, so public traffic
@@ -595,6 +607,9 @@ boundary selector is selected by `boundary_type=ugcs_route_boundary` and present
 `Big */Still boundary` envelopes as `Big 1` through `Big 4` and `C High PG boundary` as
 `Ca-Cc`.
 
+The Boundaries menu has separate UGCS and Blocks containers. Each container has a checkbox that
+selects or clears its members. Partial selections show a mixed checkbox state.
+
 Boundaries use stable pseudo-random display colors that differ from spatial neighbors. Regular
 blocks use solid 50% fills. The UGCS subgroup uses 10% sparse-stipple fills below the block
 layers.
@@ -662,19 +677,25 @@ to `+1` scale. Sensor `label` values appear beside their markers only at a visua
 100 m. This avoids clutter while viewing the whole vineyard.
 
 The layer-list date uses the unambiguous `YYYY-MM-DD` form. The reference panel also shows the
-40 verified sensor locations from the generated inventory GeoJSON. Its individual selectors are
-grouped by their canonical vineyard block and update the static MapLibre source client-side.
+41 sensor locations from the generated inventory GeoJSON. The Group dropdown organizes sensors
+by Block or Sensor type. Sensor types use explicit catalog metadata or the catalog label
+without its location suffix. Each group checkbox selects or clears its members. Changing groups
+preserves individual selections.
 
 This remains a static map layer, while a live PostGIS sensor-query API remains Phase 4 work.
 Footprint inspection and metadata panels remain follow-up Phase 3 work.
 
+Select Show active layers in Imagery to restore the floating panel. It expands at the upper
+left corner. The panel's Hide active layers button preserves layer selections. Timeline labels
+adapt to the available width while every date remains selectable.
+
 The browser retains the map viewport, selected imagery date, imagery grouping, sort field and
 direction, and per-layer render choices, imagery/boundary/sensor selections, sensor visibility,
-and collapsed control groups in versioned local storage under `ihv-map-ui-state-v2`. The state
-uses stable STAC and GeoJSON feature IDs and validates every stored field before reuse. It
-ignores prior schema versions and never writes preferences back to the catalog or map services.
-Public catalog and tile requests omit browser cookies, so stale browser sessions cannot affect
-map data requests.
+sensor grouping, and collapsed control groups in versioned local storage under
+`ihv-map-ui-state-v2`. The state uses stable STAC and GeoJSON feature IDs and validates every
+stored field before reuse. It ignores prior schema versions and never writes preferences back
+to the catalog or map services. Public catalog and tile requests omit browser cookies, so stale
+browser sessions cannot affect map data requests.
 
 Regenerate the static boundary layer after updating canonical PostGIS boundaries with:
 
@@ -2318,6 +2339,17 @@ sources and capture coverage estimates; those estimates do not prove the final r
 coverage. Video coverage does not establish multispectral coverage. Canonical sorted UgCS
 inputs publish under `IHV/PUBLISHED/UGCS/`. The frontend follows STAC continuation tokens
 through the public proxy so catalogs larger than 100 records remain visible.
+
+A coverage group does not create an ODM processing group. Approve compatible same-day
+`source_inputs` to reconstruct their photos together in one ODM run. Check contiguous scans for
+contributions even when one set already meets the coverage threshold. The imagery menu uses
+route IDs and approved boundary associations, including combined labels for mosaics that span
+boundaries. Proposed associations do not change these labels.
+
+For `root_native_only` downloads, an approval can list exact `excluded_native_image_names`. The
+download stage removes these files from its scratch copy before checking the selected image
+count. Source files remain intact. This supports reviewed exclusions such as M3M multispectral
+preview JPEGs while retaining the native RGB and four spectral-band captures.
 
 ### Capture Sources gallery
 

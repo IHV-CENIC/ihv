@@ -1,10 +1,87 @@
 # Map Application TODO
 
+- [x] Add group checkboxes for UGCS, Blocks, and Sensors. Add a sensor Group dropdown with
+      Block and Sensor type options. Preserve individual selections, show mixed group state,
+      and save the sensor grouping choice.
+
+- [x] Repair the standalone Scout image attachment failure (`Failed to fetch`). Use a public
+      HTTPS signing endpoint, send every signed upload header, and align CSP and bucket CORS.
+      Deployed both images. Verified a fresh private standalone note through upload,
+      processing, and image display. Full validation passed: 4,147 main tests and 147 Dagster
+      tests, with four TiTiler tests skipped because they require the pinned image. Evidence:
+      `tmp/scout-attachment-20260922/report.md`.
+
+- [x] Align map controls and restore hidden Active Layers panels. Center the vegetation-help
+      text, match the basemap button to navigation controls, and keep timeline labels within
+      the control. Space labels for the available width and align ticks with the slider thumb.
+      Add Show active layers in Imagery and a Hide active layers button on the floating panel.
+      Restore the panel with one or more selected layers, including after reload.
+
+- [ ] Restore styles in the Vite development preview without weakening the production CSP. The
+      controls work on localhost, but the preview has no application styling. Check whether the
+      strict style policy blocks Vite's injected styles. Evidence:
+      `tmp/boundary-group-controls-20260922/dev-server.log`.
+
+- [x] Audit same-day boundary contributions against ODM source membership. Compare 152 native
+      set IDs across 43 capture dates against the live queue and catalog. Confirm June 17 Big 3
+      and March 3 G processing gaps, two additional label gaps, and four older joint-processing
+      candidates. Preserve the 85% policy and all production state. Evidence:
+      `tmp/same-day-contribution-audit-20260922/report.md`.
+
+- [x] Apply the confirmed June 17 and March 3 ODM membership repairs. Add all three sources for
+      each same-day reconstruction. Preserve incomplete N coverage, separate raw folders,
+      existing products, and all 58 earlier queue entries. Evidence:
+      `tmp/contribution-repairs-20260922/report.md`.
+
+- [x] Correct eight source and product catalog records and the durable processing metadata. Add
+      June 1 Big 3 and June 8 Big 4 associations. Record the existing June 17 product's partial
+      Big 3 coverage and the March 3 product's actual single-source coverage. Preserve broader
+      historical review evidence separately from actual product inputs.
+
+- [x] Review the four joint-processing trials. Admit August 27, 2025 H5 and December 13, 2025
+      Cd. Exclude June 5, 2026 F because one native image has a minus 23 degree pitch. Exclude
+      October 2, 2025 P because of non-nadir images, incomplete band families, low-resolution
+      RGB, and photo-to-MRK disagreement. Preserve all raw files and products. Evidence:
+      `tmp/contribution-repairs-20260922/source-validation.json`.
+
+- [ ] Verify reconstruction and publication of the four contribution-repair groups. Compare
+      registration and valid raster pixels before replacing existing products. Compare H5 and
+      Cd trial quality against the separate products. N remains incomplete at 68.584%. Queue:
+      `ortho-completion-controller-v16-20260922`.
+
+- [ ] Require complete native-header checks for future joint-processing admissions. Keep the
+      June 5 F and October 2 P trials excluded under the mixed-view policy. Do not drop bad
+      frames silently to admit whole sets. Retain their source-quality evidence.
+
+- [ ] Resolve the January 7 `DJI_202601071353_001` count mismatch: 286 native RGB filenames
+      versus 260 MRK positions. Do not use array indices for photo-to-MRK matching until
+      resolved. Audit the duplicate December 13 E source folders with and without the
+      space-plus-`E` suffix before any cleanup. Preserve the legacy Cd and H5 input copies
+      until their references are checked.
+
+- [x] Correct imagery boundary labels and recover omitted approved ODM inputs. Include the
+      August 11 Big 3 completion source in the queued same-day reconstruction. Restore the five
+      earlier approved Big 1 photo sets to the processing queue. Preserve running jobs and raw
+      source folders. Evidence: `tmp/boundary-queue-fix-20260922/`.
+
 - [ ] Review the secondary H4 scan in May 29 `DJI_202605291338_005` before moving or processing
       that source. Preserve its proposed Cb association and unresolved H4 association.
       Pitch-only H4 coverage is 11.837%; the same-day native H4 `1257_002` companion estimates
       90.646%. The Cb-only crop does not settle H4 scope. Evidence:
       `tmp/sorting-older10c-20260919/`.
+
+- [ ] Reject `excluded_native_image_names` when the direct ODM download scope is not
+      `root_native_only`. Current recovered jobs use that scope, but other scopes silently
+      ignore this field. Add a rejection test at the transfer contract.
+- [ ] Recheck the frontend image download on `hcc-nrp-shor-c5905.unl.edu` before removing its
+      workload-specific scheduling exclusion. The September 22 pull timed out on that node. The
+      same immutable image started on `nrp-g1.nysernet.org`. This proves recovery, not the
+      cause of the first failure.
+
+- [ ] Diagnose the initial Dagster startup stall on `nautilus-it-gpu06.fullerton.edu` during
+      the September 22 rollout. The processes did not open the webserver port, although a fresh
+      database query succeeded. Restarting on other nodes restored both services. Preserve the
+      distinction between recovery and cause. Evidence: `tmp/boundary-queue-fix-20260922/`.
 
 ## MVP Checklist
 
@@ -149,18 +226,18 @@
       `m3m-next10-20260918/evidence.tgz` in the map-ingestion reports prefix.
 
 - [x] Verify the August 17 B-North COG retry after migration restoration. Its first download
-      container exited with code 255 and reason `Unknown` on `hcc-nrp-shor-c5913.unl.edu`.
-      The controller queued an automatic retry. A retry alone does not establish the cause.
-      Preserve evidence in `tmp/storage-layout-20260921/pods-after-restoration.json` and confirm
-      public raster delivery before closing this follow-up. The retry completed, and public metadata
-      and preview decoding passed. The original exit cause remains unproven.
+      container exited with code 255 and reason `Unknown` on `hcc-nrp-shor-c5913.unl.edu`. The
+      controller queued an automatic retry. A retry alone does not establish the cause.
+      Preserve evidence in `tmp/storage-layout-20260921/pods-after-restoration.json` and
+      confirm public raster delivery before closing this follow-up. The retry completed, and
+      public metadata and preview decoding passed. The original exit cause remains unproven.
 
 - [/] Verify the July 24 B-North recovery after node eviction. Kubernetes recorded a taint
-      eviction and node API connectivity loss. The retry downloads fresh sources and excludes
-      `gp-engine.usd.edu` for this attempt. It remains suspended in `recovery_queued` until
-      the normal controller admission check allows it. Preserve the original failed Job and
-      evidence in `tmp/odm-recovery-20260922/`. Confirm reconstruction and public delivery.
-      The underlying node failure cause remains unproven.
+  eviction and node API connectivity loss. The retry downloads fresh sources and excludes
+  `gp-engine.usd.edu` for this attempt. It remains suspended in `recovery_queued` until the
+  normal controller admission check allows it. Preserve the original failed Job and evidence in
+  `tmp/odm-recovery-20260922/`. Confirm reconstruction and public delivery. The underlying node
+  failure cause remains unproven.
 
 <!-- working-on: Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September 14, 2026. -->
 
@@ -168,33 +245,32 @@
   14, 2026.
   - Establish a current inventory baseline and rank review blockers.
   - [x] Align raw sets under `IHV/SORTED` with outputs under `IHV/PUBLISHED`. Normalize
-    boundary directory aliases. Migrate pipeline and catalog references with verified copies,
-    then reconcile Studio files and upload baselines before retiring old keys. Keep active
-    processing workspaces intact. Evidence: `tmp/storage-layout-20260921/`.
+        boundary directory aliases. Migrate pipeline and catalog references with verified
+        copies, then reconcile Studio files and upload baselines before retiring old keys. Keep
+        active processing workspaces intact. Evidence: `tmp/storage-layout-20260921/`.
     - Final verification passed: 323,821 retained originals and canonical destinations, with no
       stale active references or leftover metadata keys. Twelve Finder metadata keys were
       retired separately with original versions retained. All 65 public raster checks passed.
-    - Released the owned migration lock and restored the prior Dagster and Studio schedule states.
-      Controller v14 completed fresh cycles and submitted four COG jobs, one workspace upload,
-      and a new B-North ODM job. Their raw and output paths use the canonical layout.
-      Fresh Studio previews selected zero files from 488,806 intake files and 248,027 sorted files.
-      The bisync dry run passed 977,612 checks with no changes or transfers.
+    - Released the owned migration lock and restored the prior Dagster and Studio schedule
+      states. Controller v14 completed fresh cycles and submitted four COG jobs, one workspace
+      upload, and a new B-North ODM job. Their raw and output paths use the canonical layout.
+      Fresh Studio previews selected zero files from 488,806 intake files and 248,027 sorted
+      files. The bisync dry run passed 977,612 checks with no changes or transfers.
     - Studio folder moves are complete: 60 raw sets on each volume and 44 output folders on the
       external volume. Same-volume exclusive renames preserved folder identities. Upload,
-      bisync, and checksum schedules are restored. Retired Nextcloud folder syncs remain paused. The historical Cd
-      workspace is preserved under Ce in `derivatives/legacy-cd`. Dagster ingestion schedules
-      and sensors have their prior states.
+      bisync, and checksum schedules are restored. Retired Nextcloud folder syncs remain
+      paused. The historical Cd workspace is preserved under Ce in `derivatives/legacy-cd`.
+      Dagster ingestion schedules and sensors have their prior states.
     - The webapp boundary alias fix is deployed and its public bundle is verified. The final
-      Dagster image is deployed and verified. Controller v14 is active. Parallel
-      identity checks preserved 30,262 existing Studio upload approvals. The full gate passed
-      4,138 repository tests and 147 Dagster tests. Four existing image-only tests were
-      skipped.
+      Dagster image is deployed and verified. Controller v14 is active. Parallel identity
+      checks preserved 30,262 existing Studio upload approvals. The full gate passed 4,138
+      repository tests and 147 Dagster tests. Four existing image-only tests were skipped.
     - Both copy plans are complete: 323,821 objects and 4.14 TB. Fresh inventories match all
       receipts, with no changed identities or unexpected legacy objects. The live catalog
-      transaction updated 126 dataset records and 125 STAC items. Readback after commit verified
-      both stores. All 91 pipeline and gallery references are installed and verified. All 65
-      published rasters passed public metadata and PNG-preview requests. Retain original object
-      versions during old-key retirement.
+      transaction updated 126 dataset records and 125 STAC items. Readback after commit
+      verified both stores. All 91 pipeline and gallery references are installed and verified.
+      All 65 published rasters passed public metadata and PNG-preview requests. Retain original
+      object versions during old-key retirement.
     - Disabled LaunchAgents remained loaded and retried bisync. Its delete-limit guard stopped
       those attempts. All three agents are now unloaded. Both volumes retain all 60 moved sets,
       with no old folders restored. The saved inventories contain 110,359 moved entries on each
@@ -204,31 +280,30 @@
       zero files across 488,806 unsorted files and 248,027 sorted files. No new approvals were
       created. Backup schedules are restored after final verification.
     - The catch-up copy completed 25,843 additional outputs without errors. Its destinations do
-      not overlap the completed initial plan. The fresh inventory found no raw
-      drift or active legacy upload jobs.
+      not overlap the completed initial plan. The fresh inventory found no raw drift or active
+      legacy upload jobs.
     - The persisted controller approval and 43 changed per-dataset reports are updated.
-      Controller v14 is active. Its live configuration matches the prepared files.
-      All 91 installed references passed a fresh content check before restoration. Retained report snapshot:
-      `/work/storage-layout-20260921/persisted-reports-20260921T041456Z`.
+      Controller v14 is active. Its live configuration matches the prepared files. All 91
+      installed references passed a fresh content check before restoration. Retained report
+      snapshot: `/work/storage-layout-20260921/persisted-reports-20260921T041456Z`.
     - Both reviews passed the 125 applied STAC changes. Related asset and product records need
-      no changes. Live readback after commit passed. Prevent duplicate NDVI scheduling for the corrected Cd/Ce and H5/H4
-      source aliases. Preserve historical job IDs while treating each canonical destination as
-      one physical output. Evidence: `related-catalog-20260921T044841Z` in the migration
-      artifact directory.
-    - Retirement stopped at 239,000 keys before the next deletion batch.
-      Older objects with a null version omit the version header in HEAD responses.
-      The corrected check verifies the exact null version with size, ETag, and timestamp evidence.
-      All seven regression checks and the live 1,000-pair preflight passed. Both reviews passed.
-      The recovery checkpoint archive contains 239,000 receipts.
-      The first corrected batch passed, bringing verified retirements to 240,000 keys.
-    - Job `storage-layout-retirement-v3-20260921` completed all 323,821 operations.
-      It retains original object versions and uses 256 workers for read checks.
-      Recent full batches took 36 to 41 seconds per 1,000 keys.
-      The read benchmark improved, but full batch time did not improve.
-      The initial final-verification Job found the twelve Finder metadata keys.
-      After their retirement, the verifier passed with no findings. The persisted reports, S3 mirrors,
-      and controller configuration also passed checks before restoration.
-      Evidence: `retirement-final-verifier-review.json` in the migration artifact directory.
+      no changes. Live readback after commit passed. Prevent duplicate NDVI scheduling for the
+      corrected Cd/Ce and H5/H4 source aliases. Preserve historical job IDs while treating each
+      canonical destination as one physical output. Evidence:
+      `related-catalog-20260921T044841Z` in the migration artifact directory.
+    - Retirement stopped at 239,000 keys before the next deletion batch. Older objects with a
+      null version omit the version header in HEAD responses. The corrected check verifies the
+      exact null version with size, ETag, and timestamp evidence. All seven regression checks
+      and the live 1,000-pair preflight passed. Both reviews passed. The recovery checkpoint
+      archive contains 239,000 receipts. The first corrected batch passed, bringing verified
+      retirements to 240,000 keys.
+    - Job `storage-layout-retirement-v3-20260921` completed all 323,821 operations. It retains
+      original object versions and uses 256 workers for read checks. Recent full batches took
+      36 to 41 seconds per 1,000 keys. The read benchmark improved, but full batch time did not
+      improve. The initial final-verification Job found the twelve Finder metadata keys. After
+      their retirement, the verifier passed with no findings. The persisted reports, S3
+      mirrors, and controller configuration also passed checks before restoration. Evidence:
+      `retirement-final-verifier-review.json` in the migration artifact directory.
     - Preserve the distinct legacy Cd and H5 COGs under their approved Ce and H4 set paths.
       Keep stable dataset IDs and explicit historical provenance. The March 18 P and January 7
       I360 demonstration records are fixture exceptions, not physical migration candidates.
@@ -344,6 +419,65 @@
         `/Users/josephording/Downloads/ihv-m3m-applied-2026-09-18/index.html`. Cloud report
         folder: `m3m-applied-20260918/` in the map-ingestion reports prefix. The broader
         source-review queue remains open. New full ODM processing was not launched.
+  - [x] Review ten remaining July and earlier M3M holds with 21 same-day companions on
+        September 22. Propose 18 boundary associations and verify 52,636 unchanged source
+        objects. July 8 Big 3 reaches 94.05%. July 13 Big 2 and Big 3 reach 97.63% and 97.70%.
+        June 1 Big 2 reaches 98.00%. Keep March 26 Big 3 and Big 4 incomplete at 80.04% and
+        42.65%. June 3 P remains incomplete at 57.00%. Keep July 13 native Big 4 geometry
+        separate from its B North video. The B North video-only union is 47.33%. Native
+        coverage within the same-day Big 1 scan brings the sorting union to 100%, without
+        removing video processing holds. Retain the July 24 H4-video/H5-photo move hold. No raw
+        moves, catalog changes, or new ODM jobs occurred. Report:
+        `tmp/sorting-next10d-20260922/index.html`. Cloud report folder:
+        `m3m-next10d-20260922/`.
+  - [x] Review ten June 22–July 8 M3M captures and 17 same-day companions on September 22.
+        These ten captures were previous mixed-boundary holds. Record 20 proposed associations
+        and verify 43,279 unchanged source objects. Big 3 unions are June 22 93.90%, June 29
+        93.89%, and July 8 94.05%. Big 2 unions are June 22 97.95%, June 29 97.20%, and July 8
+        97.35%. Keep June 26 P and F incomplete. Retain two oblique-video processing holds, the
+        July 3 P/Q recovery hold, and the June 26 `1243_006` upload-fragment move hold. No raw
+        moves or new ODM approvals occurred. Report: `tmp/sorting-next10c-20260922/index.html`.
+        Cloud report folder: `m3m-next10c-20260922/`.
+  - [x] Correct the temporary review filter that split native passes at concave boundary edges.
+        Use buffered regions as anchors for continuous survey intervals. Split at another
+        reviewed region. Rebuild both earlier September 22 reports and retain rejected
+        evidence. The June 17 Big 3 union is 93.79%, replacing the incorrect 81.54%. The June 8
+        Big 3 estimate is 96.94%, replacing the incorrect 84.67%. Verify the July 8 regression
+        and all three batch validations. Evidence:
+        `tmp/sorting-next10c-20260922/correction.json` and `big3-comparison.png`.
+  - [x] Review ten June 12–19 M3M captures and five same-day companions on September 22, 2026.
+        Record nine proposed sets with 14 boundary associations. Hold June 17 `1519_007` near
+        Cc. Three native still sets have proposed assignments. Seven video-led sets retain
+        processing holds. The June 17 Big 2 union is 98.83%. The corrected Big 3 union is
+        93.79%. Big 4 is 96.84%. June 12 `1152_004` covers F 90.14% and B South 81.55%. Keep
+        its B South tag incomplete. Same-day Big 1 coverage qualifies the Ca video group, but
+        does not remove its processing holds. Verify 21,204 unchanged source objects. No moves,
+        catalog changes, or processing approvals occurred. Report:
+        `tmp/sorting-next10b-20260922/index.html`. Cloud report folder:
+        `m3m-next10b-20260922/`.
+  - [x] Review ten June 5–12 M3M captures and eight same-day companions on September 22, 2026
+        UTC. Propose 20 boundary associations with individual, uncovered, union, and
+        best-individual estimates. Five native still surveys have proposed assignments. Five
+        oblique-video sets retain processing holds. The June 8 1156 set covers 96.81% of Big 4.
+        Its Big 2 strip reaches 98.59% with the sorted 1122 companion. Keep Cc incomplete for
+        June 5 1151 (81.95%) and June 12 1036 (81.41%). Exclude transit through reviewed scan
+        regions and retain exact point ranges and source hashes. Verify 31,006 unchanged source
+        objects. No moves, catalog changes, or processing approvals occurred. Report:
+        `tmp/sorting-next10-20260922/index.html`. Cloud report folder: `m3m-next10-20260922/`.
+  - [x] Carry June 12 `DJI_202606121152_004` into the June 12–19 primary sorting review. Its
+        reviewed estimates are F 90.14% and B South 81.55%. Keep both scan regions and the raw
+        folder.
+  - [x] Withdraw the proposed June 8 `DJI_202606081322_003` catalog correction. Continuous
+        survey intervals confirm the stored Big 3 estimate of 96.94%. The incorrect 84.67%
+        value came from the temporary review filter. No live catalog value was changed.
+        Preserve its existing assignment and processing history. Evidence:
+        `tmp/sorting-next10b-20260922/big3-reconciliation.json`.
+  - [x] Carry July 8 `DJI_202607081306_003` into primary sorting review. Propose Big 3 and Big
+        4, at 63.23% and 96.83% individual coverage. Its Big 3 union with `1234_002` is 94.05%.
+        Assignment and processing approval remain separate.
+  - For future native scans, inspect retained intervals for transit excursions. Buffered-region
+    anchors alone do not prove that each intervening point is a scan. Keep imagery types
+    separate when a physical folder contains native still surveys and oblique-video scans.
   - Current review rule: never group sets from different capture dates. Before classifying a
     partial set, check its same-day scan companions for each associated boundary, especially
     the Big routes. Include reviewed companions already in the sorted archive. Preserve

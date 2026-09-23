@@ -212,7 +212,9 @@
   cursor: pointer;
 }
 
-.layer-group-heading {
+.layer-group-heading,
+.boundary-group-heading,
+.sensor-group-heading {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.5rem;
@@ -220,7 +222,9 @@
   padding-left: 0.75rem;
 }
 
-.layer-group-heading [data-slot="accordion-trigger"] {
+.layer-group-heading [data-slot="accordion-trigger"],
+.boundary-group-heading [data-slot="accordion-trigger"],
+.sensor-group-heading [data-slot="accordion-trigger"] {
   min-width: 0;
 }
 
@@ -344,7 +348,7 @@
   font-size: 0.9rem;
 }
 
-button:not([data-slot="button"]) {
+:where(button:not([data-slot])) {
   padding: 0.42rem 0.5rem;
   color: #dce9df;
   font: inherit;
@@ -355,8 +359,8 @@ button:not([data-slot="button"]) {
   cursor: pointer;
 }
 
-button:not([data-slot="button"]):hover,
-button:not([data-slot="button"]):focus-visible {
+:where(button:not([data-slot])):hover,
+:where(button:not([data-slot])):focus-visible {
   background: rgb(168 217 178 / 22%);
 }
 

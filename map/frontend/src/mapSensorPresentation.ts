@@ -12,6 +12,17 @@ export function sensorBlock(feature: MapFeature): string {
   return String(feature.properties?.block_id || "").trim() || "Unassigned";
 }
 
+/** Use the catalog type or label without its location suffix for sensor groups. */
+export function sensorType(feature: MapFeature): string {
+  const explicit = String(feature.properties?.sensor_type || "").trim();
+  const label = String(feature.properties?.label || "")
+    .split(" - ")[0]
+    .trim();
+  return (
+    explicit || label || String(feature.properties?.description || "").trim() || "Unknown type"
+  );
+}
+
 /** Return the most useful available sensor name for controls and map labels. */
 export function sensorName(feature: MapFeature): string {
   return (

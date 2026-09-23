@@ -176,7 +176,9 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
         "const enabledDatasetCount = datasets.filter(({ enabled }) => enabled).length;"
         in app_state
     )
-    assert "{enabledDatasetCount > 1 ? (" in app
+    assert 'overlayExpanded("overlay:active-layers-visible", enabledDatasetCount > 1)' in app
+    assert 'aria-label="Hide active layers"' in app
+    assert "Show active layers" in imagery_controls
     assert "DatasetSelectionList" in imagery_controls
     assert "ButtonGroup" not in imagery_controls
     assert "ButtonGroup" not in boundary_controls

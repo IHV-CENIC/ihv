@@ -43,6 +43,9 @@ def test_field_capture_manifest_wires_secrets_and_init_migration() -> None:
         env = {item["name"]: item for item in container["env"]}
         assert env["FIELD_CAPTURE_S3_BUCKET"]["value"] == "ihv-cenic"
         assert env["FIELD_CAPTURE_S3_REGION"]["value"] == "us-west-2"
+        assert env["FIELD_CAPTURE_S3_ENDPOINT_URL"]["value"] == (
+            "https://s3-west.nrp-nautilus.io"
+        )
         assert env["FIELD_CAPTURE_POSTGRES_HOST"]["value"] == "map-postgis"
         assert env["FIELD_CAPTURE_POSTGRES_PORT"]["value"] == "5432"
         assert {
@@ -50,11 +53,6 @@ def test_field_capture_manifest_wires_secrets_and_init_migration() -> None:
             for name, item in env.items()
             if "valueFrom" in item
         } == {
-            "FIELD_CAPTURE_S3_ENDPOINT_URL": {
-                "name": "s3-credentials",
-                "key": "S3_ENDPOINT_URL",
-                "optional": True,
-            },
             "FIELD_CAPTURE_S3_ACCESS_KEY_ID": {
                 "name": "s3-credentials",
                 "key": "AWS_ACCESS_KEY_ID",
@@ -414,3 +412,47 @@ def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
     assert 'command: ["/usr/local/bin/publish-image-archive"]' in template
     assert "value: /workspace/image.tar" in template
     assert "skopeo copy" not in template
+
+
+def test_upload_cors_preserves_existing_rules_and_requires_signed_headers() -> None:
+    """CORS permits one browser origin without granting object access."""
+    from map.scripts.configure_field_capture_cors import reconcile_upload_cors
+
+    client = MagicMock()
+    existing = {"ID": "public-tiles", "AllowedOrigins": ["*"], "AllowedMethods": ["GET"]}
+    client.get_bucket_cors.return_value = {"CORSRules": [existing]}
+    reconcile_upload_cors(client, "ihv-cenic", "https://map.example.test")
+    rules = client.put_bucket_cors.call_args.kwargs["CORSConfiguration"]["CORSRules"]
+    assert rules[0] == existing
+    assert rules[1]["AllowedOrigins"] == ["https://map.example.test"]
+    assert rules[1]["AllowedMethods"] == ["PUT"]
+    assert set(rules[1]["AllowedHeaders"]) == {
+        "content-type",
+        "x-amz-meta-field-capture-owner",
+        "x-amz-meta-field-capture-media",
+    }
+    client.reset_mock()
+    client.get_bucket_cors.return_value = {"CORSRules": rules}
+    reconcile_upload_cors(client, "ihv-cenic", "https://map.example.test")
+    client.put_bucket_cors.assert_not_called()
+
+
+@pytest.mark.parametrize("code", ["NoSuchCORSConfiguration", "AccessDenied"])
+def test_upload_cors_only_treats_missing_configuration_as_empty(code: str) -> None:
+    """Authorization errors must not overwrite a policy the caller cannot read."""
+    from botocore.exceptions import ClientError
+    from map.scripts.configure_field_capture_cors import reconcile_upload_cors
+
+    client = MagicMock()
+    client.get_bucket_cors.side_effect = ClientError(
+        {"Error": {"Code": code}}, "GetBucketCors"
+    )
+    if code == "AccessDenied":
+        with pytest.raises(ClientError):
+            reconcile_upload_cors(client, "private", "https://map.example.test")
+        client.put_bucket_cors.assert_not_called()
+    else:
+        reconcile_upload_cors(client, "private", "https://map.example.test")
+        assert (
+            len(client.put_bucket_cors.call_args.kwargs["CORSConfiguration"]["CORSRules"]) == 1
+        )

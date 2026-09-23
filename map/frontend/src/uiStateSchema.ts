@@ -99,6 +99,8 @@ export function decodeUiState(value: unknown): PersistedUiState {
     (item): item is boolean => typeof item === "boolean",
   );
   const savedBasemap = basemap(value.basemap);
+  if (value.sensorGrouping === "block" || value.sensorGrouping === "type")
+    next.sensorGrouping = value.sensorGrouping;
   const savedImageryGrouping = datasetGrouping(value.imageryGrouping);
   const savedImagerySort = datasetSort(value.imagerySort);
   const savedImagerySortDirection = datasetSortDirection(value.imagerySortDirection);

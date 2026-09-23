@@ -13,6 +13,7 @@ type ImageryControlsProps = {
   datasets: Dataset[];
   disclosures: Record<string, boolean>;
   grouping: DatasetGrouping;
+  onShowActiveLayers: () => void;
   setDatasets: Dispatch<SetStateAction<Dataset[]>>;
   setDisclosures: Dispatch<SetStateAction<Record<string, boolean>>>;
   setGrouping: Dispatch<SetStateAction<DatasetGrouping>>;
@@ -28,6 +29,7 @@ export function ImageryControls({
   datasets,
   disclosures,
   grouping,
+  onShowActiveLayers,
   setDatasets,
   setDisclosures,
   setGrouping,
@@ -67,6 +69,14 @@ export function ImageryControls({
           </a>
         </Button>
       </div>
+      <Button
+        disabled={selectedDatasetCount === 0}
+        onClick={onShowActiveLayers}
+        size="sm"
+        variant="outline"
+      >
+        Show active layers
+      </Button>
       <div className="imagery-selection-toolbar">
         <FeatureSelectionActions
           ariaLabel="Imagery selection actions"

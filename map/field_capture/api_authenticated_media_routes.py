@@ -42,6 +42,7 @@ def register_authenticated_media_routes(
         return {
             "media_id": str(media_id),
             "upload_url": upload.url,
+            "upload_headers": upload.headers,
             "bucket": upload.bucket,
             "object_key": upload.object_key,
             "expires_in_seconds": upload.expires_in_seconds,

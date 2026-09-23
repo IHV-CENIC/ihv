@@ -137,3 +137,23 @@ def test_local_retry_redownloads_without_a_ceph_workspace(tmp_path):
     assert api.created[0]["metadata"]["labels"]["ihv.cenic/retry-of"] == "old-local"
     history = json.loads(manifest.read_text())["candidates"][0]["execution"]["retry_history"]
     assert history[-1]["reused_cephfs_workspace"] is False
+
+
+def test_native_exclusions_remove_only_named_downloaded_previews(tmp_path):
+    """Exact reviewed exclusions preserve native images and cannot escape the workspace."""
+    record = entry()
+    record["file_count"] = 1
+    record["excluded_native_image_names"] = ["preview_F.JPG"]
+    job = build_local_odm_job(record, batch_id="test")
+    script = job["spec"]["template"]["spec"]["initContainers"][0]["args"][0]
+    start = script.index("test -f ")
+    script = script[start:].replace("/workspace/odm-rgb-example", str(tmp_path))
+    images = tmp_path / "images"
+    images.mkdir()
+    (images / "preview_F.JPG").write_text("preview")
+    (images / "native_D.JPG").write_text("native")
+    subprocess.run(["sh", "-ec", script], check=True)
+    assert sorted(p.name for p in images.iterdir()) == ["native_D.JPG"]
+    record["excluded_native_image_names"] = ["../outside.JPG"]
+    with pytest.raises(ValueError, match="basenames"):
+        build_local_odm_job(record, batch_id="test")

@@ -95,3 +95,26 @@ def test_route_errors_keep_status_detail_cause_and_scope(
         assert raised.value.__cause__ is error
     else:
         assert raised.value is error
+
+
+def test_presign_route_returns_required_upload_headers() -> None:
+    """The HTTP response retains the storage owner's complete upload contract."""
+    from map.field_capture.storage import PresignedUpload
+
+    identifier = UUID("00000000-0000-0000-0000-000000000001")
+    upload = PresignedUpload(
+        url="https://s3.example.test/upload",
+        bucket="private",
+        object_key="owned/photo.png",
+        expires_in_seconds=300,
+        headers={"Content-Type": "image/png"},
+    )
+    service = SimpleNamespace(presign_upload=Mock(return_value=(identifier, upload)))
+    app = FastAPI()
+    register_authenticated_media_routes(
+        app, media_service=service, current_identity=lambda: None
+    )
+    endpoint = next(route.endpoint for route in app.routes if route.name == "presign_media")
+    result = endpoint(object(), SimpleNamespace(user_id="owner"))
+    assert result["upload_headers"] == upload.headers
+    assert result["upload_url"] == upload.url

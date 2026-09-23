@@ -13,6 +13,7 @@ from typing import Any
 from urllib.parse import quote as _url_quote
 
 from ingestion.media_storage_paths import published_set_prefix
+from ingestion.spatial_boundary_labels import canonical_route_boundary_id
 from storage.s3_uri import s3_uri
 from common.text_values import identifier_slug as _identifier_slug
 from common.text_values import stripped_text as _stripped_text
@@ -24,6 +25,7 @@ SOURCE_PROVENANCE_FIELDS = (
     "capture_date",
     "capture_date_source",
     "extractor_outputs_summary",
+    "excluded_native_image_names",
     "extensions",
     "media_kind_counts",
     "multispectral_bands",
@@ -95,6 +97,25 @@ def prepare_sorted_odm_set(
     if set_record.get("source_inputs"):
         extracted["source_inputs"] = copy.deepcopy(set_record["source_inputs"])
     block_id = _stripped_text(path_metadata.get("block_id"))
+    route_boundary_id = canonical_route_boundary_id(
+        _stripped_text(path_metadata.get("route_boundary_id"))
+    )
+    if not route_boundary_id and not block_id:
+        associations = (extracted.get("coverage_evidence") or {}).get("associations", [])
+        approved = [
+            item
+            for item in associations
+            if isinstance(item, Mapping) and item.get("association_status") == "approved"
+        ]
+        routes = {
+            canonical_route_boundary_id(_stripped_text(item.get("boundary_id")))
+            for item in approved
+            if item.get("boundary_type") == "ugcs_route_boundary" and item.get("boundary_id")
+        }
+        if len(routes) == 1 and all(
+            item.get("boundary_type") == "ugcs_route_boundary" for item in approved
+        ):
+            route_boundary_id = next(iter(routes))
     dataset_id = source_dataset_id(set_record)
     return (
         {
@@ -114,6 +135,7 @@ def prepare_sorted_odm_set(
             "set_id": dataset_id,
             "sorting_candidate": {
                 "block_id": block_id or None,
+                **({"route_boundary_id": route_boundary_id} if route_boundary_id else {}),
                 "capture_date": capture_date,
                 "destination_prefix": prefix.rstrip("/") + "/",
                 "destination_uri": s3_uri(bucket, prefix.rstrip("/") + "/"),
@@ -160,6 +182,11 @@ def build_orthomosaic_product(
         "asset_class": "derived_raster",
         "bbox": geometry.get("bbox"),
         "block_id": candidate.get("block_id"),
+        **(
+            {"route_boundary_id": candidate["route_boundary_id"]}
+            if candidate.get("route_boundary_id")
+            else {}
+        ),
         "capture_end": _capture_end(extracted, str(candidate["capture_date"])),
         "capture_start": _capture_start(extracted, str(candidate["capture_date"])),
         "dataset_id": _derived_dataset_id(prepared_set),

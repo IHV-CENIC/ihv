@@ -27,6 +27,7 @@ class PresignedUpload:
     bucket: str
     object_key: str
     expires_in_seconds: int
+    headers: dict[str, str]
 
 
 class _MediaS3Client(Protocol):
@@ -81,16 +82,17 @@ class S3Presigner:
         object_key = "/".join(
             (self._settings.upload_prefix, owner_id, str(parent_id), str(media_id), safe_name)
         )
+        metadata = {
+            "field-capture-owner": owner_id,
+            "field-capture-media": str(media_id),
+        }
         url = self._client.generate_presigned_url(
             "put_object",
             Params={
                 "Bucket": self._settings.bucket,
                 "Key": object_key,
                 "ContentType": content_type,
-                "Metadata": {
-                    "field-capture-owner": owner_id,
-                    "field-capture-media": str(media_id),
-                },
+                "Metadata": metadata,
             },
             ExpiresIn=self._settings.presign_ttl_seconds,
             HttpMethod="PUT",
@@ -100,6 +102,10 @@ class S3Presigner:
             bucket=self._settings.bucket,
             object_key=object_key,
             expires_in_seconds=self._settings.presign_ttl_seconds,
+            headers={
+                "Content-Type": content_type,
+                **{f"x-amz-meta-{key}": value for key, value in metadata.items()},
+            },
         )
 
     def object_matches_expected_size(self, bucket: str, object_key: str, size: int) -> bool:

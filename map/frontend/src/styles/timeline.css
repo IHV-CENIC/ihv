@@ -49,6 +49,7 @@
 }
 
 .timeline-slider-input {
+  display: block;
   position: relative;
   z-index: 2;
   width: 100%;
@@ -136,8 +137,8 @@
   position: absolute;
   z-index: 1;
   top: 0.3rem;
-  right: 0;
-  left: 0;
+  right: 0.375rem;
+  left: 0.375rem;
   height: 0.4rem;
   pointer-events: none;
 }
@@ -172,6 +173,10 @@
   transform: none;
 }
 
-.timeline-slider-mark:last-child .timeline-slider-mark-label {
+.timeline-slider-mark:last-child:not(:first-child) .timeline-slider-mark-label {
   transform: translateX(-100%);
+}
+
+.map-panel:has(.timeline-control) .maplibregl-ctrl-bottom-left {
+  bottom: 5.75rem;
 }

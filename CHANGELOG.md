@@ -1,5 +1,52 @@
 # Changelog
 
+## 2026-09-22
+
+- Repair Scout attachments with public HTTPS upload URLs, complete signed headers, an exact
+  page-policy host, and a browser upload CORS rule that preserves existing rules.
+
+- Align map controls and restore hidden Active Layers panels. Center the vegetation-help text.
+  Match the basemap button to navigation controls. Keep timeline labels within the control.
+  Space timeline labels for the available width and align ticks with the slider thumb.
+
+- Add group checkboxes to the Boundaries and Sensors menus. Put vineyard blocks in a separate
+  Blocks container. Let users group sensors by block or sensor type, with persistent grouping
+  and selections.
+
+- Apply eight catalog coverage corrections and admit four same-day reconstruction groups.
+  Include the omitted June 17 and March 3 sources, plus the reviewed H5 and Cd trials. Exclude
+  F and P trials after complete native-header checks. Preserve existing products, raw folders,
+  and all 58 earlier queue entries.
+
+- Audit 152 native M3M set IDs against same-day tracks, actual ODM inputs, and published
+  products. Confirm June 17 Big 3 and March 3 G processing gaps, June 1 and June 8 label gaps,
+  and four older reconstruction candidates. Record repairs without changing production state.
+
+- Correct imagery labels from route IDs and approved boundary associations. Add the August 11
+  Big 3 completion source to its queued joint reconstruction, and recover five approved Big 1
+  photo sets omitted from processing. Preserve raw folders and existing running jobs.
+
+- Review ten remaining July and earlier M3M holds with 21 same-day companions. Record 18
+  proposed associations and verify 52,636 source objects. Preserve incomplete March 26 and June
+  3 coverage. Separate native and video estimates in the mixed July 13 set, and retain the July
+  24 H4-video/H5-photo move hold.
+
+- Review ten June 22–July 8 M3M captures with 17 same-day companions and 20 proposed
+  associations. Verify 43,279 source objects. Preserve video, geometry-recovery, and fragment
+  holds. Keep raw folders separate and report complementary Big route unions.
+
+- Correct the temporary native-track review filter to retain passes across concave boundary
+  edges. Rebuild two earlier reports: June 17 Big 3 is 93.79% and June 8 Big 3 is 96.94%.
+  Withdraw the proposed June 8 catalog correction. No live catalog value was changed.
+
+- Review ten June 12–19 M3M captures with five same-day companions. Record nine proposed sets,
+  one assignment hold, and seven video processing holds. Verify source inventories and preserve
+  the corrected June 17 Big 3 union.
+
+- Review ten June 5–12 M3M captures with eight same-day companions. Record coverage estimates
+  and five oblique-video processing holds. Preserve incomplete Cc tags and the June 8 Big 2
+  group. Source files and catalog assignments remain unchanged.
+
 - Complete the storage migration and retire 323,821 old keys while retaining original versions.
   Verify catalog references, all 65 public rasters, and zero-change Studio backup previews.
   Restore processing and backup schedules. New jobs use matching raw and published set paths.
@@ -13,9 +60,9 @@
   root. Live reference changes remain part of the migration.
 
 - Prepare matching raw and published set paths, normalize imagery boundary aliases, and exclude
-  processing outputs from raw backups. Move Studio folders and start verified S3 copies.
-  Live catalog and pipeline references are updated. Upload previews selected zero files.
-  Original object versions remain available during old-key retirement.
+  processing outputs from raw backups. Move Studio folders and start verified S3 copies. Live
+  catalog and pipeline references are updated. Upload previews selected zero files. Original
+  object versions remain available during old-key retirement.
 - Disable the separate full 3D mesh in new direct-ODM jobs. Retain high-quality dense
   reconstruction, the orthomosaic surface, calibration, and resolution limits.
 

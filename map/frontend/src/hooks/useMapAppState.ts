@@ -12,6 +12,7 @@ import type {
   OverlayCardPosition,
   OverlayCardPositions,
   Viewport,
+  SensorGrouping,
 } from "../types";
 import { loadPersistedUiState, persistUiState } from "../uiStateStorage";
 import { useMapCatalogData } from "./useMapCatalogData";
@@ -30,6 +31,9 @@ export function useMapAppState() {
   ).current;
   const [selectedDate, setSelectedDate] = useState<string | null>(
     initialUiState.selectedDate || null,
+  );
+  const [sensorGrouping, setSensorGrouping] = useState<SensorGrouping>(
+    initialUiState.sensorGrouping || "block",
   );
   const [sensorsVisible, setSensorsVisible] = useState(initialUiState.sensorsVisible ?? true);
   const [basemap, setBasemap] = useState<Basemap>(initialUiState.basemap || "street");
@@ -74,6 +78,7 @@ export function useMapAppState() {
       overlayCardPositions,
       selectedDate,
       sensors: sensorsLoaded ? sensors : undefined,
+      sensorGrouping,
       sensorsVisible,
       viewport,
     });
@@ -91,6 +96,7 @@ export function useMapAppState() {
     selectedDate,
     sensors,
     sensorsLoaded,
+    sensorGrouping,
     sensorsVisible,
     viewport,
   ]);
@@ -159,6 +165,7 @@ export function useMapAppState() {
       imagerySortDirection,
       overlayCardPositions,
       overlayExpanded,
+      sensorGrouping,
       sensorsVisible,
       setBasemap,
       setDisclosures,
@@ -167,6 +174,7 @@ export function useMapAppState() {
       setImagerySortDirection,
       setOverlayCardPosition,
       setOverlayExpanded,
+      setSensorGrouping,
       setSensorsVisible,
     },
     enabledDatasetCount,

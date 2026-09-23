@@ -368,3 +368,52 @@ def test_ugcs_group_preserves_inputs_coverage_and_public_namespace() -> None:
     assert product["derived_from"] == ["source-one", "source-two"]
     assert product["source_metadata"]["source_inputs"] == source["source_inputs"]
     assert product["source_metadata"]["coverage_evidence"]["ratio"] == 0.95
+
+
+def test_sorted_route_association_survives_source_and_product_planning(tmp_path) -> None:
+    """Approved route provenance supplies display identity without changing dataset IDs."""
+    record = _metadata_report()["set_validation"]["sets"][0]
+    record["path_metadata"]["block_id"] = ""
+    record["extracted_metadata"]["coverage_evidence"] = {
+        "associations": [
+            {
+                "boundary_id": "C High PG boundary",
+                "boundary_type": "ugcs_route_boundary",
+                "association_status": "approved",
+            },
+            {
+                "boundary_id": "Big 1/Still boundary",
+                "boundary_type": "ugcs_route_boundary",
+                "association_status": "proposed",
+            },
+        ]
+    }
+    source_id = sorted_odm_contracts.source_dataset_id(record)
+    prepared, reason = sorted_odm_contracts.prepare_sorted_odm_set(record, bucket="ihv-cenic")
+    assert not reason
+    assert prepared is not None
+    assert prepared["dataset_id"] == source_id
+    assert prepared["sorting_candidate"]["route_boundary_id"] == "C High PG boundary"
+    product = sorted_odm_contracts.build_orthomosaic_product(
+        prepared, bucket="ihv-cenic", public_s3_base_url="https://example.test"
+    )
+    assert product["route_boundary_id"] == "C High PG boundary"
+    assert product["block_id"] is None
+    metadata = _metadata_report()
+    metadata["set_validation"]["sets"] = [record]
+    report = build_sorted_odm_pipeline_report(metadata, selected_set_id=source_id)
+    store = CatalogStore.from_path(tmp_path / "route-catalog")
+    register_published_sorted_odm_products(report, store, public_asset_probe=lambda _uri: True)
+    assert (
+        store.dataset_queries.load(source_id).data["route_boundary_id"] == "C High PG boundary"
+    )
+    assert (
+        store.dataset_queries.load(product["dataset_id"]).data["route_boundary_id"]
+        == "C High PG boundary"
+    )
+    record["extracted_metadata"]["coverage_evidence"]["associations"][1][
+        "association_status"
+    ] = "approved"
+    multi, _ = sorted_odm_contracts.prepare_sorted_odm_set(record, bucket="ihv-cenic")
+    assert multi is not None
+    assert not multi["sorting_candidate"].get("route_boundary_id")

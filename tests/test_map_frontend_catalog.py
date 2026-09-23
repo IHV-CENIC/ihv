@@ -480,6 +480,57 @@ const labels = ["B North", "B-North", "b north"]
   .map((value) => module.datasetBoundaryLabel(feature(value)));
 assert.deepEqual(new Set(labels), new Set(["B North"]));
 assert.equal(module.datasetBoundaryLabel(feature("Big-2")), "UgCS - Big 2");
+const route = {properties: {"ihv:route_boundary_id": "C High PG boundary"}};
+assert.equal(module.datasetBoundaryLabel(route), "UgCS - Ca-Cc");
+const association = (id, status = "approved") => ({
+  boundary_id: id, boundary_type: "ugcs_route_boundary", association_status: status,
+});
+const published = {properties: {"ihv:source_metadata": {coverage_evidence: {
+  associations: [association("Big 4/Still boundary"), association("Big 3/Still boundary"),
+    association("Big-4"), association("Big 1/Still boundary", "proposed")],
+}}}};
+assert.equal(module.datasetBoundaryLabel(published), "UgCS - Big 3 + UgCS - Big 4");
+assert.equal(module.datasetBlock(published), "Big 3 + Big 4");
+assert.equal(module.datasetBoundaryLabel({properties: {"ihv:source_metadata": {
+  coverage_evidence: {associations: [association("C High PG boundary")]},
+}}}), "UgCS - Ca-Cc");
+assert.equal(module.datasetBoundaryLabel({properties: {"ihv:source_metadata": {
+  coverage_evidence: {associations: [association("Big-1", "proposed")]},
+}}}), "All");
+
+"""
+    subprocess.run(
+        ["node", "--disable-warning=ExperimentalWarning", "--input-type=module", "-e", script],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_sensor_type_groups_ignore_locations_and_preserve_measurement_types() -> None:
+    """Group catalog labels across blocks without conflating different sensor uses."""
+    script = r"""
+import fs from "node:fs";
+import assert from "node:assert/strict";
+import { stripTypeScriptTypes } from "node:module";
+let source = fs.readFileSync("map/frontend/src/mapSensorPresentation.ts", "utf8");
+source = source.replace(/import type .*?;/gs, "");
+const module = await import("data:text/javascript;base64," +
+  Buffer.from(stripTypeScriptTypes(source)).toString("base64"));
+const feature = (properties) => ({properties});
+assert.equal(module.sensorType(feature({label: "CO₂ Sensor - B North"})), "CO₂ Sensor");
+assert.equal(module.sensorType(feature({label: "CO₂ Sensor - Office (Inside)"})),
+  "CO₂ Sensor");
+assert.equal(module.sensorType(feature({label: "Soil Sensor (Quad) - Ca Sensor 1"})),
+  "Soil Sensor (Quad)");
+assert.notEqual(module.sensorType(feature({label: "Soil Matric Sensor - F"})),
+  module.sensorType(feature({label: "Weather Station - I"})));
+assert.equal(module.sensorType(feature({sensor_type: "Weather station",
+  label: "Local label"})),
+  "Weather station");
+assert.equal(module.sensorType(feature({description: "Pulse counter"})), "Pulse counter");
+assert.equal(module.sensorType(feature({})), "Unknown type");
 """
     subprocess.run(
         ["node", "--disable-warning=ExperimentalWarning", "--input-type=module", "-e", script],

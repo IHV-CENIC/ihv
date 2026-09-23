@@ -148,6 +148,15 @@ def _set_summary(set_record: Mapping[str, Any]) -> dict[str, Any]:
         "set_prefix": _stripped_text(set_record.get("set_prefix")),
         "total_size": set_record.get("total_size"),
         "source_inputs": copy.deepcopy(set_record.get("source_inputs") or []),
+        **(
+            {
+                "excluded_native_image_names": copy.deepcopy(
+                    set_record["excluded_native_image_names"]
+                )
+            }
+            if set_record.get("excluded_native_image_names")
+            else {}
+        ),
     }
 
 

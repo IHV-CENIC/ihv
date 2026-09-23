@@ -49,6 +49,8 @@ export type Boundary = {
   feature: MapFeature;
 };
 
+export type SensorGrouping = "block" | "type";
+
 export type Sensor = {
   enabled: boolean;
   feature: MapFeature;
@@ -84,6 +86,7 @@ export type PersistedUiState = {
   orderedDatasetIds?: string[];
   rgbRenderingByDatasetId?: Record<string, RgbRendering>;
   selectedDate?: string | null;
+  sensorGrouping?: SensorGrouping;
   sensorsVisible?: boolean;
   vegetationIndexByDatasetId?: Record<string, VegetationIndex>;
   version: 2;
