@@ -173,9 +173,10 @@
     passes 4,173 main tests and 147 Dagster tests; five runtime-only tests skip locally.
     Evidence: `tmp/titiler-band-descriptions-20260923/`.
 
-- [ ] Rename the TiTiler reader image-preparation helper to describe both band metadata and
-      alpha validity. `_normalize_alpha` now restores both. This is a nonblocking naming
-      follow-up from `tmp/titiler-band-descriptions-20260923/reviews.json`.
+- [x] Rename the TiTiler reader image-preparation helper to describe both band metadata and
+      alpha validity. `_restore_band_metadata_and_alpha_validity` restores both. All five
+      integration tests pass with the changed source in the pinned TiTiler runtime. Evidence:
+      `tmp/titiler-band-descriptions-20260923/reviews.json`.
 
 - [ ] Require complete native-header checks for future joint-processing admissions. Keep the
       June 5 F and October 2 P trials excluded under the mixed-view policy. Do not drop bad

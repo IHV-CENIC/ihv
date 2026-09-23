@@ -2,6 +2,9 @@
 
 ## 2026-09-23
 
+- Rename the TiTiler image-preparation helper to cover band metadata and alpha validity. All
+  five reader integration tests pass with the changed source in the pinned runtime.
+
 - Separate the Dagster run-pod health CronJob manifest from the core service apply. Match the
   live Deployment environment order and verify equal parsed instance settings. Keep the live
   health CronJob running until its images and command receive an independent rollout review.

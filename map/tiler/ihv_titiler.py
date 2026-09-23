@@ -38,7 +38,7 @@ class ByteAlphaReader(Reader):
             self.dataset.descriptions[int(name[1:]) - 1] or name for name in data.band_names
         ]
 
-    def _normalize_alpha(self, image: Any) -> Any:
+    def _restore_band_metadata_and_alpha_validity(self, image: Any) -> Any:
         """Restore band descriptions and validity before statistics or expressions."""
         self._restore_band_descriptions(image)
         if self._byte_alpha_index is not None and image.alpha_mask is not None:
@@ -49,7 +49,7 @@ class ByteAlphaReader(Reader):
 
     def read(self, indexes: Any = None, expression: str | None = None, **kwargs: Any) -> Any:
         """Normalize the source read used by previews and statistics."""
-        image = self._normalize_alpha(
+        image = self._restore_band_metadata_and_alpha_validity(
             super().read(indexes=_indexes(indexes, expression), **kwargs)
         )
         return image.apply_expression(expression) if expression else image
@@ -68,7 +68,7 @@ class ByteAlphaReader(Reader):
         **kwargs: Any,
     ) -> Any:
         """Normalize the spatial read used by map tiles and bounding boxes."""
-        image = self._normalize_alpha(
+        image = self._restore_band_metadata_and_alpha_validity(
             super().part(
                 bbox,
                 dst_crs=dst_crs,
