@@ -109,6 +109,55 @@ def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
         assert "\n+  " not in container["args"][0]
 
 
+@pytest.mark.parametrize("scope", [None, "", "recursive", "root_native_only_typo"])
+def test_download_rejects_native_exclusions_outside_root_scope(scope: str | None) -> None:
+    """Do not silently retain images that the approval explicitly excludes."""
+    entry = _entry() | {"excluded_native_image_names": ["preview_F.JPG"]}
+    if scope is not None:
+        entry["source_image_scope"] = scope
+    with pytest.raises(ValueError, match="require root_native_only download scope"):
+        build_direct_odm_transfer_job(entry, stage="source-download", batch_id="scope")
+
+
+def test_download_without_exclusions_preserves_legacy_scope() -> None:
+    """An empty exclusion list does not restrict a legacy recursive download."""
+    entry = _entry()
+    original = build_direct_odm_transfer_job(entry, stage="source-download", batch_id="scope")
+    entry["excluded_native_image_names"] = []
+    assert (
+        build_direct_odm_transfer_job(entry, stage="source-download", batch_id="scope")
+        == original
+    )
+
+
+def test_root_download_exclusions_preserve_job_identity() -> None:
+    """Image basenames must not replace the transfer Job's Kubernetes name."""
+    entry = _entry() | {
+        "file_count": 1,
+        "source_image_scope": "root_native_only",
+        "excluded_native_image_names": ["preview_F.JPG", "other_F.JPG"],
+    }
+    job = build_direct_odm_transfer_job(entry, stage="source-download", batch_id="scope")
+    assert job["metadata"]["name"] == direct_odm_transfer_job_name(
+        entry["dataset_id"], stage="source-download"
+    )
+    script = job["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    assert "--max-depth 1" in script
+    for image_name in entry["excluded_native_image_names"]:
+        assert f"/images/{image_name}" in script
+
+
+def test_workspace_upload_does_not_apply_source_exclusion_rules() -> None:
+    """Source selection must not prevent preservation of a completed workspace."""
+    entry = _entry()
+    original = build_direct_odm_transfer_job(entry, stage="workspace-upload", batch_id="scope")
+    entry["excluded_native_image_names"] = ["preview_F.JPG"]
+    assert (
+        build_direct_odm_transfer_job(entry, stage="workspace-upload", batch_id="scope")
+        == original
+    )
+
+
 def test_batch_job_names_are_stable_kubernetes_names() -> None:
     """Dataset-derived names remain bounded and distinct across job stages."""
 

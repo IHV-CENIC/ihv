@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import batched
 from pathlib import Path
 from typing import Any
 
@@ -145,21 +146,22 @@ def _attach_batch_results(
     settings: UnsortedEmbeddedGpsSettings,
     embedded_gps_batch_loader: _EmbeddedGpsBatchLoader,
 ) -> None:
-    """Load and attach multiple uncached media results through one batch request."""
+    """Save completed batches so interrupted scans can reuse their cached results."""
 
-    results = embedded_gps_batch_loader(
-        bucket,
-        [str(item["key"]) for item in items],
-        settings.endpoint_url,
-        settings.max_points,
-    )
-    for item in items:
-        _attach_result(
+    for batch in batched(items, 64):
+        results = embedded_gps_batch_loader(
             bucket,
-            item,
-            results.get(str(item["key"]), []),
-            settings=settings,
+            [str(item["key"]) for item in batch],
+            settings.endpoint_url,
+            settings.max_points,
         )
+        for item in batch:
+            _attach_result(
+                bucket,
+                item,
+                results.get(str(item["key"]), []),
+                settings=settings,
+            )
 
 
 def _attach_individual_results(

@@ -412,6 +412,11 @@ image. The two exporters share FeatureCollection extent aggregation through
 for HTTP(S) GeoTIFF assets and asks TiTiler to render those explicit COG URLs. MapLibre owns
 map presentation. It does not access PostGIS, S3, or InfluxDB directly.
 
+The TiTiler reader adapter restores each selected band description from the source raster
+before expression evaluation. This corrects the pinned reader's repeated last-band label. Pixel
+values and numeric statistics remain unchanged. The same adapter preserves ODM float alpha
+validity for previews, statistics, spatial reads, and point queries.
+
 ### Catalog and spatial stores
 
 PostGIS holds the operational spatial source of truth. Important schemas and tables include:

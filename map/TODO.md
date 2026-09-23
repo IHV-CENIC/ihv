@@ -51,10 +51,90 @@
       numbers and calculation code blocks remain unchanged. The full `make all` gate passes.
       Evidence: `tmp/vite-csp-gate-20260922/make-all.log`.
 
-- [ ] Verify reconstruction and publication of the four contribution-repair groups. Compare
-      registration and valid raster pixels before replacing existing products. Compare H5 and
-      Cd trial quality against the separate products. N remains incomplete at 68.584%. Queue:
-      `ortho-completion-controller-v16-20260922`.
+<!-- working-on: Verify reconstruction and publication of the four contribution-repair groups. -->
+
+- [/] Verify reconstruction and publication of the four contribution-repair groups. Compare
+  registration and valid raster pixels before replacing existing products. Compare H5 and Cd
+  trial quality against the separate products. N remains incomplete at 68.584%. Queue:
+  `ortho-completion-controller-v20-20260923`.
+  - September 22 check: H5 and Cd completed and have public catalog records. Their separate
+    products remain available. March 3 completed reconstruction and is uploading. June 17
+    remains queued for normal admission. Keep registration, optical quality, and valid-pixel
+    comparisons open. Evidence: `tmp/contribution-verification-20260922/`.
+  - Half-meter overview sampling gives joint H5 99.9869% and joint Cd 100.0000% valid boundary
+    pixels. Gains over the separate-product unions are 0.0345 and 0.0347 percentage points. No
+    sampled coverage is lost. Row distortion remains visible. These results do not establish
+    full-resolution quality or justify replacing existing products.
+  - Native-read patch review: H5 retains 577 positions. Cd retains all 565 earlier positions
+    and adds 37. Supported relative shifts are 0.080 to 0.326 meters for H5 and 0.747 to 0.814
+    meters for Cd. Four Cd comparisons fail the match-consistency threshold. All 18 joint-band
+    checks pass the local screening threshold. Distortion remains visible. Keep both trials
+    beside the separate products. Resolve registration and geometry before replacement. March 3
+    retains the same 1,612 reconstructed positions as the three separate products. Six of nine
+    patch comparisons pass, with relative shifts of 0.050 to 0.277 meters. Thirteen of eighteen
+    joint-band checks pass. The remaining checks are inconclusive. Public COG verification
+    passed on September 23. Catalog registration also passed. Evidence:
+    `tmp/contribution-verification-20260923/`.
+
+  - March 3 half-meter coverage: G remains 100% in both the joint raster and the separate
+    union. N falls from 99.5132% to 99.3418%, a net loss of 0.1713 percentage points. The
+    native object version is unchanged. Keep the separate products. COG delivery passed on
+    September 23, including six exact native-patch comparisons. The public catalog contains all
+    three source IDs and retains incomplete N coverage. June 17 finished downloading and
+    started reconstruction. The metadata-report Pod failed at its four-hour deadline and
+    released its lock normally.
+
+  - September 23 COG overview sampling gives G 100% and N 99.4305%. The separate union remains
+    G 100% and N 99.5132%. N loses a net 0.0827 percentage points. This overview result differs
+    from native sampling and does not establish full-resolution coverage. Both comparisons
+    support retaining the separate products.
+
+<!-- working-on: Repair workspace sizing for the February 8 DJI_202602081241_003 reconstruction. -->
+
+- [/] Repair workspace sizing for the February 8 `DJI_202602081241_003` reconstruction. Its Pod
+  was evicted because the workspace exceeded 328 GiB. Audit peak workspace demand and available
+  node storage before a bounded retry. Preserve source files and unrelated running jobs.
+  Evidence: `tmp/contribution-verification-20260922/march3/other-job-failure.json`.
+  - September 23: deployed the optional workspace budget to both Dagster services and the
+    controller. All 62 default manifests remain unchanged. The 656 GiB capacity preflight
+    passed. Queued suspended retry
+    `map-odm-retry-drone-multispectral-20260208-dji-2026020-b03bb499` through normal admission.
+    Its download checks for 720 GiB free before transfer. The old failed Job remains intact.
+    Actual peak demand and retry completion remain open. Evidence:
+    `tmp/odm-workspace-20260923/`.
+
+<!-- working-on: Repair the large video-frame metadata scan that exceeded its four-hour Pod deadline. -->
+
+- [/] Repair the large video-frame metadata scan that exceeded its four-hour Pod deadline. Run
+  `acfe30cd-0978-4392-aec2-75b7d611aad2` failed while reading May 25 Big 3 frame headers.
+  Profile and split the slow mapped step. Retain completed outputs, retry only failed work, and
+  verify report publication and lease cleanup. Do not treat lock release as report success.
+  Evidence: `tmp/contribution-verification-20260923/metadata-failed-pod.json`.
+  - September 23: deployed direct S3 image reads and cache checkpoints every 64 objects. The
+    live 66-frame test saved 64 results before interruption and retried only two. All 390
+    completed per-set reports remain available. Reexecution
+    `1ef2b498-af3e-4d86-b797-2230b6df9f36` selects only the failed step and merge. Keep final
+    publication and lease cleanup open. Production cache samples confirm completed frames 0,
+    63, 64, and 127. Evidence: `tmp/metadata-scan-20260923/`.
+
+- [ ] Consolidate image-reader endpoint and region resolution in `embedded_gps_s3.py`. Preserve
+      resolved endpoint/region cache keys and current environment defaults. This is a
+      maintenance follow-up from `tmp/metadata-scan-20260923/reviews.json`.
+
+- [x] Investigate TiTiler statistics band descriptions. March 3 COG band 1 is Red in its raster
+      metadata, but `/cog/statistics` labels `b1` as RedEdge when selecting bands 1–4. Preserve
+      pixel values and confirm single-band versus multi-band responses before a fix. Evidence:
+      `tmp/contribution-verification-20260923/march3-delivery.json` and
+      `tmp/contribution-verification-20260923/band-descriptions.json`.
+  - September 23: corrected the upstream reader's repeated last-band label. Deployed adapter
+    hash `951081f24ee2` passes all five runtime tests. Single, multiband, and reordered live
+    responses have correct labels and exactly unchanged numeric statistics. Full validation
+    passes 4,173 main tests and 147 Dagster tests; five runtime-only tests skip locally.
+    Evidence: `tmp/titiler-band-descriptions-20260923/`.
+
+- [ ] Rename the TiTiler reader image-preparation helper to describe both band metadata and
+      alpha validity. `_normalize_alpha` now restores both. This is a nonblocking naming
+      follow-up from `tmp/titiler-band-descriptions-20260923/reviews.json`.
 
 - [ ] Require complete native-header checks for future joint-processing admissions. Keep the
       June 5 F and October 2 P trials excluded under the mixed-view policy. Do not drop bad
@@ -77,9 +157,13 @@
       90.646%. The Cb-only crop does not settle H4 scope. Evidence:
       `tmp/sorting-older10c-20260919/`.
 
-- [ ] Reject `excluded_native_image_names` when the direct ODM download scope is not
-      `root_native_only`. Current recovered jobs use that scope, but other scopes silently
-      ignore this field. Add a rejection test at the transfer contract.
+- [x] Reject `excluded_native_image_names` when the direct ODM download scope is not
+      `root_native_only`. Preserve empty lists and workspace uploads. Fix exclusion basenames
+      overwriting transfer Job names. The packaged runtime and controller v18 pass the live
+      guard probe. Remove the controller product-code overlays. Preserve all 62 candidates and
+      four active reconstruction Jobs. Validation: 39 focused tests, 4,156 main tests, and 147
+      Dagster tests pass, with four existing skips. Evidence:
+      `tmp/odm-exclusion-scope-20260922/`.
 - [ ] Recheck the frontend image download on `hcc-nrp-shor-c5905.unl.edu` before removing its
       workload-specific scheduling exclusion. The September 22 pull timed out on that node. The
       same immutable image started on `nrp-g1.nysernet.org`. This proves recovery, not the

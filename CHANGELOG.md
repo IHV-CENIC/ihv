@@ -1,6 +1,38 @@
 # Changelog
 
+## 2026-09-23
+
+- Restore TiTiler band descriptions for multi-band and reordered reads. Preserve source pixel
+  values, numeric statistics, expression results, and alpha validity. Deploy the adapter and
+  verify corrected live labels with exactly unchanged numeric statistics.
+
+- Reuse S3 connections for image extraction. Save embedded-GPS cache entries after each batch
+  of 64 objects so interrupted scans retain completed work. Preserve extraction settings,
+  source order, and full-object fallback. Verify deployed checkpoint recovery with 66 frames.
+  Reexecute only the failed report step and merge.
+
+- Allow an audited local ODM workspace budget above the default. Apply it to the volume and all
+  container reservations. Reject invalid values and reduced budgets. Preserve processing
+  settings and source selection. Deploy and verify both Dagster services and controller v20.
+  Queue a suspended 656 GiB retry with a startup free-space check and normal capacity
+  admission.
+- Verify March 3 COG delivery and six exact native-patch matches across all five bands. Catalog
+  registration contains all three sources and retains incomplete N coverage. June 17 starts
+  downloading after the failed metadata-report run releases its lock.
+
 ## 2026-09-22
+
+- Reject nonempty native-image exclusions outside root-only ODM downloads. Preserve the
+  transfer Job name when exclusions are present. Keep workspace uploads and empty exclusion
+  lists unchanged. Verify the packaged guard in both Dagster services and controller v18.
+  Remove stale controller product-code overlays while preserving the queue and active Jobs.
+
+- Check the four contribution-repair groups against the live queue and public catalog. H5 and
+  Cd are published beside the separate products. March 3 completed reconstruction and is
+  uploading; June 17 remains queued. March 3 retains the same 1,612 camera positions. Cd adds
+  37 reconstructed positions without losing earlier positions. H5 retains the same positions.
+  Patch checks find relative displacement and remaining distortion. Keep product replacement
+  open.
 
 - Fix the solar power table placeholder and format its documentation for repository checks.
   Preserve all calculations and assumptions. The full `make all` gate passes.

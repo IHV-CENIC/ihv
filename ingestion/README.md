@@ -22,6 +22,18 @@ bash ingestion/trigger_sort_unsorted_job.sh
 The launcher expects the Job template to mount the `ihv-data-cephfs` PVC. It reads unsorted
 media from the configured CephFS path.
 
+## Embedded GPS scans
+
+Image reads reuse an S3 client within each extraction process. Failed or empty header reads
+retain the full-object fallback. `MAP_EMBEDDED_GPS_IMAGE_RANGE_BYTES` still controls the header
+byte limit. Full-image reads stream to disk through the same client. Video transfers still use
+`MAP_AWS_CLI`.
+
+Large metadata scans extract at most 64 uncached objects per batch. Each completed batch saves
+its per-object cache entries before the next batch starts. A retry reuses those entries when
+source identity and extraction settings match. The final report is published only after all
+required sets complete.
+
 ## Retry a direct-ODM processor
 
 `retry_direct_odm_batch.py`: requeues one explicitly selected failed direct-ODM processor. The

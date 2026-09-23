@@ -1,4 +1,4 @@
-"""Serve floating-point ODM imagery with its byte-valued alpha channel."""
+"""Serve ODM imagery with correct band descriptions and byte-valued float alpha."""
 
 from functools import cached_property
 from typing import Any
@@ -32,8 +32,15 @@ class ByteAlphaReader(Reader):
             return index
         return None
 
+    def _restore_band_descriptions(self, data: Any) -> None:
+        """Match source descriptions to raw band names before expression evaluation."""
+        data.band_descriptions = [
+            self.dataset.descriptions[int(name[1:]) - 1] or name for name in data.band_names
+        ]
+
     def _normalize_alpha(self, image: Any) -> Any:
-        """Restore the validity mask before rescaling, statistics, or expressions."""
+        """Restore band descriptions and validity before statistics or expressions."""
+        self._restore_band_descriptions(image)
         if self._byte_alpha_index is not None and image.alpha_mask is not None:
             alpha = image.alpha_mask
             image.array.mask = np.broadcast_to(alpha <= 0, image.array.shape).copy()
@@ -89,6 +96,7 @@ class ByteAlphaReader(Reader):
         point = super().point(
             lon, lat, coord_crs=coord_crs, indexes=_indexes(indexes, expression), **kwargs
         )
+        self._restore_band_descriptions(point)
         options = {**self.options, **kwargs}
         if self._byte_alpha_index is not None and options.get("nodata") is None:
             alpha = super().point(

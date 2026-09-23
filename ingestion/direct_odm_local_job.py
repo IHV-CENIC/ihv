@@ -34,6 +34,8 @@ def build_local_odm_job(
     failure checkpoint and then fails the Job. OOM, eviction, or node loss can prevent
     upload and require a fresh source download.
     Successful publication is verified before the local workspace is removed.
+    An optional ``local_workspace_gib`` integer can raise the default storage budget.
+    Invalid values or budgets below the default raise ``ValueError``.
     """
 
     job = build_direct_odm_job(entry, batch_id=batch_id)
@@ -50,6 +52,13 @@ def build_local_odm_job(
     workdir = "/workspace/odm-" + identifier_slug(entry["dataset_id"])
     name = job_name or local_odm_job_name(str(entry["dataset_id"]))
     size_gib = max(64, math.ceil(10 * int(entry.get("total_size") or 0) / 1024**3))
+    if "local_workspace_gib" in entry:
+        override = entry["local_workspace_gib"]
+        if type(override) is not int or override < size_gib:
+            raise ValueError(
+                "Local workspace size must be an integer at least as large as the default"
+            )
+        size_gib = override
     storage = f"{size_gib}Gi"
     guard = (
         "filesystem=$(stat -f -c %T /workspace)\n"

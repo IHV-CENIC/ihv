@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from io import BytesIO
+from types import SimpleNamespace
+
+import pytest
 
 from ingestion import embedded_gps_s3
 from ingestion.altitude_samples import AltitudeSample
@@ -11,6 +15,23 @@ from ingestion.embedded_gps_s3 import (
     load_s3_embedded_gps_metadata_batch,
 )
 from subprocess_test_support import RecordingTextCommandRunner
+
+
+@pytest.fixture
+def header_reads(monkeypatch):
+    """Record direct image-header requests without contacting S3."""
+    calls = []
+
+    def read(**kwargs):
+        calls.append(kwargs)
+        return {"Body": BytesIO(b"image header"), "ContentLength": 12}
+
+    monkeypatch.setattr(
+        embedded_gps_s3,
+        "_image_client",
+        lambda endpoint, region: SimpleNamespace(get_object=read),
+    )
+    return calls
 
 
 def test_load_s3_embedded_gps_metadata_passes_sample_density(
@@ -48,6 +69,7 @@ def test_load_s3_embedded_gps_metadata_passes_sample_density(
 
 def test_load_s3_embedded_gps_metadata_batch_batches_local_exiftool(
     monkeypatch,
+    header_reads,
 ) -> None:
     """Batched S3 extraction should download many files but batch local parsing."""
 
@@ -85,15 +107,16 @@ def test_load_s3_embedded_gps_metadata_batch_batches_local_exiftool(
     assert sorted(metadata) == keys
     assert all(metadata[key]["points"] for key in keys)
     commands = [call.args for call in runner.calls]
-    assert [command[1] for command in commands] == ["--endpoint-url", "--endpoint-url"]
-    assert commands[0][3:5] == ["s3api", "get-object"]
-    assert commands[1][3:5] == ["s3", "cp"]
-    assert commands[1][5] == f"s3://ihv-cenic/{keys[1]}"
+    assert [command[1] for command in commands] == ["--endpoint-url"]
+    assert commands[0][3:5] == ["s3", "cp"]
+    assert commands[0][5] == f"s3://ihv-cenic/{keys[1]}"
+    assert header_reads[0]["Key"] == keys[0]
     assert batch_sizes == [1, 1]
 
 
 def test_load_s3_embedded_gps_metadata_uses_image_header_range(
     monkeypatch,
+    header_reads,
 ) -> None:
     """Still images should try bounded S3 range reads before full downloads."""
 
@@ -119,24 +142,19 @@ def test_load_s3_embedded_gps_metadata_uses_image_header_range(
 
     assert metadata["points"] == [(-122.4001, 38.5001)]
     assert seen["local_path_name"] == "media-range.JPG"
-    download_command = runner.calls[0].args
-    assert download_command[1:] == [
-        "--endpoint-url",
-        "https://s3-west.nrp-nautilus.io",
-        "s3api",
-        "get-object",
-        "--bucket",
-        "ihv-cenic",
-        "--key",
-        "IHV/SORTED/BLOCKS/H4/DJI_001/image.JPG",
-        "--range",
-        "bytes=0-4194303",
-        download_command[-1],
+    assert not runner.calls
+    assert header_reads == [
+        {
+            "Bucket": "ihv-cenic",
+            "Key": "IHV/SORTED/BLOCKS/H4/DJI_001/image.JPG",
+            "Range": "bytes=0-4194303",
+        }
     ]
 
 
 def test_load_s3_embedded_gps_metadata_falls_back_after_empty_image_range(
     monkeypatch,
+    header_reads,
 ) -> None:
     """Still images should fall back to full download when range metadata is empty."""
 
@@ -165,9 +183,9 @@ def test_load_s3_embedded_gps_metadata_falls_back_after_empty_image_range(
 
     assert metadata["points"] == [(-122.4001, 38.5001)]
     commands = [call.args for call in runner.calls]
-    assert [command[0] for command in commands] == ["aws", "aws"]
-    assert commands[0][1:4] == ["s3api", "get-object", "--bucket"]
-    assert commands[1][1:3] == ["s3", "cp"]
+    assert not commands
+    assert len(header_reads) == 2
+    assert "Range" not in header_reads[1]
     assert extracted_paths == ["media-range.JPG", "media.JPG"]
 
 
@@ -183,3 +201,127 @@ def test_s3_loader_does_not_reexport_local_extraction_helpers() -> None:
         "load_s3_embedded_gps_metadata",
         "load_s3_embedded_gps_metadata_batch",
     }
+
+
+def test_image_headers_reuse_client_and_close_bounded_bodies(monkeypatch, tmp_path) -> None:
+    """Repeated header reads reuse one client and never stage an unbounded response."""
+    builds = []
+    bodies = []
+    requests = []
+
+    def read(**kwargs):
+        requests.append(kwargs)
+        body = BytesIO(b"123456789")
+        bodies.append(body)
+        return {"Body": body, "ContentLength": 9}
+
+    def build(runtime):
+        builds.append(runtime)
+        return SimpleNamespace(get_object=read)
+
+    monkeypatch.setattr(embedded_gps_s3, "_build_s3_client", build)
+    monkeypatch.setenv("MAP_EMBEDDED_GPS_IMAGE_RANGE_BYTES", "4")
+    embedded_gps_s3._image_client.cache_clear()
+    try:
+        for key in ["one.tif", "two.tif"]:
+            assert embedded_gps_s3._download_s3_image_header_range(
+                "bucket",
+                key,
+                "https://example.invalid",
+                tmp_path / key,
+            )
+            assert (tmp_path / key).read_bytes() == b"1234"
+        assert len(builds) == 1
+        assert builds[0].endpoint_url == "https://example.invalid"
+        assert all(body.closed for body in bodies)
+        assert [request["Range"] for request in requests] == ["bytes=0-3"] * 2
+    finally:
+        embedded_gps_s3._image_client.cache_clear()
+
+
+@pytest.mark.parametrize("code", ["InvalidRange", "AccessDenied"])
+def test_image_range_failure_uses_full_download(monkeypatch, tmp_path, code) -> None:
+    """Rejected range requests retain the existing full-object fallback."""
+    from botocore.exceptions import ClientError
+
+    def read(**kwargs):
+        if "Range" in kwargs:
+            raise ClientError({"Error": {"Code": code}}, "GetObject")
+        return {"Body": BytesIO(b"full image")}
+
+    monkeypatch.setattr(
+        embedded_gps_s3,
+        "_image_client",
+        lambda endpoint, region: SimpleNamespace(get_object=read),
+    )
+    runner = RecordingTextCommandRunner()
+    monkeypatch.setattr("storage.s3_cli.subprocess.run", runner)
+    monkeypatch.setattr(
+        "ingestion.embedded_gps_local.extract_local_embedded_gps_metadata",
+        lambda *args, **kwargs: {"points": [(1.0, 2.0)], "altitude_samples": []},
+    )
+    result = load_s3_embedded_gps_metadata("bucket", "image.tif", None, 10)
+    assert result["points"] == [(1.0, 2.0)]
+    assert not runner.calls
+
+
+def test_failed_header_read_closes_body(monkeypatch, tmp_path) -> None:
+    """A transport failure while reading a header closes its connection body."""
+    from botocore.exceptions import ReadTimeoutError
+
+    class FailingBody(BytesIO):
+        def read(self, size=-1):
+            raise ReadTimeoutError(endpoint_url="https://example.invalid")
+
+    body = FailingBody()
+    monkeypatch.setattr(
+        embedded_gps_s3,
+        "_image_client",
+        lambda endpoint, region: SimpleNamespace(get_object=lambda **kwargs: {"Body": body}),
+    )
+    assert not embedded_gps_s3._download_s3_image_header_range(
+        "bucket",
+        "image.tif",
+        None,
+        tmp_path / "image.tif",
+    )
+    assert body.closed
+
+
+def test_full_image_failure_closes_body_and_fails(monkeypatch, tmp_path) -> None:
+    """A broken full-image transfer must fail rather than cache an empty result."""
+    from botocore.exceptions import ReadTimeoutError
+
+    class FailingBody(BytesIO):
+        def read(self, size=-1):
+            raise ReadTimeoutError(endpoint_url="https://example.invalid")
+
+    body = FailingBody()
+    monkeypatch.setattr(
+        embedded_gps_s3,
+        "_image_client",
+        lambda endpoint, region: SimpleNamespace(get_object=lambda **kwargs: {"Body": body}),
+    )
+    with pytest.raises(RuntimeError, match="Full media download failed"):
+        load_s3_embedded_gps_metadata("bucket", "image.tif", None, 10)
+    assert body.closed
+
+
+def test_truncated_image_header_requests_full_fallback(monkeypatch, tmp_path) -> None:
+    """A short response must not be accepted as a complete requested header."""
+    body = BytesIO(b"short")
+    monkeypatch.setattr(
+        embedded_gps_s3,
+        "_image_client",
+        lambda endpoint, region: SimpleNamespace(
+            get_object=lambda **kwargs: {"Body": body, "ContentLength": 100},
+        ),
+    )
+    assert not embedded_gps_s3._download_s3_image_header_range(
+        "bucket",
+        "image.tif",
+        None,
+        tmp_path / "image.tif",
+    )
+    assert body.closed
+    assert not (tmp_path / "image.tif").exists()

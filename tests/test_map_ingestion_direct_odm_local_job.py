@@ -23,6 +23,15 @@ def entry():
     }
 
 
+def test_local_job_rejects_exclusions_without_root_scope():
+    """Local processing uses the same source-selection guard as shared scratch."""
+    record = entry()
+    del record["source_image_scope"]
+    record["excluded_native_image_names"] = ["preview_F.JPG"]
+    with pytest.raises(ValueError, match="require root_native_only download scope"):
+        build_local_odm_job(record, batch_id="test")
+
+
 def test_local_job_keeps_all_stages_on_one_disk():
     """Reserve sized local storage and retain the full-quality processor."""
     job = build_local_odm_job(entry(), batch_id="test")
@@ -42,6 +51,27 @@ def test_local_job_keeps_all_stages_on_one_disk():
     for container in [download, process, *pod["containers"]]:
         assert container["resources"]["requests"]["ephemeral-storage"] == "80Gi"
         assert {"name": "workspace", "mountPath": "/workspace"} in container["volumeMounts"]
+
+
+def test_local_workspace_override_reserves_each_stage_without_changing_processing():
+    """An audited larger budget changes storage only, including the volume limit."""
+    baseline = build_local_odm_job(entry(), batch_id="test")
+    larger = build_local_odm_job({**entry(), "local_workspace_gib": 656}, batch_id="test")
+    pod = larger["spec"]["template"]["spec"]
+    assert pod["volumes"][0]["emptyDir"]["sizeLimit"] == "656Gi"
+    pod["volumes"][0]["emptyDir"]["sizeLimit"] = "80Gi"
+    for container in [*pod["initContainers"], *pod["containers"]]:
+        for role in ("requests", "limits"):
+            assert container["resources"][role]["ephemeral-storage"] == "656Gi"
+            container["resources"][role]["ephemeral-storage"] = "80Gi"
+    assert larger == baseline
+
+
+@pytest.mark.parametrize("budget", [None, True, False, "656", 656.0, 0, -1, 79])
+def test_local_workspace_override_rejects_invalid_or_reduced_budgets(budget):
+    """Explicit budgets must be whole GiB and cannot reduce the source-based default."""
+    with pytest.raises(ValueError, match="integer at least as large as the default"):
+        build_local_odm_job({**entry(), "local_workspace_gib": budget}, batch_id="test")
 
 
 @pytest.mark.parametrize(
@@ -105,7 +135,8 @@ def test_local_transition_requires_verified_job_success(state, expected):
         assert execution["workspace_upload_job_name"] == "local-test"
 
 
-def test_local_retry_redownloads_without_a_ceph_workspace(tmp_path):
+@pytest.mark.parametrize("workspace_gib", [None, 656])
+def test_local_retry_redownloads_without_a_ceph_workspace(tmp_path, workspace_gib):
     """A failed local Job receives a distinct local retry and checkpoint identity."""
     import json
     from ingestion.direct_odm_batch_retries import retry_failed_direct_odm_entry
@@ -119,6 +150,8 @@ def test_local_retry_redownloads_without_a_ceph_workspace(tmp_path):
             "reason": "local_odm_job_failed",
         },
     }
+    if workspace_gib is not None:
+        candidate["local_workspace_gib"] = workspace_gib
     manifest = tmp_path / "approval.json"
     manifest.write_text(json.dumps({"candidates": [candidate]}))
     api = BatchApiDouble()
@@ -133,6 +166,11 @@ def test_local_retry_redownloads_without_a_ceph_workspace(tmp_path):
     assert result["state"] == "local_odm_submitted"
     pod = api.created[0]["spec"]["template"]["spec"]
     assert "emptyDir" in pod["volumes"][0]
+    assert pod["volumes"][0]["emptyDir"]["sizeLimit"] == f"{workspace_gib or 80}Gi"
+    for container in [*pod["initContainers"], *pod["containers"]]:
+        assert container["resources"]["requests"]["ephemeral-storage"] == (
+            f"{workspace_gib or 80}Gi"
+        )
     assert result["job_name"] in pod["containers"][0]["args"][0]
     assert api.created[0]["metadata"]["labels"]["ihv.cenic/retry-of"] == "old-local"
     history = json.loads(manifest.read_text())["candidates"][0]["execution"]["retry_history"]

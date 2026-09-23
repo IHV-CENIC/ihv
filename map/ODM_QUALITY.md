@@ -10,6 +10,12 @@ September 20. Preserve their sources for other uses. Do not retry them with a bo
 silently remove the oblique images. Review a grouped job's other members separately before
 processing them alone. Unknown camera pitch does not establish nadir eligibility.
 
+Direct-ODM downloads with a nonempty `excluded_native_image_names` list require
+`source_image_scope: root_native_only`. Other scopes reject these exclusions before job
+creation. Empty exclusion lists retain the existing download behavior. Workspace uploads do not
+apply source-selection rules. Reviewed preview exclusions do not permit removal of oblique
+native captures to admit a mixed-view set.
+
 The current batch excludes March 25 `DJI_202603251120_004`, June 3 H4 `DJI_202606031418_006`,
 and the January 17 Cd group containing oblique source `DJI_202601171530_001`. The March 25
 boundary experiment is suspended. The controller retains their approval and execution history
@@ -87,6 +93,12 @@ New direct-ODM approvals use one Pod with sequential download and processor init
 then a final upload container. All stages share a disk-backed `emptyDir`. The storage request
 is ten times source bytes, with a 64 GiB minimum. CPU and memory follow the existing dataset
 profile. The scheduler reserves peak resources for the whole Pod lifetime.
+
+An audited approval entry can set `local_workspace_gib` to a whole number of GiB at least as
+large as that default. The same budget sets the volume limit and each container's storage
+request and limit. Use this field for a bounded retry after a storage failure. Record the
+previous limit, observed demand, and available node storage before retrying. An eviction gives
+only a lower bound on peak demand. A larger budget does not prove that the retry will fit.
 
 Upload verifies remote bytes before local cleanup. Ordinary processor errors upload a separate
 checkpoint and fail the Job. OOM, eviction, deadlines, or node loss can prevent that upload.

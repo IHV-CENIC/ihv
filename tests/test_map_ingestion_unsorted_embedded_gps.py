@@ -200,3 +200,54 @@ def test_unsorted_embedded_gps_exposes_only_orchestration_operations() -> None:
         "mark_embedded_gps_skipped_for_sidecars",
         "oversized_embedded_gps_metadata",
     }
+
+
+def test_batch_failure_preserves_completed_metadata_for_retry(tmp_path: Path) -> None:
+    """A later failed batch must not discard completed object cache entries."""
+    import pytest
+
+    files = [
+        _media_file_record() | {"key": f"IHV_UPLOAD/_unsorted/Mini/set/{index}.JPG"}
+        for index in range(130)
+    ]
+    calls: list[list[str]] = []
+
+    def batch_loader(bucket, keys, endpoint_url, max_points):
+        calls.append(keys)
+        assert len(keys) <= 64
+        if len(calls) == 2:
+            raise RuntimeError("interrupted batch")
+        return {key: {"points": [(-122.4, 38.5)], "altitude_samples": []} for key in keys}
+
+    def unexpected_loader(*args):
+        raise AssertionError("batch loader expected")
+
+    settings = _extraction_settings(cache_root=tmp_path, max_files=0)
+    with pytest.raises(RuntimeError, match="interrupted batch"):
+        add_embedded_gps_metadata(
+            "ihv-cenic",
+            files,
+            settings=settings,
+            embedded_gps_loader=unexpected_loader,
+            embedded_gps_batch_loader=batch_loader,
+        )
+    assert len(list(tmp_path.glob("unsorted/*/*.json"))) == 64
+    retry_files = [
+        {k: v for k, v in item.items() if k != "embedded_gps_metadata"} for item in files
+    ]
+    calls.clear()
+
+    def retry_loader(bucket, keys, endpoint_url, max_points):
+        calls.append(keys)
+        assert len(keys) <= 64
+        return {key: {"points": [(-122.4, 38.5)], "altitude_samples": []} for key in keys}
+
+    add_embedded_gps_metadata(
+        "ihv-cenic",
+        retry_files,
+        settings=settings,
+        embedded_gps_loader=unexpected_loader,
+        embedded_gps_batch_loader=retry_loader,
+    )
+    assert [key for batch in calls for key in batch] == [item["key"] for item in files[64:]]
+    assert all(item["embedded_gps_metadata"]["point_count"] == 1 for item in retry_files)

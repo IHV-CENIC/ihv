@@ -85,6 +85,46 @@ class TiTilerAlphaTests(unittest.TestCase):
             )
             np.testing.assert_allclose(expression.array.compressed(), 2 / 3, rtol=1e-6)
 
+    def test_statistics_keep_each_selected_band_description(self) -> None:
+        """Keep each band's description for full and reordered statistics reads."""
+        import rasterio
+
+        path = self.fixture("float32", 255)
+        with rasterio.open(path, "r+") as dataset:
+            for index, description in enumerate(["Red", "Green", "NIR"], start=1):
+                dataset.set_band_description(index, description)
+        with self.reader(str(path)) as reader:
+            for indexes in [(1, 2, 3), (3, 1), (1,)]:
+                statistics = reader.statistics(indexes=indexes, max_size=64)
+                self.assertEqual(
+                    [statistics[f"b{index}"].description for index in indexes],
+                    [["Red", "Green", "NIR"][index - 1] for index in indexes],
+                )
+                expected = [["Red", "Green", "NIR"][index - 1] for index in indexes]
+                image = reader.read(indexes=indexes, max_size=64)
+                self.assertEqual(image.band_descriptions, expected)
+                np.testing.assert_allclose(
+                    [statistics[f"b{index}"].mean for index in indexes],
+                    [[0.02, 0.03, 0.08][index - 1] for index in indexes],
+                    rtol=1e-6,
+                )
+                self.assertEqual(
+                    reader.part(
+                        (-123, 38.936, -122.936, 39), indexes=indexes, width=64, height=64
+                    ).band_descriptions,
+                    expected,
+                )
+                self.assertEqual(
+                    reader.point(-122.968, 38.968, indexes=indexes).band_descriptions,
+                    expected,
+                )
+            expression = reader.read(expression="b1/b2", max_size=64)
+            self.assertEqual(expression.band_descriptions, ["Red/Green"])
+            np.testing.assert_allclose(expression.array.compressed(), 2 / 3, rtol=1e-6)
+            self.assertEqual(reader.read(indexes=4).band_descriptions, ["b4"])
+            self.assertEqual(reader.read(indexes=(4, 1)).band_descriptions, ["b4", "Red"])
+            self.assertEqual(reader.read().band_descriptions, ["Red", "Green", "NIR"])
+
     def test_uint8_alpha_retains_upstream_behavior(self) -> None:
         """Leave ordinary byte imagery on the unmodified reader path."""
         with self.reader(str(self.fixture("uint8", 255))) as reader:

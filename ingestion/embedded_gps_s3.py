@@ -7,11 +7,20 @@ S3 download and range-read workflow.
 from __future__ import annotations
 
 import hashlib
+from contextlib import closing
+from functools import lru_cache
 from collections.abc import Mapping, Sequence
 import os
+import shutil
 from pathlib import Path
 import tempfile
-from typing import Any
+from typing import Any, TYPE_CHECKING
+
+from map.s3_client import S3ClientRuntime as _S3ClientRuntime
+from map.s3_client import build_s3_client as _build_s3_client
+
+if TYPE_CHECKING:
+    from mypy_boto3_s3 import S3Client
 
 import ingestion.embedded_gps as _embedded_gps
 import ingestion.embedded_gps_local as _embedded_gps_local
@@ -264,22 +273,39 @@ def _download_s3_image_header_range(
     )
     if range_bytes <= 0:
         return False
-    command = _s3_cli.aws_cli_base(endpoint_url)
-    command.extend(
-        [
-            "s3api",
-            "get-object",
-            "--bucket",
-            bucket,
-            "--key",
-            key,
-            "--range",
-            f"bytes=0-{range_bytes - 1}",
-            str(local_path),
-        ]
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    client = _image_client(
+        endpoint_url or os.environ.get("S3_ENDPOINT_URL"),
+        os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
     )
-    completed = _s3_cli.run_aws_cli(command)
-    return completed.returncode == 0
+    try:
+        response = client.get_object(
+            Bucket=bucket, Key=key, Range=f"bytes=0-{range_bytes - 1}"
+        )
+        with closing(response["Body"]) as body:
+            content = body.read(range_bytes)
+            if len(content) != min(range_bytes, response["ContentLength"]):
+                return False
+            local_path.write_bytes(content)
+    except (BotoCoreError, ClientError):
+        return False
+    return True
+
+
+@lru_cache(maxsize=8)
+def _image_client(endpoint_url: str | None, region_name: str) -> S3Client:
+    """Reuse image-read connections within one extraction process."""
+
+    return _build_s3_client(
+        _S3ClientRuntime(
+            endpoint_url=endpoint_url,
+            region_name=region_name,
+            connect_timeout=10,
+            read_timeout=120,
+            addressing_style="path",
+        )
+    )
 
 
 def _download_s3_object(
@@ -290,6 +316,20 @@ def _download_s3_object(
 ) -> None:
     """Download one full S3 object to a local path."""
 
+    if Path(key).suffix.lower() not in _embedded_gps.VIDEO_EXTENSIONS:
+        from botocore.exceptions import BotoCoreError, ClientError
+
+        client = _image_client(
+            endpoint_url or os.environ.get("S3_ENDPOINT_URL"),
+            os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
+        )
+        try:
+            response = client.get_object(Bucket=bucket, Key=key)
+            with closing(response["Body"]) as body, local_path.open("wb") as staged:
+                shutil.copyfileobj(body, staged, length=1024 * 1024)
+        except (BotoCoreError, ClientError) as exc:
+            raise RuntimeError(f"Full media download failed: {key}") from exc
+        return
     command = _s3_cli.aws_cli_base(endpoint_url)
     command.extend(["s3", "cp", _s3_uri(bucket, key), str(local_path)])
     completed = _s3_cli.run_aws_cli(command)

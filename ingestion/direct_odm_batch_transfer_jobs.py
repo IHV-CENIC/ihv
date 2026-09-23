@@ -98,7 +98,7 @@ def build_direct_odm_transfer_job(
         Kubernetes Job manifest for source transfer or workspace publication and cleanup.
 
     Raises:
-        ValueError: If ``stage`` is not a supported direct-ODM transfer stage.
+        ValueError: If ``stage`` is not supported, or source exclusions use another scope.
     """
 
     dataset_id = str(entry["dataset_id"])
@@ -106,6 +106,11 @@ def build_direct_odm_transfer_job(
     name = direct_odm_transfer_job_name(dataset_id, stage=stage)
     resource_profile = None
     if stage == "source-download":
+        if (
+            entry.get("excluded_native_image_names")
+            and entry.get("source_image_scope") != "root_native_only"
+        ):
+            raise ValueError("Excluded native images require root_native_only download scope")
         profile = direct_odm_resource_profile(entry)
         resource_profile = profile.name
         container = _download_container(
@@ -117,16 +122,16 @@ def build_direct_odm_transfer_job(
             container["args"][0] = _group_download_script(entry, f"/workspace/{job_id}")
         if entry.get("source_image_scope") == "root_native_only":
             script = container["args"][0].replace("rclone copy ", "rclone copy --max-depth 1 ")
-            for name in entry.get("excluded_native_image_names", []):
+            for image_name in entry.get("excluded_native_image_names", []):
                 if (
-                    not isinstance(name, str)
-                    or not name
-                    or "/" in name
-                    or "\\" in name
-                    or not name.lower().endswith((".jpg", ".jpeg", ".tif", ".tiff"))
+                    not isinstance(image_name, str)
+                    or not image_name
+                    or "/" in image_name
+                    or "\\" in image_name
+                    or not image_name.lower().endswith((".jpg", ".jpeg", ".tif", ".tiff"))
                 ):
                     raise ValueError("Excluded native images must be image basenames")
-                image_path = shlex.quote(f"/workspace/{job_id}/images/{name}")
+                image_path = shlex.quote(f"/workspace/{job_id}/images/{image_name}")
                 script += f"test -f {image_path}\nrm -- {image_path}\n"
             script += (
                 f'test "$(find /workspace/{job_id}/images -type f | wc -l)" '
