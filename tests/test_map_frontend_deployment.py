@@ -265,3 +265,48 @@ def test_html_revalidation_does_not_reuse_same_size_reproducible_build(tmp_path:
         finally:
             process.terminate()
             process.wait(timeout=5)
+
+
+def test_vite_development_styles_use_a_fresh_nonce_without_changing_build_policy() -> None:
+    """Exercise Vite HTML transforms and keep the production policy unchanged."""
+    script = r"""
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createServer, resolveConfig }
+  from './map/frontend/node_modules/vite/dist/node/index.js';
+const root = new URL('./map/frontend/', import.meta.url).pathname;
+const source = await readFile(root + 'index.html', 'utf8');
+const server = await createServer({root, server: {middlewareMode: true}});
+try {
+  const nonces = [];
+  for (const path of ['/', '/field-capture']) {
+    const html = await server.transformIndexHtml(path, source);
+    const nonce = html.match(/property="csp-nonce" nonce="([^"]+)"/)?.[1];
+    assert.ok(nonce, 'Vite styles need a nonce');
+    assert.match(nonce, /^[A-Za-z0-9+/]{32}$/);
+    assert.ok(html.includes(`style-src 'self' 'nonce-${nonce}';`));
+    assert.ok(html.includes("script-src 'self';"));
+    assert.ok(!html.includes("unsafe-inline"));
+    nonces.push(nonce);
+  }
+  assert.notEqual(nonces[0], nonces[1]);
+} finally {
+  await server.close();
+}
+for (const mode of ['production', 'development']) {
+  const build = await resolveConfig({root, mode}, 'build');
+  assert.ok(!build.plugins.some(plugin => plugin.name === 'development-style-nonce'));
+  assert.equal(build.html?.cspNonce, undefined);
+}
+assert.ok(source.includes("style-src 'self';"));
+assert.ok(!source.includes('nonce-'));
+"""
+    result = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath, URL } from "node:url";
 
@@ -8,6 +9,22 @@ import { defineConfig, type Plugin } from "vite";
 const MAPLIBRE_DISTRIBUTION_URL = new URL("./node_modules/maplibre-gl/dist/", import.meta.url);
 const MAPLIBRE_WORKER_ASSETS = ["maplibre-gl-shared.mjs", "maplibre-gl-worker.mjs"] as const;
 const MAX_JAVASCRIPT_BYTES = 500_000;
+
+/** Allow Vite's injected styles with a fresh nonce for each development page. */
+function developmentStyleNonce(): Plugin {
+  return {
+    name: "development-style-nonce",
+    apply: "serve",
+    transformIndexHtml(html) {
+      const nonce = randomBytes(24).toString("base64");
+      return {
+        html: html.replace("style-src 'self';", `style-src 'self' 'nonce-${nonce}';`),
+        // Vite's CSS hot reload client reads this nonce when it creates style tags.
+        tags: [{ tag: "meta", attrs: { property: "csp-nonce", nonce }, injectTo: "head" }],
+      };
+    },
+  };
+}
 
 /** Serve and emit MapLibre's separately loaded worker module graph. */
 function mapLibreWorkerAssets(): Plugin {
@@ -71,7 +88,7 @@ export default defineConfig(({ command }) => ({
           typescript: { removeClassFieldsWithoutInitializer: true },
         }
       : undefined,
-  plugins: [react(), tailwindcss(), mapLibreWorkerAssets()],
+  plugins: [react(), tailwindcss(), mapLibreWorkerAssets(), developmentStyleNonce()],
   resolve: {
     alias: [
       {

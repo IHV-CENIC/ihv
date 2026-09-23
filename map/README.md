@@ -715,6 +715,9 @@ MapLibre worker modules that the production build emits:
 npm run map:dev
 ```
 
+Each development page gets a fresh CSP nonce for styles that Vite injects during hot reload.
+Production builds and `vite preview` retain the static `style-src 'self'` policy.
+
 For the production-like static Nginx frontend, build it before starting Compose:
 
 ```bash

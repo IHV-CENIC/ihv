@@ -17,10 +17,15 @@
       Add Show active layers in Imagery and a Hide active layers button on the floating panel.
       Restore the panel with one or more selected layers, including after reload.
 
-- [ ] Restore styles in the Vite development preview without weakening the production CSP. The
-      controls work on localhost, but the preview has no application styling. Check whether the
-      strict style policy blocks Vite's injected styles. Evidence:
-      `tmp/boundary-group-controls-20260922/dev-server.log`.
+<!-- working-on: Restore styles in the Vite development preview without weakening the production CSP. -->
+
+- [/] Restore styles in the Vite development preview without weakening the production CSP.
+  Implemented a fresh style nonce for each development page. Browser style injection and hot
+  updates pass. Production builds and static preview retain the original CSP. Build and tests
+  pass: 4,148 main tests and 147 Dagster tests, with four existing skips. Both review axes
+  pass. The final `make all` gate remains blocked by the separate solar documentation prose
+  error recorded below. Rerun that gate before closing this item. Evidence:
+  `tmp/vite-csp-20260922/report.md`.
 
 - [x] Audit same-day boundary contributions against ODM source membership. Compare 152 native
       set IDs across 43 capture dates against the live queue and catalog. Confirm June 17 Big 3
@@ -43,6 +48,12 @@
       October 2, 2025 P because of non-nadir images, incomplete band families, low-resolution
       RGB, and photo-to-MRK disagreement. Preserve all raw files and products. Evidence:
       `tmp/contribution-repairs-20260922/source-validation.json`.
+
+- [ ] Restore the repository prose gate for the concurrent solar-power documentation update.
+      `make all` fails on a prohibited em dash in
+      `sensors/dragino-gateway/SOLAR-POWER-CALCULATIONS.md`. Format both that file and its
+      sibling README, then run the prose check. Preserve the calculations and assumptions.
+      Evidence: `tmp/vite-csp-20260922/make-all-final.log`.
 
 - [ ] Verify reconstruction and publication of the four contribution-repair groups. Compare
       registration and valid raster pixels before replacing existing products. Compare H5 and

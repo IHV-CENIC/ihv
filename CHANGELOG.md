@@ -2,6 +2,9 @@
 
 ## 2026-09-22
 
+- Restore Vite development styles with a fresh nonce for each page. Keep the production CSP and
+  static preview policy unchanged.
+
 - Repair Scout attachments with public HTTPS upload URLs, complete signed headers, an exact
   page-policy host, and a browser upload CORS rule that preserves existing rules.
 
