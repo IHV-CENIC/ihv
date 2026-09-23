@@ -2,6 +2,9 @@
 
 ## 2026-09-23
 
+- Document the local ODM processor memory override, retry evidence, and completed storage
+  migration in the orthomosaic quality guide.
+
 - Add an optional local ODM process memory budget for a failed-job retry. Stream process output
   to Pod logs and keep the workspace log and exit code for the upload stage. The February 8
   retry reached its 320 GiB memory limit after the workspace-size repair. Deploy the verified

@@ -92,13 +92,21 @@ criteria. Automatic publication gating remains open work in `TODO.md`.
 New direct-ODM approvals use one Pod with sequential download and processor init containers,
 then a final upload container. All stages share a disk-backed `emptyDir`. The storage request
 is ten times source bytes, with a 64 GiB minimum. CPU and memory follow the existing dataset
-profile. The scheduler reserves peak resources for the whole Pod lifetime.
+profile by default. The scheduler reserves peak resources for the whole Pod lifetime.
 
 An audited approval entry can set `local_workspace_gib` to a whole number of GiB at least as
 large as that default. The same budget sets the volume limit and each container's storage
 request and limit. Use this field for a bounded retry after a storage failure. Record the
 previous limit, observed demand, and available node storage before retrying. An eviction gives
 only a lower bound on peak demand. A larger budget does not prove that the retry will fit.
+
+An audited entry can set `local_process_memory_gib` to a whole number of GiB at least as large
+as its processing profile. This changes only the processor's memory request and limit. The
+download and upload stages keep their smaller memory budgets. Record the failed processor's
+limit, sampled memory use, and available node memory before a retry. A sampled peak is a lower
+bound when the processor exits between samples. More memory does not prove that the retry will
+complete. The processor writes its output to both Pod logs and the workspace log. An ordinary
+processor failure retains its exit code for the checkpoint upload stage.
 
 Upload verifies remote bytes before local cleanup. Ordinary processor errors upload a separate
 checkpoint and fail the Job. OOM, eviction, deadlines, or node loss can prevent that upload.
@@ -121,10 +129,9 @@ and set names. For example, use `BLOCKS/B-North` for storage and `B North` for d
 workspaces use `derivatives/odm` beneath the published set. The web COG uses
 `odm_orthophoto.cog.tif` beneath that same set.
 
-The September 21 migration is in progress. Existing jobs and catalog records still use their
-recorded paths. Do not deploy the new path contract without migrating those references. The
-Studio now has 60 raw sets in matching folders on each volume. Its external volume has 44
-output folders under `PUBLISHED`. Upload, bisync, and checksum schedules remain paused. The
-retired Nextcloud folder syncs remain paused to prevent restoration of old paths. Verify upload
-baselines and actual upload selection before retiring old S3 keys. See `map/TODO.md` and
-`tmp/storage-layout-20260921/` for current evidence.
+The September 21 migration completed. The catalog and pipeline use the matching raw and
+published set paths. The Studio has 60 raw sets in matching folders on each volume and 44
+output folders under `PUBLISHED` on its external volume. Upload, bisync, and checksum schedules
+are restored. Retired Nextcloud folder syncs remain paused. The old S3 keys were retired after
+identity and reference checks, with their original object versions retained. See `map/TODO.md`
+and `tmp/storage-layout-20260921/` for the verification record.
