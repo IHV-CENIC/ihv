@@ -2,6 +2,10 @@
 
 ## 2026-09-23
 
+- Compare the retained June 17 joint and separate Big 2 orthomosaics at stable landmarks and
+  against five other capture dates. Record spatially varying relative offsets, keep both
+  products public, and defer absolute accuracy claims until surveyed control is available.
+
 - Document the local ODM processor memory override, retry evidence, and completed storage
   migration in the orthomosaic quality guide.
 

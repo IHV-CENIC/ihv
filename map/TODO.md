@@ -128,10 +128,12 @@
     Download finished at 21:04:57 UTC. ODM is running and has reached image matching.
     Processing and publication remain open. Evidence: `tmp/odm-memory-20260923/`.
 
-- [ ] Compare the retained June 17 joint and separate Big 2 products with other Big 2 dates.
-      Match stable landmarks in overlapping areas and record relative offsets and distortion.
-      Keep both products available. Use surveyed control points before an absolute accuracy
-      claim or product replacement.
+- [x] Compare the retained June 17 joint and separate Big 2 products with other Big 2 dates.
+      Offsets vary across Big 2: 0.05 m at the central pad, 0.38 m at the eastern track, and
+      0.69 m at the southern road. May 25, June 1, June 8, June 22, and August 17 provide
+      relative date checks. Both June 17 products remain public. Use surveyed control before an
+      absolute accuracy claim or product replacement. Evidence: `map/JUNE17_BIG2_COMPARISON.md`
+      and `tmp/june17-comparison-20260923/`.
 
 - [ ] Reconcile `ingestion/dagster/k8s/dagster.yaml` with the live Dagster resources before a
       full apply. The September 23 diff includes unrelated operations and failure-runtime
