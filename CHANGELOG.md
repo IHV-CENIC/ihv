@@ -2,6 +2,9 @@
 
 ## 2026-09-22
 
+- Fix the solar power table placeholder and format its documentation for repository checks.
+  Preserve all calculations and assumptions. The full `make all` gate passes.
+
 - Restore Vite development styles with a fresh nonce for each page. Keep the production CSP and
   static preview policy unchanged.
 

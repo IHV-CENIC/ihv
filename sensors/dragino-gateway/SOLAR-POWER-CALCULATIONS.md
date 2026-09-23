@@ -84,7 +84,10 @@ sensitivity until measured.
 
 ## Explicit stage-by-stage model
 
-This section replaces the earlier blanket 80% battery and 75% solar factors. All efficiencies below are **engineering assumptions**, not measured specifications of this kit. The low/high cases are sensitivity scenarios, not confidence bounds. Controller topology, battery wiring, and converter curves are unknown.
+This section replaces the earlier blanket 80% battery and 75% solar factors. All efficiencies
+below are **engineering assumptions**, not measured specifications of this kit. The low/high
+cases are sensitivity scenarios, not confidence bounds. Controller topology, battery wiring,
+and converter curves are unknown.
 
 ```text
 20 W panel
@@ -97,11 +100,17 @@ This section replaces the earlier blanket 80% battery and 75% solar factors. All
   -> DLOS8N input (gateway base + LA66 USB branch)
 ```
 
-The battery may not physically be a single 3.7 V cell group: its 24 Ah rating is expressed at a 3.7 V equivalent. Therefore we call the output stage a converter, without assuming a specific boost topology. The model routes all harvested energy through storage. If the kit has a direct daytime power path, actual daytime losses may be lower. Charging while supplying the gateway has not been verified.
+The battery may not physically be a single 3.7 V cell group: its 24 Ah rating is expressed at a
+3.7 V equivalent. Therefore we call the output stage a converter, without assuming a specific
+boost topology. The model routes all harvested energy through storage. If the kit has a direct
+daytime power path, actual daytime losses may be lower. Charging while supplying the gateway
+has not been verified.
 
 ### 1. Gateway and USB load: work backward from the load
 
-The vendor's approximately 2 W gateway figure is already measured at its 12 V input. It already includes the base gateway's internal conversion losses; do not divide that 2 W by an internal efficiency again.
+The vendor's approximately 2 W gateway figure is already measured at its 12 V input. It already
+includes the base gateway's internal conversion losses; do not divide that 2 W by an internal
+efficiency again.
 
 For the additional USB branch, keep the earlier conservative 5 V radio-current proxy:
 
@@ -118,24 +127,34 @@ Modeled gateway + radio = 2.000 + 0.11759 = 2.11759 W
 Daily modeled energy = 2.11759 * 24 = 50.82 Wh
 ```
 
-A 1% fraction is 864 seconds of relay transmission per day. For example, 864 packets/day with one second airtime each produce 1%; the one-second airtime is illustrative, not a computed airtime for the user's packets. More generally:
+A 1% fraction is 864 seconds of relay transmission per day. For example, 864 packets/day with
+one second airtime each produce 1%; the one-second airtime is illustrative, not a computed
+airtime for the user's packets. More generally:
 
 ```text
 D = packets_per_day * airtime_seconds_per_packet / 86400
 ```
 
-Include retransmissions and all transmissions by that radio. Airtime depends on the complete relay frame, spreading factor, bandwidth, coding rate, and preamble.
+Include retransmissions and all transmissions by that radio. Airtime depends on the complete
+relay frame, spreading factor, bandwidth, coding rate, and preamble.
 
-The 5 V proxy effectively allows for a lossy internal radio supply rather than treating the listed currents as proven total USB input measurements. For illustration only, if the radio uses a 3.3 V linear-regulated rail, ideal linear-regulator efficiency is 3.3/5 = 66%; the 5 V current proxy already includes that voltage drop. **Do not apply another 66% factor to the proxy.** The actual LA66 USB board revision and internal power path need verification.
+The 5 V proxy effectively allows for a lossy internal radio supply rather than treating the
+listed currents as proven total USB input measurements. For illustration only, if the radio
+uses a 3.3 V linear-regulated rail, ideal linear-regulator efficiency is 3.3/5 = 66%; the 5 V
+current proxy already includes that voltage drop. **Do not apply another 66% factor to the
+proxy.** The actual LA66 USB board revision and internal power path need verification.
 
-At 1% TX, varying assumed bridge overhead from 0.025–0.100 W and USB conversion efficiency from 90–75% gives an additional input load of:
+At 1% TX, varying assumed bridge overhead from 0.025–0.100 W and USB conversion efficiency from
+90–75% gives an additional input load of:
 
 ```text
 Low:  (0.04995 + 0.025) / 0.90 = 0.0833 W
 High: (0.04995 + 0.100) / 0.75 = 0.1999 W
 ```
 
-Allowing for unknown base draw, CPU work and operating variation, retain **2.5 W at the gateway input** as the design allowance. It is 0.382 W above the 1%-TX illustrative model, approximately 18% margin. This is not a measured maximum.
+Allowing for unknown base draw, CPU work and operating variation, retain **2.5 W at the gateway
+input** as the design allowance. It is 0.382 W above the 1%-TX illustrative model,
+approximately 18% margin. This is not a measured maximum.
 
 ```text
 Gateway-input energy/day = 2.5 W * 24 h = 60 Wh
@@ -143,23 +162,31 @@ Average gateway current at 12 V = 2.5 / 12 = 0.2083 A
 Kit's labeled output rating = 12 V * 1.2 A = 14.4 W
 ```
 
-The rating provides ample nominal steady-state power for this estimate, but does not establish transient behavior, regulation, or low-load auto-off.
+The rating provides ample nominal steady-state power for this estimate, but does not establish
+transient behavior, regulation, or low-load auto-off.
 
 ### 2. Efficiency and usable-capacity assumptions
 
-| Stage / factor | Low-yield case | Central case | High-yield case | Reason for allowance |
-|---|---:|---:|---:|---|
-| Panel real-world output factor | 80% | 90% | 95% | Temperature, dirt, nameplate mismatch; excludes irradiance already counted in sun-hours |
-| Solar cable/connectors | 97% | 98% | 99% | Resistive/connector loss |
-| Controller / voltage matching | 75% | 90% | 95% | Unknown MPPT/PWM/linear topology and panel matching |
-| Battery energy round-trip efficiency | 90% | 95% | 98% | Charge/discharge energy loss; separate from usable capacity |
-| Battery-to-12 V converter | 80% | 88% | 93% | Low-load conversion loss |
-| 12 V output cable/connectors | 97% | 98% | 99% | Resistive/connector loss |
-| Usable fraction of nominal battery capacity | 75% | 90% | 95% | Cutoff, capacity tolerance, age/temperature allowance; not an efficiency |
+| Stage / factor                              | Low-yield case | Central case | High-yield case | Reason for allowance                                                                    |
+| ------------------------------------------- | -------------: | -----------: | --------------: | --------------------------------------------------------------------------------------- |
+| Panel real-world output factor              |            80% |          90% |             95% | Temperature, dirt, nameplate mismatch; excludes irradiance already counted in sun-hours |
+| Solar cable/connectors                      |            97% |          98% |             99% | Resistive/connector loss                                                                |
+| Controller / voltage matching               |            75% |          90% |             95% | Unknown MPPT/PWM/linear topology and panel matching                                     |
+| Battery energy round-trip efficiency        |            90% |          95% |             98% | Charge/discharge energy loss; separate from usable capacity                             |
+| Battery-to-12 V converter                   |            80% |          88% |             93% | Low-load conversion loss                                                                |
+| 12 V output cable/connectors                |            97% |          98% |             99% | Resistive/connector loss                                                                |
+| Usable fraction of nominal battery capacity |            75% |          90% |             95% | Cutoff, capacity tolerance, age/temperature allowance; not an efficiency                |
 
-These factors could be worse with shading, cold, a poorly matched charger, or an aged battery. The central 90% controller estimate should not be mistaken for evidence that the kit has MPPT. A cable loss can be refined from measured loop resistance: P_loss = I²R and efficiency = 1 - I²R/P_in. At 0.21 A, a 1 ohm loop loses about 0.044 W; the 2% output-cable allowance is about 0.051 W at the design load.
+These factors could be worse with shading, cold, a poorly matched charger, or an aged battery.
+The central 90% controller estimate should not be mistaken for evidence that the kit has MPPT.
+A cable loss can be refined from measured loop resistance: P_loss = I²R and efficiency = 1 -
+I²R/P_in. At 0.21 A, a 1 ohm loop loses about 0.044 W; the 2% output-cable allowance is about
+0.051 W at the design load.
 
-For converter losses, these are effective efficiencies at the operating load, intended to include converter overhead. Do not add the same converter's quiescent draw again. A separately measured controller standby draw is an additional load; for example 0.02 W at the battery boundary adds 0.48 Wh/day there.
+For converter losses, these are effective efficiencies at the operating load, intended to
+include converter overhead. Do not add the same converter's quiescent draw again. A separately
+measured controller standby draw is an additional load; for example 0.02 W at the battery
+boundary adds 0.48 Wh/day there.
 
 ### 3. Battery capacity and output losses
 
@@ -173,14 +200,16 @@ Usable delivered capacity at 12 V = 68.9230 / 12 = 5.744 Ah
 Runtime at 2.5 W = 68.9230 / 2.5 = 27.57 hours
 ```
 
-Do not apply battery round-trip efficiency to an already-full battery's stated stored energy. It applies when computing how much incoming solar energy replenishes discharged energy. Usable-capacity fraction applies to autonomy, not to each day's harvested energy.
+Do not apply battery round-trip efficiency to an already-full battery's stated stored energy.
+It applies when computing how much incoming solar energy replenishes discharged energy.
+Usable-capacity fraction applies to autonomy, not to each day's harvested energy.
 
 | Gateway input load | Daily energy | Central battery-only runtime |
-|---|---:|---:|
-| 2.0 W | 48.0 Wh | 34.46 h |
-| 2.2 W | 52.8 Wh | 31.33 h |
-| 2.5 W | 60.0 Wh | 27.57 h |
-| 3.0 W | 72.0 Wh | 22.97 h |
+| ------------------ | -----------: | ---------------------------: |
+| 2.0 W              |      48.0 Wh |                      34.46 h |
+| 2.2 W              |      52.8 Wh |                      31.33 h |
+| 2.5 W              |      60.0 Wh |                      27.57 h |
+| 3.0 W              |      72.0 Wh |                      22.97 h |
 
 At 2.5 W, battery autonomy across the assumed low/central/high cases is:
 
@@ -203,43 +232,50 @@ Equivalent panel-nameplate energy = 83.032 / 0.90 = 92.258 Wh/day
 Required peak-sun-hours = 92.258 / 20 W = 4.613 hours/day
 ```
 
-Peak-sun-hours represent integrated irradiance on the panel plane relative to 1,000 W/m², not daylight duration. If a solar estimate already includes temperature, wiring or controller losses, do not apply those same losses again. No location-specific winter irradiance or shading has been included.
+Peak-sun-hours represent integrated irradiance on the panel plane relative to 1,000 W/m², not
+daylight duration. If a solar estimate already includes temperature, wiring or controller
+losses, do not apply those same losses again. No location-specific winter irradiance or shading
+has been included.
 
 ### 5. Forward calculation: four peak-sun-hours
 
-| Stage | Calculation | Energy remaining | Loss at this stage |
-|---|---|---:|---:|
-| Nameplate × sun-hours | 20 W × 4 h | 80.000 Wh | — |
-| Panel output factor | 80.000 × 0.9 | 72.000 Wh | 8.000 Wh |
-| Solar cable | 72.000 × 0.98 | 70.560 Wh | 1.440 Wh |
-| Charge controller | 70.560 × 0.9 | 63.504 Wh | 7.056 Wh |
-| Battery round-trip | 63.504 × 0.95 | 60.329 Wh | 3.175 Wh |
-| 12 V converter | 60.329 × 0.88 | 53.089 Wh | 7.239 Wh |
-| Output cable | 53.089 × 0.98 | 52.028 Wh | 1.062 Wh |
+| Stage                 | Calculation   | Energy remaining | Loss at this stage |
+| --------------------- | ------------- | ---------------: | -----------------: |
+| Nameplate × sun-hours | 20 W × 4 h    |        80.000 Wh |     Not applicable |
+| Panel output factor   | 80.000 × 0.9  |        72.000 Wh |           8.000 Wh |
+| Solar cable           | 72.000 × 0.98 |        70.560 Wh |           1.440 Wh |
+| Charge controller     | 70.560 × 0.9  |        63.504 Wh |           7.056 Wh |
+| Battery round-trip    | 63.504 × 0.95 |        60.329 Wh |           3.175 Wh |
+| 12 V converter        | 60.329 × 0.88 |        53.089 Wh |           7.239 Wh |
+| Output cable          | 53.089 × 0.98 |        52.028 Wh |           1.062 Wh |
 
 Total modeled panel-to-gateway yield = 0.90 × 0.98 × 0.90 × 0.95 × 0.88 × 0.98 = **65.03%**.
 
-At four sun-hours, delivery is **52.03 Wh/day**, versus **60 Wh/day** load: a **7.97 Wh/day deficit**. This is more conservative than the previous lumped 75% yield assumption. The revised central estimate is **4.61 hours/day to break even**, rather than 4.0; no new hardware measurement caused this change, only a more explicit loss model.
+At four sun-hours, delivery is **52.03 Wh/day**, versus **60 Wh/day** load: a **7.97 Wh/day
+deficit**. This is more conservative than the previous lumped 75% yield assumption. The revised
+central estimate is **4.61 hours/day to break even**, rather than 4.0; no new hardware
+measurement caused this change, only a more explicit loss model.
 
 | Peak-sun-hours/day | Central solar delivery | Surplus/deficit against 60 Wh/day |
-|---|---:|---:|
-| 2 | 26.01 Wh | -33.99 Wh |
-| 3 | 39.02 Wh | -20.98 Wh |
-| 4 | 52.03 Wh | -7.97 Wh |
-| 5 | 65.03 Wh | +5.03 Wh |
-| 6 | 78.04 Wh | +18.04 Wh |
+| ------------------ | ---------------------: | --------------------------------: |
+| 2                  |               26.01 Wh |                         -33.99 Wh |
+| 3                  |               39.02 Wh |                         -20.98 Wh |
+| 4                  |               52.03 Wh |                          -7.97 Wh |
+| 5                  |               65.03 Wh |                          +5.03 Wh |
+| 6                  |               78.04 Wh |                         +18.04 Wh |
 
 ### 6. Sensitivity: how uncertain efficiencies affect solar sizing
 
 | Scenario | Combined panel-to-load yield | Solar delivery at 4 sun-hours | Sun-hours needed at 2.5 W |
-|---|---:|---:|---:|
-| Low | 40.65% | 32.52 Wh/day | 7.38 h/day |
-| Central | 65.03% | 52.03 Wh/day | 4.61 h/day |
-| High | 80.62% | 64.49 Wh/day | 3.72 h/day |
+| -------- | ---------------------------: | ----------------------------: | ------------------------: |
+| Low      |                       40.65% |                  32.52 Wh/day |                7.38 h/day |
+| Central  |                       65.03% |                  52.03 Wh/day |                4.61 h/day |
+| High     |                       80.62% |                  64.49 Wh/day |                3.72 h/day |
 
 ### 7. Recharge margin and larger-system examples
 
-Break-even only maintains battery state on average. Recovery after cloudy weather requires a surplus. With five sun-hours and the central assumptions:
+Break-even only maintains battery state on average. Recovery after cloudy weather requires a
+surplus. With five sun-hours and the central assumptions:
 
 ```text
 Solar delivery = 20 * 5 * 0.6503445 = 65.03 Wh/day
@@ -248,7 +284,9 @@ Surplus = 5.03 Wh/day
 Recovery from one zero-solar day = 60 / 5.03 ≈ 11.9 subsequent five-sun-hour days
 ```
 
-This uses gateway-delivered-equivalent energy throughout. Recovery assumes no further deficit days and that charging is not limited or clipped. At four sun-hours the central model never recovers; it continues discharging.
+This uses gateway-delivered-equivalent energy throughout. Recovery assumes no further deficit
+days and that charging is not limited or clipped. At four sun-hours the central model never
+recovers; it continues discharging.
 
 Battery required for three no-sun days at 2.5 W:
 
@@ -264,11 +302,17 @@ Break-even = 60 / (3 * 0.6503445) = 30.8 W
 With 50% daily recharge surplus = 90 / (3 * 0.6503445) = 46.1 W
 ```
 
-These are system-sizing examples, not permission to connect a larger panel to this kit. The label states 9–12 V input but no maximum charging current or power; controller limits and panel open-circuit voltage must be established before changing the panel.
+These are system-sizing examples, not permission to connect a larger panel to this kit. The
+label states 9–12 V input but no maximum charging current or power; controller limits and panel
+open-circuit voltage must be established before changing the panel.
 
 ## Result
 
-For the photographed 20 W/88.8 Wh kit, the expanded central model gives **27.6 hours without sun** and **4.61 peak-sun-hours/day to sustain a 2.5 W relay**. At five sun-hours the recharge margin is small. The LA66's average incremental load is modest in the illustrated traffic case; the always-on gateway dominates. Actual no-Wi-Fi base power, USB current, controller matching and conversion efficiency are the most useful measurements to replace assumptions.
+For the photographed 20 W/88.8 Wh kit, the expanded central model gives **27.6 hours without
+sun** and **4.61 peak-sun-hours/day to sustain a 2.5 W relay**. At five sun-hours the recharge
+margin is small. The LA66's average incremental load is modest in the illustrated traffic case;
+the always-on gateway dominates. Actual no-Wi-Fi base power, USB current, controller matching
+and conversion efficiency are the most useful measurements to replace assumptions.
 
 ## Validation needed
 
