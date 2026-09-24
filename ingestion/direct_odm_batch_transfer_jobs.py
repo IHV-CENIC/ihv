@@ -257,7 +257,7 @@ def _workspace_upload_container(source_prefix: str, workdir: str) -> dict[str, A
         script=(
             f"test -d '{workdir}'\n"
             + f"rm -rf '{workdir}/images'\n"
-            + f"rclone copy '{workdir}' 's3:ihv-cenic/{source_prefix}/derivatives/odm/' \\\n  --config /config/rclone/rclone.conf \\\n  --exclude 'images/**'\n"
+            + f"rclone copy '{workdir}' 's3:ihv-cenic/{source_prefix}/derivatives/odm/' \\\n  --config /config/rclone/rclone.conf \\\n  --exclude '/images/**'\n"
             + f"rm -rf '{workdir}'\n"
         ),
         volume_mounts=volume_mounts("workspace", "/workspace"),

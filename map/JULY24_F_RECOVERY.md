@@ -121,3 +121,17 @@ Its S3 readback check found zero differences. After that Job reached Failed, all
 versions were removed from its unique prefix; a version listing found none remaining. The
 original checkpoint's reconstruction object was checked before and after cleanup and remains
 intact. The replacement Job printed its 191-shot preflight result and reached terrain meshing.
+
+The replacement Job then failed in `texrecon`: its saved NVM references undistorted images that
+the checkpoint does not contain. The original checkpoint has 191 reconstruction views, but no
+objects under `opensfm/undistorted/images/`. The uploader used rclone's unrooted `images/**`
+exclusion, which matches that nested directory as well as the root native-source `images/`
+directory. This is a checkpoint-transfer defect, not evidence that the saved camera positions
+or native images are unusable. The v2 Job reached Failed after verifying its separate
+1,595-file checkpoint upload. Keep that output isolated while testing a way to regenerate the
+missing undistorted cache from the saved reconstruction and native inputs. Do not publish or
+catalog this trial.
+
+The uploader now excludes only `/images/**`, so future checkpoints retain nested OpenSfM image
+caches. This change does not repair the existing 191-view checkpoint; a further isolated trial
+must regenerate and verify those files before resuming texturing.

@@ -96,6 +96,7 @@ def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
     upload_script = upload["args"][0]
     assert f"test -d '{workspace}'" in upload_script
     assert f"rm -rf '{workspace}'" in upload_script
+    assert "--exclude '/images/**'" in upload_script
     source_uri = "s3:ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002/"
     download_script = downloader["args"][0]
     assert source_uri in download_script

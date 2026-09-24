@@ -2,6 +2,11 @@
 
 ## 2026-09-24
 
+- Root-anchor the direct ODM upload filter so it omits only native source `images/` and retains
+  nested OpenSfM undistorted images needed to resume texturing. The July 24 F 191-view reuse
+  trial reached a bounded terrain mesh, then failed because its older checkpoint lacked that
+  cache. Its output stays isolated while cache regeneration is investigated.
+
 - Correct the July 24 F checkpoint reuse trial's shell preflight and launch a separate v2 Job.
   The first Job copied the saved inputs but stopped before ODM ran. Remove its 1,588 duplicate
   object versions after S3 readback. The replacement retains the 191-camera reconstruction and

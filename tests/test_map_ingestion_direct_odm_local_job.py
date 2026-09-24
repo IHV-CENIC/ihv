@@ -1,6 +1,7 @@
 """Local scratch lifecycle and durable upload failure regressions."""
 
 import os
+import shutil
 import subprocess
 from types import SimpleNamespace
 
@@ -166,7 +167,29 @@ def test_upload_verifies_before_cleanup(tmp_path, processor_exit, check_exit, ex
     assert "s3:ihv-cenic/IHV/PUBLISHED/example/derivatives/" in lines[0]
     assert "IHV/SORTED/" not in lines[0]
     assert "--download" in lines[1]
+    assert all("--exclude /images/**" in line for line in lines)
     assert ("odm-checkpoints" in lines[0]) == (processor_exit != 0)
+
+
+def test_checkpoint_filter_keeps_nested_undistorted_images(tmp_path):
+    """Exclude source images while retaining photos needed to resume texturing."""
+    rclone = shutil.which("rclone")
+    if rclone is None:
+        pytest.skip("rclone is not installed")
+    root = tmp_path / "project"
+    source = root / "images" / "source.TIF"
+    cached = root / "opensfm" / "undistorted" / "images" / "source.TIF.tif"
+    source.parent.mkdir(parents=True)
+    cached.parent.mkdir(parents=True)
+    source.write_bytes(b"raw")
+    cached.write_bytes(b"undistorted")
+    result = subprocess.run(
+        [rclone, "lsf", "-R", "--files-only", str(root), "--exclude", "/images/**"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.splitlines() == ["opensfm/undistorted/images/source.TIF.tif"]
 
 
 @pytest.mark.parametrize(

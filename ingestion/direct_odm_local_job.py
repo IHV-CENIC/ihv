@@ -174,9 +174,9 @@ def _upload_script(workdir: str, prefix: str, job_name: str) -> str:
         + f'if [ "$result" -ne 0 ]; then destination={checkpoint}; fi\n'
         + 'if [ "$result" -eq 0 ]; then\n'
         + f"  test -s {shlex.quote(workdir + '/odm_orthophoto/odm_orthophoto.tif')}\nfi\n"
-        + f'rclone copy {source} "$destination" {config} --exclude "images/**"\n'
+        + f'rclone copy {source} "$destination" {config} --exclude "/images/**"\n'
         + f'rclone check {source} "$destination" {config} '
-        + '--exclude "images/**" --one-way --download\n'
+        + '--exclude "/images/**" --one-way --download\n'
         + 'if [ "$result" -ne 0 ]; then exit "$result"; fi\n'
         + f"rm -rf {source}\n"
     )
