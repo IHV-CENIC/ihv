@@ -24,7 +24,7 @@ parser cache, and source bytes before a processor retry.
 | February 8 P `DJI_202602081513_001`     |         303 |                 302 | Hold the whole set.                                              |
 | July 24 Ca–Cc `DJI_202607241118_012`    |         480 |                   0 | RGB screen passes. Require a new metadata preflight.             |
 | July 24 F `DJI_202607241154_013`        |         194 |                   0 | RGB screen passes. All-image preflight passed below.             |
-| August 7 B-North `DJI_202608071204_002` |         308 |                   0 | RGB screen passes. Require a new metadata preflight.             |
+| August 7 B-North `DJI_202608071204_002` |         308 |                   0 | RGB screen passes. All-image preflight passed below.             |
 | August 7 P+Q `DJI_202608071222_003`     |         348 |                 123 | Hold the whole set.                                              |
 | May 25 Big 1 `DJI_202605251238_002`     |         586 |                   0 | RGB screen passes. Require a new metadata preflight.             |
 
@@ -48,7 +48,25 @@ This passes orientation and source-byte preflight for token `orientation-audit-2
 does not resolve July 24 F's texturing failure or approve publication. The failed processor
 entry and approval manifest remain unchanged. The cache and review remain on
 `map-direct-odm-scratch`; `tmp/orientation-20260924/july24-f-preflight-readback.json` records
-the readback. The other three nadir-screened failed entries still need all-image preflights.
+the readback.
+
+## August 7 B-North all-image preflight
+
+The September 24 node-local metadata Job
+`map-odm-metadata-drone-multispectral-20260807-b-north--91b29594` completed. It parsed all
+1,540 selected images. Its source-byte record has 1,540 SHA-256 entries and names the exact
+`images.json` SHA-256 `92fccf630bb452bb30bf2caba5c94899cc5feecba39e52d660bd310b898ad019`. The
+versioned orientation review reports 1,540 photos, zero unknown pitches, and zero non-nadir
+pitches under the 10° nadir limit. The review file SHA-256 is
+`a8b6dfd27f5c8f4e504051b7eac02ee2bf8260d783b7b6c6d9a1b83009da71e0`.
+
+This passes orientation and source-byte preflight for token
+`orientation-audit-20260924-bnorth-v1`. It does not repair the earlier processor failure or
+approve publication. The failed entry and approval manifest remain unchanged. The cache and
+review remain on `map-direct-odm-scratch`;
+`tmp/orientation-20260924/aug7-bnorth-preflight-readback.json` records the readback. July 24
+Ca–Cc and May 25 Big 1 are the two remaining nadir-screened failed entries that need all-image
+preflights.
 
 ## February 8 Cb+Cc processor outcome
 

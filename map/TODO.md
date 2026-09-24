@@ -367,8 +367,9 @@
     4,555 readable M3M JPGs. Five entries are oblique or mixed view, including the then-active
     February 8 Cb+Cc Job. Four failed entries have nadir RGB headers. July 24 F passed a fresh
     all-image preflight: 970 parsed photos and source hashes, with no unknown or non-nadir
-    pitches. The other three still need preflights. See `ORIENTATION_SOURCE_AUDIT.md`. Keep the
-    broader completed-source audit open.
+    pitches. August 7 B-North also passed with 1,540 parsed photos and source hashes and no
+    unknown or non-nadir pitches. July 24 Ca–Cc and May 25 Big 1 still need preflights. See
+    `ORIENTATION_SOURCE_AUDIT.md`. Keep the broader completed-source audit open.
 
 - [ ] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 still uses
       Ceph. Metadata loading took 3 hours 43 minutes, and undistortion workers wait on Ceph I/O
