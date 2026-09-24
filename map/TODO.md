@@ -360,21 +360,24 @@
   extent, valid raster coverage, row shape, and band alignment before any publication. No
   output is approved yet. Evidence: `map/JULY24_F_RECOVERY.md`.
 
-- [ ] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
-      under the September 20 whole-set oblique exclusion. Retain the following historical
-      evidence. Both failed during orthophoto rendering with OOM. H4's mesh spans 951 by 1,739
-      metres, while camera positions span 153 by 170 metres. P's mesh spans 2,162 by 665
-      metres, while camera positions span 267 by 232 metres. Inspect outliers and valid surface
-      extent before selecting a recovery. Evidence: `tmp/ingestion-reconcile-20260919/`. June 3
-      H4 includes 16 oblique capture families, of which 12 entered reconstruction. The isolated
-      June 3 nadir alignment reconstructed 57 of 72 positions, versus 64 in the original run.
-      Sparse extent is now 157 by 158 metres with no kilometre-scale outliers. The plot retains
-      survey gaps. Job `h4-june3-nadir-dense-20260919` is testing a full mosaic in a separate
-      workspace. Check geometry, coverage, rows, and band alignment before publication.
-      Preserve all 440 source files and both previous reconstructions. July 3 P has nadir
-      inputs but 23 sparse points more than 10 km from the median. This observation is not an
-      approved filtering threshold. Evidence: `tmp/odm-quality-results-20260919/` and
-      `tmp/odm-nadir-review-20260919/`.
+- [/] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
+  under the September 20 whole-set oblique exclusion. Retain the following historical evidence.
+  Both failed during orthophoto rendering with OOM. H4's mesh spans 951 by 1,739 metres, while
+  camera positions span 153 by 170 metres. P's mesh spans 2,162 by 665 metres, while camera
+  positions span 267 by 232 metres. Inspect outliers and valid surface extent before selecting
+  a recovery. Evidence: `tmp/ingestion-reconcile-20260919/`. June 3 H4 includes 16 oblique
+  capture families, of which 12 entered reconstruction. The isolated June 3 nadir alignment
+  reconstructed 57 of 72 positions, versus 64 in the original run. Sparse extent is now 157 by
+  158 metres with no kilometre-scale outliers. The plot retains survey gaps. Job
+  `h4-june3-nadir-dense-20260919` is testing a full mosaic in a separate workspace. Check
+  geometry, coverage, rows, and band alignment before publication. Preserve all 440 source
+  files and both previous reconstructions. July 3 P has nadir inputs but 23 sparse points more
+  than 10 km from the median. This observation is not an approved filtering threshold.
+  September 24 review found 381 complete near-nadir families, all source bytes present, and
+  63.52% of terrain vertices outside a 100 m camera margin. That trial margin also contains the
+  live P block. Test a separate bounded recovery; hold publication until geometry and image
+  quality pass. Evidence: `map/JULY3_P_RECOVERY.md`, `tmp/odm-quality-results-20260919/`, and
+  `tmp/odm-nadir-review-20260919/`.
 
 - [ ] Add an input-family check for mixed RGB and multispectral sources. June 26 B North has
       592 RGB files but only 360 complete four-band multispectral families. The recovery
