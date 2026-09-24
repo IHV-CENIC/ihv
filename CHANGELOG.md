@@ -5,7 +5,11 @@
 - Retry read-only PostGIS boundary queries after transient shutdown or connection timeout
   errors. The retry has five delays and leaves credential, SQL, and boundary-data errors
   visible. The September 10 and 11 unsorted run records confirm both transient connection
-  errors; live rollout and final report publication remain open.
+  errors. Dagster image
+  `sha256:0ac1c7914d8db97087f30457702999ab845a01006f24e5a9983e333ca9e5f2b7` is live. An
+  injected shutdown recovered on the second attempt. Run `1d0274d5-0e72-47a1-9ee8-1820f3db4987`
+  completed 61 steps and published five fresh S3 artifacts; the reopened review JSON has 58
+  rows.
 
 - Prefer a valid, shared Mini filename date when a copy folder gives a conflicting day. The
   reviewed December 14 capture had copies under December 15 and January 8 folders; its stored

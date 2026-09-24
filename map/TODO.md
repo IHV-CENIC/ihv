@@ -1429,9 +1429,7 @@
     historical copy paths. The unsorted copies are absent, so there is no live report row to
     regenerate; the intake report regression verifies the date and evidence source.
 
-<!-- working-on: Make unsorted report runs resilient to transient PostGIS restarts and stalled steps. -->
-
-- [/] Make unsorted report runs resilient to transient PostGIS restarts and stalled steps.
+- [x] Make unsorted report runs resilient to transient PostGIS restarts and stalled steps.
   - Run `c74e2c6a-981e-476d-b33a-0f9ce4a1f3b7` failed a glasses extraction step because PostGIS
     returned `FATAL: the database system is shutting down`. It later reached about 12 hours
     without merging. Runs `c0bd3ada-f4cd-4389-b6d5-7c548b9aa820` and
@@ -1442,8 +1440,14 @@
     `c74e2c6a-981e-476d-b33a-0f9ce4a1f3b7` and `Connection timed out` in run
     `78d6d35b-43cd-42d7-ac59-3fa5cf28c9b0`, both while opening the PostGIS boundary reader.
     Read-only boundary queries now retry those errors, stop after six attempts, and do not
-    retry credential failures. Deploy the image, inject a transient failure in the live
-    runtime, then verify complete run output and S3 report publication before closing.
+    retry credential failures. Image
+    `sha256:0ac1c7914d8db97087f30457702999ab845a01006f24e5a9983e333ca9e5f2b7` is live in the
+    webserver, daemon, and run launcher. An injected shutdown error in that image recovered on
+    the second attempt and loaded 39 blocks and five routes. The earlier terminal-step health
+    and event-reread repairs remain deployed. After the Mac Studio upload released the shared
+    inventory lock, run `1d0274d5-0e72-47a1-9ee8-1820f3db4987` completed all 61 steps with no
+    failures and two materializations. All five final artifacts have fresh S3 modification
+    times; the reopened review JSON has 58 rows, matching the report summary.
 
 - [x] Rework set-to-block/route sorting around GPS-boundary containment and smallest-fit
       matching.
