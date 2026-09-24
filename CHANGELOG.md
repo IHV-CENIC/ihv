@@ -2,6 +2,11 @@
 
 ## 2026-09-24
 
+- Audit the missing March 25 M3M videos on the Mac Studio, S3, and Nextcloud. Confirm both
+  complete MP4s are absent from live storage and this account's Nextcloud deleted files. The
+  shared-folder owner's trash is inaccessible to this account. Keep both integrity holds and
+  all three surviving chunks pending a verified complete recovery.
+
 - Audit the May 25 Big 3 video-frame exports at their sorted source path. Confirm the 12,632
   TIFFs track the first F video, check all six video/SRT frame counts and timing, and inspect
   sample TIFF headers and pixels. Keep the source out of native multispectral ODM processing

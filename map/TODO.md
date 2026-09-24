@@ -287,12 +287,14 @@
       and optical checks. Keep all source files and the processing hold. Evidence:
       `map/MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
 
-- [ ] Reconcile missing video counterparts in March 25 M3M sources before moving them.
-      `DJI_202603251241_001` lacks `DJI_20260325124259_0001_D_point0.MP4` in S3.
-      `DJI_202603251254_002` lacks `DJI_20260325125705_0001_D_point0.MP4` and retains only
-      chunks 0–2 of the declared four-part upload. Check the Mac Studio originals and transfer
-      receipts. Preserve chunks and all source folders until verified recovery. Evidence:
-      `tmp/sorting-older10b-20260919/review.json`, `integrity_holds`.
+- [/] Reconcile missing video counterparts in March 25 M3M sources before moving them.
+  `DJI_202603251241_001` lacks `DJI_20260325124259_0001_D_point0.MP4` in S3.
+  `DJI_202603251254_002` lacks `DJI_20260325125705_0001_D_point0.MP4` and retains only chunks
+  0–2 of the declared four-part upload. The Mac Studio copies and live Nextcloud paths also
+  lack the complete videos. The current account's Nextcloud trash has neither; the
+  shared-folder owner's trash denied access. Preserve chunks and all source folders until a
+  complete source is recovered and verified. Evidence: `map/MARCH25_VIDEO_RECOVERY_AUDIT.md`,
+  `integrity_holds`.
 
 - [/] Validate the quality-focused ODM policy on RGB and multispectral captures. Remove the RGB
   sparse-only shortcut, use high dense reconstruction, retain sensor calibration, and keep GSD
