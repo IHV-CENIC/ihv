@@ -2,6 +2,10 @@
 
 ## 2026-09-23
 
+- Reconcile January 7's 286 RGB photos with 260 MRK positions: 26 later RGB-only photos reset
+  the sequence. Audit the two December 13 E folder pairs and live references. Preserve both
+  source copies, all derived products, and the legacy Cd and H5 input aliases.
+
 - Require a SHA-256-verified native-header review before approving a new joint ODM candidate.
   Check every source's full image count, band families, camera pose, capture identity, and MRK
   registration. Keep June 5 F and October 2 P on hold and preserve prior durable approvals.

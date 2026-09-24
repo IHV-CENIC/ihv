@@ -186,11 +186,13 @@
       intact. Evidence: `map/ODM_QUALITY.md` and
       `tmp/contribution-repairs-20260922/source-validation.json`.
 
-- [ ] Resolve the January 7 `DJI_202601071353_001` count mismatch: 286 native RGB filenames
-      versus 260 MRK positions. Do not use array indices for photo-to-MRK matching until
-      resolved. Audit the duplicate December 13 E source folders with and without the
-      space-plus-`E` suffix before any cleanup. Preserve the legacy Cd and H5 input copies
-      until their references are checked.
+- [x] Resolve the January 7 `DJI_202601071353_001` count mismatch: 260 complete M3M families
+      match the 260 MRK rows by filename sequence and relative time. The other 26 RGB frames
+      form a later segment without spectral or MRK partners. Audit both December 13 E folder
+      pairs: all 3,933 corresponding direct objects match in name, size, and ETag, while both
+      copies have live source and distinct derived-product references. Keep both folders.
+      Verify the legacy Cd and H5 aliases and distinct COGs against retained Ce and H4 inputs.
+      Preserve every source and product. Evidence: `map/JAN7_DEC13_SOURCE_AUDIT.md`.
 
 - [x] Correct imagery boundary labels and recover omitted approved ODM inputs. Include the
       August 11 Big 3 completion source in the queued same-day reconstruction. Restore the five
