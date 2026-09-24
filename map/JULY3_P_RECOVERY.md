@@ -105,3 +105,8 @@ and links the corrected plan and quality review. Local and S3 approval files mat
 controller advanced another cycle. The catalog source count and size describe the 1,905
 selected images; four flight logs also remain under its storage prefix. No source files were
 moved or duplicated.
+
+The corrected product plan omits `ihv_storage_prefix`. Catalog registration now derives that
+field from the published COG's S3 parent when a product omits it. This keeps later
+registrations from inventing a sorted storage prefix for the derived COG. Registration also
+rejects a declared prefix that does not contain the COG before it writes a source record.

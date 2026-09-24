@@ -7,6 +7,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import pytest
+
 import ingestion.sorted_odm_planning as sorted_odm_planning
 import ingestion.sorted_odm_contracts as sorted_odm_contracts
 import ingestion.sorted_odm_publication as sorted_odm_publication
@@ -235,6 +237,58 @@ def test_catalog_registration_skips_missing_cog_then_registers_verified_product(
         "set_name": "DJI_202601081557_002",
         "source": "m3m",
     }
+
+
+def test_catalog_registration_uses_cog_location_without_declared_product_prefix(
+    tmp_path,
+) -> None:
+    """A missing product prefix must not create a fictitious sorted dataset path."""
+
+    report = build_sorted_odm_pipeline_report(
+        _metadata_report(),
+        selected_set_id="H4/2026-01-08/m3m/DJI_202601081557_002",
+    )
+    product = report["orthomosaic_products"][0]
+    product.pop("ihv_storage_prefix")
+    product["storage_uri"] = (
+        "s3://ihv-cenic/IHV/PUBLISHED/COG/BLOCKS/H4/2026-01-08/m3m/"
+        "DJI_202601081557_002/odm_orthophoto.cog.tif"
+    )
+    product["public_asset_uri"] = product["storage_uri"].replace(
+        "s3://ihv-cenic/", "https://s3-west.nrp-nautilus.io/ihv-cenic/"
+    )
+    store = CatalogStore.from_path(tmp_path / "catalog")
+
+    register_published_sorted_odm_products(report, store, public_asset_probe=lambda _uri: True)
+
+    derived = store.dataset_queries.load("derived-odm-h4-202601081557-002")
+    assert derived.data["storage_uri"] == product["storage_uri"]
+    assert derived.data["ihv_storage_prefix"] == (
+        "IHV/PUBLISHED/COG/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002/"
+    )
+
+
+@pytest.mark.parametrize("public_cog_available", [False, True])
+def test_catalog_registration_rejects_a_false_declared_cog_prefix_before_source_write(
+    tmp_path,
+    public_cog_available: bool,
+) -> None:
+    """A plan must not persist a sorted alias for a COG stored elsewhere."""
+
+    report = build_sorted_odm_pipeline_report(
+        _metadata_report(),
+        selected_set_id="H4/2026-01-08/m3m/DJI_202601081557_002",
+    )
+    product = report["orthomosaic_products"][0]
+    product["ihv_storage_prefix"] = "IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/"
+    store = CatalogStore.from_path(tmp_path / "catalog")
+
+    with pytest.raises(ValueError, match="outside ihv_storage_prefix"):
+        register_published_sorted_odm_products(
+            report, store, public_asset_probe=lambda _uri: public_cog_available
+        )
+    with pytest.raises(FileNotFoundError):
+        store.dataset_queries.load("drone-multispectral-20260108-h4-dji-202601081557-002")
 
 
 def test_catalog_registration_uses_verified_cog_footprint_when_source_gps_is_missing(

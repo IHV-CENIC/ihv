@@ -2,6 +2,10 @@
 
 ## 2026-09-24
 
+- Derive a published ODM COG's catalog storage prefix from its S3 path when the product plan
+  omits that field. Reject a declared prefix that does not contain the COG before registering
+  its source, so a sorted alias cannot mislabel the derived record.
+
 - Publish the reviewed July 3 P COG and register it against its actual unsorted native source.
   The public range, TiTiler, spatial, raster, and band checks passed. Correct the individual
   coverage lineage, remove the empty sorted alias, and retain the original batch plan and
