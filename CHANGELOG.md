@@ -2,6 +2,10 @@
 
 ## 2026-09-24
 
+- Rechecked the excluded frontend node. It remains Ready but has the NRP reservation taint, so
+  the direct image-pull probe remains unschedulable. Keep the workload exclusion pending a
+  reservation-free pull check.
+
 - Retry read-only PostGIS boundary queries after transient shutdown or connection timeout
   errors. The retry has five delays and leaves credential, SQL, and boundary-data errors
   visible. The September 10 and 11 unsorted run records confirm both transient connection

@@ -36,6 +36,11 @@ so this taint explains its scheduling failure. A historical query at the Septemb
 found no such taint. The reservation does not explain the earlier image pull failure. The query
 results are in `tmp/boundary-queue-fix-20260922/frontend-node-scheduling-20260923.json`.
 
+At 10:02 UTC on September 24, fresh node metrics still showed `Ready=true`, `unschedulable=0`,
+and `nautilus.io/reservation=nrp:NoSchedule`. No new probe could schedule without tolerating
+that owner's reservation. The Deployment exclusion remains in place. The query response is in
+`tmp/postgis-retry-20260924/frontend-node-recheck.json`.
+
 The local probe manifest and earlier Pod snapshot are in `tmp/boundary-queue-fix-20260922/`.
 This check changed no Deployment setting and left no probe Pod running.
 

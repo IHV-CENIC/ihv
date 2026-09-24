@@ -225,6 +225,9 @@
     failure and explains why this probe could not schedule. Repeat the direct pull after the
     reservation ends or its owner authorizes a diagnostic Pod. Evidence:
     `map/FRONTEND_IMAGE_PULL_RECHECK.md`.
+  - September 24 10:02 UTC: fresh node metrics still show Ready, schedulable, and the
+    `nautilus.io/reservation=nrp:NoSchedule` taint. No new pull was attempted. Keep the
+    workload exclusion until the reservation ends or its owner authorizes a probe.
 
 - [x] Diagnose the initial Dagster startup stall on `nautilus-it-gpu06.fullerton.edu` during
       the September 22 rollout. The processes did not open the webserver port, although a fresh
