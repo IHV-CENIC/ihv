@@ -391,9 +391,12 @@
   than 10 km from the median. This observation is not an approved filtering threshold.
   September 24 review found 381 complete near-nadir families, all source bytes present, and
   63.52% of terrain vertices outside a 100 m camera margin. That trial margin also contains the
-  live P block. Bounded Job `map-odm-july3-p-boundary-trial-20260924` is running with a
-  separate output path. Hold publication until geometry and image quality pass. Evidence:
-  `map/JULY3_P_RECOVERY.md`, `tmp/odm-quality-results-20260919/`, and
+  live P block. Bounded Job `map-odm-july3-p-boundary-trial-20260924` completed with a separate
+  output path. Its mesh spans about 292 by 257 m, and 380 of 381 cameras were retained. The
+  full raster audit found 99.735% valid P pixels with no empty P rows. Vineyard rows are
+  continuous in four previews. Five native windows show at most a one-pixel relative band
+  shift. Keep the trial isolated until canonical COG and public catalog checks complete.
+  Evidence: `map/JULY3_P_RECOVERY.md`, `tmp/odm-quality-results-20260919/`, and
   `tmp/odm-nadir-review-20260919/`.
 
 - [ ] Add an input-family check for mixed RGB and multispectral sources. June 26 B North has

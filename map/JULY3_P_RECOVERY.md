@@ -47,4 +47,37 @@ On failure, it sends output to the matching `odm-checkpoints/` trial path. The J
 stored with `suspend: true`. It was then started after checks of the source count, bound, and
 output path.
 
-The trial is running. Its geometry and image quality still need review.
+## Bounded trial result
+
+The Job completed on September 24 and verified its isolated S3 upload. Its 3,237 objects total
+51,782,782,400 bytes. The five-band float32 orthophoto is 33,863 by 29,848 pixels. Its UTM zone
+10N pixel size is about 8.416 mm. S3 reports 7,826,367,286 bytes for that TIFF. Its ETag is
+`"6981bc981b9964a2374fed29ac4ef296-1493"`, and its LastModified time is `2026-09-24T12:15:42Z`.
+These values identify the isolated trial.
+
+OpenSfM kept 380 of 381 camera positions in one component. Its mean reprojection error is 0.662
+pixel. The new terrain mesh has 199,824 vertices and 399,007 faces. The point cloud spans about
+292 by 257 m. The old terrain mesh spanned 2,162 by 665 m. The new height range is -17.672 to
+30.312 m. The trial removed the old large outliers. This range alone does not prove elevation
+accuracy.
+
+The full raster audit Job `map-odm-july3-p-raster-audit-20260924` used the live P boundary. It
+found 266,551,793 valid pixels out of 267,259,247 P pixels, or **99.735% valid P area**. Every
+valid P pixel has finite, nonzero values in all four spectral bands. All 23,787 rows crossing P
+have valid pixels. The tenth-percentile and median row coverage are both 100%. All nine review
+objects passed the S3 download check. The audit code, output, and band previews are under
+`tmp/july3-p-20260924/trial-audit/` and the separate `derivatives/odm-reviews/` S3 prefix.
+
+The four previews show continuous vineyard rows across P. They show none of the broad internal
+smear seen in the July 24 F trial. In 32 interior preview patches, all three band pairs match
+green best at zero shift within a two-pixel search. Each patch measures 128 pixels square.
+
+We read five 512-pixel native GeoTIFF windows from the tiled S3 object. All pixels in these
+windows have valid band data. Red edges match green at zero shift. The NIR and red-edge best
+shifts are at most one native pixel in either direction within a 12-pixel search. These checks
+found no large band offset in the sampled P regions. They cannot prove alignment at every
+pixel. The scripts and JSON results are in `tmp/july3-p-20260924/trial-audit/`.
+
+The bounded trial is a candidate for canonical COG publication. It remains outside the
+published ODM path. This trial has no COG or catalog item. Keep the publication hold until the
+canonical plan and public COG checks complete.

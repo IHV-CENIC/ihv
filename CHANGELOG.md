@@ -2,6 +2,11 @@
 
 ## 2026-09-24
 
+- Review the July 3 P bounded ODM trial. Its terrain extent shrank from kilometres to about 292
+  by 257 m, and a full raster audit found 99.735% valid P pixels with no empty P rows. Native
+  window checks found at most a one-pixel relative band shift. Keep the trial isolated until
+  canonical COG and public catalog checks pass.
+
 - Start a third isolated July 24 F trial from the bounded 191-camera checkpoint. Rebuild its
   missing OpenSfM undistorted images from native inputs, verify every band NVM reference, and
   resume texturing. Keep its output outside published imagery pending a full quality review.
