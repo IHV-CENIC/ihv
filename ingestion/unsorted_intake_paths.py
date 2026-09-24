@@ -41,14 +41,25 @@ def capture_date_for_set(
     """
 
     folder_date = _date_from_path(relative_set_path)
-    if folder_date:
-        return {"capture_date": folder_date, "source": "path"}
     filename_dates = [
         date_value
         for item in files
         for date_value in [filename_metadata_date(item["filename_metadata"])]
         if item["filename_metadata"].get("date_token") and date_value is not None
     ]
+    if folder_date and source_from_path(relative_set_path) == "mini":
+        unique_filename_dates = set(filename_dates)
+        if len(unique_filename_dates) == 1:
+            filename_date = unique_filename_dates.pop()
+            try:
+                datetime.strptime(filename_date, "%Y-%m-%d")
+            except ValueError:
+                pass
+            else:
+                if filename_date != folder_date:
+                    return {"capture_date": filename_date, "source": "filename"}
+    if folder_date:
+        return {"capture_date": folder_date, "source": "path"}
     if filename_dates:
         return {"capture_date": min(filename_dates), "source": "filename"}
     embedded_date = min(

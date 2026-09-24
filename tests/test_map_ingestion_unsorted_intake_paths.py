@@ -6,6 +6,7 @@ import pytest
 
 from ingestion.unsorted_intake_inventory import set_listing_prefix
 from ingestion.unsorted_intake_paths import capture_date_for_set, source_from_path
+from ingestion.filename_metadata import parse_filename_metadata
 from ingestion.s3_media_objects import S3MediaObject
 
 
@@ -88,6 +89,51 @@ def test_capture_date_converts_s3_fallback_timestamp_to_pacific() -> None:
     )
 
     assert capture == {"capture_date": "2026-05-27", "source": "s3_last_modified"}
+
+
+@pytest.mark.parametrize("folder_date", ["2025-12-15", "2026-01-08"])
+def test_mini_filename_date_beats_conflicting_copy_folder(folder_date: str) -> None:
+    """Both reviewed copies of one Mini capture must retain its December 14 identity."""
+
+    name = "DJI_20251214155315_0002_D.MP4"
+    capture = capture_date_for_set(
+        [{"filename_metadata": parse_filename_metadata(name)}],
+        f"Mini/{folder_date}/DCIM/DJI_001/DJI_20251214155315_0002",
+        [],
+    )
+
+    assert capture == {"capture_date": "2025-12-14", "source": "filename"}
+
+
+def test_mini_conflicting_file_dates_do_not_override_folder_date() -> None:
+    """Do not infer one capture date from inconsistent or invalid filename tokens."""
+
+    capture = capture_date_for_set(
+        [
+            {"filename_metadata": parse_filename_metadata("DJI_20251214155315_0002_D.MP4")},
+            {"filename_metadata": parse_filename_metadata("DJI_20251216155315_0002_D.SRT")},
+        ],
+        "Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002",
+        [],
+    )
+    assert capture == {"capture_date": "2025-12-15", "source": "path"}
+
+    invalid = capture_date_for_set(
+        [{"filename_metadata": parse_filename_metadata("DJI_20251314155315_0002_D.MP4")}],
+        "Mini/2025-12-15/DCIM/DJI_001/DJI_20251314155315_0002",
+        [],
+    )
+    assert invalid == {"capture_date": "2025-12-15", "source": "path"}
+
+    mixed_invalid = capture_date_for_set(
+        [
+            {"filename_metadata": parse_filename_metadata("DJI_20251214155315_0002_D.MP4")},
+            {"filename_metadata": parse_filename_metadata("DJI_20251314155315_0002_D.SRT")},
+        ],
+        "Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002",
+        [],
+    )
+    assert mixed_invalid == {"capture_date": "2025-12-15", "source": "path"}
 
 
 def test_source_from_path_rejects_retired_insta360_source_alias() -> None:

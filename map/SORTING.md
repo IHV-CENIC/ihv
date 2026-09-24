@@ -144,7 +144,9 @@ uses embedded evidence.
 
 The intake selects the destination date from these sources, in order:
 
-1. A `YYYY-MM-DD`, `YYYY_MM_DD`, or `YYYY-MM-DD`-like dated path segment.
+1. A `YYYY-MM-DD`, `YYYY_MM_DD`, or `YYYY-MM-DD`-like dated path segment. For Mini sets, one
+   valid filename date shared by all dated member names takes precedence when it conflicts with
+   the folder date. Mixed or invalid filename dates do not override the folder.
 2. A filename date token matching `YYYYMMDD`, using the first normalized date in sorted order.
 3. Embedded `DateTimeOriginal` or `CreateDate` camera metadata.
 4. A namespace-qualified XMP capture timestamp from `DateTimeOriginal`, `DateCreated`, or

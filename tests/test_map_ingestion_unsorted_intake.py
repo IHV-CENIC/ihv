@@ -102,6 +102,9 @@ def test_unsorted_intake_splits_mini_folder_into_timestamp_sets() -> None:
     first_set = report["sets"][0]
     second_set = report["sets"][1]
     assert first_set["extracted_metadata"]["set_name"] == "DJI_20251214155315_0002"
+    assert first_set["extracted_metadata"]["capture_date"] == "2025-12-14"
+    assert first_set["extracted_metadata"]["capture_date_source"] == "filename"
+    assert second_set["extracted_metadata"]["capture_date"] == "2025-12-14"
     assert first_set["classification"]["asset_class"] == "drone_rgb_video"
     assert first_set["extracted_metadata"]["media_kind_counts"] == {
         "image": 1,

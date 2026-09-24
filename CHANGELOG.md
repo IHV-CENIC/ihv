@@ -2,6 +2,11 @@
 
 ## 2026-09-24
 
+- Prefer a valid, shared Mini filename date when a copy folder gives a conflicting day. The
+  reviewed December 14 capture had copies under December 15 and January 8 folders; its stored
+  video and photo metadata confirm December 14. The old copies are absent from current unsorted
+  storage. Runtime rollout remains open.
+
 - Filter `(0, 0)` missing-GPS markers from sidecar parsing before intake counts and spatial
   assignment. A regression routes the June 8 Mini track with 630 zero pairs to `missing_gps`
   review. A June 1 Mini track keeps its 5,476 valid points despite 959 later zero pairs. Roll
