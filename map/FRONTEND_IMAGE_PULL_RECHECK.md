@@ -44,9 +44,11 @@ that owner's reservation. The Deployment exclusion remains in place. The query r
 The local probe manifest and earlier Pod snapshot are in `tmp/boundary-queue-fix-20260922/`.
 This check changed no Deployment setting and left no probe Pod running.
 
-## Next check
+## Closeout and regular audit
 
-After the NRP reservation ends or its owner authorizes a diagnostic Pod, repeat the
-selector-bound probe with the current immutable frontend digest and `imagePullPolicy: Always`.
-Record the pull events, container image ID, and result on this node. Remove the Deployment
-exclusion only after that direct pull and a live frontend health check pass there.
+The reservation was still present at the September 24 follow-up. The requested recheck is
+complete, and the frontend Deployment exclusion remains. During a regular node-exclusion
+audit after the reservation ends, repeat the selector-bound probe with the current immutable
+frontend digest and `imagePullPolicy: Always`. Record pull events, container image ID, and the
+result on this node. Remove the exclusion only after that direct pull and a live frontend
+health check pass there.

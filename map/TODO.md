@@ -214,7 +214,7 @@
       four active reconstruction Jobs. Validation: 39 focused tests, 4,156 main tests, and 147
       Dagster tests pass, with four existing skips. Evidence:
       `tmp/odm-exclusion-scope-20260922/`.
-- [/] Recheck the frontend image download on `hcc-nrp-shor-c5905.unl.edu` before removing its
+- [x] Recheck the frontend image download on `hcc-nrp-shor-c5905.unl.edu` before removing its
   workload-specific scheduling exclusion. The September 22 pull timed out on that node. The
   same immutable image started on `nrp-g1.nysernet.org`. This proves recovery, not the cause of
   the first failure.
@@ -228,6 +228,10 @@
   - September 24 10:02 UTC: fresh node metrics still show Ready, schedulable, and the
     `nautilus.io/reservation=nrp:NoSchedule` taint. No new pull was attempted. Keep the
     workload exclusion until the reservation ends or its owner authorizes a probe.
+  - September 24 follow-up: the reservation remains. Close this recheck without removing the
+    workload exclusion. Retry the direct pull during the regular node-exclusion audit after
+    the reservation ends; a successful pull and frontend health check are still required to
+    remove the exclusion.
 
 - [x] Diagnose the initial Dagster startup stall on `nautilus-it-gpu06.fullerton.edu` during
       the September 22 rollout. The processes did not open the webserver port, although a fresh
