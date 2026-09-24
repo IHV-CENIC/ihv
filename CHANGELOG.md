@@ -2,6 +2,12 @@
 
 ## 2026-09-24
 
+- Publish the reviewed July 3 P COG and register it against its actual unsorted native source.
+  The public range, TiTiler, spatial, raster, and band checks passed. Correct the individual
+  coverage lineage, remove the empty sorted alias, and retain the original batch plan and
+  quality hold in recovery history. Fix registration of assigned unsorted sources so their
+  catalog storage prefix follows the actual S3 path.
+
 - Complete the isolated July 24 F undistorted-cache trial and verify 2,458 uploaded objects. A
   full raster audit found 96.873% valid F pixels, but 250 F rows are empty and a central
   featureless seam remains in all four bands. Keep the trial outside the public catalog.

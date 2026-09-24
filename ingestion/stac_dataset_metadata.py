@@ -102,7 +102,7 @@ def build_dataset_metadata(
     }
     if storage_uri.startswith("s3://"):
         _, storage_key = parse_s3_uri(storage_uri)
-        if storage_key.startswith("IHV/SORTED/"):
+        if storage_key.startswith(("IHV/SORTED/", "IHV_UPLOAD/_unsorted/")):
             metadata["ihv_storage_prefix"] = storage_key.rstrip("/") + "/"
     planned_jobs = [dict(job) for job in jobs_by_set.get(report_set_id(item), [])]
     metadata.update(

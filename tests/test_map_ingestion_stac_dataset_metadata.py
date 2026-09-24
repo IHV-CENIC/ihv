@@ -9,6 +9,39 @@ from ingestion.stac_dataset_enrichment import build_dataset_metadata_enrichment
 from ingestion.stac_dataset_metadata import group_derivative_jobs_by_set
 
 
+def test_assigned_unsorted_source_retains_actual_storage_prefix() -> None:
+    """A reviewed block assignment must not invent a sorted source location."""
+
+    prefix = "IHV_UPLOAD/_unsorted/M3M/DJI_202607031213_003/"
+    metadata, reason = stac_dataset_metadata.build_dataset_metadata(
+        {
+            "dataset_id": "drone-multispectral-20260703-p-dji-202607031213-003",
+            "set_id": "drone-multispectral-20260703-p-dji-202607031213-003",
+            "relative_set_path": prefix.rstrip("/"),
+            "asset_class": "drone_multispectral",
+            "modality": "multispectral",
+            "sorting_candidate": {
+                "status": "ready",
+                "block_id": "P",
+                "capture_date": "2026-07-03",
+                "destination_uri": "s3://ihv-cenic/" + prefix,
+                "source": "m3m",
+                "set_name": "DJI_202607031213_003",
+            },
+            "extracted_metadata": {},
+        },
+        bucket="ihv-cenic",
+        jobs_by_set={},
+        report_uri="s3://ihv-cenic/reviewed-plan.json",
+    )
+
+    assert reason == ""
+    assert metadata is not None
+    assert metadata["block_id"] == "P"
+    assert metadata["storage_uri"] == "s3://ihv-cenic/" + prefix
+    assert metadata["ihv_storage_prefix"] == prefix
+
+
 def test_build_dataset_metadata_enrichment_preserves_optional_evidence() -> None:
     """The enrichment owner should retain geometry priority and optional catalog evidence."""
 

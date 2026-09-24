@@ -4,7 +4,7 @@
 
 The September 19 ODM Job `map-odm-drone-multispectral-20260703-p-m3m-2026-07-03--7270f32b` was
 killed while rendering its orthophoto with a 160 GiB memory limit. Its checkpoint remains on
-the `map-direct-odm-scratch` volume. No July 3 P orthophoto was published.
+the `map-direct-odm-scratch` volume. That attempt published no July 3 P orthophoto.
 
 The checkpoint has 381 reconstructed camera positions and 312,118 sparse points. The source has
 1,905 native images: 381 complete five-band families with known ODM pitch of 0 or 0.1 degrees.
@@ -33,7 +33,7 @@ published ODM path. Compare camera retention, terrain extent, valid P-block pixe
 and band alignment before any COG or catalog update. Preserve the original checkpoint and
 source files.
 
-## Bounded trial in progress
+## Bounded trial launch
 
 Job `map-odm-july3-p-boundary-trial-20260924` started on September 24. It reads all 1,905
 source images into local disk. It uses ODM 3.6.2, the reviewed bound, and `--skip-3dmodel`. The
@@ -78,6 +78,30 @@ shifts are at most one native pixel in either direction within a 12-pixel search
 found no large band offset in the sampled P regions. They cannot prove alignment at every
 pixel. The scripts and JSON results are in `tmp/july3-p-20260924/trial-audit/`.
 
-The bounded trial is a candidate for canonical COG publication. It remains outside the
-published ODM path. This trial has no COG or catalog item. Keep the publication hold until the
-canonical plan and public COG checks complete.
+## Publication and lineage
+
+The canonical COG Job `map-cog-drone-multispectral-20260703-p-m3m-2026-07-03--7270f32b`
+completed on September 24. It converted the isolated trial TIFF to a 10,477,766,985-byte COG at
+`s3://ihv-cenic/IHV/PUBLISHED/COG/BLOCKS/P/2026-07-03/m3m/m3m-2026-07-03-p/odm_orthophoto.cog.tif`.
+A public range request returned 206 and `bytes 0-16383/10477766985`. TiTiler and GDAL read the
+public COG, and a rendered preview still shows continuous rows. The original checkpoint and
+trial output remain separate.
+
+The original batch plan incorrectly used the GPS coverage of `DJI_202607031323_006` for the
+actual 1,905-image source `DJI_202607031213_003`. It also described an empty sorted parent as
+the source. All 1,909 objects of the actual unsorted source matched the reviewed names, sizes,
+and ETags. The corrected plan records its individual 98.714% GPS track estimate and points the
+product at that source. It removes the empty sorted alias and planned vegetation links. The
+corrected plan SHA-256 is `892a88ec43ba8e34b759773723d9176ec38110a8b99f6080fd420b372f97a81d`.
+Its plan, source readback, COG verification, raster and band reviews, and catalog registration
+are under
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/ortho-completion-20260918/corrections/`
+with stem `p-coverage-lineage-20260924-v2`.
+
+The live catalog now has one record for the actual unsorted source and one derived P COG
+record. Their storage prefixes point to the actual source and public COG parent. The batch
+manifest marks P completed, keeps the original plan and quality hold in its recovery history,
+and links the corrected plan and quality review. Local and S3 approval files matched after the
+controller advanced another cycle. The catalog source count and size describe the 1,905
+selected images; four flight logs also remain under its storage prefix. No source files were
+moved or duplicated.

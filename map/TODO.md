@@ -381,7 +381,7 @@
     rows remain empty. All four band previews still show a central featureless seam and
     west-edge gaps. Keep publication on hold pending seam, row-gap, and ground-height review.
 
-- [/] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
+- [x] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
   under the September 20 whole-set oblique exclusion. Retain the following historical evidence.
   Both failed during orthophoto rendering with OOM. H4's mesh spans 951 by 1,739 metres, while
   camera positions span 153 by 170 metres. P's mesh spans 2,162 by 665 metres, while camera
@@ -400,7 +400,10 @@
   output path. Its mesh spans about 292 by 257 m, and 380 of 381 cameras were retained. The
   full raster audit found 99.735% valid P pixels with no empty P rows. Vineyard rows are
   continuous in four previews. Five native windows show at most a one-pixel relative band
-  shift. Keep the trial isolated until canonical COG and public catalog checks complete.
+  shift. The canonical COG passed public range, TiTiler, and spatial checks. Its derived
+  record points to the actual unsorted `1213_003` source, with corrected individual
+  coverage and no empty sorted alias. The batch marks P completed and preserves the old plan
+  and hold in recovery history. The source files and isolated trial remain intact.
   Evidence: `map/JULY3_P_RECOVERY.md`, `tmp/odm-quality-results-20260919/`, and
   `tmp/odm-nadir-review-20260919/`.
 
