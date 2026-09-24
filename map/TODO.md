@@ -100,7 +100,7 @@
     product beside the separate Big 2 product. Evidence:
     `tmp/contribution-verification-20260923/june17/`.
 
-<!-- working-on: Repair workspace sizing for the February 8 DJI_202602081241_003 reconstruction. -->
+<!-- working-on: Recheck the frontend image download on hcc-nrp-shor-c5905.unl.edu. -->
 
 - [/] Repair workspace sizing for the February 8 `DJI_202602081241_003` reconstruction. Its Pod
   was evicted because the workspace exceeded 328 GiB. Audit peak workspace demand and available
@@ -214,10 +214,14 @@
       four active reconstruction Jobs. Validation: 39 focused tests, 4,156 main tests, and 147
       Dagster tests pass, with four existing skips. Evidence:
       `tmp/odm-exclusion-scope-20260922/`.
-- [ ] Recheck the frontend image download on `hcc-nrp-shor-c5905.unl.edu` before removing its
-      workload-specific scheduling exclusion. The September 22 pull timed out on that node. The
-      same immutable image started on `nrp-g1.nysernet.org`. This proves recovery, not the
-      cause of the first failure.
+- [/] Recheck the frontend image download on `hcc-nrp-shor-c5905.unl.edu` before removing its
+  workload-specific scheduling exclusion. The September 22 pull timed out on that node. The
+  same immutable image started on `nrp-g1.nysernet.org`. This proves recovery, not the cause of
+  the first failure.
+  - September 23: an image-pull probe for the current frontend digest stayed unschedulable on
+    that node, even with issue and node-health tolerations. No new pull occurred. Keep the
+    exclusion and repeat the direct pull when the node can accept a diagnostic Pod. Evidence:
+    `map/FRONTEND_IMAGE_PULL_RECHECK.md`.
 
 - [ ] Diagnose the initial Dagster startup stall on `nautilus-it-gpu06.fullerton.edu` during
       the September 22 rollout. The processes did not open the webserver port, although a fresh

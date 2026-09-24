@@ -2,6 +2,9 @@
 
 ## 2026-09-23
 
+- Recheck the excluded frontend node with an isolated image-pull Pod. The scheduler did not
+  place the Pod, so retain the exclusion and the open direct-pull check.
+
 - Review the May 29 `DJI_202605291338_005` secondary H4 video pass against its telemetry and
   sampled frames. Preserve the proposed Cb association, unresolved H4 association, original
   source location, and processing hold.
