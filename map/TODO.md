@@ -1415,7 +1415,7 @@
     valid points. The set is now under `IHV/SORTED/OFFICE/2026-06-01/mini/`. The deployed
     parser retains all 5,476 valid points from its stored SRT.
 
-- [/] Resolve conflicting Mini capture dates before grouping duplicate sets.
+- [x] Resolve conflicting Mini capture dates before grouping duplicate sets.
   - `DJI_20251214155315_0002` appears under both `Mini/2025-12-15/DCIM/DJI_001/` and
     `Mini/2026-01-08/DCIM/DJI_001/`. The report adopts each parent date despite a December 14
     filename timestamp. Compare raw capture timestamps and all source object identities, select
@@ -1423,8 +1423,11 @@
     reviewed December video and preceding photo now use December 14 under OFFICE. Their
     duplicate copies were verified and removed. The general date selector now uses a valid,
     shared Mini filename date ahead of a conflicting folder date. The stored video SRT and
-    creation time, plus the preceding photo's original timestamp, confirm December 14. Deploy
-    the updated runtime and verify its report date before closing this item.
+    creation time, plus the preceding photo's original timestamp, confirm December 14. Image
+    `sha256:93cebc322ac5a9cf3f1c72f91d0cb0f4da5489bf48322a4edad6c9b5f49f0da3` is live in
+    the webserver, daemon, and run launcher. Its date selector returns December 14 for both
+    historical copy paths. The unsorted copies are absent, so there is no live report row to
+    regenerate; the intake report regression verifies the date and evidence source.
 
 - [ ] Make unsorted report runs resilient to transient PostGIS restarts and stalled steps.
   - Run `c74e2c6a-981e-476d-b33a-0f9ce4a1f3b7` failed a glasses extraction step because PostGIS

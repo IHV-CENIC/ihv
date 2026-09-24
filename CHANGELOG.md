@@ -5,7 +5,10 @@
 - Prefer a valid, shared Mini filename date when a copy folder gives a conflicting day. The
   reviewed December 14 capture had copies under December 15 and January 8 folders; its stored
   video and photo metadata confirm December 14. The old copies are absent from current unsorted
-  storage. Runtime rollout remains open.
+  storage. Dagster image
+  `sha256:93cebc322ac5a9cf3f1c72f91d0cb0f4da5489bf48322a4edad6c9b5f49f0da3` is live in both
+  deployments and the run launcher; its date selector returns December 14 for both historical
+  paths.
 
 - Filter `(0, 0)` missing-GPS markers from sidecar parsing before intake counts and spatial
   assignment. A regression routes the June 8 Mini track with 630 zero pairs to `missing_gps`
