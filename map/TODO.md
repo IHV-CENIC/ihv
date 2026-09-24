@@ -359,11 +359,12 @@
     again and verify the source bytes. The September 24 approval had one CephFS processor
     failure, seven node-local processor failures, and three oblique holds. The remaining source
     audit is still open.
-  - A September 24 ETag-bound RGB header screen covers nine failed or active processor
-    entries: 4,555 readable M3M JPGs. Five entries are oblique or mixed view, including the
-    active February 8 Cb+Cc Job. Four failed entries have nadir RGB headers but still require
-    fresh all-image metadata preflights. See `ORIENTATION_SOURCE_AUDIT.md`. Keep the broader
-    completed-source audit open.
+  - A September 24 ETag-bound RGB header screen covers nine failed or active processor entries:
+    4,555 readable M3M JPGs. Five entries are oblique or mixed view, including the active
+    February 8 Cb+Cc Job. Four failed entries have nadir RGB headers. July 24 F passed a fresh
+    all-image preflight: 970 parsed photos and source hashes, with no unknown or non-nadir
+    pitches. The other three still need preflights. See `ORIENTATION_SOURCE_AUDIT.md`. Keep the
+    broader completed-source audit open.
 
 - [ ] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 still uses
       Ceph. Metadata loading took 3 hours 43 minutes, and undistortion workers wait on Ceph I/O
