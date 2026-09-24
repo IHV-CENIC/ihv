@@ -346,11 +346,17 @@
       coverage-source mismatch. Evidence: `map/BNORTH_COVERAGE_PROVENANCE.md` and
       `tmp/odm-quality-followup-20260919/report.md`.
 
-- [ ] Recover July 24 F multispectral reconstruction before publication. ODM exited 134 during
-      texturing after producing a mesh with zero faces. The checkpoint upload verified 1,598
-      files with no differences. Inspect the geometry and reconstruction logs before selecting
-      retry parameters. Preserve the failed checkpoint through the storage migration. Job:
-      `map-local-odm-drone-multispectral-20260724-f-dji-20260-6e157b4a`.
+<!-- working-on: Recover July 24 F multispectral reconstruction before publication. -->
+
+- [/] Recover July 24 F multispectral reconstruction before publication. ODM exited 134 during
+  texturing after producing a mesh with zero faces. The checkpoint upload verified 1,598 files
+  with no differences. Inspect the geometry and reconstruction logs before selecting retry
+  parameters. Preserve the failed checkpoint through the storage migration. Job:
+  `map-local-odm-drone-multispectral-20260724-f-dji-20260-6e157b4a`. September 24 review found
+  191 of 194 cameras in one component, 194 complete nadir families, a zero-face 3D mesh, and a
+  valid-face terrain mesh with kilometre-scale outliers. A bounded, separate trial with
+  `--skip-3dmodel` and a reviewed point-cloud boundary is next. No output is approved for
+  publication. Evidence: `map/JULY24_F_RECOVERY.md`.
 
 - [ ] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
       under the September 20 whole-set oblique exclusion. Retain the following historical
