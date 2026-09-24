@@ -310,11 +310,14 @@
   eastern gaps remain. Keep the current publication. The comparison changes shot parameters, so
   it does not isolate one setting.
 
-<!-- working-on: Prepare verified ODM metadata before reserving heavy processing resources. -->
-
-- [/] Prepare verified ODM metadata before reserving heavy processing resources. Large M3M jobs
+- [x] Prepare verified ODM metadata before reserving heavy processing resources. Large M3M jobs
       spend substantial time reading metadata with low CPU use. Preserve the pinned ODM parser,
-      metadata schema, and source-byte checks when separating this stage.
+      metadata schema, and source-byte checks when separating this stage. The pinned ODM 3.6.2
+      `dataset` Job parsed all 665 May 25 Big 2 RGB photos with 2 CPU/16 GiB requests. Readback
+      showed 665 parsed photos and 665 recorded source hashes, with temporary images removed. A
+      ten-image replay loaded the cache after exact-byte verification. Dagster digest
+      `sha256:2e0b8277c880e76c465d33e8a83436d59ef47a5f547528f456f35f3f1b368e7a` is live in the
+      webserver, daemon, and run launcher. Evidence: `tmp/odm-metadata-preflight-20260924/`.
 
 - [x] Exclude known oblique sets from orthomosaic processing. The September 20 instruction
       supersedes the March 25 boundary recovery and June 3 H4 nadir-subset experiment.

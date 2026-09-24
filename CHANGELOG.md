@@ -8,7 +8,9 @@
   source bytes before reusing the cache; node-local retries can reuse a successful preflight. A
   live trial parsed all 665 May 25 Big 2 RGB images and saved 665 source hashes before removing
   its temporary source copies. A ten-image replay verified the byte hashes and loaded ODM's
-  cached `images.json`.
+  cached `images.json`. Dagster image
+  `sha256:2e0b8277c880e76c465d33e8a83436d59ef47a5f547528f456f35f3f1b368e7a` is live in the
+  webserver, daemon, and run launcher; both Deployments are ready.
 
 - Start a separate July 3 P ODM trial with all 1,905 native images, a boundary containing the
   live P block, and `--skip-3dmodel`. Keep its outputs outside the published ODM path until
