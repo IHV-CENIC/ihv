@@ -2,6 +2,10 @@
 
 ## 2026-09-24
 
+- Review the January 17 Cd companion as a separate source. All 298 RGB headers are oblique,
+  so it remains excluded from ODM. Five one-second filename splits retain complete spectral
+  capture sequences.
+
 - Match every selected image to a parsed photo and check its pitch during the low-resource ODM
   metadata stage. Record unknown and non-nadir photos, hold the whole set before high-memory
   processing, and repeat the check when a processor uses the metadata cache.

@@ -59,6 +59,11 @@ and the January 17 Cd group containing oblique source `DJI_202601171530_001`. Th
 boundary experiment is suspended. The controller retains their approval and execution history
 and reports these exclusions separately from failures.
 
+The January 17 companion `DJI_202601171603_002` was reviewed on its own. All 298 native RGB
+headers show a gimbal pitch near −60°, so it also remains excluded as a whole oblique set. Five
+one-second filename splits still pair into complete capture sequences. See
+`JAN17_COMPANION_ORIENTATION.md`.
+
 ## Production settings
 
 RGB and multispectral jobs use SIFT features, high feature quality, high point-cloud quality,

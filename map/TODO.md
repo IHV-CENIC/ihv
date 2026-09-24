@@ -341,6 +341,10 @@
     when any photo has unknown or non-nadir pitch. Processor cache checks repeat the rule. Audit
     existing approvals and retries, which can carry old metadata evidence, before closing this
     item.
+  - The January 17 `DJI_202601171603_002` companion is also wholly oblique: all 298 RGB
+    headers show about −60° gimbal pitch. Its 298 five-band capture sequences are complete when
+    five one-second RGB/spectral timestamp splits are paired by sequence. Keep the companion
+    and combined mission held. See `JAN17_COMPANION_ORIENTATION.md`.
 
 - [ ] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 still uses
       Ceph. Metadata loading took 3 hours 43 minutes, and undistortion workers wait on Ceph I/O
