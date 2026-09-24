@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Submit one explicit, audited direct-ODM processor retry.
+"""Prepare orientation evidence or submit one explicit direct-ODM processor retry.
 
 Example:
     PYTHONPATH=mcp/src ./.venv/bin/python -m ingestion.retry_direct_odm_batch \
@@ -17,7 +17,10 @@ import json
 from collections.abc import Sequence
 from typing import Any
 
-from ingestion.direct_odm_batch_retries import retry_failed_direct_odm_entry
+from ingestion.direct_odm_batch_retries import (
+    preflight_failed_direct_odm_entry,
+    retry_failed_direct_odm_entry,
+)
 from k8s.kubectl_job_commands import run_kubectl_job_create, run_kubectl_job_get
 
 
@@ -96,19 +99,17 @@ def _kubectl_error(stderr: str) -> _KubectlApiError:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    """Parse the exact failed batch entry and its operator-approved retry evidence.
+    """Parse one failed batch entry and its requested operator action.
 
     Args:
         argv: Optional command-line arguments. Defaults to process arguments.
 
     Returns:
-        Parsed manifest location, report root, candidate ID, token, and retry reason.
+        Parsed manifest location, report root, candidate ID, action, and reason.
     """
 
     parser = argparse.ArgumentParser(
-        description=(
-            "Retry one failed direct-ODM processor without copying its workspace again."
-        )
+        description="Preflight or retry one failed direct-ODM processor."
     )
     parser.add_argument(
         "--manifest", required=True, help="Durable direct-ODM approval manifest."
@@ -118,7 +119,14 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--dataset-id", required=True, help="Exactly one failed candidate dataset ID."
     )
     parser.add_argument(
-        "--retry-token", required=True, help="Unique, audit-friendly retry token."
+        "--retry-token",
+        required=True,
+        help="Unique token shared by the preflight and processor retry.",
+    )
+    parser.add_argument(
+        "--preflight-only",
+        action="store_true",
+        help="Check a failed Ceph workspace with the versioned low-resource metadata Job.",
     )
     parser.add_argument(
         "--reason", required=True, help="Observed failure cause and applied remedy."
@@ -127,24 +135,34 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Create the selected retry and print its durable state update as JSON.
+    """Submit a metadata preflight or processor retry and print its state as JSON.
 
     Args:
         argv: Optional command-line arguments. Defaults to process arguments.
 
     Returns:
-        Zero after the direct retry owner persists the replacement Job and audit record.
+        Zero after the direct retry owner persists the selected Job and audit record.
     """
 
     args = parse_args(argv)
-    result = retry_failed_direct_odm_entry(
-        approval_manifest_path=args.manifest,
-        report_root=args.report_root,
-        dataset_id=args.dataset_id,
-        retry_token=args.retry_token,
-        reason=args.reason,
-        batch_api=_KubectlBatchApi(),
-    )
+    if args.preflight_only:
+        result = preflight_failed_direct_odm_entry(
+            approval_manifest_path=args.manifest,
+            report_root=args.report_root,
+            dataset_id=args.dataset_id,
+            retry_token=args.retry_token,
+            reason=args.reason,
+            batch_api=_KubectlBatchApi(),
+        )
+    else:
+        result = retry_failed_direct_odm_entry(
+            approval_manifest_path=args.manifest,
+            report_root=args.report_root,
+            dataset_id=args.dataset_id,
+            retry_token=args.retry_token,
+            reason=args.reason,
+            batch_api=_KubectlBatchApi(),
+        )
     print(json.dumps(result, sort_keys=True))
     return 0
 

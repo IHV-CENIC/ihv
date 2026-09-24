@@ -36,7 +36,18 @@ def odm_metadata_job_name(dataset_id: str) -> str:
     )
 
 
-def build_odm_metadata_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str, Any]:
+def odm_retry_metadata_job_name(dataset_id: str, retry_token: str) -> str:
+    """Return the separate versioned metadata identity for an explicit processor retry."""
+
+    return bounded_kubernetes_job_name(
+        "map-odm-metadata",
+        f"{dataset_id}-{ORIENTATION_PREFLIGHT_VERSION}-retry-{retry_token}",
+    )
+
+
+def build_odm_metadata_job(
+    entry: Mapping[str, Any], *, batch_id: str, job_name: str | None = None
+) -> dict[str, Any]:
     """Run pinned ODM through dataset on source images already downloaded to CephFS."""
 
     dataset_id = str(entry["dataset_id"])
@@ -57,7 +68,7 @@ def build_odm_metadata_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[s
         "map-direct-odm-batch", batch_id, dataset_id, "odm-metadata"
     )
     return build_kubernetes_job_manifest(
-        name=odm_metadata_job_name(dataset_id),
+        name=job_name or odm_metadata_job_name(dataset_id),
         namespace=DIRECT_ODM_JOB_NAMESPACE,
         labels=labels,
         active_deadline_seconds=86400,
@@ -177,5 +188,6 @@ __all__ = [
     "ORIENTATION_PREFLIGHT_VERSION",
     "build_odm_metadata_job",
     "odm_metadata_job_name",
+    "odm_retry_metadata_job_name",
     "verify_metadata_script",
 ]

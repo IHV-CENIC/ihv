@@ -20,9 +20,13 @@ without this check does not establish orientation eligibility.
 New metadata Jobs use a versioned name and record their orientation policy in the batch
 execution. The updated batch controller refuses to admit a processor from an older successful
 metadata Job. An explicit retry also requires the matching versioned Job to have succeeded.
-Older failed entries stay held until a fresh metadata preflight is available; their past Job
-success cannot be treated as pitch evidence. The running September batch controller still uses
-the older image until its active February 8 Job is reconciled.
+Older failed CephFS entries can request a new low-resource metadata preflight with
+`ingestion.retry_direct_odm_batch --preflight-only --retry-token TOKEN`. The entry stays failed
+until an operator reviews the successful metadata Job and submits an explicit processor retry
+with the same token. The preflight uses the retained CephFS source images. Node-local entries
+still need a fresh source-download path. A past metadata Job success cannot be treated as pitch
+evidence. The running September batch controller still uses the older image until its active
+February 8 Job is reconciled.
 
 Direct-ODM downloads with a nonempty `excluded_native_image_names` list require
 `source_image_scope: root_native_only`. Other scopes reject these exclusions before job

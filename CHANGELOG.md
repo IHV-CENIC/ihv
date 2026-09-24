@@ -2,6 +2,9 @@
 
 ## 2026-09-24
 
+- Add an explicit low-resource orientation preflight for failed CephFS ODM entries. Keep the
+  failed processor state and audit intact until an operator reviews the new metadata Job.
+
 - Give orientation-aware ODM metadata Jobs a versioned identity. Refuse processor admission and
   explicit retries when an older metadata Job lacks that proof.
 

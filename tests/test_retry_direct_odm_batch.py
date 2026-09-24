@@ -5,6 +5,8 @@ from __future__ import annotations
 import subprocess
 from typing import Any
 
+import pytest
+
 import ingestion.retry_direct_odm_batch as retry_direct_odm_batch
 
 
@@ -55,3 +57,24 @@ def test_kubectl_adapter_maps_not_found_to_batch_api_status(monkeypatch) -> None
         assert exc.status == 404
     else:
         raise AssertionError("expected a Kubernetes-style not-found error")
+
+
+def test_cli_preflight_and_retry_share_a_required_token() -> None:
+    common = [
+        "--manifest",
+        "/tmp/approval.json",
+        "--report-root",
+        "/tmp/reports",
+        "--dataset-id",
+        "legacy-rgb",
+        "--reason",
+        "check orientation",
+    ]
+    with pytest.raises(SystemExit):
+        retry_direct_odm_batch.parse_args(common)
+    assert retry_direct_odm_batch.parse_args(
+        [*common, "--preflight-only", "--retry-token", "x"]
+    ).preflight_only
+    assert not retry_direct_odm_batch.parse_args(
+        [*common, "--retry-token", "x"]
+    ).preflight_only
