@@ -2,6 +2,9 @@
 
 ## 2026-09-24
 
+- Verify May 25 Big 1's 2,930 selected images with a fresh metadata preflight after excluding
+  the node that evicted the first attempt. All parsed pitches pass the nadir limit.
+
 - Preflight failed node-local ODM entries with a fresh source download and token-specific
   orientation evidence before an explicit processor retry.
 
