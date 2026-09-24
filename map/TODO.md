@@ -220,7 +220,10 @@
   the first failure.
   - September 23: an image-pull probe for the current frontend digest stayed unschedulable on
     that node, even with issue and node-health tolerations. No new pull occurred. Keep the
-    exclusion and repeat the direct pull when the node can accept a diagnostic Pod. Evidence:
+    exclusion. A later Prometheus query showed that the node is Ready and not cordoned, but has
+    `nautilus.io/reservation=nrp:NoSchedule`. The reservation appeared after the original pull
+    failure and explains why this probe could not schedule. Repeat the direct pull after the
+    reservation ends or its owner authorizes a diagnostic Pod. Evidence:
     `map/FRONTEND_IMAGE_PULL_RECHECK.md`.
 
 - [x] Diagnose the initial Dagster startup stall on `nautilus-it-gpu06.fullerton.edu` during

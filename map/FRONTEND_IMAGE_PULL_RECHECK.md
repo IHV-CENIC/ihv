@@ -30,12 +30,18 @@ does not show node taints, cordon state, or image pull health. This account cann
 objects. The saved September 22 frontend Pod had `ImagePullBackOff` with a `context canceled`
 pull error. The later start on another node only showed recovery.
 
+A later Prometheus query showed that the node is Ready and not cordoned. It has a
+`nautilus.io/reservation=nrp:NoSchedule` taint. The probe lacked that reservation toleration,
+so this taint explains its scheduling failure. A historical query at the September 22 Pod start
+found no such taint. The reservation does not explain the earlier image pull failure. The query
+results are in `tmp/boundary-queue-fix-20260922/frontend-node-scheduling-20260923.json`.
+
 The local probe manifest and earlier Pod snapshot are in `tmp/boundary-queue-fix-20260922/`.
 This check changed no Deployment setting and left no probe Pod running.
 
 ## Next check
 
-After the cluster makes this node eligible for a diagnostic Pod, repeat the selector-bound
-probe with the current immutable frontend digest and `imagePullPolicy: Always`. Record the pull
-events, container image ID, and result on this node. Remove the Deployment exclusion only after
-that direct pull and a live frontend health check pass there.
+After the NRP reservation ends or its owner authorizes a diagnostic Pod, repeat the
+selector-bound probe with the current immutable frontend digest and `imagePullPolicy: Always`.
+Record the pull events, container image ID, and result on this node. Remove the Deployment
+exclusion only after that direct pull and a live frontend health check pass there.
