@@ -2,6 +2,10 @@
 
 ## 2026-09-23
 
+- Review the May 29 `DJI_202605291338_005` secondary H4 video pass against its telemetry and
+  sampled frames. Preserve the proposed Cb association, unresolved H4 association, original
+  source location, and processing hold.
+
 - Reconcile January 7's 286 RGB photos with 260 MRK positions: 26 later RGB-only photos reset
   the sequence. Audit the two December 13 E folder pairs and live references. Preserve both
   source copies, all derived products, and the legacy Cd and H5 input aliases.

@@ -199,11 +199,13 @@
       earlier approved Big 1 photo sets to the processing queue. Preserve running jobs and raw
       source folders. Evidence: `tmp/boundary-queue-fix-20260922/`.
 
-- [ ] Review the secondary H4 scan in May 29 `DJI_202605291338_005` before moving or processing
+- [x] Review the secondary H4 scan in May 29 `DJI_202605291338_005` before moving or processing
       that source. Preserve its proposed Cb association and unresolved H4 association.
       Pitch-only H4 coverage is 11.837%; the same-day native H4 `1257_002` companion estimates
-      90.646%. The Cb-only crop does not settle H4 scope. Evidence:
-      `tmp/sorting-older10c-20260919/`.
+      90.646%. The Cb-only crop does not settle H4 scope. Video frames confirm a distinct
+      oblique H4 pass and show non-vine views within H4 GPS positions. Retain the source at its
+      unsorted path under both holds until optical scope and intended use are reviewed.
+      Evidence: `map/MAY29_H4_VIDEO_REVIEW.md`, `tmp/sorting-older10c-20260919/`.
 
 - [x] Reject `excluded_native_image_names` when the direct ODM download scope is not
       `root_native_only`. Preserve empty lists and workspace uploads. Fix exclusion basenames
