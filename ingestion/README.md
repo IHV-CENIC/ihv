@@ -45,7 +45,9 @@ This submits a low-resource orientation metadata Job while the entry remains fai
 successful Job and its orientation report before using the same token for the processor retry.
 Node-local entries use a fresh download in the preflight Job and save the review and cache
 under a token-specific path on the shared scratch claim. A later retry downloads the sources
-again and checks their bytes against that cache.
+again and checks their bytes against that cache. After a node eviction, use a new token and
+`--exclude-node HOSTNAME` with `--preflight-only` to keep the replacement metadata Job off that
+node. The audit records the exclusion.
 
 ## Sensor schema deployment
 

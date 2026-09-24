@@ -40,6 +40,7 @@ def preflight_failed_direct_odm_entry(
     dataset_id: str,
     retry_token: str,
     reason: str,
+    excluded_node: str | None = None,
     batch_api: Any | None = None,
     submitted_at: str | None = None,
 ) -> dict[str, str]:
@@ -55,6 +56,7 @@ def preflight_failed_direct_odm_entry(
         dataset_id: Durable ID of the failed candidate.
         retry_token: Operator token shared with the later processor retry.
         reason: Operator explanation for rechecking the source set.
+        excluded_node: Kubernetes hostname to avoid after a node failure.
         batch_api: Optional Kubernetes BatchV1 API-compatible client.
         submitted_at: Optional UTC timestamp for deterministic audit output.
 
@@ -75,8 +77,11 @@ def preflight_failed_direct_odm_entry(
         raise ValueError(f"failed entry has no direct ODM Job: {dataset_id}")
     retry_token = retry_token.strip()
     reason = reason.strip()
+    excluded_node = excluded_node.strip() if excluded_node is not None else None
     if not retry_token or not reason:
         raise ValueError("orientation preflight requires a retry token and reason")
+    if excluded_node == "":
+        raise ValueError("excluded node must be a non-empty hostname")
     if _retry_token_was_used(execution, retry_token):
         raise ValueError("orientation preflight retry token was already used")
 
@@ -92,6 +97,19 @@ def preflight_failed_direct_odm_entry(
         else build_odm_metadata_job
     )
     job = builder(entry, batch_id="orientation-retry-preflight", job_name=metadata_name)
+    if excluded_node is not None:
+        pod = job["spec"]["template"]["spec"]
+        affinity = pod.setdefault("affinity", {}).setdefault("nodeAffinity", {})
+        required = affinity.setdefault("requiredDuringSchedulingIgnoredDuringExecution", {})
+        terms = required.setdefault("nodeSelectorTerms", [{}])
+        for term in terms:
+            term.setdefault("matchExpressions", []).append(
+                {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "NotIn",
+                    "values": [excluded_node],
+                }
+            )
     preflight_at = submitted_at or _utc_now_iso(timespec="seconds")
     audit_timestamp = preflight_at.replace(":", "").replace("+00:00", "Z")
     audit_path = (
@@ -108,6 +126,7 @@ def preflight_failed_direct_odm_entry(
         "manifest": str(manifest_path),
         "operation": "failed_direct_odm_orientation_preflight",
         "reason": reason,
+        "excluded_node": excluded_node,
         "retry_token": retry_token,
         "state": "failed",
         "status": "planned",

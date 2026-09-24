@@ -126,7 +126,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--preflight-only",
         action="store_true",
-        help="Check a failed Ceph workspace with the versioned low-resource metadata Job.",
+        help="Check a failed entry with the versioned low-resource metadata Job.",
+    )
+    parser.add_argument(
+        "--exclude-node",
+        help="Keep a preflight off this Kubernetes node after a node failure.",
     )
     parser.add_argument(
         "--reason", required=True, help="Observed failure cause and applied remedy."
@@ -145,6 +149,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
 
     args = parse_args(argv)
+    if args.exclude_node is not None and not args.preflight_only:
+        raise ValueError("--exclude-node requires --preflight-only")
     if args.preflight_only:
         result = preflight_failed_direct_odm_entry(
             approval_manifest_path=args.manifest,
@@ -152,6 +158,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             dataset_id=args.dataset_id,
             retry_token=args.retry_token,
             reason=args.reason,
+            excluded_node=args.exclude_node,
             batch_api=_KubectlBatchApi(),
         )
     else:

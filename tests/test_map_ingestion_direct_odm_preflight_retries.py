@@ -131,6 +131,7 @@ def test_node_local_preflight_downloads_sources_and_keeps_token_evidence(
         dataset_id=dataset_id,
         retry_token=token,
         reason="review all source pitches",
+        excluded_node="hcc-chase-shor-c4705.unl.edu",
         batch_api=api,
     )
 
@@ -145,7 +146,26 @@ def test_node_local_preflight_downloads_sources_and_keeps_token_evidence(
     }
     assert "--max-depth 1" in pod["initContainers"][0]["args"][0]
     assert "/odm-metadata/odm-local-rgb/" + metadata_name in (pod["containers"][0]["args"][0])
+    assert pod["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ] == {
+        "nodeSelectorTerms": [
+            {
+                "matchExpressions": [
+                    {
+                        "key": "kubernetes.io/hostname",
+                        "operator": "NotIn",
+                        "values": ["hcc-chase-shor-c4705.unl.edu"],
+                    }
+                ]
+            }
+        ]
+    }
     assert json.loads(manifest_path.read_text()) == manifest
+    audit = tmp_path / "direct-odm-batch" / "orientation-preflight-audits"
+    assert json.loads(next(audit.glob("*.json")).read_text())["excluded_node"] == (
+        "hcc-chase-shor-c4705.unl.edu"
+    )
 
 
 def test_preflight_records_an_existing_versioned_job_without_manifest_write(
