@@ -81,6 +81,10 @@ requirement/report-first, not a full external-tool execution over every object.
   importing local execution policy.
 - `ingestion.unsorted_intake_metadata._sidecar_gps_metadata` loads bounded sidecar text and
   summarizes GPS points plus DJI altitude samples when parsing is enabled.
+- Sidecar parsers drop `(0, 0)` missing-GPS markers before point counts, samples, and spatial
+  assignment. They keep valid points before or after a dropout. A set with no usable sidecar or
+  embedded points enters `missing_gps` review and has no block candidate. A dated `NO_GPS`
+  source move still needs the normal review and approval.
 - `ingestion.altitude_samples` owns finite-value coercion, source tags, and altitude-reference
   classification. `ingestion.altitude_summaries` owns report-facing and weighted set-level
   aggregation. Sidecar, ExifTool, embedded-GPS, and spatial consumers import their direct

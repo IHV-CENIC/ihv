@@ -16,7 +16,7 @@ import re
 import xml.etree.ElementTree as ET
 
 from GIS.scripts.xml_namespaces import local_name as _local_name
-from ingestion.sorter.gps_coordinates import coerce_gps_point
+from ingestion.sorter.gps_coordinates import coerce_nonzero_gps_point
 from common.text_values import ascii_alphanumeric_key as _ascii_alphanumeric_key
 
 DECIMAL_PAIR_RE = re.compile(r"(-?\d{1,3}\.\d+)[,\s]+(-?\d{1,3}\.\d+)")
@@ -56,7 +56,7 @@ def parse_csv_points_text(
         if not lat_field or not lon_field:
             return []
         for row in reader:
-            point = coerce_gps_point(row.get(lon_field), row.get(lat_field))
+            point = coerce_nonzero_gps_point(row.get(lon_field), row.get(lat_field))
             if point is not None:
                 points.append(point)
     except csv.Error:
@@ -82,7 +82,7 @@ def parse_gpx_points_text(text: str) -> list[tuple[float, float]]:
     for element in root.iter():
         if _local_name(element.tag) not in {"trkpt", "wpt", "rtept"}:
             continue
-        point = coerce_gps_point(element.attrib.get("lon"), element.attrib.get("lat"))
+        point = coerce_nonzero_gps_point(element.attrib.get("lon"), element.attrib.get("lat"))
         if point is not None:
             points.append(point)
     return points
@@ -119,7 +119,9 @@ def parse_labeled_or_pair_points(
         if lon_match:
             pending_lon = float(lon_match.group(1))
         if pending_lat is not None and pending_lon is not None:
-            points.append((pending_lon, pending_lat))
+            point = coerce_nonzero_gps_point(pending_lon, pending_lat)
+            if point is not None:
+                points.append(point)
             pending_lat = None
             pending_lon = None
             continue
@@ -166,9 +168,13 @@ def _points_from_decimal_pairs(
         left = float(match.group(1))
         right = float(match.group(2))
         if abs(left) <= 90 and abs(right) <= 180:
-            points.append((right, left))
+            point = coerce_nonzero_gps_point(right, left)
         elif allow_reversed_pairs and abs(left) <= 180 and abs(right) <= 90:
-            points.append((left, right))
+            point = coerce_nonzero_gps_point(left, right)
+        else:
+            point = None
+        if point is not None:
+            points.append(point)
     return points
 
 

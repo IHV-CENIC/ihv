@@ -170,3 +170,61 @@ def test_parse_sidecar_gps_points_text_supports_srt_csv_and_gpx() -> None:
         )
         == []
     )
+
+
+def test_june_8_mini_sidecar_with_only_zero_coordinates_has_no_gps() -> None:
+    """The 630 missing-GPS markers in this capture must not become spatial evidence."""
+
+    text = "\n".join(
+        f"{index}\n[latitude: 0.000000] [longitude: 0.000000]" for index in range(1, 631)
+    )
+    metadata = sidecar_gps_metadata(
+        "ihv-cenic",
+        "Mini/DJI_001 2026-06-08/DJI_20260608122112_0004.SRT",
+        ".srt",
+        None,
+        100_000,
+        True,
+        lambda *_args: text,
+    )
+
+    assert metadata["parsed"] is True
+    assert metadata["point_count"] == 0
+    assert metadata["first_point"] is None
+    assert metadata["last_point"] is None
+    assert "points" not in metadata
+
+
+def test_june_1_mini_sidecar_retains_valid_points_before_zero_dropout() -> None:
+    """The 959 zero markers must not erase 5,476 earlier valid GPS rows."""
+
+    valid = "[latitude: 38.500000] [longitude: -122.400000]"
+    missing = "[latitude: 0.000000] [longitude: 0.000000]"
+    text = "\n".join([valid] * 5_476 + [missing] * 959)
+    metadata = sidecar_gps_metadata(
+        "ihv-cenic",
+        "Mini/2026-06-01/DJI_20260601125112_0006.SRT",
+        ".srt",
+        None,
+        500_000,
+        True,
+        lambda *_args: text,
+    )
+
+    assert metadata["point_count"] == 5_476
+    assert metadata["first_point"] == [-122.4, 38.5]
+    assert metadata["last_point"] == [-122.4, 38.5]
+    assert len(metadata["points"]) == 500
+    assert all(point == [-122.4, 38.5] for point in metadata["points"])
+
+
+def test_sidecar_parsers_reject_zero_pair_but_keep_single_zero_axis() -> None:
+    """Reject only the missing-GPS sentinel across sidecar formats."""
+
+    for extension, text in (
+        (".srt", "[latitude: 0] [longitude: 0]\n[latitude: 38.5] [longitude: 0]"),
+        (".csv", "latitude,longitude\n0,0\n38.5,0\n"),
+        (".gpx", '<gpx><trkpt lat="0" lon="0"/><trkpt lat="38.5" lon="0"/></gpx>'),
+        (".mrk", "0,Lat\t0,Lon\n38.5,Lat\t0,Lon\n"),
+    ):
+        assert parse_sidecar_gps_points_text(text, extension) == [(0.0, 38.5)]

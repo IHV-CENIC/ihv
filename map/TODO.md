@@ -1395,18 +1395,22 @@
   - These timings verify the changed uploader. Future total duration still depends on cleanup,
     directory scans, and changed data. Evidence: `/tmp/ihv-nightly-run-20260912/`.
 
-- [ ] Reject unusable zero-coordinate GPS from Mini sidecars before spatial assignment.
-  - The current report gives `Mini/DJI_001 2026-06-08/DJI_20260608122112_0004` 630 GPS samples
-    at `(0, 0)` and a vineyard-distance suggestion over 12,000 km away. Verify the raw sidecar
-    and embedded metadata, reject sentinel coordinates, and route captures with no remaining
-    usable GPS into dated NO_GPS review. Add a regression for this capture. Raw verification
-    now confirms all 630 June 8 SRT coordinates are `(0, 0)`. ExifTool found no embedded GPS
-    tags in the MP4. The approved dated NO_GPS move is complete; the general
-    coordinate-filtering repair remains open.
+- [/] Reject unusable zero-coordinate GPS from Mini sidecars before spatial assignment.
+  - An earlier report gave `Mini/DJI_001 2026-06-08/DJI_20260608122112_0004` 630 GPS samples at
+    `(0, 0)` and a vineyard-distance suggestion over 12,000 km away. Verify the raw sidecar and
+    embedded metadata, reject sentinel coordinates, and route captures with no remaining usable
+    GPS into dated NO_GPS review. Add a regression for this capture. Raw verification now
+    confirms all 630 June 8 SRT coordinates are `(0, 0)`. ExifTool found no embedded GPS tags
+    in the MP4. The approved dated NO_GPS move is complete; the general coordinate-filtering
+    repair now drops `(0, 0)` across supported sidecars before point summaries and spatial
+    assignment. The stored SRT has 630 zero pairs and yields no usable points. A report
+    regression sends the capture to `missing_gps` review. Deploy the updated runtime before
+    closing this item.
   - June 1 `DJI_20260601125112_0006` adds a partial-dropout case: its raw SRT has 5,476 valid
     launch-area coordinates followed by 959 `(0, 0)` records. Retain valid coordinates when
     rejecting invalid markers. The stationary preview and valid GPS support an OFFICE folder
-    proposal. Evidence: `/tmp/ihv-mini-june1-20260912/raw-verified.json`.
+    proposal. The stored SRT has 5,476 valid and 959 zero pairs; the parser retains all 5,476
+    valid points. The set is now under `IHV/SORTED/OFFICE/2026-06-01/mini/`.
 
 - [ ] Resolve conflicting Mini capture dates before grouping duplicate sets.
   - `DJI_20251214155315_0002` appears under both `Mini/2025-12-15/DCIM/DJI_001/` and

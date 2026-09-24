@@ -390,3 +390,30 @@ def test_unsorted_review_queue_classifies_unknown_source_and_missing_timestamp()
     ]
     assert "source type is unknown" in review_item["reasons"]
     assert review_item["priority"] == "high"
+
+
+def test_june_8_mini_zero_gps_is_reviewed_without_a_block_candidate() -> None:
+    """A Mini SRT with only missing-GPS markers must enter the GPS review queue."""
+
+    set_prefix = f"{UNSORTED_PREFIX}/Mini/2026-06-08/DJI_20260608122112_0004"
+    stem = "DJI_20260608122112_0004_D_point2"
+    report = build_unsorted_media_intake_report(
+        UnsortedIntakeOptions(parse_sidecar_content=True),
+        object_lister=object_lister(
+            [
+                s3_object(f"{set_prefix}/{stem}.MP4", size=10),
+                s3_object(f"{set_prefix}/{stem}.SRT", size=10),
+            ]
+        ),
+        sidecar_loader=srt_gps_sidecar_loader(
+            ((0.0, 0.0),) * 630,
+            expected_key=f"{set_prefix}/{stem}.SRT",
+        ),
+    )
+
+    assert report["summary"]["set_count"] == 1
+    media_set = report["sets"][0]
+    assert media_set["extracted_metadata"]["sidecar_gps_summary"]["point_count"] == 0
+    assert media_set["sorting_candidate"]["status"] == "needs_review"
+    assert media_set["sorting_candidate"]["block_id"] is None
+    assert "missing_gps" in report["review_queue"][0]["categories"]

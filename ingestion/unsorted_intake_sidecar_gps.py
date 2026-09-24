@@ -15,7 +15,7 @@ from ingestion.metadata_file_contracts import SidecarLoader
 from ingestion.unsorted_intake_sidecar_altitude import (
     parse_sidecar_altitude_samples_text,
 )
-from ingestion.sorter.gps_coordinates import coerce_gps_point
+from ingestion.sorter.gps_coordinates import coerce_nonzero_gps_point
 from ingestion.sorter.gps_sidecar_parsing import (
     parse_csv_points_text,
     parse_gpx_points_text,
@@ -131,7 +131,7 @@ def parse_mrk_points_text(text: str) -> list[tuple[float, float]]:
         lon_match = MRK_LON_RE.search(line)
         if not lat_match or not lon_match:
             continue
-        point = coerce_gps_point(lon_match.group(1), lat_match.group(1))
+        point = coerce_nonzero_gps_point(lon_match.group(1), lat_match.group(1))
         if point is not None:
             points.append(point)
     return points
