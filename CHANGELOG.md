@@ -2,6 +2,10 @@
 
 ## 2026-09-24
 
+- Match every selected image to a parsed photo and check its pitch during the low-resource ODM
+  metadata stage. Record unknown and non-nadir photos, hold the whole set before high-memory
+  processing, and repeat the check when a processor uses the metadata cache.
+
 - Derive a published ODM COG's catalog storage prefix from its S3 path when the product plan
   omits that field. Reject a declared prefix that does not contain the COG before registering
   its source, so a sorted alias cannot mislabel the derived record.

@@ -10,6 +10,13 @@ September 20. Preserve their sources for other uses. Do not retry them with a bo
 silently remove the oblique images. Review a grouped job's other members separately before
 processing them alone. Unknown camera pitch does not establish nadir eligibility.
 
+The low-resource ODM metadata Job requires every selected source image to appear exactly once
+in its parsed cache before a high-memory processor is submitted. It records
+`odm-orientation-review.json` in the workspace. It fails the whole set when any pitch is
+absent, invalid, or more than 10 degrees from nadir. Processor cache checks repeat this rule.
+Existing approvals and targeted retries still need an admission audit; a past metadata Job
+without this check does not establish orientation eligibility.
+
 Direct-ODM downloads with a nonempty `excluded_native_image_names` list require
 `source_image_scope: root_native_only`. Other scopes reject these exclusions before job
 creation. Empty exclusion lists retain the existing download behavior. Workspace uploads do not

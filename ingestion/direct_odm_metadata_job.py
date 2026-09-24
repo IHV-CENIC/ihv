@@ -89,13 +89,12 @@ def metadata_manifest_script(workdir: str) -> str:
         "files = sorted(p for p in images.rglob('*') if p.is_file())\n"
         "if not files or not photos or not isinstance(photos, list):\n"
         "    raise SystemExit('ODM metadata has no source images or parsed photos')\n"
-        "names = {p.name for p in files}\n"
-        "if any(p.get('filename') not in names for p in photos):\n"
-        "    raise SystemExit('ODM metadata refers to absent source images')\n"
         + _source_hash_rows_script()
+        + _image_inventory_script()
         + "manifest = {'schema': 1, 'photos': len(photos), 'cache_sha256': hashlib.sha256(cache.read_bytes()).hexdigest(), 'files': rows}\n"
         "(root / 'odm-metadata-source-sha256.json').write_text(json.dumps(manifest, separators=(',', ':')))\n"
-        "PY\n"
+        + _orientation_review_script()
+        + "PY\n"
     )
 
 
@@ -117,7 +116,42 @@ def verify_metadata_script(workdir: str) -> str:
         + _source_hash_rows_script()
         + "if rows != manifest.get('files'):\n"
         "    raise SystemExit('ODM source bytes changed after metadata preflight')\n"
-        "PY\n"
+        + _image_inventory_script()
+        + _orientation_review_script()
+        + "PY\n"
+    )
+
+
+def _image_inventory_script() -> str:
+    """Require one parsed photo for each selected source image."""
+
+    return (
+        "from collections import Counter\n"
+        "parsed_names = [photo.get('filename') for photo in photos]\n"
+        "source_names = [Path(row[0]).name for row in rows]\n"
+        "if len(set(source_names)) != len(source_names) or any(not isinstance(name, str) or not name for name in parsed_names) or Counter(parsed_names) != Counter(source_names):\n"
+        "    raise SystemExit('ODM metadata image inventory does not match source images')\n"
+    )
+
+
+def _orientation_review_script() -> str:
+    """Reject an entire set if ODM parsed an unknown or non-nadir camera pitch."""
+
+    return (
+        "import math\n"
+        "unknown_pitch = []\n"
+        "non_nadir = []\n"
+        "for photo in photos:\n"
+        "    name = str(photo.get('filename') or '')\n"
+        "    pitch = photo.get('pitch')\n"
+        "    if type(pitch) not in (int, float) or not math.isfinite(pitch):\n"
+        "        unknown_pitch.append(name)\n"
+        "    elif abs(pitch) > 10:\n"
+        "        non_nadir.append([name, pitch])\n"
+        "review = {'schema': 1, 'photos': len(photos), 'max_nadir_pitch_degrees': 10, 'unknown_pitch': unknown_pitch, 'non_nadir': non_nadir}\n"
+        "(root / 'odm-orientation-review.json').write_text(json.dumps(review, separators=(',', ':')))\n"
+        "if unknown_pitch or non_nadir:\n"
+        "    raise SystemExit(f'ODM orientation ineligible: {len(unknown_pitch)} unknown pitch, {len(non_nadir)} non-nadir photos')\n"
     )
 
 

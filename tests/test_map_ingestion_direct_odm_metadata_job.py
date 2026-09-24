@@ -1,9 +1,12 @@
 """Metadata preflight and source-byte admission checks for direct ODM."""
 
+import hashlib
 import json
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
+
+import pytest
 
 from direct_odm_batch_runner_test_support import BatchApiDouble
 from ingestion.direct_odm_batch_transitions import advance_execution_state
@@ -36,6 +39,7 @@ def test_metadata_job_uses_pinned_dataset_stage_before_large_resources() -> None
     assert container["resources"]["requests"]["memory"] == "16Gi"
     assert "--end-with dataset" in container["args"][0]
     assert "odm-metadata-source-sha256.json" in container["args"][0]
+    assert "odm-orientation-review.json" in container["args"][0]
     assert "rm -rf -- /workspace/odm-rgb-example/images" in container["args"][0]
     assert pod["volumes"][0]["persistentVolumeClaim"]["claimName"] == (
         "map-direct-odm-scratch"
@@ -54,7 +58,12 @@ def test_hash_manifest_rejects_source_and_cache_changes(tmp_path: Path) -> None:
     (images / "one.JPG").write_bytes(b"source-one")
     (images / "two.JPG").write_bytes(b"source-two")
     (tmp_path / "images.json").write_text(
-        json.dumps([{"filename": "one.JPG"}, {"filename": "two.JPG"}])
+        json.dumps(
+            [
+                {"filename": "one.JPG", "pitch": 0},
+                {"filename": "two.JPG", "pitch": 10},
+            ]
+        )
     )
 
     subprocess.run(["bash", "-ec", metadata_manifest_script(str(tmp_path))], check=True)
@@ -71,6 +80,86 @@ def test_hash_manifest_rejects_source_and_cache_changes(tmp_path: Path) -> None:
     cache_failure = subprocess.run(["bash", "-ec", check], capture_output=True, text=True)
     assert cache_failure.returncode != 0
     assert "metadata cache changed" in cache_failure.stderr
+
+
+@pytest.mark.parametrize(
+    "second_pitch, expected",
+    [(23, "1 non-nadir photos"), (None, "1 unknown pitch")],
+)
+def test_metadata_preflight_holds_whole_set_with_oblique_or_unknown_pitch(
+    tmp_path: Path, second_pitch: int | None, expected: str
+) -> None:
+    images = tmp_path / "images"
+    images.mkdir()
+    (images / "nadir.JPG").write_bytes(b"nadir")
+    (images / "other.JPG").write_bytes(b"other")
+    (tmp_path / "images.json").write_text(
+        json.dumps(
+            [
+                {"filename": "nadir.JPG", "pitch": 0},
+                {"filename": "other.JPG", "pitch": second_pitch},
+            ]
+        )
+    )
+
+    preflight = subprocess.run(
+        ["bash", "-ec", metadata_manifest_script(str(tmp_path))],
+        capture_output=True,
+        text=True,
+    )
+    assert preflight.returncode != 0
+    assert expected in preflight.stderr
+    review = json.loads((tmp_path / "odm-orientation-review.json").read_text())
+    assert review["photos"] == 2
+    assert review["unknown_pitch"] == (["other.JPG"] if second_pitch is None else [])
+    assert review["non_nadir"] == ([["other.JPG", 23]] if second_pitch is not None else [])
+    admission = subprocess.run(
+        ["bash", "-ec", verify_metadata_script(str(tmp_path))],
+        capture_output=True,
+        text=True,
+    )
+    assert admission.returncode != 0
+    assert expected in admission.stderr
+
+
+def test_metadata_preflight_rejects_an_unparsed_source_image(tmp_path: Path) -> None:
+    images = tmp_path / "images"
+    images.mkdir()
+    (images / "one.JPG").write_bytes(b"one")
+    (images / "two.JPG").write_bytes(b"two")
+    cache = tmp_path / "images.json"
+    cache.write_text(json.dumps([{"filename": "one.JPG", "pitch": 0}]))
+
+    preflight = subprocess.run(
+        ["bash", "-ec", metadata_manifest_script(str(tmp_path))],
+        capture_output=True,
+        text=True,
+    )
+    assert preflight.returncode != 0
+    assert "image inventory does not match" in preflight.stderr
+
+    cache.write_text(
+        json.dumps(
+            [
+                {"filename": "one.JPG", "pitch": 0},
+                {"filename": "two.JPG", "pitch": 0},
+            ]
+        )
+    )
+    subprocess.run(["bash", "-ec", metadata_manifest_script(str(tmp_path))], check=True)
+    cache.write_text(json.dumps([{"filename": "one.JPG", "pitch": 0}]))
+    manifest_path = tmp_path / "odm-metadata-source-sha256.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["photos"] = 1
+    manifest["cache_sha256"] = hashlib.sha256(cache.read_bytes()).hexdigest()
+    manifest_path.write_text(json.dumps(manifest))
+    admission = subprocess.run(
+        ["bash", "-ec", verify_metadata_script(str(tmp_path))],
+        capture_output=True,
+        text=True,
+    )
+    assert admission.returncode != 0
+    assert "image inventory does not match" in admission.stderr
 
 
 def test_local_processor_waits_for_metadata_and_verifies_download(monkeypatch) -> None:
@@ -100,3 +189,4 @@ def test_local_processor_waits_for_metadata_and_verifies_download(monkeypatch) -
     assert "verify" not in download["args"][0]  # check is inline Python, not a helper binary
     assert "ODM source bytes changed" in download["args"][0]
     assert "ODM source bytes changed" in process["args"][0]
+    assert "ODM orientation ineligible" in process["args"][0]

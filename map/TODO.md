@@ -332,10 +332,15 @@
       separate boundary experiment is suspended. Other reviewed oblique video sets remain held.
       Evidence: `tmp/odm-oblique-exclusions-20260920/`.
 
-- [ ] Add camera-orientation eligibility checks before ODM admission. Exclude whole oblique and
+- [/] Add camera-orientation eligibility checks before ODM admission. Exclude whole oblique and
       mixed-view sets. Keep unknown pitch explicit. Audit remaining source imagery before
       claiming all queued sets are nadir. Review the January 17 companion separately rather
       than processing the excluded combined mission. See `ODM_QUALITY.md`.
+  - The metadata preflight now matches every selected source image to its parsed photo and
+    checks each pitch. It rejects the whole set before it reserves the high-memory processor
+    when any photo has unknown or non-nadir pitch. Processor cache checks repeat the rule. Audit
+    existing approvals and retries, which can carry old metadata evidence, before closing this
+    item.
 
 - [ ] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 still uses
       Ceph. Metadata loading took 3 hours 43 minutes, and undistortion workers wait on Ceph I/O
