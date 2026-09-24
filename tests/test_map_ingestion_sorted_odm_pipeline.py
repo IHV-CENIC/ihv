@@ -370,6 +370,33 @@ def test_ugcs_group_preserves_inputs_coverage_and_public_namespace() -> None:
     assert product["source_metadata"]["coverage_evidence"]["ratio"] == 0.95
 
 
+def test_single_source_plan_rejects_another_captures_coverage() -> None:
+    """Do not publish an individual coverage estimate for a different input."""
+
+    report = _metadata_report()
+    source = report["set_validation"]["sets"][0]
+    source["source_inputs"] = [{"source": "DJI_202606261337_008", "dataset_id": "source-008"}]
+    source["extracted_metadata"]["coverage_evidence"] = {
+        "source": "M3M/DJI_202606261144_004",
+        "ratio": 0.5294429901721973,
+    }
+    result = build_sorted_odm_pipeline_report(
+        report, selected_set_id=source["relative_set_path"]
+    )
+    assert result["orthomosaic_products"] == []
+    assert result["summary"]["sorted_odm_pipeline"]["skipped_set_count"] == 1
+    assert result["skipped_sets"][0]["reason"] == "selected_set_coverage_source_mismatch"
+
+    source["extracted_metadata"]["coverage_evidence"]["source"] = "M3M/DJI_202606261337_008"
+    accepted = build_sorted_odm_pipeline_report(
+        report, selected_set_id=source["relative_set_path"]
+    )
+    assert (
+        accepted["orthomosaic_products"][0]["source_metadata"]["coverage_evidence"]
+        == (source["extracted_metadata"]["coverage_evidence"])
+    )
+
+
 def test_sorted_route_association_survives_source_and_product_planning(tmp_path) -> None:
     """Approved route provenance supplies display identity without changing dataset IDs."""
     record = _metadata_report()["set_validation"]["sets"][0]

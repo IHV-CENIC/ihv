@@ -337,11 +337,14 @@
       Add a fail-fast geometry guard for eligible nadir sets. Evidence:
       `tmp/odm-slow-20260920/`.
 
-- [ ] Reconcile B North product coverage provenance. The June 26 grouped product plan declares
-      capture `DJI_202606261337_008` as its source but carries individual coverage metadata for
-      `DJI_202606261144_004`. Preserve the historical receipt. Correct the source-specific
-      claim through the normal publication path after checking the approved source inputs.
-      Evidence: `tmp/odm-quality-followup-20260919/report.md`.
+- [x] Reconcile B North product coverage provenance. The June 26 plan declared capture
+      `DJI_202606261337_008` as its only source but carried capture 004's 52.9443% individual
+      estimate. The approved input and current S3 files confirm capture 008. The corrected
+      source-specific GPS estimate is 99.5068%. Preserve the historical plan and publish a
+      corrected report. The live catalog and public STAC item now name capture 008 with the
+      corrected ratio; the COG URI and pixels are unchanged. New single-source plans reject a
+      coverage-source mismatch. Evidence: `map/BNORTH_COVERAGE_PROVENANCE.md` and
+      `tmp/odm-quality-followup-20260919/report.md`.
 
 - [ ] Recover July 24 F multispectral reconstruction before publication. ODM exited 134 during
       texturing after producing a mesh with zero faces. The checkpoint upload verified 1,598

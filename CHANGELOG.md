@@ -2,6 +2,11 @@
 
 ## 2026-09-24
 
+- Correct the June 26 B North product's individual coverage provenance from capture 004 to its
+  approved input, capture 008. Preserve the historical plan, publish a corrected report, and
+  verify the updated live catalog and public STAC item. Reject future single-source plans whose
+  individual coverage evidence names another capture.
+
 - Rechecked the excluded frontend node. It remains Ready but has the NRP reservation taint, so
   the direct image-pull probe remains unschedulable. Keep the workload exclusion pending a
   reservation-free pull check.

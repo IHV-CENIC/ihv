@@ -91,6 +91,18 @@ def prepare_sorted_odm_set(
         return None, "selected_set_missing_path_metadata"
 
     extracted = copy.deepcopy(dict(set_record.get("extracted_metadata") or {}))
+    source_inputs = set_record.get("source_inputs") or []
+    coverage = extracted.get("coverage_evidence") or {}
+    if (
+        isinstance(source_inputs, list)
+        and len(source_inputs) == 1
+        and isinstance(source_inputs[0], Mapping)
+        and isinstance(coverage, Mapping)
+    ):
+        claimed_source = _stripped_text(coverage.get("source")).split("/")[-1]
+        selected_source = _stripped_text(source_inputs[0].get("source")).split("/")[-1]
+        if claimed_source and selected_source and claimed_source != selected_source:
+            return None, "selected_set_coverage_source_mismatch"
     extracted.setdefault("capture_date", capture_date)
     extracted.setdefault("set_name", set_name)
     extracted.setdefault("source", source)
