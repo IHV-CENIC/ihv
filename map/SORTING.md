@@ -41,7 +41,10 @@ s3://ihv-cenic/IHV_UPLOAD/_unsorted/
 The boundary source in the cluster is the typed live PostGIS `gis.map_catalog_boundaries`
 table. The intake candidate prefix defaults to `IHV/SORTED/BLOCKS`. The asset-organization
 stage rewrites ready candidates to the canonical
-`IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` layout before approval planning.
+`IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` layout before approval planning. Read-only
+boundary queries retry transient PostGIS connection failures up to five times, with 31 seconds
+of total backoff. Credential, SQL, and boundary-data errors fail without a retry. Each attempt
+opens and closes its own connection.
 
 ## The decision sequence
 

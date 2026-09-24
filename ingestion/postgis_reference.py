@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Iterable, Mapping, cast
+import logging
+import time
+from collections.abc import Callable
+from functools import wraps
+from typing import Any, Iterable, Mapping, TypeVar, cast
 
 from ingestion.geojson_polygon_geometry import outer_rings_from_geojson
 from ingestion.live_catalog import LiveCatalogStore
@@ -15,6 +19,61 @@ from ingestion.spatial_kml import (
 from common.text_values import collapsed_text as _collapsed_text
 
 BlockPolygons = dict[str, list[list[tuple[float, float]]]]
+
+_ReadResult = TypeVar("_ReadResult")
+_LOG = logging.getLogger(__name__)
+_RETRY_DELAYS_SECONDS = (1, 2, 4, 8, 16)
+_TRANSIENT_POSTGIS_STATES = frozenset({"57P01", "57P02", "57P03"})
+_TRANSIENT_CONNECTION_MESSAGES = (
+    "the database system is shutting down",
+    "the database system is starting up",
+    "connection timed out",
+    "operation timed out",
+    "connection refused",
+    "server closed the connection unexpectedly",
+)
+
+
+def _is_transient_postgis_connection_error(error: Exception) -> bool:
+    """Identify connection outages without retrying credentials or SQL errors."""
+
+    sqlstate = getattr(error, "pgcode", None)
+    if sqlstate:
+        return sqlstate.startswith("08") or sqlstate in _TRANSIENT_POSTGIS_STATES
+    message = str(error).lower()
+    return any(fragment in message for fragment in _TRANSIENT_CONNECTION_MESSAGES)
+
+
+def _retry_postgis_boundary_read(
+    read: Callable[[], _ReadResult],
+) -> Callable[[], _ReadResult]:
+    """Retry transient read-only boundary queries for at most 31 seconds of backoff."""
+
+    @wraps(read)
+    def retried() -> _ReadResult:
+        from psycopg2 import OperationalError
+
+        attempt = 0
+        while True:
+            try:
+                return read()
+            except OperationalError as error:
+                if attempt >= len(
+                    _RETRY_DELAYS_SECONDS
+                ) or not _is_transient_postgis_connection_error(error):
+                    raise
+                delay = _RETRY_DELAYS_SECONDS[attempt]
+                attempt += 1
+                _LOG.warning(
+                    "Transient PostGIS boundary read failure; retry %s/%s in %s seconds: %s",
+                    attempt,
+                    len(_RETRY_DELAYS_SECONDS),
+                    delay,
+                    error,
+                )
+                time.sleep(delay)
+
+    return retried
 
 
 def block_polygons_from_rows(boundary_rows: Iterable[tuple[Any, ...]]) -> BlockPolygons:
@@ -31,6 +90,7 @@ def block_polygons_from_rows(boundary_rows: Iterable[tuple[Any, ...]]) -> BlockP
     return block_polygons
 
 
+@_retry_postgis_boundary_read
 def load_postgis_block_polygons() -> BlockPolygons:
     """Query the canonical live vineyard-block table and close the owned connection."""
 
@@ -51,6 +111,7 @@ def load_postgis_block_polygons() -> BlockPolygons:
         store.close()
 
 
+@_retry_postgis_boundary_read
 def load_postgis_boundary_records() -> list[dict[str, Any]]:
     """Query all typed boundary records for static map exports."""
 

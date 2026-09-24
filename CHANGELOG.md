@@ -2,6 +2,11 @@
 
 ## 2026-09-24
 
+- Retry read-only PostGIS boundary queries after transient shutdown or connection timeout
+  errors. The retry has five delays and leaves credential, SQL, and boundary-data errors
+  visible. The September 10 and 11 unsorted run records confirm both transient connection
+  errors; live rollout and final report publication remain open.
+
 - Prefer a valid, shared Mini filename date when a copy folder gives a conflicting day. The
   reviewed December 14 capture had copies under December 15 and January 8 folders; its stored
   video and photo metadata confirm December 14. The old copies are absent from current unsorted

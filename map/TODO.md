@@ -1424,18 +1424,26 @@
     duplicate copies were verified and removed. The general date selector now uses a valid,
     shared Mini filename date ahead of a conflicting folder date. The stored video SRT and
     creation time, plus the preceding photo's original timestamp, confirm December 14. Image
-    `sha256:93cebc322ac5a9cf3f1c72f91d0cb0f4da5489bf48322a4edad6c9b5f49f0da3` is live in
-    the webserver, daemon, and run launcher. Its date selector returns December 14 for both
+    `sha256:93cebc322ac5a9cf3f1c72f91d0cb0f4da5489bf48322a4edad6c9b5f49f0da3` is live in the
+    webserver, daemon, and run launcher. Its date selector returns December 14 for both
     historical copy paths. The unsorted copies are absent, so there is no live report row to
     regenerate; the intake report regression verifies the date and evidence source.
 
-- [ ] Make unsorted report runs resilient to transient PostGIS restarts and stalled steps.
+<!-- working-on: Make unsorted report runs resilient to transient PostGIS restarts and stalled steps. -->
+
+- [/] Make unsorted report runs resilient to transient PostGIS restarts and stalled steps.
   - Run `c74e2c6a-981e-476d-b33a-0f9ce4a1f3b7` failed a glasses extraction step because PostGIS
     returned `FATAL: the database system is shutting down`. It later reached about 12 hours
     without merging. Runs `c0bd3ada-f4cd-4389-b6d5-7c548b9aa820` and
     `78d6d35b-43cd-42d7-ac59-3fa5cf28c9b0` also stopped with extraction steps in flight.
   - Add bounded transient database retries and verify step completion or recovery through final
-    report publication. A passing rerun alone does not close this reliability task.
+    report publication. A passing rerun alone does not close this reliability task. Historical
+    Dagster event errors confirm `FATAL: the database system is shutting down` in run
+    `c74e2c6a-981e-476d-b33a-0f9ce4a1f3b7` and `Connection timed out` in run
+    `78d6d35b-43cd-42d7-ac59-3fa5cf28c9b0`, both while opening the PostGIS boundary reader.
+    Read-only boundary queries now retry those errors, stop after six attempts, and do not
+    retry credential failures. Deploy the image, inject a transient failure in the live
+    runtime, then verify complete run output and S3 report publication before closing.
 
 - [x] Rework set-to-block/route sorting around GPS-boundary containment and smallest-fit
       matching.
