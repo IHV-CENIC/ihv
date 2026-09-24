@@ -360,10 +360,12 @@
   `map-local-odm-drone-multispectral-20260724-f-dji-20260-6e157b4a`. September 24 review found
   191 of 194 cameras in one component, 194 complete nadir families, a zero-face 3D mesh, and a
   valid-face terrain mesh with kilometre-scale outliers. Bounded Job
-  `map-odm-july24-f-boundary-trial-20260924` now runs all 970 images with `--skip-3dmodel` and
-  a reviewed point-cloud boundary. Its output goes to an isolated trial path. Check mesh
-  extent, valid raster coverage, row shape, and band alignment before any publication. No
-  output is approved yet. Evidence: `map/JULY24_F_RECOVERY.md`.
+  `map-odm-july24-f-boundary-trial-20260924` completed with all 970 images and a reviewed
+  point-cloud boundary. Its terrain mesh now spans about 185 by 166 m, but only 188 of 194
+  camera positions were retained. A full raster audit found 94.959% valid pixels inside F;
+  previews show a central smear and west-edge gaps in all four bands. Keep the trial isolated
+  and publication on hold while checking missing shots and the seam. Evidence:
+  `map/JULY24_F_RECOVERY.md`.
 
 - [/] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
   under the September 20 whole-set oblique exclusion. Retain the following historical evidence.

@@ -2,6 +2,11 @@
 
 ## 2026-09-24
 
+- Review the isolated July 24 F bounded ODM trial. It finished with a 185 by 166 m terrain mesh
+  and a four-band orthophoto, but retained only 188 of 194 camera positions. A full pixel audit
+  found 94.959% valid coverage inside F. The central smear, west-edge gaps, and remaining low
+  elevation keep the trial outside the published catalog.
+
 - Split direct ODM metadata parsing into a 2-CPU, 16-GiB Job using the pinned ODM 3.6.2
   `dataset` stage. Record source SHA-256 hashes and the native metadata-cache hash before
   allocating full processor resources. Both shared and node-local processing verify the exact

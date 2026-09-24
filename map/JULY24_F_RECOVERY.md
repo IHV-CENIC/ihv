@@ -43,7 +43,7 @@ the terrain mesh. Its
 applies a supplied boundary before meshing. These are code-path checks, not proof of the
 trial's image quality.
 
-## Bounded trial in progress
+## Bounded trial and raster review
 
 Job `map-odm-july24-f-boundary-trial-20260924` started on September 24. It uses all 970 native
 images, ODM 3.6.2, `--skip-3dmodel`, and the reviewed boundary. The boundary contains all saved
@@ -58,5 +58,33 @@ copying images. The Job requests 16 CPUs, 192 GiB of memory, and 91 GiB of local
 storage for processing. The reviewed Kubernetes Job spec was stored with `suspend: true`, then
 started after confirming the isolated output path and boundary argument.
 
-The trial is running. Its output still needs mesh, raster coverage, row-shape, and band checks
-before any publication decision.
+The Job completed on September 24 and verified its isolated S3 upload. The trial has 1,697
+objects totalling 26,141,059,308 bytes. Its orthophoto is a five-band, float32 GeoTIFF in UTM
+zone 10N at about 8.48 mm per pixel. S3 reports 4,246,087,218 bytes, ETag
+`"41df66e2987290dadb156ace3c26d34e-810"`, and LastModified `2026-09-24T11:33:50Z` for that
+TIFF. These identify this trial output, not a canonical published product.
+
+The new terrain mesh has 199,748 vertices and 398,898 faces. Its horizontal extent is about 185
+by 166 m, rather than the failed run's kilometre-scale extent. The georeferenced point cloud
+also spans about 185 by 166 m. Its minimum height is still -32.374 m, and the terrain mesh
+minimum is -16.753 m; the boundary fixed the horizontal outliers but does not prove elevation
+accuracy. The new OpenSfM reconstruction retained 188 of 194 camera positions in one component,
+with 0.596 pixel mean reprojection error. Retention is lower than the failed run's 191 of 194
+and needs explanation before final use.
+
+A separate low-resource raster audit Job, `map-odm-july24-f-raster-audit-20260924`, read the
+completed TIFF in full and rasterized the current F boundary onto its exact pixel grid. Its
+result is 248,593,494 valid pixels out of 261,789,056 F pixels, or **94.959% valid F area**.
+All four spectral bands contain finite, nonzero values at those valid F pixels. Of 17,988 image
+rows intersecting F, 269 have no valid F pixels; the median F row has 96.56% valid pixels. The
+audit output and four band previews are under the separate
+`derivatives/odm-reviews/map-odm-july24-f-boundary-trial-20260924/` S3 prefix. Its
+`rclone check --download` found nine matching objects. The audit code and review copies are in
+`tmp/july24-f-20260924/trial-audit/`.
+
+Each band preview shows the vineyard rows in the same apparent positions, but all four also
+show a broad central featureless smear and gaps along the west edge. The preview is not a
+pixel-level registration test. These visible defects, the six dropped camera positions, and the
+residual low elevation keep **publication and catalog registration on hold**. Inspect the
+missing shots and the central texture/terrain seam before deciding on another trial or an
+approved partial product. Preserve both the failed checkpoint and the bounded trial.
