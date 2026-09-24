@@ -2,6 +2,10 @@
 
 ## 2026-09-24
 
+- Start a separate July 3 P ODM trial with all 1,905 native images, a boundary containing the
+  live P block, and `--skip-3dmodel`. Keep its outputs outside the published ODM path until
+  geometry, valid coverage, row shape, and band alignment pass review.
+
 - Diagnose the July 3 P orthophoto render OOM against its saved 381-camera reconstruction. The
   source still has all 1,905 native images. The terrain mesh extends far beyond the capture; a
   reviewed camera-margin boundary contains the live P block. Keep publication on hold while a

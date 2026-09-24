@@ -32,3 +32,19 @@ calibration, `--skip-3dmodel`, and the reviewed boundary. Keep trial output outs
 published ODM path. Compare camera retention, terrain extent, valid P-block pixels, row shape,
 and band alignment before any COG or catalog update. Preserve the original checkpoint and
 source files.
+
+## Bounded trial in progress
+
+Job `map-odm-july3-p-boundary-trial-20260924` started on September 24. It reads all 1,905
+source images into local disk. It uses ODM 3.6.2, the reviewed bound, and `--skip-3dmodel`. The
+GeoJSON SHA-256 is `3ef73f2f0260f56eceb8d5f695bb567057dc439c1c1186c5bcdbbc3d272d5b42`.
+
+The Job asks for 32 CPUs, 320 GiB of memory, and 177 GiB of local disk. Before the copy, it
+checks for 256 GiB of free space on the node. It has its own batch label. The controller does
+not manage it. On success, it sends output only to
+`IHV/PUBLISHED/BLOCKS/P/2026-07-03/m3m/m3m-2026-07-03-p/derivatives/odm-trials/map-odm-july3-p-boundary-trial-20260924/`.
+On failure, it sends output to the matching `odm-checkpoints/` trial path. The Job was first
+stored with `suspend: true`. It was then started after checks of the source count, bound, and
+output path.
+
+The trial is running. Its geometry and image quality still need review.
