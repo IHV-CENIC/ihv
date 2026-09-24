@@ -42,3 +42,21 @@ the terrain mesh. Its
 [point filter stage](https://github.com/OpenDroneMap/ODM/blob/v3.6.2/stages/odm_filterpoints.py)
 applies a supplied boundary before meshing. These are code-path checks, not proof of the
 trial's image quality.
+
+## Bounded trial in progress
+
+Job `map-odm-july24-f-boundary-trial-20260924` started on September 24. It uses all 970 native
+images, ODM 3.6.2, `--skip-3dmodel`, and the reviewed boundary. The boundary contains all saved
+camera positions and the current F block polygon. Its GeoJSON SHA-256 is
+`4149a3cc425abd1024e80aa761cd06d58cedd8657b340b205b0a73586431f271`.
+
+The Job has a separate batch label and no controller handoff. Successful outputs go only to
+`IHV/PUBLISHED/BLOCKS/F/2026-07-24/m3m/DJI_202607241154_013/derivatives/odm-trials/map-odm-july24-f-boundary-trial-20260924/`.
+Failed outputs go to the matching `odm-checkpoints/` trial path. Neither path updates the
+published ODM output or catalog. The download checks for 128 GiB of free node storage before
+copying images. The Job requests 16 CPUs, 192 GiB of memory, and 91 GiB of local workspace
+storage for processing. The reviewed Kubernetes Job spec was stored with `suspend: true`, then
+started after confirming the isolated output path and boundary argument.
+
+The trial is running. Its output still needs mesh, raster coverage, row-shape, and band checks
+before any publication decision.

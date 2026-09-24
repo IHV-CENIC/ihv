@@ -2,6 +2,11 @@
 
 ## 2026-09-24
 
+- Start an isolated July 24 F ODM trial with all 970 native images, a reviewed F block
+  boundary, and `--skip-3dmodel`. The failed checkpoint remains intact. The trial writes
+  outside the published ODM path and needs geometry and image-quality review before
+  registration.
+
 - Correct the June 26 B North product's individual coverage provenance from capture 004 to its
   approved input, capture 008. Preserve the historical plan, publish a corrected report, and
   verify the updated live catalog and public STAC item. Reject future single-source plans whose
