@@ -133,6 +133,7 @@ class MediaRecordRepository:
                 join {self.schema}.field_capture_events as event
                   on event.event_id = media.event_id
                 where media.media_id = %s and event.visibility = 'public'
+                  and event.deleted_at is null
             """,
             (media_id,),
         )

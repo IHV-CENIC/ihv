@@ -19,6 +19,13 @@ class BetterAuthIdentity:
     user_id: str
     claims: Mapping[str, object]
 
+    @property
+    def is_admin(self) -> bool:
+        """Use only the role in a verified Better Auth token for cross-owner reads."""
+
+        role = self.claims.get("role")
+        return isinstance(role, str) and "admin" in {item.strip() for item in role.split(",")}
+
 
 class BetterAuthTokenVerifier:
     """Verify Better Auth's EdDSA JWTs against the configured JWKS endpoint."""

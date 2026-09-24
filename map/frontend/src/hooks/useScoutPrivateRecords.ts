@@ -10,6 +10,7 @@ import type {
 } from "../fieldCaptureContracts";
 import {
   listScoutRecords,
+  listScoutRecordOwners,
   scoutMediaDownload,
   scoutRouteContext,
   updateScoutRecordVisibility,
@@ -25,39 +26,54 @@ const EMPTY_FILTERS: Omit<ScoutRecordFilters, "userId"> = {
 };
 
 /** Coordinate one owner's Scout collection while keeping the panel component presentational. */
-export function useScoutPrivateRecords(currentUserId: string) {
+export function useScoutPrivateRecords(currentUserId: string, isAdmin: boolean) {
   const [filters, setFilters] = useState<ScoutRecordFilters>({
     ...EMPTY_FILTERS,
-    userId: currentUserId,
+    userId: isAdmin ? "" : currentUserId,
   });
+  const [owners, setOwners] = useState<string[]>([]);
   const [records, setRecords] = useState<ScoutRecord[]>([]);
   const [selected, setSelected] = useState<ScoutRecord | null>(null);
   const [playback, setPlayback] = useState<ScoutPlayback>(null);
   const [route, setRoute] = useState<ScoutTrackPoint[] | null>(null);
   const [status, setStatus] = useState("Loading your scout records…");
   const [error, setError] = useState<string | null>(null);
+  const [deletedOnly, setDeletedOnly] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    setFilters((current) => ({ ...current, userId: currentUserId }));
-  }, [currentUserId]);
+    setFilters((current) => ({ ...current, userId: isAdmin ? "" : currentUserId }));
+    if (!isAdmin) return;
+    let cancelled = false;
+    void listScoutRecordOwners()
+      .then((values) => {
+        if (!cancelled) setOwners(values);
+      })
+      .catch(() => {
+        if (!cancelled) setOwners([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUserId, isAdmin]);
 
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    setStatus("Loading your scout records…");
-    void listScoutRecords(filters)
+    setStatus(deletedOnly ? "Loading deleted records…" : "Loading your scout records…");
+    void listScoutRecords(filters, deletedOnly)
       .then(({ events }) => {
         if (cancelled) return;
         setRecords(events);
-        setSelected((current) =>
-          current && events.some((event) => event.event_id === current.event_id)
-            ? current
-            : null,
+        setSelected(
+          (current) => events.find((event) => event.event_id === current?.event_id) || null,
         );
         setPlayback(null);
         setRoute(null);
         setStatus(
-          events.length ? `${events.length} scout records.` : "No scout records match.",
+          events.length
+            ? `${events.length} ${deletedOnly ? "deleted" : "live"} scout ${events.length === 1 ? "record" : "records"}.`
+            : `No ${deletedOnly ? "deleted" : "live"} scout records match.`,
         );
       })
       .catch((requestError: unknown) => {
@@ -72,7 +88,7 @@ export function useScoutPrivateRecords(currentUserId: string) {
     return () => {
       cancelled = true;
     };
-  }, [filters]);
+  }, [filters, deletedOnly, refreshKey]);
 
   const sources = useMemo(() => scoutRecordSources(records), [records]);
 
@@ -120,11 +136,7 @@ export function useScoutPrivateRecords(currentUserId: string) {
     setError(null);
     try {
       const updatedVisibility = await updateScoutRecordVisibility(record.event_id, visibility);
-      const updated = { ...record, visibility: updatedVisibility };
-      setRecords((current) =>
-        current.map((event) => (event.event_id === updated.event_id ? updated : event)),
-      );
-      setSelected((current) => (current?.event_id === updated.event_id ? updated : current));
+      setRefreshKey((current) => current + 1);
       setStatus(
         updatedVisibility === "public"
           ? "Record is now visible on the public Scout map."
@@ -138,11 +150,14 @@ export function useScoutPrivateRecords(currentUserId: string) {
   }
 
   return {
-    clearFilters: () => setFilters({ ...EMPTY_FILTERS, userId: currentUserId }),
+    clearFilters: () => setFilters({ ...EMPTY_FILTERS, userId: isAdmin ? "" : currentUserId }),
+    deletedOnly,
     error,
     filters,
     playback,
     records,
+    owners,
+    refresh: () => setRefreshKey((current) => current + 1),
     route,
     selected,
     selectRecord,
@@ -150,6 +165,10 @@ export function useScoutPrivateRecords(currentUserId: string) {
     showRoute,
     sources,
     status,
+    setDeletedOnly: (value: boolean) => {
+      setSelected(null);
+      setDeletedOnly(value);
+    },
     toggleVisibility,
     updateFilter,
   };

@@ -18,10 +18,13 @@ import type { Boundary, Sensor, Viewport } from "../types";
 
 type UseMapReferenceLayerSyncOptions = {
   boundaries: Boundary[];
+  boundariesVisible: boolean;
+  boundaryOpacity: number;
   mapReady: boolean;
   mapRef: RefObject<MapLibre.Map | null>;
   sensors: Sensor[];
   sensorsVisible: boolean;
+  sensorOpacity: number;
   styleRevision: number;
   viewport: Viewport;
 };
@@ -35,10 +38,13 @@ function isGeoJsonSource(source: object): source is GeoJsonSource {
 /** Keep boundary geometry, UGCS labels, and scale-aware sensor layers synchronized. */
 export function useMapReferenceLayerSync({
   boundaries,
+  boundariesVisible,
+  boundaryOpacity,
   mapReady,
   mapRef,
   sensors,
   sensorsVisible,
+  sensorOpacity,
   styleRevision,
   viewport,
 }: UseMapReferenceLayerSyncOptions) {
@@ -67,6 +73,40 @@ export function useMapReferenceLayerSync({
 
   useEffect(() => {
     const map = mapRef.current;
+    if (!mapReady || !map) return;
+    const alpha = boundaryOpacity / 100;
+    for (const id of [
+      "ihv-ugcs-fill",
+      "ihv-ugcs-stipple",
+      "ihv-ugcs-boundary-lines",
+      "ihv-boundary-fill",
+      "ihv-boundary-lines",
+      "ihv-boundary-labels",
+      "ihv-ugcs-boundary-labels",
+    ]) {
+      if (map.getLayer(id))
+        map.setLayoutProperty(id, "visibility", boundariesVisible ? "visible" : "none");
+    }
+    for (const id of ["ihv-ugcs-fill", "ihv-boundary-fill"]) {
+      if (map.getLayer(id))
+        map.setPaintProperty(id, "fill-opacity", [
+          "*",
+          ["get", "display_fill_opacity"],
+          alpha,
+        ]);
+    }
+    if (map.getLayer("ihv-ugcs-stipple"))
+      map.setPaintProperty("ihv-ugcs-stipple", "fill-opacity", 0.9 * alpha);
+    for (const id of ["ihv-ugcs-boundary-lines", "ihv-boundary-lines"]) {
+      if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", 0.9 * alpha);
+    }
+    for (const id of ["ihv-boundary-labels", "ihv-ugcs-boundary-labels"]) {
+      if (map.getLayer(id)) map.setPaintProperty(id, "text-opacity", alpha);
+    }
+  }, [boundaries, boundariesVisible, boundaryOpacity, mapReady, mapRef, styleRevision]);
+
+  useEffect(() => {
+    const map = mapRef.current;
     if (!mapReady || !map || !sensors.length) return;
     const visibleFeatures = sensors
       .filter(({ enabled }) => enabled)
@@ -90,5 +130,15 @@ export function useMapReferenceLayerSync({
       "visibility",
       labelsVisible ? "visible" : "none",
     );
-  }, [mapReady, mapRef, sensors, sensorsVisible, styleRevision, viewport]);
+    if (map.getLayer("ihv-sensor-points")) {
+      map.setPaintProperty(
+        "ihv-sensor-points",
+        "circle-opacity",
+        (0.95 * sensorOpacity) / 100,
+      );
+    }
+    if (map.getLayer("ihv-sensor-labels")) {
+      map.setPaintProperty("ihv-sensor-labels", "text-opacity", sensorOpacity / 100);
+    }
+  }, [mapReady, mapRef, sensors, sensorsVisible, sensorOpacity, styleRevision, viewport]);
 }

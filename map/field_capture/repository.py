@@ -17,6 +17,7 @@ from map.field_capture.media_jobs import MediaJobRepository
 from map.field_capture.media_records import MediaRecordRepository
 from map.field_capture.schema import initialize_field_capture_schema
 from map.field_capture.scout_event_queries import ScoutEventQueryRepository
+from map.field_capture.scout_event_revisions import ScoutEventRevisionRepository
 from map.field_capture.scout_event_visibility import ScoutEventVisibilityRepository
 from map.field_capture.scout_routes import ScoutRouteRepository
 from map.postgres_runtime import (
@@ -115,6 +116,12 @@ class FieldCaptureRepository(ReconnectablePostgresRepository):
         """
 
         return ScoutEventVisibilityRepository(connection=self.connection, schema=self.schema)
+
+    @property
+    def scout_event_revisions(self) -> ScoutEventRevisionRepository:
+        """Bind Scout edits, deletion, and history to the live connection."""
+
+        return ScoutEventRevisionRepository(connection=self.connection, schema=self.schema)
 
     @property
     def scout_routes(self) -> ScoutRouteRepository:

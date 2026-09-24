@@ -9,11 +9,15 @@ from fastapi import FastAPI, HTTPException
 import pytest
 
 from map.field_capture.api_capture_routes import register_capture_routes
+from map.field_capture.api_event_revision_routes import register_event_revision_routes
 from map.field_capture.api_authenticated_media_routes import (
     register_authenticated_media_routes,
 )
 from map.field_capture.api_scout_routes import register_scout_routes
-from map.field_capture.persistence import FieldCaptureNotFoundError
+from map.field_capture.persistence import (
+    FieldCaptureNotFoundError,
+    FieldCaptureRevisionConflictError,
+)
 from map.field_capture.storage import UploadValidationError
 
 
@@ -118,3 +122,20 @@ def test_presign_route_returns_required_upload_headers() -> None:
     result = endpoint(object(), SimpleNamespace(user_id="owner"))
     assert result["upload_headers"] == upload.headers
     assert result["upload_url"] == upload.url
+
+
+def test_edit_route_returns_conflict_for_a_stale_record_version() -> None:
+    """A stale edit receives a 409 so the browser can reload before retrying."""
+
+    operation = Mock(side_effect=FieldCaptureRevisionConflictError("Record changed"))
+    repository = SimpleNamespace(scout_event_revisions=SimpleNamespace(edit_event=operation))
+    app = FastAPI()
+    register_event_revision_routes(app, repository=repository, current_identity=lambda: None)
+    endpoint = next(route.endpoint for route in app.routes if route.name == "edit_event")
+    identity = SimpleNamespace(user_id="owner")
+    request = SimpleNamespace(model_dump=Mock(return_value={"expected_revision": 1}))
+    with pytest.raises(HTTPException) as raised:
+        endpoint(UUID(int=1), request, identity)
+    assert raised.value.status_code == 409
+    assert raised.value.detail == "Record changed"
+    operation.assert_called_once_with(UUID(int=1), "owner", {"expected_revision": 1})

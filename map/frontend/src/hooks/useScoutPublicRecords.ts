@@ -30,6 +30,8 @@ type UseScoutPublicRecordsOptions = {
   mapReady: boolean;
   mapRef: RefObject<MapLibre.Map | null>;
   styleRevision: number;
+  visible: boolean;
+  opacity: number;
 };
 
 /** Coordinate the public Scout collection while keeping the control component presentational. */
@@ -37,13 +39,14 @@ export function useScoutPublicRecords({
   mapReady,
   mapRef,
   styleRevision,
+  visible,
+  opacity,
 }: UseScoutPublicRecordsOptions) {
   const [filters, setFilters] = useState<ScoutRecordFilters>(EMPTY_FILTERS);
   const [records, setRecords] = useState<ScoutRecord[]>([]);
   const [selected, setSelected] = useState<ScoutRecord | null>(null);
   const [route, setRoute] = useState<ScoutTrackPoint[] | null>(null);
   const [playback, setPlayback] = useState<ScoutPlayback>(null);
-  const [visible, setVisible] = useState(true);
   const [status, setStatus] = useState("Loading public Scout records…");
   const [error, setError] = useState<string | null>(null);
   const selectionVersion = useRef(0);
@@ -110,6 +113,7 @@ export function useScoutPublicRecords({
     route,
     styleRevision,
     visible,
+    opacity,
   });
 
   function updateFilter<Key extends keyof ScoutRecordFilters>(
@@ -139,11 +143,9 @@ export function useScoutPublicRecords({
     route,
     selected,
     selectRecord,
-    setVisible,
     showPlayback,
     sources,
     status,
     updateFilter,
-    visible,
   };
 }

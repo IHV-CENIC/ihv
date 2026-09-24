@@ -9,9 +9,11 @@ import type { Dataset } from "../types";
 
 type UseMapCatalogLayerSyncOptions = {
   datasets: Dataset[];
+  isVisible: (id: string) => boolean;
   mapReady: boolean;
   mapRef: RefObject<MapLibre.Map | null>;
   selectedDate: string | null;
+  opacity: (id: string) => number;
   styleRevision: number;
 };
 
@@ -24,9 +26,11 @@ function isTileSource(source: object): source is TileSource {
 /** Keep catalog raster definitions, date visibility, and above-basemap order synchronized. */
 export function useMapCatalogLayerSync({
   datasets,
+  isVisible,
   mapReady,
   mapRef,
   selectedDate,
+  opacity,
   styleRevision,
 }: UseMapCatalogLayerSyncOptions) {
   useEffect(() => {
@@ -53,12 +57,15 @@ export function useMapCatalogLayerSync({
       map.setLayoutProperty(
         dataset.layerId,
         "visibility",
-        dataset.enabled && (!selectedDate || dataset.date === selectedDate)
+        dataset.enabled &&
+          isVisible(dataset.layerId) &&
+          (!selectedDate || dataset.date === selectedDate)
           ? "visible"
           : "none",
       );
+      map.setPaintProperty(dataset.layerId, "raster-opacity", opacity(dataset.layerId) / 100);
     }
-  }, [datasets, mapReady, mapRef, selectedDate, styleRevision]);
+  }, [datasets, isVisible, mapReady, mapRef, opacity, selectedDate, styleRevision]);
 
   useEffect(() => {
     const map = mapRef.current;

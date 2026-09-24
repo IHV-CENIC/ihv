@@ -141,12 +141,15 @@
   padding: 0;
 }
 
-.dataset-draw-order-heading {
-  margin: 0 0 0.5rem;
-  color: #ccebd1;
-  font-size: 0.72rem;
-  font-weight: 750;
-  letter-spacing: 0.02em;
+.active-layer-bulk {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.45rem;
+}
+
+.active-layer-bulk [data-slot="button"] {
+  min-height: 1.8rem;
+  padding: 0.2rem 0.55rem;
 }
 
 .dataset-order-list {
@@ -156,10 +159,10 @@
 
 .dataset-order-card {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.5rem;
-  align-items: start;
-  padding: 0.55rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.35rem 0.45rem;
   background: rgb(0 0 0 / 13%);
   border: 1px solid transparent;
   border-radius: 0.55rem;
@@ -168,6 +171,36 @@
     border-color 120ms ease,
     background 120ms ease,
     opacity 120ms ease;
+}
+
+.dataset-order-card.active-layer-reference {
+  grid-template-columns: minmax(0, 1fr) auto;
+  cursor: default;
+}
+
+.active-layer-actions {
+  display: flex;
+  gap: 0.15rem;
+  align-items: center;
+  justify-self: end;
+}
+
+.active-layer-actions [data-slot="button"] {
+  width: 1.8rem;
+  height: 1.8rem;
+  color: #ccebd1;
+}
+
+.active-layer-opacity select {
+  width: 4.2rem;
+  height: 1.8rem;
+  padding: 0.1rem 0.2rem;
+  color: #d8ecdd;
+  font: inherit;
+  font-size: 0.75rem;
+  background: #17302a;
+  border: 1px solid rgb(168 217 178 / 35%);
+  border-radius: 0.35rem;
 }
 
 .dataset-order-card:hover {

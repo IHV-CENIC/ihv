@@ -78,7 +78,8 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert "createCaptureEvent" in submission_hook
     assert "uploadCaptureMedia" in submission_uploads
     assert "captureSessionId?: string | null" in submission
-    assert "Standalone field note" in submission
+    assert "Standalone field note" in workspace
+    assert "WorkspaceSection" in workspace
     assert "Save a note and attachments without starting" in submission
     assert '"/sessions"' in capture_api
     assert '"/events"' in capture_api
@@ -238,7 +239,10 @@ def test_public_scout_controls_delegate_request_and_map_lifecycle() -> None:
     presentation = (source_root / "scoutRecordPresentation.ts").read_text()
 
     assert 'from "../hooks/useScoutPublicRecords"' in controls
-    assert "useScoutPublicRecords({ mapReady, mapRef, styleRevision })" in controls
+    assert (
+        "useScoutPublicRecords({ mapReady, mapRef, styleRevision, visible, opacity })"
+        in controls
+    )
     for lifecycle_owner in (
         "useState",
         "useEffect",
@@ -251,7 +255,7 @@ def test_public_scout_controls_delegate_request_and_map_lifecycle() -> None:
         assert lifecycle_owner not in controls
         assert lifecycle_owner in public_records_hook
     assert "scoutRecordSources" not in shared_browser
-    assert "type ScoutPlayback" not in shared_browser
+    assert "export type ScoutPlayback" not in shared_browser
     assert "export function scoutRecordSources" in presentation
     assert "export type ScoutPlayback" in presentation
 
@@ -263,7 +267,7 @@ def test_private_scout_panel_delegates_owner_lifecycle() -> None:
     private_records_hook = (source_root / "hooks/useScoutPrivateRecords.ts").read_text()
 
     assert 'from "../hooks/useScoutPrivateRecords"' in panel
-    assert "useScoutPrivateRecords(currentUserId)" in panel
+    assert "useScoutPrivateRecords(currentUserId, isAdmin)" in panel
     for lifecycle_owner in (
         "useState",
         "useEffect",
@@ -274,9 +278,10 @@ def test_private_scout_panel_delegates_owner_lifecycle() -> None:
     ):
         assert lifecycle_owner not in panel
         assert lifecycle_owner in private_records_hook
-    assert "userId: currentUserId" in private_records_hook
-    assert "setFilters((current) => ({ ...current, userId: currentUserId }))" in (
-        private_records_hook
+    assert 'userId: isAdmin ? "" : currentUserId' in private_records_hook
+    assert (
+        'setFilters((current) => ({ ...current, userId: isAdmin ? "" : currentUserId }))'
+        in private_records_hook
     )
 
 

@@ -26,6 +26,7 @@ class ScoutEvent:
         longitude: WGS84 event longitude.
         latitude: WGS84 event latitude.
         source: Optional source value from event metadata.
+        title: Optional user-entered title from event metadata.
         media: Display-safe attached-media records without storage identities.
     """
 
@@ -40,16 +41,20 @@ class ScoutEvent:
     longitude: float
     latitude: float
     source: str | None
+    title: str | None
+    transcript_draft: str | None
+    revision: int
+    deleted_at: datetime | None
     media: list[dict[str, object]]
 
-    def to_api_record(self) -> dict[str, object]:
+    def to_api_record(self, *, include_private_draft: bool = False) -> dict[str, object]:
         """Serialize the display-safe record returned to a private or public API caller.
 
         Returns:
             A JSON-compatible event record that omits bucket and object-key storage identities.
         """
 
-        return {
+        record: dict[str, object] = {
             "event_id": str(self.event_id),
             "session_id": str(self.session_id) if self.session_id else None,
             "owner_id": self.owner_id,
@@ -61,8 +66,14 @@ class ScoutEvent:
             "longitude": self.longitude,
             "latitude": self.latitude,
             "source": self.source,
+            "title": self.title,
+            "revision": self.revision,
+            "deleted_at": self.deleted_at.isoformat() if self.deleted_at else None,
             "media": self.media,
         }
+        if include_private_draft:
+            record["transcript_draft"] = self.transcript_draft
+        return record
 
 
 def media_records_from_database(value: object) -> list[dict[str, object]]:
@@ -101,7 +112,11 @@ def scout_event_from_database_row(row: Sequence[Any]) -> ScoutEvent:
         longitude=float(row[8]),
         latitude=float(row[9]),
         source=str(row[10]) if row[10] is not None else None,
-        media=media_records_from_database(row[11]),
+        title=str(row[11]) if row[11] is not None else None,
+        transcript_draft=str(row[12]) if row[12] is not None else None,
+        revision=int(row[13]),
+        deleted_at=row[14],
+        media=media_records_from_database(row[15]),
     )
 
 

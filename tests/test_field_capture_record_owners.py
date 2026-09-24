@@ -147,6 +147,10 @@ def test_scout_event_projection_owns_display_records_without_query_exports() -> 
             -122.4,
             38.5,
             "scout-mode",
+            "North block canopy",
+            "Scout transcript",
+            3,
+            None,
             '[{"media_id": "media-1"}]',
         )
     )
@@ -164,8 +168,34 @@ def test_scout_event_projection_owns_display_records_without_query_exports() -> 
         "longitude": -122.4,
         "latitude": 38.5,
         "source": "scout-mode",
+        "title": "North block canopy",
+        "revision": 3,
+        "deleted_at": None,
         "media": [{"media_id": "media-1"}],
     }
+    assert (
+        event.to_api_record(include_private_draft=True)["transcript_draft"]
+        == "Scout transcript"
+    )
+    older_row = (
+        event_id,
+        None,
+        "owner_123",
+        "note",
+        "info",
+        "private",
+        observed_at,
+        "Older note",
+        -122.4,
+        38.5,
+        "ihv-map-web",
+        None,
+        None,
+        1,
+        None,
+        "[]",
+    )
+    assert scout_event_from_database_row(older_row).to_api_record()["title"] is None
     assert media_records_from_database({"media_id": "not-a-list"}) == []
     assert scout_event_queries_module.__all__ == ["ScoutEventQueryRepository"]
     assert not hasattr(scout_event_queries_module, "ScoutEvent")

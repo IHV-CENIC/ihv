@@ -5,6 +5,13 @@
 - Verify May 25 Big 1's 2,930 selected images with a fresh metadata preflight after excluding
   the node that evicted the first attempt. All parsed pitches pass the nadir limit.
 
+- Show Scout note titles on map labels and record cards, move workspace Sign out to the lower
+  right, and add a close control. Add collapsible workspace sections, admin-only owner
+  filtering, owner editing and deletion, and retained version history with recovery. Expand
+  Active Layers with visibility and opacity controls for imagery, Scout, Boundaries, and
+  Sensors. Roll out the auth, API, and frontend images, and assign the `joeording3` account the
+  admin role. Verify the live workspace, public notes, layer controls, and full lint.
+
 - Preflight failed node-local ODM entries with a fresh source download and token-specific
   orientation evidence before an explicit processor retry.
 
@@ -14,8 +21,8 @@
 - Give orientation-aware ODM metadata Jobs a versioned identity. Refuse processor admission and
   explicit retries when an older metadata Job lacks that proof.
 
-- Review the January 17 Cd companion as a separate source. All 298 RGB headers are oblique,
-  so it remains excluded from ODM. Five one-second filename splits retain complete spectral
+- Review the January 17 Cd companion as a separate source. All 298 RGB headers are oblique, so
+  it remains excluded from ODM. Five one-second filename splits retain complete spectral
   capture sequences.
 
 - Match every selected image to a parsed photo and check its pitch during the low-resource ODM

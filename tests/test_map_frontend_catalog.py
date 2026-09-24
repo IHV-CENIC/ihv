@@ -163,9 +163,10 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     assert "function catalogRasterSource" in catalog_raster
     assert "function catalogRasterLayer" in catalog_raster
     assert '"raster-opacity": 1' in catalog_raster
-    assert (
-        "dataset.enabled && (!selectedDate || dataset.date === selectedDate)" in catalog_sync
-    )
+    assert "dataset.enabled &&" in catalog_sync
+    assert "isVisible(dataset.layerId)" in catalog_sync
+    assert "(!selectedDate || dataset.date === selectedDate)" in catalog_sync
+    assert '"raster-opacity", opacity(dataset.layerId) / 100' in catalog_sync
     assert 'credentials: "omit"' in catalog_requests
     assert "Promise.allSettled" in catalog_requests
     assert "buildMapDatasets" in catalog_records

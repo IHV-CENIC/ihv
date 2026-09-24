@@ -76,6 +76,10 @@ class _RecordingScoutRepository:
                 longitude=-122.4,
                 latitude=38.5,
                 source="scout-mode",
+                title="North block canopy",
+                transcript_draft=None,
+                revision=1,
+                deleted_at=None,
                 media=[
                     {
                         "media_id": str(self.media_id),
@@ -116,6 +120,10 @@ class _RecordingScoutRepository:
                 longitude=-122.4,
                 latitude=38.5,
                 source="scout-mode",
+                title="North block canopy",
+                transcript_draft=None,
+                revision=1,
+                deleted_at=None,
                 media=[],
             )
         ]
@@ -241,6 +249,9 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
             "longitude": -122.4,
             "latitude": 38.5,
             "source": "scout-mode",
+            "title": "North block canopy",
+            "revision": 1,
+            "deleted_at": None,
             "media": [
                 {
                     "media_id": str(media_id),
@@ -281,6 +292,9 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
             "longitude": -122.4,
             "latitude": 38.5,
             "source": "scout-mode",
+            "title": "North block canopy",
+            "revision": 1,
+            "deleted_at": None,
             "media": [],
         }
     ]

@@ -75,6 +75,8 @@ operational comparison path, not the long-term owner of new map logic.
 
 ### Protected field-capture API
 
+The Scout workspace and Active Layers changes described below are live on the production map.
+
 `map/field_capture/` is a separate FastAPI service for the private field workspace. Better Auth
 accepts either a native email/password field-workspace account or a CILogon login at the same
 map origin. It stores its secure session cookie there. The workspace exchanges that session for
@@ -103,6 +105,11 @@ browser GPS when available and retains manual coordinate entry as a fallback. It
 picker shows only block and sensor reference layers (no catalog imagery). It shows each file
 secure-upload or processing-queue state.
 
+The workspace shows the entered Title / source text on each record card. Public records also
+show that title beside their map point. Close the workspace with the upper-right X to return to
+the map. Sign out from the lower-right button. The Standalone field note and Scout records
+sections collapse separately and remember their open state after a reload.
+
 After a field session starts, Scout mode is opt-in. `hooks/useScoutMode.ts` records
 high-accuracy browser GPS points to that private session no more than once every five seconds.
 It updates the note form to the latest tracked point.
@@ -114,13 +121,20 @@ flow. Audio/video continue to the durable worker and Canary STT queue. This expo
 media endpoint and records nothing outside an owned session. Stop Scout mode before signing out
 so any in-flight recording can finish its secure upload.
 
-The owner workspace scopes the Scout records panel to the signed-in account. It filters by
-date, source, event type, and severity. A selected record shows its note and finished
-transcript. It gets a fresh expiring playback URL for each owned photo/audio/video item. It
-renders GPS points from 15 minutes before and after the event as compact route context.
+The Scout records panel scopes ordinary accounts to their own records. It filters by date,
+source, event type, and severity. Better Auth's Admin plugin supplies a verified role; an
+account assigned `admin` can also filter by owner ID and read other owners' record summaries.
+Editing, deletion, history, recovery, route context, and private media access remain with the
+record owner. A selected owned record shows its note and finished transcript. It gets a fresh
+expiring playback URL for each owned photo/audio/video item. It renders GPS points from 15
+minutes before and after the event as compact route context.
 
 Each record is private by default. Its owner can make that one record public or private without
-changing access for any other account.
+changing access for any other account. The owner can edit a record or hide it from live and
+public views. The API keeps its row, media, and immutable numbered snapshots. The history view
+can restore any non-deleted snapshot as a new version, including after deletion. On the first
+schema upgrade, each existing note gets a baseline snapshot of its then-current state. Earlier
+changes made before this versioning feature cannot be reconstructed from that snapshot.
 
 The public map Scout layer fetches only events whose owner marked them `public`. It filters by
 date, public user ID, source, event type, and severity. It renders points colored by severity.
@@ -143,10 +157,11 @@ unaffected.
 
 The additive PostGIS schema is isolated from the public catalog in these tables:
 `gis.field_capture_sessions`, `gis.field_capture_track_points`, `gis.field_capture_events`,
-`gis.field_capture_media`, and `gis.field_capture_media_jobs`. The API does not persist the STT
-key: it records only the configured endpoint and model in the durable job record. The
-Dagster-started media worker claims those `queued` jobs and reads the private object from S3.
-It calls the internal STT endpoint and updates the media status/transcript.
+`gis.field_capture_event_versions`, `gis.field_capture_media`, and
+`gis.field_capture_media_jobs`. The API does not persist the STT key: it records only the
+configured endpoint and model in the durable job record. The Dagster-started media worker
+claims those `queued` jobs and reads the private object from S3. It calls the internal STT
+endpoint and updates the media status/transcript.
 
 The aggregate persistence repository owns only connection recovery and schema composition. API
 routes use its connection-bound `capture_records` owner for session, track-point, and event
@@ -458,9 +473,10 @@ catalog owners and is composed by the direct application-state hook.
 `hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its basemap style.
 
 `hooks/useMapCatalogLayerSync.ts` owns catalog raster creation, tile refresh, date visibility,
-and draw order.
+opacity, and draw order.
 
 `hooks/useMapReferenceLayerSync.ts` owns boundary, UGCS-label, and scale-aware sensor overlays.
+`hooks/useActiveLayerDisplay.ts` remembers Active Layers visibility and opacity.
 
 `hooks/useInitialMapFit.ts` owns the one-time loaded-data camera fit.
 
@@ -482,6 +498,7 @@ playback shared by the authenticated and public Scout browsers.
 `scoutRecordPresentation.ts` owns their source inventory and playback view model.
 
 `ScoutRecordsPanel.tsx` owns owner-only controls and record-detail presentation, while
+`ScoutRecordRevisionControls.tsx` owns edit, deletion, history, and recovery controls. The
 `hooks/useScoutPrivateRecords.ts` owns authenticated filtering, cancellable loading, selection,
 playback and route requests, and visibility mutations.
 
@@ -659,10 +676,11 @@ currently enabled imagery dates. If a layer toggle removes the selected date, it
 newest remaining enabled date. Above the category selectors, each category checkbox enables or
 disables its complete RGB or multispectral group.
 
-The drag-enabled Active Layers floating card lists selected rasters from top to bottom. It
-appears only when more than one is selected. Dropping a layer changes its MapLibre draw order
-while keeping vineyard boundaries and sensors above every raster layer. The saved UI state also
-retains this imagery order and each floating-card position across reloads.
+The Active Layers floating card lists Scout, Boundaries, Sensors, and selected rasters. Each
+row has an eye button and opacity choices from 100% to 10% in 10% steps. All, None, and Invert
+change visibility for the listed rows. Hiding imagery here keeps it selected so it can be shown
+again. Dragging a raster changes its MapLibre draw order while reference layers remain above
+the rasters. Visibility, opacity, imagery order, and floating-card position survive a reload.
 
 The full-width map has a horizontal top control bar. The project text stays centered while
 Imagery, Boundaries, and Sensors align left as independently scrollable menus. Their full

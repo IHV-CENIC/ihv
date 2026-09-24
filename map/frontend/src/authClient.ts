@@ -1,9 +1,9 @@
 import { createAuthClient } from "better-auth/react";
-import { jwtClient } from "better-auth/client/plugins";
+import { adminClient, jwtClient } from "better-auth/client/plugins";
 
 export const authClient = createAuthClient({
   baseURL: window.location.origin,
-  plugins: [jwtClient()],
+  plugins: [adminClient(), jwtClient()],
 });
 
 export async function fieldCaptureToken(): Promise<string> {

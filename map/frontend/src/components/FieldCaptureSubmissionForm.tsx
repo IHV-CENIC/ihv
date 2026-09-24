@@ -55,7 +55,7 @@ export function FieldCaptureSubmissionForm({
     <form className="capture-composer" onSubmit={(event) => void submit(event)}>
       <div className="capture-composer-heading">
         <div>
-          <h3>{sessionId ? "Session field record" : "Standalone field note"}</h3>
+          {sessionId ? <h3>Session field record</h3> : null}
           <p>
             {sessionId
               ? "This record will use the active Scout session and its GPS context."

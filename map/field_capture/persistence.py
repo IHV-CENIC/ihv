@@ -22,6 +22,10 @@ class FieldCaptureNotFoundError(LookupError):
     """Signal that the authenticated caller cannot access the requested persistence record."""
 
 
+class FieldCaptureRevisionConflictError(ValueError):
+    """Signal that a record changed since the client loaded it or cannot be restored."""
+
+
 def require_owned_record(
     connection: Any,
     schema: str,
@@ -43,9 +47,11 @@ def require_owned_record(
         FieldCaptureNotFoundError: If the record is absent or owned by another subject.
     """
     table_name, id_column = _OWNED_RECORD_COLUMNS[kind]
+    live_event_clause = " and deleted_at is null" if kind == "event" else ""
     with connection, connection.cursor() as cursor:
         cursor.execute(
-            f"select 1 from {schema}.{table_name} where {id_column} = %s and owner_id = %s",
+            f"select 1 from {schema}.{table_name} where {id_column} = %s and owner_id = %s"
+            f"{live_event_clause}",
             (record_id, owner_id),
         )
         if cursor.fetchone() is None:
@@ -54,5 +60,6 @@ def require_owned_record(
 
 __all__ = [
     "FieldCaptureNotFoundError",
+    "FieldCaptureRevisionConflictError",
     "require_owned_record",
 ]

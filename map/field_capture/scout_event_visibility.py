@@ -41,7 +41,7 @@ class ScoutEventVisibilityRepository:
                 f"""
                 update {self.schema}.field_capture_events
                 set visibility = %s, updated_at = now()
-                where event_id = %s and owner_id = %s
+                where event_id = %s and owner_id = %s and deleted_at is null
                 returning visibility
                 """,
                 (visibility, event_id, owner_id),

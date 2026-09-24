@@ -9,7 +9,10 @@ from typing import Callable
 from fastapi import HTTPException, status
 
 from map.field_capture.auth import BetterAuthIdentity
-from map.field_capture.persistence import FieldCaptureNotFoundError
+from map.field_capture.persistence import (
+    FieldCaptureNotFoundError,
+    FieldCaptureRevisionConflictError,
+)
 from map.field_capture.storage import UploadValidationError
 
 IdentityDependency = Callable[..., BetterAuthIdentity]
@@ -40,7 +43,8 @@ def translate_domain_errors(*, upload_status: int | None = None) -> Iterator[Non
         Control to the guarded operation.
 
     Raises:
-        HTTPException: Stable 404 for inaccessible records, or the selected upload status.
+        HTTPException: Stable 404 for inaccessible records, 409 for revision conflicts, or
+            the selected upload status.
             The original domain error remains the exception cause.
     """
 
@@ -48,6 +52,8 @@ def translate_domain_errors(*, upload_status: int | None = None) -> Iterator[Non
         yield
     except FieldCaptureNotFoundError as exc:
         raise not_found() from exc
+    except FieldCaptureRevisionConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except UploadValidationError as exc:
         if upload_status is None:
             raise

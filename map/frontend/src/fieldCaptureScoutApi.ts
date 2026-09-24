@@ -2,7 +2,9 @@
 
 import type {
   ScoutRecord,
+  ScoutRecordEdit,
   ScoutRecordFilters,
+  ScoutRecordVersion,
   ScoutTrackPoint,
   ScoutVisibility,
 } from "./fieldCaptureContracts";
@@ -23,12 +25,66 @@ function scoutRecordParameters(filters: ScoutRecordFilters) {
 /** Read only the authenticated user's filtered Scout records, never public map data. */
 export async function listScoutRecords(
   filters: ScoutRecordFilters,
+  deletedOnly = false,
 ): Promise<{ events: ScoutRecord[] }> {
-  return fieldCaptureJson<{ events: ScoutRecord[] }>(
-    `/scout/events${scoutRecordParameters(filters)}`,
+  const query = scoutRecordParameters(filters);
+  const path = `/scout/events${query}${query ? "&" : "?"}deleted_only=${deletedOnly}`;
+  return fieldCaptureJson<{ events: ScoutRecord[] }>(path, {}, "GET");
+}
+
+/** Populate the User filter only after the API verifies an admin token. */
+export async function listScoutRecordOwners(): Promise<string[]> {
+  const payload = await fieldCaptureJson<{ owners: string[] }>("/scout/owners", {}, "GET");
+  return payload.owners;
+}
+
+/** Replace editable fields on a current owner-scoped record. */
+export async function editScoutRecord(
+  eventId: string,
+  changes: ScoutRecordEdit,
+): Promise<number> {
+  const payload = await fieldCaptureJson<{ revision: number }>(
+    `/events/${eventId}`,
+    changes,
+    "PATCH",
+  );
+  return payload.revision;
+}
+
+/** Hide a record without deleting its row, media, or versions. */
+export async function deleteScoutRecord(
+  eventId: string,
+  expectedRevision: number,
+): Promise<number> {
+  const payload = await fieldCaptureJson<{ revision: number }>(
+    `/events/${eventId}`,
+    { expected_revision: expectedRevision },
+    "DELETE",
+  );
+  return payload.revision;
+}
+
+/** Read every retained version, including versions of a hidden record. */
+export async function listScoutRecordVersions(eventId: string): Promise<ScoutRecordVersion[]> {
+  const payload = await fieldCaptureJson<{ versions: ScoutRecordVersion[] }>(
+    `/events/${eventId}/versions`,
     {},
     "GET",
   );
+  return payload.versions;
+}
+
+/** Copy a past state into a new current version. */
+export async function restoreScoutRecordVersion(
+  eventId: string,
+  targetRevision: number,
+  expectedRevision: number,
+): Promise<number> {
+  const payload = await fieldCaptureJson<{ revision: number }>(`/events/${eventId}/restore`, {
+    target_revision: targetRevision,
+    expected_revision: expectedRevision,
+  });
+  return payload.revision;
 }
 
 /** Read only Scout events their owners deliberately made visible on the public map. */

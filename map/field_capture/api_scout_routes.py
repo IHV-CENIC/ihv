@@ -68,16 +68,19 @@ def register_scout_routes(
         severity: str | None = None,
         source: str | None = None,
         user: str | None = None,
+        deleted_only: bool = False,
     ) -> dict[str, object]:
         """List only the signed-in user's Scout records and media metadata."""
 
-        if user is not None and user != identity.user_id:
+        if not identity.is_admin and user is not None and user != identity.user_id:
             raise not_found()
+        owner_id = user if identity.is_admin else identity.user_id
         return {
             "events": [
-                event.to_api_record()
+                event.to_api_record(include_private_draft=event.owner_id == identity.user_id)
                 for event in repository.scout_event_queries.list_scout_events(
-                    identity.user_id,
+                    owner_id,
+                    deleted_only=deleted_only,
                     date_from=date_from,
                     date_to=date_to,
                     event_type=event_type,
@@ -86,6 +89,16 @@ def register_scout_routes(
                 )
             ]
         }
+
+    @app.get("/v1/scout/owners")
+    def list_scout_owners(
+        identity: BetterAuthIdentity = Depends(current_identity),
+    ) -> dict[str, object]:
+        """Provide an admin with owner IDs for the User filter."""
+
+        if not identity.is_admin:
+            raise not_found()
+        return {"owners": repository.scout_event_queries.list_scout_owners()}
 
     @app.get("/v1/sessions/{session_id}/track-points")
     def list_track_points(

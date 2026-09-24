@@ -21,6 +21,7 @@ from map.field_capture.api_authenticated_media_routes import (
     register_authenticated_media_routes,
 )
 from map.field_capture.api_capture_routes import register_capture_routes
+from map.field_capture.api_event_revision_routes import register_event_revision_routes
 from map.field_capture.api_public_media_routes import register_public_media_routes
 from map.field_capture.api_scout_routes import register_scout_routes
 from map.field_capture.auth import BetterAuthIdentity, BetterAuthTokenVerifier
@@ -98,6 +99,11 @@ def test_api_composition_delegates_versioned_routes_to_direct_http_owners() -> N
         repository=repository,  # type: ignore[arg-type]
         current_identity=current_identity,
     )
+    register_event_revision_routes(
+        app,
+        repository=repository,  # type: ignore[arg-type]
+        current_identity=current_identity,
+    )
     register_public_media_routes(
         app,
         media_service=media_service,  # type: ignore[arg-type]
@@ -118,6 +124,10 @@ def test_api_composition_delegates_versioned_routes_to_direct_http_owners() -> N
     }
     assert route_contracts == {
         ("/v1/events", frozenset({"POST"})): (201, 1),
+        ("/v1/events/{event_id}", frozenset({"PATCH"})): (200, 1),
+        ("/v1/events/{event_id}", frozenset({"DELETE"})): (200, 1),
+        ("/v1/events/{event_id}/versions", frozenset({"GET"})): (200, 1),
+        ("/v1/events/{event_id}/restore", frozenset({"POST"})): (200, 1),
         ("/v1/events/{event_id}/visibility", frozenset({"PATCH"})): (200, 1),
         ("/v1/media/presign", frozenset({"POST"})): (201, 1),
         ("/v1/media/{media_id}/complete", frozenset({"POST"})): (202, 1),
@@ -126,6 +136,7 @@ def test_api_composition_delegates_versioned_routes_to_direct_http_owners() -> N
         ("/v1/public/scout/events/{event_id}/route", frozenset({"GET"})): (200, 0),
         ("/v1/public/scout/media/{media_id}/download", frozenset({"GET"})): (200, 0),
         ("/v1/scout/events", frozenset({"GET"})): (200, 1),
+        ("/v1/scout/owners", frozenset({"GET"})): (200, 1),
         ("/v1/sessions", frozenset({"POST"})): (201, 1),
         ("/v1/sessions/{session_id}/track-points", frozenset({"GET"})): (200, 1),
         ("/v1/sessions/{session_id}/track-points", frozenset({"POST"})): (201, 1),

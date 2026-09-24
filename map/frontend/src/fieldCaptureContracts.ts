@@ -35,8 +35,42 @@ export type ScoutRecord = {
   session_id: string | null;
   severity: Severity;
   source: string | null;
+  title: string | null;
+  transcript_draft?: string | null;
   text: string;
   visibility: ScoutVisibility;
+  revision: number;
+  deleted_at: string | null;
+};
+
+export type ScoutRecordEdit = Pick<
+  ScoutRecord,
+  "event_type" | "text" | "severity" | "visibility" | "longitude" | "latitude"
+> & { expected_revision: number; title: string; transcript_draft: string };
+
+export type ScoutRecordVersion = {
+  revision: number;
+  operation: "baseline" | "created" | "updated" | "deleted" | "restored";
+  changed_at: string;
+  snapshot: {
+    session_id: string | null;
+    event_type: EventType;
+    severity: Severity;
+    visibility: ScoutVisibility;
+    observed_at: string;
+    text: string;
+    longitude: number;
+    latitude: number;
+    deleted_at: string | null;
+    record: {
+      metadata?: {
+        title?: string | null;
+        source?: string | null;
+        transcript_draft?: string | null;
+      };
+      [key: string]: unknown;
+    };
+  };
 };
 
 export type ScoutTrackPoint = {

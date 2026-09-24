@@ -69,12 +69,7 @@ export function ImageryControls({
           </a>
         </Button>
       </div>
-      <Button
-        disabled={selectedDatasetCount === 0}
-        onClick={onShowActiveLayers}
-        size="sm"
-        variant="outline"
-      >
+      <Button onClick={onShowActiveLayers} size="sm" variant="outline">
         Show active layers
       </Button>
       <div className="imagery-selection-toolbar">

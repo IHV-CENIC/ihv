@@ -3,23 +3,28 @@
 import { Button } from "@/components/ui/button";
 
 import { useScoutPrivateRecords } from "../hooks/useScoutPrivateRecords";
+import { scoutRecordLabel } from "../scoutRecordPresentation";
 import {
   ScoutRecordFilterFields,
   ScoutRecordList,
   ScoutRecordMedia,
 } from "./ScoutRecordBrowser";
 import { ScoutRouteContext } from "./ScoutRouteContext";
+import { ScoutRecordRevisionControls } from "./ScoutRecordRevisionControls";
 
-type ScoutRecordsPanelProps = { currentUserId: string };
+type ScoutRecordsPanelProps = { currentUserId: string; isAdmin: boolean };
 
 /** Keep an owner's personal scout records and visibility controls in the field workspace. */
-export function ScoutRecordsPanel({ currentUserId }: ScoutRecordsPanelProps) {
+export function ScoutRecordsPanel({ currentUserId, isAdmin }: ScoutRecordsPanelProps) {
   const {
     clearFilters,
+    deletedOnly,
     error,
     filters,
     playback,
     records,
+    owners,
+    refresh,
     route,
     selected,
     selectRecord,
@@ -27,34 +32,47 @@ export function ScoutRecordsPanel({ currentUserId }: ScoutRecordsPanelProps) {
     showRoute,
     sources,
     status,
+    setDeletedOnly,
     toggleVisibility,
     updateFilter,
-  } = useScoutPrivateRecords(currentUserId);
+  } = useScoutPrivateRecords(currentUserId, isAdmin);
 
   return (
-    <section aria-labelledby="scout-records-heading" className="scout-records">
+    <section aria-label="Scout record browser" className="scout-records">
       <div className="scout-records-heading">
         <div>
-          <h3 id="scout-records-heading">Scout records</h3>
-          <p>
-            Only your records are available here; you control each record's public visibility.
-          </p>
+          <p>Review your notes, edit them, or recover a past version.</p>
         </div>
-        <Button onClick={clearFilters} type="button" variant="outline">
-          Clear filters
-        </Button>
+        <div className="scout-record-actions">
+          <Button onClick={() => setDeletedOnly(!deletedOnly)} type="button" variant="outline">
+            {deletedOnly ? "Show live records" : "Show deleted records"}
+          </Button>
+          <Button onClick={clearFilters} type="button" variant="outline">
+            Clear filters
+          </Button>
+        </div>
       </div>
       <ScoutRecordFilterFields
         filters={filters}
         onFilterChange={updateFilter}
         sources={sources}
         userFilter={
-          <label className="auth-field">
-            <span>User</span>
-            <select disabled value={filters.userId}>
-              <option value={currentUserId}>Your records</option>
-            </select>
-          </label>
+          isAdmin ? (
+            <label className="auth-field">
+              <span>User</span>
+              <select
+                onChange={(event) => updateFilter("userId", event.target.value)}
+                value={filters.userId}
+              >
+                <option value="">All users</option>
+                {owners.map((owner) => (
+                  <option key={owner} value={owner}>
+                    {owner === currentUserId ? "Your records" : owner}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null
         }
       />
       <p aria-live="polite" className="workspace-status">
@@ -69,41 +87,57 @@ export function ScoutRecordsPanel({ currentUserId }: ScoutRecordsPanelProps) {
         />
         {selected ? (
           <article className="scout-record-detail">
-            <h4>{selected.event_type.replaceAll("_", " ")}</h4>
+            <h4>{scoutRecordLabel(selected)}</h4>
             <p>{selected.text}</p>
             <p className="workspace-status">
               {selected.latitude.toFixed(6)}, {selected.longitude.toFixed(6)} ·{" "}
-              {selected.source || "No source"} · {selected.severity} · {selected.visibility}
+              {selected.source || "No source"} · {selected.severity} · {selected.visibility} ·
+              version {selected.revision}
             </p>
             <p className="workspace-status">
-              {selected.visibility === "public"
-                ? "This record, its attachments, and its nearby route are visible on the public Scout map."
-                : "This record is private. Making it public shares its note, location, attachments, and nearby route."}
+              {selected.deleted_at
+                ? "This record is hidden from live views. Its history and attachments remain retained."
+                : selected.visibility === "public"
+                  ? "This record, its attachments, and its nearby route are visible on the public Scout map."
+                  : "This record is private. Making it public shares its note, location, attachments, and nearby route."}
             </p>
-            <ScoutRecordMedia
-              context={route ? <ScoutRouteContext event={selected} points={route} /> : null}
-              leadingActions={
-                <>
-                  <Button
-                    onClick={() => void toggleVisibility(selected)}
-                    type="button"
-                    variant="outline"
-                  >
-                    {selected.visibility === "public" ? "Make private" : "Make public"}
-                  </Button>
-                  <Button
-                    onClick={() => void showRoute(selected)}
-                    type="button"
-                    variant="outline"
-                  >
-                    Show route context
-                  </Button>
-                </>
-              }
-              onShowPlayback={(media) => void showPlayback(media)}
-              playback={playback}
-              record={selected}
-            />
+            {selected.owner_id === currentUserId ? (
+              <ScoutRecordRevisionControls
+                key={`${selected.event_id}-${selected.revision}`}
+                onChanged={refresh}
+                record={selected}
+              />
+            ) : (
+              <p className="workspace-status">
+                Only this record's owner can edit or recover it.
+              </p>
+            )}
+            {!selected.deleted_at && selected.owner_id === currentUserId ? (
+              <ScoutRecordMedia
+                context={route ? <ScoutRouteContext event={selected} points={route} /> : null}
+                leadingActions={
+                  <>
+                    <Button
+                      onClick={() => void toggleVisibility(selected)}
+                      type="button"
+                      variant="outline"
+                    >
+                      {selected.visibility === "public" ? "Make private" : "Make public"}
+                    </Button>
+                    <Button
+                      onClick={() => void showRoute(selected)}
+                      type="button"
+                      variant="outline"
+                    >
+                      Show route context
+                    </Button>
+                  </>
+                }
+                onShowPlayback={(media) => void showPlayback(media)}
+                playback={playback}
+                record={selected}
+              />
+            ) : null}
           </article>
         ) : null}
       </div>

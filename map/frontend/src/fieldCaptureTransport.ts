@@ -2,7 +2,7 @@
 
 import { fieldCaptureToken } from "./authClient";
 
-type FieldCaptureMethod = "GET" | "PATCH" | "POST";
+type FieldCaptureMethod = "DELETE" | "GET" | "PATCH" | "POST";
 
 /** Decode one API response and retain its caller-visible error-detail contract. */
 async function responseJson<T>(response: Response): Promise<T> {

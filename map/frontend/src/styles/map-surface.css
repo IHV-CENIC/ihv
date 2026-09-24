@@ -253,6 +253,22 @@
   backdrop-filter: blur(1rem);
 }
 
+.active-layers .map-overlay-card-surface {
+  gap: 0.4rem;
+  padding: 0.55rem 0;
+}
+
+.active-layers .map-overlay-card-surface > [data-slot="card-header"],
+.active-layers .map-overlay-card-surface [data-slot="card-content"] {
+  padding-right: 0.6rem;
+  padding-left: 0.6rem;
+}
+
+.active-layers .dataset-order-card {
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
 .active-layers [data-slot="card-content"] {
   max-height: min(48vh, 29rem);
   overflow-y: auto;

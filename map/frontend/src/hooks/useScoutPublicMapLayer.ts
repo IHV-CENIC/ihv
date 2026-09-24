@@ -1,6 +1,7 @@
 /** Synchronize deliberately public scout records and their selected route into MapLibre. */
 
 import { useEffect, useRef, type RefObject } from "react";
+import { Marker } from "maplibre-gl";
 import type * as MapLibre from "maplibre-gl";
 
 import { featureCollection, mapFeatureSource } from "../mapFeatureSources";
@@ -13,6 +14,7 @@ import {
   scoutPublicRouteLayer,
 } from "../mapScoutLayers";
 import type { ScoutRecord, ScoutTrackPoint } from "../fieldCaptureContracts";
+import { scoutRecordLabel } from "../scoutRecordPresentation";
 import type { MapFeature } from "../types";
 
 type UseScoutPublicMapLayerOptions = {
@@ -23,6 +25,7 @@ type UseScoutPublicMapLayerOptions = {
   route: ScoutTrackPoint[] | null;
   styleRevision: number;
   visible: boolean;
+  opacity: number;
 };
 
 type GeoJsonSource = { setData: (data: ReturnType<typeof featureCollection>) => void };
@@ -68,10 +71,12 @@ export function useScoutPublicMapLayer({
   route,
   styleRevision,
   visible,
+  opacity,
 }: UseScoutPublicMapLayerOptions) {
   const onSelectRef = useRef(onSelect);
   const clickMapRef = useRef<MapLibre.Map | null>(null);
   const clickHandlerRef = useRef<((event: MapLibre.MapLayerMouseEvent) => void) | null>(null);
+  const labelMarkersRef = useRef<Marker[]>([]);
   onSelectRef.current = onSelect;
 
   useEffect(() => {
@@ -98,6 +103,27 @@ export function useScoutPublicMapLayer({
       "visibility",
       visible ? "visible" : "none",
     );
+    map.setPaintProperty(
+      SCOUT_PUBLIC_POINT_LAYER_ID,
+      "circle-opacity",
+      (0.94 * opacity) / 100,
+    );
+    map.setPaintProperty(SCOUT_PUBLIC_ROUTE_LAYER_ID, "line-opacity", (0.9 * opacity) / 100);
+    labelMarkersRef.current.forEach((marker) => marker.remove());
+    labelMarkersRef.current = visible
+      ? events.map((event) => {
+          const label = document.createElement("button");
+          label.className = "scout-map-label";
+          label.type = "button";
+          label.textContent = scoutRecordLabel(event);
+          label.title = scoutRecordLabel(event);
+          label.style.opacity = String(opacity / 100);
+          label.addEventListener("click", () => onSelectRef.current(event.event_id));
+          return new Marker({ element: label, anchor: "bottom", offset: [0, -12] })
+            .setLngLat([event.longitude, event.latitude])
+            .addTo(map);
+        })
+      : [];
     map.setLayoutProperty(
       SCOUT_PUBLIC_ROUTE_LAYER_ID,
       "visibility",
@@ -112,13 +138,15 @@ export function useScoutPublicMapLayer({
       clickHandlerRef.current = handleScoutClick;
       map.on("click", SCOUT_PUBLIC_POINT_LAYER_ID, handleScoutClick);
     }
-  }, [events, mapReady, mapRef, route, styleRevision, visible]);
+  }, [events, mapReady, mapRef, route, styleRevision, visible, opacity]);
 
   useEffect(
     () => () => {
       const map = clickMapRef.current;
       const handler = clickHandlerRef.current;
       if (map && handler) map.off("click", SCOUT_PUBLIC_POINT_LAYER_ID, handler);
+      labelMarkersRef.current.forEach((marker) => marker.remove());
+      labelMarkersRef.current = [];
       clickMapRef.current = null;
       clickHandlerRef.current = null;
     },

@@ -1,5 +1,5 @@
 import { betterAuth } from "better-auth";
-import { genericOAuth, jwt } from "better-auth/plugins";
+import { admin, genericOAuth, jwt } from "better-auth/plugins";
 
 import { config, pool } from "./config.js";
 import { sendPasswordResetEmail, sendVerificationEmail } from "./email.js";
@@ -40,6 +40,7 @@ export const auth = betterAuth({
     sendVerificationEmail,
   },
   plugins: [
+    admin(),
     genericOAuth({
       config: [
         {

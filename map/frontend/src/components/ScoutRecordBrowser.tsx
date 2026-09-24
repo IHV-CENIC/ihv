@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 import type { ScoutMedia, ScoutRecord, ScoutRecordFilters } from "../fieldCaptureContracts";
-import type { ScoutPlayback } from "../scoutRecordPresentation";
+import { scoutRecordLabel, type ScoutPlayback } from "../scoutRecordPresentation";
 
 type FilterChange = <Key extends keyof ScoutRecordFilters>(
   key: Key,
@@ -118,10 +118,10 @@ export function ScoutRecordList({ onSelect, records, selectedEventId }: ScoutRec
           onClick={() => onSelect(record)}
           type="button"
         >
-          <strong>{record.event_type.replaceAll("_", " ")}</strong>
+          <strong>{scoutRecordLabel(record)}</strong>
           <span>{new Date(record.observed_at).toLocaleString()}</span>
           <span>
-            {record.source || "No source"} · {record.severity}
+            {record.event_type.replaceAll("_", " ")} · {record.severity}
           </span>
         </button>
       ))}

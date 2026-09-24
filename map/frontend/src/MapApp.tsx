@@ -15,6 +15,7 @@ import { SensorControls } from "./components/SensorControls";
 import { TimelineControl } from "./components/TimelineControl";
 import { VegetationIndexHelpDialog } from "./components/VegetationIndexHelpDialog";
 import { useInitialMapFit } from "./hooks/useInitialMapFit";
+import { useActiveLayerDisplay } from "./hooks/useActiveLayerDisplay";
 import { useMapAppState } from "./hooks/useMapAppState";
 import { useMapCatalogLayerSync } from "./hooks/useMapCatalogLayerSync";
 import { useMapReferenceLayerSync } from "./hooks/useMapReferenceLayerSync";
@@ -59,13 +60,32 @@ export default function MapApp() {
       setSensorGrouping,
       setSensorsVisible,
     },
-    enabledDatasetCount,
     initialViewport,
     setViewport,
     showVegetationLegend,
     timeline: { dates, selectedDate, setSelectedDate },
     viewport,
   } = useMapAppState();
+  const layerDisplay = useActiveLayerDisplay();
+  const layerVisible = (id: string) =>
+    id === "sensors" ? sensorsVisible : layerDisplay.isVisible(id);
+  const setLayerVisibility = (id: string, visible: boolean) => {
+    if (id === "sensors") setSensorsVisible(visible);
+    else layerDisplay.setVisibility(id, visible);
+  };
+  const setAllLayerVisibility = (operation: "all" | "none" | "invert") => {
+    layerDisplay.setManyVisible(
+      [
+        "scout",
+        "boundaries",
+        ...datasets.filter((dataset) => dataset.enabled).map((dataset) => dataset.layerId),
+      ],
+      operation,
+    );
+    setSensorsVisible((current) =>
+      operation === "all" ? true : operation === "none" ? false : !current,
+    );
+  };
   const { mapReady, mapRef, styleRevision } = useMapRuntime({
     basemap,
     initialViewport,
@@ -75,17 +95,22 @@ export default function MapApp() {
 
   useMapCatalogLayerSync({
     datasets,
+    isVisible: layerDisplay.isVisible,
     mapReady,
     mapRef,
     selectedDate,
+    opacity: layerDisplay.opacity,
     styleRevision,
   });
   useMapReferenceLayerSync({
     boundaries,
+    boundariesVisible: layerDisplay.isVisible("boundaries"),
+    boundaryOpacity: layerDisplay.opacity("boundaries"),
     mapReady,
     mapRef,
     sensors,
     sensorsVisible,
+    sensorOpacity: layerDisplay.opacity("sensors"),
     styleRevision,
     viewport,
   });
@@ -127,6 +152,9 @@ export default function MapApp() {
             mapRef={mapRef}
             setDisclosures={setDisclosures}
             styleRevision={styleRevision}
+            visible={layerDisplay.isVisible("scout")}
+            setVisible={(visible) => layerDisplay.setVisibility("scout", visible)}
+            opacity={layerDisplay.opacity("scout")}
           />
           <ImageryControls
             datasets={datasets}
@@ -213,8 +241,7 @@ export default function MapApp() {
             </ButtonGroup>
           ) : null}
         </div>
-        {enabledDatasetCount > 0 &&
-        overlayExpanded("overlay:active-layers-visible", enabledDatasetCount > 1) ? (
+        {overlayExpanded("overlay:active-layers-visible", true) ? (
           <MapOverlayCard
             action={
               <Button
@@ -237,14 +264,17 @@ export default function MapApp() {
             }
             onPositionChange={setOverlayCardPosition}
             position={overlayCardPositions.activeLayers}
-            title={
-              <div>
-                <p className="eyebrow">Imagery draw order</p>
-                <h2 id="active-layers-heading">Active Layers</h2>
-              </div>
-            }
+            title={<h2 id="active-layers-heading">Active Layers</h2>}
           >
-            <ActiveLayerStack datasets={datasets} setDatasets={setDatasets} />
+            <ActiveLayerStack
+              datasets={datasets}
+              isVisible={layerVisible}
+              opacity={layerDisplay.opacity}
+              onBulkVisibility={setAllLayerVisibility}
+              onOpacityChange={layerDisplay.setOpacity}
+              onVisibilityChange={setLayerVisibility}
+              setDatasets={setDatasets}
+            />
           </MapOverlayCard>
         ) : null}
         {dates.length ? (

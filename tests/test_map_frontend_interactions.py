@@ -176,7 +176,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
         "const enabledDatasetCount = datasets.filter(({ enabled }) => enabled).length;"
         in app_state
     )
-    assert 'overlayExpanded("overlay:active-layers-visible", enabledDatasetCount > 1)' in app
+    assert 'overlayExpanded("overlay:active-layers-visible", true)' in app
     assert 'aria-label="Hide active layers"' in app
     assert "Show active layers" in imagery_controls
     assert "DatasetSelectionList" in imagery_controls
@@ -200,8 +200,9 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
         "const activeDatasets = datasets.filter(({ enabled }) => enabled);"
         in active_layer_stack
     )
-    assert "Active Layers · top renders on top" in active_layer_stack
-    assert "if (!activeDatasets.length) return null;" in active_layer_stack
+    assert '(["Scout", "Boundaries", "Sensors"] as const)' in active_layer_stack
+    assert "LayerActions" in active_layer_stack
+    assert "onBulkVisibility" in active_layer_stack
     assert "{activeDatasets.map((dataset) => (" in active_layer_stack
     assert "VEGETATION_INDEX_OPTIONS" in dataset_selection_list
     assert "Toggle ${label} imagery" in dataset_selection_list

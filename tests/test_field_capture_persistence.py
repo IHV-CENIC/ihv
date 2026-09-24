@@ -75,7 +75,8 @@ def test_shared_ownership_predicate_preserves_private_authorization_contracts() 
             (session_id, owner_id),
         ),
         (
-            "select 1 from gis.field_capture_events where event_id = %s and owner_id = %s",
+            "select 1 from gis.field_capture_events where event_id = %s "
+            "and owner_id = %s and deleted_at is null",
             (event_id, owner_id),
         ),
     ]
@@ -87,6 +88,7 @@ def test_shared_ownership_predicate_preserves_private_authorization_contracts() 
 
     assert set(field_capture_persistence.__all__) == {
         "FieldCaptureNotFoundError",
+        "FieldCaptureRevisionConflictError",
         "require_owned_record",
     }
     assert "require_owned_session" not in field_capture_persistence.__dict__
@@ -264,9 +266,15 @@ def test_scout_event_queries_prepend_their_own_access_scope() -> None:
 
     private_query, private_parameters = calls[0]
     public_query, public_parameters = calls[1]
-    assert "where event.owner_id = %s and event.observed_at >= %s" in private_query
+    assert (
+        "where event.owner_id = %s and event.deleted_at is null and event.observed_at >= %s"
+        in private_query
+    )
     assert private_parameters == ["owner_123", date_from, "scout_observation"]
-    assert "where event.visibility = 'public' and event.observed_at >= %s" in public_query
+    assert (
+        "where event.visibility = 'public' and event.deleted_at is null "
+        "and event.observed_at >= %s" in public_query
+    )
     assert public_parameters == [date_from, "scout_observation", "public_scout"]
 
 

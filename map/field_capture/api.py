@@ -16,6 +16,7 @@ from map.field_capture.api_authenticated_media_routes import (
     register_authenticated_media_routes,
 )
 from map.field_capture.api_capture_routes import register_capture_routes
+from map.field_capture.api_event_revision_routes import register_event_revision_routes
 from map.field_capture.api_public_media_routes import register_public_media_routes
 from map.field_capture.api_scout_routes import register_scout_routes
 from map.field_capture.auth import (
@@ -52,7 +53,7 @@ def create_app() -> FastAPI:
             CORSMiddleware,
             allow_origins=list(settings.allowed_origins),
             allow_credentials=False,
-            allow_methods=["GET", "POST", "PATCH"],
+            allow_methods=["GET", "POST", "PATCH", "DELETE"],
             allow_headers=["Authorization", "Content-Type"],
         )
 
@@ -86,6 +87,9 @@ def create_app() -> FastAPI:
         app,
         repository=repository,
         current_identity=current_identity,
+    )
+    register_event_revision_routes(
+        app, repository=repository, current_identity=current_identity
     )
     register_scout_routes(
         app,

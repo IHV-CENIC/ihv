@@ -35,8 +35,9 @@ class ScoutEventQueryRepository:
 
     def list_scout_events(
         self,
-        owner_id: str,
+        owner_id: str | None,
         *,
+        deleted_only: bool = False,
         date_from: datetime | None = None,
         date_to: datetime | None = None,
         event_type: str | None = None,
@@ -57,8 +58,11 @@ class ScoutEventQueryRepository:
             At most 250 newest records owned by ``owner_id`` without storage identities.
         """
 
-        conditions = ["event.owner_id = %s"]
-        parameters: list[object] = [owner_id]
+        conditions = ["event.owner_id = %s"] if owner_id is not None else []
+        conditions.append(
+            "event.deleted_at is not null" if deleted_only else "event.deleted_at is null"
+        )
+        parameters: list[object] = [owner_id] if owner_id is not None else []
         filter_conditions, filter_parameters = _scout_event_filter_terms(
             date_from=date_from,
             date_to=date_to,
@@ -69,6 +73,16 @@ class ScoutEventQueryRepository:
         conditions.extend(filter_conditions)
         parameters.extend(filter_parameters)
         return self._list_scout_events(conditions, parameters)
+
+    def list_scout_owners(self) -> list[str]:
+        """List owner IDs with retained Scout records for a verified admin."""
+
+        with self.connection, self.connection.cursor() as cursor:
+            cursor.execute(
+                f"select distinct owner_id from {self.schema}.field_capture_events "
+                "order by owner_id"
+            )
+            return [str(row[0]) for row in cursor.fetchall()]
 
     def list_public_scout_events(
         self,
@@ -94,7 +108,7 @@ class ScoutEventQueryRepository:
             At most 250 newest public records with display-safe media metadata.
         """
 
-        conditions = ["event.visibility = 'public'"]
+        conditions = ["event.visibility = 'public'", "event.deleted_at is null"]
         parameters: list[object] = []
         filter_conditions, filter_parameters = _scout_event_filter_terms(
             date_from=date_from,
@@ -131,6 +145,9 @@ class ScoutEventQueryRepository:
                        event.severity, event.visibility, event.observed_at, event.text,
                        st_x(event.geom), st_y(event.geom),
                        nullif(event.record #>> '{{metadata,source}}', ''),
+                       nullif(event.record #>> '{{metadata,title}}', ''),
+                       nullif(event.record #>> '{{metadata,transcript_draft}}', ''),
+                       event.revision, event.deleted_at,
                        coalesce(media.items, '[]'::json)
                 from {self.schema}.field_capture_events as event
                 left join lateral (

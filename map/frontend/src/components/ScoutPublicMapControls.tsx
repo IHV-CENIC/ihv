@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
 import { useScoutPublicRecords } from "../hooks/useScoutPublicRecords";
+import { scoutRecordLabel } from "../scoutRecordPresentation";
 import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";
 import {
   ScoutRecordFilterFields,
@@ -28,6 +29,9 @@ type ScoutPublicMapControlsProps = {
   mapRef: RefObject<MapLibre.Map | null>;
   setDisclosures: Dispatch<SetStateAction<Record<string, boolean>>>;
   styleRevision: number;
+  visible: boolean;
+  setVisible: (visible: boolean) => void;
+  opacity: number;
 };
 
 /** Show a stable fragment of a voluntarily public ID without implying it is a display name. */
@@ -42,6 +46,9 @@ export function ScoutPublicMapControls({
   mapRef,
   setDisclosures,
   styleRevision,
+  visible,
+  setVisible,
+  opacity,
 }: ScoutPublicMapControlsProps) {
   const {
     clearFilters,
@@ -52,13 +59,11 @@ export function ScoutPublicMapControls({
     route,
     selected,
     selectRecord,
-    setVisible,
     showPlayback,
     sources,
     status,
     updateFilter,
-    visible,
-  } = useScoutPublicRecords({ mapReady, mapRef, styleRevision });
+  } = useScoutPublicRecords({ mapReady, mapRef, styleRevision, visible, opacity });
 
   return (
     <MapControlPanel
@@ -140,7 +145,7 @@ export function ScoutPublicMapControls({
           />
           {selected ? (
             <article className="scout-record-detail">
-              <h4>{selected.event_type.replaceAll("_", " ")}</h4>
+              <h4>{scoutRecordLabel(selected)}</h4>
               <p>{selected.text}</p>
               <p className="workspace-status">
                 {selected.latitude.toFixed(6)}, {selected.longitude.toFixed(6)} ·{" "}

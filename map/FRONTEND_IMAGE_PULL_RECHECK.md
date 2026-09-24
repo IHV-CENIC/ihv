@@ -47,8 +47,8 @@ This check changed no Deployment setting and left no probe Pod running.
 ## Closeout and regular audit
 
 The reservation was still present at the September 24 follow-up. The requested recheck is
-complete, and the frontend Deployment exclusion remains. During a regular node-exclusion
-audit after the reservation ends, repeat the selector-bound probe with the current immutable
-frontend digest and `imagePullPolicy: Always`. Record pull events, container image ID, and the
-result on this node. Remove the exclusion only after that direct pull and a live frontend
-health check pass there.
+complete, and the frontend Deployment exclusion remains. During a regular node-exclusion audit
+after the reservation ends, repeat the selector-bound probe with the current immutable frontend
+digest and `imagePullPolicy: Always`. Record pull events, container image ID, and the result on
+this node. Remove the exclusion only after that direct pull and a live frontend health check
+pass there.

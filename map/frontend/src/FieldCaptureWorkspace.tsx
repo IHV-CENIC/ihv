@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -14,21 +15,46 @@ import { FieldCaptureAccountCard } from "./components/FieldCaptureAccountCard";
 import { FieldCaptureSubmissionForm } from "./components/FieldCaptureSubmissionForm";
 import { ScoutModeControls } from "./components/ScoutModeControls";
 import { ScoutRecordsPanel } from "./components/ScoutRecordsPanel";
+import { WorkspaceSection } from "./components/WorkspaceSection";
 import { createCaptureSession } from "./fieldCaptureCaptureApi";
 import { useScoutMode } from "./hooks/useScoutMode";
 
 /** Gate the private workspace by session and compose authenticated capture tools. */
+type WorkspacePanelState = { note: boolean; records: boolean };
+const WORKSPACE_PANELS_KEY = "ihv-field-workspace-panels-v1";
+
+function initialWorkspacePanels(): WorkspacePanelState {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(WORKSPACE_PANELS_KEY) || "null");
+    return {
+      note: typeof saved?.note === "boolean" ? saved.note : true,
+      records: typeof saved?.records === "boolean" ? saved.records : true,
+    };
+  } catch {
+    return { note: true, records: true };
+  }
+}
+
 export default function FieldCaptureWorkspace() {
   const { data: session, isPending, refetch } = authClient.useSession();
   const [actionError, setActionError] = useState<string | null>(null);
   const [captureSessionId, setCaptureSessionId] = useState<string | null>(null);
   const [isStartingCapture, setIsStartingCapture] = useState(false);
+  const [panels, setPanels] = useState(initialWorkspacePanels);
   const scoutMode = useScoutMode(captureSessionId);
 
   useEffect(() => {
     document.body.classList.add("field-capture-page");
     return () => document.body.classList.remove("field-capture-page");
   }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(WORKSPACE_PANELS_KEY, JSON.stringify(panels));
+    } catch {
+      // The workspace remains usable when browser storage is disabled.
+    }
+  }, [panels]);
 
   async function refreshSession() {
     await refetch();
@@ -85,8 +111,15 @@ export default function FieldCaptureWorkspace() {
                 stay scoped to your account.
               </CardDescription>
             </div>
-            <Button onClick={() => void signOut()} type="button" variant="outline">
-              Sign out
+            <Button
+              asChild
+              aria-label="Close workspace and return to map"
+              size="icon"
+              variant="outline"
+            >
+              <a href="/" title="Close workspace and return to map">
+                <X aria-hidden="true" />
+              </a>
             </Button>
           </div>
         </CardHeader>
@@ -112,14 +145,35 @@ export default function FieldCaptureWorkspace() {
               <ScoutModeControls scoutMode={scoutMode} />
             </>
           ) : null}
-          <FieldCaptureSubmissionForm
-            captureSessionId={captureSessionId}
-            trackedPosition={scoutMode.latestPosition}
-          />
-          <ScoutRecordsPanel currentUserId={session.user.id} />
+          <WorkspaceSection
+            id="field-note"
+            onOpenChange={(open) => setPanels((current) => ({ ...current, note: open }))}
+            open={panels.note}
+            title="Standalone field note"
+          >
+            <FieldCaptureSubmissionForm
+              captureSessionId={captureSessionId}
+              trackedPosition={scoutMode.latestPosition}
+            />
+          </WorkspaceSection>
+          <WorkspaceSection
+            id="scout-records"
+            onOpenChange={(open) => setPanels((current) => ({ ...current, records: open }))}
+            open={panels.records}
+            title="Scout records"
+          >
+            <ScoutRecordsPanel
+              currentUserId={session.user.id}
+              isAdmin={
+                session.user.role?.split(",").some((role) => role.trim() === "admin") || false
+              }
+            />
+          </WorkspaceSection>
           {actionError ? <p className="auth-error">{actionError}</p> : null}
-          <div className="workspace-links">
-            <a href="/">Public map</a>
+          <div className="workspace-footer">
+            <Button onClick={() => void signOut()} type="button" variant="outline">
+              Sign out
+            </Button>
           </div>
         </CardContent>
       </Card>

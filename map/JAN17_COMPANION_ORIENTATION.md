@@ -20,17 +20,17 @@ capture sequences as missing bands.
 
 An ETag-bound S3 range read fetched the first 65,536 bytes of every RGB JPG. ExifTool read a
 DJI `GimbalPitchDegree` from all 298 headers. It found 133 at −60.0° and 165 at −59.9°; none
-were missing. The DJI nadir reference is about −90°. Every reviewed RGB image is about 30°
-from nadir, beyond the 10° admission limit. The source is therefore an oblique set on its own.
+were missing. The DJI nadir reference is about −90°. Every reviewed RGB image is about 30° from
+nadir, beyond the 10° admission limit. The source is therefore an oblique set on its own.
 
 The per-image S3 key, size, ETag, header hash, model, and pitch are in
 `tmp/orientation-20260924/jan17-companion-rgb-headers.json` (SHA-256
-`d689de60206f224883b60f009a62232679056fc00a914d209fa7ab8827256bca`). The range
-reads used `IfMatch` against each listed ETag. Spectral TIFF pitch headers were not sampled;
-the RGB evidence is sufficient to exclude the whole set under the orientation policy.
+`d689de60206f224883b60f009a62232679056fc00a914d209fa7ab8827256bca`). The range reads used
+`IfMatch` against each listed ETag. Spectral TIFF pitch headers were not sampled; the RGB
+evidence is sufficient to exclude the whole set under the orientation policy.
 
 ## Decision
 
-Keep `DJI_202601171603_002` and the combined January 17 Cd mission out of direct ODM.
-Preserve all source objects, the existing approval record, and the processing hold. This
-review does not assess other uses for the oblique imagery.
+Keep `DJI_202601171603_002` and the combined January 17 Cd mission out of direct ODM. Preserve
+all source objects, the existing approval record, and the processing hold. This review does not
+assess other uses for the oblique imagery.

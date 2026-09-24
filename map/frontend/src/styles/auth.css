@@ -102,8 +102,7 @@
   background: rgb(255 255 255 / 15%);
 }
 
-.auth-card-actions > a,
-.workspace-links > a {
+.auth-card-actions > a {
   color: #a8d9b2;
   font-size: 0.85rem;
 }
@@ -131,6 +130,13 @@
 
 .workspace-card {
   width: min(100%, 46rem);
+  min-height: calc(100dvh - 3rem);
+}
+
+.workspace-card .auth-card-actions {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
 }
 
 .workspace-heading {
@@ -143,4 +149,5 @@
 .workspace-heading > div {
   display: grid;
   gap: 0.35rem;
+  min-width: 0;
 }

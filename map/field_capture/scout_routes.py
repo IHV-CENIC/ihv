@@ -48,7 +48,7 @@ class ScoutRouteRepository:
                 f"""
                 select session_id, owner_id, observed_at
                 from {self.schema}.field_capture_events
-                where event_id = %s and visibility = 'public'
+                where event_id = %s and visibility = 'public' and deleted_at is null
                 """,
                 (event_id,),
             )

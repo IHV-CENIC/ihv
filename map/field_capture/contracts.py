@@ -48,6 +48,32 @@ class ScoutEventVisibilityUpdateRequest(BaseModel):
     visibility: Literal["private", "public"]
 
 
+class ScoutEventEditRequest(BaseModel):
+    """Replace user-editable fields of an owned record at one known revision."""
+
+    expected_revision: Annotated[int, Field(ge=1)]
+    event_type: Literal["note", "scout_observation"]
+    text: Annotated[str, Field(min_length=1, max_length=10000)]
+    title: Annotated[str, Field(max_length=255)]
+    transcript_draft: Annotated[str, Field(max_length=10000)] = ""
+    severity: Literal["info", "low", "medium", "high", "critical"]
+    visibility: Literal["private", "public"]
+    longitude: Annotated[float, Field(ge=-180, le=180)]
+    latitude: Annotated[float, Field(ge=-90, le=90)]
+
+
+class ScoutEventRevisionRequest(BaseModel):
+    """Require a known current version for deletion or recovery."""
+
+    expected_revision: Annotated[int, Field(ge=1)]
+
+
+class ScoutEventRestoreRequest(ScoutEventRevisionRequest):
+    """Choose a retained version to restore into a new current version."""
+
+    target_revision: Annotated[int, Field(ge=1)]
+
+
 class PresignUploadRequest(BaseModel):
     """Request one server-owned S3 PUT URL for an event or capture session."""
 
