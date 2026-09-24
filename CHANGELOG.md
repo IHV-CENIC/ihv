@@ -2,6 +2,11 @@
 
 ## 2026-09-24
 
+- Start a second isolated July 24 F ODM trial from the saved 191-camera reconstruction. The
+  first bounded trial omitted six positions around its central smear; the saved checkpoint
+  retains three of those six. Rerun point filtering and downstream stages with the reviewed
+  boundary, keep both earlier outputs, and hold publication pending image-quality review.
+
 - Review the isolated July 24 F bounded ODM trial. It finished with a 185 by 166 m terrain mesh
   and a four-band orthophoto, but retained only 188 of 194 camera positions. A full pixel audit
   found 94.959% valid coverage inside F. The central smear, west-edge gaps, and remaining low

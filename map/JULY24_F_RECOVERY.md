@@ -88,3 +88,26 @@ pixel-level registration test. These visible defects, the six dropped camera pos
 residual low elevation keep **publication and catalog registration on hold**. Inspect the
 missing shots and the central texture/terrain seam before deciding on another trial or an
 approved partial product. Preserve both the failed checkpoint and the bounded trial.
+
+## Reuse the stronger reconstruction
+
+The six camera positions omitted by the bounded trial are captures 0118, 0125, 0131, 0138,
+0149, and 0156. They cluster near the central and east part of the visible smear. The failed
+reconstruction retained 0125, 0131, and 0138, but omitted the other three. The six native RGB
+and green image samples have visible vineyard detail without obvious motion blur. Their
+location is evidence for investigating the seam, not proof that the missing positions caused
+it. Contact sheets and the exact filename comparison are under
+`tmp/july24-f-20260924/trial-audit/`.
+
+The failed checkpoint contains 1,598 objects and 12,194,078,737 bytes, including its saved
+191-shot OpenSfM reconstruction. Pinned ODM 3.6.2 accepts
+[`--rerun-from odm_filterpoints`](https://github.com/OpenDroneMap/ODM/blob/v3.6.2/opendm/config.py),
+which reruns that stage and the following stages while retaining earlier results. The new
+isolated Job `map-odm-july24-f-reuse191-trial-20260924` copies that checkpoint and the 970
+current source images, checks that the saved reconstruction has 191 shots, removes stale
+downstream artifacts, then reruns from point filtering with the same reviewed boundary and
+`--skip-3dmodel`. Its Job spec passed a Kubernetes server-side dry run. Both its success and
+failure S3 prefixes were empty before launch. The Job started on September 24 and writes only
+to its own `odm-trials/` or `odm-checkpoints/` prefix. It does not alter the failed checkpoint,
+the earlier bounded trial, the published product, or the catalog. Review its mesh, camera
+retention, raster validity, rows, and band registration before any publication decision.
