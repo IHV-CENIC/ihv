@@ -100,12 +100,10 @@
     product beside the separate Big 2 product. Evidence:
     `tmp/contribution-verification-20260923/june17/`.
 
-<!-- working-on: Repair workspace sizing for the February 8 DJI_202602081241_003 reconstruction. -->
-
-- [/] Repair workspace sizing for the February 8 `DJI_202602081241_003` reconstruction. Its Pod
-  was evicted because the workspace exceeded 328 GiB. Audit peak workspace demand and available
-  node storage before a bounded retry. Preserve source files and unrelated running jobs.
-  Evidence: `tmp/contribution-verification-20260922/march3/other-job-failure.json`.
+- [x] Resolve the February 8 `DJI_202602081241_003` workspace sizing investigation. Its Pod was
+      evicted because the workspace exceeded 328 GiB. Audit peak workspace demand and available
+      node storage before a bounded retry. Preserve source files and unrelated running jobs.
+      Evidence: `tmp/contribution-verification-20260922/march3/other-job-failure.json`.
   - September 23: deployed the optional workspace budget to both Dagster services and the
     controller. All 62 default manifests remain unchanged. The 656 GiB capacity preflight
     passed. Queued suspended retry
@@ -117,7 +115,7 @@
     limit on September 23. The upload stage did not run. Sampled memory reached 285 GiB, and
     the node had about 414 GiB available just before the kill. These samples do not show the
     exact peak. The processor sent its log only to the lost workspace, so its last ODM stage is
-    unknown. Keep this item open until a memory-sized retry completes and publishes.
+    unknown. This run did not establish enough memory for texturing.
   - A 512 GiB retry stopped at its 720 GiB free-space guard on a different node with only about
     369 GiB free. It did not download sources or run ODM. A Fiona-pinned retry could not
     schedule its 512 GiB memory request and was closed before any container started. A third
@@ -125,8 +123,14 @@
     the kubelet filesystem. Its processor reserves 16 CPUs and sets ODM concurrency to 16.
     Controller v23 runs the verified image. The third Job scheduled on that node, and its
     download guard measured 3,642,598,712 KiB free against the 754,974,720 KiB minimum.
-    Download finished at 21:04:57 UTC. ODM is running and has reached image matching.
-    Processing and publication remain open. Evidence: `tmp/odm-memory-20260923/`.
+    Download finished at 21:04:57 UTC. ODM reached texturing, then the processor was
+    `OOMKilled` at its 512 GiB limit on September 24 at 18:27 UTC. The uploader never started.
+    The 656 GiB workspace avoided another disk eviction through texturing, but the full peak
+    disk and memory needs remain unknown. The source is also mixed view: 298 of 697 RGB headers
+    are oblique. Close this combined-source retry under the whole-set orientation exclusion. Do
+    not requeue or publish it. Preserve all native source files, failed Jobs, approval history,
+    and logs. A separate nadir-only proposal needs new review. Evidence:
+    `tmp/odm-memory-20260923/`, `map/ORIENTATION_SOURCE_AUDIT.md`.
 
 - [x] Compare the retained June 17 joint and separate Big 2 products with other Big 2 dates.
       Offsets vary across Big 2: 0.05 m at the central pad, 0.38 m at the eastern track, and
@@ -360,7 +364,7 @@
     failure, seven node-local processor failures, and three oblique holds. The remaining source
     audit is still open.
   - A September 24 ETag-bound RGB header screen covers nine failed or active processor entries:
-    4,555 readable M3M JPGs. Five entries are oblique or mixed view, including the active
+    4,555 readable M3M JPGs. Five entries are oblique or mixed view, including the then-active
     February 8 Cb+Cc Job. Four failed entries have nadir RGB headers. July 24 F passed a fresh
     all-image preflight: 970 parsed photos and source hashes, with no unknown or non-nadir
     pitches. The other three still need preflights. See `ORIENTATION_SOURCE_AUDIT.md`. Keep the

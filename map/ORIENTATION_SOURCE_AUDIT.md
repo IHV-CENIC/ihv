@@ -50,6 +50,25 @@ entry and approval manifest remain unchanged. The cache and review remain on
 `map-direct-odm-scratch`; `tmp/orientation-20260924/july24-f-preflight-readback.json` records
 the readback. The other three nadir-screened failed entries still need all-image preflights.
 
+## February 8 Cb+Cc processor outcome
+
+The active Job `map-odm-retry-drone-multispectral-20260208-dji-2026020-0f4912d3` failed at
+18:27 UTC on September 24. Kubernetes reports that its 512 GiB processor was `OOMKilled` with
+exit code 137 during texturing. The last retained stdout lines were loading textured model
+materials. Its uploader stayed in `PodInitializing`, so this attempt uploaded neither a
+checkpoint nor a product. The live approval records this candidate as `failed` with reason
+`local_odm_job_failed` and keeps its eight retry-history entries.
+
+The 656 GiB workspace guard had passed on the audited node, and the run reached texturing
+without another disk eviction. The actual peak disk need and memory need remain unknown. The
+298 oblique RGB headers independently make this combined source ineligible for another ODM
+processor retry. Keep its native source and failed Job evidence. Any separate nadir-only
+proposal needs its own source and optical review before admission.
+
+Evidence: `tmp/orientation-20260924/feb8-failed-job-20260924.json`,
+`tmp/orientation-20260924/feb8-failed-pod-20260924.json`, and
+`tmp/orientation-20260924/feb8-approval-readback-20260924.json`.
+
 Evidence: `tmp/orientation-20260924/processor-source-header-audit.ndjson` has each selected
 key, size, ETag, last-modified time, header hash, model, and pitch, plus an inventory hash for
 each entry. Its SHA-256 is `5d6b1cfa46d99606eb693fef3fcab6c3eea87cdf9e7a8f84e7c020712fdf6712`.
