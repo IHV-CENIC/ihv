@@ -4,8 +4,9 @@
 
 - Filter `(0, 0)` missing-GPS markers from sidecar parsing before intake counts and spatial
   assignment. A regression routes the June 8 Mini track with 630 zero pairs to `missing_gps`
-  review. A June 1 Mini track keeps its 5,476 valid points despite 959 later zero pairs.
-  Runtime rollout remains open.
+  review. A June 1 Mini track keeps its 5,476 valid points despite 959 later zero pairs. Roll
+  out the verified Dagster image to the webserver, daemon, and run launcher. Read both stored
+  SRTs through the deployed parser to confirm the counts.
 
 - Audit the missing March 25 M3M videos on the Mac Studio, S3, and Nextcloud. Confirm both
   complete MP4s are absent from live storage and this account's Nextcloud deleted files. The
