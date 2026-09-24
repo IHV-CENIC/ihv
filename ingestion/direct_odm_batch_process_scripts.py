@@ -24,6 +24,7 @@ def build_process_script(
     workdir: str,
     odm_options: str,
     profile: DirectOdmResourceProfile,
+    require_metadata: bool = False,
 ) -> str:
     """Build the processor command for one approved direct-ODM entry.
 
@@ -42,7 +43,9 @@ def build_process_script(
     """
 
     if entry.get("odm_orthophoto_strategy") is None:
-        return _standard_process_script(job_id, workdir, odm_options, profile)
+        return _standard_process_script(
+            job_id, workdir, odm_options, profile, require_metadata=require_metadata
+        )
     return direct_odm_orthophoto_recovery.build_recovery_process_script(
         entry,
         workdir=workdir,
@@ -55,6 +58,8 @@ def _standard_process_script(
     workdir: str,
     odm_options: str,
     profile: DirectOdmResourceProfile,
+    *,
+    require_metadata: bool,
 ) -> str:
     """Build the normal full-workspace ODM invocation.
 
@@ -68,19 +73,14 @@ def _standard_process_script(
         Bash script that preflights GDAL, patches bounded upstream behavior, and runs ODM.
     """
 
+    from ingestion.direct_odm_metadata_job import verify_metadata_script
+
     return (
         "set -euo pipefail\n"
         + gdal_tool_preflight()
         + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
-        + "python3 - <<'PY'\n"
-        + "from pathlib import Path\n"
-        + "path = Path('/code/venv/lib/python3.12/site-packages/exifread/core/exif_header.py')\n"
-        + "source = path.read_text()\n"
-        + "old = 'printable = str(values[0])'\n"
-        + "new = 'printable = str(values[0]) if values else \"\"'\n"
-        + "if old in source: path.write_text(source.replace(old, new, 1))\n"
-        + "elif new not in source: raise SystemExit('expected exifread expression not found')\n"
-        + "PY\n"
+        + (verify_metadata_script(workdir) if require_metadata else "")
+        + exifread_patch_script()
         + "python3 - <<'PY'\n"
         + "from pathlib import Path\n"
         + "path = Path('/code/opendm/concurrency.py')\n"
@@ -91,6 +91,22 @@ def _standard_process_script(
         + "elif new not in source: raise SystemExit('expected ODM memory expression not found')\n"
         + "PY\n"
         + f"python3 run.py {odm_options} --feature-type sift --max-concurrency {profile.cpu} \\\n  --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" \\\n  --project-path /workspace '{job_id}'\n"
+    )
+
+
+def exifread_patch_script() -> str:
+    """Apply the reviewed exifread fix in each fresh pinned ODM container."""
+
+    return (
+        "python3 - <<'PY'\n"
+        "from pathlib import Path\n"
+        "path = Path('/code/venv/lib/python3.12/site-packages/exifread/core/exif_header.py')\n"
+        "source = path.read_text()\n"
+        "old = 'printable = str(values[0])'\n"
+        "new = 'printable = str(values[0]) if values else \"\"'\n"
+        "if old in source: path.write_text(source.replace(old, new, 1))\n"
+        "elif new not in source: raise SystemExit('expected exifread expression not found')\n"
+        "PY\n"
     )
 
 

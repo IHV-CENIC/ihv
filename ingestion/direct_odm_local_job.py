@@ -14,6 +14,8 @@ from typing import Any
 from common.text_values import identifier_slug
 from ingestion.media_storage_paths import published_set_prefix
 from ingestion.direct_odm_batch_process_job import build_direct_odm_job
+from ingestion.direct_odm_batch_job_support import DIRECT_ODM_SCRATCH_CLAIM
+from ingestion.direct_odm_metadata_job import verify_metadata_script
 from ingestion.direct_odm_batch_transfer_jobs import build_direct_odm_transfer_job
 from ingestion.kubernetes_job_identity import bounded_kubernetes_job_name
 from ingestion.kubernetes_rclone_container import rclone_config_script
@@ -26,7 +28,11 @@ def local_odm_job_name(dataset_id: str) -> str:
 
 
 def build_local_odm_job(
-    entry: Mapping[str, Any], *, batch_id: str, job_name: str | None = None
+    entry: Mapping[str, Any],
+    *,
+    batch_id: str,
+    job_name: str | None = None,
+    require_metadata: bool = False,
 ) -> dict[str, Any]:
     """Build ordered download, processing, and verified-upload containers.
 
@@ -39,7 +45,7 @@ def build_local_odm_job(
     memory reservation and limit. Invalid or reduced budgets raise ``ValueError``.
     """
 
-    job = build_direct_odm_job(entry, batch_id=batch_id)
+    job = build_direct_odm_job(entry, batch_id=batch_id, require_metadata=require_metadata)
     pod = job["spec"]["template"]["spec"]
     process = pod["containers"][0]
     download_job = build_direct_odm_transfer_job(
@@ -77,6 +83,19 @@ def build_local_odm_job(
         '*) echo "ODM requires a local disk filesystem: $filesystem" >&2; exit 1;; esac\n'
     )
     download["args"][0] = "set -eu\n" + guard + download["args"][0]
+    if require_metadata:
+        metadata_dir = "/odm-metadata/odm-" + identifier_slug(entry["dataset_id"])
+        cache_source = shlex.quote(metadata_dir + "/images.json")
+        cache_target = shlex.quote(workdir + "/images.json")
+        download["args"][0] += (
+            f"cp -- {cache_source} {cache_target}\n"
+            f"cp -- {shlex.quote(metadata_dir + '/odm-metadata-source-sha256.json')} "
+            f"{shlex.quote(workdir + '/odm-metadata-source-sha256.json')}\n"
+            + verify_metadata_script(workdir)
+        )
+        download["volumeMounts"].append(
+            {"name": "metadata", "mountPath": "/odm-metadata", "readOnly": True}
+        )
     command = process["args"][0]
     # The final transfer container must run even when ODM exits unsuccessfully.
     process["args"][0] = _local_process_script(command, workdir, guard)
@@ -95,6 +114,16 @@ def build_local_odm_job(
         {"name": "workspace", "emptyDir": {"sizeLimit": storage}},
         *[v for v in transfer_pod["volumes"] if v["name"] != "workspace"],
     ]
+    if require_metadata:
+        pod["volumes"].append(
+            {
+                "name": "metadata",
+                "persistentVolumeClaim": {
+                    "claimName": DIRECT_ODM_SCRATCH_CLAIM,
+                    "readOnly": True,
+                },
+            }
+        )
     job["metadata"]["name"] = name
     job["spec"]["activeDeadlineSeconds"] = 216000
     return job

@@ -1679,10 +1679,14 @@ The Dagster UI intentionally exposes a small operator surface:
   plan. Direct ODM execution is an explicit operator-led Kubernetes Job.
 - `map_sorted_extractor_job`: select one source-only sorted set, then explicitly run bounded
   ExifTool/ffprobe/GDAL/Rasterio extraction through temporary S3 downloads.
-- `map_direct_odm_batch_job`: persist an explicit M3M still-image approval manifest, submit all
-  queued direct ODM compute Jobs without a local concurrency cap, hand each completed CephFS
-  workspace to a separate low-resource uploader, then resume through full-resolution COG
-  publication, public inspection, TiTiler, and live STAC registration.
+- `map_direct_odm_batch_job`: persist an explicit M3M still-image approval manifest, download
+  each approved source set to shared scratch, and run the pinned ODM 3.6.2 dataset stage with 2
+  CPUs and 16 GiB before submitting full-resource processing. The metadata Job writes ODM's
+  native `images.json` and a SHA-256 manifest for every source file. The processor checks the
+  cache and source bytes before using the metadata. Node-local processing downloads its sources
+  again and checks them against the same manifest; the shared scratch path keeps its sources.
+  Completed CephFS workspaces go to a separate low-resource uploader, then resume through
+  full-resolution COG publication, public inspection, TiTiler, and live STAC registration.
 - `standalone_sorted_media_metadata_report_job`: refresh only the sorted file-level metadata
   report by discovering sorted sets, extracting each set through the current unsorted intake
   set logic in its own Kubernetes step pod, and merging the partial reports into the standard

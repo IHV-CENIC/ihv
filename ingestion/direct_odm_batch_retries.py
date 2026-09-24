@@ -81,11 +81,19 @@ def retry_failed_direct_odm_entry(
     if _kubernetes.job_state(client, retry_name, namespace=retry_namespace) != "missing":
         raise ValueError(f"direct ODM retry Job already exists: {retry_name}")
 
-    job = _build_direct_job(entry, batch_id=f"direct-retry-{retry_token}")
+    require_metadata = bool(execution.get("odm_metadata_job_name"))
+    job = _build_direct_job(
+        entry,
+        batch_id=f"direct-retry-{retry_token}",
+        require_metadata=require_metadata,
+    )
     local_workspace = entry.get("workspace_mode") == "node_local"
     if local_workspace:
         job = build_local_odm_job(
-            entry, batch_id=f"direct-retry-{retry_token}", job_name=retry_name
+            entry,
+            batch_id=f"direct-retry-{retry_token}",
+            job_name=retry_name,
+            require_metadata=require_metadata,
         )
     next_state = "local_odm_submitted" if local_workspace else "odm_submitted"
     labels = dict(job["metadata"]["labels"])

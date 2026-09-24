@@ -52,6 +52,10 @@ def test_failed_cog_jobs_are_deleted_and_resubmitted_with_a_bounded_retry(
     args["create_approval"] = False
     advance_direct_odm_batch(**args)
     for job in api.created:
+        if job["metadata"]["name"].startswith("map-odm-metadata-"):
+            api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
+    advance_direct_odm_batch(**args)
+    for job in api.created:
         if job["metadata"]["name"].startswith("map-odm-"):
             api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
     advance_direct_odm_batch(**args)
@@ -114,6 +118,10 @@ def test_failed_workspace_upload_is_deleted_and_resubmitted(
     for job in api.created:
         api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
     args["create_approval"] = False
+    advance_direct_odm_batch(**args)
+    for job in api.created:
+        if job["metadata"]["name"].startswith("map-odm-metadata-"):
+            api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
     advance_direct_odm_batch(**args)
     for job in api.created:
         if job["metadata"]["name"].startswith("map-odm-"):

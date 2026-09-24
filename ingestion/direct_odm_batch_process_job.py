@@ -31,7 +31,9 @@ from common.text_values import identifier_slug as _identifier_slug
 DIRECT_ODM_PROCESS_IMAGE = "docker.io/opendronemap/odm:3.6.2"
 
 
-def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str, Any]:
+def build_direct_odm_job(
+    entry: Mapping[str, Any], *, batch_id: str, require_metadata: bool = False
+) -> dict[str, Any]:
     """Build the processor Job for an approved source set already on CephFS.
 
     Args:
@@ -64,6 +66,7 @@ def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str
                 _odm_options(str(entry["asset_class"])),
                 profile,
                 entry,
+                require_metadata=require_metadata,
             )
         ],
         volumes=[direct_odm_scratch_workspace_volume()],
@@ -76,6 +79,8 @@ def _process_container(
     odm_options: str,
     profile: DirectOdmResourceProfile,
     entry: Mapping[str, Any],
+    *,
+    require_metadata: bool,
 ) -> dict[str, Any]:
     """Build the CPU-only ODM processor container for one approved entry.
 
@@ -101,6 +106,7 @@ def _process_container(
                 workdir=workdir,
                 odm_options=odm_options,
                 profile=profile,
+                require_metadata=require_metadata,
             )
         ],
         "env": [

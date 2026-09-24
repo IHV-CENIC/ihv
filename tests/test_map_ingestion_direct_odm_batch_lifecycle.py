@@ -48,9 +48,9 @@ def test_first_tick_persists_approval_and_submits_every_still_image(
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["source_report"] == str(metadata_path)
     assert result["summary"]["approved_candidate_count"] == 2
-    assert result["summary"]["candidate_states"] == {"local_odm_submitted": 2}
+    assert result["summary"]["candidate_states"] == {"odm_download_submitted": 2}
     assert len(api.created) == 2
-    assert all(job["metadata"]["name"].startswith("map-local-odm-") for job in api.created)
+    assert all(job["metadata"]["name"].startswith("map-download-") for job in api.created)
     assert api.created_namespaces == ["ihv-cenic", "ihv-cenic"]
     assert manifest["summary"]["excluded_video_only_count"] == 1
     assert (tmp_path / "direct-odm-batch-latest.json").exists()
@@ -89,6 +89,11 @@ def test_workspace_upload_releases_odm_resources_before_cog_publication(
     for job in api.created:
         api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
     args["create_approval"] = False
+    metadata_result = advance_direct_odm_batch(**args)
+    assert metadata_result["summary"]["candidate_states"] == {"odm_metadata_submitted": 2}
+    for job in api.created:
+        if job["metadata"]["name"].startswith("map-odm-metadata-"):
+            api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
     processor_result = advance_direct_odm_batch(**args)
     assert processor_result["summary"]["candidate_states"] == {"odm_submitted": 2}
     for job in api.created:

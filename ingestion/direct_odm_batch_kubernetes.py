@@ -18,6 +18,7 @@ from ingestion.direct_odm_batch_job_support import (
 
 DirectOdmJobStage = Literal[
     "direct_odm_download",
+    "odm_metadata",
     "direct_odm",
     "workspace_upload",
     "cog",

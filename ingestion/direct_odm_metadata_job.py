@@ -1,0 +1,142 @@
+"""Prepare ODM's own image database before reserving processor resources."""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+import shlex
+from collections.abc import Mapping
+from typing import Any
+
+from common.text_values import identifier_slug
+from ingestion.direct_odm_batch_job_support import (
+    DIRECT_ODM_JOB_NAMESPACE,
+    direct_odm_scratch_workspace_volume,
+)
+from ingestion.direct_odm_batch_process_job import DIRECT_ODM_PROCESS_IMAGE, _odm_options
+from ingestion.direct_odm_batch_process_scripts import exifread_patch_script
+from ingestion.kubernetes_job_identity import (
+    bounded_kubernetes_job_name,
+    kubernetes_stage_labels,
+)
+from ingestion.kubernetes_job_manifest import (
+    build_kubernetes_job_manifest,
+    kubernetes_job_resources,
+    volume_mounts,
+)
+
+
+def odm_metadata_job_name(dataset_id: str) -> str:
+    """Return the durable identity of the low-resource metadata Job."""
+
+    return bounded_kubernetes_job_name("map-odm-metadata", dataset_id)
+
+
+def build_odm_metadata_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str, Any]:
+    """Run pinned ODM through dataset on source images already downloaded to CephFS."""
+
+    dataset_id = str(entry["dataset_id"])
+    job_id = f"odm-{identifier_slug(dataset_id)}"
+    workdir = f"/workspace/{job_id}"
+    odm_options = _odm_options(str(entry["asset_class"]))
+    script = (
+        "set -euo pipefail\n"
+        + f'test -n "$(find {shlex.quote(workdir + "/images")} -type f -print -quit)"\n'
+        + exifread_patch_script()
+        + f"python3 run.py {odm_options} --end-with dataset --max-concurrency 2 "
+        + f"--project-path /workspace {shlex.quote(job_id)}\n"
+        + metadata_manifest_script(workdir)
+    )
+    if entry.get("workspace_mode") == "node_local":
+        script += f"rm -rf -- {shlex.quote(workdir + '/images')}\n"
+    labels = kubernetes_stage_labels(
+        "map-direct-odm-batch", batch_id, dataset_id, "odm-metadata"
+    )
+    return build_kubernetes_job_manifest(
+        name=odm_metadata_job_name(dataset_id),
+        namespace=DIRECT_ODM_JOB_NAMESPACE,
+        labels=labels,
+        active_deadline_seconds=86400,
+        containers=[
+            {
+                "name": "metadata",
+                "image": DIRECT_ODM_PROCESS_IMAGE,
+                "command": ["/bin/bash", "-c"],
+                "args": [script],
+                "resources": kubernetes_job_resources(
+                    cpu="2",
+                    memory="16Gi",
+                    ephemeral_request="10Gi",
+                    ephemeral_limit="40Gi",
+                ),
+                "volumeMounts": volume_mounts("workspace", "/workspace"),
+            }
+        ],
+        volumes=[direct_odm_scratch_workspace_volume()],
+    )
+
+
+def metadata_manifest_script(workdir: str) -> str:
+    """Hash the parsed source bytes and ODM's native cache after dataset completes."""
+
+    return (
+        "python3 - <<'PY'\n"
+        "import hashlib\nimport json\nfrom pathlib import Path\n"
+        f"root = Path({workdir!r})\n"
+        "images = root / 'images'\n"
+        "cache = root / 'images.json'\n"
+        "photos = json.loads(cache.read_text())\n"
+        "files = sorted(p for p in images.rglob('*') if p.is_file())\n"
+        "if not files or not photos or not isinstance(photos, list):\n"
+        "    raise SystemExit('ODM metadata has no source images or parsed photos')\n"
+        "names = {p.name for p in files}\n"
+        "if any(p.get('filename') not in names for p in photos):\n"
+        "    raise SystemExit('ODM metadata refers to absent source images')\n"
+        + _source_hash_rows_script()
+        + "manifest = {'schema': 1, 'photos': len(photos), 'cache_sha256': hashlib.sha256(cache.read_bytes()).hexdigest(), 'files': rows}\n"
+        "(root / 'odm-metadata-source-sha256.json').write_text(json.dumps(manifest, separators=(',', ':')))\n"
+        "PY\n"
+    )
+
+
+def verify_metadata_script(workdir: str) -> str:
+    """Reject changed source bytes or cache before a costly processor starts."""
+
+    return (
+        "python3 - <<'PY'\n"
+        "import hashlib\nimport json\nfrom pathlib import Path\n"
+        f"root = Path({workdir!r})\n"
+        "images = root / 'images'\n"
+        "cache = root / 'images.json'\n"
+        "manifest = json.loads((root / 'odm-metadata-source-sha256.json').read_text())\n"
+        "if manifest.get('schema') != 1 or hashlib.sha256(cache.read_bytes()).hexdigest() != manifest.get('cache_sha256'):\n"
+        "    raise SystemExit('ODM metadata cache changed after preflight')\n"
+        "photos = json.loads(cache.read_text())\n"
+        "if not isinstance(photos, list) or len(photos) != manifest.get('photos'):\n"
+        "    raise SystemExit('ODM metadata photo count changed after preflight')\n"
+        + _source_hash_rows_script()
+        + "if rows != manifest.get('files'):\n"
+        "    raise SystemExit('ODM source bytes changed after metadata preflight')\n"
+        "PY\n"
+    )
+
+
+def _source_hash_rows_script() -> str:
+    """Build the same ordered byte digest rows for cache creation and admission."""
+
+    return (
+        "rows = []\n"
+        "for path in sorted(p for p in images.rglob('*') if p.is_file()):\n"
+        "    digest = hashlib.sha256()\n"
+        "    with path.open('rb') as stream:\n"
+        "        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b''):\n"
+        "            digest.update(chunk)\n"
+        "    rows.append([path.relative_to(images).as_posix(), path.stat().st_size, digest.hexdigest()])\n"
+    )
+
+
+__all__ = [
+    "build_odm_metadata_job",
+    "odm_metadata_job_name",
+    "verify_metadata_script",
+]

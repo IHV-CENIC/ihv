@@ -310,7 +310,9 @@
   eastern gaps remain. Keep the current publication. The comparison changes shot parameters, so
   it does not isolate one setting.
 
-- [ ] Prepare verified ODM metadata before reserving heavy processing resources. Large M3M jobs
+<!-- working-on: Prepare verified ODM metadata before reserving heavy processing resources. -->
+
+- [/] Prepare verified ODM metadata before reserving heavy processing resources. Large M3M jobs
       spend substantial time reading metadata with low CPU use. Preserve the pinned ODM parser,
       metadata schema, and source-byte checks when separating this stage.
 

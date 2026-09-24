@@ -2,6 +2,14 @@
 
 ## 2026-09-24
 
+- Split direct ODM metadata parsing into a 2-CPU, 16-GiB Job using the pinned ODM 3.6.2
+  `dataset` stage. Record source SHA-256 hashes and the native metadata-cache hash before
+  allocating full processor resources. Both shared and node-local processing verify the exact
+  source bytes before reusing the cache; node-local retries can reuse a successful preflight. A
+  live trial parsed all 665 May 25 Big 2 RGB images and saved 665 source hashes before removing
+  its temporary source copies. A ten-image replay verified the byte hashes and loaded ODM's
+  cached `images.json`.
+
 - Start a separate July 3 P ODM trial with all 1,905 native images, a boundary containing the
   live P block, and `--skip-3dmodel`. Keep its outputs outside the published ODM path until
   geometry, valid coverage, row shape, and band alignment pass review.
