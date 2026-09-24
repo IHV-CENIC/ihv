@@ -2,6 +2,11 @@
 
 ## 2026-09-24
 
+- Retire the duplicate December 13 E source catalog records and 3,933 duplicate current source
+  versions after matching their inventories and checking representative object hashes. Retire
+  inaccurate Cd and H5 source aliases. Give four distinct alternate COGs accurate product IDs
+  and canonical lineage; verify the public catalog and unchanged COG URLs.
+
 - Roll out the separate Dagster run-pod health CronJob manifest after verifying both pinned
   images, the runtime copy, Python module path, and `PYTHONPATH`. Its first scheduled run
   succeeded with the new images. Preserve the schedule, alert state, node exclusions, and
