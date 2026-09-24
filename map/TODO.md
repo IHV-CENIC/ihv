@@ -364,10 +364,10 @@
   point-cloud boundary. Its terrain mesh now spans about 185 by 166 m, but only 188 of 194
   camera positions were retained. A full raster audit found 94.959% valid pixels inside F;
   previews show a central smear and west-edge gaps in all four bands. Keep the trial isolated
-  and publication on hold. A second isolated Job, `map-odm-july24-f-reuse191-trial-20260924`,
-  reuses the saved 191-camera reconstruction and reruns point filtering and later stages.
-  Inspect its mesh and image quality before any publication. Evidence:
-  `map/JULY24_F_RECOVERY.md`.
+  and publication on hold. The first checkpoint reuse Job stopped at a shell preflight error.
+  Replacement Job `map-odm-july24-f-reuse191-trial-v2-20260924` reuses the saved 191-camera
+  reconstruction and reruns point filtering and later stages. Inspect its mesh and image
+  quality before any publication. Evidence: `map/JULY24_F_RECOVERY.md`.
 
 - [/] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
   under the September 20 whole-set oblique exclusion. Retain the following historical evidence.

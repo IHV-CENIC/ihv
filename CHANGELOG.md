@@ -2,6 +2,11 @@
 
 ## 2026-09-24
 
+- Correct the July 24 F checkpoint reuse trial's shell preflight and launch a separate v2 Job.
+  The first Job copied the saved inputs but stopped before ODM ran. Remove its 1,588 duplicate
+  object versions after S3 readback. The replacement retains the 191-camera reconstruction and
+  keeps all trial outputs outside the published path.
+
 - Start a second isolated July 24 F ODM trial from the saved 191-camera reconstruction. The
   first bounded trial omitted six positions around its central smear; the saved checkpoint
   retains three of those six. Rerun point filtering and downstream stages with the reviewed

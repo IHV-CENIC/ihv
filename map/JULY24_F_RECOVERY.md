@@ -102,12 +102,22 @@ it. Contact sheets and the exact filename comparison are under
 The failed checkpoint contains 1,598 objects and 12,194,078,737 bytes, including its saved
 191-shot OpenSfM reconstruction. Pinned ODM 3.6.2 accepts
 [`--rerun-from odm_filterpoints`](https://github.com/OpenDroneMap/ODM/blob/v3.6.2/opendm/config.py),
-which reruns that stage and the following stages while retaining earlier results. The new
-isolated Job `map-odm-july24-f-reuse191-trial-20260924` copies that checkpoint and the 970
-current source images, checks that the saved reconstruction has 191 shots, removes stale
-downstream artifacts, then reruns from point filtering with the same reviewed boundary and
-`--skip-3dmodel`. Its Job spec passed a Kubernetes server-side dry run. Both its success and
-failure S3 prefixes were empty before launch. The Job started on September 24 and writes only
-to its own `odm-trials/` or `odm-checkpoints/` prefix. It does not alter the failed checkpoint,
-the earlier bounded trial, the published product, or the catalog. Review its mesh, camera
-retention, raster validity, rows, and band registration before any publication decision.
+which reruns that stage and the following stages while retaining earlier results. The first
+checkpoint reuse Job, `map-odm-july24-f-reuse191-trial-20260924`, copied the inputs, but its
+preflight script had a shell quoting error. It stopped before ODM ran. Its failure output is a
+copied checkpoint, not a new reconstruction. The replacement Job,
+`map-odm-july24-f-reuse191-trial-v2-20260924`, moves the 191-shot check outside the nested ODM
+shell command. Its shell syntax and Kubernetes server-side dry run passed. Its success and
+failure S3 prefixes were empty before launch. It copies the saved checkpoint and the 970
+current source images, checks the shot count, removes stale downstream artifacts, then reruns
+from point filtering with the same reviewed boundary and `--skip-3dmodel`. It started on
+September 24 and writes only to its own `odm-trials/` or `odm-checkpoints/` prefix. It does not
+alter the original failed checkpoint, the earlier bounded trial, the published product, or the
+catalog. Review its mesh, camera retention, raster validity, rows, and band registration before
+any publication decision.
+
+The first Job's failed-output prefix held 1,588 copied checkpoint files and the preflight log.
+Its S3 readback check found zero differences. After that Job reached Failed, all 1,588 object
+versions were removed from its unique prefix; a version listing found none remaining. The
+original checkpoint's reconstruction object was checked before and after cleanup and remains
+intact. The replacement Job printed its 191-shot preflight result and reached terrain meshing.
