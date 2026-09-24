@@ -263,10 +263,11 @@
 
 ## Priority Task
 
-- [ ] Review and roll out the separate `map-dagster-run-pod-health` CronJob manifest. Verify
-      the new operations and failure-runtime images, Python module path, runtime copy command,
-      and `PYTHONPATH` before applying it. Preserve the live schedule, alert owner, node
-      exclusions, and successful history. See `map/DAGSTER_MANIFEST_RECONCILIATION.md`.
+- [x] Review and roll out the separate `map-dagster-run-pod-health` CronJob manifest. Both
+      pinned images, the Python module path, runtime copy command, and `PYTHONPATH` passed
+      direct checks. The 06:20 UTC scheduled run succeeded with both new images. Preserve the
+      schedule, alert owner, node exclusions, and history limits. Evidence:
+      `map/DAGSTER_RUN_POD_HEALTH_ROLLOUT.md` and `tmp/dagster-health-rollout-20260924/`.
 
 - [x] Audit remaining retired storage paths across runtime code, manifests, tests,
       documentation, and deployed references. Keep historical evidence and standalone GIS

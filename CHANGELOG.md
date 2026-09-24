@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-09-24
+
+- Roll out the separate Dagster run-pod health CronJob manifest after verifying both pinned
+  images, the runtime copy, Python module path, and `PYTHONPATH`. Its first scheduled run
+  succeeded with the new images. Preserve the schedule, alert state, node exclusions, and
+  failure history.
+
 ## 2026-09-23
 
 - Bound Dagster Postgres connection attempts to five seconds. An isolated Pod on the affected
