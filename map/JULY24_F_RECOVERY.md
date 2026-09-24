@@ -151,3 +151,29 @@ nonzero size. Only then does it resume at `mvs_texturing` with the bounded mesh.
 the root source images out of the upload but includes nested undistorted images. Review raster
 validity, rows, band alignment, and surface height before any publication decision. The
 recovery script and suspended-first Job manifest are in `tmp/july24-f-20260924/`.
+
+## Rebuilt-cache trial result
+
+The Job completed on September 24. ODM exited zero, and the uploader's S3 download check found
+zero differences across 2,458 objects. The isolated output contains 41,927,456,574 bytes,
+including 764 nested undistorted images totaling 15,380,119,972 bytes. The five-band orthophoto
+is 4,336,300,278 bytes. Its S3 ETag is `"b7b175479a2104e2f835bef158d858e6-828"`, and its
+LastModified time is `2026-09-24T13:41:46Z`. The saved OpenSfM reconstruction still has 191
+shots. The terrain mesh has 198,102 vertices and 395,600 faces and spans about 191 by 166 m
+horizontally. These checks show that the missing cache was repaired and texturing completed;
+they do not establish usable ground pixels.
+
+The separate Job `map-odm-july24-f-rebuild-cache-raster-audit-20260924` scanned the entire TIFF
+against the current F boundary. It found 252,055,443 valid pixels out of 260,191,079 F pixels,
+or **96.873% valid F area**. All four spectral bands are finite and nonzero at those valid
+pixels. Of 17,926 image rows that cross F, 250 have no valid F pixels. The median F row has
+97.42% valid pixels. The nine audit objects passed their S3 download check. The review output
+is under the isolated `derivatives/odm-reviews/map-odm-july24-f-rebuild-cache-trial-20260924/`
+prefix, with local inspection copies in `tmp/july24-f-20260924/rebuild-cache-audit/`.
+
+The four stretched previews show vineyard rows in the same apparent positions. They also show a
+broad featureless seam across the centre and gaps along the west edge. Compared with the first
+bounded trial, valid F area rose from 94.959% to 96.873%, but the seam remains. The preview is
+not a native-pixel band-registration test. Keep this trial, its checkpoint source, and the
+earlier trials isolated. **Do not publish a COG or catalog item** until the seam, remaining row
+gaps, and ground-height accuracy are resolved with stronger evidence.

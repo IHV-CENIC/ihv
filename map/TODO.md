@@ -375,6 +375,11 @@
     verified v2 checkpoint. It checks the 191-shot reconstruction and all four bands' NVM image
     files before resuming texturing. Its success and failure outputs use new S3 prefixes.
     Publication and image-quality review remain open.
+  - September 24: the rebuilt-cache Job finished and verified 2,458 S3 files, including 764
+    nested undistorted images. It retained the saved 191-shot reconstruction. A full F raster
+    audit found 96.873% valid pixels, up from 94.959% in the first bounded trial, but 250 F
+    rows remain empty. All four band previews still show a central featureless seam and
+    west-edge gaps. Keep publication on hold pending seam, row-gap, and ground-height review.
 
 - [/] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
   under the September 20 whole-set oblique exclusion. Retain the following historical evidence.

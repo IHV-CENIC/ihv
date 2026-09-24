@@ -2,6 +2,10 @@
 
 ## 2026-09-24
 
+- Complete the isolated July 24 F undistorted-cache trial and verify 2,458 uploaded objects. A
+  full raster audit found 96.873% valid F pixels, but 250 F rows are empty and a central
+  featureless seam remains in all four bands. Keep the trial outside the public catalog.
+
 - Review the July 3 P bounded ODM trial. Its terrain extent shrank from kilometres to about 292
   by 257 m, and a full raster audit found 99.735% valid P pixels with no empty P rows. Native
   window checks found at most a one-pixel relative band shift. Keep the trial isolated until
