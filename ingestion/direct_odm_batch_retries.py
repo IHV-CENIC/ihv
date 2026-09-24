@@ -21,6 +21,10 @@ from ingestion.direct_odm_batch_job_support import (
 from ingestion.direct_odm_batch_process_job import (
     build_direct_odm_job as _build_direct_job,
 )
+from ingestion.direct_odm_metadata_job import (
+    ORIENTATION_PREFLIGHT_VERSION,
+    odm_metadata_job_name,
+)
 from ingestion.direct_odm_local_job import build_local_odm_job
 from common.json_helpers import load_json_object as _load_json_object
 from common.json_helpers import write_json_object_atomically as _write_json_object_atomically
@@ -75,17 +79,30 @@ def retry_failed_direct_odm_entry(
     if not retry_token or not reason:
         raise ValueError("direct ODM retry requires non-empty retry_token and reason")
 
+    metadata_name = str(execution.get("odm_metadata_job_name") or "")
+    if execution.get(
+        "odm_metadata_orientation_version"
+    ) != ORIENTATION_PREFLIGHT_VERSION or metadata_name != odm_metadata_job_name(dataset_id):
+        raise ValueError(
+            "direct ODM retry requires a versioned orientation metadata preflight"
+        )
+
     client = batch_api or _kubernetes.batch_api()
+    metadata_namespace = _kubernetes.job_namespace(execution, "odm_metadata_job_namespace")
+    if (
+        _kubernetes.job_state(client, metadata_name, namespace=metadata_namespace)
+        != "succeeded"
+    ):
+        raise ValueError("direct ODM retry requires a successful orientation metadata Job")
     retry_name = _direct_retry_job_name(dataset_id, retry_token)
     retry_namespace = _DIRECT_ODM_JOB_NAMESPACE
     if _kubernetes.job_state(client, retry_name, namespace=retry_namespace) != "missing":
         raise ValueError(f"direct ODM retry Job already exists: {retry_name}")
 
-    require_metadata = bool(execution.get("odm_metadata_job_name"))
     job = _build_direct_job(
         entry,
         batch_id=f"direct-retry-{retry_token}",
-        require_metadata=require_metadata,
+        require_metadata=True,
     )
     local_workspace = entry.get("workspace_mode") == "node_local"
     if local_workspace:
@@ -93,7 +110,7 @@ def retry_failed_direct_odm_entry(
             entry,
             batch_id=f"direct-retry-{retry_token}",
             job_name=retry_name,
-            require_metadata=require_metadata,
+            require_metadata=True,
         )
     next_state = "local_odm_submitted" if local_workspace else "odm_submitted"
     labels = dict(job["metadata"]["labels"])

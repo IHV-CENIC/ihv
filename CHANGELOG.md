@@ -2,6 +2,9 @@
 
 ## 2026-09-24
 
+- Give orientation-aware ODM metadata Jobs a versioned identity. Refuse processor admission and
+  explicit retries when an older metadata Job lacks that proof.
+
 - Review the January 17 Cd companion as a separate source. All 298 RGB headers are oblique,
   so it remains excluded from ODM. Five one-second filename splits retain complete spectral
   capture sequences.

@@ -25,11 +25,15 @@ from ingestion.kubernetes_job_manifest import (
     volume_mounts,
 )
 
+ORIENTATION_PREFLIGHT_VERSION = "full-image-orientation-v1"
+
 
 def odm_metadata_job_name(dataset_id: str) -> str:
-    """Return the durable identity of the low-resource metadata Job."""
+    """Return the versioned identity of the low-resource metadata Job."""
 
-    return bounded_kubernetes_job_name("map-odm-metadata", dataset_id)
+    return bounded_kubernetes_job_name(
+        "map-odm-metadata", f"{dataset_id}-{ORIENTATION_PREFLIGHT_VERSION}"
+    )
 
 
 def build_odm_metadata_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str, Any]:
@@ -170,6 +174,7 @@ def _source_hash_rows_script() -> str:
 
 
 __all__ = [
+    "ORIENTATION_PREFLIGHT_VERSION",
     "build_odm_metadata_job",
     "odm_metadata_job_name",
     "verify_metadata_script",

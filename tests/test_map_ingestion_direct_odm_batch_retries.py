@@ -15,6 +15,10 @@ from direct_odm_batch_runner_test_support import (
     ready_sorted_metadata_report,
 )
 from ingestion.direct_odm_batch_runner import advance_direct_odm_batch
+from ingestion.direct_odm_metadata_job import (
+    ORIENTATION_PREFLIGHT_VERSION,
+    odm_metadata_job_name,
+)
 
 
 def test_failed_cog_jobs_are_deleted_and_resubmitted_with_a_bounded_retry(
@@ -292,6 +296,10 @@ def test_targeted_direct_odm_retry_keeps_failure_evidence_and_reuses_workspace(
                         "execution": {
                             "direct_odm_job_name": "map-odm-original-failure",
                             "direct_odm_job_namespace": "ihv-cenic",
+                            "odm_metadata_job_name": odm_metadata_job_name(dataset_id),
+                            "odm_metadata_orientation_version": (
+                                ORIENTATION_PREFLIGHT_VERSION
+                            ),
                             "reason": "direct_odm_job_failed",
                             "state": "failed",
                         },
@@ -303,6 +311,7 @@ def test_targeted_direct_odm_retry_keeps_failure_evidence_and_reuses_workspace(
     )
     api = BatchApiDouble()
     api.states[("ihv-cenic", "map-odm-original-failure")] = "failed"
+    api.states[("ihv-cenic", odm_metadata_job_name(dataset_id))] = "succeeded"
 
     result = direct_odm_batch_retries.retry_failed_direct_odm_entry(
         approval_manifest_path=manifest_path,
@@ -352,3 +361,38 @@ def test_targeted_direct_odm_retry_keeps_failure_evidence_and_reuses_workspace(
         json.loads(audit.read_text(encoding="utf-8"))["created_job"]
         == retry["metadata"]["name"]
     )
+
+
+def test_targeted_retry_refuses_legacy_metadata_without_orientation_proof(
+    tmp_path: Path,
+) -> None:
+    dataset_id = "legacy-rgb"
+    manifest_path = tmp_path / "approval.json"
+    manifest = {
+        "candidates": [
+            {
+                "dataset_id": dataset_id,
+                "execution": {
+                    "direct_odm_job_name": "map-odm-legacy-rgb",
+                    "state": "failed",
+                    "odm_metadata_job_name": "map-odm-metadata-legacy-rgb",
+                },
+            }
+        ]
+    }
+    manifest_path.write_text(json.dumps(manifest))
+    api = BatchApiDouble()
+    api.states[("ihv-cenic", "map-odm-metadata-legacy-rgb")] = "succeeded"
+
+    with pytest.raises(ValueError, match="versioned orientation metadata preflight"):
+        direct_odm_batch_retries.retry_failed_direct_odm_entry(
+            approval_manifest_path=manifest_path,
+            report_root=tmp_path,
+            dataset_id=dataset_id,
+            retry_token="retry-one",
+            reason="review pending",
+            batch_api=api,
+        )
+
+    assert api.created == []
+    assert json.loads(manifest_path.read_text()) == manifest

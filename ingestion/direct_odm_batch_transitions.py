@@ -31,6 +31,7 @@ from ingestion.sorted_odm_publication import (
 )
 from ingestion.direct_odm_local_job import build_local_odm_job, local_odm_job_name
 from ingestion.direct_odm_metadata_job import (
+    ORIENTATION_PREFLIGHT_VERSION,
     build_odm_metadata_job,
     odm_metadata_job_name,
 )
@@ -162,6 +163,9 @@ def _advance_download_submitted(transition: _Transition) -> dict[str, str]:
             transition.execution,
             stage="odm_metadata",
         )
+        transition.execution["odm_metadata_orientation_version"] = (
+            ORIENTATION_PREFLIGHT_VERSION
+        )
         transition.execution["state"] = "odm_metadata_submitted"
     return transition.result()
 
@@ -178,7 +182,17 @@ def _advance_metadata_submitted(transition: _Transition) -> dict[str, str]:
     if observation.state in {"failed", "missing"}:
         transition.execution["state"] = "failed"
         transition.execution["reason"] = f"odm_metadata_job_{observation.state}"
-    elif observation.state == "succeeded" and transition.context.submit:
+    elif observation.state == "succeeded":
+        if (
+            transition.execution.get("odm_metadata_orientation_version")
+            != ORIENTATION_PREFLIGHT_VERSION
+            or observation.identity.name != odm_metadata_job_name(transition.dataset_id)
+        ):
+            transition.execution["state"] = "failed"
+            transition.execution["reason"] = "odm_metadata_orientation_preflight_missing"
+            return transition.result()
+        if not transition.context.submit:
+            return transition.result()
         if transition.entry.get("workspace_mode") == "node_local":
             job = build_local_odm_job(
                 transition.entry,

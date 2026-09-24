@@ -218,6 +218,10 @@ def test_local_retry_redownloads_without_a_ceph_workspace(tmp_path, workspace_gi
     """A failed local Job receives a distinct local retry and checkpoint identity."""
     import json
     from ingestion.direct_odm_batch_retries import retry_failed_direct_odm_entry
+    from ingestion.direct_odm_metadata_job import (
+        ORIENTATION_PREFLIGHT_VERSION,
+        odm_metadata_job_name,
+    )
 
     candidate = {
         **entry(),
@@ -225,6 +229,8 @@ def test_local_retry_redownloads_without_a_ceph_workspace(tmp_path, workspace_gi
         "execution": {
             "state": "failed",
             "direct_odm_job_name": "old-local",
+            "odm_metadata_job_name": odm_metadata_job_name(entry()["dataset_id"]),
+            "odm_metadata_orientation_version": ORIENTATION_PREFLIGHT_VERSION,
             "reason": "local_odm_job_failed",
         },
     }
@@ -233,6 +239,7 @@ def test_local_retry_redownloads_without_a_ceph_workspace(tmp_path, workspace_gi
     manifest = tmp_path / "approval.json"
     manifest.write_text(json.dumps({"candidates": [candidate]}))
     api = BatchApiDouble()
+    api.states[("ihv-cenic", odm_metadata_job_name(candidate["dataset_id"]))] = "succeeded"
     result = retry_failed_direct_odm_entry(
         approval_manifest_path=manifest,
         report_root=tmp_path,

@@ -17,6 +17,13 @@ absent, invalid, or more than 10 degrees from nadir. Processor cache checks repe
 Existing approvals and targeted retries still need an admission audit; a past metadata Job
 without this check does not establish orientation eligibility.
 
+New metadata Jobs use a versioned name and record their orientation policy in the batch
+execution. The updated batch controller refuses to admit a processor from an older successful
+metadata Job. An explicit retry also requires the matching versioned Job to have succeeded.
+Older failed entries stay held until a fresh metadata preflight is available; their past Job
+success cannot be treated as pitch evidence. The running September batch controller still uses
+the older image until its active February 8 Job is reconciled.
+
 Direct-ODM downloads with a nonempty `excluded_native_image_names` list require
 `source_image_scope: root_native_only`. Other scopes reject these exclusions before job
 creation. Empty exclusion lists retain the existing download behavior. Workspace uploads do not

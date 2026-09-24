@@ -345,6 +345,12 @@
     headers show about −60° gimbal pitch. Its 298 five-band capture sequences are complete when
     five one-second RGB/spectral timestamp splits are paired by sequence. Keep the companion
     and combined mission held. See `JAN17_COMPANION_ORIENTATION.md`.
+  - Versioned metadata Jobs now mark successful orientation preflights. Processor admission
+    and explicit retries reject older metadata Jobs. Dagster digest
+    `sha256:669d6505ffac5d3fe28fbbf4d9058e911212e280f643f6490bdfc9c041832a2b` is live in the
+    webserver, daemon, and run launcher. The running September batch controller still uses its
+    older image; reload it after its active February 8 Job is reconciled. Plan a fresh
+    low-resource preflight for any legacy failed entry before retrying it.
 
 - [ ] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 still uses
       Ceph. Metadata loading took 3 hours 43 minutes, and undistortion workers wait on Ceph I/O

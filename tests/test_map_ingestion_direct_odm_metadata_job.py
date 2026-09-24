@@ -12,6 +12,7 @@ from direct_odm_batch_runner_test_support import BatchApiDouble
 from ingestion.direct_odm_batch_transitions import advance_execution_state
 from ingestion.direct_odm_local_job import build_local_odm_job
 from ingestion.direct_odm_metadata_job import (
+    ORIENTATION_PREFLIGHT_VERSION,
     build_odm_metadata_job,
     metadata_manifest_script,
     verify_metadata_script,
@@ -40,6 +41,7 @@ def test_metadata_job_uses_pinned_dataset_stage_before_large_resources() -> None
     assert "--end-with dataset" in container["args"][0]
     assert "odm-metadata-source-sha256.json" in container["args"][0]
     assert "odm-orientation-review.json" in container["args"][0]
+    assert "orientation-v1" in job["metadata"]["name"]
     assert "rm -rf -- /workspace/odm-rgb-example/images" in container["args"][0]
     assert pod["volumes"][0]["persistentVolumeClaim"]["claimName"] == (
         "map-direct-odm-scratch"
@@ -179,6 +181,7 @@ def test_local_processor_waits_for_metadata_and_verifies_download(monkeypatch) -
     api.states[("ihv-cenic", execution["direct_odm_download_job_name"])] = "succeeded"
     advance_execution_state(entry, execution, {}, product, context=context)
     assert execution["state"] == "odm_metadata_submitted"
+    assert execution["odm_metadata_orientation_version"] == ORIENTATION_PREFLIGHT_VERSION
     assert api.created[-1]["metadata"]["name"].startswith("map-odm-metadata-")
     api.states[("ihv-cenic", execution["odm_metadata_job_name"])] = "succeeded"
     advance_execution_state(entry, execution, {}, product, context=context)
@@ -190,3 +193,35 @@ def test_local_processor_waits_for_metadata_and_verifies_download(monkeypatch) -
     assert "ODM source bytes changed" in download["args"][0]
     assert "ODM source bytes changed" in process["args"][0]
     assert "ODM orientation ineligible" in process["args"][0]
+
+
+def test_old_metadata_job_cannot_admit_a_large_processor() -> None:
+    api = BatchApiDouble()
+    old_job = "map-odm-metadata-rgb-example"
+    api.states[("ihv-cenic", old_job)] = "succeeded"
+    execution = {"state": "odm_metadata_submitted", "odm_metadata_job_name": old_job}
+    context = SimpleNamespace(batch_api=api, batch_id="test", submit=True)
+
+    advance_execution_state(_entry(), execution, {}, {}, context=context)
+
+    assert execution["state"] == "failed"
+    assert execution["reason"] == "odm_metadata_orientation_preflight_missing"
+    assert api.created == []
+
+
+def test_version_marker_cannot_admit_an_old_metadata_job() -> None:
+    api = BatchApiDouble()
+    old_job = "map-odm-metadata-rgb-example"
+    api.states[("ihv-cenic", old_job)] = "succeeded"
+    execution = {
+        "state": "odm_metadata_submitted",
+        "odm_metadata_job_name": old_job,
+        "odm_metadata_orientation_version": ORIENTATION_PREFLIGHT_VERSION,
+    }
+    context = SimpleNamespace(batch_api=api, batch_id="test", submit=True)
+
+    advance_execution_state(_entry(), execution, {}, {}, context=context)
+
+    assert execution["state"] == "failed"
+    assert execution["reason"] == "odm_metadata_orientation_preflight_missing"
+    assert api.created == []
