@@ -126,3 +126,29 @@ The scan read the approval at
 `ortho-completion-controller-v23-20260923-ltjbf:/work/ortho-completion-20260918/approval.json`.
 `tmp/orientation-20260924/feb8-active-job-20260924.json` records the live Job status. Recheck
 object identities before any future processor attempt.
+
+## Completed-source RGB screen: first five candidates
+
+The September 24 approval has 50 completed candidates. This first batch checks five approved
+source groups. It reads up to 65,536 bytes of each root native RGB JPG with the listed S3 ETag
+as an `IfMatch` guard. It records each key, size, ETag, last-modified time, and header hash.
+The DJI XMP pitch and model match ExifTool on one nadir and one oblique sample. This screen
+does not replace an all-image ODM metadata preflight for a new processor run.
+
+| Completed candidate                                        | Native RGB headers | Unknown | Over 10° from nadir | Finding                                           |
+| ---------------------------------------------------------- | -----------------: | ------: | ------------------: | ------------------------------------------------- |
+| June 26 B-North `DJI_202606261337_008`                     |                590 |       0 |                 230 | The oblique RGB segment has no spectral families. |
+| July 3 B-North `DJI_202607031154_002`                      |                354 |       0 |                   0 | RGB screen passes.                                |
+| July 3 F `DJI_202607031233_004` and `DJI_202607031255_005` |                373 |       0 |                   0 | RGB screen passes.                                |
+| July 20 H2 `DJI_202607201325_004`                          |                153 |       0 |                   0 | RGB screen passes.                                |
+| July 20 H2 `DJI_202607201602_006`                          |                224 |       0 |                   0 | RGB screen passes.                                |
+
+June 26 B-North has 360 complete four-band spectral families. All 360 family sequence numbers
+match nadir RGB captures. The other 230 native RGB captures are oblique and have no spectral
+family. Two extra `_F.JPG` files are outside the native RGB screen. The completed recovery
+processed 1,440 spectral files; its input-family check remains open in `TODO.md`. This screen
+does not change the published product or approve processing the full mixed source as one set.
+
+Evidence: `tmp/orientation-20260924/completed-header-audit-00-04.ndjson` and
+`tmp/orientation-20260924/june26-bnorth-family-crosscheck.json`. The remaining 45 completed
+candidates still need this source screen.

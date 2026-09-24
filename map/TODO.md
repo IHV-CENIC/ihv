@@ -165,6 +165,10 @@
     (2,400), and May 25 Big 1 (2,930). Each has one source hash per photo and no unknown or
     non-nadir pitch. See `ORIENTATION_SOURCE_AUDIT.md`. Keep the broader completed-source audit
     open.
+  - The completed-source RGB screen covers five of 50 candidates. June 26 B-North has 230
+    oblique RGB-only captures; its 360 complete spectral families match nadir RGB. The other
+    four groups have no unknown or non-nadir RGB headers. Screen the other 45 completed
+    candidates before closing this audit.
 
 - [ ] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 still uses
       Ceph. Metadata loading took 3 hours 43 minutes, and undistortion workers wait on Ceph I/O

@@ -2,6 +2,9 @@
 
 ## 2026-09-24
 
+- Screen five completed ODM source groups for camera pitch. June 26 B-North has 230 oblique
+  RGB-only captures; its 360 complete spectral families match nadir RGB.
+
 - Verify May 25 Big 1's 2,930 selected images with a fresh metadata preflight after excluding
   the node that evicted the first attempt. All parsed pitches pass the nadir limit.
 
