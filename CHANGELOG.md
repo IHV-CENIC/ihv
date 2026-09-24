@@ -2,6 +2,11 @@
 
 ## 2026-09-24
 
+- Audit the May 25 Big 3 video-frame exports at their sorted source path. Confirm the 12,632
+  TIFFs track the first F video, check all six video/SRT frame counts and timing, and inspect
+  sample TIFF headers and pixels. Keep the source out of native multispectral ODM processing
+  until a calibrated video-frame sample passes overlap and optical checks.
+
 - Retire the duplicate December 13 E source catalog records and 3,933 duplicate current source
   versions after matching their inventories and checking representative object hashes. Retire
   inaccurate Cd and H5 source aliases. Give four distinct alternate COGs accurate product IDs

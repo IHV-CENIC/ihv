@@ -279,11 +279,13 @@
       module hashes and actual catalog output paths. Activate it with the migration cutover.
       Evidence: `tmp/path-audit-20260921/`.
 
-- [ ] Audit video-frame exports before processing May 25 Big 3 source `DJI_202605251334_004`.
-      Its 12,632 TIFFs are consecutive exports from the first F video, alongside three video
-      pairs and large metadata files. Preserve their source relation and do not count them as
-      native multispectral capture families. Verify frame timing, sensor/band layout, and
-      sampling before selecting ODM inputs. Evidence: `tmp/sorting-older10c-20260919/`.
+- [x] Audit video-frame exports before processing May 25 Big 3 source `DJI_202605251334_004`.
+      All 12,632 consecutive TIFFs correspond to the first F video; six video/SRT streams have
+      matching frame counts and continuous timing. Sample TIFFs have three unreferenced
+      channels with 8 bit video values stored as 16 bit, not native multispectral bands.
+      Full-rate frames are redundant, and a safe ODM sample cannot be chosen without overlap
+      and optical checks. Keep all source files and the processing hold. Evidence:
+      `map/MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
 
 - [ ] Reconcile missing video counterparts in March 25 M3M sources before moving them.
       `DJI_202603251241_001` lacks `DJI_20260325124259_0001_D_point0.MP4` in S3.
