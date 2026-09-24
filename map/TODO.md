@@ -100,7 +100,7 @@
     product beside the separate Big 2 product. Evidence:
     `tmp/contribution-verification-20260923/june17/`.
 
-<!-- working-on: Recheck the frontend image download on hcc-nrp-shor-c5905.unl.edu. -->
+<!-- working-on: Repair workspace sizing for the February 8 DJI_202602081241_003 reconstruction. -->
 
 - [/] Repair workspace sizing for the February 8 `DJI_202602081241_003` reconstruction. Its Pod
   was evicted because the workspace exceeded 328 GiB. Audit peak workspace demand and available
@@ -223,10 +223,14 @@
     exclusion and repeat the direct pull when the node can accept a diagnostic Pod. Evidence:
     `map/FRONTEND_IMAGE_PULL_RECHECK.md`.
 
-- [ ] Diagnose the initial Dagster startup stall on `nautilus-it-gpu06.fullerton.edu` during
+- [x] Diagnose the initial Dagster startup stall on `nautilus-it-gpu06.fullerton.edu` during
       the September 22 rollout. The processes did not open the webserver port, although a fresh
       database query succeeded. Restarting on other nodes restored both services. Preserve the
-      distinction between recovery and cause. Evidence: `tmp/boundary-queue-fix-20260922/`.
+      distinction between recovery and cause. An isolated same-image Pod reproduced the stall
+      inside `psycopg2.connect()`. A five-second connection timeout let Dagster retry and start
+      on that node. Both live services are ready with the setting, and future run Pods inherit
+      it. The lower-level cause of the failed first connection remains unknown. Evidence:
+      `map/DAGSTER_STARTUP_STALL.md`, `tmp/boundary-queue-fix-20260922/`.
 
 ## MVP Checklist
 

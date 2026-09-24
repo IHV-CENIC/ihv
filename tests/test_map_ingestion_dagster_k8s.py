@@ -423,6 +423,36 @@ def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
         assert deployment_env == expected_env
 
 
+def test_dagster_postgres_connect_timeout_covers_services_and_run_pods() -> None:
+    """A stuck first Postgres connection must not block service startup forever."""
+
+    manifest = Path("ingestion/dagster/k8s/dagster.yaml").read_text(encoding="utf-8")
+    documents = [document for document in yaml.safe_load_all(manifest) if document]
+    instance = next(
+        item
+        for item in documents
+        if item.get("kind") == "ConfigMap"
+        and item["metadata"]["name"] == "map-dagster-instance-west-v2"
+    )
+    launcher_env = yaml.safe_load(instance["data"]["dagster.yaml"])["run_launcher"]["config"][
+        "env_vars"
+    ]
+    assert "PGCONNECT_TIMEOUT=5" in launcher_env
+
+    for deployment_name in ("map-dagster-webserver", "map-dagster-daemon"):
+        deployment = next(
+            item
+            for item in documents
+            if item.get("kind") == "Deployment" and item["metadata"]["name"] == deployment_name
+        )
+        env = {
+            item["name"]: item["value"]
+            for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
+            if "value" in item
+        }
+        assert env["PGCONNECT_TIMEOUT"] == "5"
+
+
 def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None:
     """The product workspace and temporary hotfixes must share one image revision."""
 

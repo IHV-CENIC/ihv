@@ -2,6 +2,11 @@
 
 ## 2026-09-23
 
+- Bound Dagster Postgres connection attempts to five seconds. An isolated Pod on the affected
+  Fullerton node reproduced the startup stall, then reached readiness through Dagster's retry
+  with the timeout. Both live services are ready with the setting, and future run Pods inherit
+  it. The lower-level cause of the first failed connection remains unknown.
+
 - Recheck the excluded frontend node with an isolated image-pull Pod. The scheduler did not
   place the Pod, so retain the exclusion and the open direct-pull check.
 

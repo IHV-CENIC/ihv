@@ -112,6 +112,7 @@ data:
           - MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY=12
           - MAP_UNSORTED_I360_REFERENCE_REPORT_PATH=/var/lib/map-ingestion/reports/i360-gps-reference.json
           - POSTGRES_HOST=map-postgis
+          - PGCONNECT_TIMEOUT=5
           - PYTHONPATH=/workspace
           - PYTHONUNBUFFERED=1
         volume_mounts:
@@ -403,6 +404,8 @@ spec:
                   key: S3_ENDPOINT_URL
             - name: POSTGRES_HOST
               value: map-postgis
+            - name: PGCONNECT_TIMEOUT
+              value: "5"
           envFrom:
             - secretRef:
                 name: map-postgis-credentials
@@ -606,6 +609,8 @@ spec:
                   key: S3_ENDPOINT_URL
             - name: POSTGRES_HOST
               value: map-postgis
+            - name: PGCONNECT_TIMEOUT
+              value: "5"
           envFrom:
             - secretRef:
                 name: map-postgis-credentials
