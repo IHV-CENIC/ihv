@@ -1,6 +1,7 @@
 """Local scratch lifecycle and durable upload failure regressions."""
 
 import os
+import shlex
 import shutil
 import subprocess
 from types import SimpleNamespace
@@ -8,10 +9,14 @@ from types import SimpleNamespace
 import pytest
 
 from direct_odm_batch_runner_test_support import BatchApiDouble
+from ingestion.direct_odm_batch_job_support import DIRECT_ODM_SCRATCH_CLAIM
 from ingestion.direct_odm_local_job import (
     _local_process_script,
+    _persist_local_metadata_script,
     _upload_script,
+    build_local_odm_metadata_job,
     build_local_odm_job,
+    local_retry_metadata_dir,
 )
 from ingestion.direct_odm_batch_transitions import advance_execution_state
 
@@ -56,6 +61,49 @@ def test_local_job_keeps_all_stages_on_one_disk():
     for container in [download, process, *pod["containers"]]:
         assert container["resources"]["requests"]["ephemeral-storage"] == "80Gi"
         assert {"name": "workspace", "mountPath": "/workspace"} in container["volumeMounts"]
+
+
+def test_local_metadata_preflight_uses_small_disk_and_shared_evidence():
+    """Metadata parsing downloads fresh images and writes proof to the scratch claim."""
+
+    job = build_local_odm_metadata_job(
+        {**entry(), "workspace_mode": "node_local"},
+        batch_id="orientation-retry-preflight",
+        job_name="map-odm-metadata-rgb-example-retry-one",
+    )
+    pod = job["spec"]["template"]["spec"]
+    assert pod["volumes"][0] == {"name": "workspace", "emptyDir": {"sizeLimit": "64Gi"}}
+    assert pod["volumes"][-1]["persistentVolumeClaim"]["claimName"] == (
+        DIRECT_ODM_SCRATCH_CLAIM
+    )
+    assert pod["initContainers"][0]["name"] == "download"
+    metadata = pod["containers"][0]
+    assert metadata["resources"]["requests"]["cpu"] == "2"
+    assert metadata["resources"]["requests"]["ephemeral-storage"] == "64Gi"
+    assert {"name": "metadata", "mountPath": "/odm-metadata"} in metadata["volumeMounts"]
+    assert "odm-orientation-review.json" in metadata["args"][0]
+
+
+@pytest.mark.parametrize("processor_exit", [0, 7])
+def test_local_metadata_evidence_survives_orientation_rejection(tmp_path, processor_exit):
+    """A failed pitch review still leaves its review file for an operator."""
+
+    source = tmp_path / "source"
+    source.mkdir()
+    evidence = tmp_path / "evidence"
+    names = (
+        ["images.json", "odm-metadata-source-sha256.json", "odm-orientation-review.json"]
+        if processor_exit == 0
+        else ["odm-orientation-review.json"]
+    )
+    commands = [f"printf proof > {shlex.quote(str(source / name))}" for name in names]
+    command = "\n".join([*commands, f"exit {processor_exit}"])
+    script = _persist_local_metadata_script(command, str(source), str(evidence))
+
+    result = subprocess.run(["/bin/bash", "-c", script], capture_output=True, text=True)
+
+    assert result.returncode == processor_exit
+    assert sorted(path.name for path in evidence.iterdir()) == sorted(names)
 
 
 def test_local_workspace_override_reserves_each_stage_without_changing_processing():
@@ -260,6 +308,40 @@ def test_local_retry_redownloads_without_a_ceph_workspace(tmp_path, workspace_gi
     assert api.created[0]["metadata"]["labels"]["ihv.cenic/retry-of"] == "old-local"
     history = json.loads(manifest.read_text())["candidates"][0]["execution"]["retry_history"]
     assert history[-1]["reused_cephfs_workspace"] is False
+
+
+def test_legacy_local_retry_reads_only_its_token_preflight(tmp_path):
+    """A prior generic metadata cache cannot satisfy a legacy local retry."""
+
+    import json
+    from ingestion.direct_odm_batch_retries import retry_failed_direct_odm_entry
+    from ingestion.direct_odm_metadata_job import odm_retry_metadata_job_name
+
+    candidate = {
+        **entry(),
+        "workspace_mode": "node_local",
+        "execution": {"state": "failed", "direct_odm_job_name": "old-local"},
+    }
+    manifest = tmp_path / "approval.json"
+    manifest.write_text(json.dumps({"candidates": [candidate]}))
+    metadata_name = odm_retry_metadata_job_name(candidate["dataset_id"], "review-one")
+    api = BatchApiDouble()
+    api.states[("ihv-cenic", metadata_name)] = "succeeded"
+
+    retry_failed_direct_odm_entry(
+        approval_manifest_path=manifest,
+        report_root=tmp_path,
+        dataset_id=candidate["dataset_id"],
+        retry_token="review-one",
+        reason="fresh orientation review passed",
+        batch_api=api,
+    )
+
+    download = api.created[0]["spec"]["template"]["spec"]["initContainers"][0]
+    assert (
+        local_retry_metadata_dir(candidate["dataset_id"], metadata_name)
+        in (download["args"][0])
+    )
 
 
 def test_native_exclusions_remove_only_named_downloaded_previews(tmp_path):

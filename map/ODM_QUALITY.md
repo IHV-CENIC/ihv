@@ -23,8 +23,10 @@ metadata Job. An explicit retry also requires the matching versioned Job to have
 Older failed CephFS entries can request a new low-resource metadata preflight with
 `ingestion.retry_direct_odm_batch --preflight-only --retry-token TOKEN`. The entry stays failed
 until an operator reviews the successful metadata Job and submits an explicit processor retry
-with the same token. The preflight uses the retained CephFS source images. Node-local entries
-still need a fresh source-download path. A past metadata Job success cannot be treated as pitch
+with the same token. The preflight uses the retained CephFS source images or downloads
+node-local sources into a temporary disk workspace. Node-local reviews and cache files persist
+under a token-specific path on the shared scratch claim; the later processor downloads the
+sources again and checks their bytes. A past metadata Job success cannot be treated as pitch
 evidence. The running September batch controller still uses the older image until its active
 February 8 Job is reconciled.
 

@@ -354,9 +354,11 @@
   - Failed CephFS entries can now request a token-specific orientation preflight without
     submitting another processor. The command leaves their failed state and approval manifest
     intact. Review the successful metadata Job before an explicit retry with the same token.
-    Node-local entries still need a safe fresh download path. The September 24 approval had one
-    CephFS processor failure, seven node-local processor failures, and three oblique holds. The
-    remaining source audit is still open.
+    Node-local entries now download sources into temporary disk during preflight and persist
+    the cache and review under a token-specific path. Their later processor retries download
+    again and verify the source bytes. The September 24 approval had one CephFS processor
+    failure, seven node-local processor failures, and three oblique holds. The remaining source
+    audit is still open.
 
 - [ ] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 still uses
       Ceph. Metadata loading took 3 hours 43 minutes, and undistortion workers wait on Ceph I/O

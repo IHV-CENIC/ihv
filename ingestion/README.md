@@ -37,13 +37,15 @@ required sets complete.
 ## Retry a direct-ODM processor
 
 `retry_direct_odm_batch.py`: requeues one explicitly selected failed direct-ODM processor. The
-requeue uses a fresh Job name, preserved failed-job evidence, its retained CephFS workspace,
-and a durable batch-manifest audit. Run it with
-`PYTHONPATH=mcp/src ./.venv/bin/python -m ingestion.retry_direct_odm_batch`. For a legacy
-failed CephFS entry, run the same command with `--preflight-only` and a new `--retry-token`.
+requeue uses a fresh Job name, preserved failed-job evidence, and a durable batch-manifest
+audit. CephFS retries use the retained workspace; node-local retries download sources again.
+Run it with `PYTHONPATH=mcp/src ./.venv/bin/python -m ingestion.retry_direct_odm_batch`. For a
+legacy failed entry, run the same command with `--preflight-only` and a new `--retry-token`.
 This submits a low-resource orientation metadata Job while the entry remains failed. Review the
 successful Job and its orientation report before using the same token for the processor retry.
-Node-local entries need a separate source-download path for this preflight.
+Node-local entries use a fresh download in the preflight Job and save the review and cache
+under a token-specific path on the shared scratch claim. A later retry downloads the sources
+again and checks their bytes against that cache.
 
 ## Sensor schema deployment
 

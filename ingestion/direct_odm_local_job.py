@@ -15,7 +15,7 @@ from common.text_values import identifier_slug
 from ingestion.media_storage_paths import published_set_prefix
 from ingestion.direct_odm_batch_process_job import build_direct_odm_job
 from ingestion.direct_odm_batch_job_support import DIRECT_ODM_SCRATCH_CLAIM
-from ingestion.direct_odm_metadata_job import verify_metadata_script
+from ingestion.direct_odm_metadata_job import build_odm_metadata_job, verify_metadata_script
 from ingestion.direct_odm_batch_transfer_jobs import build_direct_odm_transfer_job
 from ingestion.kubernetes_job_identity import bounded_kubernetes_job_name
 from ingestion.kubernetes_rclone_container import rclone_config_script
@@ -27,12 +27,74 @@ def local_odm_job_name(dataset_id: str) -> str:
     return bounded_kubernetes_job_name("map-local-odm", dataset_id)
 
 
+def local_retry_metadata_dir(dataset_id: str, metadata_job_name: str) -> str:
+    """Locate one token-specific metadata result on the shared scratch claim."""
+
+    return "/odm-metadata/odm-" + identifier_slug(dataset_id) + "/" + metadata_job_name
+
+
+def build_local_odm_metadata_job(
+    entry: Mapping[str, Any], *, batch_id: str, job_name: str
+) -> dict[str, Any]:
+    """Download node-local sources and persist a token-specific orientation review."""
+
+    if entry.get("workspace_mode") != "node_local":
+        raise ValueError("local metadata preflight requires a node-local entry")
+    job = build_odm_metadata_job(entry, batch_id=batch_id, job_name=job_name)
+    pod = job["spec"]["template"]["spec"]
+    metadata = pod["containers"][0]
+    transfer = build_direct_odm_transfer_job(
+        entry, stage="source-download", batch_id=batch_id
+    )["spec"]["template"]["spec"]
+    download = transfer["containers"][0]
+    size_gib = max(64, math.ceil(2 * int(entry.get("total_size") or 0) / 1024**3) + 16)
+    storage = f"{size_gib}Gi"
+    for container in (download, metadata):
+        for role in ("requests", "limits"):
+            container["resources"][role]["ephemeral-storage"] = storage
+    workdir = "/workspace/odm-" + identifier_slug(str(entry["dataset_id"]))
+    evidence_dir = local_retry_metadata_dir(str(entry["dataset_id"]), job_name)
+    metadata["args"][0] = _persist_local_metadata_script(
+        metadata["args"][0], workdir, evidence_dir
+    )
+    metadata["volumeMounts"].append({"name": "metadata", "mountPath": "/odm-metadata"})
+    pod["initContainers"] = [download]
+    pod["volumes"] = [
+        {"name": "workspace", "emptyDir": {"sizeLimit": storage}},
+        *[v for v in transfer["volumes"] if v["name"] != "workspace"],
+        {"name": "metadata", "persistentVolumeClaim": {"claimName": DIRECT_ODM_SCRATCH_CLAIM}},
+    ]
+    return job
+
+
+def _persist_local_metadata_script(command: str, workdir: str, evidence_dir: str) -> str:
+    """Retain orientation evidence even when a selected source is ineligible."""
+
+    return (
+        "set +e\n/bin/bash -c "
+        + shlex.quote(command)
+        + "\nresult=$?\nset -e\n"
+        + f"source_dir={shlex.quote(workdir)}\n"
+        + f"evidence_dir={shlex.quote(evidence_dir)}\n"
+        + 'mkdir -p "$evidence_dir"\n'
+        + "for name in images.json odm-metadata-source-sha256.json "
+        "odm-orientation-review.json; do\n"
+        + '  if [ "$result" -eq 0 ]; then test -s "$source_dir/$name"; fi\n'
+        + '  if [ -f "$source_dir/$name" ]; then\n'
+        + '    cp -- "$source_dir/$name" "$evidence_dir/$name"\n'
+        + "  fi\n"
+        + "done\n"
+        + 'exit "$result"\n'
+    )
+
+
 def build_local_odm_job(
     entry: Mapping[str, Any],
     *,
     batch_id: str,
     job_name: str | None = None,
     require_metadata: bool = False,
+    metadata_job_name: str | None = None,
 ) -> dict[str, Any]:
     """Build ordered download, processing, and verified-upload containers.
 
@@ -84,7 +146,11 @@ def build_local_odm_job(
     )
     download["args"][0] = "set -eu\n" + guard + download["args"][0]
     if require_metadata:
-        metadata_dir = "/odm-metadata/odm-" + identifier_slug(entry["dataset_id"])
+        metadata_dir = (
+            local_retry_metadata_dir(str(entry["dataset_id"]), metadata_job_name)
+            if metadata_job_name is not None
+            else "/odm-metadata/odm-" + identifier_slug(entry["dataset_id"])
+        )
         cache_source = shlex.quote(metadata_dir + "/images.json")
         cache_target = shlex.quote(workdir + "/images.json")
         download["args"][0] += (
@@ -182,4 +248,9 @@ def _upload_script(workdir: str, prefix: str, job_name: str) -> str:
     )
 
 
-__all__ = ["build_local_odm_job", "local_odm_job_name"]
+__all__ = [
+    "build_local_odm_job",
+    "build_local_odm_metadata_job",
+    "local_odm_job_name",
+    "local_retry_metadata_dir",
+]

@@ -2,6 +2,9 @@
 
 ## 2026-09-24
 
+- Preflight failed node-local ODM entries with a fresh source download and token-specific
+  orientation evidence before an explicit processor retry.
+
 - Add an explicit low-resource orientation preflight for failed CephFS ODM entries. Keep the
   failed processor state and audit intact until an operator reviews the new metadata Job.
 

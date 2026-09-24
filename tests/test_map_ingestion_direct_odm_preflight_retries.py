@@ -67,17 +67,12 @@ def test_failed_ceph_entry_can_request_orientation_preflight_without_processor(
     assert json.loads(audit_files[0].read_text())["status"] == "submitted"
 
 
-@pytest.mark.parametrize(
-    "workspace_mode,previous_state", [("node_local", "failed"), ("", "running")]
-)
-def test_preflight_rejects_local_or_active_workspace(
-    tmp_path: Path, workspace_mode: str, previous_state: str
-) -> None:
+def test_preflight_rejects_an_active_processor(tmp_path: Path) -> None:
     manifest_path = tmp_path / "approval.json"
     entry = {
         "asset_class": "drone_rgb_image",
         "dataset_id": "legacy-rgb",
-        "workspace_mode": workspace_mode,
+        "workspace_mode": "node_local",
         "execution": {
             "direct_odm_job_name": "map-odm-legacy-rgb",
             "state": "failed",
@@ -86,11 +81,9 @@ def test_preflight_rejects_local_or_active_workspace(
     manifest = {"candidates": [entry]}
     manifest_path.write_text(json.dumps(manifest))
     api = BatchApiDouble()
-    api.states[("ihv-cenic", "map-odm-legacy-rgb")] = previous_state
+    api.states[("ihv-cenic", "map-odm-legacy-rgb")] = "running"
 
-    with pytest.raises(
-        ValueError, match="requires a (fresh source download|terminal direct ODM Job)"
-    ):
+    with pytest.raises(ValueError, match="requires a terminal direct ODM Job"):
         direct_odm_batch_retries.preflight_failed_direct_odm_entry(
             approval_manifest_path=manifest_path,
             report_root=tmp_path,
@@ -101,6 +94,57 @@ def test_preflight_rejects_local_or_active_workspace(
         )
 
     assert api.created == []
+    assert json.loads(manifest_path.read_text()) == manifest
+
+
+def test_node_local_preflight_downloads_sources_and_keeps_token_evidence(
+    tmp_path: Path,
+) -> None:
+    dataset_id = "local-rgb"
+    token = "orientation-review-one"
+    metadata_name = odm_retry_metadata_job_name(dataset_id, token)
+    manifest_path = tmp_path / "approval.json"
+    manifest = {
+        "candidates": [
+            {
+                "asset_class": "drone_rgb_image",
+                "dataset_id": dataset_id,
+                "file_count": 141,
+                "set_prefix": "IHV/SORTED/example",
+                "source_image_scope": "root_native_only",
+                "total_size": 8 * 1024**3,
+                "workspace_mode": "node_local",
+                "execution": {
+                    "direct_odm_job_name": "map-local-odm-failed",
+                    "state": "failed",
+                },
+            }
+        ]
+    }
+    manifest_path.write_text(json.dumps(manifest))
+    api = BatchApiDouble()
+    api.states[("ihv-cenic", "map-local-odm-failed")] = "failed"
+
+    result = direct_odm_batch_retries.preflight_failed_direct_odm_entry(
+        approval_manifest_path=manifest_path,
+        report_root=tmp_path,
+        dataset_id=dataset_id,
+        retry_token=token,
+        reason="review all source pitches",
+        batch_api=api,
+    )
+
+    assert result["job_name"] == metadata_name
+    assert len(api.created) == 1
+    pod = api.created[0]["spec"]["template"]["spec"]
+    assert [container["name"] for container in pod["initContainers"]] == ["download"]
+    assert pod["containers"][0]["name"] == "metadata"
+    assert pod["volumes"][0] == {
+        "name": "workspace",
+        "emptyDir": {"sizeLimit": "64Gi"},
+    }
+    assert "--max-depth 1" in pod["initContainers"][0]["args"][0]
+    assert "/odm-metadata/odm-local-rgb/" + metadata_name in (pod["containers"][0]["args"][0])
     assert json.loads(manifest_path.read_text()) == manifest
 
 

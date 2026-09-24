@@ -27,7 +27,7 @@ from ingestion.direct_odm_metadata_job import (
     odm_metadata_job_name,
     odm_retry_metadata_job_name,
 )
-from ingestion.direct_odm_local_job import build_local_odm_job
+from ingestion.direct_odm_local_job import build_local_odm_job, build_local_odm_metadata_job
 from common.json_helpers import load_json_object as _load_json_object
 from common.json_helpers import write_json_object_atomically as _write_json_object_atomically
 from common.time_helpers import utc_now_iso as _utc_now_iso
@@ -43,11 +43,11 @@ def preflight_failed_direct_odm_entry(
     batch_api: Any | None = None,
     submitted_at: str | None = None,
 ) -> dict[str, str]:
-    """Submit a low-resource orientation preflight for one failed Ceph workspace.
+    """Submit a low-resource orientation preflight for one failed ODM entry.
 
     This action reads but does not rewrite the active approval manifest. A later explicit
-    processor retry still requires the new metadata Job to succeed. Node-local entries need
-    a separate source download before this preflight can run.
+    processor retry still requires the new metadata Job to succeed. Node-local entries
+    download their source images into a temporary disk workspace first.
 
     Args:
         approval_manifest_path: Durable approval manifest to read.
@@ -62,7 +62,7 @@ def preflight_failed_direct_odm_entry(
         Dataset ID, metadata Job name, and unchanged failed state.
 
     Raises:
-        ValueError: If the entry is not a failed Ceph processor or reason is empty.
+        ValueError: If the entry is not a failed processor or reason is empty.
     """
 
     manifest_path = Path(approval_manifest_path)
@@ -73,8 +73,6 @@ def preflight_failed_direct_odm_entry(
         raise ValueError(f"orientation preflight requires a failed entry: {dataset_id}")
     if not execution.get("direct_odm_job_name"):
         raise ValueError(f"failed entry has no direct ODM Job: {dataset_id}")
-    if entry.get("workspace_mode") == "node_local":
-        raise ValueError("node-local orientation preflight requires a fresh source download")
     retry_token = retry_token.strip()
     reason = reason.strip()
     if not retry_token or not reason:
@@ -88,9 +86,12 @@ def preflight_failed_direct_odm_entry(
     if _kubernetes.job_state(client, previous_name, namespace=previous_namespace) == "running":
         raise ValueError("orientation preflight requires a terminal direct ODM Job")
     metadata_name = odm_retry_metadata_job_name(dataset_id, retry_token)
-    job = build_odm_metadata_job(
-        entry, batch_id="orientation-retry-preflight", job_name=metadata_name
+    builder = (
+        build_local_odm_metadata_job
+        if entry.get("workspace_mode") == "node_local"
+        else build_odm_metadata_job
     )
+    job = builder(entry, batch_id="orientation-retry-preflight", job_name=metadata_name)
     preflight_at = submitted_at or _utc_now_iso(timespec="seconds")
     audit_timestamp = preflight_at.replace(":", "").replace("+00:00", "Z")
     audit_path = (
@@ -110,6 +111,7 @@ def preflight_failed_direct_odm_entry(
         "retry_token": retry_token,
         "state": "failed",
         "status": "planned",
+        "workspace_mode": str(entry.get("workspace_mode") or "cephfs"),
     }
     _write_json_object_atomically(audit_path, audit)
     existing_state = _kubernetes.job_state(
@@ -214,6 +216,7 @@ def retry_failed_direct_odm_entry(
             batch_id=f"direct-retry-{retry_token}",
             job_name=retry_name,
             require_metadata=True,
+            metadata_job_name=(metadata_name if recorded_version is None else None),
         )
     next_state = "local_odm_submitted" if local_workspace else "odm_submitted"
     labels = dict(job["metadata"]["labels"])
