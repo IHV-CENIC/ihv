@@ -2,6 +2,10 @@
 
 ## 2026-09-23
 
+- Require a SHA-256-verified native-header review before approving a new joint ODM candidate.
+  Check every source's full image count, band families, camera pose, capture identity, and MRK
+  registration. Keep June 5 F and October 2 P on hold and preserve prior durable approvals.
+
 - Rename the TiTiler image-preparation helper to cover band metadata and alpha validity. All
   five reader integration tests pass with the changed source in the pinned runtime.
 

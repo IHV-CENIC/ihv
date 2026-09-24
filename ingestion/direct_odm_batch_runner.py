@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from ingestion import direct_odm_batch_kubernetes as _kubernetes
 from ingestion.direct_odm_batch_approval import (
@@ -23,8 +23,10 @@ from ingestion.direct_odm_batch_entry import (
 from ingestion.direct_odm_batch_entry import (
     advance_direct_odm_batch_entry as _advance_direct_odm_batch_entry,
 )
+from ingestion.review_action_s3_transport import review_action_s3_client
 from common.json_helpers import load_json_object as _load_json_object
 from common.json_helpers import write_json_object_atomically as _write_json_object_atomically
+from storage.s3_uri import parse_s3_uri
 
 DEFAULT_TITILER_URL = "http://map-titiler.ihv-cenic.svc:8000"
 
@@ -41,6 +43,7 @@ def advance_direct_odm_batch(
     store_root: str | Path,
     titiler_url: str = DEFAULT_TITILER_URL,
     batch_api: Any | None = None,
+    native_header_evidence_loader: Callable[[str], bytes] | None = None,
 ) -> dict[str, Any]:
     """Create, advance, and persist all approved direct-ODM batch entries.
 
@@ -59,6 +62,7 @@ def advance_direct_odm_batch(
         store_root: Catalog backend root or connection location.
         titiler_url: TiTiler origin used by COG publication verification.
         batch_api: Optional Kubernetes BatchV1 API-compatible client.
+        native_header_evidence_loader: Optional review-artifact byte loader for new joint sets.
 
     Returns:
         Approval path, entry state results, and aggregate batch summary.
@@ -74,6 +78,9 @@ def advance_direct_odm_batch(
         metadata_report_path=metadata_path,
         approved_by=approved_by,
         create_approval=create_approval,
+        native_header_evidence_loader=(
+            native_header_evidence_loader or _load_native_header_evidence
+        ),
     )
     if manifest is None:
         return {"status": "not_initialized", "approval_manifest": str(manifest_path)}
@@ -115,6 +122,7 @@ def _load_or_create_manifest(
     metadata_report_path: Path,
     approved_by: str,
     create_approval: bool,
+    native_header_evidence_loader: Callable[[str], bytes],
 ) -> dict[str, Any] | None:
     """Load a durable approval manifest or create it from current metadata.
 
@@ -124,6 +132,7 @@ def _load_or_create_manifest(
         metadata_report_path: Source report path recorded in a new approval manifest.
         approved_by: Operator identity recorded in a new approval manifest.
         create_approval: Whether a missing manifest may be created.
+        native_header_evidence_loader: Loader for the reviewed native-header artifact.
 
     Returns:
         Existing or newly created manifest, or ``None`` when creation is disabled.
@@ -137,9 +146,26 @@ def _load_or_create_manifest(
         metadata,
         report_uri=str(metadata_report_path),
         approved_by=approved_by,
+        native_header_evidence_loader=native_header_evidence_loader,
     )
     _write_json_object_atomically(path, manifest)
     return manifest
+
+
+def _load_native_header_evidence(uri: str) -> bytes:
+    """Load a bounded review artifact from S3 for digest verification."""
+
+    bucket, key = parse_s3_uri(uri)
+    if not key:
+        raise ValueError("Native-header evidence URI must name an S3 object")
+    body = review_action_s3_client(None).get_object(Bucket=bucket, Key=key)["Body"]
+    try:
+        raw = body.read(64 * 1024 * 1024 + 1)
+    finally:
+        body.close()
+    if len(raw) > 64 * 1024 * 1024:
+        raise ValueError("Native-header evidence exceeds 64 MiB")
+    return raw
 
 
 def _batch_id(manifest: Mapping[str, Any]) -> str:

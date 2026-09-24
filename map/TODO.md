@@ -178,9 +178,13 @@
       integration tests pass with the changed source in the pinned TiTiler runtime. Evidence:
       `tmp/titiler-band-descriptions-20260923/reviews.json`.
 
-- [ ] Require complete native-header checks for future joint-processing admissions. Keep the
-      June 5 F and October 2 P trials excluded under the mixed-view policy. Do not drop bad
-      frames silently to admit whole sets. Retain their source-quality evidence.
+- [x] Require complete native-header checks for future joint-processing admissions. New
+      approvals load and hash the review artifact, then require full native/RGB header counts,
+      band families, nadir pitch, source identity, and capture-ID/timestamp MRK matching for
+      every member. Keep the June 5 F and October 2 P trials excluded under the mixed-view
+      policy. Do not drop bad frames to admit whole sets. Existing durable approvals remain
+      intact. Evidence: `map/ODM_QUALITY.md` and
+      `tmp/contribution-repairs-20260922/source-validation.json`.
 
 - [ ] Resolve the January 7 `DJI_202601071353_001` count mismatch: 286 native RGB filenames
       versus 260 MRK positions. Do not use array indices for photo-to-MRK matching until

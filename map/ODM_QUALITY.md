@@ -16,6 +16,37 @@ creation. Empty exclusion lists retain the existing download behavior. Workspace
 apply source-selection rules. Reviewed preview exclusions do not permit removal of oblique
 native captures to admit a mixed-view set.
 
+New joint ODM approval requires a complete native-header review for every source member. The
+approval builder loads the review artifact and checks its SHA-256 digest against the proposed
+`native_header_review.evidence_sha256`. Each member's review must match its source inventory
+digest and report a header check for every selected native image. It must confirm complete
+five-band families, all RGB headers, nadir pitch, M3M model and full RGB dimensions, matching
+photo clocks, unique capture IDs, and photo-to-MRK registration within 2 m. Match MRK samples
+by capture ID and timestamp, not by array position. The review must include every native image;
+`excluded_native_image_names` cannot remove bad frames from a joint candidate. A missing or
+failed review leaves the candidate in the approval report's `skipped_sets` list. Keep the June
+5 F and October 2 P pairs excluded under this policy. The existing durable batch approval keeps
+its prior decisions; this gate applies when building a new approval.
+
+The reviewed June 5 F source `DJI_202606051257_004` has one RGB header with a minus 23 degree
+pitch. The October 2 P source `DJI_202510021649_002` has seven non-nadir headers, nine
+incomplete band families, one 1920 × 1080 RGB image, and a photo-to-MRK difference of 51.47 m.
+The full source-quality findings remain at
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/contribution-repairs-20260922/source-validation.json`
+(SHA-256 `b3783bf044968fee36cc83f1e0bddb4c68ba2396eac8808c851beeecdcd4e61d`). The reviewed
+group decisions are retained beside them as `group-decisions.json` (SHA-256
+`de0889f36e3e178770ec8a586639c678a0ff4d5f84e24725a339183d4e1e43ce`).
+
+Put the JSON review at an `s3://` URI and record that URI and the raw file SHA-256 in the
+proposed set's `native_header_review`. The artifact has a `sources` object keyed by each
+`source_inputs[].source`. Each source record contains `source_manifest_sha256`,
+`native_headers_checked`, `rgb_headers`, `missing_pitch`, `incomplete_families`, `non_nadir`,
+`models`, `dimensions`, `all_photo_clocks_match_names`, `capture_uuid_present`,
+`capture_uuids_unique`, `mrk_registration_samples`, `mrk_match_method`, and `mrk_max_delta_m`.
+Set `mrk_match_method` to `capture_id_timestamp` only after verifying that matching method. The
+approval builder reads the artifact through the S3 client, checks its digest and all source
+records, and records the evidence pointer in the durable approval.
+
 The current batch excludes March 25 `DJI_202603251120_004`, June 3 H4 `DJI_202606031418_006`,
 and the January 17 Cd group containing oblique source `DJI_202601171530_001`. The March 25
 boundary experiment is suspended. The controller retains their approval and execution history

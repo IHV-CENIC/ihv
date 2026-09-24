@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
+import math
+import re
 from collections import Counter
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from ingestion.sorted_odm_contracts import (
     SUPPORTED_ASSET_CLASSES as _SUPPORTED_ASSET_CLASSES,
@@ -14,6 +18,7 @@ from common.text_values import stripped_text as _stripped_text
 from common.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 
 _VIDEO_ONLY_ASSET_CLASS = "drone_rgb_video"
+_HELD_JOINT_SOURCES = frozenset({"DJI_202606051257_004", "DJI_202510021649_002"})
 
 
 def build_direct_odm_batch_approval_manifest(
@@ -22,12 +27,16 @@ def build_direct_odm_batch_approval_manifest(
     report_uri: str | None = None,
     approved_by: str,
     generated_at: str | None = None,
+    native_header_evidence_loader: Callable[[str], bytes] | None = None,
 ) -> dict[str, Any]:
     """Approve every ready still-image M3M set and exclude video-only sets.
 
     The manifest is the durable operator decision for a direct ODM batch. It
     intentionally keeps video-only M3M source paths out of the ODM queue: the
     direct Job accepts still images and TIFFs, not video files.
+
+    A new joint source also needs a loaded, SHA-256-verified native-header
+    review. The existing durable approval manifest is not rebuilt on each tick.
     """
 
     timestamp = generated_at or _utc_now_iso_offset(timespec="seconds")
@@ -44,6 +53,12 @@ def build_direct_odm_batch_approval_manifest(
             skipped.append({**summary, "reason": f"status_{status or 'missing'}"})
             continue
         if asset_class in _SUPPORTED_ASSET_CLASSES:
+            joint_review_reason = _joint_native_header_review_reason(
+                set_record, evidence_loader=native_header_evidence_loader
+            )
+            if joint_review_reason:
+                skipped.append({**summary, "reason": joint_review_reason})
+                continue
             candidates.append(
                 {
                     **summary,
@@ -149,6 +164,11 @@ def _set_summary(set_record: Mapping[str, Any]) -> dict[str, Any]:
         "total_size": set_record.get("total_size"),
         "source_inputs": copy.deepcopy(set_record.get("source_inputs") or []),
         **(
+            {"native_header_review": copy.deepcopy(set_record["native_header_review"])}
+            if set_record.get("native_header_review")
+            else {}
+        ),
+        **(
             {
                 "excluded_native_image_names": copy.deepcopy(
                     set_record["excluded_native_image_names"]
@@ -158,6 +178,143 @@ def _set_summary(set_record: Mapping[str, Any]) -> dict[str, Any]:
             else {}
         ),
     }
+
+
+def _joint_native_header_review_reason(
+    set_record: Mapping[str, Any], *, evidence_loader: Callable[[str], bytes] | None
+) -> str:
+    """Require complete, inventory-bound native review before new joint approval."""
+
+    members = set_record.get("source_inputs") or []
+    if not isinstance(members, list):
+        return "joint_native_header_sources_incomplete"
+    path = dict(set_record.get("path_metadata") or {})
+    extracted = dict(set_record.get("extracted_metadata") or {})
+    coverage = dict(extracted.get("coverage_evidence") or {})
+    contributing = coverage.get("contributing_sources") or []
+    group_review = coverage.get("processing_group_evidence") or {}
+    is_joint = (
+        len(members) > 1
+        or _stripped_text(path.get("set_name")).startswith("mission-")
+        or "/MISSIONS/" in _stripped_text(set_record.get("set_prefix"))
+        or bool(group_review)
+        or isinstance(contributing, list)
+        and len(contributing) > 1
+    )
+    if not is_joint:
+        return ""
+    if len(members) < 2:
+        return "joint_native_header_sources_incomplete"
+    if set_record.get("excluded_native_image_names"):
+        return "joint_native_image_exclusions_forbidden"
+    review = set_record.get("native_header_review")
+    if not isinstance(review, Mapping):
+        return "joint_native_header_review_required"
+    digest = _stripped_text(review.get("evidence_sha256"))
+    if not _stripped_text(review.get("evidence_uri")) or not re.fullmatch(
+        r"[0-9a-f]{64}", digest
+    ):
+        return "joint_native_header_evidence_required"
+    if evidence_loader is None:
+        return "joint_native_header_evidence_unavailable"
+    try:
+        raw = evidence_loader(_stripped_text(review["evidence_uri"]))
+        evidence = json.loads(raw) if hashlib.sha256(raw).hexdigest() == digest else None
+    except Exception:
+        return "joint_native_header_evidence_unavailable"
+    if not isinstance(evidence, Mapping):
+        return "joint_native_header_evidence_unavailable"
+    sources = evidence.get("sources")
+    if not isinstance(sources, Mapping):
+        return "joint_native_header_sources_incomplete"
+    names = [
+        _stripped_text(member.get("source"))
+        for member in members
+        if isinstance(member, Mapping)
+    ]
+    if (
+        len(names) != len(members)
+        or not all(names)
+        or len(set(names)) != len(names)
+        or set(names) != set(sources)
+    ):
+        return "joint_native_header_sources_incomplete"
+    if _HELD_JOINT_SOURCES.intersection(names):
+        return "joint_trial_excluded"
+    if isinstance(contributing, list) and contributing and set(names) != set(contributing):
+        return "joint_native_header_sources_incomplete"
+    if isinstance(group_review, Mapping) and isinstance(group_review.get("members"), list):
+        if set(names) != set(group_review["members"]):
+            return "joint_native_header_sources_incomplete"
+    capture_date = _stripped_text(
+        dict(set_record.get("path_metadata") or {}).get("capture_date")
+    )
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", capture_date) or any(
+        not name.startswith("DJI_" + capture_date.replace("-", "")) for name in names
+    ):
+        return "joint_native_header_inventory_mismatch"
+    total_selected = 0
+    for member in members:
+        name = _stripped_text(member.get("source"))
+        quality = sources[name]
+        selected = member.get("selected_native_images")
+        expected_rgb = selected if set_record.get("asset_class") == "drone_rgb_image" else None
+        if not isinstance(selected, int) or isinstance(selected, bool) or selected <= 0:
+            return "joint_native_header_count_mismatch"
+        total_selected += selected
+        if expected_rgb is None:
+            if selected % 5:
+                return "joint_native_header_count_mismatch"
+            expected_rgb = selected // 5
+        if not isinstance(quality, Mapping):
+            return "joint_native_header_sources_incomplete"
+        if (
+            _stripped_text(quality.get("source_manifest_sha256"))
+            != _stripped_text(member.get("source_manifest_sha256"))
+            or not re.fullmatch(
+                r"[0-9a-f]{64}", _stripped_text(member.get("source_manifest_sha256"))
+            )
+            or _stripped_text(member.get("capture_date")) != capture_date
+        ):
+            return "joint_native_header_inventory_mismatch"
+        if any(
+            type(quality.get(field)) is not int
+            for field in (
+                "native_headers_checked",
+                "rgb_headers",
+                "missing_pitch",
+                "incomplete_families",
+                "mrk_registration_samples",
+            )
+        ):
+            return "joint_native_header_count_mismatch"
+        if (
+            quality.get("native_headers_checked") != selected
+            or quality.get("rgb_headers") != expected_rgb
+            or quality.get("missing_pitch") != 0
+        ):
+            return "joint_native_header_count_mismatch"
+        if (
+            quality.get("incomplete_families") != 0
+            or quality.get("non_nadir") != []
+            or quality.get("models") != ["M3M"]
+            or quality.get("dimensions") != [[5280, 3956]]
+            or quality.get("all_photo_clocks_match_names") is not True
+            or quality.get("capture_uuid_present") is not True
+            or quality.get("capture_uuids_unique") is not True
+            or quality.get("mrk_registration_samples") != expected_rgb
+            or quality.get("mrk_match_method") != "capture_id_timestamp"
+            or type(quality.get("mrk_max_delta_m")) not in (int, float)
+            or not math.isfinite(quality["mrk_max_delta_m"])
+            or not 0 <= quality["mrk_max_delta_m"] < 2
+        ):
+            return "joint_native_header_quality_failed"
+    if (
+        type(set_record.get("file_count")) is not int
+        or total_selected != set_record["file_count"]
+    ):
+        return "joint_native_header_count_mismatch"
+    return ""
 
 
 def _ensure_unique_dataset_ids(candidates: Sequence[Mapping[str, Any]]) -> None:
