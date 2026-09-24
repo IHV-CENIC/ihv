@@ -2,13 +2,17 @@
 
 ## 2026-09-24
 
+- Start a third isolated July 24 F trial from the bounded 191-camera checkpoint. Rebuild its
+  missing OpenSfM undistorted images from native inputs, verify every band NVM reference, and
+  resume texturing. Keep its output outside published imagery pending a full quality review.
+
 - Root-anchor the direct ODM upload filter so it omits only native source `images/` and retains
   nested OpenSfM undistorted images needed to resume texturing. The July 24 F 191-view reuse
   trial reached a bounded terrain mesh, then failed because its older checkpoint lacked that
   cache. Dagster image
-  `sha256:a4f798b2261d34fa291a42b10e8683400a7baed10f8bbd4775b09514751bad67` is live in
-  the webserver, daemon, and run launcher. The failed trial stays isolated while cache
-  regeneration is investigated.
+  `sha256:a4f798b2261d34fa291a42b10e8683400a7baed10f8bbd4775b09514751bad67` is live in the
+  webserver, daemon, and run launcher. The failed trial stays isolated while cache regeneration
+  is investigated.
 
 - Correct the July 24 F checkpoint reuse trial's shell preflight and launch a separate v2 Job.
   The first Job copied the saved inputs but stopped before ODM ran. Remove its 1,588 duplicate

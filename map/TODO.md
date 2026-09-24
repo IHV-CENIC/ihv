@@ -371,6 +371,10 @@
   that cache; the filter is repaired for future uploads. Regenerate and verify the missing
   cache in another isolated trial before evaluating imagery or publication. Evidence:
   `map/JULY24_F_RECOVERY.md`.
+  - September 24: started isolated Job `map-odm-july24-f-rebuild-cache-trial-20260924` from the
+    verified v2 checkpoint. It checks the 191-shot reconstruction and all four bands' NVM image
+    files before resuming texturing. Its success and failure outputs use new S3 prefixes.
+    Publication and image-quality review remain open.
 
 - [/] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
   under the September 20 whole-set oblique exclusion. Retain the following historical evidence.

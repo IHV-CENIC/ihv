@@ -135,3 +135,19 @@ catalog this trial.
 The uploader now excludes only `/images/**`, so future checkpoints retain nested OpenSfM image
 caches. This change does not repair the existing 191-view checkpoint; a further isolated trial
 must regenerate and verify those files before resuming texturing.
+
+## Isolated undistorted-cache trial
+
+Job `map-odm-july24-f-rebuild-cache-trial-20260924` started on September 24. It reads the
+verified 1,595-object v2 checkpoint and all 970 native images into a local workspace. The
+checkpoint has a 191-shot reconstruction, the bounded terrain mesh, and four band NVM files.
+Its success and failure prefixes were empty before launch. Neither path replaces the original
+checkpoint, the earlier trials, the published output, or the catalog.
+
+The trial uses ODM 3.6.2's band grouping, alignment, radiometric conversion, and OpenSfM
+undistortion routines. It checks the reconstruction SHA-256 before and after rebuilding the
+cache. It also checks that every image named by the four 191-view NVM files exists and has
+nonzero size. Only then does it resume at `mvs_texturing` with the bounded mesh. The Job keeps
+the root source images out of the upload but includes nested undistorted images. Review raster
+validity, rows, band alignment, and surface height before any publication decision. The
+recovery script and suspended-first Job manifest are in `tmp/july24-f-20260924/`.
