@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-09-25
+
+- Record July 27 H4 source flight settings and the unresolved canopy-clearance check before
+  another reconstruction test.
+
 ## 2026-09-24
 
 - Add a versioned direct-ODM input-family preflight and record the preserved June 26 B North

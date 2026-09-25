@@ -420,10 +420,15 @@
       July 20 candidates found both close continuations and separate-session risks. No new
       processing group was approved. Evidence and remaining optical/settings checks:
       `map/MISSION_CONTINUATION_REVIEW.md`.
-  - [ ] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
-        Consider RGB-guided or alternate-primary reconstruction, with geometry checks before
-        replacement. Preserve the published layer. Keep artifacts separate by asset class and
-        run ID because RGB and multispectral share the derivatives archive path.
+  - [/] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
+    Consider RGB-guided or alternate-primary reconstruction, with geometry checks before
+    replacement. Preserve the published layer. Keep artifacts separate by asset class and run
+    ID because RGB and multispectral share the derivatives archive path.
+    - September 25: all 67 RGB headers show nadir M3M images with RTK tags and relative
+      altitude from 9.088 to 19.032 m. The 67 frame indexes each have RGB and four spectral
+      bands. Relative altitude does not prove canopy clearance. Obtain flight-log or
+      independent terrain and canopy-height evidence before another salvage test. Keep the
+      published layer. Evidence: `map/JULY27_H4_FLIGHT_SETTINGS.md`.
   - [/] Finish source-by-source review before executing further media moves, as requested. Four
     M3M Big 2 assignments are approved and deferred: May 25 `DJI_202605251306_003` and May 27
     `DJI_202605271323_002`, `DJI_202605271338_003`, and `DJI_202605271416_004`. Preserve 6,324
