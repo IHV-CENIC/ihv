@@ -59,7 +59,8 @@ readback matched the local archive.
 ## Rollout status
 
 Local tests use valid and gapped synthetic rasters. The screen has not run in the cluster.
-Kubernetes OIDC discovery still returns HTTP 500. Keep the quality-policy task open until a
-deployed RGB job and a multispectral job reach the screen. Review row geometry and band
-alignment on representative outputs. The screen makes no absolute accuracy claim. The
+Kubernetes access recovered on September 25, but GitLab registry readback returned HTTP 503.
+The live image still lacks this gate. Keep the quality-policy task open until a deployed RGB
+job and a multispectral job reach the screen. Review row geometry and band alignment on
+representative outputs. The screen makes no absolute accuracy claim. The
 [RTK and GCP audit](ODM_RTK_GCP_AUDIT.md) records the missing checkpoints.

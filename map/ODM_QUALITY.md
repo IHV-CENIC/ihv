@@ -102,8 +102,8 @@ absolute accuracy, cross-source alignment, local image detail, or cross-band reg
 five current Big-route ODM reports pass for July 20, August 4, August 11, and August 17. July
 27 fails with 26.104 m average error and 44.871 m CE90. See
 `JULY27_COMBINED_GEOMETRY_REVIEW.md` for its visible damage and source-by-source camera
-differences. The deployed controller still needs both new screens, and the historical July 27
-catalog item needs a separate guarded public hold.
+differences. The deployed controller still needs both new screens. The historical July 27
+catalog item has a guarded public raster hold; its COG remains available for audit.
 
 ## Production settings
 

@@ -146,6 +146,10 @@
     admitted-job check remain blocked by OIDC. This coarse screen cannot establish row geometry
     or cross-band alignment; review those on representative RGB and multispectral outputs. See
     `ODM_COG_COVERAGE_GATE.md`.
+  - September 25: Kubernetes access recovered and the historical July 27 combined raster
+    received a public quality hold. GitLab registry readback still returns HTTP 503, so the
+    shot, GPS-error, and COG-coverage gates remain undeployed. Verify the pushed image and the
+    next admitted RGB and multispectral jobs before closing this item.
 
 - [x] Prepare verified ODM metadata before reserving heavy processing resources. Large M3M jobs
       spend substantial time reading metadata with low CPU use. Preserve the pinned ODM parser,
@@ -382,6 +386,9 @@
     `etcdserver: mvcc: database space exceeded`. The live daemon, webserver, and run launcher
     still use the previous image. Verify registry readback and the published image, then roll
     out and replay before marking this item complete.
+  - September 25: Kubernetes namespace access recovered, but an independent registry read of
+    the staged digest returned HTTP 503. The live daemon, webserver, and run launcher still use
+    the previous image. Keep rollout and production replay open.
 
 - [x] Verify the July 24 B-North recovery after node eviction. Kubernetes recorded a taint
       eviction and node API connectivity loss. The retry downloaded fresh sources and excluded
@@ -413,24 +420,31 @@
       Big 3–4 source join. ODM's average GPS error is 26.104 m, versus 0.268–3.648 m for the
       other four combined groups. Optimized July 27 camera positions differ from their input
       geotags by up to 490.950 m. Hold this product from quality acceptance and public
-      measurement use. A guarded public raster hold and a reconstruction diagnosis remain.
-      Evidence: `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+      measurement use. At this checkpoint, a guarded public raster hold and reconstruction
+      diagnosis remained. Evidence: `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
     - September 25: the saved July 27 match graph has connected groups of 1,472 and 465 images.
       The join defect lies in the larger group. In the late `1308_003` capture, 19 adjacent
       camera pairs jump more than 200 m beyond their source GPS separation even though the
       worst pairs retain over 1,000 shared tracks. Isolate those named pairs in a bounded
-      reconstruction trial; the cause and public raster hold remain open. Evidence:
-      `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+      reconstruction trial. At this checkpoint, the cause and public raster hold remained open.
+      Evidence: `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
     - September 25: the repository now screens uploaded multispectral ODM GPS errors before COG
       submission and again before catalog registration. A replay of all five saved combined
       reports passes four and holds July 27. Tests cover job and catalog blocking. Controller
-      rollout and the historical July 27 public raster hold remain pending cluster access.
+      rollout and the historical July 27 public raster hold were pending cluster access at this
+      checkpoint.
     - September 25 access check: a fresh `kubectl` request reached the documented NRP OIDC
       client, but Authentik returned `Bad Request` before sign-in. The current
       `https://nrp.ai/config` file has the same issuer and client ID as the local config. The
       documented device-code fallback returned HTTP 405. An independent registry read of the
       staged Dagster image returned HTTP 503. Cluster write recovery and image readback remain
       unverified; no deployment or reconstruction was launched from this check.
+    - September 25: cluster reads and writes recovered. A guarded transaction changed the July
+      27 combined dataset and public STAC item to `needs_review` and removed its raster asset.
+      Public item and search readback omit the asset, while the COG ETag and version are
+      intact. The reconstruction diagnosis remains open. The Dagster registry still returns
+      HTTP 503, so the new controller quality gates are not yet deployed. Evidence:
+      `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
   - [ ] Replace the acceptance controller native-root transfer overlay with a tested option in
         the transfer owner before reuse. Preserve nested source files, while excluding them
         from another capture date. See `tmp/sorting-accept-all-20260920/transfer-overlay.py`.

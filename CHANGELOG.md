@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Hold the damaged July 27 combined orthomosaic in the live catalog and public STAC. Preserve
+  its COG and audit history while removing the public raster asset.
 - Compare the two held July 24 F terrain meshes with a USGS 3DEP DEM. Confirm a large western
   height defect in the reused 191-shot mesh and keep both trials out of publication.
 - Project the July 24 F native Green frames through both saved reconstructions. Find thin

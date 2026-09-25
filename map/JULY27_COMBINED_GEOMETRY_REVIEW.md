@@ -91,9 +91,21 @@ public product.
 ## Disposition and evidence
 
 Hold the July 27 combined orthomosaic from quality acceptance and public measurement use.
-Preserve its source media, ODM workspace, COG, and catalog history. A guarded catalog update
-should remove its raster data asset from the public map while leaving the record available for
-review. That live update has **not** run because Kubernetes OIDC access has not recovered.
+Preserve its source media, ODM workspace, COG, and catalog history. On September 25, a guarded
+live transaction changed the dataset to `needs_review`, queued a review, and added a STAC
+quality hold with the measured geometry reason. It removed the item’s `data` raster asset.
+Public STAC item and search readback still return the record, both without an asset. The public
+map no longer offers this orthomosaic as a raster layer.
+
+The 25,877,420,285-byte COG remains at its prior URL with ETag
+`"5924463a0bf168d5d255cc131a3a96a3-4936"` and S3 version `cP71diHhA78zPtDlQlV1BtZ9iECP45y`. The
+source records and COG bytes were not changed. The transaction wrote dataset, review, and STAC
+audit rows. The
+[hold evidence archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-public-hold-20260925/evidence.tgz)
+has SHA-256 `ade808c41f43ced1cd728e73359c913ed3018df3e325d38c19376be9c2de3e5b` and passed S3
+readback. It contains the guarded script, before and after catalog and public STAC records, the
+apply output, and the COG identity.
+
 Inspect the matching graph and camera trajectories by source before a bounded reconstruction
 trial. The saved graph and trajectory screen above narrows the next review to the named
 `1308_003` pairs and their feature tracks. Compare any trial with the current COG and other
