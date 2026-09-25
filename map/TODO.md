@@ -482,10 +482,13 @@
     destinations: `/tmp/ihv-m3m-big2-remaining-20260913/review.md`.
     - September 25: a current S3 readback located the separate 21 processing-hold sources.
       Eighteen now have sorted prefixes, while two March 25 sources and the May 29 secondary
-      H4/Cb scan remain unsorted. All 13,217 relative names and sizes match the saved
-      acceptance inventory, including May 25's nested frames. The old unsorted prefixes in that
-      acceptance file are historical. Recheck ETags before any move or processing run. The
-      holds remain in force. Evidence: `map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
+      H4/Cb scan remain unsorted. At the initial audit, all 13,217 relative names and sizes
+      matched the saved acceptance inventory, including May 25's nested frames. The old
+      unsorted prefixes in that acceptance file are historical. Two July 30 Nextcloud transfer
+      fragments were verified as exact prefixes of complete videos, then removed from Studio
+      and S3 under both media locks. Current inventory is 13,215 objects and 483,612,460,505
+      bytes; both video frame-extraction holds remain. Recheck ETags before any move or
+      processing run. Evidence: `map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
   - Use `m3m-coverage-approval-20260917.json` as the authoritative deferred move manifest. It
     supersedes the five earlier batch manifests, preserves their approved source and
     destination identities, and adds coverage metadata and planned destination copy tags.
