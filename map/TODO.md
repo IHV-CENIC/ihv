@@ -489,6 +489,11 @@
       and S3 under both media locks. Current inventory is 13,215 objects and 483,612,460,505
       bytes; both video frame-extraction holds remain. Recheck ETags before any move or
       processing run. Evidence: `map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
+    - September 25: the May 29 `DJI_202605291411_006` Cb video source has no one-second D
+      camera positions inside H4 or its 20 m buffer. Its first video shows Cb vineyard rows;
+      later videos include oblique and near-ground views. Keep it as contextual video under its
+      frame-extraction hold. Do not infer an H4 coverage claim from this source. Evidence:
+      `map/MAY29_CB_VIDEO_FOLLOWUP.md`.
   - Use `m3m-coverage-approval-20260917.json` as the authoritative deferred move manifest. It
     supersedes the five earlier batch manifests, preserves their approved source and
     destination identities, and adds coverage metadata and planned destination copy tags.
