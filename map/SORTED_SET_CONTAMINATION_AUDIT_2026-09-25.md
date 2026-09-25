@@ -54,3 +54,7 @@ peers byte for byte on the Studio. Their source aliases were retired. Both RGB m
 published with source links to the real capture sets. We removed the 1,174 extra files from the
 external backup and S3, then removed the two old gallery rows. The public gallery has 431 rows.
 See `map/CD_H5_IMAGES_RECONCILIATION.md`.
+
+The detector is now live in Dagster under digest
+`sha256:fe871f5e9f17e2611d21dca2622bb84bdc1051034bbda19ff43fc358f21cc854`. The run launcher and
+both service Deployments use it. See `map/SORTED_SET_DETECTOR_ROLLOUT.md`.

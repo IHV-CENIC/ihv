@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Deploy the sorted set detector to the Dagster run launcher, daemon, and webserver. Confirm
+  the image pull, live finding checks, ready Deployments, and webserver HTTP 200.
 - Retire 1,174 copied Cd and H5 JPEGs from `images/` source folders. Rebind two RGB mosaic
   records to the real capture sets and clear the stale source IDs and gallery rows.
 - Remove 3,933 December E source copies that the Studio backup sent to S3 again. Keep both

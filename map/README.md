@@ -2059,6 +2059,11 @@ PYTHONPATH=mcp/src ./.venv/bin/python -m k8s.dev.gitlab_registry_v2_probe \
 
 Known successful evidence:
 
+- `TAG=20260925-sorted-contamination-b0fa796` published digest
+  `sha256:fe871f5e9f17e2611d21dca2622bb84bdc1051034bbda19ff43fc358f21cc854`. A second isolated
+  Job completed the detector check after the first Job stalled on its node. The West v2 run
+  launcher, daemon, and webserver now use this digest. Both Deployments are ready, and the
+  webserver returned HTTP 200. See `SORTED_SET_DETECTOR_ROLLOUT.md`.
 - `TAG=20260924-odm-source-links-94def5b` passed the published-image check. Its immutable
   digest `sha256:b7240483658060cc97f3de99c25da15defd4b0670b9d2bbfe7538237f83a9d7f` is live on
   the West v2 run launcher, daemon, and webserver. Both Deployments became ready, the webserver
