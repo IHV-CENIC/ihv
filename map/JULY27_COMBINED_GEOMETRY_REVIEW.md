@@ -88,6 +88,37 @@ first isolate the late `1308_003` segment and compare its input track graph, opt
 path, and native-image overlap at these named pairs. Keep the trial output separate from the
 public product.
 
+## Native overlap at a displaced camera
+
+Four current sorted Green TIFFs from `1308_003` were checked against their exact S3 object
+identities. The worst adjacent pair, 0387–0388, has source geotags 23.505 m apart. The saved
+ODM camera centers are 458.329 m apart: frame 0387 is 0.333 m from its geotag, while frame 0388
+is 446.335 m away. A nearby pair, 0393–0394, has source and optimized separations of 23.553 and
+23.875 m. Its two cameras are within 0.449 m of their source geotags.
+
+An independent OpenCV SIFT check on the native Green images used a 0.7 match ratio and 5-pixel
+homography RANSAC threshold. The 16-bit images were stretched from their first to 99th
+percentiles for this check. The results are:
+
+| Adjacent pair | Ratio matches | Homography inliers | Median inlier error | Estimated planar overlap |
+| ------------- | ------------: | -----------------: | ------------------: | -----------------------: |
+| 0387–0388     |         3,428 |              3,091 |             1.72 px |                    70.5% |
+| 0393–0394     |         7,313 |              4,803 |             1.34 px |                    75.1% |
+
+The 0387–0388 inliers span convex hulls covering 41.1% and 42.2% of the two full image
+rectangles. The sampled matches show vineyard rows and distinct nearby ground features. This
+supports substantial source-image overlap for that pair. The homography is a local planar
+estimate; it does not model terrain relief or prove correct final map geometry. The observed
+446 m camera-to-geotag difference remains a reconstruction fault to isolate. Focus the next
+bounded trial on the late `1308_003` pose jumps and compare its native pair geometry with the
+saved reconstruction before considering a replacement. Keep the public hold.
+
+The
+[native-pair evidence archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-native-pair-20260925/evidence.tgz)
+has SHA-256 `db54a13639536dae2c80bda3b9f42f147411422622423f7f3d421e8733a74e8c`. It contains the
+four exact TIFFs, source object identities, saved ODM image and shot reports, scripts, results,
+and sampled match sheets. S3 readback and a fresh archive replay matched.
+
 ## Disposition and evidence
 
 Hold the July 27 combined orthomosaic from quality acceptance and public measurement use.

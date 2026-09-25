@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Match native July 27 Green frames across a saved 458 m camera jump. Confirm substantial
+  source-image overlap and retain the combined mosaic's public hold.
 - Isolate the Dagster rollout blocker to GitLab's token service, which returned HTTP 503 from
   the local Mac. GitLab's health URL also failed from a cluster Pod. Keep rollout open.
 - Decode the held July 24 F OpenSfM track graph. Confirm no direct central seam track and weak

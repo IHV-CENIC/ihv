@@ -448,6 +448,12 @@
       worst pairs retain over 1,000 shared tracks. Isolate those named pairs in a bounded
       reconstruction trial. At this checkpoint, the cause and public raster hold remained open.
       Evidence: `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+    - September 25: a native Green check found 3,091 consistent matches and about 70.5% planar
+      overlap for the worst `1308_003` adjacent pair, 0387–0388. Their input geotags are 23.505
+      m apart, but saved camera centers are 458.329 m apart; frame 0388 is 446.335 m from its
+      own geotag. A nearby control pair has normal camera separation. Focus a bounded trial on
+      the late pose jumps. No new trial or public replacement was launched. Evidence:
+      `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
     - September 25: the repository now screens uploaded multispectral ODM GPS errors before COG
       submission and again before catalog registration. A replay of all five saved combined
       reports passes four and holds July 27. Tests cover job and catalog blocking. Controller
