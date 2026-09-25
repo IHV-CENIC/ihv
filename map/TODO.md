@@ -365,6 +365,10 @@
   - [ ] Replace the acceptance controller native-root transfer overlay with a tested option in
         the transfer owner before reuse. Preserve nested source files, while excluding them
         from another capture date. See `tmp/sorting-accept-all-20260920/transfer-overlay.py`.
+    - September 25: the transfer owner now passes an explicit root-depth option to each member
+      copy. A real two-source rclone check excludes nested files from ODM scratch and leaves
+      them in the source folders. Repository rollout and removal of the live controller's
+      transfer overlay remain pending while the cluster API rejects writes.
   - [ ] Add independent checksum-audit watchdog monitoring. Read the separate
         `checksum-audit-state.json` without changing the nightly-upload alert identity.
   - [ ] Enable local PVC scratch for separate ODM stage Pods. The September 20 1 GiB

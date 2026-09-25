@@ -2399,7 +2399,13 @@ boundaries. Proposed associations do not change these labels.
 For `root_native_only` downloads, an approval can list exact `excluded_native_image_names`. The
 download stage removes these files from its scratch copy before checking the selected image
 count. Source files remain intact. This supports reviewed exclusions such as M3M multispectral
-preview JPEGs while retaining the native RGB and four spectral-band captures.
+preview JPEGs while retaining the native RGB and four spectral-band captures. The transfer
+owner passes `--max-depth 1` to each root-scoped rclone copy. A same-day group uses the limit
+for every physical source folder. Nested files from another capture date stay in the source
+archive and do not enter ODM scratch. A real rclone regression checks the group copy and the
+expected native image count. The older acceptance controller mounts a temporary transfer
+overlay. Do not reuse that controller until it runs an image with the tested transfer owner and
+no overlay mount.
 
 ### Capture Sources gallery
 

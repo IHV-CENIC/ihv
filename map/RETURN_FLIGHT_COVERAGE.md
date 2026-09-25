@@ -9,8 +9,8 @@ A live PostGIS replay measured F at **0%**, P at **98.707%**, and Q at **96.529%
 intersection was 17,663.804 of 18,893.397 square metres. The reviewed F intersection was zero.
 These GPS scan envelopes do not measure optical or raster coverage.
 
-The full read-only replay matched all nine reviewed boundary ratios across the seven sets.
-The comparisons used the unrounded values from both evidence archives.
+The full read-only replay matched all nine reviewed boundary ratios across the seven sets. The
+comparisons used the unrounded values from both evidence archives.
 
 The source evidence is
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/m3m-next10-20260918/evidence.tgz`

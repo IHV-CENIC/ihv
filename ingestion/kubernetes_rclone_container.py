@@ -94,6 +94,7 @@ def build_rclone_source_download_script(
     destination_name: str,
     include_patterns: Sequence[str],
     required_file_pattern: str | None = None,
+    max_depth: int | None = None,
 ) -> str:
     """Build the shared filtered source-download and nonempty-result lifecycle.
 
@@ -108,6 +109,7 @@ def build_rclone_source_download_script(
         destination_name: Child directory below ``workdir`` that receives source files.
         include_patterns: Ordered rclone patterns admitted after common derivative exclusions.
         required_file_pattern: Optional case-insensitive ``find`` pattern required after copy.
+        max_depth: Optional source recursion limit. One selects only root files.
 
     Returns:
         POSIX shell that resets the workspace, performs the filtered copy, and fails when the
@@ -115,6 +117,8 @@ def build_rclone_source_download_script(
     """
 
     destination = f"{workdir.rstrip('/')}/{destination_name.strip('/')}"
+    if max_depth is not None and max_depth < 1:
+        raise ValueError("source download max_depth must be positive")
     source = f"s3:ihv-cenic/{source_prefix.strip('/')}/"
     filter_rules = (
         *_SOURCE_DOWNLOAD_EXCLUDES,
@@ -130,7 +134,8 @@ def build_rclone_source_download_script(
     return (
         f"rm -rf {shlex.quote(workdir)}\n"
         f"mkdir -p {shlex.quote(destination)}\n"
-        f"rclone copy {shlex.quote(source)} "
+        f"rclone copy{' --max-depth ' + str(max_depth) if max_depth is not None else ''} "
+        f"{shlex.quote(source)} "
         f"{shlex.quote(destination)} \\\n"
         "  --config /config/rclone/rclone.conf"
         f"{filter_options}\n"

@@ -106,22 +106,26 @@ def build_direct_odm_transfer_job(
     name = direct_odm_transfer_job_name(dataset_id, stage=stage)
     resource_profile = None
     if stage == "source-download":
-        if (
-            entry.get("excluded_native_image_names")
-            and entry.get("source_image_scope") != "root_native_only"
-        ):
+        scope = entry.get("source_image_scope")
+        if entry.get("excluded_native_image_names") and scope != "root_native_only":
             raise ValueError("Excluded native images require root_native_only download scope")
+        if scope not in (None, "", "recursive", "root_native_only"):
+            raise ValueError(f"unsupported ODM source image scope: {scope}")
+        max_depth = 1 if scope == "root_native_only" else None
         profile = direct_odm_resource_profile(entry)
         resource_profile = profile.name
         container = _download_container(
             str(entry["set_prefix"]).strip("/"),
             f"/workspace/{job_id}",
             profile,
+            max_depth=max_depth,
         )
         if entry.get("source_inputs"):
-            container["args"][0] = _group_download_script(entry, f"/workspace/{job_id}")
-        if entry.get("source_image_scope") == "root_native_only":
-            script = container["args"][0].replace("rclone copy ", "rclone copy --max-depth 1 ")
+            container["args"][0] = _group_download_script(
+                entry, f"/workspace/{job_id}", max_depth=max_depth
+            )
+        if max_depth == 1:
+            script = container["args"][0]
             for image_name in entry.get("excluded_native_image_names", []):
                 if (
                     not isinstance(image_name, str)
@@ -158,12 +162,15 @@ def build_direct_odm_transfer_job(
     )
 
 
-def _group_download_script(entry: Mapping[str, Any], workdir: str) -> str:
+def _group_download_script(
+    entry: Mapping[str, Any], workdir: str, *, max_depth: int | None = None
+) -> str:
     """Download same-day group members without overwriting colliding image names.
 
     Args:
         entry: Approved group with source prefixes and capture dates.
         workdir: Isolated group workspace on the scratch volume.
+        max_depth: Optional source recursion limit for each group member.
 
     Returns:
         Shell script that preserves member downloads and flattens unique image names.
@@ -195,6 +202,7 @@ def _group_download_script(entry: Mapping[str, Any], workdir: str) -> str:
             workdir=member_dir,
             destination_name="images",
             include_patterns=_DIRECT_ODM_SOURCE_PATTERNS,
+            max_depth=max_depth,
         )
         script += (
             f"find {shlex.quote(member_dir + '/images')} -type f -exec sh -c '"
@@ -211,6 +219,8 @@ def _download_container(
     source_prefix: str,
     workdir: str,
     profile: DirectOdmResourceProfile,
+    *,
+    max_depth: int | None = None,
 ) -> dict[str, Any]:
     """Build the rclone container that copies supported source imagery.
 
@@ -218,6 +228,7 @@ def _download_container(
         source_prefix: Canonical S3 prefix containing the approved source set.
         workdir: Batch-isolated CephFS workspace for downloaded imagery.
         profile: Selected resource profile supplying download reservations.
+        max_depth: Optional source recursion limit.
 
     Returns:
         Low-resource rclone container with image-only filters and a nonempty-source guard.
@@ -230,6 +241,7 @@ def _download_container(
             workdir=workdir,
             destination_name="images",
             include_patterns=_DIRECT_ODM_SOURCE_PATTERNS,
+            max_depth=max_depth,
         ),
         resources=kubernetes_job_resources(
             cpu=profile.download_cpu,

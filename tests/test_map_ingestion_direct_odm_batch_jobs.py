@@ -131,6 +131,12 @@ def test_download_without_exclusions_preserves_legacy_scope() -> None:
     )
 
 
+def test_download_rejects_unknown_source_scope_without_exclusions() -> None:
+    entry = _entry() | {"source_image_scope": "root_native_only_typo"}
+    with pytest.raises(ValueError, match="unsupported ODM source image scope"):
+        build_direct_odm_transfer_job(entry, stage="source-download", batch_id="scope")
+
+
 def test_root_download_exclusions_preserve_job_identity() -> None:
     """Image basenames must not replace the transfer Job's Kubernetes name."""
     entry = _entry() | {
@@ -628,6 +634,63 @@ def test_group_download_restarts_after_later_member_failure(tmp_path: Path) -> N
     assert second.returncode == 0, second.stderr
     assert len(list((tmp_path / "work/images").glob("*.jpg"))) == 2
     assert not list((tmp_path / "work").glob("member-*"))
+
+
+def test_root_group_download_excludes_nested_other_date_without_deleting_source(
+    tmp_path: Path,
+) -> None:
+    """Real rclone stages native roots and leaves nested source files intact."""
+
+    import os
+    import shutil
+    import subprocess
+
+    if shutil.which("rclone") is None:
+        pytest.skip("rclone is required to check the production depth option")
+    members = [
+        ("DJI_202605271323_002", "first.jpg", "2026-05-28/foreign.jpg"),
+        ("DJI_202605271338_003", "second.TIF", "2026-05-28/foreign.TIF"),
+    ]
+    entry = _entry() | {
+        "file_count": 2,
+        "source_image_scope": "root_native_only",
+        "path_metadata": {"capture_date": "2026-05-27"},
+        "source_inputs": [
+            {
+                "set_prefix": f"IHV_UPLOAD/_unsorted/M3M/{name}",
+                "capture_date": "2026-05-27",
+            }
+            for name, _, _ in members
+        ],
+    }
+    job = build_direct_odm_transfer_job(entry, stage="source-download", batch_id="root")
+    script = job["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    assert script.count("rclone copy --max-depth 1") == 2
+    workdir = tmp_path / "work"
+    script = script.replace(
+        "/workspace/odm-drone-multispectral-20260108-h4-dji-202601081557-002",
+        str(workdir),
+    ).replace("/config/rclone", str(tmp_path / "config"))
+    for name, native, nested in members:
+        source = tmp_path / name
+        (source / nested).parent.mkdir(parents=True, exist_ok=True)
+        (source / native).write_text("native")
+        (source / nested).write_text("other date")
+        script = script.replace(f"s3:ihv-cenic/IHV_UPLOAD/_unsorted/M3M/{name}/", str(source))
+    result = subprocess.run(
+        ["sh", "-c", script],
+        env={**os.environ, "AWS_S3_ENDPOINT": "https://example.invalid"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert sorted(path.name for path in (workdir / "images").iterdir()) == [
+        "first.jpg",
+        "second.TIF",
+    ]
+    for name, _, nested in members:
+        assert (tmp_path / name / nested).read_text() == "other date"
 
 
 @pytest.mark.parametrize("asset_class", ["drone_rgb_image", "drone_multispectral"])
