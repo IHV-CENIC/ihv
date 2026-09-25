@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Complete the isolated July 27 OpenSfM trial. All 71 Green shots reconstruct with a continuous
+  camera path; keep the defective combined mosaic held pending wider-group diagnosis.
 - Retry the July 27 OpenSfM trial on another node after the first Pod failed to pull rclone.
   Check all 355 downloaded images before reconstruction; keep outputs separate.
 - Start an isolated OpenSfM trial on 71 complete July 27 `1308_003` families around the saved

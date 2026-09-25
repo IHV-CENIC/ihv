@@ -462,7 +462,12 @@
     - September 25: the first trial Pod failed before download while pulling rclone on one
       node. Suspended that Job and started `map-odm-july27-1308-opensfm-r2-20260925` on a
       different node. All 355 source identities still matched. The retry checked its download
-      and started OpenSfM; reconstruction review remains open. Evidence:
+      and started OpenSfM. Evidence: `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+    - September 25: the retry completed and uploaded 823 checked output objects. All 71 Green
+      shots reconstructed in one component with 0.135 m mean GPS error. In the same 70 adjacent
+      pairs, the held combined run has nine camera gaps over 200 m beyond source GPS, while the
+      isolated run has none. Keep the combined product held. Isolate the wider-group cause and
+      verify a complete replacement before publication. Evidence:
       `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
     - September 25: the repository now screens uploaded multispectral ODM GPS errors before COG
       submission and again before catalog registration. A replay of all five saved combined

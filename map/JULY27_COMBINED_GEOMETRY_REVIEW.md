@@ -142,7 +142,7 @@ The
 [trial preflight archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1308-opensfm-trial-20260925/preflight.tgz)
 has SHA-256 `ff2390bdf64d2ceefe48ae2635acbf6bd7baea50878360cd978fe5f18dbfc3cf`. It contains the
 exact source selection, object listing, builder, entry, submitted Job, and launch IDs. S3
-readback matched. Job completion and output verification remain open.
+readback matched. The first Job was later suspended before download.
 
 The first Pod, `map-odm-july27-1308-opensfm-20260925-mxm55`, never started its download
 container. On `hcc-nrp-shor-c6013.unl.edu`, two pulls of `rclone/rclone:1.75.0` failed with
@@ -158,7 +158,36 @@ The
 [retry preflight archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1308-opensfm-r2-20260925/preflight.tgz)
 has SHA-256 `f68ae29759f821fd181049aec432166eae2d9b5e04aea0fa9adb3a415b2ddc7a`. It contains
 both Job identities, the failed Pod and events, the selected S3 inventory, and the retry
-manifest. S3 readback matched. Reconstruction and output review remain open.
+manifest. S3 readback matched.
+
+## Isolated reconstruction result
+
+The retry Job completed with Pod `map-odm-july27-1308-opensfm-r2-20260925-cslbc` (UID
+`ac2b73f9-bb88-48c9-9d89-ed1e7207f671`). Its uploader compared downloaded bytes for all 823
+output objects against S3 and found no differences. The separate trial prefix contains
+6,005,531,875 bytes, including derived undistorted images. It has no root-level raw `images/`
+copy. Its checkpoint prefix is empty. The uploaded `opensfm/reconstruction.json` and
+`opensfm/stats/stats.json` match the copies read from the running Pod. Their SHA-256 values are
+`55fc6acf6a9fe46f13a525bdfab0924be928f417d595a63c425f181e222f04e8` and
+`4af91589c99be1cfa338fa36c024e6976020fed1f92a909d2be3cdd4b7aa4fc2`. The reconstruction object
+has S3 version `O72coMYUx8ceNIQOB4qQOJ0g1E-QnHK`.
+
+OpenSfM reconstructed all 71 selected Green shots in one component. Its mean reprojection error
+is 0.494 pixels, and its mean GPS error is 0.135 m. For the same 70 adjacent pairs, the held
+combined reconstruction has nine horizontal camera gaps more than 200 m beyond the source GPS
+gap; the isolated trial has none. The largest trial excess is 0.355 m. At frames 0387–0388, the
+source GPS gap is 23.505 m, the held combined camera gap is 458.329 m, and the trial camera gap
+is 23.424 m. The isolated source supports a continuous camera path. This does not yet identify
+which wider-group reconstruction choice caused the combined geometry defect or prove a
+replacement mosaic's optical quality.
+
+The
+[trial review archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1308-opensfm-r2-20260925/review.tgz)
+has SHA-256 `62356247904286ac955c8fdcefdbfce5cd41b2214cabc55ef74ac23ed2e480ef`. S3 readback
+matched. It contains the trial reconstruction, exact selected names and source GPS, held camera
+positions, OpenSfM stats, comparison scripts, and replay instructions. Keep the combined raster
+held. Test the interaction between the three source groups before a new full mosaic and compare
+any candidate at fixed landmarks and across all four route boundaries before publication.
 
 ## Disposition and evidence
 
@@ -178,10 +207,9 @@ has SHA-256 `ade808c41f43ced1cd728e73359c913ed3018df3e325d38c19376be9c2de3e5b` a
 readback. It contains the guarded script, before and after catalog and public STAC records, the
 apply output, and the COG identity.
 
-Inspect the matching graph and camera trajectories by source before a bounded reconstruction
-trial. The saved graph and trajectory screen above narrows the next review to the named
-`1308_003` pairs and their feature tracks. Compare any trial with the current COG and other
-dates at fixed landmarks and across all four route boundaries before replacing a public asset.
+Compare the successful isolated camera path with staged two-source and three-source trials to
+locate the wider-group failure. Check a replacement mosaic against the current COG and other
+dates at fixed landmarks and across all four route boundaries before restoring a public asset.
 
 The report data are under the July 27 published `derivatives/odm/` prefix. Its
 `odm_report/stats.json` has SHA-256
