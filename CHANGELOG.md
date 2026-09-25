@@ -2,6 +2,10 @@
 
 ## 2026-09-24
 
+- Screen all 50 completed ODM candidate source groups. Two contain non-nadir RGB: June 26
+  B-North has 230 RGB-only oblique captures, and the completed March 25 F run used 140 oblique
+  photos among 141 inputs.
+
 - Screen five completed ODM source groups for camera pitch. June 26 B-North has 230 oblique
   RGB-only captures; its 360 complete spectral families match nadir RGB.
 

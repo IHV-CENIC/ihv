@@ -150,5 +150,37 @@ processed 1,440 spectral files; its input-family check remains open in `TODO.md`
 does not change the published product or approve processing the full mixed source as one set.
 
 Evidence: `tmp/orientation-20260924/completed-header-audit-00-04.ndjson` and
-`tmp/orientation-20260924/june26-bnorth-family-crosscheck.json`. The remaining 45 completed
-candidates still need this source screen.
+`tmp/orientation-20260924/june26-bnorth-family-crosscheck.json`. The next section records the
+remaining 45 completed candidates.
+
+## Completed-source RGB screen: all 50 candidates
+
+The second batch finished the other 45 completed candidates from the same approval snapshot.
+Across all 50 candidates, the screen read 33,674 native RGB headers representing 31,647
+distinct S3 objects. Repeated source objects had the same ETag, size, modification time, header
+hash, model, and pitch. No candidate had zero RGB headers, an unknown pitch or model, or a read
+error. The 10° nadir test found 370 non-nadir header reads in two candidates:
+
+| Completed candidate                    | Native RGB headers | Non-nadir | Relationship to processing                                                                        |
+| -------------------------------------- | -----------------: | --------: | ------------------------------------------------------------------------------------------------- |
+| June 26 B-North `DJI_202606261337_008` |                590 |       230 | Oblique RGB captures have no spectral family; the 360 complete spectral families match nadir RGB. |
+| March 25 F `DJI_202603251213_005`      |                141 |       140 | All 141 RGB photos entered the historical completed ODM run.                                      |
+
+The other 48 completed candidates have zero non-nadir RGB headers. March 25 F has one nadir RGB
+photo and 140 near −45°. ExifTool agrees with the header parser on one nadir and one oblique
+March 25 sample. The present admission rule would reject a new processor run for this mixed
+set. This audit does not assess or change its completed product or catalog visibility. Review
+that historical product before using it as proof of nadir orthomosaic quality.
+
+This is an RGB-header screen of the approved source prefixes. It does not prove the pitch of
+every spectral file or the image quality of completed products. New processor admission still
+requires the versioned all-image ODM metadata review and exact source-byte verification. The
+three earlier oblique holds and nine previously screened failed or active entries remain
+separate from these 50 completed candidates.
+
+Evidence: `tmp/orientation-20260924/completed-header-audit-00-04.ndjson` (SHA-256
+`df08e7b85c86b02a8fbd04b017b56d7101cbb21f292fbdcd01ca33ff1304ab70`),
+`tmp/orientation-20260924/completed-header-audit-05-49.ndjson` (SHA-256
+`2a37e74f5a58a6a99b8d7cd1148227303c79eb67a6227cd27dfdce88bb7b2158`), and
+`tmp/orientation-20260924/completed-header-audit-summary.json`. The approval snapshot SHA-256
+is `14d7769c26b4425d2cf04b066b58bbfbfa32cfa90f88a375b154033346f78854`.
