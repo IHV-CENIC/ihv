@@ -35,3 +35,10 @@ RGB-only images, incomplete spectral families, duplicate bands, or unknown famil
 report marks RGB-only images for separate review. This prevents a future full-source retry from
 silently combining RGB captures with the spectral mosaic. The historical 1,440-image recovery
 remains intact.
+
+The direct-ODM guard was published as image tag `20260924-odm-families-41f3a86` at immutable
+digest `sha256:68f55a8d11bc983d18e43ab656d8344d0ecf9dd275a565ae0c207267afa3c853`. The isolated
+published-image Job `verify-map-dagster-hmw78` passed. The live Dagster daemon, webserver, and
+run launcher use that digest. Both Deployments are ready, and the webserver returned HTTP 200.
+A fixture run inside the deployed daemon admitted a four-band spectral set and held the same
+set with a paired RGB image. No new B North ODM processing was triggered by this guard rollout.
