@@ -160,6 +160,11 @@ Absolute accuracy requires suitable position measurements and independent checkp
 RTK status, position uncertainty, GCPs, and checkpoints before making an accuracy claim. More
 memory cannot recover missing overlap or correct bad position measurements.
 
+The September 25 [position evidence audit](ODM_RTK_GCP_AUDIT.md) found RTK fields in four
+physical June captures. Their saved ODM reports have no GCPs, and no independent checkpoint
+result was available. The three combined Big 2 products include RGB inputs outside the scanned
+physical folders. Do not infer product-wide RTK status or absolute accuracy from these samples.
+
 The July 27 H4 experiment found that ultra feature extraction reconstructed fewer positions.
 More features and more matching neighbors also failed to produce a publishable improvement. The
 high point-cloud rerun retained the same 59 of 67 positions. Its fixed-grid gaps fell from

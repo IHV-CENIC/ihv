@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Audit RTK headers for four physical June captures and record the GCP, checkpoint, and
+  combined-source gaps that prevent an absolute-accuracy claim.
 - Hold direct-ODM RGB and multispectral publication when fewer than 90% of initial shots
   reconstruct or the result has more than one component. Live rollout remains pending.
 - Review additional May 29 H4 and Cb video frames and retain the single held source with both
