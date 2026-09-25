@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Retire the duplicate August 11 standalone Big 4 item from the live catalog and public STAC.
+  Keep the shared source, combined product, both COGs, and audit history.
 - Hold the damaged July 27 combined orthomosaic in the live catalog and public STAC. Preserve
   its COG and audit history while removing the public raster asset.
 - Compare the two held July 24 F terrain meshes with a USGS 3DEP DEM. Confirm a large western

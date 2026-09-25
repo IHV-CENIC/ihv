@@ -411,10 +411,14 @@
       anonymous byte-range reads. A 1 m alpha-band sample finds at least 97.729% valid raster
       cells inside each of their four route boundaries. January 17 Cd is excluded as oblique.
       August 11's separate Big 4 product reuses a source from its combined product. A paired
-      Red-band and cross-band screen supports keeping the combined item public. Retire the
-      standalone catalog item with a guarded live transaction when cluster access returns;
-      preserve its COG for audit. Other cross-source registration and finer boundary coverage
-      remain open. Evidence: `map/COMBINED_MISSION_RASTER_AUDIT.md` and
+      Red-band and cross-band screen supports keeping the combined item public. Preserve the
+      standalone COG for audit during catalog retirement. Other cross-source registration and
+      finer boundary coverage remain open. Evidence: `map/COMBINED_MISSION_RASTER_AUDIT.md` and
+      `map/AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
+    - September 25: retired the duplicate August 11 standalone dataset, public STAC item, and
+      stale review row after checking dependencies and both COG identities. Public item
+      readback returns 404; public search returns only the combined Big 1–4 item with its data
+      asset. The physical source, both COGs, and audit history remain. Evidence:
       `map/AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
     - September 25: a ten-join public COG screen found torn rows near the July 27 Big 2–3 to
       Big 3–4 source join. ODM's average GPS error is 26.104 m, versus 0.268–3.648 m for the

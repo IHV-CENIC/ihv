@@ -32,11 +32,12 @@ than 1 m need a finer or native-pixel audit before any final coverage claim. The
 `*-pixels.json` reports measure previews of the whole raster rectangle. Their 55–65% valid
 fractions do not measure route-boundary coverage.
 
-August 11 also has a public standalone product for `DJI_202608111232_006`. It uses a capture
+August 11 also had a public standalone product for `DJI_202608111232_006`. It uses a capture
 that is also in the three-source group. A separate 1 m alpha sample found all 238,878 Big 4
 cells covered by that standalone COG, the same count as the combined COG. This gives no Big 4
-coverage reason to keep both products public. Compare image alignment and detail before
-retiring one catalog item. Preserve source media and both COG objects during that review.
+coverage reason to keep both products public. The image review selected the combined product.
+The standalone catalog item was retired on September 25; both COG objects remain. See
+`AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
 
 ## Evidence and remaining checks
 

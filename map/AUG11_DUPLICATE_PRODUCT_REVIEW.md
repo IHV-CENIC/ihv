@@ -1,10 +1,10 @@
 # August 11 Big 4 product overlap
 
-The August 11 `DJI_202608111232_006` capture has two public orthomosaics. The standalone item
+The August 11 `DJI_202608111232_006` capture had two public orthomosaics. The standalone item
 `derived-odm-202608111232-006` uses that capture alone. The combined Big 1–4 item uses it with
 `DJI_202608111132_004` and `DJI_202608111202_005`. A fresh public STAC search returned both
-items and their COG data assets. The standalone is a second view of the same Big 4 capture, not
-a second source assignment.
+items and their COG data assets before retirement. The standalone is a second view of the same
+Big 4 capture, not a second source assignment.
 
 ## Coverage and relative image checks
 
@@ -29,24 +29,40 @@ Standalone Green and RedEdge also peaked at zero; standalone NIR peaked within 0
 This is a local screen. It does not prove alignment at native pixel size. The NIR result at one
 standalone window has a weak peak. Do not use it as a precise offset.
 
-## Catalog decision and next action
+## Catalog retirement
 
-Use the combined orthomosaic as the public August 11 Big 4 product. Retire the standalone
-derived item from the live catalog and public STAC in a guarded transaction after checking its
-current catalog record, STAC item, dependent rows, and COG identity. Keep the raw source and
-standalone COG as audit artifacts. The catalog retirement has **not** run: a fresh workstation
-Kubernetes attempt waited for OIDC sign-in without obtaining cluster access, and the Mac Studio
-has no Kubernetes client or config. Do not count the capture twice in coverage or in the map
-gallery while both items are public.
+Use the combined orthomosaic as the public August 11 Big 4 product. On September 25, a guarded
+transaction retired the standalone dataset, its public STAC item, and its one stale review row.
+It preserved their audit history. The script checked both live records and STAC items, the
+standalone's dependent rows, the physical source record, and both COG identities before the
+write. No other dataset referred to the standalone derived item.
+
+The first apply rolled back before deleting a row. The installed `pgstac.delete_item` function
+used an unqualified `items` table, while the session search path omitted `pgstac`. A missing-ID
+probe with a transaction-local search path reached the table. The corrected transaction scoped
+that search path to the delete call and restored it. The second apply committed and wrote STAC,
+review, and dataset retirement audits.
+
+Fresh database readback has no standalone dataset, STAC item, or review row. The public item
+URL returns 404, and public search returns only the combined item with its `data` asset. The
+physical source record and both COGs remain. The combined dataset and STAC item retain their
+reviewed hashes.
 
 Public HEAD requests returned 200 for both COGs. The combined object is 19,625,581,205 bytes
 with version `vuuZCk0p19jKWu4CJuF4Cz-UALMprQh`. The standalone object is 4,686,642,839 bytes
-with version `Iixw0bSvh6Mjx1.do8w-PxkXZxvi2ut`. Recheck these identities in the retirement
-transaction.
+with version `Iixw0bSvh6Mjx1.do8w-PxkXZxvi2ut`. The retirement transaction checked size, ETag,
+and version for both. Public HEAD readback found both versions unchanged.
 
-The local evidence is under `tmp/combined-mission-audit-20260925/`. The public STAC readback
-has SHA-256 `ddebf429b8919b49af0c5b806331cafa8cd5db4c825f56b1d91e5b3ad9842aeb`. The paired Red
-comparison script has SHA-256
+The
+[retirement evidence archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/aug11-standalone-retirement-20260925/evidence.tgz)
+has SHA-256 `e1d40842131c049bb84588b93bb9e5bbf93f99e0cd07ce7239938ca651f13ff4`. It includes the
+guarded script, failed first apply, database diagnosis, successful apply, before and after
+catalog states, public STAC readback, and both COG identities. S3 readback matched the local
+archive.
+
+The local evidence is under `tmp/combined-mission-audit-20260925/`. The pre-retirement public
+STAC readback has SHA-256 `ddebf429b8919b49af0c5b806331cafa8cd5db4c825f56b1d91e5b3ad9842aeb`.
+The paired Red comparison script has SHA-256
 `c240802856e9196dd1e0fd12c4fc0f125c19650d7715e8a852451c42f761f8f3`; its output has SHA-256
 `db0566f8be2e32d7c43760f1ec7f38d796e0323046404e42b59c2824dee3ce47`. The cross-band script and
 output have SHA-256 `ce5d2e5c1c28056edcea4b505af0cc4b13b4e84a7522b5f80af1bd603c26648a` and
