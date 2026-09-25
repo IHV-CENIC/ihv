@@ -84,6 +84,20 @@ boundary-containment scores. Keep individual coverage, group coverage, and uncov
 in each review and approval record. Classify missing evidence as unknown. GPS footprints remain
 estimates; use valid raster pixels for final orthomosaic coverage when available.
 
+The read-only area estimator is
+[`capture_coverage_review.py`](../ingestion/capture_coverage_review.py). It reads
+[`reviewed_capture_scans.json`](../ingestion/reviewed_capture_scans.json). It checks the source
+file listing and each sidecar SHA-256. PostGIS measures the union of separate scan hulls within
+the assigned boundary in UTM zone 10. The manifest stores zero-based GPS ranges. The output
+keeps excluded ranges and reasons.
+
+A sorted copy must match the reviewed relative filenames and sizes. S3 ETags can change during
+a copy. The estimator checks the telemetry bytes with SHA-256. A pitch band can narrow video
+ranges. A reviewed range must also bound a return flight with unchanged pitch. Empty sidecars
+add no footprint. Missing scan evidence gives `unknown` coverage. The estimator runs for
+explicit reviews. Scheduled intake does not yet generate area estimates. See
+[RETURN_FLIGHT_COVERAGE.md](RETURN_FLIGHT_COVERAGE.md) for the scan review and live replay.
+
 This policy governs operator area reviews and planned coverage tags. The automatic spatial
 matcher's full-containment field is a separate geometric test. Historical reports and applied
 move receipts retain their original policy; the latest coverage assessment supersedes their

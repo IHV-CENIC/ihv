@@ -1,0 +1,545 @@
+{
+  "schema_version": 1,
+  "boundary_revision": "3f6f6037662da67cc3fa1410f94d087534365c5980040a1f95d52c03a82f8901",
+  "source_bucket": "ihv-cenic",
+  "evidence": [
+    "IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/m3m-next10-20260918/evidence.tgz",
+    "tmp/sorting-older10c-20260919/evidence.tgz"
+  ],
+  "sets": [
+    {
+      "set_id": "DJI_202607141110_001",
+      "capture_date": "2026-07-14",
+      "source_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141110_001",
+      "source_manifest_sha256": "c7f019dee055ca734dddb46fa4d40c4f6599cfa2b7a75c16bee21eb3d5dec7d5",
+      "boundary_scope": [
+        {
+          "type": "ugcs_route_boundary",
+          "id": "C High PG boundary"
+        }
+      ],
+      "sidecars": [
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141110_001/DJI_20260714111253_0001_D_point2.SRT",
+          "sha256": "a0291ddd4c26e4ce0183d1955c70e7bd4454f6ab01e3f890f8ddf7f56c93d2fc",
+          "point_count": 12625,
+          "retained_ranges": [[0, 12624]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141110_001/DJI_20260714111253_0001_F_point2.SRT",
+          "sha256": "9f7d4ad48f0b44a49a2891edb1f1713ee27f91fab552c351d09784f275a1e382",
+          "point_count": 12640,
+          "retained_ranges": [[0, 12639]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141110_001/DJI_20260714111955_0002_D_point70.SRT",
+          "sha256": "403bc6ad1e9391d3ec68c5ec8e5d9c65e8296b6499656f55c0d0e55e8e55876e",
+          "point_count": 12616,
+          "retained_ranges": [[0, 12615]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141110_001/DJI_20260714111955_0002_F_point70.SRT",
+          "sha256": "48163abcf9f52d374342aabfacba4738e70bb2854215e16f43dd904409ef99f9",
+          "point_count": 12628,
+          "retained_ranges": [[0, 12627]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141110_001/DJI_20260714112656_0003_D_point166.SRT",
+          "sha256": "842d8e427a900c5e6c6d4f7a7572b501f86f25604dd0f4c355877cbe8c9b27db",
+          "point_count": 12614,
+          "retained_ranges": [[0, 12613]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141110_001/DJI_20260714112656_0003_F_point166.SRT",
+          "sha256": "533db3c80e72a586e1f52e3197ee98a50cd63b08e2700c0a772465f99fe0efa2",
+          "point_count": 12627,
+          "retained_ranges": [[0, 12626]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141110_001/DJI_20260714113357_0004_D_point290.SRT",
+          "sha256": "a2c7d973a0a7645f65a7f0814d12e36d1dd2948941b673c812484e9d9a4d2e1a",
+          "point_count": 12631,
+          "retained_ranges": [
+            [0, 10207],
+            [12521, 12523]
+          ],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141110_001/DJI_20260714113357_0004_F_point290.SRT",
+          "sha256": "d9800d2c8258eb3716268e2af085facfbd6575c6c173cba537d14496a76a6a28",
+          "point_count": 12644,
+          "retained_ranges": [
+            [0, 10216],
+            [12533, 12535]
+          ],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141110_001/DJI_20260714114058_0005_D_point394.SRT",
+          "sha256": "4cbc9b354904eb28c66fcf8857ef4f2fa5cc71c92c91b38e62a8c3ee4134a9dc",
+          "point_count": 1329,
+          "retained_ranges": [
+            [621, 623],
+            [1242, 1253]
+          ],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141110_001/DJI_20260714114058_0005_F_point394.SRT",
+          "sha256": "a1e5da628938a1c2e8e90dce182324b1533a7d9b0e899ae909acbe06877db3b0",
+          "point_count": 1330,
+          "retained_ranges": [
+            [621, 623],
+            [1242, 1253]
+          ],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        }
+      ],
+      "source_shape_sha256": "8bca643ad822283cccde2b0d74497c6de21ff85a3aee952c4a48609318de8977",
+      "current_source_prefix": "IHV/SORTED/UGCS/Ca-Cc/2026-07-14/m3m/DJI_202607141110_001"
+    },
+    {
+      "set_id": "DJI_202607141141_002",
+      "capture_date": "2026-07-14",
+      "source_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141141_002",
+      "source_manifest_sha256": "d65cb7a69bc16aeb2b7d0229ad9f87368e6ba514cbb01c9df4545ec130b8cbc0",
+      "boundary_scope": [
+        {
+          "type": "ugcs_route_boundary",
+          "id": "C High PG boundary"
+        }
+      ],
+      "sidecars": [
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141141_002/DJI_20260714114459_0001_D_point2.SRT",
+          "sha256": "671204b4763fc00fd8a7c1acf2ccb67b1ea02a1f49604c80263d8ea892a9e7a3",
+          "point_count": 12619,
+          "retained_ranges": [[0, 12618]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141141_002/DJI_20260714114459_0001_F_point2.SRT",
+          "sha256": "783f802b4a1d1ae724ef2c45c57ff5e10aeb9de59d4c60ccc30486960e7a7e03",
+          "point_count": 12632,
+          "retained_ranges": [[0, 12631]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141141_002/DJI_20260714115200_0002_D_point182.SRT",
+          "sha256": "7b49acdb44054f8297c8464f71b575d5f74d1934de505183235bf289e12381ba",
+          "point_count": 12615,
+          "retained_ranges": [[0, 12614]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141141_002/DJI_20260714115200_0002_F_point182.SRT",
+          "sha256": "dbbd2f2fbc2a8729dd36c4d609509b4de968e912a53872602c4090f2a1769941",
+          "point_count": 12628,
+          "retained_ranges": [[0, 12627]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141141_002/DJI_20260714115901_0003_D_point498.SRT",
+          "sha256": "405afa5d16b65d439d94a0cc5e84443bc3c1e585f3c35ebc5af0c7de4dca6818",
+          "point_count": 12628,
+          "retained_ranges": [[0, 12627]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141141_002/DJI_20260714115901_0003_F_point498.SRT",
+          "sha256": "4a636312624ae3e36ae004d3fd4e4f213dd70ad8b1110a9643457b7af6ae8e28",
+          "point_count": 12640,
+          "retained_ranges": [[0, 12639]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141141_002/DJI_20260714120603_0004_D_point834.SRT",
+          "sha256": "0065b1fbbf107425d446c2a3a97596daab50e4166a18c1d08f38f4d576040050",
+          "point_count": 10070,
+          "retained_ranges": [
+            [0, 5669],
+            [7804, 7875],
+            [9998, 10012]
+          ],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141141_002/DJI_20260714120603_0004_F_point834.SRT",
+          "sha256": "55fa65f8bd19612ff6a43d05d93b5efc200b2c9bfab64fe7bbad6a944d1b4f49",
+          "point_count": 10080,
+          "retained_ranges": [
+            [0, 5675],
+            [7812, 7883],
+            [10008, 10022]
+          ],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        }
+      ],
+      "source_shape_sha256": "b1213e59b87ab6c8ea71164c475addac52fd9e21697e61264ed244cfcc3fd40e",
+      "current_source_prefix": "IHV/SORTED/UGCS/Ca-Cc/2026-07-14/m3m/DJI_202607141141_002"
+    },
+    {
+      "set_id": "DJI_202607141211_003",
+      "capture_date": "2026-07-14",
+      "source_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141211_003",
+      "source_manifest_sha256": "68ec4c618dd990fcecbcb9f40b0bf42213803cf262b933550e4406e592df2299",
+      "boundary_scope": [
+        {
+          "type": "vineyard_block",
+          "id": "B North"
+        }
+      ],
+      "sidecars": [
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141211_003/DJI_20260714121506_0001_D_point2.SRT",
+          "sha256": "d1e4fda81fcc39dca581b6a08680706ac3e63689f648fe3d796fd15d8f328df7",
+          "point_count": 12622,
+          "retained_ranges": [[0, 12621]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141211_003/DJI_20260714121506_0001_F_point2.SRT",
+          "sha256": "edcb531690d7d08d5f0a2aa36bdf8d01d2966dd743e3f740d5ac35128fd61c5c",
+          "point_count": 12635,
+          "retained_ranges": [[0, 12634]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141211_003/DJI_20260714122207_0002_D_point170.SRT",
+          "sha256": "ac6742044a5bcf1ae6e09b0946b689612429e9c1e082c3c95d0731a3b6ae85c2",
+          "point_count": 12621,
+          "retained_ranges": [[0, 12620]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141211_003/DJI_20260714122207_0002_F_point170.SRT",
+          "sha256": "b5cdb3ca4702e476cfd4e59d0f77a2f788a48d785b356efdc05d62089e5666be",
+          "point_count": 12635,
+          "retained_ranges": [[0, 12634]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141211_003/DJI_20260714122909_0003_D_point373.SRT",
+          "sha256": "0a43662b9c2b72b36d88be4a41d3101cfad8f5d778576f023fd41246aead2ac1",
+          "point_count": 12617,
+          "retained_ranges": [[0, 12616]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141211_003/DJI_20260714122909_0003_F_point373.SRT",
+          "sha256": "a977188de77c9756768943553e1a8149033a1622709045a81bd07f0f9fb96a44",
+          "point_count": 12629,
+          "retained_ranges": [[0, 12628]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141211_003/DJI_20260714123610_0004_D_point589.SRT",
+          "sha256": "7f1839ff807a21f6b7614544136f12c2b89054a488f2dccebf95ebcb83e1dfa1",
+          "point_count": 8540,
+          "retained_ranges": [
+            [0, 4251],
+            [7336, 7338],
+            [8478, 8489]
+          ],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141211_003/DJI_20260714123610_0004_F_point589.SRT",
+          "sha256": "718191b0e73a457170012e9a397e3d59bd014d747632400adef5896bdffba45e",
+          "point_count": 8548,
+          "retained_ranges": [
+            [0, 4255],
+            [7343, 7345],
+            [8485, 8497]
+          ],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        }
+      ],
+      "source_shape_sha256": "53560b1ef727d87b46f81e69339356cc24d4c931566454d755efa3560f1cfa58",
+      "current_source_prefix": "IHV/SORTED/BLOCKS/B-North/2026-07-14/m3m/DJI_202607141211_003"
+    },
+    {
+      "set_id": "DJI_202607141241_004",
+      "capture_date": "2026-07-14",
+      "source_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141241_004",
+      "source_manifest_sha256": "a1be468568bbb420793b5ba580b15be94a795c5674567f1cd93a45ba6f4554f3",
+      "boundary_scope": [
+        {
+          "type": "vineyard_block",
+          "id": "P"
+        }
+      ],
+      "sidecars": [
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141241_004/DJI_20260714124411_0001_D_point0.SRT",
+          "sha256": "95249fc4bbad4499f2545c51137194533294d1eadf817166116afb73437a5da0",
+          "point_count": 12615,
+          "retained_ranges": [[0, 12614]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141241_004/DJI_20260714124411_0001_F_point0.SRT",
+          "sha256": "a7689ea95585c6900af1a0df78e9852568fb3d8ee05821422252feef89d165de",
+          "point_count": 12628,
+          "retained_ranges": [[0, 12627]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141241_004/DJI_20260714125112_0002_D_point182.SRT",
+          "sha256": "fc5329df73087556520803121d57e7ad5e66bc541909ba9b1e18cff372ca3d80",
+          "point_count": 12619,
+          "retained_ranges": [[0, 12618]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141241_004/DJI_20260714125112_0002_F_point182.SRT",
+          "sha256": "22ab07873f8bfff72d6059dc02f427a4476870b03275a288559ef5391399bb71",
+          "point_count": 12631,
+          "retained_ranges": [[0, 12630]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141241_004/DJI_20260714125813_0003_D_point379.SRT",
+          "sha256": "e9f282fa9ac4f645c0f0f81938f6d177b8692286707e22737920b300de2c0821",
+          "point_count": 2019,
+          "retained_ranges": [[0, 2018]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141241_004/DJI_20260714125813_0003_F_point379.SRT",
+          "sha256": "c0fb14cce757dcdb069ffb9803a31d4620817d78704d01c8d35d67394bed185f",
+          "point_count": 2023,
+          "retained_ranges": [[0, 2022]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        }
+      ],
+      "source_shape_sha256": "651536ce6c62af283d5a6d9bddde27113c5a79fa476685625e9c720b934aa553",
+      "current_source_prefix": "IHV/SORTED/BLOCKS/P/2026-07-14/m3m/DJI_202607141241_004"
+    },
+    {
+      "set_id": "DJI_202607141301_005",
+      "capture_date": "2026-07-14",
+      "source_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141301_005",
+      "source_manifest_sha256": "98c13b54d45b1a1d9e94a41eb9085317f0981389fe124b7efdbd40faba79e747",
+      "boundary_scope": [
+        {
+          "type": "vineyard_block",
+          "id": "F"
+        }
+      ],
+      "sidecars": [
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141301_005/DJI_20260714130343_0001_D_point2.SRT",
+          "sha256": "e68cb8b31603aaad06cc8eb1f191cf1f2392d24c2c80b3d7c29d048f00c8206f",
+          "point_count": 12620,
+          "retained_ranges": [[0, 12619]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141301_005/DJI_20260714130343_0001_F_point2.SRT",
+          "sha256": "4c2f1aa83534dd95c104f363e2047c2aa079eaf2c46b930a399c2ca271bbd8f9",
+          "point_count": 12633,
+          "retained_ranges": [[0, 12632]],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141301_005/DJI_20260714131044_0002_D_point246.SRT",
+          "sha256": "81a0380f61acfe3a0edd106f73714fb09a8ab28fd4a3d8b37d1962c01ff9f77a",
+          "point_count": 12615,
+          "retained_ranges": [
+            [0, 7258],
+            [9527, 9530],
+            [12560, 12565],
+            [12608, 12610]
+          ],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141301_005/DJI_20260714131044_0002_F_point246.SRT",
+          "sha256": "d74b0d02653b62e21bbad29ba11278e7dff2b6b2e679331628aa7a9c1bc21cae",
+          "point_count": 12628,
+          "retained_ranges": [
+            [0, 7264],
+            [9537, 9539],
+            [12573, 12578],
+            [12621, 12623]
+          ],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141301_005/DJI_20260714131746_0003_D_point384.SRT",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "point_count": 0,
+          "retained_ranges": [],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607141301_005/DJI_20260714131746_0003_F_point384.SRT",
+          "sha256": "af177de7b14b9ecba9064733aac80a267041f3a5c506a501c531759a37e61b24",
+          "point_count": 9,
+          "retained_ranges": [],
+          "pitch_bands": [[-45, -25]],
+          "reason": "July 14 oblique row-video scan frames: retain gimbal pitch -45 to -25 degrees; split at excluded frames to omit return/landing views."
+        }
+      ],
+      "source_shape_sha256": "fe3856b2ff737d5a498a49bf5dc6a4571ad0e219a09712036acd382142882bdf",
+      "current_source_prefix": "IHV/SORTED/BLOCKS/F/2026-07-14/m3m/DJI_202607141301_005"
+    },
+    {
+      "set_id": "DJI_202607151114_003",
+      "capture_date": "2026-07-15",
+      "source_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202607151114_003",
+      "source_manifest_sha256": "875dba8d38bdfc797ac375765b9eaec9578367c2f3488d5a76f9b3e06cd3ccd1",
+      "boundary_scope": [
+        {
+          "type": "vineyard_block",
+          "id": "F"
+        },
+        {
+          "type": "vineyard_block",
+          "id": "P"
+        },
+        {
+          "type": "vineyard_block",
+          "id": "Q"
+        }
+      ],
+      "sidecars": [
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202607151114_003/DJI_202607151114_003_Timestamp.MRK",
+          "sha256": "6b7ebc160f29c38b4e64d26bc3f46c5c426c3c1bff1d6e5da623b9dc4b93dba3",
+          "point_count": 375,
+          "retained_ranges": [[0, 351]],
+          "pitch_bands": null,
+          "reason": "Retain exposure indices 0..351; exclude 352..374 straight return leg after Q scan, verified in ordered track."
+        }
+      ],
+      "source_shape_sha256": "906d5b66d89ed5ac0cab001e6076f8f38a6a6ec0a8e29ea733cede78069ace44",
+      "current_source_prefix": "IHV/SORTED/BLOCKS/P+Q/2026-07-15/m3m/DJI_202607151114_003"
+    },
+    {
+      "set_id": "DJI_202606021411_001",
+      "capture_date": "2026-06-02",
+      "source_prefix": "IHV_UPLOAD/_unsorted/M3M/DJI_202606021411_001",
+      "source_manifest_sha256": "9a3878ae6b46b0bdb7b11252671df7a6c08b42b66fcfc321752857704c7a3ec8",
+      "boundary_scope": [
+        {
+          "type": "vineyard_block",
+          "id": "Cb"
+        }
+      ],
+      "sidecars": [
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202606021411_001/DJI_20260602141749_0001_D_point2.SRT",
+          "sha256": "06b87b4bc94ea64e580c0cd5a7a832fc897deac955a43c7a54f7577b21f352f4",
+          "point_count": 12620,
+          "retained_ranges": [[0, 12619]],
+          "pitch_bands": [[-35.1, -34.8]],
+          "reason": "June 2 Cb reviewed pitch and 20 m scan-region crop; same-pitch return excluded."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202606021411_001/DJI_20260602141749_0001_F_point2.SRT",
+          "sha256": "59e7b0daa7a4436bd0007df1f5f140326c8bf5b12df9de097d9d4ccf486c44fb",
+          "point_count": 12633,
+          "retained_ranges": [[0, 12632]],
+          "pitch_bands": [[-35.1, -34.8]],
+          "reason": "June 2 Cb reviewed pitch and 20 m scan-region crop; same-pitch return excluded."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202606021411_001/DJI_20260602142451_0002_D_point117.SRT",
+          "sha256": "22a2427d390994eb1733d70f012568ded38b2908ee3293821f6b6fbab1e7c727",
+          "point_count": 12622,
+          "retained_ranges": [[0, 12621]],
+          "pitch_bands": [[-35.1, -34.8]],
+          "reason": "June 2 Cb reviewed pitch and 20 m scan-region crop; same-pitch return excluded."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202606021411_001/DJI_20260602142451_0002_F_point117.SRT",
+          "sha256": "d668b00beb438aa5db85dd1e2a2f88302047c7449ebb1b5038cd5390df62d85d",
+          "point_count": 12636,
+          "retained_ranges": [[0, 12635]],
+          "pitch_bands": [[-35.1, -34.8]],
+          "reason": "June 2 Cb reviewed pitch and 20 m scan-region crop; same-pitch return excluded."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202606021411_001/DJI_20260602143152_0003_D_point251.SRT",
+          "sha256": "c0713b5d25be5cdcb0ea9994117520bb4b610c554795249b29d9968267bbefd5",
+          "point_count": 12621,
+          "retained_ranges": [[0, 12620]],
+          "pitch_bands": [[-35.1, -34.8]],
+          "reason": "June 2 Cb reviewed pitch and 20 m scan-region crop; same-pitch return excluded."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202606021411_001/DJI_20260602143152_0003_F_point251.SRT",
+          "sha256": "9158180714f6bfeb4bfd922d939d88aad5eec37093e1afc674155494edce93fa",
+          "point_count": 12633,
+          "retained_ranges": [[0, 12632]],
+          "pitch_bands": [[-35.1, -34.8]],
+          "reason": "June 2 Cb reviewed pitch and 20 m scan-region crop; same-pitch return excluded."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202606021411_001/DJI_20260602143853_0004_D_point382.SRT",
+          "sha256": "42a2a116a9613cf10287df200a3f751934dbc371ca2969eab6cfc6f1e107a480",
+          "point_count": 3507,
+          "retained_ranges": [[0, 1303]],
+          "pitch_bands": [[-35.1, -34.8]],
+          "reason": "June 2 Cb reviewed pitch and 20 m scan-region crop; same-pitch return excluded."
+        },
+        {
+          "key": "IHV_UPLOAD/_unsorted/M3M/DJI_202606021411_001/DJI_20260602143853_0004_F_point382.SRT",
+          "sha256": "3ff0e7bbaaada9d58e922c2ff11eeeb47ffe1bceae5f9f05bcb827116e09a0fb",
+          "point_count": 3511,
+          "retained_ranges": [[0, 1305]],
+          "pitch_bands": [[-35.1, -34.8]],
+          "reason": "June 2 Cb reviewed pitch and 20 m scan-region crop; same-pitch return excluded."
+        }
+      ],
+      "source_shape_sha256": "18a1259300357b3a9bfbaa2b260134950518d0bba76bbdde8e8910a19ca4e081",
+      "current_source_prefix": "IHV/SORTED/BLOCKS/Cb/2026-06-02/m3m/DJI_202606021411_001"
+    }
+  ]
+}
