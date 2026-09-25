@@ -170,10 +170,12 @@ CVAT imports the image data asynchronously for both creators, so a successful co
 CVAT accepted the task. Monitor `task ls --json` until its size and job count are nonzero. Both
 package entrypoints route one typed request through `yolo.scripts.cvat_seed_task_client`. That
 client owns initial exact-name lookup, lazy image materialization, and dry-run/create
-selection. It owns quality-100 cached creation and post-create exact-name verification. The M3M
-creator lists sorted S3 imagery and samples it while declaring its exact JSON fields and
-messages. The I360 creator retains its explicit cloud-frame plan and numeric validation while
-declaring its own exact JSON fields and messages. Neither forwards the client API.
+selection. For S3 cloud storage, it sends full bucket keys as CVAT `server_files` with the
+storage ID; the CLI's `remote` source accepts HTTP URLs only. It owns quality-100 cached
+creation and post-create exact-name verification. The M3M creator lists sorted S3 imagery and
+samples it while declaring its exact JSON fields and messages. The I360 creator retains its
+explicit cloud-frame plan and numeric validation while declaring its own exact JSON fields and
+messages. Neither forwards the client API.
 
 The deploy script requires `kubectl`, `helm`, `openssl`, and `python3`. It creates the required
 Kubernetes Secrets with generated passwords when they do not already exist. It pulls the pinned
@@ -248,7 +250,8 @@ deployment when you need an annotation session.
 
 CVAT uses [k8s/cvat-serverless-gateway.yaml](k8s/cvat-serverless-gateway.yaml) as its one
 Nuclio-dashboard-compatible endpoint. The gateway exposes the SAM3 interactor at
-`cvat-sam3-shim:8070` when its Pod is ready.
+`cvat-sam3-shim:8070` when its Pod is ready. Its upstream request timeout is 120 seconds to
+allow full-resolution SAM3 prompts to finish.
 
 Its init container reads `_cvat/models/sam3/` through the namespace `s3-credentials` Secret
 into node-local ephemeral storage. This avoids an RBD model-cache bottleneck during cross-node

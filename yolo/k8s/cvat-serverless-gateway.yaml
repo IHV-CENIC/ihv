@@ -46,7 +46,7 @@ spec:
             - name: CVAT_SERVERLESS_UPSTREAMS
               value: http://cvat-sam3-shim:8070,http://cvat-yolo26-sem-shim:8070,http://cvat-yolo26-seg-shim:8070
             - name: CVAT_UPSTREAM_TIMEOUT_SECONDS
-              value: "2"
+              value: "120"
           readinessProbe:
             httpGet:
               path: /healthz

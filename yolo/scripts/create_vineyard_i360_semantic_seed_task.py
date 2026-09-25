@@ -26,6 +26,7 @@ DEFAULT_FRAME_PREFIX = "seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames"
 DEFAULT_FRAME_COUNT = 178
 DEFAULT_SEGMENT_SIZE = 60
 DEFAULT_CLOUD_STORAGE_ID = 2
+OUTPUT_ROOT = "_cvat"
 
 
 def frame_paths(prefix: str, count: int) -> list[str]:
@@ -36,7 +37,7 @@ def frame_paths(prefix: str, count: int) -> list[str]:
         count: Expected positive frame count.
 
     Returns:
-        Ordered one-based fisheye PNG paths.
+        Ordered one-based fisheye PNG bucket keys.
 
     Raises:
         ValueError: If the prefix is blank or the frame count is not positive.
@@ -48,7 +49,8 @@ def frame_paths(prefix: str, count: int) -> list[str]:
     if not normalized_prefix:
         raise ValueError("frame prefix must not be empty")
     return [
-        f"{normalized_prefix}/raw-fisheye-{index:06d}.png" for index in range(1, count + 1)
+        f"{OUTPUT_ROOT}/{normalized_prefix}/raw-fisheye-{index:06d}.png"
+        for index in range(1, count + 1)
     ]
 
 

@@ -35,7 +35,7 @@ def test_cvat_seed_task_client_has_one_direct_owner() -> None:
 
 
 def test_m3m_creator_lists_only_rgb_images_in_the_verified_sorted_flight() -> None:
-    """Keep cloud-storage paths relative to IHV/SORTED and skip nested derivatives."""
+    """Keep full sorted bucket keys for CVAT and skip nested derivatives."""
 
     class _Paginator:
         def paginate(self, **kwargs: Any) -> list[dict[str, object]]:
@@ -66,8 +66,8 @@ def test_m3m_creator_lists_only_rgb_images_in_the_verified_sorted_flight() -> No
     assert m3m_creator.sorted_s3_images(
         _Client(), "ihv-cenic", "IHV/SORTED/BLOCKS/G/2026-03-03/m3m/flight", 2
     ) == [
-        "BLOCKS/G/2026-03-03/m3m/flight/DJI_0001_D.JPG",
-        "BLOCKS/G/2026-03-03/m3m/flight/DJI_0003_D.JPG",
+        "IHV/SORTED/BLOCKS/G/2026-03-03/m3m/flight/DJI_0001_D.JPG",
+        "IHV/SORTED/BLOCKS/G/2026-03-03/m3m/flight/DJI_0003_D.JPG",
     ]
 
 
@@ -274,7 +274,7 @@ def test_dry_run_materializes_images_without_submitting(
                 "--cloud_storage_id",
                 "2",
                 "semantic-seed",
-                "remote",
+                "share",
                 "frames/a.png",
                 "frames/b.png",
             ],

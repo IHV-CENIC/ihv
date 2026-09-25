@@ -122,7 +122,8 @@ def sorted_s3_images(client, bucket: str, flight: str, limit: int) -> list[str]:
     selected = select_evenly(images, limit)
     if not selected:
         raise RuntimeError(f"no RGB M3M images found under {flight}")
-    return [path.removeprefix(SORTED_ROOT) for path in selected]
+    # CVAT server_files are bucket keys, including the storage's configured prefix.
+    return selected
 
 
 def main() -> int:

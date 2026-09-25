@@ -380,8 +380,8 @@ def test_seed_task_creators_keep_each_source_representation_explicit() -> None:
     assert DEFAULT_FRAME_PREFIX == "seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames"
     assert DEFAULT_SEGMENT_SIZE == 60
     assert frame_paths(DEFAULT_FRAME_PREFIX, 2) == [
-        "seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames/raw-fisheye-000001.png",
-        "seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames/raw-fisheye-000002.png",
+        "_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames/raw-fisheye-000001.png",
+        "_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames/raw-fisheye-000002.png",
     ]
     client = (REPO_ROOT / "yolo" / "scripts" / "cvat_seed_task_client.py").read_text()
     assert '"--image_quality"' in client

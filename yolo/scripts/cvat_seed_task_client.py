@@ -113,7 +113,10 @@ def run_image_task_cli(
     ]
     if request.cloud_storage_id is not None:
         command.extend(("--cloud_storage_id", str(request.cloud_storage_id)))
-    command.extend((request.task_name, request.source, *images))
+    # CVAT's CLI sends "remote" resources as HTTP URLs. Cloud-storage object paths
+    # must use its "share" source so the API receives server_files instead.
+    cli_source = "share" if request.cloud_storage_id is not None else request.source
+    command.extend((request.task_name, cli_source, *images))
     subprocess.run(command, check=True, env=request.environment)
     created = _task_id_by_name(request)
     if created is None:
