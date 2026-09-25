@@ -94,6 +94,24 @@ class WatchdogCheckConfig(Protocol):
         ...
 
     @property
+    def checksum_audit_state_file(self) -> Path:
+        """Return the separate weekly checksum-audit state path."""
+
+        ...
+
+    @property
+    def checksum_audit_max_age_seconds(self) -> float:
+        """Return the deadline since the last checksum-audit run began."""
+
+        ...
+
+    @property
+    def checksum_audit_run_max_age_seconds(self) -> float:
+        """Return the deadline for an active checksum-audit process."""
+
+        ...
+
+    @property
     def nextcloud_unsorted_root(self) -> Path:
         """Return the Nextcloud-backed unsorted tree audited for temporary chunks."""
 

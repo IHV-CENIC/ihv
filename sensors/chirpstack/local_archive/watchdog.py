@@ -57,6 +57,9 @@ class WatchdogConfig:
         nightly_upload_state_file: Internal-disk nightly-upload stage state path.
         nightly_upload_reconcile_max_age_seconds: Reconcile-stage alert deadline.
         nightly_upload_max_age_seconds: Maximum age of any other active upload stage.
+        checksum_audit_state_file: Independent weekly checksum-audit state path.
+        checksum_audit_max_age_seconds: Maximum time since its last run began.
+        checksum_audit_run_max_age_seconds: Maximum active checksum-audit duration.
         nextcloud_unsorted_root: Nextcloud-backed unsorted tree scanned for temporary chunks.
         nextcloud_temp_audit_state_file: Dedicated cached audit result on the internal disk.
         nextcloud_temp_audit_interval_seconds: Interval between full local chunk scans.
@@ -79,6 +82,9 @@ class WatchdogConfig:
     nightly_upload_state_file: Path
     nightly_upload_reconcile_max_age_seconds: float
     nightly_upload_max_age_seconds: float
+    checksum_audit_state_file: Path
+    checksum_audit_max_age_seconds: float
+    checksum_audit_run_max_age_seconds: float
     nextcloud_unsorted_root: Path
     nextcloud_temp_audit_state_file: Path
     nextcloud_temp_audit_interval_seconds: float
@@ -146,6 +152,13 @@ class WatchdogConfig:
             ),
             nightly_upload_max_age_seconds=_positive_float_env(
                 "IHV_NIGHTLY_UPLOAD_MAX_AGE_SECONDS", 129_600
+            ),
+            checksum_audit_state_file=state_directory / "checksum-audit-state.json",
+            checksum_audit_max_age_seconds=_positive_float_env(
+                "IHV_CHECKSUM_AUDIT_MAX_AGE_SECONDS", 864_000
+            ),
+            checksum_audit_run_max_age_seconds=_positive_float_env(
+                "IHV_CHECKSUM_AUDIT_RUN_MAX_AGE_SECONDS", 259_200
             ),
             nextcloud_unsorted_root=Path(
                 os.environ.get(

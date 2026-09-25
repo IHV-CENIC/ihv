@@ -369,8 +369,13 @@
       copy. A real two-source rclone check excludes nested files from ODM scratch and leaves
       them in the source folders. Repository rollout and removal of the live controller's
       transfer overlay remain pending while the cluster API rejects writes.
-  - [ ] Add independent checksum-audit watchdog monitoring. Read the separate
+  - [x] Add independent checksum-audit watchdog monitoring. Read the separate
         `checksum-audit-state.json` without changing the nightly-upload alert identity.
+    - September 25: the Mac Studio watchdog uses the current repository bundle and reports
+      distinct `nightly-upload` and `checksum-audit` checks. The nightly check is healthy. The
+      checksum check reports missing state because the independent weekly audit has not run
+      since installation. Both identities appear in the live alert state. The first scheduled
+      audit is Sunday, September 27 at 04:00 local time.
   - [ ] Enable local PVC scratch for separate ODM stage Pods. The September 20 1 GiB
         `local-storage` probe remained unbound. The scheduler found no matching volumes on 266
         nodes. Other nodes failed scheduling constraints. The class has no dynamic provisioner.

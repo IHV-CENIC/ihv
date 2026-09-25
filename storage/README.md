@@ -272,7 +272,11 @@ under `~/Library/Logs/ihv/checksum-audit/<UTC timestamp>/`. Both trees are check
 the first reports differences. Its separate status file is
 `~/Library/Application Support/IHV/checksum-audit-state.json`. Its log is
 `~/Library/Logs/ihv/ihv-checksum-audit.log`. Audit errors do not change nightly upload status.
-The existing nightly watchdog does not monitor this separate audit status.
+The Mac Studio archive watchdog reads this file as a separate `checksum-audit` alert. It alerts
+when state is missing, invalid, failed, older than ten days, or reports a stopped or three-day
+active run. `nightly-upload` keeps its own state and alert identity. The freshness and active
+run limits can be set with `IHV_CHECKSUM_AUDIT_MAX_AGE_SECONDS` and
+`IHV_CHECKSUM_AUDIT_RUN_MAX_AGE_SECONDS`.
 
 The audit holds only its own local `checksum-audit.lock`. It does not hold the media inventory
 or media-tree writer lock, so uploads and ODM publication can proceed. Concurrent changes can

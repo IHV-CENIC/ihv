@@ -290,6 +290,69 @@ def _nightly_upload_check(
     )
 
 
+def _checksum_audit_check(
+    config: watchdog_contracts.WatchdogCheckConfig,
+    *,
+    now: datetime | None = None,
+) -> watchdog_contracts.CheckResult:
+    """Report the independent weekly audit's failure, stall, or missing run."""
+
+    path = config.checksum_audit_state_file
+    if not path.exists():
+        return watchdog_contracts.CheckResult(
+            name="checksum-audit",
+            ok=False,
+            summary="checksum audit has not published state",
+            details={"state_recorded": False},
+        )
+    payload = _load_json_object(path)
+    status = str(payload.get("status", ""))
+    reason = str(payload.get("reason", ""))
+    started_at = str(payload.get("run_started_at", ""))
+    try:
+        started = _parse_aware_rfc3339_utc(started_at)
+    except (TypeError, ValueError) as exc:
+        return watchdog_contracts.CheckResult(
+            name="checksum-audit",
+            ok=False,
+            summary=f"checksum audit state has an invalid run timestamp: {exc}",
+            details={"status": status, "error_type": type(exc).__name__},
+        )
+    observed_at = now or datetime.now(timezone.utc)
+    age_seconds = max(0.0, (observed_at - started).total_seconds())
+    maximum_age = (
+        config.checksum_audit_run_max_age_seconds
+        if status == "running"
+        else config.checksum_audit_max_age_seconds
+    )
+    valid_status = status in {"running", "ok", "failing"}
+    process_alive = status != "running" or _pid_is_alive(payload.get("pid"))
+    ok = valid_status and status != "failing" and process_alive and age_seconds <= maximum_age
+    if not valid_status:
+        summary = f"checksum audit state has unsupported status {status!r}"
+    elif status == "failing":
+        summary = f"checksum audit failed: {reason or 'no reason recorded'}"
+    elif not process_alive:
+        summary = "checksum audit state says running but its process is not active"
+    elif age_seconds > maximum_age:
+        summary = f"checksum audit {status} for {age_seconds:.1f}s (limit {maximum_age:.0f}s)"
+    else:
+        summary = f"checksum audit status={status}, age={age_seconds:.1f}s"
+    return watchdog_contracts.CheckResult(
+        name="checksum-audit",
+        ok=ok,
+        summary=summary,
+        details={
+            "status": status,
+            "reason": reason,
+            "run_started_at": started_at,
+            "age_seconds": age_seconds,
+            "maximum_age_seconds": maximum_age,
+            "process_alive": process_alive,
+        },
+    )
+
+
 def _nextcloud_temp_file_check(
     config: watchdog_contracts.WatchdogCheckConfig,
     *,
@@ -394,7 +457,7 @@ def collect_checks(
     config: watchdog_contracts.WatchdogCheckConfig,
     runner: watchdog_contracts.CommandExecutor,
 ) -> list[watchdog_contracts.CheckResult]:
-    """Collect archive runtime, delivery, disk, and nightly-upload checks.
+    """Collect archive runtime, delivery, disk, and independent storage checks.
 
     Args:
         config: Validated paths and thresholds required by the check engine.
@@ -439,6 +502,7 @@ def collect_checks(
             _disk_check(config, runner),
             _nextcloud_temp_file_check(config),
             _nightly_upload_check(config),
+            _checksum_audit_check(config),
         ]
     )
     _write_json_object_atomically(

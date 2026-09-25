@@ -120,6 +120,63 @@ def test_nightly_upload_check_alerts_on_failure_and_reconcile_deadline(
     assert watchdog_checks._nightly_upload_check(config, now=now).ok
 
 
+def test_checksum_audit_has_separate_alert_identity_and_weekly_freshness(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Audit state cannot replace the nightly-upload alert or hide a missed run."""
+
+    config = watchdog_config(tmp_path)
+    now = datetime(2026, 9, 25, 12, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(watchdog_checks, "_pid_is_alive", lambda _pid: True)
+    missing = watchdog_checks._checksum_audit_check(config, now=now)
+    assert missing.name == "checksum-audit" and not missing.ok
+    assert watchdog_checks._nightly_upload_check(config, now=now).name == "nightly-upload"
+
+    state = {
+        "status": "ok",
+        "stage": "checksum-audit",
+        "run_started_at": "2026-09-20T04:00:00Z",
+        "reason": "Read-only checksum audit completed.",
+        "pid": 1234,
+    }
+    config.checksum_audit_state_file.write_text(json.dumps(state), encoding="utf-8")
+    assert watchdog_checks._checksum_audit_check(config, now=now).ok
+    state["run_started_at"] = "2026-09-14T11:59:59Z"
+    config.checksum_audit_state_file.write_text(json.dumps(state), encoding="utf-8")
+    stale = watchdog_checks._checksum_audit_check(config, now=now)
+    assert not stale.ok and "limit 864000s" in stale.summary
+
+    state.update(status="failing", run_started_at="2026-09-25T11:00:00Z")
+    config.checksum_audit_state_file.write_text(json.dumps(state), encoding="utf-8")
+    failed = watchdog_checks._checksum_audit_check(config, now=now)
+    assert not failed.ok and "checksum audit failed" in failed.summary
+    assert watchdog_checks._nightly_upload_check(config, now=now).ok
+
+
+def test_checksum_audit_running_process_and_state_contract(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Catch a stopped or over-deadline audit without inspecting media contents."""
+
+    config = watchdog_config(tmp_path)
+    now = datetime(2026, 9, 25, 12, 0, tzinfo=timezone.utc)
+    state = {
+        "status": "running",
+        "run_started_at": "2026-09-25T11:00:00Z",
+        "pid": 1234,
+    }
+    config.checksum_audit_state_file.write_text(json.dumps(state), encoding="utf-8")
+    monkeypatch.setattr(watchdog_checks, "_pid_is_alive", lambda _pid: False)
+    assert not watchdog_checks._checksum_audit_check(config, now=now).ok
+    monkeypatch.setattr(watchdog_checks, "_pid_is_alive", lambda _pid: True)
+    assert watchdog_checks._checksum_audit_check(config, now=now).ok
+    state["run_started_at"] = "2026-09-22T11:59:59Z"
+    config.checksum_audit_state_file.write_text(json.dumps(state), encoding="utf-8")
+    assert not watchdog_checks._checksum_audit_check(config, now=now).ok
+    config.checksum_audit_state_file.write_text("{invalid", encoding="utf-8")
+    assert not watchdog_checks._checksum_audit_check(config, now=now).ok
+
+
 def test_nextcloud_temp_audit_is_cached_and_alerts_on_aged_chunks(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
