@@ -133,12 +133,12 @@
     screen cannot detect warped rows or band misalignment. Focused tests pass. Kubernetes OIDC
     discovery still returns HTTP 500, so rollout and a live admitted-job check remain open.
     Evidence: `ODM_SHOT_COMPLETENESS_GATE.md`.
-  - September 25: all 3,048 scanned RGB headers in four physical June captures report RTK
-    fields. June 1 Big 1 has 95 photos with correction age above 10 seconds. The four saved ODM
-    reports have no GCPs or independent checkpoint result. Three combined Big 2 products also
-    contain 589, 372, and 485 RGB inputs outside the scanned folders. Trace those sources and
-    obtain surveyed checkpoints before claiming product-wide RTK status or absolute accuracy.
-    Evidence: `ODM_RTK_GCP_AUDIT.md`.
+  - September 25: all 4,494 RGB source headers in four saved June products were traced to seven
+    current source folders. The June 1 and June 8 Big 2 products include 144 RTK float photos,
+    despite every header reporting `GpsStatus=RTK`. The maximum correction age is 476.4
+    seconds. The four ODM reports have no GCPs or independent checkpoint result. Obtain
+    surveyed checkpoints before claiming absolute accuracy, and define how source RTK solution
+    status affects future publication. Evidence: `ODM_RTK_GCP_AUDIT.md`.
 
 - [x] Prepare verified ODM metadata before reserving heavy processing resources. Large M3M jobs
       spend substantial time reading metadata with low CPU use. Preserve the pinned ODM parser,
