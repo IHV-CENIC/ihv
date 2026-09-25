@@ -2,6 +2,7 @@
 
 ## 2026-09-25
 
+- Record the current NRP OIDC and registry access blockers for the pending map rollout.
 - Reconcile current S3 paths, filenames, and sizes for 21 held M3M sources without clearing
   their processing holds.
 - Record July 27 H4 source flight settings and the unresolved canopy-clearance check before

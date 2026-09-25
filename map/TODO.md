@@ -362,6 +362,12 @@
         coverage. Inspect cross-source registration for the six combined missions. Resolve the
         21 processing holds through frame extraction, source recovery, or the recorded scope
         review. Physical sorting and boundary-clipped views remain separate follow-ups.
+    - September 25 access check: a fresh `kubectl` request reached the documented NRP OIDC
+      client, but Authentik returned `Bad Request` before sign-in. The current
+      `https://nrp.ai/config` file has the same issuer and client ID as the local config. The
+      documented device-code fallback returned HTTP 405. An independent registry read of the
+      staged Dagster image returned HTTP 503. Cluster write recovery and image readback remain
+      unverified; no deployment or reconstruction was launched from this check.
   - [ ] Replace the acceptance controller native-root transfer overlay with a tested option in
         the transfer owner before reuse. Preserve nested source files, while excluding them
         from another capture date. See `tmp/sorting-accept-all-20260920/transfer-overlay.py`.
