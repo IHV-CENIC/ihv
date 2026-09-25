@@ -286,13 +286,56 @@ the 191-shot poses.
 These results are consistent with the few native feature matches for this pair. They suggest
 that more matching neighbors alone are unlikely to repair the seam. They do not prove that the
 native photos have no physical overlap. The adjusted poses and terrain meshes came from ODM,
-and the flat planes do not model local relief or position error. No independent ground-height
-check has resolved the western terrain depression. Keep both trials and the original
-checkpoint. Keep publication on hold while reviewing source flight overlap, reconstruction
-tracks, and an independent height reference before another full trial.
+and the flat planes do not model local relief or position error. Keep both trials and the
+original checkpoint. Keep publication on hold while reviewing source flight overlap and
+reconstruction tracks before another full trial. The independent terrain check below tests the
+western depression.
 
 The
 [calculation archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-f-native-overlap-20260925/evidence.tgz)
 has SHA-256 `4c000f7d3c15c8bdbaf17897890f1cb62a8ee708d17803bf55e69def3c6426ad`. It contains the
 projection scripts, results, source-image match summary, terrain context, and hashes of the
 four input reconstruction and mesh files. S3 readback matched the local archive.
+
+## Independent terrain comparison
+
+The
+[USGS 3DEP bare earth elevation service](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer)
+supplied a DEM export that covers F. A saved September 10 export has 3 m pixels in UTM zone
+10N. The service identifies a USGS one-meter Northern California source at a western F sample,
+but the saved export samples it at 3 m. The export is an independent surface reference, not a
+survey of the July 24 vineyard.
+
+The saved OpenSfM reference position maps to UTM (508833, 4256826) m. The check adds this
+origin to each ODM mesh vertex, samples the DEM at that position, and selects vertices inside
+the exact F boundary. It fits one median vertical offset from in-F vertices with local mesh
+heights from -5 to 15 m. This removes the unknown difference between the ODM local height and
+the DEM datum. The fitted offsets are 29.916 m for the 188-shot mesh and 29.943 m for the
+reused 191-shot mesh.
+
+| In-F comparison after offset | 188-shot mesh | Reused 191-shot mesh |
+| ---------------------------- | ------------: | -------------------: |
+| Compared vertices            |       169,835 |              164,892 |
+| Median mesh minus DEM        |      -0.003 m |             -0.033 m |
+| First percentile             |      -4.005 m |            -14.307 m |
+| Minimum                      |     -17.025 m |            -69.263 m |
+| Vertices with mesh z < -20 m |             0 |                  773 |
+
+The first to 99th percentiles of the DEM heights at the 773 low reused-mesh vertices are 36.0
+and 41.3 m. After the fitted offset, their mesh heights are a median 43.3 m below the DEM. The
+first to 99th percentiles of that gap span 26.7 to 69.2 m. The bounded 188-shot mesh has no
+equivalent low region. Its first-percentile residual is about -4.0 m across F. The comparison
+independently supports a large western defect in the reused terrain surface.
+
+The 3DEP export is bare earth and has 3 m output sampling. ODM's mesh can include vines and
+other scene surfaces. The source acquisition date and the July 24 ground state are not proven
+equal, and the fitted offset does not establish absolute elevation accuracy. These limits do
+not explain a localized drop of tens of meters in only the reused mesh. Keep the 191-shot trial
+out of publication. The 188-shot trial also remains held for its central smear, empty rows,
+west-edge gaps, and dropped cameras. Do not select either orthophoto as the F replacement.
+
+The
+[DEM comparison archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-f-ground-height-20260925/evidence.tgz)
+has SHA-256 `2b982c711c327df65d3734f4c8e62290b497060cc6d12d71e1a139efa430bd1f`. It contains the
+saved DEM, service response, F comparison script, results, and a service identify response. S3
+readback matched the local archive.

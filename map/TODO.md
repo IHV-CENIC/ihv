@@ -284,6 +284,12 @@
     model-based evidence of thin support, not proof of zero physical overlap. Keep publication
     on hold pending source-track and independent western ground-height review. Evidence:
     `map/JULY24_F_RECOVERY.md`.
+  - September 25: compare both trial meshes with a saved USGS 3DEP bare earth DEM. After a
+    fitted height offset for each mesh, 773 low vertices inside F in the reused mesh are a
+    median 43.3 m below the DEM. The 188-shot mesh has no such low region. This confirms a
+    large relative western terrain defect, not absolute survey accuracy. Keep both trials and
+    the catalog on hold. The remaining work is to resolve the central seam, empty rows, and
+    source track geometry before selecting a replacement. Evidence: `map/JULY24_F_RECOVERY.md`.
 
 - [x] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
       under the September 20 whole-set oblique exclusion. Retain the following historical

@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Compare the two held July 24 F terrain meshes with a USGS 3DEP DEM. Confirm a large western
+  height defect in the reused 191-shot mesh and keep both trials out of publication.
 - Project the July 24 F native Green frames through both saved reconstructions. Find thin
   central pair support at local terrain height and keep the isolated trials on quality hold.
 - Hold direct-ODM catalog registration when a COG covers less than 99% of its assigned live
