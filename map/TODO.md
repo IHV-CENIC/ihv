@@ -325,6 +325,9 @@
       assets within one product, with a saved view choice. Generate and register real clipped
       COG assets, verify the public browser, and measure their valid pixels before closing this
       item.
+    - The clip writer retains the full mosaic and counts valid native pixels within a live
+      typed boundary. Its count includes boundary pixels outside the source. Run it on a pinned
+      COG. Publish and register each clip, then check public tiles and browser reload.
   - [/] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
     Consider RGB-guided or alternate-primary reconstruction, with geometry checks before
     replacement. Preserve the published layer. Keep artifacts separate by asset class and run

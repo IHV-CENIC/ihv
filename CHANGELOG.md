@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Add a lossless native-grid boundary COG writer with exact valid-alpha pixel counts and an
+  immutable output path. Keep publication and catalog registration as separate steps.
 - Add one-product map views for a full mosaic and its published boundary clips. Keep the view
   choice across reloads without increasing the raster count.
 - Check native image overlap and capture settings for May 27, June 22, and July 20 mission

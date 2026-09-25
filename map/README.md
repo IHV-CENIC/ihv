@@ -654,6 +654,14 @@ changes that item's TiTiler source; it does not add another catalog item or chan
 count. The selected view survives a reload while its asset remains published. A product with no
 clip assets continues to show its full raster.
 
+`ingestion.boundary_clip_cog.build_boundary_clip_cog` accepts one full COG and a typed live
+boundary record. It writes a separate lossless COG on the source pixel grid, sets pixels
+outside the boundary to zero, and reports the count of boundary-center pixels with positive
+source alpha. The boundary denominator includes pixels beyond the full mosaic. The function
+requires an explicit alpha band and refuses to overwrite an existing output. A caller must
+verify and publish the new object, then attach it to the existing dataset; this function does
+not change catalog records or the full mosaic.
+
 The imagery toolbar sits beside the all/none/invert actions. It can show no groups or group
 layers by type, boundary, or date. It can independently sort the catalog controls by type,
 boundary, or date. A button immediately right of the sort selector reverses the catalog between
