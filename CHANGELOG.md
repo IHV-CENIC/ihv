@@ -2,6 +2,10 @@
 
 ## 2026-09-24
 
+- Complete the ODM source-orientation admission audit. The old batch controller is terminal;
+  live Dagster services use the orientation-aware build. Record a separate quality review for
+  the historical March 25 F product.
+
 - Screen all 50 completed ODM candidate source groups. Two contain non-nadir RGB: June 26
   B-North has 230 RGB-only oblique captures, and the completed March 25 F run used 140 oblique
   photos among 141 inputs.

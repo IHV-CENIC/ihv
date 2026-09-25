@@ -184,3 +184,17 @@ Evidence: `tmp/orientation-20260924/completed-header-audit-00-04.ndjson` (SHA-25
 `2a37e74f5a58a6a99b8d7cd1148227303c79eb67a6227cd27dfdce88bb7b2158`), and
 `tmp/orientation-20260924/completed-header-audit-summary.json`. The approval snapshot SHA-256
 is `14d7769c26b4425d2cf04b066b58bbfbfa32cfa90f88a375b154033346f78854`.
+
+## Admission and historical product state
+
+The v23 batch controller Job is `Failed`. Its approval has 50 completed and 12 failed
+candidates. It has no Pod or queued candidate to admit. The live Dagster webserver and daemon
+use the orientation-aware image digest
+`sha256:669d6505ffac5d3fe28fbbf4d9058e911212e280f643f6490bdfc9c041832a2b`. Any new controller
+must use that build or a later version with the same admission rule. The v23 Job remains as
+historical evidence and must not be restarted to admit another source.
+
+The historical March 25 F plan selected all 141 RGB photos. Its completed registration names
+`derived-odm-f-202603251213-005`. Its COG verification reports a public range response, spatial
+metadata, and TiTiler information. Those delivery checks do not establish nadir eligibility or
+image quality. Review the published product and catalog visibility separately.

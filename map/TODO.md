@@ -131,10 +131,10 @@
       `sha256:2e0b8277c880e76c465d33e8a83436d59ef47a5f547528f456f35f3f1b368e7a` is live in the
       webserver, daemon, and run launcher. Evidence: `tmp/odm-metadata-preflight-20260924/`.
 
-- [/] Add camera-orientation eligibility checks before ODM admission. Exclude whole oblique and
-  mixed-view sets. Keep unknown pitch explicit. Audit remaining source imagery before claiming
-  all queued sets are nadir. Review the January 17 companion separately rather than processing
-  the excluded combined mission. See `ODM_QUALITY.md`.
+- [x] Add camera-orientation eligibility checks before ODM admission. Exclude whole oblique and
+      mixed-view sets. Keep unknown pitch explicit. Audit remaining source imagery before
+      claiming all queued sets are nadir. Review the January 17 companion separately rather
+      than processing the excluded combined mission. See `ODM_QUALITY.md`.
   - The metadata preflight now matches every selected source image to its parsed photo and
     checks each pitch. It rejects the whole set before it reserves the high-memory processor
     when any photo has unknown or non-nadir pitch. Processor cache checks repeat the rule.
@@ -147,9 +147,10 @@
   - Versioned metadata Jobs now mark successful orientation preflights. Processor admission and
     explicit retries reject older metadata Jobs. Dagster digest
     `sha256:669d6505ffac5d3fe28fbbf4d9058e911212e280f643f6490bdfc9c041832a2b` is live in the
-    webserver, daemon, and run launcher. The running September batch controller still uses its
-    older image; reload it after its active February 8 Job is reconciled. Require a fresh
-    low-resource preflight for any legacy failed entry before retrying it.
+    webserver, daemon, and run launcher. The older v23 batch controller is terminal with no Pod
+    or queued candidate. Do not restart it. Use the orientation-aware image for any new
+    controller. Require a fresh low-resource preflight for any legacy failed entry before
+    retrying it.
   - Failed CephFS entries can now request a token-specific orientation preflight without
     submitting another processor. The command leaves their failed state and approval manifest
     intact. Review the successful metadata Job before an explicit retry with the same token.
@@ -171,9 +172,15 @@
     has 140 oblique photos among the 141 RGB inputs of its historical completed run. The other
     48 candidates have no non-nadir RGB headers. This source screen does not prove every
     spectral pitch or completed product quality. See `ORIENTATION_SOURCE_AUDIT.md`.
-  - Before closing this item, replace the failed v23 batch controller's older image with the
-    orientation-aware build for any future admission. Review the completed March 25 F product
-    before treating it as a nadir orthomosaic.
+  - The admission rule and source audit are complete. The historical completed March 25 F
+    product needs a separate publication and quality review before it can support any nadir
+    claim.
+
+- [ ] Review the historical March 25 F `DJI_202603251213_005` RGB orthomosaic. Its completed
+      ODM run used 141 RGB photos, including 140 with oblique pitch. Check the live COG,
+      catalog visibility, and optical quality. Apply the current whole-set exclusion to future
+      ODM attempts. Preserve the native source and historical product while deciding whether
+      the published layer remains usable. Evidence: `ORIENTATION_SOURCE_AUDIT.md`.
 
 - [ ] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 still uses
       Ceph. Metadata loading took 3 hours 43 minutes, and undistortion workers wait on Ceph I/O
