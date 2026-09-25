@@ -377,6 +377,10 @@
       geotags by up to 490.950 m. Hold this product from quality acceptance and public
       measurement use. A guarded public raster hold and a reconstruction diagnosis remain.
       Evidence: `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+    - September 25: the repository now screens uploaded multispectral ODM GPS errors before COG
+      submission and again before catalog registration. A replay of all five saved combined
+      reports passes four and holds July 27. Tests cover job and catalog blocking. Controller
+      rollout and the historical July 27 public raster hold remain pending cluster access.
     - September 25 access check: a fresh `kubectl` request reached the documented NRP OIDC
       client, but Authentik returned `Bad Request` before sign-in. The current
       `https://nrp.ai/config` file has the same issuer and client ID as the local config. The

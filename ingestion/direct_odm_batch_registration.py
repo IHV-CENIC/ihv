@@ -12,6 +12,7 @@ from typing import Any, Protocol
 
 from ingestion.catalog_backends import catalog_store_from_settings as _catalog_store
 from ingestion.direct_odm_batch_context import RegistrationContext
+from ingestion.direct_odm_geometry_review import gate_odm_geometry as _gate_odm_geometry
 from ingestion.sorted_odm_publication import (
     public_asset_is_available as _public_asset_is_available,
 )
@@ -26,12 +27,17 @@ class _PublicationRegistrationTransition(Protocol):
     """Describe the planned publication transition consumed by registration.
 
     Attributes:
+        entry: Approved candidate whose source prefix identifies the ODM report.
         execution: Mutable durable execution record owned by the manifest entry.
         plan: Deterministic sorted-ODM plan persisted for the candidate.
         product: Planned orthomosaic product to verify and register.
         context: Immutable report and catalog configuration.
         dataset_id: Stable dataset identifier used by report artifacts.
     """
+
+    @property
+    def entry(self) -> Mapping[str, Any]:
+        """Return the approved candidate."""
 
     @property
     def execution(self) -> dict[str, Any]:
@@ -71,6 +77,12 @@ def register_publication(
 
     public_uri = str(transition.product["public_asset_uri"])
     if not _public_asset_is_available(public_uri):
+        return transition.result()
+    if not _gate_odm_geometry(
+        transition.entry,
+        transition.execution,
+        transition.context.report_directory,
+    ):
         return transition.result()
     verification = _verify_public_cog(public_uri, transition.context.titiler_url)
     verification_path = (

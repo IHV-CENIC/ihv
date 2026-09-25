@@ -16,6 +16,7 @@ from ingestion.direct_odm_batch_context import ExecutionContext
 from ingestion import direct_odm_batch_kubernetes as _kubernetes
 from ingestion import direct_odm_batch_publication_retries as _retries
 from ingestion import direct_odm_batch_registration as _registration
+from ingestion.direct_odm_geometry_review import gate_odm_geometry as _gate_odm_geometry
 from ingestion.direct_odm_batch_transfer_jobs import (
     direct_odm_transfer_job_name as _transfer_job_name,
 )
@@ -116,6 +117,12 @@ def _advance_workspace_upload_submitted(
             job_namespace=observation.identity.namespace,
         )
     if observation.state == "succeeded" and transition.context.submit:
+        if not _gate_odm_geometry(
+            transition.entry,
+            transition.execution,
+            transition.context.report_directory,
+        ):
+            return transition.result()
         cog_job = _build_cog_job(
             transition.entry,
             transition.product,

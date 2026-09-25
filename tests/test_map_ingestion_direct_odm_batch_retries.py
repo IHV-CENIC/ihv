@@ -35,6 +35,10 @@ def test_failed_cog_jobs_are_deleted_and_resubmitted_with_a_bounded_retry(
         "ingestion.direct_odm_batch_transitions._public_asset_is_available",
         lambda _uri: False,
     )
+    # This lifecycle double models completed uploads without creating ODM report objects.
+    monkeypatch.setattr(
+        direct_odm_batch_publication, "_gate_odm_geometry", lambda *_args: True
+    )
     args = {
         "metadata_report_path": metadata_path,
         "approval_manifest_path": manifest_path,
