@@ -139,6 +139,10 @@
     seconds. The four ODM reports have no GCPs or independent checkpoint result. Obtain
     surveyed checkpoints before claiming absolute accuracy, and define how source RTK solution
     status affects future publication. Evidence: `ODM_RTK_GCP_AUDIT.md`.
+  - The current COG Job checks dimensions and band count. Registration checks public range
+    access, TiTiler metadata, and footprint. Neither measures valid pixel coverage, row gaps,
+    or cross-band alignment. Add a measured valid-pixel gate and test it against representative
+    RGB and multispectral products before relying on automatic publication.
 
 - [x] Prepare verified ODM metadata before reserving heavy processing resources. Large M3M jobs
       spend substantial time reading metadata with low CPU use. Preserve the pinned ODM parser,

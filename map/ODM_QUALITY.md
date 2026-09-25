@@ -176,8 +176,10 @@ against it on representative RGB and multispectral captures before adopting them
 Jobs already processing retain their recorded settings. New jobs use this policy after the
 controller reload. Track older outputs for comparison and selective reprocessing. The new
 defaults are configured and tested as commands. Their image-quality improvement still requires
-completed comparisons. The existing publisher checks pixel availability, not all these quality
-criteria. Automatic publication gating remains open work in `TODO.md`.
+completed comparisons. The COG Job checks dimensions and band count after conversion.
+Registration checks public range access, TiTiler metadata, and the WGS84 footprint. Neither
+stage measures valid pixel coverage, row gaps, or cross-band alignment. Automatic publication
+gating remains open work in `TODO.md`.
 
 ## Sources
 

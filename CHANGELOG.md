@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Correct the ODM quality record: current COG conversion and registration do not measure valid
+  pixel coverage or band alignment.
 - Trace all RGB inputs in four June ODM products to seven source folders and find 144 RTK float
   photos. Record the missing GCP and checkpoint evidence that prevents an absolute-accuracy
   claim.
