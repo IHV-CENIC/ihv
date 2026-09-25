@@ -334,8 +334,11 @@
       before attaching.
     - September 25: published and attached the August 17 Big 1 clip. Native valid coverage is
       187,120,372/187,128,405 pixels (99.995707%). The existing STAC item retains its full
-      mosaic, and the public All/Big 1 selector survives reload. Finish Big 2–4 and the other
-      published combined products; see `map/COMBINED_MISSION_RASTER_AUDIT.md`.
+      mosaic, and the public All/Big 1 selector survives reload. The audit records the asset
+      identity and public browser checks; see `map/COMBINED_MISSION_RASTER_AUDIT.md`.
+    - September 25: published and attached the August 17 Big 2 clip. All 265,991,418 boundary
+      pixels have valid alpha. The one product now offers All, Big 1, and Big 2 views; the Big 2
+      choice survives reload. Finish Big 3–4 and other combined products.
   - [/] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
     Consider RGB-guided or alternate-primary reconstruction, with geometry checks before
     replacement. Preserve the published layer. Keep artifacts separate by asset class and run

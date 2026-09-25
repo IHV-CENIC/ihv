@@ -84,7 +84,17 @@ other imagery and boundary overlays hidden. The frontend runs image digest
 Both Dagster services and the run launcher use digest
 `sha256:763e4c2d809caed3e74b3a4793f3161083b90dc5f99543f88b33cf8c7b111644`.
 
-The other three August 17 Big-route clips still need native-pixel counts, publication, STAC
+The August 17 Big 2 clip kept the same pinned source and boundary snapshot. It has
+265,991,418 valid alpha pixels among 265,991,418 boundary-center pixels, or 100% native
+coverage. The 5,379,105,364-byte COG has SHA-256
+`979ed025bf8a66b54cf07eb0e63879ed9ab19994a6da9986fe28dde70d73a65e` and S3 ETag
+`"c96afb73f205385a0c7fad546e08082e-642"`. The ETag matches the local 642-part upload.
+Public HEAD and range reads and GDAL COG checks passed. A TiTiler NDVI tile inside Big 2 returned
+42,066 opaque pixels. The same STAC item now has `data`, the Big 1 clip, and
+`clip-big-2-979ed025bf8a66b5`; its previous assets did not change. The live map still has 89
+imagery products. Its Big 2 view rendered, and selection survived a page reload.
+
+The other two August 17 Big-route clips still need native-pixel counts, publication, STAC
 attachment, and browser checks. The other published combined missions also need boundary views
 before their native coverage can be called final. This pilot does not resolve optical seams or
 the separate native-header gate for new joint-processing candidates.
