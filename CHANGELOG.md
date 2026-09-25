@@ -2,6 +2,8 @@
 
 ## 2026-09-24
 
+- Inspect native July 24 F Green frames and estimate camera support along the held mosaic seam.
+
 - Compare the two isolated July 24 F terrain meshes and retained camera positions. The reused
   mesh has a deep western depression inside F, while the central seam remains on review hold.
 

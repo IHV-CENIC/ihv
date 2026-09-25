@@ -239,6 +239,11 @@
     inside F near the west edge, while the 188-shot trial has none. Three unreconstructed shots
     lie near the centre and east. Keep publication on hold pending seam, row-gap,
     source-footprint, and independent ground-height review.
+  - September 24: four source Green frames near the seam have sharp vineyard detail. A
+    preliminary camera-footprint estimate finds only one retained frame at two central seam
+    samples; missing shots 0118 and 0156 reduce estimated support farther east. This model does
+    not prove native-pixel overlap. Verify that overlap and the western terrain height before
+    another reconstruction trial. Evidence: `map/JULY24_F_RECOVERY.md`.
 
 - [x] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
       under the September 20 whole-set oblique exclusion. Retain the following historical

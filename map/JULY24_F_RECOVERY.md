@@ -204,3 +204,22 @@ images lack coverage. Check source footprints and native pixel windows before ch
 full ODM trial or a bounded partial product. Preserve both trial workspaces and the failed
 checkpoint. S3 keys, object identities, mesh hashes, vertex counts, the F intersection check,
 and shot positions are in `tmp/july24-f-20260924/rebuild-analysis/`.
+
+## Native image and footprint check
+
+Four source Green TIFFs near the seam (shots 0087, 0094, 0144, and 0162) show distinct, sharp
+vineyard rows. Their native pixels have scene detail that the flat areas of the mosaic lost.
+This check does not establish that adjacent source frames overlap at those flat areas.
+
+A preliminary footprint calculation placed all 194 source Green camera GPS positions over the
+seam preview. It used each image's EXIF yaw and initial ODM focal ratio and treated the
+188-shot trial's median terrain height within 2 m as a flat ground plane at each of ten sample
+points. The estimated retained-frame count is one at preview positions (600, 605) and (700,
+595). At (800, 585), source shot 0118 raises the estimate from one retained frame to two source
+frames. At (1000, 565), shot 0156 raises it from two to three. These positions use the first
+trial's raster bounds, so they are approximate locations on the rebuilt preview. Lens
+distortion, adjusted camera poses, relief, and positioning error are absent from this
+calculation. It is evidence of thin or missing reconstruction support, not a native-pixel
+coverage measurement. The native sample contact sheet and calculation are under
+`tmp/july24-f-20260924/rebuild-analysis/`. Check actual image overlap and the west-edge height
+defect before selecting a new trial. The F publication hold remains.
