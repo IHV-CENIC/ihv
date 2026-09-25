@@ -5,6 +5,8 @@
 - Add a versioned direct-ODM input-family preflight and record the preserved June 26 B North
   RGB files separately from its 1,440 processed spectral images.
 - Roll out the input-family guard to the West Dagster run launcher, daemon, and webserver.
+- Reconcile twelve historical orthomosaic source links against physical capture folders and
+  retire seven empty group source aliases.
 
 - Check July 24 F native Green image matches independently against a connected comparison pair.
 

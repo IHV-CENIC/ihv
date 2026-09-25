@@ -1,0 +1,56 @@
+# Historical orthomosaic source links
+
+The September 21 pre-migration snapshot identified 12 missing `derived_from` IDs on ten
+orthomosaic products. The September 24 live catalog still had those gaps. Seven source records
+for processing groups pointed to empty S3 prefixes. The actual capture folders were present at
+the `source_inputs[].set_prefix` paths recorded on the products.
+
+The seven group records described exactly the sum of the named captures' JPG and TIFF files:
+
+| Processing group  | Images |    Image bytes |
+| ----------------- | -----: | -------------: |
+| June 26 B North   |  2,032 | 18,568,454,144 |
+| July 3 B North    |  1,770 | 17,910,005,760 |
+| June 22 Big 2     |  3,845 | 38,248,038,400 |
+| May 27 Big 4      |  3,840 | 38,251,798,528 |
+| June 26 C High PG |  2,940 | 29,427,548,160 |
+| July 3 C High PG  |  2,940 | 29,423,652,864 |
+| July 3 F          |  1,865 | 18,831,831,040 |
+
+Exact S3 names assigned every saved ODM `images.json` photo to one physical capture. None was
+unmatched or ambiguous. B North's June 26 ODM cache selected 1,440 spectral photos from its
+2,032 source images. The separate RGB status is in `BNORTH_INPUT_FAMILIES.md`. For the other
+six products, the saved ODM photo count equals the group image count. The source records use
+the image count and image bytes. Sidecars and video files remain in their physical folders and
+are included in the separate S3 identity checks.
+
+All five July 3 `DJI_202607031255_005` ODM photos have GPS points inside block I. Its 21
+current S3 objects are still physically under the F sorted path. The new source record names
+block I and has `needs_review` state for that path mismatch. The F product retains this input
+in its lineage because ODM parsed the five photos. No source S3 objects were moved or deleted.
+Each new source STAC item uses the median geotagged ODM input location as a point. The point
+does not claim a capture or raster footprint.
+
+The guarded catalog transaction added nine physical source records, retired the seven empty
+group aliases and their STAC/footprint rows, and changed four product records. Three of the
+four replaced old `m3m-capture` links with existing records at the same physical prefixes.
+The fourth replaced the F alias for the five-photo capture with the block I source ID. All ten
+orthomosaic product IDs, creation times, COG URIs, and STAC asset maps stayed the same. The
+group `source_set_id` values still name processing plans. `derived_from` names cataloged
+physical inputs.
+
+The exact catalog plan includes before and after states, S3 object identity digests, and ODM
+cache ETags. We verified its readback from the
+[S3 plan](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/source-link-reconciliation-20260924/catalog-plan.json)
+(SHA-256 `218662ef761561c36f4dd931886752d32170efa4a12ea64ca07c560c5a0c4cf5`). A full rollback
+simulation passed before apply. The applied transaction checked all ten physical prefixes
+again. Public STAC GET requests then found all nine new sources and ten unchanged product IDs,
+and returned 404 for all seven retired aliases. The
+[public readback](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/source-link-reconciliation-20260924/public-readback.json)
+has SHA-256 `40ec237dd40bc06b15bd887514f912de9150e5c44db6c7b1b977a1378fc874a4`. Local analysis
+and guarded scripts remain in `tmp/source-links-20260924/`.
+
+A whole-catalog check after this repair found 31 other products with 48 unique unresolved
+source IDs. Most use older `m3m-capture` names. Several mission groups name uncataloged
+physical inputs. The source-link TODO stays open for those records and for preventing a future
+registration run from recreating empty group aliases.

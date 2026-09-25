@@ -294,10 +294,19 @@
     `sha256:68f55a8d11bc983d18e43ab656d8344d0ecf9dd275a565ae0c207267afa3c853`. Both Pods became
     ready and the webserver returned HTTP 200. Evidence: `map/BNORTH_INPUT_FAMILIES.md`.
 
-- [ ] Reconcile historical orthomosaic source-record links. The pre-migration catalog contains
-      twelve `derived_from` IDs with no matching source record. Verify the grouped capture
-      identities before adding records or changing links. Preserve existing layer IDs.
-      Evidence: `tmp/storage-layout-20260921/missing-source-records.json`.
+<!-- working-on: Reconcile historical orthomosaic source-record links. -->
+
+- [/] Reconcile historical orthomosaic source-record links. The pre-migration catalog contains
+  twelve `derived_from` IDs with no matching source record. Verify the grouped capture
+  identities before adding records or changing links. Preserve existing layer IDs. Evidence:
+  `tmp/storage-layout-20260921/missing-source-records.json`.
+  - September 24: the twelve snapshot gaps now resolve. Nine physical sources were registered,
+    seven empty group aliases retired, and four product links corrected without changing the
+    ten orthomosaic layer IDs or COG URIs. The five July 3 `_005` photos geolocate to block I,
+    though their source folder remains under F; that source is marked for review. Public STAC
+    readback passed. A fresh whole-catalog audit found 31 other products with 48 unique
+    unresolved source IDs. Reconcile those and prevent empty group aliases from returning on
+    registration reruns. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
 
 - [ ] Prevent return-flight paths from inflating capture coverage. The July 15 P/Q set
       `DJI_202607151114_003` falsely covers 93.492% of F when its straight return leg enters a
