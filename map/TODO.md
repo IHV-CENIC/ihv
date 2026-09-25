@@ -338,18 +338,26 @@
         now cite the real captures. The old gallery rows are gone. See
         `map/SORTED_SET_CONTAMINATION_AUDIT_2026-09-25.md` and
         `map/CD_H5_IMAGES_RECONCILIATION.md`.
-  - [ ] Support one same-day mission across multiple boundaries. Retain source folders and full
-        RGB and multispectral mosaics. Add boundary-clipped views and an All view. Count each
-        product once. Measure final coverage from valid raster pixels. Keep August 7 outside
-        the August 4 group and check image overlap before joint processing. Infer mission
-        continuations from actual image or flight-log time intervals, spatial overlap, and
-        compatible capture settings. Use gaps between one set's end and the next set's start.
-        Keep separate survey sessions distinct, even on the same day. Retain member intervals
-        and the reason for each group; avoid chains that merge unrelated flights across a day.
-        Folder names and upload times are not sufficient.
+
+  <!-- working-on: Support one same-day mission across multiple boundaries. -->
+  - [/] Support one same-day mission across multiple boundaries. Retain source folders and full
+    RGB and multispectral mosaics. Add boundary-clipped views and an All view. Count each
+    product once. Measure final coverage from valid raster pixels. Keep August 7 outside the
+    August 4 group and check image overlap before joint processing. Infer mission continuations
+    from actual image or flight-log time intervals, spatial overlap, and compatible capture
+    settings. Use gaps between one set's end and the next set's start. Keep separate survey
+    sessions distinct, even on the same day. Retain member intervals and the reason for each
+    group; avoid chains that merge unrelated flights across a day. Folder names and upload
+    times are not sufficient.
     - September 25: a source-image interval and GPS-hull review of the May 27, June 22, and
       July 20 candidates found both close continuations and separate-session risks. No new
       processing group was approved. Evidence and remaining optical/settings checks:
+      `map/MISSION_CONTINUATION_REVIEW.md`.
+    - September 25: current marker files and 16 byte-verified native frames confirm direct
+      overlap for three same-boundary pairs and narrow Big 3 to Big 4 overlap. The old May Big
+      2 three-source coverage label includes an oblique set; do not use it as a joint
+      processing identity. July 20 H2 remains two sessions despite matching ground. Complete
+      the full native-header and MRK gate before any new joint approval. See
       `map/MISSION_CONTINUATION_REVIEW.md`.
   - [/] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
     Consider RGB-guided or alternate-primary reconstruction, with geometry checks before

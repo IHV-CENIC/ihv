@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Check native image overlap and capture settings for May 27, June 22, and July 20 mission
+  candidates. Keep the oblique May source and the separate July sessions out of joint ODM work.
 - Deploy the sorted set detector to the Dagster run launcher, daemon, and webserver. Confirm
   the image pull, live finding checks, ready Deployments, and webserver HTTP 200.
 - Retire 1,174 copied Cd and H5 JPEGs from `images/` source folders. Rebind two RGB mosaic
