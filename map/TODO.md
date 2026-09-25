@@ -365,9 +365,12 @@
     - September 25: five Big-route combined COGs are public, appear in live STAC, and pass
       anonymous byte-range reads. A 1 m alpha-band sample finds at least 97.729% valid raster
       cells inside each of their four route boundaries. January 17 Cd is excluded as oblique.
-      August 11's separate Big 4 product reuses a source from its combined product and needs
-      image-quality comparison before one catalog item is retired. Optical registration and
-      finer boundary coverage remain open. Evidence: `map/COMBINED_MISSION_RASTER_AUDIT.md`.
+      August 11's separate Big 4 product reuses a source from its combined product. A paired
+      Red-band and cross-band screen supports keeping the combined item public. Retire the
+      standalone catalog item with a guarded live transaction when cluster access returns;
+      preserve its COG for audit. Other cross-source registration and finer boundary coverage
+      remain open. Evidence: `map/COMBINED_MISSION_RASTER_AUDIT.md` and
+      `map/AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
     - September 25 access check: a fresh `kubectl` request reached the documented NRP OIDC
       client, but Authentik returned `Bad Request` before sign-in. The current
       `https://nrp.ai/config` file has the same issuer and client ID as the local config. The

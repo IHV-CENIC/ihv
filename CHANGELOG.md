@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Compare the duplicate August 11 Big 4 orthomosaics and select the combined product for public
+  catalog retention after a guarded live retirement.
 - Check public COG and STAC delivery for five combined Big-route missions and sample their
   valid raster coverage within all four route boundaries.
 - Record the current NRP OIDC and registry access blockers for the pending map rollout.
