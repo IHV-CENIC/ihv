@@ -56,9 +56,9 @@
   - September 25: the repository publisher now holds RGB and multispectral outputs when ODM
     retains fewer than 90% of initial camera shots or reports more than one component. Four
     retained June reports keep 99.78%–100%; the held July 27 H4 control keeps 59/67. This
-    screen cannot detect warped rows or band misalignment. Focused tests pass. Kubernetes OIDC
-    discovery still returns HTTP 500, so rollout and a live admitted-job check remain open.
-    Evidence: `ODM_SHOT_COMPLETENESS_GATE.md`.
+    screen cannot detect warped rows or band misalignment. Focused tests pass. The initial
+    Kubernetes OIDC failure delayed rollout; a live admitted-job check remains open. Evidence:
+    `ODM_SHOT_COMPLETENESS_GATE.md`.
   - September 25: all 4,494 RGB source headers in four saved June products were traced to seven
     current source folders. The June 1 and June 8 Big 2 products include 144 RTK float photos,
     despite every header reporting `GpsStatus=RTK`. The maximum correction age is 476.4
@@ -68,14 +68,14 @@
   - September 25: the repository publisher now measures valid COG pixels inside assigned live
     boundaries before catalog registration. Four retained June multispectral products pass the
     99% overview screen; the held July 27 H4 product has 90.00% boundary coverage and fails.
-    The screen also has synthetic internal-gap and cropped-COG tests. Rollout and a live
-    admitted-job check remain blocked by OIDC. This coarse screen cannot establish row geometry
-    or cross-band alignment; review those on representative RGB and multispectral outputs. See
+    The screen also has synthetic internal-gap and cropped-COG tests. A live admitted-job check
+    remains open. This coarse screen cannot establish row geometry or cross-band alignment;
+    review those on representative RGB and multispectral outputs. See
     `ODM_COG_COVERAGE_GATE.md`.
   - September 25: Kubernetes access recovered and the historical July 27 combined raster
-    received a public quality hold. GitLab registry readback still returns HTTP 503, so the
-    shot, GPS-error, and COG-coverage gates remain undeployed. Verify the pushed image and the
-    next admitted RGB and multispectral jobs before closing this item.
+    received a public quality hold. GitLab registry readback returned HTTP 503 at that check.
+    The replacement image is now deployed; verify the next admitted RGB and multispectral jobs
+    against the shot, GPS-error, and COG-coverage gates before closing this item.
   - September 25: a read-only band screen measured five public June landmark windows at 0.1 m
     and two at 0.04 m. Red–Green and Red–RedEdge have consistent local matches in both June
     products. NIR is inconclusive in several windows, and a coarse southeast shift did not
@@ -163,16 +163,14 @@
 - [x] The five July 3 `_005` photos geolocate to block I, though their source folder remains
       under F; that source is marked for review.
 
-<!-- working-on: Prevent return-flight paths from inflating capture coverage. -->
-
-- [/] Prevent return-flight paths from inflating capture coverage. The July 15 P/Q set
-  `DJI_202607151114_003` falsely covers 93.492% of F when its straight return leg enters a
-  convex footprint. Use scan segments in production estimates and retain excluded ranges. June
-  2 Cb also shows a return leg with unchanged scan pitch. Pitch filtering alone is
-  insufficient. Scoped review evidence is in `tmp/sorting-older10c-20260919/`. Handle July 14
-  oblique-video scan pitch and empty sidecars. Resolve the MRK/photo clock offset before
-  automatic grouping across telemetry sources. Reproduce from
-  `m3m-next10-20260918/evidence.tgz` in the map-ingestion reports prefix.
+- [x] Prevent return-flight paths from inflating capture coverage. The July 15 P/Q set
+      `DJI_202607151114_003` falsely covers 93.492% of F when its straight return leg enters a
+      convex footprint. Use scan segments in production estimates and retain excluded ranges.
+      June 2 Cb also shows a return leg with unchanged scan pitch. Pitch filtering alone is
+      insufficient. Scoped review evidence is in `tmp/sorting-older10c-20260919/`. Handle July
+      14 oblique-video scan pitch and empty sidecars. Resolve the MRK/photo clock offset before
+      automatic grouping across telemetry sources. Reproduce from
+      `m3m-next10-20260918/evidence.tgz` in the map-ingestion reports prefix.
   - September 25: reviewed scan selection and a read-only production replay are committed as
     `56a386f`. The replay matched all nine reviewed boundary ratios across seven sets. July 15
     F changed from 93.492% with the raw return path to 0% with positions 352..374 excluded.
@@ -194,6 +192,14 @@
     both. GitLab's root and health URLs also returned 503 from this Mac. Its health URL
     returned 503 from a running Dagster Pod. The probe could not establish either digest.
     Recheck the exact staged digest after GitLab recovers before rollout.
+  - September 25: built and published the current Dagster runtime as
+    `sha256:f34695bad7da3888b0e8c34469d1e909e16f935614b01dc64a1159eca4341d6d`. Independent
+    registry readback and isolated pull/import Job passed. The West v2 run launcher, daemon,
+    and webserver use that digest, both Deployments are ready, and the webserver returns
+    HTTP 200. The live read-only replay matched all nine unrounded boundary ratios over seven
+    sets, including July 15 F at 0% and June 2 Cb at 31.413%. This closes the reviewed coverage
+    task; scheduled intake still does not generate area coverage. Evidence:
+    `map/RETURN_FLIGHT_COVERAGE.md`.
 
 <!-- working-on: Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September 14, 2026. -->
 

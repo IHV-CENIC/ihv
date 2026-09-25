@@ -58,9 +58,11 @@ readback matched the local archive.
 
 ## Rollout status
 
-Local tests use valid and gapped synthetic rasters. The screen has not run in the cluster.
-Kubernetes access recovered on September 25, but GitLab registry readback returned HTTP 503.
-The live image still lacks this gate. Keep the quality-policy task open until a deployed RGB
-job and a multispectral job reach the screen. Review row geometry and band alignment on
-representative outputs. The screen makes no absolute accuracy claim. The
-[RTK and GCP audit](ODM_RTK_GCP_AUDIT.md) records the missing checkpoints.
+Local tests use valid and gapped synthetic rasters. Kubernetes access recovered on
+September 25. The registry later recovered and image
+`sha256:f34695bad7da3888b0e8c34469d1e909e16f935614b01dc64a1159eca4341d6d` passed registry
+readback and a fresh in-cluster pull/import check. The West v2 daemon, webserver, and run
+launcher now use it. The screen has not yet been exercised by an admitted job. Keep the
+quality-policy task open until a deployed RGB job and a multispectral job reach the screen.
+Review row geometry and band alignment on representative outputs. The screen makes no absolute
+accuracy claim. The [RTK and GCP audit](ODM_RTK_GCP_AUDIT.md) records the missing checkpoints.

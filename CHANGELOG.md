@@ -2,6 +2,9 @@
 
 ## 2026-09-25
 
+- Publish and deploy the current Dagster image after registry recovery. Verify a fresh cluster
+  pull, both service rollouts, and a live read-only replay of seven reviewed capture sets;
+  close the return-flight coverage task after all nine boundary ratios match.
 - Complete the isolated July 27 OpenSfM trial. All 71 Green shots reconstruct with a continuous
   camera path; keep the defective combined mosaic held pending wider-group diagnosis.
 - Retry the July 27 OpenSfM trial on another node after the first Pod failed to pull rclone.

@@ -60,7 +60,7 @@ Run the command in the map Dagster image with current S3 and read-only PostGIS a
 
 ```sh
 python -m ingestion.capture_coverage_review \
-  --manifest ingestion/reviewed_capture_scans.json \
+  --manifest /workspace/ingestion/reviewed_capture_scans.json \
   --set DJI_202607151114_003 \
   --output /tmp/july15-scan-coverage.json
 ```
@@ -70,12 +70,24 @@ Omit `--set` to replay all seven sets. A future source move needs a new verified
 The area report is an explicit review input. Scheduled intake does not yet generate area
 coverage. This replay does not approve assignments, group sets, move media, or tag objects.
 
-## Rollout blocker
+## Runtime rollout
 
 At 12:50 UTC on September 25, the GitLab registry answered manifest requests with its normal
 401 authentication challenge. The repository registry probe then received HTTP 503 during the
 GitLab token exchange for both the staged Dagster image digest and the digest used by the live
 Deployments. GitLab's root and health URLs also returned 503 from this Mac; its health URL
-returned 503 from a running Dagster Pod. The image manifests were not read. Verify the digest
-after GitLab recovers, then deploy the controller and replay the reviewed coverage before
-closing the task.
+returned 503 from a running Dagster Pod. The image manifests were not read at that time.
+
+The registry recovered later on September 25. The replacement Dagster image was published at
+`sha256:f34695bad7da3888b0e8c34469d1e909e16f935614b01dc64a1159eca4341d6d`. Independent manifest
+readback matched the digest, and isolated Job `verify-map-dagster-fjvfl` pulled it and passed
+its runtime imports. The West v2 run launcher, daemon, and webserver now use that digest; both
+Deployments became ready. The in-Pod working directory is `/`, so use the absolute manifest
+path shown above.
+
+The September 25 read-only replay from the new daemon measured all seven reviewed sets against
+the live source inventory and boundary revision. All nine unrounded boundary ratios matched
+`tmp/return-flight-20260924/all-report.json` exactly. July 15 F remained 0%, P was 98.707%, Q
+was 96.529%, and June 2 Cb was 31.413%. The replay JSON SHA-256 is
+`374c159a658c9d97d8d39de6e08927a20de87be79c37185dc41e876a6818c5b7`; the local copy is
+`tmp/july27-1308-trial-20260925/reviewed-capture-coverage-live-20260925.json`.
