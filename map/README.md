@@ -1701,10 +1701,12 @@ The Dagster UI intentionally exposes a small operator surface:
   each approved source set to shared scratch, and run the pinned ODM 3.6.2 dataset stage with 2
   CPUs and 16 GiB before submitting full-resource processing. The metadata Job writes ODM's
   native `images.json` and a SHA-256 manifest for every source file. The processor checks the
-  cache and source bytes before using the metadata. Node-local processing downloads its sources
-  again and checks them against the same manifest; the shared scratch path keeps its sources.
-  Completed CephFS workspaces go to a separate low-resource uploader, then resume through
-  full-resolution COG publication, public inspection, TiTiler, and live STAC registration.
+  cache, source bytes, camera pitch, and complete multispectral input families before using the
+  metadata. RGB images in a multispectral source hold the combined input; the unmatched images
+  receive a separate processing status. Node-local processing downloads its sources again and
+  checks them against the same manifest; the shared scratch path keeps its sources. Completed
+  CephFS workspaces go to a separate low-resource uploader, then resume through full-resolution
+  COG publication, public inspection, TiTiler, and live STAC registration.
 - `standalone_sorted_media_metadata_report_job`: refresh only the sorted file-level metadata
   report by discovering sorted sets, extracting each set through the current unsorted intake
   set logic in its own Kubernetes step pod, and merging the partial reports into the standard

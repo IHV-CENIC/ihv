@@ -280,10 +280,19 @@
       `map/JULY3_P_RECOVERY.md`, `tmp/odm-quality-results-20260919/`, and
       `tmp/odm-nadir-review-20260919/`.
 
-- [ ] Add an input-family check for mixed RGB and multispectral sources. June 26 B North has
-      592 RGB files but only 360 complete four-band multispectral families. The recovery
-      retains all 2,032 inputs and processes 1,440 multispectral files. It has passed band
-      matching. Preserve unmatched RGB sources and report their separate processing status.
+<!-- working-on: Add an input-family check for mixed RGB and multispectral sources. -->
+
+- [/] Add an input-family check for mixed RGB and multispectral sources. June 26 B North has
+  592 RGB files but only 360 complete four-band multispectral families. The recovery retains
+  all 2,032 inputs and processes 1,440 multispectral files. It has passed band matching.
+  Preserve unmatched RGB sources and report their separate processing status.
+  - September 24: the source still has 1,440 TIFFs and 592 JPEGs. The saved ODM metadata names
+    exactly the 1,440 TIFFs in 360 complete four-band families. A readback-verified status
+    report records all 592 preserved JPEGs: 360 paired nadir D-camera files, 230 separate
+    oblique D-camera files, and two alternate F-camera files. The new versioned metadata gate
+    holds any RGB mixed into a multispectral workspace and reports the families. The full
+    repository gate passed (4,262 main tests, 148 Dagster tests); live rollout remains open.
+    Evidence: `map/BNORTH_INPUT_FAMILIES.md`.
 
 - [ ] Reconcile historical orthomosaic source-record links. The pre-migration catalog contains
       twelve `derived_from` IDs with no matching source record. Verify the grouped capture

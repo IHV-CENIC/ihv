@@ -78,7 +78,7 @@ def _persist_local_metadata_script(command: str, workdir: str, evidence_dir: str
         + f"evidence_dir={shlex.quote(evidence_dir)}\n"
         + 'mkdir -p "$evidence_dir"\n'
         + "for name in images.json odm-metadata-source-sha256.json "
-        "odm-orientation-review.json; do\n"
+        "odm-input-family-review.json odm-orientation-review.json; do\n"
         + '  if [ "$result" -eq 0 ]; then test -s "$source_dir/$name"; fi\n'
         + '  if [ -f "$source_dir/$name" ]; then\n'
         + '    cp -- "$source_dir/$name" "$evidence_dir/$name"\n'
@@ -157,7 +157,7 @@ def build_local_odm_job(
             f"cp -- {cache_source} {cache_target}\n"
             f"cp -- {shlex.quote(metadata_dir + '/odm-metadata-source-sha256.json')} "
             f"{shlex.quote(workdir + '/odm-metadata-source-sha256.json')}\n"
-            + verify_metadata_script(workdir)
+            + verify_metadata_script(workdir, asset_class=str(entry["asset_class"]))
         )
         download["volumeMounts"].append(
             {"name": "metadata", "mountPath": "/odm-metadata", "readOnly": True}

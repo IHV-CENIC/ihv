@@ -25,7 +25,7 @@ from ingestion.kubernetes_job_manifest import (
     volume_mounts,
 )
 
-ORIENTATION_PREFLIGHT_VERSION = "full-image-orientation-v1"
+ORIENTATION_PREFLIGHT_VERSION = "full-image-family-orientation-v2"
 
 
 def odm_metadata_job_name(dataset_id: str) -> str:
@@ -60,7 +60,7 @@ def build_odm_metadata_job(
         + exifread_patch_script()
         + f"python3 run.py {odm_options} --end-with dataset --max-concurrency 2 "
         + f"--project-path /workspace {shlex.quote(job_id)}\n"
-        + metadata_manifest_script(workdir)
+        + metadata_manifest_script(workdir, asset_class=str(entry["asset_class"]))
     )
     if entry.get("workspace_mode") == "node_local":
         script += f"rm -rf -- {shlex.quote(workdir + '/images')}\n"
@@ -91,7 +91,7 @@ def build_odm_metadata_job(
     )
 
 
-def metadata_manifest_script(workdir: str) -> str:
+def metadata_manifest_script(workdir: str, *, asset_class: str) -> str:
     """Hash the parsed source bytes and ODM's native cache after dataset completes."""
 
     return (
@@ -108,12 +108,12 @@ def metadata_manifest_script(workdir: str) -> str:
         + _image_inventory_script()
         + "manifest = {'schema': 1, 'photos': len(photos), 'cache_sha256': hashlib.sha256(cache.read_bytes()).hexdigest(), 'files': rows}\n"
         "(root / 'odm-metadata-source-sha256.json').write_text(json.dumps(manifest, separators=(',', ':')))\n"
-        + _orientation_review_script()
+        + _metadata_review_script(asset_class)
         + "PY\n"
     )
 
 
-def verify_metadata_script(workdir: str) -> str:
+def verify_metadata_script(workdir: str, *, asset_class: str) -> str:
     """Reject changed source bytes or cache before a costly processor starts."""
 
     return (
@@ -132,7 +132,7 @@ def verify_metadata_script(workdir: str) -> str:
         + "if rows != manifest.get('files'):\n"
         "    raise SystemExit('ODM source bytes changed after metadata preflight')\n"
         + _image_inventory_script()
-        + _orientation_review_script()
+        + _metadata_review_script(asset_class)
         + "PY\n"
     )
 
@@ -149,10 +149,43 @@ def _image_inventory_script() -> str:
     )
 
 
-def _orientation_review_script() -> str:
-    """Reject an entire set if ODM parsed an unknown or non-nadir camera pitch."""
+def _metadata_review_script(asset_class: str) -> str:
+    """Write family and orientation reports before rejecting ineligible inputs."""
 
+    if asset_class not in {"drone_multispectral", "drone_rgb_image"}:
+        raise ValueError(f"unsupported ODM input-family asset class: {asset_class}")
     return (
+        f"asset_class = {asset_class!r}\n"
+        "expected_bands = {'Green', 'Red', 'RedEdge', 'NIR'}\n"
+        "families = {}\n"
+        "unexpected = []\n"
+        "for photo in photos if asset_class == 'drone_multispectral' else []:\n"
+        "    name = photo['filename']\n"
+        "    capture_uuid = photo.get('capture_uuid')\n"
+        "    band = photo.get('band_name')\n"
+        "    if not isinstance(capture_uuid, str) or not capture_uuid or band not in expected_bands | {'RGB'}:\n"
+        "        unexpected.append(name)\n"
+        "        continue\n"
+        "    families.setdefault(capture_uuid, {}).setdefault(band, []).append(name)\n"
+        "complete = []\n"
+        "incomplete = []\n"
+        "rgb_only = []\n"
+        "paired_rgb = 0\n"
+        "spectral_photos = 0\n"
+        "for capture_uuid, bands in sorted(families.items()):\n"
+        "    spectral = {band: names for band, names in bands.items() if band in expected_bands}\n"
+        "    spectral_photos += sum(len(names) for names in spectral.values())\n"
+        "    if not spectral:\n"
+        "        rgb_only.extend(bands.get('RGB', []))\n"
+        "    elif set(spectral) == expected_bands and all(len(names) == 1 for names in spectral.values()) and len(bands.get('RGB', [])) <= 1:\n"
+        "        complete.append(capture_uuid)\n"
+        "        paired_rgb += len(bands.get('RGB', []))\n"
+        "    else:\n"
+        "        incomplete.append({'capture_uuid': capture_uuid, 'bands': {band: len(names) for band, names in sorted(bands.items())}})\n"
+        "family_ineligible = asset_class == 'drone_multispectral' and (not complete or bool(incomplete or paired_rgb or rgb_only or unexpected))\n"
+        "multispectral_status = 'not_applicable' if asset_class != 'drone_multispectral' else 'held' if family_ineligible else 'eligible'\n"
+        "family_review = {'schema': 1, 'asset_class': asset_class, 'photos': len(photos), 'complete_four_band_families': len(complete), 'spectral_photos': spectral_photos, 'paired_rgb_photos': paired_rgb, 'rgb_only_photos': sorted(rgb_only), 'rgb_only_processing_status': 'separate_rgb_review_required' if rgb_only else 'none', 'incomplete_families': incomplete, 'unexpected_photos': sorted(unexpected), 'multispectral_processing_status': multispectral_status}\n"
+        "(root / 'odm-input-family-review.json').write_text(json.dumps(family_review, separators=(',', ':')))\n"
         "import math\n"
         "unknown_pitch = []\n"
         "non_nadir = []\n"
@@ -165,6 +198,8 @@ def _orientation_review_script() -> str:
         "        non_nadir.append([name, pitch])\n"
         "review = {'schema': 1, 'photos': len(photos), 'max_nadir_pitch_degrees': 10, 'unknown_pitch': unknown_pitch, 'non_nadir': non_nadir}\n"
         "(root / 'odm-orientation-review.json').write_text(json.dumps(review, separators=(',', ':')))\n"
+        "if family_ineligible:\n"
+        "    raise SystemExit(f'ODM input families ineligible: {len(incomplete)} incomplete, {paired_rgb} paired RGB, {len(rgb_only)} RGB-only, {len(unexpected)} unrecognized photos')\n"
         "if unknown_pitch or non_nadir:\n"
         "    raise SystemExit(f'ODM orientation ineligible: {len(unknown_pitch)} unknown pitch, {len(non_nadir)} non-nadir photos')\n"
     )

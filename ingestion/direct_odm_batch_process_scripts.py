@@ -46,7 +46,12 @@ def build_process_script(
 
     if entry.get("odm_orthophoto_strategy") is None:
         return _standard_process_script(
-            job_id, workdir, odm_options, profile, require_metadata=require_metadata
+            job_id,
+            workdir,
+            odm_options,
+            profile,
+            asset_class=str(entry["asset_class"]),
+            require_metadata=require_metadata,
         )
     return direct_odm_orthophoto_recovery.build_recovery_process_script(
         entry,
@@ -61,6 +66,7 @@ def _standard_process_script(
     odm_options: str,
     profile: DirectOdmResourceProfile,
     *,
+    asset_class: str,
     require_metadata: bool,
 ) -> str:
     """Build the normal full-workspace ODM invocation.
@@ -104,7 +110,11 @@ def _standard_process_script(
         "set -euo pipefail\n"
         + gdal_tool_preflight()
         + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
-        + (verify_metadata_script(workdir) if require_metadata else "")
+        + (
+            verify_metadata_script(workdir, asset_class=asset_class)
+            if require_metadata
+            else ""
+        )
         + exifread_patch_script()
         + "python3 - <<'PY'\n"
         + "from pathlib import Path\n"

@@ -12,10 +12,15 @@ processing them alone. Unknown camera pitch does not establish nadir eligibility
 
 The low-resource ODM metadata Job requires every selected source image to appear exactly once
 in its parsed cache before a high-memory processor is submitted. It records
-`odm-orientation-review.json` in the workspace. It fails the whole set when any pitch is
-absent, invalid, or more than 10 degrees from nadir. Processor cache checks repeat this rule.
-Existing approvals and targeted retries still need an admission audit; a past metadata Job
-without this check does not establish orientation eligibility.
+`odm-orientation-review.json` and `odm-input-family-review.json` in the workspace. It fails the
+whole set when any pitch is absent, invalid, or more than 10 degrees from nadir. A
+multispectral input also needs complete Green, Red, RedEdge, and NIR families under each
+capture UUID. Paired RGB images, RGB-only captures, duplicate bands, and unknown family
+metadata hold the workspace and remain in the input-family report with separate processing
+status. Processor cache checks repeat these rules. The June 26 B North source and its
+spectral-only recovery are reviewed in `BNORTH_INPUT_FAMILIES.md`. Existing approvals and
+targeted retries still need an admission audit; a past metadata Job without this check does not
+establish orientation eligibility.
 
 New metadata Jobs use a versioned name and record their orientation policy in the batch
 execution. The updated batch controller refuses to admit a processor from an older successful
@@ -97,7 +102,7 @@ produced an orthophoto. The completed June 1 Big 2 CephFS job used the earlier s
 different source inventories prevent a same-source storage speed claim. Stage times and source
 evidence are in `ODM_DELAY_REVIEW.md`.
 
-Standard direct-ODM processors that use the versioned orientation preflight stop after point
+Standard direct-ODM processors that use the versioned metadata preflight stop after point
 filtering for a capture-relative geometry check. They resume at meshing only when the filtered
 cloud has bounded horizontal and vertical spans. The check preserves the cloud and source
 images and writes a decision file in the workspace. `ODM_DELAY_REVIEW.md` records the limits,

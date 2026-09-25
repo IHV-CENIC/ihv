@@ -15,6 +15,7 @@ from ingestion.direct_odm_metadata_job import (
     ORIENTATION_PREFLIGHT_VERSION,
     build_odm_metadata_job,
     metadata_manifest_script,
+    odm_metadata_job_name,
     verify_metadata_script,
 )
 
@@ -40,8 +41,10 @@ def test_metadata_job_uses_pinned_dataset_stage_before_large_resources() -> None
     assert container["resources"]["requests"]["memory"] == "16Gi"
     assert "--end-with dataset" in container["args"][0]
     assert "odm-metadata-source-sha256.json" in container["args"][0]
+    assert "odm-input-family-review.json" in container["args"][0]
     assert "odm-orientation-review.json" in container["args"][0]
-    assert "orientation-v1" in job["metadata"]["name"]
+    assert job["metadata"]["name"] == odm_metadata_job_name("rgb-example")
+    assert "family" in job["metadata"]["name"]
     assert "rm -rf -- /workspace/odm-rgb-example/images" in container["args"][0]
     assert pod["volumes"][0]["persistentVolumeClaim"]["claimName"] == (
         "map-direct-odm-scratch"
@@ -68,9 +71,18 @@ def test_hash_manifest_rejects_source_and_cache_changes(tmp_path: Path) -> None:
         )
     )
 
-    subprocess.run(["bash", "-ec", metadata_manifest_script(str(tmp_path))], check=True)
-    check = verify_metadata_script(str(tmp_path))
+    subprocess.run(
+        [
+            "bash",
+            "-ec",
+            metadata_manifest_script(str(tmp_path), asset_class="drone_rgb_image"),
+        ],
+        check=True,
+    )
+    check = verify_metadata_script(str(tmp_path), asset_class="drone_rgb_image")
     subprocess.run(["bash", "-ec", check], check=True)
+    family_review = json.loads((tmp_path / "odm-input-family-review.json").read_text())
+    assert family_review["multispectral_processing_status"] == "not_applicable"
 
     (images / "one.JPG").write_bytes(b"changed-one")
     source_failure = subprocess.run(["bash", "-ec", check], capture_output=True, text=True)
@@ -105,7 +117,11 @@ def test_metadata_preflight_holds_whole_set_with_oblique_or_unknown_pitch(
     )
 
     preflight = subprocess.run(
-        ["bash", "-ec", metadata_manifest_script(str(tmp_path))],
+        [
+            "bash",
+            "-ec",
+            metadata_manifest_script(str(tmp_path), asset_class="drone_rgb_image"),
+        ],
         capture_output=True,
         text=True,
     )
@@ -116,7 +132,7 @@ def test_metadata_preflight_holds_whole_set_with_oblique_or_unknown_pitch(
     assert review["unknown_pitch"] == (["other.JPG"] if second_pitch is None else [])
     assert review["non_nadir"] == ([["other.JPG", 23]] if second_pitch is not None else [])
     admission = subprocess.run(
-        ["bash", "-ec", verify_metadata_script(str(tmp_path))],
+        ["bash", "-ec", verify_metadata_script(str(tmp_path), asset_class="drone_rgb_image")],
         capture_output=True,
         text=True,
     )
@@ -133,7 +149,11 @@ def test_metadata_preflight_rejects_an_unparsed_source_image(tmp_path: Path) -> 
     cache.write_text(json.dumps([{"filename": "one.JPG", "pitch": 0}]))
 
     preflight = subprocess.run(
-        ["bash", "-ec", metadata_manifest_script(str(tmp_path))],
+        [
+            "bash",
+            "-ec",
+            metadata_manifest_script(str(tmp_path), asset_class="drone_rgb_image"),
+        ],
         capture_output=True,
         text=True,
     )
@@ -148,7 +168,14 @@ def test_metadata_preflight_rejects_an_unparsed_source_image(tmp_path: Path) -> 
             ]
         )
     )
-    subprocess.run(["bash", "-ec", metadata_manifest_script(str(tmp_path))], check=True)
+    subprocess.run(
+        [
+            "bash",
+            "-ec",
+            metadata_manifest_script(str(tmp_path), asset_class="drone_rgb_image"),
+        ],
+        check=True,
+    )
     cache.write_text(json.dumps([{"filename": "one.JPG", "pitch": 0}]))
     manifest_path = tmp_path / "odm-metadata-source-sha256.json"
     manifest = json.loads(manifest_path.read_text())
@@ -156,12 +183,142 @@ def test_metadata_preflight_rejects_an_unparsed_source_image(tmp_path: Path) -> 
     manifest["cache_sha256"] = hashlib.sha256(cache.read_bytes()).hexdigest()
     manifest_path.write_text(json.dumps(manifest))
     admission = subprocess.run(
-        ["bash", "-ec", verify_metadata_script(str(tmp_path))],
+        ["bash", "-ec", verify_metadata_script(str(tmp_path), asset_class="drone_rgb_image")],
         capture_output=True,
         text=True,
     )
     assert admission.returncode != 0
     assert "image inventory does not match" in admission.stderr
+
+
+def _write_multispectral_photos(tmp_path: Path, families: dict[str, list[str]]) -> None:
+    images = tmp_path / "images"
+    images.mkdir()
+    photos = []
+    for capture_uuid, bands in families.items():
+        for index, band in enumerate(bands):
+            name = f"{capture_uuid}_{index}_{band}.TIF"
+            (images / name).write_bytes(name.encode())
+            photos.append(
+                {
+                    "filename": name,
+                    "capture_uuid": capture_uuid,
+                    "band_name": band,
+                    "pitch": 0,
+                }
+            )
+    (tmp_path / "images.json").write_text(json.dumps(photos))
+
+
+def test_multispectral_family_preflight_accepts_spectral_only_inputs(
+    tmp_path: Path,
+) -> None:
+    _write_multispectral_photos(
+        tmp_path,
+        {
+            "spectral-only": ["Green", "Red", "RedEdge", "NIR"],
+        },
+    )
+
+    subprocess.run(
+        [
+            "bash",
+            "-ec",
+            metadata_manifest_script(str(tmp_path), asset_class="drone_multispectral"),
+        ],
+        check=True,
+    )
+    subprocess.run(
+        [
+            "bash",
+            "-ec",
+            verify_metadata_script(str(tmp_path), asset_class="drone_multispectral"),
+        ],
+        check=True,
+    )
+    review = json.loads((tmp_path / "odm-input-family-review.json").read_text())
+    assert review["complete_four_band_families"] == 1
+    assert review["spectral_photos"] == 4
+    assert review["paired_rgb_photos"] == 0
+    assert review["rgb_only_photos"] == []
+    assert review["multispectral_processing_status"] == "eligible"
+
+
+def test_multispectral_family_preflight_holds_paired_rgb(tmp_path: Path) -> None:
+    _write_multispectral_photos(
+        tmp_path,
+        {"paired": ["RGB", "Green", "Red", "RedEdge", "NIR"]},
+    )
+
+    preflight = subprocess.run(
+        [
+            "bash",
+            "-ec",
+            metadata_manifest_script(str(tmp_path), asset_class="drone_multispectral"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert preflight.returncode != 0
+    assert "1 paired RGB" in preflight.stderr
+    review = json.loads((tmp_path / "odm-input-family-review.json").read_text())
+    assert review["complete_four_band_families"] == 1
+    assert review["paired_rgb_photos"] == 1
+    assert review["multispectral_processing_status"] == "held"
+    assert (tmp_path / "odm-orientation-review.json").is_file()
+
+
+def test_multispectral_family_preflight_keeps_rgb_only_status_and_holds_mixed_input(
+    tmp_path: Path,
+) -> None:
+    _write_multispectral_photos(
+        tmp_path,
+        {
+            "paired": ["RGB", "Green", "Red", "RedEdge", "NIR"],
+            "rgb-only": ["RGB"],
+            "incomplete": ["Green", "Red", "NIR"],
+            "double-rgb": ["RGB", "RGB", "Green", "Red", "RedEdge", "NIR"],
+        },
+    )
+
+    preflight = subprocess.run(
+        [
+            "bash",
+            "-ec",
+            metadata_manifest_script(str(tmp_path), asset_class="drone_multispectral"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert preflight.returncode != 0
+    assert (
+        "ODM input families ineligible: 2 incomplete, 1 paired RGB, 1 RGB-only"
+        in preflight.stderr
+    )
+    review = json.loads((tmp_path / "odm-input-family-review.json").read_text())
+    assert review["complete_four_band_families"] == 1
+    assert review["rgb_only_photos"] == ["rgb-only_0_RGB.TIF"]
+    assert review["rgb_only_processing_status"] == "separate_rgb_review_required"
+    assert review["multispectral_processing_status"] == "held"
+    assert review["incomplete_families"] == [
+        {
+            "capture_uuid": "double-rgb",
+            "bands": {"Green": 1, "NIR": 1, "RGB": 2, "Red": 1, "RedEdge": 1},
+        },
+        {"capture_uuid": "incomplete", "bands": {"Green": 1, "NIR": 1, "Red": 1}},
+    ]
+    assert (tmp_path / "odm-orientation-review.json").is_file()
+    admission = subprocess.run(
+        [
+            "bash",
+            "-ec",
+            verify_metadata_script(str(tmp_path), asset_class="drone_multispectral"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert admission.returncode != 0
+    assert "ODM input families ineligible" in admission.stderr
 
 
 def test_local_processor_waits_for_metadata_and_verifies_download(monkeypatch) -> None:
@@ -193,6 +350,7 @@ def test_local_processor_waits_for_metadata_and_verifies_download(monkeypatch) -
     assert "ODM source bytes changed" in download["args"][0]
     assert "ODM source bytes changed" in process["args"][0]
     assert "ODM orientation ineligible" in process["args"][0]
+    assert "ODM input families ineligible" in process["args"][0]
 
 
 def test_old_metadata_job_cannot_admit_a_large_processor() -> None:
