@@ -2,7 +2,7 @@
 
 import os
 
-from cvat.settings.production import *  # noqa: F403
+from cvat.settings.production import *  # type: ignore[import-not-found]  # noqa: F403
 
 _security = os.environ["SMTP_SECURITY"].lower()
 if _security not in {"starttls", "ssl"}:

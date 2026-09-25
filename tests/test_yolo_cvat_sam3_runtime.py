@@ -233,7 +233,7 @@ def test_cvat_bakes_insv_support_and_mounts_only_ihv_sources_read_only() -> None
     )
     assert "ENV PYTHONPATH=/opt/ihv-cvat:/home/django" in dockerfile
     assert backend["image"].endswith(
-        "/cvat-server-ihv@sha256:05c9753178a6f71c844be0094fa453bdaeb9507926be8577d3d6f82295c31169"
+        "/cvat-server-ihv@sha256:418fd0f511a18804502028822b9a574635ea8303721f2fc6e3d5dab2594aa63c"
     )
     assert backend["tag"] == ""
     assert _cvat_values()["imagePullSecrets"] == [{"name": "gitlab-registry-push"}]
@@ -365,9 +365,8 @@ def test_seed_task_creators_keep_each_source_representation_explicit() -> None:
     labels = json.loads(labels_path.read_text())
 
     assert DEFAULT_FLIGHTS == (
-        "IHV_UPLOAD/_unsorted/M3M/DJI_202603031411_002",
-        "IHV_UPLOAD/_unsorted/M3M/DJI_202605271529_007",
-        "IHV_UPLOAD/_unsorted/M3M/DJI_202607151133_004",
+        "IHV/SORTED/BLOCKS/G/2026-03-03/m3m/DJI_202603031411_002",
+        "IHV/SORTED/BLOCKS/F/2026-07-15/m3m/DJI_202607151133_004",
     )
     assert [label["name"] for label in labels] == [
         "canopy",
@@ -395,7 +394,8 @@ def test_seed_task_creators_keep_each_source_representation_explicit() -> None:
     i360_creator = (
         REPO_ROOT / "yolo" / "scripts" / "create_vineyard_i360_semantic_seed_task.py"
     ).read_text()
-    assert 'source="share"' in m3m_creator
+    assert 'source="remote"' in m3m_creator
+    assert "cloud_storage_id=arguments.cloud_storage_id" in m3m_creator
     assert 'source="remote"' in i360_creator
     assert "cloud_storage_id=arguments.cloud_storage_id" in i360_creator
 
@@ -403,12 +403,15 @@ def test_seed_task_creators_keep_each_source_representation_explicit() -> None:
 def test_i360_fisheye_frame_sampler_preserves_source_geometry() -> None:
     """Extract and publish a bounded lossless image set before CVAT import."""
     sampler = _i360_fisheye_frame_sampler()
-    extract = sampler["spec"]["template"]["spec"]["initContainers"][0]
+    prefetch, extract = sampler["spec"]["template"]["spec"]["initContainers"]
     publish = sampler["spec"]["template"]["spec"]["containers"][0]
 
     assert sampler["metadata"]["name"] == "i360-fisheye-frame-sampler"
     assert sampler["spec"]["backoffLimit"] == 0
     assert sampler["spec"]["activeDeadlineSeconds"] == 21600
+    assert "IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006" in prefetch["args"][0]
+    assert 'destination="/work/i360-fisheye-source/' in prefetch["args"][0]
+    assert prefetch["envFrom"] == [{"secretRef": {"name": "s3-credentials"}}]
     assert extract["resources"] == {
         "requests": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "20Gi"},
         "limits": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "20Gi"},
@@ -422,6 +425,7 @@ def test_i360_fisheye_frame_sampler_preserves_source_geometry() -> None:
         "value": "_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1",
     }
     assert 'test "${published_count}" = "178"' in publish["args"][0]
+    assert 'aws ${endpoint_args} s3 sync "${workdir}" "${destination}"' in publish["args"][0]
 
 
 def test_cvat_sam3_service_and_local_model_volume_are_declared() -> None:

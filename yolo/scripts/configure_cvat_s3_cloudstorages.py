@@ -9,10 +9,14 @@ from cvat.apps.organizations.models import Organization  # type: ignore[import-n
 
 
 BUCKET = os.environ.get("CVAT_S3_BUCKET", "ihv-cenic")
-SOURCE_PREFIX = os.environ.get("CVAT_S3_SOURCE_PREFIX", "IHV_UPLOAD").strip("/")
+SOURCE_PREFIX = os.environ.get("CVAT_S3_SOURCE_PREFIX", "IHV_UPLOAD/_unsorted").strip("/")
+SORTED_PREFIX = os.environ.get("CVAT_S3_SORTED_PREFIX", "IHV/SORTED").strip("/")
 OUTPUT_PREFIX = os.environ.get("CVAT_S3_OUTPUT_PREFIX", "_cvat").strip("/")
 SOURCE_DISPLAY_NAME = os.environ.get(
     "CVAT_S3_SOURCE_DISPLAY_NAME", "IHV_UPLOAD source (read-only)"
+)
+SORTED_DISPLAY_NAME = os.environ.get(
+    "CVAT_S3_SORTED_DISPLAY_NAME", "IHV sorted source (read-only)"
 )
 OUTPUT_DISPLAY_NAME = os.environ.get("CVAT_S3_OUTPUT_DISPLAY_NAME", "CVAT output")
 OWNER_USERNAME = os.environ.get("CVAT_STORAGE_OWNER", "ordingj")
@@ -165,13 +169,11 @@ def ensure_output_prefix() -> None:
     )
     output_key = f"{OUTPUT_PREFIX}/.keep"
     client.put_object(Bucket=BUCKET, Key=output_key, Body=b"")
-    source_result = client.list_objects_v2(
-        Bucket=BUCKET,
-        Prefix=f"{SOURCE_PREFIX}/",
-        MaxKeys=1,
-    )
     print(f"ensured output marker s3://{BUCKET}/{output_key}")
-    print(f"source prefix has objects: {'yes' if source_result.get('KeyCount', 0) else 'no'}")
+    for prefix in (SOURCE_PREFIX, SORTED_PREFIX):
+        result = client.list_objects_v2(Bucket=BUCKET, Prefix=f"{prefix}/", MaxKeys=1)
+        has_objects = "yes" if result.get("KeyCount", 0) else "no"
+        print(f"s3://{BUCKET}/{prefix}/ has objects: {has_objects}")
 
 
 source = upsert_cloud_storage(
@@ -182,6 +184,14 @@ source = upsert_cloud_storage(
         f"s3://{BUCKET}/{SOURCE_PREFIX}/. Use this for imports, not exports."
     ),
 )
+sorted_source = upsert_cloud_storage(
+    display_name=SORTED_DISPLAY_NAME,
+    prefix=SORTED_PREFIX,
+    description=(
+        "Source-only CVAT storage for reviewed media under "
+        f"s3://{BUCKET}/{SORTED_PREFIX}/. Use this for imports, not exports."
+    ),
+)
 output = upsert_cloud_storage(
     display_name=OUTPUT_DISPLAY_NAME,
     prefix=OUTPUT_PREFIX,
@@ -190,7 +200,7 @@ output = upsert_cloud_storage(
 ensure_output_prefix()
 
 print("configured cloud storages:")
-for storage in (source, output):
+for storage in (source, sorted_source, output):
     print(
         f"- id={storage.id} name={storage.display_name!r} "
         f"organization_id={storage.organization_id} "

@@ -4,6 +4,15 @@
 
 ## Priority Tasks
 
+- [x] Audit CVAT, SAM3, and YOLO S3 paths and manual scaling after the sorted/unsorted
+      reorganization.
+  - CVAT storage `1` targets `IHV_UPLOAD/_unsorted/`, storage `3` targets `IHV/SORTED/`, and
+    storage `2` targets `_cvat/`. The new M3M creator lists verified March and July sorted
+    flights; historical task `6` remains unchanged. The May 27 source is absent from S3.
+  - The I360 jobs now fetch the verified sorted Cc source from S3. SAM3 start, gateway
+    discovery, stop, and parked CVAT health passed live. Both YOLO checkpoints and provenance
+    files remain unstaged, so their services stay at zero.
+
 - [/] Build the vineyard semantic-to-instance YOLO26 annotation pipeline.
   - [x] Establish the YOLO26m-sem semantic-label contract and a reproducible training,
         prediction, and review workflow for canopy, ground/soil, sky/road, and optional
@@ -28,11 +37,11 @@
       then blocked in CVAT's high-resolution video decoder without reading additional source
       bytes. The importer remains healthy at 4 CPU/8 GiB with its import-only 60-second,
       five-failure liveness window, but it is not the chosen extraction path.
-    - [x] Implement the standalone raw-I360 fisheye frame sampler. It reads the source once
-          through the immutable mount, selects every 300th stream-0 frame, writes 178 lossless
-          PNGs plus source metadata to the `_cvat/seed/i360/` S3 prefix, and verifies the
-          published count. The CVAT creator imports those explicit remote PNG paths from cloud
-          storage `2` with the semantic labels and 60-frame jobs.
+    - [x] Implement the standalone raw-I360 fisheye frame sampler. It fetches the sorted source
+          from S3, selects every 300th stream-0 frame, writes 178 lossless PNGs plus source
+          metadata to the `_cvat/seed/i360/` S3 prefix, and verifies the published count. The
+          CVAT creator imports those explicit remote PNG paths from cloud storage `2` with the
+          semantic labels and 60-frame jobs.
     - [ ] Run the sampler Job and verify its S3 manifest plus all 178 PNGs, then create
           `vineyard-semantic-seed-i360-fisheye-20260717-images-v1` and wait for CVAT to report
           its frame count and jobs before starting labels.
@@ -69,10 +78,10 @@
       MP4 and Insta360 inputs.
   - Keep CVAT upstream. Add a companion ingest wizard that lists `ffprobe` video streams and
     previews a selected stream. Create one reproducible CVAT task per selected output.
-  - Run extraction in a bounded Kubernetes Job from the read-only
-    `/home/django/share/IHV_UPLOAD/...` source mount to CVAT-owned writable storage. Record the
-    source identity, stream index, ffprobe metadata, command profile, output digest, and CVAT
-    task ID in a manifest. This makes the derived video auditable and safe to reuse.
+  - Run extraction in a bounded Kubernetes Job from the selected sorted or unsorted S3 source
+    to CVAT-owned writable storage. Record the source identity, stream index, ffprobe metadata,
+    command profile, output digest, and CVAT task ID in a manifest. This makes the derived
+    video auditable and safe to reuse.
 
 - [x] Reduce CVAT's idle resource footprint without weakening active annotation capacity.
   - Helm revision 21 keeps the server and persistent chunk/export workers at the 1-CPU/2-GiB

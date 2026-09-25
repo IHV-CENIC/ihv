@@ -34,6 +34,43 @@ def test_cvat_seed_task_client_has_one_direct_owner() -> None:
         assert "_cvat.create_image_task(" not in source
 
 
+def test_m3m_creator_lists_only_rgb_images_in_the_verified_sorted_flight() -> None:
+    """Keep cloud-storage paths relative to IHV/SORTED and skip nested derivatives."""
+
+    class _Paginator:
+        def paginate(self, **kwargs: Any) -> list[dict[str, object]]:
+            assert kwargs == {
+                "Bucket": "ihv-cenic",
+                "Prefix": "IHV/SORTED/BLOCKS/G/2026-03-03/m3m/flight/",
+            }
+            prefix = kwargs["Prefix"]
+            return [
+                {
+                    "Contents": [
+                        {"Key": f"{prefix}{name}"}
+                        for name in (
+                            "DJI_0003_D.JPG",
+                            "DJI_0001_D.JPG",
+                            "DJI_0002_MS_NIR.TIF",
+                            "derivatives/DJI_0004_D.JPG",
+                        )
+                    ]
+                }
+            ]
+
+    class _Client:
+        def get_paginator(self, name: str) -> _Paginator:
+            assert name == "list_objects_v2"
+            return _Paginator()
+
+    assert m3m_creator.sorted_s3_images(
+        _Client(), "ihv-cenic", "IHV/SORTED/BLOCKS/G/2026-03-03/m3m/flight", 2
+    ) == [
+        "BLOCKS/G/2026-03-03/m3m/flight/DJI_0001_D.JPG",
+        "BLOCKS/G/2026-03-03/m3m/flight/DJI_0003_D.JPG",
+    ]
+
+
 def test_existing_task_uses_exact_lookup_without_materializing_images(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -117,10 +154,15 @@ def test_existing_task_uses_exact_lookup_without_materializing_images(
     [
         (
             m3m_creator,
-            "share",
+            "remote",
             "CVAT seed task already exists",
             "created CVAT seed task",
-            {"task": m3m_creator.DEFAULT_TASK_NAME, "images": 2, "flights": 3},
+            {
+                "task": m3m_creator.DEFAULT_TASK_NAME,
+                "images": 2,
+                "flights": 2,
+                "cloud_storage_id": 3,
+            },
         ),
         (
             i360_creator,

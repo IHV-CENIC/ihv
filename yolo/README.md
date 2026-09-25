@@ -31,9 +31,11 @@ TLS health monitor. See
 The deployment uses [k8s/cvat-values.yaml](k8s/cvat-values.yaml) for the chart overrides and
 [k8s/cvat-ingress.yaml](k8s/cvat-ingress.yaml) for the HAProxy ingress. The backend data PVC is
 `100Gi` RWX on `rook-cephfs-pacific` so the CVAT server and worker pods can share uploaded
-data. The authoritative `ihv-data-cephfs` volume is also mounted read-only at the CVAT
-server-file path. Use paths such as `IHV_UPLOAD/_unsorted/I360/VID_20260717_164253_00_006.insv`
-when creating a task. The checkout-owned
+data. The `ihv-data-cephfs` volume is also mounted read-only at the CVAT server-file path.
+Current source media is under `/ihv-s3/IHV_UPLOAD/_unsorted/` or `/ihv-s3/IHV/SORTED/`. Use the
+matching S3 cloud storage for a new task. The sorted July I360 source is
+`IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006.insv`; it
+is absent from CVAT's older server-file mount. The checkout-owned
 [cvat_server/sitecustomize.py](cvat_server/sitecustomize.py) hook is baked into the custom
 `cvat-server-ihv` image. It treats `.insv` as `video/mp4` without a runtime source ConfigMap
 and preserves the original dual-fisheye footage without a lossy transcode. CVAT 2.73 handles
@@ -42,43 +44,47 @@ longer carried. Postgres, Redis, ClickHouse, and Kvrocks use RWO `rook-ceph-bloc
 Analytics is disabled, but ClickHouse remains enabled because the `2.73.0` OCI chart fails
 template rendering when `clickhouse.enabled=false`.
 
-The CVAT server uses the `jhub-hub-restart-email` Secret in the same namespace for authenticated
-SMTP. The custom server image provides `ihv_cvat_email_settings`, and the Helm override selects
-it only for the server. `deploy_cvat.sh` also sets Django's active Site domain to the CVAT ingress
-host so invitation and account links use the public address. The SMTP Secret must exist before
-deployment; rotating it requires a CVAT server rollout because Kubernetes injects its values as
-environment variables.
+The CVAT server uses the `jhub-hub-restart-email` Secret in the same namespace for
+authenticated SMTP. The custom server image provides `ihv_cvat_email_settings`, and the Helm
+override selects it only for the server. `deploy_cvat.sh` also sets Django's active Site domain
+to the CVAT ingress host so invitation and account links use the public address. The SMTP
+Secret must exist before deployment; rotating it requires a CVAT server rollout because
+Kubernetes injects its values as environment variables.
 
 For a 3840x3840 I360 video that exceeds the CVAT OpenH264 cached-chunk limit, run
 `kubectl apply -f yolo/k8s/i360-two-stream-transcode.yaml`. Its indexed Job processes both
-video streams concurrently when capacity allows, with one 32-CPU/16-GiB worker per stream. It
-reads the authoritative source only from its read-only mount. It publishes two 2880x2880 H.265
-(`hvc1`) proxies to the `CVAT output` S3 storage. The Lanczos resize is the only deliberate
-pixel change. X265 uses `lossless=1` afterwards and the original AAC track is stream-copied.
+video streams concurrently when capacity allows, with one 32-CPU/16-GiB worker per stream. Each
+worker fetches the verified sorted source from S3 into the shared scratch PVC. It publishes two
+2880x2880 H.265 (`hvc1`) proxies to the `CVAT output` S3 storage. The Lanczos resize is the
+only deliberate pixel change. X265 uses `lossless=1` afterwards and the original AAC track is
+stream-copied.
 
-The Job requires at least 1.5 TiB free on its dedicated 2 TiB scratch PVC before it starts. It
+The Job requires at least 1.5 TiB free on the shared 4 TiB scratch PVC before it starts. It
 uses 32 concurrent S3 multipart requests for each upload. It cleans a worker scratch only after
 its S3 publish succeeds.
 
-The resulting server files are
-`proxies/IHV_UPLOAD/_unsorted/I360/VID_20260717_164253_00_006_stream0_2880_h265_lossless.mp4`
+The resulting S3 objects are
+`proxies/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006_stream0_2880_h265_lossless.mp4`
 and
-`proxies/IHV_UPLOAD/_unsorted/I360/VID_20260717_164253_00_006_stream1_2880_h265_lossless.mp4`
+`proxies/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006_stream1_2880_h265_lossless.mp4`
 relative to the `CVAT output` storage prefix. Use
 `kubectl apply -f yolo/k8s/cvat-i360-transcode-benchmark.yaml` first when a short concurrent
-throughput check is useful. It performs no writes outside its temporary Pods.
+encode check is useful. Each benchmark worker downloads the full 42 GB source to the shared
+scratch PVC before encoding three seconds and removes its staged copy when it exits. Budget for
+two full source downloads if both workers run.
 
 The S3 cloud-storage configuration creates these CVAT storage records in the `IHVCENIC`
 organization workspace by default:
 
-- `IHV_UPLOAD source (read-only)` -> `s3://ihv-cenic/IHV_UPLOAD/`
+- `IHV_UPLOAD source (read-only)` -> `s3://ihv-cenic/IHV_UPLOAD/_unsorted/`
+- `IHV sorted source (read-only)` -> `s3://ihv-cenic/IHV/SORTED/`
 - `CVAT output` -> `s3://ihv-cenic/_cvat/`
 
 The script reuses the namespace `s3-credentials` Secret, uses `CVAT_STORAGE_ORG=IHVCENIC` by
 default, and writes `_cvat/.keep` so the output prefix exists. CVAT does not expose a
-per-cloud-storage read-only flag. The source record is therefore read-only by operational
-convention. Replace the backing S3 credentials with a prefix-scoped read-only key to enforce
-it.
+per-cloud-storage read-only flag. The source records are therefore read-only by operational
+convention. Replace the backing S3 credentials with prefix-scoped read-only keys to enforce it.
+The existing live storage IDs are `1` (unsorted), `3` (sorted), and `2` (output).
 
 ## CVAT Operator CLI
 
@@ -123,29 +129,37 @@ CVAT_ORGANIZATION=another-org yolo/scripts/cvat_cli.sh task ls
 The wrapper exits nonzero when the CLI is absent, the Secret is unavailable, or CVAT rejects
 the request. Use the wrapper for all routine operations so credentials remain namespace-scoped.
 
-Create the first semantic seed task with:
+The historical M3M seed is CVAT task `6`, created before the source reorganization. Its March
+and July flights now live under `IHV/SORTED/BLOCKS/`; the former May 27 key is absent from
+current S3. For a new seed task, the creator samples the two verified sorted flights through
+cloud storage `3`:
 
 ```bash
-python3 -m yolo.scripts.create_vineyard_semantic_seed_task
+./.venv/bin/python -m yolo.scripts.create_vineyard_semantic_seed_task --dry-run
+./.venv/bin/python -m yolo.scripts.create_vineyard_semantic_seed_task
 ```
 
-It creates `vineyard-semantic-seed-m3m-202603-202605-202607-v1` in `IHVCENIC` with 180
-lossless-source M3M RGB images: 60 evenly spaced images from each of the March, May, and July
-flights. The 60-image segments keep capture dates in separate CVAT jobs. Its four editable
-polygon labels in [vineyard-semantic.cvat-labels.json](vineyard-semantic.cvat-labels.json) map
-directly to the semantic dataset contract. Background remains unlabeled. It is idempotent by
-task name. Use `--dry-run` to inspect the selected image count first.
+It creates `vineyard-semantic-seed-m3m-sorted-202603-202607-v2` in `IHVCENIC` with 120
+lossless-source M3M RGB images: 60 evenly spaced images from each of the March and July
+flights. The 60-image segments keep capture dates in separate CVAT jobs. To use a third flight
+after verifying its exact sorted prefix, pass each desired prefix with a separate `--flight`
+option and set a new `--task-name`. The candidate May 29
+`IHV/SORTED/BLOCKS/Ca+Cb+Cc/2026-05-29/m3m/DJI_202605291431_007/` contains 590 RGB images; it
+has not been substituted into the default seed. The task's four editable polygon labels in
+[vineyard-semantic.cvat-labels.json](vineyard-semantic.cvat-labels.json) map directly to the
+semantic dataset contract. Background remains unlabeled. It is idempotent by task name. Use
+`--dry-run` to inspect the selected image count first.
 
 Create the complementary raw-I360 fisheye seed task with:
 
 ```bash
 kubectl apply -f yolo/k8s/i360-fisheye-frame-sampler.yaml
 kubectl -n ihv-cenic wait --for=condition=complete job/i360-fisheye-frame-sampler --timeout=6h
-python3 -m yolo.scripts.create_vineyard_i360_semantic_seed_task
+./.venv/bin/python -m yolo.scripts.create_vineyard_i360_semantic_seed_task
 ```
 
-The sampler reads the original `.insv` file once through a read-only mount. It decodes every
-300th frame from stream 0. It writes 178 lossless PNGs plus an auditable manifest to
+The sampler fetches the original sorted `.insv` file from S3 into the shared scratch PVC. It
+decodes every 300th frame from stream 0. It writes 178 lossless PNGs plus a manifest to
 `s3://ihv-cenic/_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1/`. The creator imports
 that image set through the existing `CVAT output` S3 storage at quality 100 with 60-frame
 review jobs. It never invokes the CVAT high-resolution video decoder. It uses the same four
@@ -157,7 +171,7 @@ CVAT accepted the task. Monitor `task ls --json` until its size and job count ar
 package entrypoints route one typed request through `yolo.scripts.cvat_seed_task_client`. That
 client owns initial exact-name lookup, lazy image materialization, and dry-run/create
 selection. It owns quality-100 cached creation and post-create exact-name verification. The M3M
-creator retains server-share discovery and sampling while declaring its exact JSON fields and
+creator lists sorted S3 imagery and samples it while declaring its exact JSON fields and
 messages. The I360 creator retains its explicit cloud-frame plan and numeric validation while
 declaring its own exact JSON fields and messages. Neither forwards the client API.
 
@@ -192,8 +206,8 @@ creates the Job.
 
 ## Start and stop SAM3 for CVAT
 
-SAM3 is parked at zero replicas between annotation sessions. It needs one GPU, 4 CPUs, and
-24 GiB of memory while running. After deploying CVAT, start it and wait for the model to load:
+SAM3 is parked at zero replicas between annotation sessions. It needs one GPU, 4 CPUs, and 24
+GiB of memory while running. After deploying CVAT, start it and wait for the model to load:
 
 ```bash
 kubectl -n ihv-cenic scale deployment/cvat-sam3-shim --replicas=1
@@ -295,13 +309,44 @@ python -m yolo.scripts.write_yolo26_cvat_provenance \
 
 After syncing a checkpoint and sidecar to S3, explicitly start the appropriate parked service.
 The command waits for model/provenance validation and proves that the CVAT gateway discovers
-it:
+it. Both checkpoint prefixes are currently empty, so leave both YOLO services at zero until the
+reviewed artifacts are uploaded:
 
 ```bash
 yolo/scripts/activate_cvat_yolo26_model.sh semantic
 # Later, after true per-instance masks are reviewed and trained:
 yolo/scripts/activate_cvat_yolo26_model.sh instance
 ```
+
+## Manually scale YOLO26 detectors
+
+Use the role-specific activation command above to scale one detector up. It waits for its
+checkpoint and `model.json` to pass validation, then checks gateway discovery. Confirm its
+replica count and advertised function:
+
+```bash
+kubectl -n ihv-cenic get deployment cvat-yolo26-sem-shim cvat-yolo26-seg-shim
+kubectl -n ihv-cenic run cvat-yolo-check --restart=Never --rm -i \
+  --image=curlimages/curl:8.12.1 -- \
+  curl -fsS --max-time 15 http://cvat-serverless-gateway:8070/api/functions
+```
+
+When review ends, scale only the detector you started back to zero. Check that no Pod remains
+for that detector, then run the CVAT health check:
+
+```bash
+kubectl -n ihv-cenic scale deployment/cvat-yolo26-sem-shim --replicas=0
+kubectl -n ihv-cenic rollout status deployment/cvat-yolo26-sem-shim --timeout=5m
+kubectl -n ihv-cenic get pods -l app.kubernetes.io/name=cvat-yolo26-sem-shim
+# Expect "No resources found" from the Pod check.
+# For the instance detector, use cvat-yolo26-seg-shim in all three commands instead.
+yolo/scripts/check_cvat.sh
+```
+
+If a detector does not become ready, inspect its Pod and `sync-reviewed-model` init-container
+logs. The gateway lists only ready functions, so a parked detector disappears from the CVAT
+automatic-annotation menu without restarting CVAT or the gateway. The SAM3 interactor has its
+own [start and stop procedure](#start-and-stop-sam3-for-cvat).
 
 Native Nuclio is not part of the operational annotation path. Its optional controller and
 function-build assets were retired because that third-party builder publishes directly instead

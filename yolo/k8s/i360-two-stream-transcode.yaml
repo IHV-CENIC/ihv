@@ -1,6 +1,6 @@
 # Standalone, high-throughput I360 transcode pipeline. Each indexed worker owns
 # one source video stream; both run concurrently when 32 CPU cores are schedulable.
-# The original .insv remains mounted read-only throughout the pipeline.
+# Each worker fetches the sorted source from S3 into its own scratch directory.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -22,6 +22,37 @@ spec:
     spec:
       restartPolicy: Never
       initContainers:
+        - name: fetch-sorted-source
+          image: amazon/aws-cli:2.36.25
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-ceu"]
+          args:
+            - |
+              case "${JOB_COMPLETION_INDEX:?missing indexed Job completion}" in
+                0|1) stream_index="${JOB_COMPLETION_INDEX}" ;;
+                *) exit 64 ;;
+              esac
+              source="s3://${S3_BUCKET}/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006.insv"
+              destination="/work/i360-two-stream-transcode/stream${stream_index}/source.insv"
+              mkdir -p "$(dirname "${destination}")"
+              trap 'rm -f "${destination}"' EXIT
+              aws --endpoint-url "${S3_ENDPOINT_URL}" s3 cp "${source}" "${destination}" --only-show-errors
+              test -s "${destination}"
+              trap - EXIT
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: S3_BUCKET
+              value: ihv-cenic
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          resources:
+            requests: { cpu: "2", memory: 2Gi }
+            limits: { cpu: "2", memory: 2Gi }
+          volumeMounts:
+            - name: work
+              mountPath: /work
         - name: transcode
           image: jrottenberg/ffmpeg:8.1-alpine
           imagePullPolicy: IfNotPresent
@@ -32,8 +63,8 @@ spec:
                 0|1) stream_index="${JOB_COMPLETION_INDEX}" ;;
                 *) echo "unexpected stream index: ${JOB_COMPLETION_INDEX}" >&2; exit 64 ;;
               esac
-              source="/source/IHV_UPLOAD/_unsorted/I360/VID_20260717_164253_00_006.insv"
               workdir="/work/i360-two-stream-transcode/stream${stream_index}"
+              source="${workdir}/source.insv"
               output="${workdir}/VID_20260717_164253_00_006_stream${stream_index}_2880_h265_lossless.mp4"
               probe="${workdir}/source-stream${stream_index}.json"
               mkdir -p "${workdir}"
@@ -61,9 +92,6 @@ spec:
               memory: 16Gi
               ephemeral-storage: 10Gi
           volumeMounts:
-            - name: ihv-data
-              mountPath: /source
-              readOnly: true
             - name: work
               mountPath: /work
       containers:
@@ -93,7 +121,7 @@ spec:
               output_sha256="$(sha256sum "${output}" | awk '{print $1}')"
               printf '%s\n' \
                 '{' \
-                '  "source": "IHV_UPLOAD/_unsorted/I360/VID_20260717_164253_00_006.insv",' \
+                '  "source": "IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006.insv",' \
                 "  \"stream_index\": ${stream_index}," \
                 "  \"output\": \"${filename}\"," \
                 '  "resolution": [2880, 2880],' \
@@ -105,7 +133,7 @@ spec:
               aws ${endpoint_args} s3 cp "${output}" "${destination}" --only-show-errors
               aws ${endpoint_args} s3 cp "${probe}" "${destination%.mp4}.source-stream.json" --only-show-errors
               aws ${endpoint_args} s3 cp "${manifest}" "${destination%.mp4}.manifest.json" --only-show-errors
-              rm -f "${output}" "${probe}" "${manifest}"
+              rm -f "${output}" "${probe}" "${manifest}" "${workdir}/source.insv"
               rmdir "${workdir}" 2>/dev/null || true
           env:
             - name: AWS_EC2_METADATA_DISABLED
@@ -113,7 +141,7 @@ spec:
             - name: PROXY_S3_BUCKET
               value: ihv-cenic
             - name: PROXY_S3_PREFIX
-              value: _cvat/proxies/IHV_UPLOAD/_unsorted/I360
+              value: _cvat/proxies/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006
           envFrom:
             - secretRef:
                 name: s3-credentials
@@ -130,10 +158,6 @@ spec:
             - name: work
               mountPath: /work
       volumes:
-        - name: ihv-data
-          persistentVolumeClaim:
-            claimName: ihv-data-cephfs
-            readOnly: true
         - name: work
           persistentVolumeClaim:
             claimName: map-direct-odm-scratch

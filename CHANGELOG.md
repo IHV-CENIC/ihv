@@ -2,6 +2,9 @@
 
 ## 2026-09-25
 
+- Align CVAT source storage and seed creators with the live unsorted and sorted S3 roots. Fetch
+  the moved I360 source from sorted S3, verify SAM3 through the recovered gateway, and document
+  manual SAM3 and YOLO26 scaling.
 - Publish and attach the August 17 Big 3 boundary COG with 100% native valid-pixel coverage.
   Verify its public tile, existing STAC item, and saved map view.
 - Screen July 27 H4 camera heights against archived surface models. Keep salvage on hold until

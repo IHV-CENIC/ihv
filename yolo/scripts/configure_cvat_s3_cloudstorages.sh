@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Purpose: Register the IHV S3 source and output cloud storages inside the running CVAT backend.
+# Purpose: Register intake, sorted, and output S3 cloud storages in CVAT.
 # Usage: ./yolo/scripts/configure_cvat_s3_cloudstorages.sh
 # Environment: NAMESPACE and SECRET_NAME locate the S3 credentials. CVAT_S3_BUCKET,
-#   CVAT_S3_SOURCE_PREFIX, CVAT_S3_OUTPUT_PREFIX, CVAT_STORAGE_OWNER, and CVAT_STORAGE_ORG
-#   set what it registers. CVAT_S3_ENDPOINT_URL overrides the endpoint in the Secret.
+#   CVAT_S3_SOURCE_PREFIX, CVAT_S3_SORTED_PREFIX, CVAT_S3_OUTPUT_PREFIX, CVAT_STORAGE_OWNER,
+#   and CVAT_STORAGE_ORG set what it registers. CVAT_S3_ENDPOINT_URL overrides the Secret.
 # Side effects: Runs configure_cvat_s3_cloudstorages.py in the CVAT backend Pod. The
 #   credentials pass through the exec environment and never reach the disk.
 # Exit: 1 when no CVAT backend server Pod is running.
@@ -13,7 +13,8 @@ set -euo pipefail
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
 SECRET_NAME="${SECRET_NAME:-s3-credentials}"
 CVAT_S3_BUCKET="${CVAT_S3_BUCKET:-ihv-cenic}"
-CVAT_S3_SOURCE_PREFIX="${CVAT_S3_SOURCE_PREFIX:-IHV_UPLOAD}"
+CVAT_S3_SOURCE_PREFIX="${CVAT_S3_SOURCE_PREFIX:-IHV_UPLOAD/_unsorted}"
+CVAT_S3_SORTED_PREFIX="${CVAT_S3_SORTED_PREFIX:-IHV/SORTED}"
 CVAT_S3_OUTPUT_PREFIX="${CVAT_S3_OUTPUT_PREFIX:-_cvat}"
 CVAT_STORAGE_OWNER="${CVAT_STORAGE_OWNER:-ordingj}"
 CVAT_STORAGE_ORG="${CVAT_STORAGE_ORG:-IHVCENIC}"
@@ -49,6 +50,7 @@ kubectl -n "${NAMESPACE}" exec -i "${BACKEND_POD}" -c cvat-backend -- env \
   S3_ENDPOINT_URL="${CVAT_S3_ENDPOINT_URL}" \
   CVAT_S3_BUCKET="${CVAT_S3_BUCKET}" \
   CVAT_S3_SOURCE_PREFIX="${CVAT_S3_SOURCE_PREFIX}" \
+  CVAT_S3_SORTED_PREFIX="${CVAT_S3_SORTED_PREFIX}" \
   CVAT_S3_OUTPUT_PREFIX="${CVAT_S3_OUTPUT_PREFIX}" \
   CVAT_STORAGE_OWNER="${CVAT_STORAGE_OWNER}" \
   CVAT_STORAGE_ORG="${CVAT_STORAGE_ORG}" \

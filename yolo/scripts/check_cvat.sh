@@ -40,12 +40,15 @@ else
   fi
 fi
 
-smoke_checks='curl -fsS http://cvat-backend-service:8080/api/server/about >/dev/null'
+smoke_checks='curl -fsS --max-time 15 http://cvat-backend-service:8080/api/server/about >/dev/null
+curl -fsS --max-time 15 http://cvat-serverless-gateway:8070/healthz >/dev/null
+curl -fsS --max-time 15 http://cvat-serverless-gateway:8070/api/functions >/dev/null'
 if [[ "${SAM3_SHIM_REQUIRED}" == "1" ]]; then
   smoke_checks+="
-curl -fsS http://${SAM3_SHIM_HOST}:${SAM3_SHIM_PORT}/healthz >/dev/null
-curl -fsS http://${SAM3_SHIM_HOST}:${SAM3_SHIM_PORT}/api/versions >/dev/null
-curl -fsS http://${SAM3_SHIM_HOST}:${SAM3_SHIM_PORT}/api/functions >/dev/null"
+curl -fsS --max-time 15 http://${SAM3_SHIM_HOST}:${SAM3_SHIM_PORT}/healthz >/dev/null
+curl -fsS --max-time 15 http://${SAM3_SHIM_HOST}:${SAM3_SHIM_PORT}/api/versions >/dev/null
+curl -fsS --max-time 15 http://${SAM3_SHIM_HOST}:${SAM3_SHIM_PORT}/api/functions >/dev/null
+curl -fsS --max-time 15 http://cvat-serverless-gateway:8070/api/functions | grep -Fq 'pth-facebookresearch-sam3'"
 fi
 
 kubectl -n "${NAMESPACE}" run "${SMOKE_POD}" \
