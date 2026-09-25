@@ -30,5 +30,35 @@ benchmarks and options under each set's `IHV/PUBLISHED/.../derivatives/odm/` pre
 
 The March 25 `_004` capture used mixed nadir and oblique views and remains excluded from
 ordinary ODM admission. Its 964 by 668 km cloud extent is a failure example, not a calibration
-set for an eligible nadir threshold. A fail-fast guard still needs measured camera and cloud
-geometry from eligible nadir captures before it can block processing.
+set for an eligible nadir threshold. Its saved reconstruction has a roughly 116 by 316 m source
+camera GPS span. Even after a 100 m boundary reduced the horizontal cloud to 288 by 416 m, its
+665 m vertical span remained a quality concern.
+
+Four completed June sets with nadir RGB headers supplied a check of typical spans. Their
+spectral pitch was not fully audited in this comparison:
+
+| Set           | Images | Source GPS span, m | Final cloud span, m | Cloud height span, m |
+| ------------- | -----: | -----------------: | ------------------: | -------------------: |
+| June 1 Big 1  |  2,805 |          802 × 900 |         706 × 1,011 |                   69 |
+| June 1 Big 2  |  6,935 |        742 × 1,396 |         845 × 1,506 |                  122 |
+| June 8 Big 2  |  6,290 |        1,379 × 944 |       1,495 × 1,093 |                  250 |
+| June 17 Big 2 |  6,440 |        753 × 1,392 |         853 × 1,488 |                  107 |
+
+The GPS spans use all cached image coordinates and an approximate local metre scale. The cloud
+spans come from each retained georeferenced PDAL summary after ODM completed. These outputs
+help set conservative limits; they do not prove what every future capture needs. Their S3
+object keys, ETags, sizes, timestamps, and SHA-256 digests are in the ignored file
+`tmp/odm-geometry-20260924/calibration.json`.
+
+For a standard processor admitted after the versioned orientation preflight, ODM now stops
+after point filtering. PDAL checks the filtered PLY before meshing. The guard blocks a
+horizontal span above the larger of 2 km or ten times the largest source GPS span. It blocks a
+height span above the larger of 500 m or five times the source altitude span. It also blocks
+missing source GPS or invalid bounds. It writes `odm_geometry_guard.json` in the workspace and
+does not crop the point cloud or remove source images. ODM resumes at meshing only after the
+check passes. The first phase benchmark is saved separately before resuming.
+
+The measured March 25 failure and its bounded vertical outlier both fail this rule. A synthetic
+PLY check in the pinned ODM 3.6.2 image confirmed the PDAL bounds format. The test suite checks
+the generated Job script and the guard's pass and block records. The rule still needs a newly
+admitted live nadir Job before its production behavior is verified.

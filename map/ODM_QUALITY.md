@@ -97,6 +97,12 @@ produced an orthophoto. The completed June 1 Big 2 CephFS job used the earlier s
 different source inventories prevent a same-source storage speed claim. Stage times and source
 evidence are in `ODM_DELAY_REVIEW.md`.
 
+Standard direct-ODM processors that use the versioned orientation preflight stop after point
+filtering for a capture-relative geometry check. They resume at meshing only when the filtered
+cloud has bounded horizontal and vertical spans. The check preserves the cloud and source
+images and writes a decision file in the workspace. `ODM_DELAY_REVIEW.md` records the limits,
+completed-set measurements, and live verification still needed.
+
 Multispectral jobs process aligned bands together and retain
 `--radiometric-calibration camera`. The installed ODM 3.6.2 code uses DJI horizontal irradiance
 metadata when present with this mode. Keep automatic primary-band selection until a source

@@ -9,7 +9,9 @@ recovery strategies to :mod:`ingestion.direct_odm_orthophoto_recovery`.
 
 from __future__ import annotations
 
+import shlex
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 from ingestion import direct_odm_orthophoto_recovery
@@ -75,6 +77,29 @@ def _standard_process_script(
 
     from ingestion.direct_odm_metadata_job import verify_metadata_script
 
+    command = (
+        f"python3 run.py {odm_options} --feature-type sift --max-concurrency {profile.cpu} "
+        f'\\\n  --orthophoto-resolution "$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION" '
+        f"\\\n  --project-path /workspace '{job_id}'"
+    )
+    guarded_process = command + "\n"
+    if require_metadata:
+        source = (
+            Path(__file__)
+            .with_name("direct_odm_geometry_guard.py")
+            .read_text(encoding="utf-8")
+        )
+        guarded_process = (
+            command
+            + " --end-with odm_filterpoints\n"
+            + f"python3 - {shlex.quote(workdir)} <<'PY_ODM_GEOMETRY_GUARD'\n"
+            + source
+            + "PY_ODM_GEOMETRY_GUARD\n"
+            + f"cp -- {shlex.quote(workdir + '/benchmark.txt')} "
+            + f"{shlex.quote(workdir + '/benchmark-before-geometry-guard.txt')}\n"
+            + command
+            + " --rerun-from odm_meshing\n"
+        )
     return (
         "set -euo pipefail\n"
         + gdal_tool_preflight()
@@ -90,7 +115,7 @@ def _standard_process_script(
         + "if old in source: path.write_text(source.replace(old, new, 1))\n"
         + "elif new not in source: raise SystemExit('expected ODM memory expression not found')\n"
         + "PY\n"
-        + f"python3 run.py {odm_options} --feature-type sift --max-concurrency {profile.cpu} \\\n  --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" \\\n  --project-path /workspace '{job_id}'\n"
+        + guarded_process
     )
 
 

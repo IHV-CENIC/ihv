@@ -192,9 +192,10 @@
   stage took 58 seconds, but it used fewer images and different mesh settings, so this does not
   isolate storage speed. Big 2 no longer needs migration. The completed Big 1 job confirms
   `--skip-3dmodel` reached ODM and retained the orthophoto; existing runs retain their recorded
-  arguments. See `ODM_DELAY_REVIEW.md`. March 25 cloud outliers caused a 964 by 668 km extent
-  and over seven hours of rendering. Add a fail-fast geometry guard for eligible nadir sets.
-  Evidence: `tmp/odm-slow-20260920/`.
+  arguments. A new pre-mesh guard checks filtered-cloud extent against source GPS span for
+  versioned nadir admissions. The March 25 964 by 668 km cloud and its bounded vertical outlier
+  fail the rule; four completed June sets pass its limits. Verify the next admitted live job
+  before closing this item. Evidence: `ODM_DELAY_REVIEW.md` and `tmp/odm-slow-20260920/`.
 
 - [x] Reconcile B North product coverage provenance. The June 26 plan declared capture
       `DJI_202606261337_008` as its only source but carried capture 004's 52.9443% individual

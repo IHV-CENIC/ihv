@@ -2,6 +2,9 @@
 
 ## 2026-09-24
 
+- Stop new versioned ODM jobs after point filtering when cloud spans greatly exceed the source
+  GPS span. Record the decision and resume meshing only after the check passes.
+
 - Compare completed June 1 CephFS and node-local ODM stage times. Confirm a post-policy
   node-local job used `--skip-3dmodel` and produced an orthophoto; retain the geometry guard as
   open work.
