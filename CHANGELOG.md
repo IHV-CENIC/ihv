@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Review additional May 29 H4 and Cb video frames and retain the single held source with both
+  links while its exact H4 viewing footprint remains unresolved.
 - Trace July 27 combined-mission camera jumps through the saved OpenSfM match graph and name
   adjacent pairs for an isolated reconstruction review.
 - Screen direct-ODM multispectral GPS errors before COG and catalog publication, with a durable

@@ -40,6 +40,10 @@
       oblique H4 pass and show non-vine views within H4 GPS positions. Retain the source at its
       unsorted path under both holds until optical scope and intended use are reviewed.
       Evidence: `map/MAY29_H4_VIDEO_REVIEW.md`, `tmp/sorting-older10c-20260919/`.
+  - September 25: 32 more video frames show Cb vineyard rows and a separate H4-position row
+    pass, along with grass-obscured and parking views. Keep one source with both links and use
+    it as contextual video. The exact H4 optical footprint and processing hold remain open.
+    Evidence: `map/MAY29_H4_VIDEO_REVIEW.md`.
 
 - [x] Recheck the frontend image download on `hcc-nrp-shor-c5905.unl.edu` before removing its
       workload-specific scheduling exclusion. The September 22 pull timed out on that node. The
