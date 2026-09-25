@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Publish and attach the August 17 Big 4 boundary COG. Verify its native pixel count, public
+  tile, unchanged STAC product count, and saved map view.
 - Align CVAT source storage and seed creators with the live unsorted and sorted S3 roots. Fetch
   the moved I360 source from sorted S3, verify SAM3 through the recovered gateway, and document
   manual SAM3 and YOLO26 scaling.

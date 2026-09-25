@@ -102,7 +102,16 @@ Public COG checks passed, and an in-boundary TiTiler tile returned 23,450 opaque
 same STAC item has `clip-big-3-c65893fac04d824b` beside the prior assets. The public map
 still lists 89 imagery products; its Big 3 view rendered and survived reload.
 
-The August 17 Big 4 clip still needs native-pixel counts, publication, STAC
-attachment, and browser checks. The other published combined missions also need boundary views
-before their native coverage can be called final. This pilot does not resolve optical seams or
-the separate native-header gate for new joint-processing candidates.
+The August 17 Big 4 clip has 172,603,044 valid alpha pixels among 172,603,894 boundary-center
+pixels, or 99.9995075% native coverage. Its 3,510,099,645-byte COG has SHA-256
+`687f63435c78674c72d92c47654a12c4f43930159f87b7894294d8e23492a73c` and S3 ETag
+`"40e449c5192bda006748e5d8615cd80e-419"`. The ETag matches the local 419-part upload.
+Public HEAD and range reads and GDAL COG checks passed. A TiTiler NDVI tile inside Big 4 returned
+31,946 opaque pixels. The same STAC item retains `data` and all four typed clip assets. The
+public map still lists 89 imagery products. Its `All` and Big 4 views were selectable, and the
+Big 4 choice survived reload. With the control panels closed, the clipped raster also rendered
+in the browser viewport.
+
+The other published combined missions need boundary views before their native coverage can be
+called final. The August 17 clips do not resolve optical seams or the separate native-header
+gate for new joint-processing candidates.

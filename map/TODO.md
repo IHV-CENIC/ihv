@@ -340,8 +340,12 @@
       pixels have valid alpha. The one product now offers All, Big 1, and Big 2 views; the Big 2
       choice survives reload. The audit records its public COG and STAC readback.
     - September 25: published and attached the August 17 Big 3 clip. All 137,181,987 boundary
-      pixels have valid alpha. Its public tile and saved map view passed. Finish Big 4 and the
-      other combined products; see `map/COMBINED_MISSION_RASTER_AUDIT.md`.
+      pixels have valid alpha. Its public tile and saved map view passed; see
+      `map/COMBINED_MISSION_RASTER_AUDIT.md`.
+    - September 25: published and attached the August 17 Big 4 clip. It has 172,603,044 valid
+      pixels among 172,603,894 inside the boundary. All four typed views now share one product
+      with `All`; the Big 4 choice survived a browser reload. Continue the other combined
+      products and quality checks; see `map/COMBINED_MISSION_RASTER_AUDIT.md`.
   - [/] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
     Consider RGB-guided or alternate-primary reconstruction, with geometry checks before
     replacement. Preserve the published layer. Keep artifacts separate by asset class and run
