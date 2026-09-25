@@ -173,6 +173,12 @@ is a whole-run comparison, not an isolated causal estimate for point-cloud quali
 published H4 mosaic unchanged. Keep high feature quality as the baseline. Test higher settings
 against it on representative RGB and multispectral captures before adopting them globally.
 
+A September 25 [band alignment screen](ODM_BAND_ALIGNMENT_REVIEW.md) measured local matches
+between spectral bands in the June 17 joint and June 1 Big 2 COGs. Red–Green and Red–RedEdge
+matched in the sampled windows. Several NIR windows remained inconclusive, and the two products
+used different captures. This screen does not establish whole-product alignment or an ODM
+setting improvement.
+
 Jobs already processing retain their recorded settings. New jobs use this policy after the
 controller reload. Track older outputs for comparison and selective reprocessing. The new
 defaults are configured and tested as commands. Their image-quality improvement still requires

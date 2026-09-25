@@ -2,6 +2,9 @@
 
 ## 2026-09-25
 
+- Measure local spectral-band matches in two June multispectral COGs. Keep broader NIR
+  alignment and ODM quality improvement open where stable matches or same-source comparisons
+  are missing.
 - Retire the duplicate August 11 standalone Big 4 item from the live catalog and public STAC.
   Keep the shared source, combined product, both COGs, and audit history.
 - Hold the damaged July 27 combined orthomosaic in the live catalog and public STAC. Preserve

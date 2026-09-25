@@ -150,6 +150,11 @@
     received a public quality hold. GitLab registry readback still returns HTTP 503, so the
     shot, GPS-error, and COG-coverage gates remain undeployed. Verify the pushed image and the
     next admitted RGB and multispectral jobs before closing this item.
+  - September 25: a read-only band screen measured five public June landmark windows at 0.1 m
+    and two at 0.04 m. Red–Green and Red–RedEdge have consistent local matches in both June
+    products. NIR is inconclusive in several windows, and a coarse southeast shift did not
+    persist at the finer grid. This does not prove whole-product alignment or improvement from
+    the ODM policy. Evidence: `ODM_BAND_ALIGNMENT_REVIEW.md`.
 
 - [x] Prepare verified ODM metadata before reserving heavy processing resources. Large M3M jobs
       spend substantial time reading metadata with low CPU use. Preserve the pinned ODM parser,
