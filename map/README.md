@@ -2059,6 +2059,11 @@ PYTHONPATH=mcp/src ./.venv/bin/python -m k8s.dev.gitlab_registry_v2_probe \
 
 Known successful evidence:
 
+- `TAG=20260924-odm-source-links-94def5b` passed the published-image check. Its immutable
+  digest `sha256:b7240483658060cc97f3de99c25da15defd4b0670b9d2bbfe7538237f83a9d7f` is live on
+  the West v2 run launcher, daemon, and webserver. Both Deployments became ready, the webserver
+  returned HTTP 200, and the deployed daemon resolved nine historical product lineages while
+  rejecting nine virtual group sources.
 - `TAG=20260924-odm-families-41f3a86` passed the published-image check. Its immutable digest
   `sha256:68f55a8d11bc983d18e43ab656d8344d0ecf9dd275a565ae0c207267afa3c853` is live on the West
   v2 run launcher, daemon, and webserver. Both Deployments became ready, the webserver returned

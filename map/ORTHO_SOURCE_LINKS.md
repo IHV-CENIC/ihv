@@ -87,7 +87,7 @@ has SHA-256 `71c0735aea4625529df84bbe4c1bc3871d86e784ed44fbc70d603bf57b5edaa7`. 
 [public readback](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/source-link-reconciliation-20260924/remaining-public-readback.json)
 has SHA-256 `fc848c5d59a98c425ee7cd49a8abca336fe07608622899c33dc9c07e51d48c29`. A fresh
 whole-catalog query found 206 records and zero unresolved `derived_from` IDs. The source-link
-TODO stays open until the registration path prevents empty group aliases on reruns.
+TODO stayed open until the registration path prevented empty group aliases on reruns.
 
 The direct ODM registration path now checks whether a planned set names a physical capture. It
 skips catalog registration for a virtual group set. Before it writes a public COG product, it
@@ -96,3 +96,11 @@ old input ID when the physical source has a different catalog ID. It rejects mis
 duplicate, or repeated physical sources. A direct single-capture product must link to its
 registered source at the same sorted path. This guard prevents a plan rerun from restoring the
 empty group aliases or publishing a product with unresolved lineage.
+
+The guard was published as image tag `20260924-odm-source-links-94def5b` at immutable digest
+`sha256:b7240483658060cc97f3de99c25da15defd4b0670b9d2bbfe7538237f83a9d7f`. The isolated
+published-image Job `verify-map-dagster-82hqw` passed. The live daemon, webserver, and run
+launcher use that digest. Both Deployments are ready, and the webserver returned HTTP 200. A
+read-only check inside the deployed daemon rejected all nine virtual groups and resolved the
+nine historical product lineages against the live catalog. That catalog had 206 records and
+zero unresolved source links.

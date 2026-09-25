@@ -294,29 +294,32 @@
     `sha256:68f55a8d11bc983d18e43ab656d8344d0ecf9dd275a565ae0c207267afa3c853`. Both Pods became
     ready and the webserver returned HTTP 200. Evidence: `map/BNORTH_INPUT_FAMILIES.md`.
 
-<!-- working-on: Reconcile historical orthomosaic source-record links. -->
-
-- [/] Reconcile historical orthomosaic source-record links. The pre-migration catalog contains
-  twelve `derived_from` IDs with no matching source record. Verify the grouped capture
-  identities before adding records or changing links. Preserve existing layer IDs. Evidence:
-  `tmp/storage-layout-20260921/missing-source-records.json`.
+- [x] Reconcile historical orthomosaic source-record links. The pre-migration catalog contains
+      twelve `derived_from` IDs with no matching source record. Verify the grouped capture
+      identities before adding records or changing links. Preserve existing layer IDs.
+      Evidence: `tmp/storage-layout-20260921/missing-source-records.json`.
   - September 24: the twelve snapshot gaps now resolve. Nine physical sources were registered,
     seven empty group aliases retired, and four product links corrected without changing the
     ten orthomosaic layer IDs or COG URIs. The five July 3 `_005` photos geolocate to block I,
     though their source folder remains under F; that source is marked for review. Public STAC
     readback passed. A fresh whole-catalog audit found 31 other products with 48 unique
-    unresolved source IDs. Reconcile those and prevent empty group aliases from returning on
-    registration reruns. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
+    unresolved source IDs at that checkpoint. Empty group aliases also needed a registration
+    guard. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
   - September 24: 25 old IDs matched populated physical source records at exact S3 paths. Their
     54,158 objects were checked before a guarded transaction changed 23 product links. Public
     STAC readback preserved every product asset map. Nine products and 23 unique source IDs
-    remain unresolved. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
+    remained unresolved at that checkpoint. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
   - September 24: the remaining nine products were reconciled against 22 physical folders and
     74,430 saved ODM input photos. Twenty-one sources were registered, one existing source was
     reused, and nine empty group aliases were retired. Six review rows tied to the virtual
     groups were retired with audit history. Public readback passed. The live catalog now has
-    zero unresolved `derived_from` IDs. Prevent a registration rerun from recreating empty
-    group aliases before closing this task. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
+    zero unresolved `derived_from` IDs. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
+  - September 24: direct ODM registration now skips virtual groups and binds every published
+    input to one catalog source at the exact physical S3 path. Image
+    `sha256:b7240483658060cc97f3de99c25da15defd4b0670b9d2bbfe7538237f83a9d7f` is live on the
+    daemon, webserver, and run launcher. The deployed guard resolved all nine historical
+    lineages, both Deployments are ready, and the webserver returned HTTP 200. Evidence:
+    `map/ORTHO_SOURCE_LINKS.md`.
 
 - [ ] Prevent return-flight paths from inflating capture coverage. The July 15 P/Q set
       `DJI_202607151114_003` falsely covers 93.492% of F when its straight return leg enters a

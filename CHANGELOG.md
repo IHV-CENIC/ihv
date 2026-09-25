@@ -13,6 +13,7 @@
   more empty group source aliases.
 - Guard direct ODM registration against virtual group source records and unresolved physical
   input links.
+- Roll out the source-link guard to the Dagster run launcher, daemon, and webserver.
 
 - Check July 24 F native Green image matches independently against a connected comparison pair.
 
