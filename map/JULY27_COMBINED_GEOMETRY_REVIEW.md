@@ -119,6 +119,31 @@ has SHA-256 `db54a13639536dae2c80bda3b9f42f147411422622423f7f3d421e8733a74e8c`. 
 four exact TIFFs, source object identities, saved ODM image and shot reports, scripts, results,
 and sampled match sheets. S3 readback and a fresh archive replay matched.
 
+## Bounded source-only trial
+
+Job `map-odm-july27-1308-opensfm-20260925` started on September 25 with UID
+`3cb21be0-2624-456f-90f0-763bc18f9fd2`. It selects capture indexes 0350–0420 from the sorted
+`1308_003` source: 71 complete RGB and four-band families, or 355 images totaling 3,563,208,704
+bytes. The current sorted folder matches the saved acceptance inventory by relative name and
+size. All selected S3 sizes, ETags, and modification times matched again before Job creation.
+The selected filename list has SHA-256
+`813d4cc9f97ecca1bd6ab01e7b81d34ad8507596c0dc3fbf982beb00fa6ff1dc`.
+
+The Job uses the pinned ODM 3.6.2 image and current multispectral options, with
+`--end-with opensfm`. It reserves 8 CPU, 96 GiB memory, and a 64 GiB local workspace. The
+download stage checks its 355 exact filenames and compares downloaded bytes with the current S3
+objects. A successful OpenSfM result goes only to the source's
+`derivatives/odm-trials/map-odm-july27-1308-opensfm-20260925/` prefix; a failed processor uses
+the matching `odm-checkpoints/` prefix. Both were empty before launch. This trial cannot
+register a COG or change the held combined catalog item. Inspect reconstructed shot count,
+camera path, and the 0387–0388 pair before selecting another reconstruction or publication.
+
+The
+[trial preflight archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1308-opensfm-trial-20260925/preflight.tgz)
+has SHA-256 `ff2390bdf64d2ceefe48ae2635acbf6bd7baea50878360cd978fe5f18dbfc3cf`. It contains the
+exact source selection, object listing, builder, entry, submitted Job, and launch IDs. S3
+readback matched. Job completion and output verification remain open.
+
 ## Disposition and evidence
 
 Hold the July 27 combined orthomosaic from quality acceptance and public measurement use.

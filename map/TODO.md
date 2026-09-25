@@ -454,6 +454,11 @@
       own geotag. A nearby control pair has normal camera separation. Focus a bounded trial on
       the late pose jumps. No new trial or public replacement was launched. Evidence:
       `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+    - September 25: started isolated OpenSfM-only Job `map-odm-july27-1308-opensfm-20260925` on
+      71 complete `1308_003` families around the worst pose jumps. Source identities and
+      separate trial paths passed preflight. Inspect its reconstructed camera path and outputs
+      before deciding whether to retry or replace the held combined product. Evidence:
+      `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
     - September 25: the repository now screens uploaded multispectral ODM GPS errors before COG
       submission and again before catalog registration. A replay of all five saved combined
       reports passes four and holds July 27. Tests cover job and catalog blocking. Controller

@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Start an isolated OpenSfM trial on 71 complete July 27 `1308_003` families around the saved
+  camera jumps. Keep its outputs separate from the held combined mosaic.
 - Match native July 27 Green frames across a saved 458 m camera jump. Confirm substantial
   source-image overlap and retain the combined mosaic's public hold.
 - Isolate the Dagster rollout blocker to GitLab's token service, which returned HTTP 503 from
