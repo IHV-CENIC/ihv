@@ -1,69 +1,5 @@
 # Map Application TODO
 
-- [x] Place Scout workspace controls and show note titles on the map and record cards. Move
-      Sign out to the lower right. Add an upper-right close control that returns to the map.
-      Use the saved Title / source text as the map label and in public and private cards.
-  - [x] Group Standalone field note and Scout records in separate collapsible containers. Save
-        both open/closed states across reloads.
-  - [x] Hide the Scout records user filter for non-admin accounts. Keep owner-only reads for
-        those accounts.
-  - [x] Let owners edit and delete existing records from the web UI. Retain deleted records and
-        hide them from live private and public lists and map points.
-  - [x] Store an immutable starting version for every existing note and an immutable version
-        for every subsequent change. Let owners inspect and recover earlier versions.
-  - [x] Simplify Active Layers, add per-layer eye and 100%–10% opacity controls, include Scout,
-        Boundaries, and Sensors, and add All, None, and Invert visibility actions.
-  - [x] Assign `joeording3@gmail.com` the `admin` role, build immutable auth, API, and frontend
-        images, apply the schema upgrade, roll them out, and verify live note and layer
-        workflows.
-  - Local checks passed: 2 isolated PostGIS tests, 52 focused API and frontend tests, 4,218
-    main tests, 148 Dagster tests, frontend typecheck and build, browser workflows, and full
-    lint. Live checks confirmed three titled public Scout records, the admin User filter,
-    persisted workspace sections, record history, and Active Layers controls.
-
-- [x] Resolve the February 8 `DJI_202602081241_003` workspace sizing investigation; source is
-      mixed view: 298 of 697 RGB headers are oblique - are they stills/video or both? could
-      this folder have captures from other sets mixed in?
-
-- [x] Resolve the January 7 `DJI_202601071353_001` count mismatch: 260 complete M3M families
-      match the 260 MRK rows by filename sequence and relative time. The other 26 RGB frames
-      form a later segment without spectral or MRK partners. Audit both December 13 E folder
-      pairs: all 3,933 corresponding direct objects matched in name, size, and ETag. Retire the
-      duplicate source IDs and delete their current source versions after catalog repair.
-      Retire inaccurate Cd and H5 source aliases. Keep their distinct COGs as alternate Ce and
-      H4 products with corrected lineage. Evidence: `map/JAN7_DEC13_SOURCE_AUDIT.md`.
-
-- [x] Review the secondary H4 scan in May 29 `DJI_202605291338_005` before moving or processing
-      that source. Preserve its proposed Cb association and unresolved H4 association.
-      Pitch-only H4 coverage is 11.837%; the same-day native H4 `1257_002` companion estimates
-      90.646%. The Cb-only crop does not settle H4 scope. Video frames confirm a distinct
-      oblique H4 pass and show non-vine views within H4 GPS positions. Retain the source at its
-      unsorted path under both holds until optical scope and intended use are reviewed.
-      Evidence: `map/MAY29_H4_VIDEO_REVIEW.md`, `tmp/sorting-older10c-20260919/`.
-  - September 25: 32 more video frames show Cb vineyard rows and a separate H4-position row
-    pass, along with grass-obscured and parking views. Keep one source with both links and use
-    it as contextual video. The exact H4 optical footprint and processing hold remain open.
-    Evidence: `map/MAY29_H4_VIDEO_REVIEW.md`.
-
-- [x] Recheck the frontend image download on `hcc-nrp-shor-c5905.unl.edu` before removing its
-      workload-specific scheduling exclusion. The September 22 pull timed out on that node. The
-      same immutable image started on `nrp-g1.nysernet.org`. This proves recovery, not the
-      cause of the first failure.
-  - September 23: an image-pull probe for the current frontend digest stayed unschedulable on
-    that node, even with issue and node-health tolerations. No new pull occurred. Keep the
-    exclusion. A later Prometheus query showed that the node is Ready and not cordoned, but has
-    `nautilus.io/reservation=nrp:NoSchedule`. The reservation appeared after the original pull
-    failure and explains why this probe could not schedule. Repeat the direct pull after the
-    reservation ends or its owner authorizes a diagnostic Pod. Evidence:
-    `map/FRONTEND_IMAGE_PULL_RECHECK.md`.
-  - September 24 10:02 UTC: fresh node metrics still show Ready, schedulable, and the
-    `nautilus.io/reservation=nrp:NoSchedule` taint. No new pull was attempted. Keep the
-    workload exclusion until the reservation ends or its owner authorizes a probe.
-  - September 24 follow-up: the reservation remains. Close this recheck without removing the
-    workload exclusion. Retry the direct pull during the regular node-exclusion audit after the
-    reservation ends; a successful pull and frontend health check are still required to remove
-    the exclusion.
-
 ## MVP Checklist
 
 - Upload and register I360 row-video captures.
@@ -92,19 +28,9 @@
 
 ## Priority Task
 
-- [x] Review and roll out the separate `map-dagster-run-pod-health` CronJob manifest. Both
-      pinned images, the Python module path, runtime copy command, and `PYTHONPATH` passed
-      direct checks. The 06:20 UTC scheduled run succeeded with both new images. Preserve the
-      schedule, alert owner, node exclusions, and history limits. Evidence:
-      `map/DAGSTER_RUN_POD_HEALTH_ROLLOUT.md` and `tmp/dagster-health-rollout-20260924/`.
-
-- [x] Audit video-frame exports before processing May 25 Big 3 source `DJI_202605251334_004`.
-      All 12,632 consecutive TIFFs correspond to the first F video; six video/SRT streams have
-      matching frame counts and continuous timing. Sample TIFFs have three unreferenced
-      channels with 8 bit video values stored as 16 bit, not native multispectral bands.
-      Full-rate frames are redundant, and a safe ODM sample cannot be chosen without overlap
-      and optical checks. Keep all source files and the processing hold. Evidence:
-      `map/MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
+- [x] Resolve the February 8 `DJI_202602081241_003` workspace sizing investigation; source is
+      mixed view: 298 of 697 RGB headers are oblique - are they stills/video or both? could
+      this folder have captures from other sets mixed in?
 
 - [/] Reconcile missing video counterparts in March 25 M3M sources before moving them.
   `DJI_202603251241_001` lacks `DJI_20260325124259_0001_D_point0.MP4` in S3.
@@ -156,69 +82,6 @@
     persist at the finer grid. This does not prove whole-product alignment or improvement from
     the ODM policy. Evidence: `ODM_BAND_ALIGNMENT_REVIEW.md`.
 
-- [x] Prepare verified ODM metadata before reserving heavy processing resources. Large M3M jobs
-      spend substantial time reading metadata with low CPU use. Preserve the pinned ODM parser,
-      metadata schema, and source-byte checks when separating this stage. The pinned ODM 3.6.2
-      `dataset` Job parsed all 665 May 25 Big 2 RGB photos with 2 CPU/16 GiB requests. Readback
-      showed 665 parsed photos and 665 recorded source hashes, with temporary images removed. A
-      ten-image replay loaded the cache after exact-byte verification. Dagster digest
-      `sha256:2e0b8277c880e76c465d33e8a83436d59ef47a5f547528f456f35f3f1b368e7a` is live in the
-      webserver, daemon, and run launcher. Evidence: `tmp/odm-metadata-preflight-20260924/`.
-
-- [x] Add camera-orientation eligibility checks before ODM admission. Exclude whole oblique and
-      mixed-view sets. Keep unknown pitch explicit. Audit remaining source imagery before
-      claiming all queued sets are nadir. Review the January 17 companion separately rather
-      than processing the excluded combined mission. See `ODM_QUALITY.md`.
-  - The metadata preflight now matches every selected source image to its parsed photo and
-    checks each pitch. It rejects the whole set before it reserves the high-memory processor
-    when any photo has unknown or non-nadir pitch. Processor cache checks repeat the rule.
-    Audit existing approvals and retries, which can carry old metadata evidence, before closing
-    this item.
-  - The January 17 `DJI_202601171603_002` companion is also wholly oblique: all 298 RGB headers
-    show about −60° gimbal pitch. Its 298 five-band capture sequences are complete when five
-    one-second RGB/spectral timestamp splits are paired by sequence. Keep the companion and
-    combined mission held. See `JAN17_COMPANION_ORIENTATION.md`.
-  - Versioned metadata Jobs now mark successful orientation preflights. Processor admission and
-    explicit retries reject older metadata Jobs. Dagster digest
-    `sha256:669d6505ffac5d3fe28fbbf4d9058e911212e280f643f6490bdfc9c041832a2b` is live in the
-    webserver, daemon, and run launcher. The older v23 batch controller is terminal with no Pod
-    or queued candidate. Do not restart it. Use the orientation-aware image for any new
-    controller. Require a fresh low-resource preflight for any legacy failed entry before
-    retrying it.
-  - Failed CephFS entries can now request a token-specific orientation preflight without
-    submitting another processor. The command leaves their failed state and approval manifest
-    intact. Review the successful metadata Job before an explicit retry with the same token.
-    Node-local entries now download sources into temporary disk during preflight and persist
-    the cache and review under a token-specific path. Their later processor retries download
-    again and verify the source bytes. The September 24 approval had one CephFS processor
-    failure, seven node-local processor failures, and three oblique holds. The remaining source
-    audit is still open.
-  - A September 24 ETag-bound RGB header screen covers nine failed or active processor entries:
-    4,555 readable M3M JPGs. Five entries are oblique or mixed view, including the then-active
-    February 8 Cb+Cc Job. Four failed entries have nadir RGB headers. Fresh all-image
-    preflights passed for July 24 F (970 photos), August 7 B-North (1,540), and July 24 Ca–Cc
-    (2,400), and May 25 Big 1 (2,930). Each has one source hash per photo and no unknown or
-    non-nadir pitch. See `ORIENTATION_SOURCE_AUDIT.md`. Keep the broader completed-source audit
-    open.
-  - The completed-source RGB screen covers all 50 candidates: 33,674 header reads across 31,647
-    distinct objects, with no unknown pitch, model, or read errors. June 26 B-North has 230
-    oblique RGB-only captures; its 360 complete spectral families match nadir RGB. March 25 F
-    has 140 oblique photos among the 141 RGB inputs of its historical completed run. The other
-    48 candidates have no non-nadir RGB headers. This source screen does not prove every
-    spectral pitch or completed product quality. See `ORIENTATION_SOURCE_AUDIT.md`.
-  - The admission rule and source audit are complete. The historical completed March 25 F
-    product needs a separate publication and quality review before it can support any nadir
-    claim.
-
-- [x] Review the historical March 25 F `DJI_202603251213_005` RGB orthomosaic. Its completed
-      ODM run used 141 RGB photos, including 140 with oblique pitch. Check the live COG,
-      catalog visibility, and optical quality. Apply the current whole-set exclusion to future
-      ODM attempts. Preserve the native source and historical product while deciding whether
-      the published layer remains usable. The 140 oblique inputs and warped east texture make
-      it unsuitable as a nadir orthomosaic. The live dataset and STAC item now have review
-      holds; the STAC item has no raster asset, so a fresh map load omits it. The source and
-      COG remain intact. Evidence: `MARCH25_F_ORIENTATION_REVIEW.md`.
-
 <!-- working-on: Reduce measured ODM delays without reducing orthomosaic quality. -->
 
 - [/] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 completed
@@ -231,15 +94,6 @@
   fail the rule; four completed June sets pass its limits. The corrected Dagster image is live
   on the West v2 run launcher, daemon, and webserver. Verify the next admitted nadir processor
   before closing this item. Evidence: `ODM_DELAY_REVIEW.md` and `tmp/odm-slow-20260920/`.
-
-- [x] Reconcile B North product coverage provenance. The June 26 plan declared capture
-      `DJI_202606261337_008` as its only source but carried capture 004's 52.9443% individual
-      estimate. The approved input and current S3 files confirm capture 008. The corrected
-      source-specific GPS estimate is 99.5068%. Preserve the historical plan and publish a
-      corrected report. The live catalog and public STAC item now name capture 008 with the
-      corrected ratio; the COG URI and pixels are unchanged. New single-source plans reject a
-      coverage-source mismatch. Evidence: `map/BNORTH_COVERAGE_PROVENANCE.md` and
-      `tmp/odm-quality-followup-20260919/report.md`.
 
 <!-- working-on: Recover July 24 F multispectral reconstruction before publication. -->
 
@@ -306,73 +160,8 @@
     overlapping imagery before another full trial. Keep both trials and the catalog on hold.
     Evidence: `map/JULY24_F_RECOVERY.md`.
 
-- [x] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
-      under the September 20 whole-set oblique exclusion. Retain the following historical
-      evidence. Both failed during orthophoto rendering with OOM. H4's mesh spans 951 by 1,739
-      metres, while camera positions span 153 by 170 metres. P's mesh spans 2,162 by 665
-      metres, while camera positions span 267 by 232 metres. Inspect outliers and valid surface
-      extent before selecting a recovery. Evidence: `tmp/ingestion-reconcile-20260919/`. June 3
-      H4 includes 16 oblique capture families, of which 12 entered reconstruction. The isolated
-      June 3 nadir alignment reconstructed 57 of 72 positions, versus 64 in the original run.
-      Sparse extent is now 157 by 158 metres with no kilometre-scale outliers. The plot retains
-      survey gaps. Job `h4-june3-nadir-dense-20260919` is testing a full mosaic in a separate
-      workspace. Check geometry, coverage, rows, and band alignment before publication.
-      Preserve all 440 source files and both previous reconstructions. July 3 P has nadir
-      inputs but 23 sparse points more than 10 km from the median. This observation is not an
-      approved filtering threshold. September 24 review found 381 complete near-nadir families,
-      all source bytes present, and 63.52% of terrain vertices outside a 100 m camera margin.
-      That trial margin also contains the live P block. Bounded Job
-      `map-odm-july3-p-boundary-trial-20260924` completed with a separate output path. Its mesh
-      spans about 292 by 257 m, and 380 of 381 cameras were retained. The full raster audit
-      found 99.735% valid P pixels with no empty P rows. Vineyard rows are continuous in four
-      previews. Five native windows show at most a one-pixel relative band shift. The canonical
-      COG passed public range, TiTiler, and spatial checks. Its derived record points to the
-      actual unsorted `1213_003` source, with corrected individual coverage and no empty sorted
-      alias. The batch marks P completed and preserves the old plan and hold in recovery
-      history. The source files and isolated trial remain intact. Evidence:
-      `map/JULY3_P_RECOVERY.md`, `tmp/odm-quality-results-20260919/`, and
-      `tmp/odm-nadir-review-20260919/`.
-
-- [x] Add an input-family check for mixed RGB and multispectral sources. June 26 B North has
-      592 RGB files but only 360 complete four-band multispectral families. The recovery
-      retains all 2,032 inputs and processes 1,440 multispectral files. It has passed band
-      matching. Preserve unmatched RGB sources and report their separate processing status.
-  - September 24: the source still has 1,440 TIFFs and 592 JPEGs. The saved ODM metadata names
-    exactly the 1,440 TIFFs in 360 complete four-band families. A readback-verified status
-    report records all 592 preserved JPEGs: 360 paired nadir D-camera files, 230 separate
-    oblique D-camera files, and two alternate F-camera files. The new versioned metadata gate
-    holds any RGB mixed into a multispectral workspace and reports the families. The full
-    repository gate passed (4,262 main tests, 148 Dagster tests). The published image and live
-    daemon each passed isolated checks; the run launcher and both Deployments use digest
-    `sha256:68f55a8d11bc983d18e43ab656d8344d0ecf9dd275a565ae0c207267afa3c853`. Both Pods became
-    ready and the webserver returned HTTP 200. Evidence: `map/BNORTH_INPUT_FAMILIES.md`.
-
-- [x] Reconcile historical orthomosaic source-record links. The pre-migration catalog contains
-      twelve `derived_from` IDs with no matching source record. Verify the grouped capture
-      identities before adding records or changing links. Preserve existing layer IDs.
-      Evidence: `tmp/storage-layout-20260921/missing-source-records.json`.
-  - September 24: the twelve snapshot gaps now resolve. Nine physical sources were registered,
-    seven empty group aliases retired, and four product links corrected without changing the
-    ten orthomosaic layer IDs or COG URIs. The five July 3 `_005` photos geolocate to block I,
-    though their source folder remains under F; that source is marked for review. Public STAC
-    readback passed. A fresh whole-catalog audit found 31 other products with 48 unique
-    unresolved source IDs at that checkpoint. Empty group aliases also needed a registration
-    guard. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
-  - September 24: 25 old IDs matched populated physical source records at exact S3 paths. Their
-    54,158 objects were checked before a guarded transaction changed 23 product links. Public
-    STAC readback preserved every product asset map. Nine products and 23 unique source IDs
-    remained unresolved at that checkpoint. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
-  - September 24: the remaining nine products were reconciled against 22 physical folders and
-    74,430 saved ODM input photos. Twenty-one sources were registered, one existing source was
-    reused, and nine empty group aliases were retired. Six review rows tied to the virtual
-    groups were retired with audit history. Public readback passed. The live catalog now has
-    zero unresolved `derived_from` IDs. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
-  - September 24: direct ODM registration now skips virtual groups and binds every published
-    input to one catalog source at the exact physical S3 path. Image
-    `sha256:b7240483658060cc97f3de99c25da15defd4b0670b9d2bbfe7538237f83a9d7f` is live on the
-    daemon, webserver, and run launcher. The deployed guard resolved all nine historical
-    lineages, both Deployments are ready, and the webserver returned HTTP 200. Evidence:
-    `map/ORTHO_SOURCE_LINKS.md`.
+- [x] The five July 3 `_005` photos geolocate to block I, though their source folder remains
+      under F; that source is marked for review.
 
 <!-- working-on: Prevent return-flight paths from inflating capture coverage. -->
 
@@ -405,14 +194,6 @@
     both. GitLab's root and health URLs also returned 503 from this Mac. Its health URL
     returned 503 from a running Dagster Pod. The probe could not establish either digest.
     Recheck the exact staged digest after GitLab recovers before rollout.
-
-- [x] Verify the July 24 B-North recovery after node eviction. Kubernetes recorded a taint
-      eviction and node API connectivity loss. The retry downloaded fresh sources and excluded
-      `gp-engine.usd.edu` for this attempt. The controller resumed it on September 22, and the
-      ODM and full-resolution COG Jobs completed. The catalog published the derived raster,
-      public STAC returns the asset, and anonymous byte-range and GDAL reads opened the COG.
-      Preserve the original failed Job and evidence in `tmp/odm-recovery-20260922/`. The
-      underlying node failure cause remains unproven. Evidence: `map/BNORTH_ODM_RECOVERY.md`.
 
 <!-- working-on: Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September 14, 2026. -->
 
