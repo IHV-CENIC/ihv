@@ -30,9 +30,9 @@ offset. The paired date images show a larger shape difference, not merely a shif
 
 ## ODM camera evidence
 
-The retained ODM report names one reconstruction component. It reconstructed 1,927 of 1,937
-selected Green camera shots. Its average GPS error is 26.104 m and its horizontal CE90 is
-44.871 m. The same fields for the other published combined groups are:
+The retained ODM statistics report `components: 1`. It reconstructed 1,927 of 1,937 selected
+Green camera shots. Its average GPS error is 26.104 m and its horizontal CE90 is 44.871 m. The
+same fields for the other published combined groups are:
 
 | Capture date | Average GPS error (m) | Horizontal CE90 (m) |
 | ------------ | --------------------: | ------------------: |
@@ -59,6 +59,35 @@ weak cross-date match, and the visible torn rows support a reconstruction geomet
 They do not prove whether false feature matches, input geotags, camera calibration, or another
 step caused it.
 
+## Saved match graph and camera continuity
+
+The OpenSfM view graph contains 1,937 images and 55,769 shared-track edges. It has two
+connected image groups: 1,472 and 465. The 465-image group contains only early `1158_001`
+shots. The larger group contains all `1233_002` and `1308_003` shots and the later `1158_001`
+shots. The visible Big 2–3 to Big 3–4 join defect lies within that larger group, so the early
+disconnected group alone does not explain it. The OpenSfM reconstruction report records four
+bootstrap groups of 1,458, 465, 2, and 2 images. Those report groups and ODM's `components: 1`
+field have different meanings; do not infer a single connected match graph from the ODM field.
+
+For the 515 reconstructed `1308_003` Green shots, compare each adjacent filename-time pair's
+source-photo GPS separation with its optimized camera separation. Nineteen of 514 pairs have an
+optimized separation more than 200 m above the GPS separation. The largest three are:
+
+| Adjacent capture times | Source GPS (m) | Optimized (m) | Shared tracks |
+| ---------------------- | -------------: | ------------: | ------------: |
+| 13:26:00–13:26:03      |         23.505 |       458.329 |         1,594 |
+| 13:25:55–13:25:57      |         23.785 |       452.586 |         1,482 |
+| 13:23:59–13:24:01      |         22.920 |       446.662 |         1,275 |
+
+These adjacent frames retain many shared feature tracks despite jumps of hundreds of metres in
+the final camera positions. The contradiction is stronger evidence of failed camera geometry
+than the aggregate GPS-error number alone. It does not identify whether matching, track
+construction, alignment, bundle adjustment, or input metadata caused the failure. Do not tune
+one setting or rerun the entire combined job on that evidence alone. A bounded trial should
+first isolate the late `1308_003` segment and compare its input track graph, optimized camera
+path, and native-image overlap at these named pairs. Keep the trial output separate from the
+public product.
+
 ## Disposition and evidence
 
 Hold the July 27 combined orthomosaic from quality acceptance and public measurement use.
@@ -66,8 +95,9 @@ Preserve its source media, ODM workspace, COG, and catalog history. A guarded ca
 should remove its raster data asset from the public map while leaving the record available for
 review. That live update has **not** run because Kubernetes OIDC access has not recovered.
 Inspect the matching graph and camera trajectories by source before a bounded reconstruction
-trial. Compare any trial with the current COG and other dates at fixed landmarks and across all
-four route boundaries before replacing a public asset.
+trial. The saved graph and trajectory screen above narrows the next review to the named
+`1308_003` pairs and their feature tracks. Compare any trial with the current COG and other
+dates at fixed landmarks and across all four route boundaries before replacing a public asset.
 
 The report data are under the July 27 published `derivatives/odm/` prefix. Its
 `odm_report/stats.json` has SHA-256
@@ -83,3 +113,12 @@ comparison sheet has SHA-256
 `975bde3621e49c7ae2a30b7d1f25931ddabde95afa29e1ff64c138b61045dc89`. The phase-screen JSON has
 SHA-256 `d578d1bc56e6dae13b556cd742f233c29700c62f22a1c727ee2183c28eb054de`. All local evidence
 is under `tmp/combined-mission-audit-20260925/`.
+
+The saved OpenSfM `reports/matches.json`, `reports/reconstruction.json`, `reports/tracks.json`,
+and `stats/stats.json` are under the same published ODM `opensfm/` prefix. Their SHA-256 values
+are `41de5b7acdad9998b17c56ac5fbcef305ac21a9576b5c8b2d27a280e6d408bfa`,
+`67008f7a080d186aaa4e922282e6e904e2cdc5a5f78b4adef511fece2d4701ee`,
+`76ee33ce2cd6b38ceddd74e1abfa385406ea64c331b42c7475e8e3f6b78018f0`, and
+`6d2f80874f6053300c4d701298be1805d52ee741862ed1e8863d60d0e6f20231`, respectively. The read-only
+graph analysis, its `bb2836ec3fc320f93e7d6dd1909d80d6f0352fa2bd9e22acaf239be1c271cb5b` summary,
+and the inspected matchgraph image are in `tmp/july27-match-review-20260925/`.

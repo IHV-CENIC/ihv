@@ -377,6 +377,12 @@
       geotags by up to 490.950 m. Hold this product from quality acceptance and public
       measurement use. A guarded public raster hold and a reconstruction diagnosis remain.
       Evidence: `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+    - September 25: the saved July 27 match graph has connected groups of 1,472 and 465 images.
+      The join defect lies in the larger group. In the late `1308_003` capture, 19 adjacent
+      camera pairs jump more than 200 m beyond their source GPS separation even though the
+      worst pairs retain over 1,000 shared tracks. Isolate those named pairs in a bounded
+      reconstruction trial; the cause and public raster hold remain open. Evidence:
+      `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
     - September 25: the repository now screens uploaded multispectral ODM GPS errors before COG
       submission and again before catalog registration. A replay of all five saved combined
       reports passes four and holds July 27. Tests cover job and catalog blocking. Controller

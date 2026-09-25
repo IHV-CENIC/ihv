@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Trace July 27 combined-mission camera jumps through the saved OpenSfM match graph and name
+  adjacent pairs for an isolated reconstruction review.
 - Screen direct-ODM multispectral GPS errors before COG and catalog publication, with a durable
   review report and retryable S3 read failures.
 - Find July 27 combined-mission geometry defects and large ODM camera-to-GPS differences;
