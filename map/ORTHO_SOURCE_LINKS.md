@@ -62,6 +62,29 @@ The [alias-link plan](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion
 has SHA-256 `76a4283e0cf41c5b90d38db1b4ed45e08637b5f5ef4a3bf89985fc19ed8f7aae`. The
 [public readback](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/source-link-reconciliation-20260924/existing-alias-public-readback.json)
 has SHA-256 `4c0b75112e5ecbb64ed89476d1b1f3e16117e4cd4ea7d769dc20da622953fadb`.
-A fresh whole-catalog check found nine products with 23 unique unresolved source IDs. The
-source-link TODO stays open for those physical inputs and for preventing a future registration
-run from recreating empty group aliases.
+A fresh whole-catalog check then found nine products with 23 unique unresolved source IDs.
+Their nine group source records pointed to empty S3 prefixes. The 22 distinct physical capture
+folders were present, including four under `IHV_UPLOAD/_unsorted/M3M/`. Saved ODM caches
+assigned all 74,430 input photos to one physical folder each. No photo name was unmatched or
+ambiguous. The August 4 mission used 3,075 images from its final capture; that folder holds
+3,099 images. The new source record counts all 3,099 physical images and records the 3,075
+photos that ODM used.
+
+A guarded transaction registered 21 physical source records, reused one existing record,
+retired nine empty group aliases, and fixed the nine product lineages. Two June 17 products
+share two physical captures and now use the same source IDs for them. The new IDs use the
+capture date and DJI folder name without an unverified route label. Their STAC geometry is
+the median geotagged ODM photo location. Their `needs_review` state retains the need for
+spatial classification. The four unsorted folders stayed in place.
+
+Six retired group aliases had review queue rows for a missing block ID. Those rows described
+the empty virtual group records. The transaction retired the rows with audit history. A
+rollback simulation passed first, including S3 object identity, ODM cache ETag, and review
+row checks. Public STAC readback found all 21 new sources and all nine product IDs, with
+the prior asset maps intact. It returned 404 for all nine retired aliases. The
+[remaining-source plan](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/source-link-reconciliation-20260924/remaining-source-plan.json)
+has SHA-256 `71c0735aea4625529df84bbe4c1bc3871d86e784ed44fbc70d603bf57b5edaa7`. The
+[public readback](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/source-link-reconciliation-20260924/remaining-public-readback.json)
+has SHA-256 `fc848c5d59a98c425ee7cd49a8abca336fe07608622899c33dc9c07e51d48c29`.
+A fresh whole-catalog query found 206 records and zero unresolved `derived_from` IDs. The
+source-link TODO stays open until the registration path prevents empty group aliases on reruns.

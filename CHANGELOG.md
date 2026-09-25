@@ -9,6 +9,8 @@
   retire seven empty group source aliases.
 - Replace 25 older orthomosaic source IDs with their existing physical source records across
   23 products.
+- Reconcile the remaining nine orthomosaic products against physical captures and retire nine
+  more empty group source aliases.
 
 - Check July 24 F native Green image matches independently against a connected comparison pair.
 
