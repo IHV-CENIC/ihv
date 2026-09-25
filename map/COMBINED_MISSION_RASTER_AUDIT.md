@@ -94,7 +94,15 @@ Public HEAD and range reads and GDAL COG checks passed. A TiTiler NDVI tile insi
 `clip-big-2-979ed025bf8a66b5`; its previous assets did not change. The live map still has 89
 imagery products. Its Big 2 view rendered, and selection survived a page reload.
 
-The other two August 17 Big-route clips still need native-pixel counts, publication, STAC
+The August 17 Big 3 clip also has 100% native valid coverage: 137,181,987 of 137,181,987
+boundary-center pixels. Its 2,763,115,658-byte COG has SHA-256
+`c65893fac04d824b41787f3a74aa219fca4550090266358601e05fd56a27333d` and S3 ETag
+`"648dc47df0f6748164ccd3493af186d6-330"`, which matches the local 330-part upload.
+Public COG checks passed, and an in-boundary TiTiler tile returned 23,450 opaque pixels. The
+same STAC item has `clip-big-3-c65893fac04d824b` beside the prior assets. The public map
+still lists 89 imagery products; its Big 3 view rendered and survived reload.
+
+The August 17 Big 4 clip still needs native-pixel counts, publication, STAC
 attachment, and browser checks. The other published combined missions also need boundary views
 before their native coverage can be called final. This pilot does not resolve optical seams or
 the separate native-header gate for new joint-processing candidates.

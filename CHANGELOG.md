@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Publish and attach the August 17 Big 3 boundary COG with 100% native valid-pixel coverage.
+  Verify its public tile, existing STAC item, and saved map view.
 - Screen July 27 H4 camera heights against archived surface models. Keep salvage on hold until
   the vertical reference, model fit, and flight path can establish canopy clearance.
 - Publish and attach the August 17 Big 2 boundary COG with 100% native valid-pixel coverage.
