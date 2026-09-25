@@ -185,14 +185,16 @@
       holds; the STAC item has no raster asset, so a fresh map load omits it. The source and
       COG remain intact. Evidence: `MARCH25_F_ORIENTATION_REVIEW.md`.
 
-- [ ] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 still uses
-      Ceph. Metadata loading took 3 hours 43 minutes, and undistortion workers wait on Ceph I/O
-      without CPU throttling. Compare local-stage timings before migrating its workspace. New
-      direct-ODM jobs now use `--skip-3dmodel`, retaining dense reconstruction and the 2.5D
-      surface. Existing runs retain their recorded arguments. Verify the next admitted job.
-      March 25 cloud outliers caused a 964 by 668 km extent and over seven hours of rendering.
-      Add a fail-fast geometry guard for eligible nadir sets. Evidence:
-      `tmp/odm-slow-20260920/`.
+<!-- working-on: Reduce measured ODM delays without reducing orthomosaic quality. -->
+
+- [/] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 completed
+  on Ceph. Its dataset stage took 3 hours 43 minutes. The June 1 Big 1 node-local job's dataset
+  stage took 58 seconds, but it used fewer images and different mesh settings, so this does not
+  isolate storage speed. Big 2 no longer needs migration. The completed Big 1 job confirms
+  `--skip-3dmodel` reached ODM and retained the orthophoto; existing runs retain their recorded
+  arguments. See `ODM_DELAY_REVIEW.md`. March 25 cloud outliers caused a 964 by 668 km extent
+  and over seven hours of rendering. Add a fail-fast geometry guard for eligible nadir sets.
+  Evidence: `tmp/odm-slow-20260920/`.
 
 - [x] Reconcile B North product coverage provenance. The June 26 plan declared capture
       `DJI_202606261337_008` as its only source but carried capture 004's 52.9443% individual

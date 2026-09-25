@@ -92,6 +92,11 @@ full 3D mesh and its textures. Dense reconstruction and the 2.5D surface used by
 orthomosaic remain enabled. Existing jobs retain their recorded arguments and completed model
 files.
 
+A completed June 1 Big 1 node-local job confirms that ODM received `skip_3dmodel: true` and
+produced an orthophoto. The completed June 1 Big 2 CephFS job used the earlier setting. Their
+different source inventories prevent a same-source storage speed claim. Stage times and source
+evidence are in `ODM_DELAY_REVIEW.md`.
+
 Multispectral jobs process aligned bands together and retain
 `--radiometric-calibration camera`. The installed ODM 3.6.2 code uses DJI horizontal irradiance
 metadata when present with this mode. Keep automatic primary-band selection until a source

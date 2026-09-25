@@ -2,6 +2,10 @@
 
 ## 2026-09-24
 
+- Compare completed June 1 CephFS and node-local ODM stage times. Confirm a post-policy
+  node-local job used `--skip-3dmodel` and produced an orthophoto; retain the geometry guard as
+  open work.
+
 - Hold the historical March 25 F RGB orthomosaic for review. Its 140 oblique inputs and warped
   east texture make it unsuitable for nadir measurement. Keep the source and COG, and omit its
   raster asset from public map imagery.
