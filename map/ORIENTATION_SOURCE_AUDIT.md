@@ -197,4 +197,6 @@ historical evidence and must not be restarted to admit another source.
 The historical March 25 F plan selected all 141 RGB photos. Its completed registration names
 `derived-odm-f-202603251213-005`. Its COG verification reports a public range response, spatial
 metadata, and TiTiler information. Those delivery checks do not establish nadir eligibility or
-image quality. Review the published product and catalog visibility separately.
+image quality. The subsequent optical and catalog review is in
+`MARCH25_F_ORIENTATION_REVIEW.md`. The product is now held for review and omitted from public
+map imagery while its source and COG remain intact.

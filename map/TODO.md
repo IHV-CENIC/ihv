@@ -176,11 +176,14 @@
     product needs a separate publication and quality review before it can support any nadir
     claim.
 
-- [ ] Review the historical March 25 F `DJI_202603251213_005` RGB orthomosaic. Its completed
+- [x] Review the historical March 25 F `DJI_202603251213_005` RGB orthomosaic. Its completed
       ODM run used 141 RGB photos, including 140 with oblique pitch. Check the live COG,
       catalog visibility, and optical quality. Apply the current whole-set exclusion to future
       ODM attempts. Preserve the native source and historical product while deciding whether
-      the published layer remains usable. Evidence: `ORIENTATION_SOURCE_AUDIT.md`.
+      the published layer remains usable. The 140 oblique inputs and warped east texture make
+      it unsuitable as a nadir orthomosaic. The live dataset and STAC item now have review
+      holds; the STAC item has no raster asset, so a fresh map load omits it. The source and
+      COG remain intact. Evidence: `MARCH25_F_ORIENTATION_REVIEW.md`.
 
 - [ ] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 still uses
       Ceph. Metadata loading took 3 hours 43 minutes, and undistortion workers wait on Ceph I/O

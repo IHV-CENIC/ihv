@@ -77,6 +77,10 @@ headers show a gimbal pitch near −60°, so it also remains excluded as a whole
 one-second filename splits still pair into complete capture sequences. See
 `JAN17_COMPANION_ORIENTATION.md`.
 
+The historical completed March 25 F product `derived-odm-f-202603251213-005` used 140 oblique
+RGB photos among 141 inputs. Its public map layer is held for review because the east-side
+texture is warped. The source and COG remain intact. See `MARCH25_F_ORIENTATION_REVIEW.md`.
+
 ## Production settings
 
 RGB and multispectral jobs use SIFT features, high feature quality, high point-cloud quality,

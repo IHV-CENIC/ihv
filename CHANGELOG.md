@@ -2,6 +2,10 @@
 
 ## 2026-09-24
 
+- Hold the historical March 25 F RGB orthomosaic for review. Its 140 oblique inputs and warped
+  east texture make it unsuitable for nadir measurement. Keep the source and COG, and omit its
+  raster asset from public map imagery.
+
 - Complete the ODM source-orientation admission audit. The old batch controller is terminal;
   live Dagster services use the orientation-aware build. Record a separate quality review for
   the historical March 25 F product.
