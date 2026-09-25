@@ -96,3 +96,17 @@ the corrected product lineage. All four alternate COG URLs still return HTTP 200
 original sizes and ETags. Evidence and guarded scripts are in
 `tmp/dec13-alias-reconcile-20260924/`, including `duplicate-version-plan.json`,
 `sample-hashes.json`, and `public-readback.json`.
+
+## September 25 reupload repair
+
+The nightly backup sent both space-plus-`E` folders to S3 again. The external Studio volume
+still held those folders. The NVMe volume held neither 2025 source folder. A new S3 scan found
+the same 3,933 direct objects in each canonical and duplicate pair. Names, sizes, and ETags
+matched. Each ETag was a single-part MD5. A full local byte comparison matched every duplicate
+file to its canonical peer on the external volume.
+
+Under the shared S3 lock, we removed the 3,933 extra local files and their current S3 versions.
+The two canonical folders still hold 3,933 S3 objects. We kept the distinct published COGs and
+their corrected catalog records. We removed the two stale duplicate gallery rows and plots. The
+public gallery now shows one source row per E capture. Its full manifest has 433 rows after
+this repair and the separate August 7 nested-copy cleanup.

@@ -331,10 +331,11 @@
         historical evidence for a path that no longer exists. See
         `map/AUG4_NESTED_GALLERY_REFRESH.md` and
         `map/SORTED_SET_CONTAMINATION_AUDIT_2026-09-25.md`.
-  - [ ] Review the remaining exact cross-set media-copy candidates found in the full sorted
-        inventory. Resolve canonical source paths, local mirrors, and catalog references before
-        deleting verified duplicate copies; do not retain a duplicate merely because it was
-        cataloged. See `map/SORTED_SET_CONTAMINATION_AUDIT_2026-09-25.md`.
+  - [/] Resolve the remaining exact cross-set media-copy candidates. The two December 13 E
+    duplicate folders had reappeared from the Studio backup; 3,933 exact local copies and their
+    current S3 versions are now retired. The Cd and H5 `images/` copies still have source and
+    product catalog links. Correct product lineage, then retire only verified redundant inputs.
+    See `map/SORTED_SET_CONTAMINATION_AUDIT_2026-09-25.md`.
   - [ ] Support one same-day mission across multiple boundaries. Retain source folders and full
         RGB and multispectral mosaics. Add boundary-clipped views and an All view. Count each
         product once. Measure final coverage from valid raster pixels. Keep August 7 outside

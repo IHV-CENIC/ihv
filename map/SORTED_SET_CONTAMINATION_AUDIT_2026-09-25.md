@@ -36,8 +36,15 @@ An ETag match is a review lead. It is not a full content check for every upload.
 | January 8 H5 `images/` / `1523_001`      |          570 |  6.4 GB |
 
 There were also 192 Ce and one P matches under `_correction_backups/`. Those are backup files,
-outside this source cleanup. Check the five source pairs on S3 and both local volumes. Check
-catalog links before choosing a path and deleting a copy. The next full sorted report now flags
+outside this source cleanup. At scan time, the five source pairs called for local and S3 checks
+plus a catalog link review before any copy was removed. The next full sorted report now flags
 media copied across folders, even if the folder names differ. Each set report flags nested
 capture folders and files with a date that clashes with the sorted date. It also flags a file
 whose time is before the set start on the same date.
+
+The E rows above describe the scan before repair. A later check found all 3,933 duplicate E
+source files back on S3 and on the external Studio volume. All local file pairs matched byte
+for byte. We removed the extra local files and the current S3 versions. The two E gallery rows
+for duplicate paths are gone. The two canonical source rows and all four distinct COGs remain.
+See `map/JAN7_DEC13_SOURCE_AUDIT.md`. The Cd and H5 `images/` rows still need source and
+product lineage review before cleanup.

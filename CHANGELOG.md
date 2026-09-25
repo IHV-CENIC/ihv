@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Remove 3,933 December E source copies that the Studio backup sent to S3 again. Keep both
+  canonical source sets and their distinct mosaic variants; clear the stale gallery rows.
 - Retire the 28 exact duplicate August 7 files nested under the August 4 set from S3 and both
   Studio volumes. Keep the existing August 7 set and derived product. Remove the stale gallery
   entry and flag nested captures, conflicting media dates, and cross-set media copies in
