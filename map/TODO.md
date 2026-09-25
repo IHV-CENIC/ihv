@@ -321,14 +321,29 @@
     lineages, both Deployments are ready, and the webserver returned HTTP 200. Evidence:
     `map/ORTHO_SOURCE_LINKS.md`.
 
-- [ ] Prevent return-flight paths from inflating capture coverage. The July 15 P/Q set
-      `DJI_202607151114_003` falsely covers 93.492% of F when its straight return leg enters a
-      convex footprint. Use scan segments in production estimates and retain excluded ranges.
-      June 2 Cb also shows a return leg with unchanged scan pitch. Pitch filtering alone is
-      insufficient. Scoped review evidence is in `tmp/sorting-older10c-20260919/`. Handle July
-      14 oblique-video scan pitch and empty sidecars. Resolve the MRK/photo clock offset before
-      automatic grouping across telemetry sources. Reproduce from
-      `m3m-next10-20260918/evidence.tgz` in the map-ingestion reports prefix.
+<!-- working-on: Prevent return-flight paths from inflating capture coverage. -->
+
+- [/] Prevent return-flight paths from inflating capture coverage. The July 15 P/Q set
+  `DJI_202607151114_003` falsely covers 93.492% of F when its straight return leg enters a
+  convex footprint. Use scan segments in production estimates and retain excluded ranges. June
+  2 Cb also shows a return leg with unchanged scan pitch. Pitch filtering alone is
+  insufficient. Scoped review evidence is in `tmp/sorting-older10c-20260919/`. Handle July 14
+  oblique-video scan pitch and empty sidecars. Resolve the MRK/photo clock offset before
+  automatic grouping across telemetry sources. Reproduce from
+  `m3m-next10-20260918/evidence.tgz` in the map-ingestion reports prefix.
+  - September 25: reviewed scan selection and a read-only production replay are committed as
+    `56a386f`. The replay matched all nine reviewed boundary ratios across seven sets. July 15
+    F changed from 93.492% with the raw return path to 0% with positions 352..374 excluded.
+    June 2 Cb stayed at 31.413% after its same-pitch return was excluded. Nine MRK/photo pairs
+    show a one-hour camera clock offset with residuals within five seconds. Evidence and replay
+    instructions: `map/RETURN_FLIGHT_COVERAGE.md`.
+  - Runtime rollout remains open. The local amd64 image passed import checks, and a registry
+    push reported digest
+    `sha256:562409e363b4699bf288a878cdc20fa104c95eabf7b4d6add970f9698aaab0f9`. Independent
+    registry readback failed with GitLab HTTP 500. Kubernetes rejected the build Job twice with
+    `etcdserver: mvcc: database space exceeded`. The live daemon, webserver, and run launcher
+    still use the previous image. Verify registry readback and the published image, then roll
+    out and replay before marking this item complete.
 
 - [/] Verify the July 24 B-North recovery after node eviction. Kubernetes recorded a taint
   eviction and node API connectivity loss. The retry downloads fresh sources and excludes
