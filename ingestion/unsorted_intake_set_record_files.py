@@ -14,6 +14,7 @@ from ingestion.extractor_recording import (
     attach_extractor_outputs as _attach_extractor_outputs,
 )
 from ingestion.gps_metadata_summary import gps_evidence as _gps_evidence
+from ingestion.capture_date_scope import same_date_capture_files as _same_date_capture_files
 from ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
 from ingestion import unsorted_embedded_gps as _unsorted_embedded_gps
 from ingestion.unsorted_embedded_gps_records import (
@@ -32,6 +33,7 @@ def build_set_files(
     bucket: str,
     members: Sequence[_S3MediaObject],
     *,
+    relative_set_path: str,
     options: SetRecordOptions,
     parse_embedded_gps_content: bool,
 ) -> list[dict[str, Any]]:
@@ -40,6 +42,7 @@ def build_set_files(
     Args:
         bucket: S3 bucket that contains the grouped source objects.
         members: Ordered objects belonging to the capture set.
+        relative_set_path: Capture root used to exclude another nested date from GPS work.
         options: Shared record settings including extraction and GPS limits.
         parse_embedded_gps_content: Whether this set is within the embedded-GPS budget.
 
@@ -78,7 +81,8 @@ def build_set_files(
             workers=options.extractor_workers,
         )
     _annotate_i360_lrv_sidecars(files)
-    sidecar_points = _gps_evidence(files, source="sidecar").points
+    gps_files = _same_date_capture_files(files, relative_set_path)
+    sidecar_points = _gps_evidence(gps_files, source="sidecar").points
     if (
         parse_embedded_gps_content
         and options.embedded_gps_loader is not None
@@ -86,7 +90,7 @@ def build_set_files(
     ):
         _unsorted_embedded_gps.add_embedded_gps_metadata(
             bucket,
-            files,
+            gps_files,
             settings=_unsorted_embedded_gps.UnsortedEmbeddedGpsSettings(
                 endpoint_url=options.endpoint_url,
                 max_points=options.embedded_gps_max_points,
@@ -104,7 +108,7 @@ def build_set_files(
         and options.skip_embedded_gps_when_sidecar_points
     ):
         _mark_embedded_gps_skipped_for_sidecars(
-            files,
+            gps_files,
             sample_every=options.embedded_gps_sample_every,
         )
     return files

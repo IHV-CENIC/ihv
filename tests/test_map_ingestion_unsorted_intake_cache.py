@@ -26,12 +26,12 @@ def _object() -> S3MediaObject:
     )
 
 
-def test_unsorted_set_report_cache_schema_tracks_sorting_rule_fix(
+def test_unsorted_set_report_cache_schema_tracks_capture_date_scope(
     tmp_path: Path,
 ) -> None:
-    """Spatial-rule fixes should invalidate cached per-set report payloads."""
+    """Capture-date GPS scope must invalidate older per-set reports."""
 
-    assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 25
+    assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 26
     cache_path = unsorted_set_report_cache_path(
         UnsortedIntakeOptions(set_report_cache_root=str(tmp_path)),
         "Mini/2025-12-15/DCIM/DJI_001",

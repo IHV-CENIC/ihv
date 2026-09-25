@@ -205,6 +205,7 @@ def _merge_group(
         set_id=group.group_id,
         sidecar_gps=sidecar_gps,
         embedded_gps=embedded_gps,
+        inferred_gps=_gps_evidence(files, source="inferred"),
     )
     group_payload = group.lineage_payload(
         [str(item.get("relative_set_path") or "") for item in members],

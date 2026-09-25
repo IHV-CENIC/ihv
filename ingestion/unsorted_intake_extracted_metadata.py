@@ -14,7 +14,7 @@ from ingestion.extractor_requirements import (
     required_extractor_packages,
     required_tools,
 )
-from ingestion.gps_metadata_summary import GpsEvidence, gps_evidence
+from ingestion.gps_metadata_summary import GpsEvidence
 from ingestion.i360_embedded_metadata import i360_embedded_metadata_reference
 from ingestion.spatial_record_candidates import build_spatial_record_candidates
 from common.summary_values import sorted_string_counts
@@ -32,6 +32,7 @@ def build_extracted_metadata(
     set_id: str,
     sidecar_gps: GpsEvidence,
     embedded_gps: GpsEvidence,
+    inferred_gps: GpsEvidence,
 ) -> dict[str, Any]:
     """Build the report metadata block for one unsorted intake set.
 
@@ -46,6 +47,7 @@ def build_extracted_metadata(
         set_id: Stable set identifier used by spatial-record candidates.
         sidecar_gps: Precomputed sidecar summary, points, and altitude evidence.
         embedded_gps: Precomputed embedded summary, points, and altitude evidence.
+        inferred_gps: Precomputed inferred summary and points within this capture date.
 
     Returns:
         Nested ``extracted_metadata`` payload for the set record.
@@ -79,9 +81,8 @@ def build_extracted_metadata(
             }
         ),
     }
-    inferred = gps_evidence(files, source="inferred")
-    if inferred.points:
-        metadata["inferred_gps_summary"] = inferred.summary
+    if inferred_gps.points:
+        metadata["inferred_gps_summary"] = inferred_gps.summary
         if capture_geometry is not None:
             capture_geometry = dict(capture_geometry)
             sources = ["i360_timestamp_match"]

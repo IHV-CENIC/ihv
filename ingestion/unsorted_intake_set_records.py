@@ -50,6 +50,7 @@ def build_set_record(
     files = _build_set_files(
         bucket,
         members,
+        relative_set_path=relative_set_path,
         options=options,
         parse_embedded_gps_content=parse_embedded_gps_content,
     )

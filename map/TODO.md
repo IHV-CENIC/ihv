@@ -395,9 +395,12 @@
     group exceeds 85%. Use unrounded ratios. Coverage grouping does not approve assignments.
     Earlier individual-only and video-only checkpoints below are historical. The same-day group
     assessment supersedes their effective coverage status where applicable.
-  - [ ] Exclude nested captures from other dates in source GPS summaries and gallery plots.
-        Refresh August 4 `1242_006` after that guard is deployed. Its review geometry already
-        excludes the August 7 fragment; the existing gallery plot still contains both tracks.
+  - [/] Exclude nested captures from other dates in source GPS summaries and gallery plots.
+    Refresh August 4 `1242_006` after that guard is deployed. Its review geometry already
+    excludes the August 7 fragment; the existing gallery plot still contains both tracks.
+    - September 25: the intake date guard preserves nested source files and scopes GPS
+      extraction, summaries, spatial geometry, and gallery tracks. The August 4 fixture and
+      same-day nested case pass locally. Runtime deployment and live gallery refresh remain.
   - [ ] Support one same-day mission across multiple boundaries. Retain source folders and full
         RGB and multispectral mosaics. Add boundary-clipped views and an All view. Count each
         product once. Measure final coverage from valid raster pixels. Keep August 7 outside

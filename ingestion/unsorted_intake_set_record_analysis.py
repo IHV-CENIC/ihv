@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Sequence, TYPE_CHECKING, cast
 
 from ingestion.gps_metadata_summary import gps_evidence as _gps_evidence
+from ingestion.capture_date_scope import same_date_capture_files as _same_date_capture_files
 from ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
 from ingestion.spatial_assignment import (
     assign_points_to_block as _assign_points_to_block,
@@ -82,10 +83,14 @@ def analyze_set_record(
 
     source = _source_from_path(relative_set_path)
     set_name = _set_name_from_path(relative_set_path)
-    capture = _capture_date_for_set(files, relative_set_path, list(members))
+    gps_files = _same_date_capture_files(files, relative_set_path)
+    capture = _capture_date_for_set(gps_files, relative_set_path, list(members))
+    gps_files = _same_date_capture_files(
+        gps_files, relative_set_path, capture_date=capture["capture_date"]
+    )
     classification = _classify_unsorted_files(source, files)
-    sidecar_gps = _gps_evidence(files, source="sidecar")
-    embedded_gps = _gps_evidence(files, source="embedded")
+    sidecar_gps = _gps_evidence(gps_files, source="sidecar")
+    embedded_gps = _gps_evidence(gps_files, source="embedded")
     altitude_summary = (
         sidecar_gps.altitude_summary or embedded_gps.altitude_summary
         if source.lower() != "i360"
@@ -97,7 +102,8 @@ def analyze_set_record(
         altitude_summary=altitude_summary,
     )
     sidecar_points = sidecar_gps.points
-    embedded_points = embedded_gps.points + _gps_evidence(files, source="inferred").points
+    inferred_gps = _gps_evidence(gps_files, source="inferred")
+    embedded_points = embedded_gps.points + inferred_gps.points
     spatial_assignment = _spatial_assignment(
         sidecar_points,
         embedded_points,
@@ -106,7 +112,7 @@ def analyze_set_record(
         capture_context=capture_context,
     )
     split_candidate = _build_split_candidate(
-        files,
+        gps_files,
         spatial_boundaries=options.spatial_boundaries,
         spatial_assignment=spatial_assignment,
         capture_context=capture_context,
@@ -152,6 +158,7 @@ def analyze_set_record(
         set_id=set_id,
         sidecar_gps=sidecar_gps,
         embedded_gps=embedded_gps,
+        inferred_gps=inferred_gps,
     )
     return SetRecordAnalysis(
         set_id=set_id,

@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 import hashlib
 import math
 from typing import Any, Mapping
 
 from ingestion.report_sets import report_capture_source
+from ingestion.capture_date_scope import (
+    capture_date_from_prefix,
+    same_date_capture_files,
+)
 from ingestion.sorted_paths import parse_sorted_set_path
 
 _SOURCES = {"m3m", "mini", "i360"}
@@ -26,7 +30,7 @@ def _valid(point: Any) -> bool:
     )
 
 
-def _tracks(files: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _tracks(files: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """Keep file and GPS provenance separate, retaining sampled track endpoints."""
     result = []
     for file in sorted(files, key=lambda row: row.get("file_name", "")):
@@ -64,7 +68,10 @@ def _record(
         return None
     extracted = row.get("extracted_metadata") or {}
     metadata = row.get("path_metadata") or {}
-    tracks = _tracks(files)
+    capture_date = extracted.get("capture_date") or metadata.get("capture_date")
+    if source in {"m3m", "mini"} and path.rsplit("/", 1)[-1].startswith("DJI_"):
+        capture_date = capture_date_from_prefix(path) or capture_date
+    tracks = _tracks(same_date_capture_files(files, path, capture_date=capture_date))
     return {
         "id": hashlib.sha256(path.encode()).hexdigest()[:16],
         "source": source,
@@ -73,7 +80,7 @@ def _record(
         "name": extracted.get("set_name")
         or metadata.get("set_name")
         or path.rsplit("/", 1)[-1],
-        "date": extracted.get("capture_date") or metadata.get("capture_date") or "Unknown",
+        "date": capture_date or "Unknown",
         "files": len(files),
         "current_block": metadata.get("block_id"),
         "current_route": metadata.get("route_boundary_id"),
