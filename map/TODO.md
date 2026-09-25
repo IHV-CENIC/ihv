@@ -328,6 +328,10 @@
     - The clip writer retains the full mosaic and counts valid native pixels within a live
       typed boundary. Its count includes boundary pixels outside the source. Run it on a pinned
       COG. Publish and register each clip, then check public tiles and browser reload.
+    - The catalog attachment requires caller-supplied source identity and boundary revision,
+      consistent native counts, a matching public URL, and unique clip identity before it
+      refreshes the existing STAC item. Verify the source and boundary against live records
+      before attaching. Live clip upload, catalog readback, and browser verification remain open.
   - [/] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
     Consider RGB-guided or alternate-primary reconstruction, with geometry checks before
     replacement. Preserve the published layer. Keep artifacts separate by asset class and run

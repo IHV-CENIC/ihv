@@ -2,6 +2,9 @@
 
 ## 2026-09-25
 
+- Add guarded boundary-clip attachment to the existing published raster item. Require
+  caller-supplied source and boundary evidence, valid native-pixel counts, a matching public
+  URL, and a unique clip identity.
 - Add a lossless native-grid boundary COG writer with exact valid-alpha pixel counts and an
   immutable output path. Keep publication and catalog registration as separate steps.
 - Add one-product map views for a full mosaic and its published boundary clips. Keep the view

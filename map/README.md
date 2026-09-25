@@ -662,6 +662,16 @@ requires an explicit alpha band and refuses to overwrite an existing output. A c
 verify and publish the new object, then attach it to the existing dataset; this function does
 not change catalog records or the full mosaic.
 
+`ingestion.pipeline.attach_boundary_clip` adds a measured clip to a published derived raster.
+It requires caller-supplied full-source identity and boundary snapshot hash, consistent
+native-pixel counts, an HTTPS URL for the same S3 object, and a unique asset key for that
+boundary. It does not compare the identity or hash with live storage or boundary records.
+Before calling it, the operator must confirm that the uploaded COG is public and still matches
+the source and boundary used for generation, then add that identity and hash to the writer's
+report. The function saves the clip as a related asset and refreshes the existing STAC item.
+A failed STAC refresh can leave the related asset saved; retrying the same
+asset and report refreshes the item without changing the full mosaic.
+
 The imagery toolbar sits beside the all/none/invert actions. It can show no groups or group
 layers by type, boundary, or date. It can independently sort the catalog controls by type,
 boundary, or date. A button immediately right of the sort selector reverses the catalog between

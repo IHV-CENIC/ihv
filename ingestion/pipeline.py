@@ -7,8 +7,11 @@ audit events follow the STAC refresh and retain the original dataset state.
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
+import re
 from typing import Any, Mapping, cast
+from urllib.parse import unquote, urlsplit
 
 from ingestion.catalog_backends import CatalogBackend
 from ingestion.dataset_contracts import DatasetRecord, validate_dataset_record
@@ -88,6 +91,127 @@ def attach_asset(
         "created_at": utc_now_iso(timespec="seconds"),
     }
     store.related_record_writes.save(record.dataset_id, asset, kind="asset")
+    _write_stac_snapshot(store, record)
+    return asset
+
+
+def attach_boundary_clip(
+    store: CatalogBackend,
+    dataset_id: str,
+    *,
+    asset_id: str,
+    asset_uri: str,
+    public_asset_uri: str,
+    coverage: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Attach a measured boundary clip to one published raster product.
+
+    Args:
+        store: Catalog backend that owns the existing product.
+        dataset_id: Published full-mosaic dataset ID.
+        asset_id: Stable clip asset key, beginning with ``clip-``.
+        asset_uri: New immutable S3 clip URI beneath the full mosaic's folder.
+        public_asset_uri: HTTPS URL for the same S3 object.
+        coverage: Native-pixel report from ``build_boundary_clip_cog``, plus
+            caller-supplied full-mosaic identity and boundary snapshot hash.
+
+    Returns:
+        Persisted attached asset record. The STAC item keeps its original ID.
+
+    Raises:
+        ValueError: If the product, clip identity, coverage, or URL is invalid.
+    """
+
+    record = store.dataset_queries.load(dataset_id)
+    data = record.to_dict()
+    if data["asset_class"] != "derived_raster" or data["processing_state"] != "published":
+        raise ValueError("boundary clip requires a published derived raster")
+    if str(coverage.get("source_uri") or "") != str(data.get("public_asset_uri") or ""):
+        raise ValueError("boundary clip source does not match the full published mosaic")
+    source_identity = coverage.get("source_identity")
+    if not isinstance(source_identity, Mapping) or not all(
+        source_identity.get(field) for field in ("etag", "content_length", "last_modified")
+    ):
+        raise ValueError("boundary clip requires a pinned source identity")
+    boundary_id = str(coverage.get("boundary_id") or "").strip()
+    boundary_name = str(coverage.get("boundary_name") or "").strip()
+    boundary_type = str(coverage.get("boundary_type") or "").strip()
+    revision = str(coverage.get("boundary_snapshot_sha256") or "").strip()
+    if (
+        not boundary_id
+        or not boundary_name
+        or boundary_type not in {"vineyard_block", "ugcs_route_boundary"}
+        or len(revision) != 64
+        or any(character not in "0123456789abcdef" for character in revision)
+    ):
+        raise ValueError("boundary clip requires a pinned typed boundary")
+    inside = coverage.get("inside_pixels")
+    valid = coverage.get("valid_pixels")
+    fraction = coverage.get("valid_fraction")
+    if (
+        type(inside) is not int
+        or type(valid) is not int
+        or inside <= 0
+        or valid < 0
+        or valid > inside
+        or not isinstance(fraction, (int, float))
+        or not math.isclose(float(fraction), valid / inside, abs_tol=1e-12)
+        or coverage.get("fraction_method")
+        != "native_valid_alpha_pixels_over_boundary_center_pixels"
+    ):
+        raise ValueError("boundary clip requires valid native-pixel coverage")
+    if re.fullmatch(r"clip-[a-z0-9]+(?:-[a-z0-9]+)*", asset_id) is None:
+        raise ValueError("boundary clip asset ID must use a safe clip- name")
+    full_folder = str(data["storage_uri"]).rsplit("/", maxsplit=1)[0]
+    if not asset_uri.startswith(f"{full_folder}/clips/") or not asset_uri.endswith(".cog.tif"):
+        raise ValueError("boundary clip must be an immutable sibling of the full mosaic")
+    parsed_storage = urlsplit(asset_uri)
+    parsed_public = urlsplit(public_asset_uri)
+    if (
+        parsed_storage.scheme != "s3"
+        or parsed_public.scheme != "https"
+        or not parsed_public.netloc
+        or unquote(parsed_public.path) != f"/{parsed_storage.netloc}{parsed_storage.path}"
+    ):
+        raise ValueError("boundary clip HTTPS URL must name its S3 object")
+    asset = {
+        "asset_id": asset_id,
+        "dataset_id": dataset_id,
+        "role": "boundary-clip",
+        "asset_uri": asset_uri,
+        "public_asset_uri": public_asset_uri,
+        "media_type": data["media_type"],
+        "boundary_id": boundary_id,
+        "boundary_name": boundary_name,
+        "boundary_type": boundary_type,
+        "boundary_snapshot_sha256": revision,
+        "inside_pixels": inside,
+        "valid_pixels": valid,
+        "valid_fraction": float(fraction),
+        "fraction_method": coverage["fraction_method"],
+        "source_identity": dict(source_identity),
+        "created_at": utc_now_iso(timespec="seconds"),
+    }
+    attached = store.related_record_queries.load(dataset_id, kind="asset")
+    if any(
+        item.get("role") == "boundary-clip"
+        and item.get("boundary_id") == boundary_id
+        and item.get("boundary_type") == boundary_type
+        and item.get("asset_id") != asset_id
+        for item in attached
+    ):
+        raise ValueError("a different clip already represents this boundary")
+    existing = next(
+        (item for item in attached if item.get("asset_id") == asset_id),
+        None,
+    )
+    if existing is not None:
+        asset["created_at"] = existing.get("created_at")
+        if asset != existing:
+            raise ValueError("boundary clip asset ID already names a different object")
+    # Reject serialization errors before changing the related-record catalog.
+    dataset_to_stac_item(record, attached_assets=[asset])
+    store.related_record_writes.save(dataset_id, asset, kind="asset")
     _write_stac_snapshot(store, record)
     return asset
 
