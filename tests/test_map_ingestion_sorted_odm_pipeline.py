@@ -21,6 +21,7 @@ from ingestion.dagster.dagster_sorted_odm_run_config import (
     map_sorted_odm_pipeline_run_config,
 )
 from ingestion.store import CatalogStore
+from ingestion.pipeline import register_dataset
 
 
 def test_sorted_odm_owners_keep_contracts_planning_and_publication_separate() -> None:
@@ -239,6 +240,125 @@ def test_catalog_registration_skips_missing_cog_then_registers_verified_product(
     }
 
 
+def _grouped_registration_report() -> dict[str, Any]:
+    metadata = _metadata_report()
+    source = metadata["set_validation"]["sets"][0]
+    source["set_prefix"] = "IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/group-001"
+    source["source_inputs"] = [
+        {
+            "dataset_id": "old-source-one",
+            "set_prefix": "IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002",
+            "source": "DJI_202601081557_002",
+        },
+        {
+            "dataset_id": "old-source-two",
+            "set_prefix": "IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081620_003",
+            "source": "DJI_202601081620_003",
+        },
+    ]
+    return build_sorted_odm_pipeline_report(
+        metadata, selected_set_id=source["relative_set_path"]
+    )
+
+
+def _register_physical_test_source(
+    store: CatalogStore, dataset_id: str, set_prefix: str
+) -> None:
+    register_dataset(
+        {
+            "dataset_id": dataset_id,
+            "asset_class": "drone_multispectral",
+            "modality": "multispectral",
+            "source": "m3m",
+            "capture_start": "2026-01-08T00:00:00Z",
+            "capture_end": "2026-01-08T23:59:59Z",
+            "processing_state": "registered",
+            "bbox": [-122.899, 38.454, -122.897, 38.456],
+            "geometry": {"type": "Point", "coordinates": [-122.898, 38.455]},
+            "storage_uri": f"s3://ihv-cenic/{set_prefix}/",
+        },
+        store,
+    )
+
+
+def test_group_registration_requires_physical_sources_without_creating_group_alias(
+    tmp_path,
+) -> None:
+    report = _grouped_registration_report()
+    store = CatalogStore.from_path(tmp_path / "catalog")
+    group_id = report["sets"][0]["set_id"]
+
+    with pytest.raises(ValueError, match="source prefix has 0 catalog records"):
+        register_published_sorted_odm_products(
+            report, store, public_asset_probe=lambda _uri: True
+        )
+
+    assert store.dataset_queries.list() == []
+    assert group_id not in [row.dataset_id for row in store.dataset_queries.list()]
+
+
+def test_group_registration_reuses_exact_physical_sources_and_corrects_alias_ids(
+    tmp_path,
+) -> None:
+    report = _grouped_registration_report()
+    store = CatalogStore.from_path(tmp_path / "catalog")
+    inputs = report["orthomosaic_products"][0]["source_metadata"]["source_inputs"]
+    _register_physical_test_source(store, "canonical-one", inputs[0]["set_prefix"])
+    _register_physical_test_source(store, "canonical-two", inputs[1]["set_prefix"])
+
+    result = register_published_sorted_odm_products(
+        report, store, public_asset_probe=lambda _uri: True
+    )
+
+    assert result["source_registration"]["registered_dataset_ids"] == []
+    assert result["source_registration"]["skipped_sets"][0]["reason"] == "virtual_group_source"
+    assert result["registered_orthomosaic_dataset_ids"] == [
+        report["orthomosaic_products"][0]["dataset_id"]
+    ]
+    derived = store.dataset_queries.load(result["registered_orthomosaic_dataset_ids"][0])
+    assert derived.data["derived_from"] == ["canonical-one", "canonical-two"]
+    assert [row["dataset_id"] for row in derived.data["source_metadata"]["source_inputs"]] == [
+        "canonical-one",
+        "canonical-two",
+    ]
+    assert report["sets"][0]["set_id"] not in [
+        row.dataset_id for row in store.dataset_queries.list()
+    ]
+
+
+def test_group_registration_rejects_duplicate_records_at_one_physical_prefix(
+    tmp_path,
+) -> None:
+    report = _grouped_registration_report()
+    store = CatalogStore.from_path(tmp_path / "catalog")
+    inputs = report["orthomosaic_products"][0]["source_metadata"]["source_inputs"]
+    _register_physical_test_source(store, "canonical-one", inputs[0]["set_prefix"])
+    _register_physical_test_source(store, "duplicate-one", inputs[0]["set_prefix"])
+    _register_physical_test_source(store, "canonical-two", inputs[1]["set_prefix"])
+
+    with pytest.raises(ValueError, match="source prefix has 2 catalog records"):
+        register_published_sorted_odm_products(
+            report, store, public_asset_probe=lambda _uri: True
+        )
+
+    assert report["sets"][0]["set_id"] not in [
+        row.dataset_id for row in store.dataset_queries.list()
+    ]
+
+
+def test_group_registration_rejects_repeated_physical_input(tmp_path) -> None:
+    report = _grouped_registration_report()
+    store = CatalogStore.from_path(tmp_path / "catalog")
+    inputs = report["orthomosaic_products"][0]["source_metadata"]["source_inputs"]
+    inputs[1]["set_prefix"] = inputs[0]["set_prefix"]
+    _register_physical_test_source(store, "canonical-one", inputs[0]["set_prefix"])
+
+    with pytest.raises(ValueError, match="lineage repeats a physical source"):
+        register_published_sorted_odm_products(
+            report, store, public_asset_probe=lambda _uri: True
+        )
+
+
 def test_catalog_registration_uses_cog_location_without_declared_product_prefix(
     tmp_path,
 ) -> None:
@@ -266,6 +386,21 @@ def test_catalog_registration_uses_cog_location_without_declared_product_prefix(
     assert derived.data["ihv_storage_prefix"] == (
         "IHV/PUBLISHED/COG/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002/"
     )
+
+
+def test_catalog_registration_accepts_source_destination_uri_without_prefix(tmp_path) -> None:
+    report = build_sorted_odm_pipeline_report(
+        _metadata_report(),
+        selected_set_id="H4/2026-01-08/m3m/DJI_202601081557_002",
+    )
+    report["sets"][0]["sorting_candidate"].pop("destination_prefix")
+    store = CatalogStore.from_path(tmp_path / "catalog")
+
+    result = register_published_sorted_odm_products(
+        report, store, public_asset_probe=lambda _uri: True
+    )
+
+    assert result["registered_orthomosaic_dataset_ids"] == ["derived-odm-h4-202601081557-002"]
 
 
 @pytest.mark.parametrize("public_cog_available", [False, True])

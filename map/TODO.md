@@ -307,16 +307,16 @@
     readback passed. A fresh whole-catalog audit found 31 other products with 48 unique
     unresolved source IDs. Reconcile those and prevent empty group aliases from returning on
     registration reruns. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
-  - September 24: 25 old IDs matched populated physical source records at exact S3 paths.
-    Their 54,158 objects were checked before a guarded transaction changed 23 product links.
-    Public STAC readback preserved every product asset map. Nine products and 23 unique source
-    IDs remain unresolved. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
-  - September 24: the remaining nine products were reconciled against 22 physical folders
-    and 74,430 saved ODM input photos. Twenty-one sources were registered, one existing
-    source was reused, and nine empty group aliases were retired. Six review rows tied to
-    the virtual groups were retired with audit history. Public readback passed. The live
-    catalog now has zero unresolved `derived_from` IDs. Prevent a registration rerun from
-    recreating empty group aliases before closing this task. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
+  - September 24: 25 old IDs matched populated physical source records at exact S3 paths. Their
+    54,158 objects were checked before a guarded transaction changed 23 product links. Public
+    STAC readback preserved every product asset map. Nine products and 23 unique source IDs
+    remain unresolved. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
+  - September 24: the remaining nine products were reconciled against 22 physical folders and
+    74,430 saved ODM input photos. Twenty-one sources were registered, one existing source was
+    reused, and nine empty group aliases were retired. Six review rows tied to the virtual
+    groups were retired with audit history. Public readback passed. The live catalog now has
+    zero unresolved `derived_from` IDs. Prevent a registration rerun from recreating empty
+    group aliases before closing this task. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
 
 - [ ] Prevent return-flight paths from inflating capture coverage. The July 15 P/Q set
       `DJI_202607151114_003` falsely covers 93.492% of F when its straight return leg enters a

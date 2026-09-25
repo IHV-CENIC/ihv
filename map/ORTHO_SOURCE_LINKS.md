@@ -33,8 +33,8 @@ does not claim a capture or raster footprint.
 
 The guarded catalog transaction added nine physical source records, retired the seven empty
 group aliases and their STAC/footprint rows, and changed four product records. Three of the
-four replaced old `m3m-capture` links with existing records at the same physical prefixes.
-The fourth replaced the F alias for the five-photo capture with the block I source ID. All ten
+four replaced old `m3m-capture` links with existing records at the same physical prefixes. The
+fourth replaced the F alias for the five-photo capture with the block I source ID. All ten
 orthomosaic product IDs, creation times, COG URIs, and STAC asset maps stayed the same. The
 group `source_set_id` values still name processing plans. `derived_from` names cataloged
 physical inputs.
@@ -58,33 +58,41 @@ products to use the existing source IDs. It did not change product IDs, COG URIs
 asset maps. A rollback simulation passed before the transaction. Public STAC readback confirmed
 all 23 links and asset maps after the transaction.
 
-The [alias-link plan](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/source-link-reconciliation-20260924/existing-alias-plan.json)
+The
+[alias-link plan](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/source-link-reconciliation-20260924/existing-alias-plan.json)
 has SHA-256 `76a4283e0cf41c5b90d38db1b4ed45e08637b5f5ef4a3bf89985fc19ed8f7aae`. The
 [public readback](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/source-link-reconciliation-20260924/existing-alias-public-readback.json)
-has SHA-256 `4c0b75112e5ecbb64ed89476d1b1f3e16117e4cd4ea7d769dc20da622953fadb`.
-A fresh whole-catalog check then found nine products with 23 unique unresolved source IDs.
-Their nine group source records pointed to empty S3 prefixes. The 22 distinct physical capture
-folders were present, including four under `IHV_UPLOAD/_unsorted/M3M/`. Saved ODM caches
-assigned all 74,430 input photos to one physical folder each. No photo name was unmatched or
-ambiguous. The August 4 mission used 3,075 images from its final capture; that folder holds
-3,099 images. The new source record counts all 3,099 physical images and records the 3,075
-photos that ODM used.
+has SHA-256 `4c0b75112e5ecbb64ed89476d1b1f3e16117e4cd4ea7d769dc20da622953fadb`. A fresh
+whole-catalog check then found nine products with 23 unique unresolved source IDs. Their nine
+group source records pointed to empty S3 prefixes. The 22 distinct physical capture folders
+were present, including four under `IHV_UPLOAD/_unsorted/M3M/`. Saved ODM caches assigned all
+74,430 input photos to one physical folder each. No photo name was unmatched or ambiguous. The
+August 4 mission used 3,075 images from its final capture; that folder holds 3,099 images. The
+new source record counts all 3,099 physical images and records the 3,075 photos that ODM used.
 
 A guarded transaction registered 21 physical source records, reused one existing record,
 retired nine empty group aliases, and fixed the nine product lineages. Two June 17 products
 share two physical captures and now use the same source IDs for them. The new IDs use the
-capture date and DJI folder name without an unverified route label. Their STAC geometry is
-the median geotagged ODM photo location. Their `needs_review` state retains the need for
-spatial classification. The four unsorted folders stayed in place.
+capture date and DJI folder name without an unverified route label. Their STAC geometry is the
+median geotagged ODM photo location. Their `needs_review` state retains the need for spatial
+classification. The four unsorted folders stayed in place.
 
 Six retired group aliases had review queue rows for a missing block ID. Those rows described
 the empty virtual group records. The transaction retired the rows with audit history. A
-rollback simulation passed first, including S3 object identity, ODM cache ETag, and review
-row checks. Public STAC readback found all 21 new sources and all nine product IDs, with
-the prior asset maps intact. It returned 404 for all nine retired aliases. The
+rollback simulation passed first, including S3 object identity, ODM cache ETag, and review row
+checks. Public STAC readback found all 21 new sources and all nine product IDs, with the prior
+asset maps intact. It returned 404 for all nine retired aliases. The
 [remaining-source plan](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/source-link-reconciliation-20260924/remaining-source-plan.json)
 has SHA-256 `71c0735aea4625529df84bbe4c1bc3871d86e784ed44fbc70d603bf57b5edaa7`. The
 [public readback](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/source-link-reconciliation-20260924/remaining-public-readback.json)
-has SHA-256 `fc848c5d59a98c425ee7cd49a8abca336fe07608622899c33dc9c07e51d48c29`.
-A fresh whole-catalog query found 206 records and zero unresolved `derived_from` IDs. The
-source-link TODO stays open until the registration path prevents empty group aliases on reruns.
+has SHA-256 `fc848c5d59a98c425ee7cd49a8abca336fe07608622899c33dc9c07e51d48c29`. A fresh
+whole-catalog query found 206 records and zero unresolved `derived_from` IDs. The source-link
+TODO stays open until the registration path prevents empty group aliases on reruns.
+
+The direct ODM registration path now checks whether a planned set names a physical capture. It
+skips catalog registration for a virtual group set. Before it writes a public COG product, it
+resolves every input to exactly one catalog source at that input's S3 prefix. It corrects an
+old input ID when the physical source has a different catalog ID. It rejects missing,
+duplicate, or repeated physical sources. A direct single-capture product must link to its
+registered source at the same sorted path. This guard prevents a plan rerun from restoring the
+empty group aliases or publishing a product with unresolved lineage.

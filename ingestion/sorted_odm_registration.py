@@ -21,6 +21,7 @@ from ingestion.sorted_odm_publication import (
     public_cog_spatial_metadata as _public_cog_spatial_metadata,
 )
 from ingestion.stac_registrar import register_report_stac_items
+from ingestion.report_sets import report_source_bucket
 from common.summary_values import sorted_string_counts
 from common.json_helpers import load_json_object
 from common.text_values import stripped_text as _stripped_text
@@ -63,7 +64,37 @@ def register_published_sorted_odm_products(
             dataset_id = _stripped_text(product.get("dataset_id"))
             if public_uri and dataset_id:
                 _derived_dataset_metadata(product, report_uri)
-    source_result = register_report_stac_items(prepared_report, store, report_uri=report_uri)
+    source_sets = list(prepared_report.get("sets", []))
+    virtual_ids = {
+        _stripped_text(product.get("source_set_id"))
+        for product in prepared_report.get("orthomosaic_products", [])
+        if isinstance(product, Mapping)
+        and product.get("derived_from") != [product.get("source_set_id")]
+    }
+    physical_sets = [
+        item
+        for item in source_sets
+        if isinstance(item, Mapping) and _is_physical_source_set(item, virtual_ids)
+    ]
+    virtual_sets = [
+        item
+        for item in source_sets
+        if isinstance(item, Mapping) and not _is_physical_source_set(item, virtual_ids)
+    ]
+    source_report = dict(prepared_report)
+    source_report["sets"] = physical_sets
+    source_result = register_report_stac_items(source_report, store, report_uri=report_uri)
+    if virtual_sets:
+        source_result["skipped_sets"].extend(
+            {"set_id": _stripped_text(item.get("set_id")), "reason": "virtual_group_source"}
+            for item in virtual_sets
+        )
+        summary = source_result["summary"]
+        summary["selected_set_count"] = len(source_sets)
+        summary["skipped_set_count"] = len(source_result["skipped_sets"])
+        summary["by_skip_reason"] = sorted_string_counts(
+            item["reason"] for item in source_result["skipped_sets"]
+        )
     registered: list[str] = []
     skipped: list[dict[str, str]] = []
     for product in prepared_report.get("orthomosaic_products", []):
@@ -77,7 +108,14 @@ def register_published_sorted_odm_products(
         if not probe(public_uri):
             skipped.append({"dataset_id": dataset_id, "reason": "published_cog_not_found"})
             continue
-        record = register_dataset(_derived_dataset_metadata(product, report_uri), store)
+        metadata = _derived_dataset_metadata(product, report_uri)
+        _resolve_cataloged_sources(
+            metadata,
+            store,
+            bucket=report_source_bucket(prepared_report),
+            source_sets=source_sets,
+        )
+        record = register_dataset(metadata, store)
         registered.append(record.dataset_id)
 
     return {
@@ -180,6 +218,93 @@ def _derived_dataset_metadata(
     if report_uri:
         metadata["source_report"] = report_uri
     return metadata
+
+
+def _is_physical_source_set(item: Mapping[str, Any], virtual_ids: set[str]) -> bool:
+    """Accept a set only when it names its own physical capture prefix."""
+
+    set_id = _stripped_text(item.get("set_id"))
+    if set_id in virtual_ids:
+        return False
+    extracted = item.get("extracted_metadata")
+    inputs = extracted.get("source_inputs") if isinstance(extracted, Mapping) else None
+    if not inputs:
+        return True
+    if not isinstance(inputs, list) or len(inputs) != 1 or not isinstance(inputs[0], Mapping):
+        return False
+    return _stripped_text(inputs[0].get("dataset_id")) == set_id and _stripped_text(
+        inputs[0].get("set_prefix")
+    ).rstrip("/") == _source_set_prefix(item)
+
+
+def _resolve_cataloged_sources(
+    metadata: dict[str, Any], store: Any, *, bucket: str, source_sets: list[Any]
+) -> None:
+    """Bind each published product input to one source at its physical S3 path."""
+
+    derived_from = metadata.get("derived_from")
+    if not isinstance(derived_from, list) or not derived_from:
+        raise ValueError("published ODM product has no source lineage")
+    source_metadata = metadata.get("source_metadata")
+    inputs = (
+        source_metadata.get("source_inputs") if isinstance(source_metadata, dict) else None
+    )
+    if inputs:
+        if not isinstance(inputs, list) or len(inputs) != len(derived_from) or not bucket:
+            raise ValueError("published ODM source inputs do not match lineage")
+        sources_by_uri: dict[str, list[Any]] = {}
+        for source in store.dataset_queries.list():
+            if source.asset_class == metadata.get("source_asset_class"):
+                uri = _stripped_text(source.data.get("storage_uri")).rstrip("/")
+                sources_by_uri.setdefault(uri, []).append(source)
+        for index, item in enumerate(inputs):
+            if not isinstance(item, Mapping) or item.get("dataset_id") != derived_from[index]:
+                raise ValueError("published ODM source inputs do not match lineage")
+            prefix = _stripped_text(item.get("set_prefix")).strip("/")
+            if not prefix:
+                raise ValueError("published ODM source input has no physical prefix")
+            uri = f"s3://{bucket}/{prefix}"
+            matches = sources_by_uri.get(uri, [])
+            if len(matches) != 1:
+                raise ValueError(
+                    f"published ODM source prefix has {len(matches)} catalog records: {uri}"
+                )
+            derived_from[index] = matches[0].dataset_id
+            updated_input = dict(item)
+            updated_input["dataset_id"] = matches[0].dataset_id
+            inputs[index] = updated_input
+        if len(set(derived_from)) != len(derived_from):
+            raise ValueError("published ODM lineage repeats a physical source")
+        return
+
+    source_id = _stripped_text(derived_from[0])
+    if len(derived_from) != 1 or source_id != _stripped_text(metadata.get("source_set_id")):
+        raise ValueError("published ODM product has no physical source inputs")
+    source = store.dataset_queries.load(source_id)
+    if source.asset_class != metadata.get("source_asset_class"):
+        raise ValueError("published ODM source asset class does not match product")
+    set_rows = [
+        item
+        for item in source_sets
+        if isinstance(item, Mapping) and _stripped_text(item.get("set_id")) == source_id
+    ]
+    if len(set_rows) != 1 or not bucket:
+        raise ValueError("published ODM product has no unique physical source set")
+    prefix = _source_set_prefix(set_rows[0])
+    if source.data.get("storage_uri", "").rstrip("/") != f"s3://{bucket}/{prefix}":
+        raise ValueError("published ODM source record does not match physical prefix")
+
+
+def _source_set_prefix(item: Mapping[str, Any]) -> str:
+    """Return the prepared sorting candidate's destination S3 key."""
+
+    candidate = item.get("sorting_candidate")
+    if not isinstance(candidate, Mapping):
+        return ""
+    prefix = _stripped_text(candidate.get("destination_prefix"))
+    if not prefix and is_s3_uri(candidate.get("destination_uri")):
+        _, prefix = parse_s3_uri(str(candidate["destination_uri"]))
+    return prefix.strip("/")
 
 
 __all__ = [
