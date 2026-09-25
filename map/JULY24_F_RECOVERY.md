@@ -297,6 +297,51 @@ has SHA-256 `4c000f7d3c15c8bdbaf17897890f1cb62a8ee708d17803bf55e69def3c6426ad`. 
 projection scripts, results, source-image match summary, terrain context, and hashes of the
 four input reconstruction and mesh files. S3 readback matched the local archive.
 
+## Source track graph
+
+The rebuilt-cache trial saved `opensfm/tracks.csv` as a binary OpenSfM v102 file. A parser
+following the
+[pinned OpenSfM reader](https://github.com/OpenDroneMap/OpenSfM/blob/c5328439465e6ace011f39077d1077d7b1cdd65d/opensfm/src/map/src/tracks_manager.cc)
+found 311,685 observations across 194 shots and 128,689 track IDs. The saved reconstruction
+contains 191 shots and 117,393 point IDs. These counts match the trial's OpenSfM statistics.
+Its reported 287,403 reconstructed-point track observations include 35 observations from the
+three shots without final poses. The other 287,368 belong to retained shots.
+
+| Green image pair | Shared track IDs | IDs also in final 3D points |
+| ---------------- | ---------------: | --------------------------: |
+| 0087–0094        |                0 |                           0 |
+| 0087–0105        |               82 |                          79 |
+| 0094–0111        |               58 |                          56 |
+| 0118–0131        |               43 |                           6 |
+| 0156–0138        |               88 |                           7 |
+| 0156–0144        |               30 |                           1 |
+
+The two central seam frames have no direct shared track and no common neighbor in the graph
+built from IDs that became 3D points. They connect only through other retained shots. Even the
+route that maximizes its weakest link crosses an edge with 21 shared point IDs. An exploratory
+50-ID edge cutoff splits the 191 retained shots into groups of 97, 93, and 1; 0087 and 0094
+fall in different groups. This cutoff is a diagnostic view of the graph, not a quality gate.
+
+| Shot without final pose | All track observations | Track IDs in final 3D points |
+| ----------------------- | ---------------------: | ---------------------------: |
+| 0118                    |                    721 |                           15 |
+| 0149                    |                    515 |                           10 |
+| 0156                    |                    900 |                           10 |
+
+The omitted shots had detected features, but few of their track IDs became 3D points. A shared
+point ID does not prove that every observation was accepted into the final camera solution.
+These counts do not isolate why the poses were omitted or prove zero physical overlap. Together
+with the independent native-image and footprint checks, they give no basis for another full ODM
+trial that only increases matcher neighbors. Review the source flight coverage or obtain new
+overlapping imagery before selecting a replacement. Keep the three checkpoints, trial outputs,
+and publication hold.
+
+The
+[track graph archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-f-track-graph-20260925/evidence.tgz)
+has SHA-256 `1acdb9827b951aa851a10253a662160bf6e81248ed158944102b0e70408da1a1`. It contains the
+exact binary track file, saved reconstruction and statistics, object identity, parser, and
+results. S3 readback matched the local archive.
+
 ## Independent terrain comparison
 
 The

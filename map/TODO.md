@@ -299,6 +299,12 @@
     large relative western terrain defect, not absolute survey accuracy. Keep both trials and
     the catalog on hold. The remaining work is to resolve the central seam, empty rows, and
     source track geometry before selecting a replacement. Evidence: `map/JULY24_F_RECOVERY.md`.
+  - September 25: decode the saved binary OpenSfM track file. Central frames 0087 and 0094
+    share no track ID; their strongest alternate camera path has a 21-ID bottleneck. Omitted
+    shots 0118, 0149, and 0156 each have only 10–15 track IDs that became final 3D points,
+    despite hundreds of raw observations. Review source flight coverage or obtain new
+    overlapping imagery before another full trial. Keep both trials and the catalog on hold.
+    Evidence: `map/JULY24_F_RECOVERY.md`.
 
 - [x] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
       under the September 20 whole-set oblique exclusion. Retain the following historical
