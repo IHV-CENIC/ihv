@@ -69,3 +69,13 @@ Omit `--set` to replay all seven sets. A future source move needs a new verified
 `current_source_prefix` in the manifest. Keep the original reviewed source prefix and digest.
 The area report is an explicit review input. Scheduled intake does not yet generate area
 coverage. This replay does not approve assignments, group sets, move media, or tag objects.
+
+## Rollout blocker
+
+At 12:50 UTC on September 25, the GitLab registry answered manifest requests with its normal
+401 authentication challenge. The repository registry probe then received HTTP 503 during the
+GitLab token exchange for both the staged Dagster image digest and the digest used by the live
+Deployments. GitLab's root and health URLs also returned 503 from this Mac; its health URL
+returned 503 from a running Dagster Pod. The image manifests were not read. Verify the digest
+after GitLab recovers, then deploy the controller and replay the reviewed coverage before
+closing the task.

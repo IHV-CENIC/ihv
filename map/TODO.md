@@ -400,6 +400,11 @@
   - September 25: Kubernetes namespace access recovered, but an independent registry read of
     the staged digest returned HTTP 503. The live daemon, webserver, and run launcher still use
     the previous image. Keep rollout and production replay open.
+  - September 25 12:50 UTC: the registry returned its normal 401 authentication challenge for
+    both the staged digest and the live digest, but the GitLab token exchange returned 503 for
+    both. GitLab's root and health URLs also returned 503 from this Mac. Its health URL
+    returned 503 from a running Dagster Pod. The probe could not establish either digest.
+    Recheck the exact staged digest after GitLab recovers before rollout.
 
 - [x] Verify the July 24 B-North recovery after node eviction. Kubernetes recorded a taint
       eviction and node API connectivity loss. The retry downloaded fresh sources and excluded

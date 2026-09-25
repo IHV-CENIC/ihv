@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Isolate the Dagster rollout blocker to GitLab's token service, which returned HTTP 503 from
+  the local Mac. GitLab's health URL also failed from a cluster Pod. Keep rollout open.
 - Decode the held July 24 F OpenSfM track graph. Confirm no direct central seam track and weak
   final-point links for all three omitted shots; retain the publication hold.
 - Measure local spectral-band matches in two June multispectral COGs. Keep broader NIR
