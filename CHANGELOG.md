@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Check public COG and STAC delivery for five combined Big-route missions and sample their
+  valid raster coverage within all four route boundaries.
 - Record the current NRP OIDC and registry access blockers for the pending map rollout.
 - Reconcile current S3 paths, filenames, and sizes for 21 held M3M sources without clearing
   their processing holds.
