@@ -7,6 +7,8 @@
 - Roll out the input-family guard to the West Dagster run launcher, daemon, and webserver.
 - Reconcile twelve historical orthomosaic source links against physical capture folders and
   retire seven empty group source aliases.
+- Replace 25 older orthomosaic source IDs with their existing physical source records across
+  23 products.
 
 - Check July 24 F native Green image matches independently against a connected comparison pair.
 

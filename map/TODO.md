@@ -307,6 +307,10 @@
     readback passed. A fresh whole-catalog audit found 31 other products with 48 unique
     unresolved source IDs. Reconcile those and prevent empty group aliases from returning on
     registration reruns. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
+  - September 24: 25 old IDs matched populated physical source records at exact S3 paths.
+    Their 54,158 objects were checked before a guarded transaction changed 23 product links.
+    Public STAC readback preserved every product asset map. Nine products and 23 unique source
+    IDs remain unresolved. Evidence: `map/ORTHO_SOURCE_LINKS.md`.
 
 - [ ] Prevent return-flight paths from inflating capture coverage. The July 15 P/Q set
       `DJI_202607151114_003` falsely covers 93.492% of F when its straight return leg enters a

@@ -51,6 +51,17 @@ has SHA-256 `40ec237dd40bc06b15bd887514f912de9150e5c44db6c7b1b977a1378fc874a4`. 
 and guarded scripts remain in `tmp/source-links-20260924/`.
 
 A whole-catalog check after this repair found 31 other products with 48 unique unresolved
-source IDs. Most use older `m3m-capture` names. Several mission groups name uncataloged
-physical inputs. The source-link TODO stays open for those records and for preventing a future
-registration run from recreating empty group aliases.
+source IDs. Twenty-five of those IDs named populated physical source records under older
+`m3m-capture` names. Their exact S3 paths matched 25 existing source records. A fresh listing
+checked 54,158 objects under those paths. A guarded transaction updated the lineage of 23
+products to use the existing source IDs. It did not change product IDs, COG URIs, or public
+asset maps. A rollback simulation passed before the transaction. Public STAC readback confirmed
+all 23 links and asset maps after the transaction.
+
+The [alias-link plan](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/source-link-reconciliation-20260924/existing-alias-plan.json)
+has SHA-256 `76a4283e0cf41c5b90d38db1b4ed45e08637b5f5ef4a3bf89985fc19ed8f7aae`. The
+[public readback](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/source-link-reconciliation-20260924/existing-alias-public-readback.json)
+has SHA-256 `4c0b75112e5ecbb64ed89476d1b1f3e16117e4cd4ea7d769dc20da622953fadb`.
+A fresh whole-catalog check found nine products with 23 unique unresolved source IDs. The
+source-link TODO stays open for those physical inputs and for preventing a future registration
+run from recreating empty group aliases.
