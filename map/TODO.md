@@ -371,6 +371,12 @@
       preserve its COG for audit. Other cross-source registration and finer boundary coverage
       remain open. Evidence: `map/COMBINED_MISSION_RASTER_AUDIT.md` and
       `map/AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
+    - September 25: a ten-join public COG screen found torn rows near the July 27 Big 2–3 to
+      Big 3–4 source join. ODM's average GPS error is 26.104 m, versus 0.268–3.648 m for the
+      other four combined groups. Optimized July 27 camera positions differ from their input
+      geotags by up to 490.950 m. Hold this product from quality acceptance and public
+      measurement use. A guarded public raster hold and a reconstruction diagnosis remain.
+      Evidence: `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
     - September 25 access check: a fresh `kubectl` request reached the documented NRP OIDC
       client, but Authentik returned `Bad Request` before sign-in. The current
       `https://nrp.ai/config` file has the same issuer and client ID as the local config. The

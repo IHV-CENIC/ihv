@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Find July 27 combined-mission geometry defects and large ODM camera-to-GPS differences;
+  record a quality hold pending guarded public-map removal and reconstruction diagnosis.
 - Compare the duplicate August 11 Big 4 orthomosaics and select the combined product for public
   catalog retention after a guarded live retirement.
 - Check public COG and STAC delivery for five combined Big-route missions and sample their
