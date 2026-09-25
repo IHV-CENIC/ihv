@@ -21,8 +21,9 @@ been tested on this gateway.
   Secondary quote candidate.
   [Product](https://www.tesswave.com/product/2-4-ghz-16dbi-yagi-wifi-antenna/).
 
-The Rokland collection of 2.4 GHz Yagi antennas currently shows zero products:
-https://store.rokland.com/collections/yagi-antennas-2-4-ghz
+The
+[Rokland collection of 2.4 GHz Yagi antennas](https://store.rokland.com/collections/yagi-antennas-2-4-ghz)
+currently shows zero products.
 
 ## Connection remains conditional
 
