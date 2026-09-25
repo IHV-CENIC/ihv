@@ -244,6 +244,10 @@
     samples; missing shots 0118 and 0156 reduce estimated support farther east. This model does
     not prove native-pixel overlap. Verify that overlap and the western terrain height before
     another reconstruction trial. Evidence: `map/JULY24_F_RECOVERY.md`.
+  - September 24: the saved Green match arrays contain no 0087–0094 pair across the central
+    seam, while both shots match other frames. Missing reconstruction shots 0118 and 0156 also
+    have matches to retained frames. Review native overlap and track geometry before changing
+    matching settings; keep the quality hold.
 
 - [x] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
       under the September 20 whole-set oblique exclusion. Retain the following historical

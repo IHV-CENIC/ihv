@@ -223,3 +223,26 @@ calculation. It is evidence of thin or missing reconstruction support, not a nat
 coverage measurement. The native sample contact sheet and calculation are under
 `tmp/july24-f-20260924/rebuild-analysis/`. Check actual image overlap and the west-edge height
 defect before selecting a new trial. The F publication hold remains.
+
+## Saved feature matches at the seam
+
+The original checkpoint retains OpenSfM pairwise match files for the Green images. Their saved
+arrays contain these pair counts:
+
+| Green image pair | Saved matches |
+| ---------------- | ------------: |
+| 0087–0094        |             0 |
+| 0087–0105        |            63 |
+| 0094–0111        |            47 |
+| 0118–0131        |            40 |
+| 0156–0138        |            81 |
+| 0156–0144        |            25 |
+
+Shots 0087 and 0094 sit on opposite sides of the thinly supported central seam. The saved
+matcher found no pairwise link between them, although each has matches to another shot. The two
+missing reconstruction shots, 0118 and 0156, also have saved matches to retained shots. Their
+absence cannot be explained as a complete lack of detected image matches. These counts do not
+establish actual footprint overlap, why the three camera poses were rejected, or ground-height
+accuracy. The inspected match files are under
+`tmp/july24-f-20260924/rebuild-analysis/matches/`. Check the native overlap and reconstruction
+track geometry before changing matching settings or reprocessing F.
