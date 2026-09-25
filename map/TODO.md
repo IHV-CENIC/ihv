@@ -139,10 +139,13 @@
     seconds. The four ODM reports have no GCPs or independent checkpoint result. Obtain
     surveyed checkpoints before claiming absolute accuracy, and define how source RTK solution
     status affects future publication. Evidence: `ODM_RTK_GCP_AUDIT.md`.
-  - The current COG Job checks dimensions and band count. Registration checks public range
-    access, TiTiler metadata, and footprint. Neither measures valid pixel coverage, row gaps,
-    or cross-band alignment. Add a measured valid-pixel gate and test it against representative
-    RGB and multispectral products before relying on automatic publication.
+  - September 25: the repository publisher now measures valid COG pixels inside assigned live
+    boundaries before catalog registration. Four retained June multispectral products pass the
+    99% overview screen; the held July 27 H4 product has 90.00% boundary coverage and fails.
+    The screen also has synthetic internal-gap and cropped-COG tests. Rollout and a live
+    admitted-job check remain blocked by OIDC. This coarse screen cannot establish row geometry
+    or cross-band alignment; review those on representative RGB and multispectral outputs. See
+    `ODM_COG_COVERAGE_GATE.md`.
 
 - [x] Prepare verified ODM metadata before reserving heavy processing resources. Large M3M jobs
       spend substantial time reading metadata with low CPU use. Preserve the pinned ODM parser,

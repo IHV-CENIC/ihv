@@ -52,7 +52,7 @@ def read_rasterio_metadata(path: Path) -> dict[str, Any]:
         CRS, bounds, band, data-type, dimension, and nodata metadata from Rasterio.
     """
 
-    import rasterio  # type: ignore[import-not-found]
+    import rasterio  # type: ignore
 
     with rasterio.open(path) as dataset:
         bounds = dataset.bounds

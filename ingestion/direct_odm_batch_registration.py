@@ -13,6 +13,7 @@ from typing import Any, Protocol
 from ingestion.catalog_backends import catalog_store_from_settings as _catalog_store
 from ingestion.direct_odm_batch_context import RegistrationContext
 from ingestion.direct_odm_geometry_review import gate_odm_geometry as _gate_odm_geometry
+from ingestion.direct_odm_cog_coverage_review import gate_cog_coverage as _gate_cog_coverage
 from ingestion.sorted_odm_publication import (
     public_asset_is_available as _public_asset_is_available,
 )
@@ -95,6 +96,13 @@ def register_publication(
     if verification["status"] != "verified":
         transition.execution["state"] = "awaiting_public_cog"
         transition.execution["reason"] = str(verification["reason"])
+        return transition.result()
+    if not _gate_cog_coverage(
+        transition.product,
+        transition.execution,
+        transition.context.report_directory,
+        transition.dataset_id,
+    ):
         return transition.result()
     store = _catalog_store(
         store_kind=transition.context.store_kind,

@@ -177,9 +177,11 @@ Jobs already processing retain their recorded settings. New jobs use this policy
 controller reload. Track older outputs for comparison and selective reprocessing. The new
 defaults are configured and tested as commands. Their image-quality improvement still requires
 completed comparisons. The COG Job checks dimensions and band count after conversion.
-Registration checks public range access, TiTiler metadata, and the WGS84 footprint. Neither
-stage measures valid pixel coverage, row gaps, or cross-band alignment. Automatic publication
-gating remains open work in `TODO.md`.
+Registration checks public range access, TiTiler metadata, the WGS84 footprint, and measured
+valid pixels inside assigned live boundaries. The
+[COG coverage screen](ODM_COG_COVERAGE_GATE.md) holds products with less than 99% sampled
+boundary coverage. It still needs live rollout and does not measure row geometry or cross-band
+alignment. These checks remain open in `TODO.md`.
 
 ## Sources
 
