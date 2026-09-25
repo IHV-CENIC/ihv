@@ -115,6 +115,8 @@
   complete source is recovered and verified. Evidence: `map/MARCH25_VIDEO_RECOVERY_AUDIT.md`,
   `integrity_holds`.
 
+<!-- working-on: Validate the quality-focused ODM policy on RGB and multispectral captures. -->
+
 - [/] Validate the quality-focused ODM policy on RGB and multispectral captures. Remove the RGB
   sparse-only shortcut, use high dense reconstruction, retain sensor calibration, and keep GSD
   limits. Double standard processing memory and allow 48 hours. Verify the live controller uses
@@ -125,6 +127,12 @@
   59/67 positions. Fixed-grid gaps declined from 10.08% to 9.07%, but row distortion and
   eastern gaps remain. Keep the current publication. The comparison changes shot parameters, so
   it does not isolate one setting.
+  - September 25: the repository publisher now holds RGB and multispectral outputs when ODM
+    retains fewer than 90% of initial camera shots or reports more than one component. Four
+    retained June reports keep 99.78%–100%; the held July 27 H4 control keeps 59/67. This
+    screen cannot detect warped rows or band misalignment. Focused tests pass. Kubernetes OIDC
+    discovery still returns HTTP 500, so rollout and a live admitted-job check remain open.
+    Evidence: `ODM_SHOT_COMPLETENESS_GATE.md`.
 
 - [x] Prepare verified ODM metadata before reserving heavy processing resources. Large M3M jobs
       spend substantial time reading metadata with low CPU use. Preserve the pinned ODM parser,

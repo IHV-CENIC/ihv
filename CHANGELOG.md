@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Hold direct-ODM RGB and multispectral publication when fewer than 90% of initial shots
+  reconstruct or the result has more than one component. Live rollout remains pending.
 - Review additional May 29 H4 and Cb video frames and retain the single held source with both
   links while its exact H4 viewing footprint remains unresolved.
 - Trace July 27 combined-mission camera jumps through the saved OpenSfM match graph and name

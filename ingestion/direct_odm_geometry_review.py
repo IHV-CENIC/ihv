@@ -1,4 +1,4 @@
-"""Hold multispectral ODM products with gross camera-to-GPS disagreement.
+"""Hold ODM products with poor shot retention or gross camera-to-GPS disagreement.
 
 This is a publication screen, not an absolute accuracy certificate. The ODM report is read
 from the verified workspace upload before a COG Job or catalog write can proceed.
@@ -26,10 +26,12 @@ _BUCKET = "ihv-cenic"
 _MAX_REPORT_BYTES = 1024 * 1024
 _MAX_AVERAGE_GPS_ERROR_M = 5.0
 _MAX_GPS_CE90_M = 10.0
+_MIN_RECONSTRUCTED_SHOT_RATIO = 0.90
+_SUPPORTED_ASSET_CLASSES = frozenset({"drone_rgb_image", "drone_multispectral"})
 
 
 def review_odm_geometry(entry: Mapping[str, Any]) -> dict[str, Any]:
-    """Read one uploaded ODM report and classify gross multispectral geometry.
+    """Read one ODM report and screen shot retention and GPS geometry.
 
     A missing or malformed report fails the gate. A transport error leaves publication waiting
     so a later controller tick can retry without rerunning ODM.
@@ -41,8 +43,17 @@ def review_odm_geometry(entry: Mapping[str, Any]) -> dict[str, Any]:
     result: dict[str, Any] = {
         "source_uri": source_uri,
         "policy": {
-            "max_average_gps_error_m": _MAX_AVERAGE_GPS_ERROR_M,
-            "max_gps_ce90_m": _MAX_GPS_CE90_M,
+            "min_reconstructed_shot_ratio": _MIN_RECONSTRUCTED_SHOT_RATIO,
+            "max_reconstruction_components": 1,
+            "gps_error_screen": entry.get("asset_class") == "drone_multispectral",
+            **(
+                {
+                    "max_average_gps_error_m": _MAX_AVERAGE_GPS_ERROR_M,
+                    "max_gps_ce90_m": _MAX_GPS_CE90_M,
+                }
+                if entry.get("asset_class") == "drone_multispectral"
+                else {}
+            ),
         },
     }
     try:
@@ -62,36 +73,54 @@ def review_odm_geometry(entry: Mapping[str, Any]) -> dict[str, Any]:
         return {**result, "status": "failed", "reason": "odm_geometry_stats_too_large"}
     try:
         stats = json.loads(raw)
-        gps = stats["gps_errors"]
         reconstruction = stats["reconstruction_statistics"]
-        average_value = gps["average_error"]
-        ce90_value = gps["ce90"]
+        initial = reconstruction["initial_shots_count"]
         shots = reconstruction["reconstructed_shots_count"]
+        components = reconstruction["components"]
         if (
-            type(average_value) not in (int, float)
-            or type(ce90_value) not in (int, float)
+            type(initial) is not int
             or type(shots) is not int
-            or reconstruction["has_gps"] is not True
+            or type(components) is not int
+            or initial <= 0
+            or shots <= 0
+            or shots > initial
+            or components <= 0
         ):
-            raise ValueError("invalid ODM GPS statistics")
-        average = float(average_value)
-        ce90 = float(ce90_value)
-        if (
-            shots <= 0
-            or not math.isfinite(average)
-            or not math.isfinite(ce90)
-            or average < 0
-            or ce90 < 0
-        ):
-            raise ValueError("invalid ODM GPS statistics")
+            raise ValueError("invalid ODM reconstruction statistics")
+        ratio = shots / initial
+        result["metrics"] = {
+            "initial_shots": initial,
+            "reconstructed_shots": shots,
+            "reconstructed_shot_ratio": ratio,
+            "reconstruction_components": components,
+        }
+        if entry.get("asset_class") == "drone_multispectral":
+            gps = stats["gps_errors"]
+            average_value = gps["average_error"]
+            ce90_value = gps["ce90"]
+            if (
+                type(average_value) not in (int, float)
+                or type(ce90_value) not in (int, float)
+                or reconstruction["has_gps"] is not True
+            ):
+                raise ValueError("invalid ODM GPS statistics")
+            average = float(average_value)
+            ce90 = float(ce90_value)
+            if (
+                not math.isfinite(average)
+                or not math.isfinite(ce90)
+                or average < 0
+                or ce90 < 0
+            ):
+                raise ValueError("invalid ODM GPS statistics")
+            result["metrics"].update({"average_gps_error_m": average, "gps_ce90_m": ce90})
     except (ValueError, TypeError, KeyError, OverflowError, json.JSONDecodeError):
         return {**result, "status": "failed", "reason": "odm_geometry_stats_invalid"}
-    result["metrics"] = {
-        "average_gps_error_m": average,
-        "gps_ce90_m": ce90,
-        "reconstructed_shots": shots,
-    }
-    if average > _MAX_AVERAGE_GPS_ERROR_M or ce90 > _MAX_GPS_CE90_M:
+    if ratio < _MIN_RECONSTRUCTED_SHOT_RATIO or components != 1:
+        return {**result, "status": "failed", "reason": "odm_reconstruction_incomplete"}
+    if entry.get("asset_class") == "drone_multispectral" and (
+        average > _MAX_AVERAGE_GPS_ERROR_M or ce90 > _MAX_GPS_CE90_M
+    ):
         return {**result, "status": "failed", "reason": "odm_gps_error_exceeds_limit"}
     return {**result, "status": "passed"}
 
@@ -101,9 +130,9 @@ def gate_odm_geometry(
     execution: dict[str, Any],
     report_directory: Path,
 ) -> bool:
-    """Persist the review and block publication unless its GPS screen passes."""
+    """Persist the review and block publication unless its geometry screens pass."""
 
-    if entry.get("asset_class") != "drone_multispectral":
+    if entry.get("asset_class") not in _SUPPORTED_ASSET_CLASSES:
         return True
     review = review_odm_geometry(entry)
     path = (

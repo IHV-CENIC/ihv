@@ -88,19 +88,22 @@ texture is warped. The source and COG remain intact. See `MARCH25_F_ORIENTATION_
 
 ## Postprocessing geometry screen
 
-The direct-ODM batch checks the uploaded `odm_report/stats.json` before it submits a COG Job.
-It checks again before catalog registration. For a multispectral product with source GPS,
-average camera-to-GPS error must be at most 5 m and horizontal CE90 at most 10 m. A missing,
-oversized, or invalid report fails the entry. A temporary S3 read error leaves the entry at its
-current publication state for another tick. The decision and report digest are saved in a
-per-set `*-geometry-review.json` report.
+The repository direct-ODM batch checks the uploaded `odm_report/stats.json` before it submits a
+COG Job. It checks again before catalog registration. Both RGB and multispectral products must
+reconstruct at least 90% of initial camera shots in one component. For a multispectral product
+with source GPS, average camera-to-GPS error must be at most 5 m and horizontal CE90 at most 10
+m. A missing, oversized, or invalid report fails the entry. A temporary S3 read error leaves
+the entry at its current publication state for another tick. The decision and report digest are
+saved in a per-set `*-geometry-review.json` report. The shot rule, retained report examples,
+and live rollout status are in `ODM_SHOT_COMPLETENESS_GATE.md`.
 
-These limits screen out gross reconstruction drift. They do not prove absolute accuracy,
-cross-source alignment, local image detail, or cross-band registration. The five current
-Big-route ODM reports pass for July 20, August 4, August 11, and August 17. July 27 fails with
-26.104 m average error and 44.871 m CE90. See `JULY27_COMBINED_GEOMETRY_REVIEW.md` for its
-visible damage and source-by-source camera differences. The deployed controller still needs the
-new screen, and the historical July 27 catalog item needs a separate guarded public hold.
+These limits screen out lost camera shots and gross reconstruction drift. They do not prove
+absolute accuracy, cross-source alignment, local image detail, or cross-band registration. The
+five current Big-route ODM reports pass for July 20, August 4, August 11, and August 17. July
+27 fails with 26.104 m average error and 44.871 m CE90. See
+`JULY27_COMBINED_GEOMETRY_REVIEW.md` for its visible damage and source-by-source camera
+differences. The deployed controller still needs both new screens, and the historical July 27
+catalog item needs a separate guarded public hold.
 
 ## Production settings
 
