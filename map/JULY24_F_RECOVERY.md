@@ -177,3 +177,30 @@ bounded trial, valid F area rose from 94.959% to 96.873%, but the seam remains. 
 not a native-pixel band-registration test. Keep this trial, its checkpoint source, and the
 earlier trials isolated. **Do not publish a COG or catalog item** until the seam, remaining row
 gaps, and ground-height accuracy are resolved with stronger evidence.
+
+## Terrain and seam follow-up
+
+The 191-shot checkpoint's terrain mesh has a deeper western depression than the separate
+188-shot bounded trial. The mesh files downloaded from S3 match their single-part ETags. The
+191-shot mesh has the same ETag in the v2 checkpoint and rebuilt-cache output, so the cache
+rebuild did not create this terrain change.
+
+| Mesh                   | Vertices | Lowest mesh height | Vertices below −20 m inside F |
+| ---------------------- | -------: | -----------------: | ----------------------------: |
+| Bounded 188-shot trial |  199,748 |          −16.753 m |                             0 |
+| Reused 191-shot trial  |  198,102 |          −62.890 m |                           773 |
+
+The inside-F count uses the exact F polygon from the raster audit, projected onto the mesh's
+UTM grid. The reused mesh has 3,571 vertices below −20 m overall; 773 are inside F near its
+western edge. Its inside-F first height percentile is −6.02 m, versus −1.78 m in the bounded
+trial. These model heights are not an absolute ground survey. The large local drop is enough to
+keep the reused surface out of publication pending an independent height check.
+
+The reused reconstruction retains 191 of 194 Green camera positions. The three missing shots
+are 0118, 0149, and 0156 near the centre and east, away from the western mesh depression. The
+saved OpenSfM overlap image and all four band previews still show the broad central seam. This
+visual match suggests weak reconstruction support there; it does not prove that the native
+images lack coverage. Check source footprints and native pixel windows before choosing another
+full ODM trial or a bounded partial product. Preserve both trial workspaces and the failed
+checkpoint. S3 keys, object identities, mesh hashes, vertex counts, the F intersection check,
+and shot positions are in `tmp/july24-f-20260924/rebuild-analysis/`.

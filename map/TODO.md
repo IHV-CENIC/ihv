@@ -235,7 +235,10 @@
     nested undistorted images. It retained the saved 191-shot reconstruction. A full F raster
     audit found 96.873% valid pixels, up from 94.959% in the first bounded trial, but 250 F
     rows remain empty. All four band previews still show a central featureless seam and
-    west-edge gaps. Keep publication on hold pending seam, row-gap, and ground-height review.
+    west-edge gaps. The reused terrain mesh reaches −62.890 m; 773 vertices below −20 m lie
+    inside F near the west edge, while the 188-shot trial has none. Three unreconstructed shots
+    lie near the centre and east. Keep publication on hold pending seam, row-gap,
+    source-footprint, and independent ground-height review.
 
 - [x] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
       under the September 20 whole-set oblique exclusion. Retain the following historical
