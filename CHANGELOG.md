@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Project the July 24 F native Green frames through both saved reconstructions. Find thin
+  central pair support at local terrain height and keep the isolated trials on quality hold.
 - Hold direct-ODM catalog registration when a COG covers less than 99% of its assigned live
   boundary; retain a measured coverage report and validate the screen against June and H4 COGs.
 - Correct the ODM quality record: current COG conversion and registration do not measure valid

@@ -254,3 +254,45 @@ had 48 candidates and 18 inliers with the same settings. This supports the saved
 the selected central pair has no reliable shared feature geometry in these tests. Repeating
 vineyard rows can create false feature matches, so this still does not prove zero physical
 overlap. The independent counts and native TIFF samples remain in the local review directory.
+
+## Adjusted-pose overlap check
+
+The saved 188-shot and 191-shot reconstructions both contain Green shots 0087, 0094, 0105,
+and 0111. A second footprint check projects each native image corner through its adjusted
+OpenSfM pose and saved camera calibration. The corner rays meet flat planes at heights from 0
+to 8 m in the reconstruction's local coordinates. Both reconstructions give nearly the same
+result for the central 0087–0094 pair:
+
+| Terrain plane | 188-shot pair   | 191-shot pair   |
+| ------------- | --------------- | --------------- |
+| 0 m           | 72.0 m² overlap | 70.1 m² overlap |
+| 2 m           | 17.9 m² overlap | 16.2 m² overlap |
+| 3 m           | 0.09 m gap      | 0.15 m gap      |
+| 4 m           | 1.12 m gap      | 1.19 m gap      |
+| 5 m           | 2.16 m gap      | 2.22 m gap      |
+
+The bounded terrain mesh has a 4.22 m median height within 1 m of local point (-7, 3). The
+reused mesh has a 3.61 m median there. This point lies between the two shot centers. At a flat
+4 m plane, the connected 0087–0105 and 0094–0111 pairs still overlap by about 141 and 61 m² in
+the reused reconstruction.
+
+A separate check projects each terrain-mesh vertex into both native Green image frames. The
+188-shot mesh has 4 vertices visible in both 0087 and 0094; the reused 191-shot mesh has none.
+The two connected comparison pairs each have more than 1,100 shared vertices on both meshes.
+The calculation rejects rays outside the camera's forward field before it applies radial
+distortion. It uses the saved 188-shot mesh with the 188-shot poses and the reused mesh with
+the 191-shot poses.
+
+These results are consistent with the few native feature matches for this pair. They suggest
+that more matching neighbors alone are unlikely to repair the seam. They do not prove that the
+native photos have no physical overlap. The adjusted poses and terrain meshes came from ODM,
+and the flat planes do not model local relief or position error. No independent ground-height
+check has resolved the western terrain depression. Keep both trials and the original
+checkpoint. Keep publication on hold while reviewing source flight overlap, reconstruction
+tracks, and an independent height reference before another full trial.
+
+The
+[calculation archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-f-native-overlap-20260925/evidence.tgz)
+has SHA-256 `4c000f7d3c15c8bdbaf17897890f1cb62a8ee708d17803bf55e69def3c6426ad`. It contains the
+projection scripts, results, source-image match summary, terrain context, and hashes of the
+four input reconstruction and mesh files. S3 readback matched the local archive.

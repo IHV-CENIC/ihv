@@ -277,6 +277,13 @@
     inliers for central pair 0087–0094, versus 18 for a connected comparison pair. This
     strengthens the seam concern but does not prove zero physical overlap. No publishable F
     replacement has been selected.
+  - September 25: projecting the native Green frame corners through both saved adjusted camera
+    reconstructions gives a 1.12–1.19 m gap between shots 0087 and 0094 at a flat 4 m terrain
+    height. Each connected comparison pair still overlaps there. The two saved terrain meshes
+    have only four and zero vertices visible in both central frames, respectively. This is
+    model-based evidence of thin support, not proof of zero physical overlap. Keep publication
+    on hold pending source-track and independent western ground-height review. Evidence:
+    `map/JULY24_F_RECOVERY.md`.
 
 - [x] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
       under the September 20 whole-set oblique exclusion. Retain the following historical
