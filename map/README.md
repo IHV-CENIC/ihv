@@ -2417,11 +2417,11 @@ Sorted and unsorted metadata steps publish each capture after saving its report.
 reports at the canonical inventory root also remove stale entries. Scoped reports retain other
 entries. Observation timestamps preserve newer results when an older refresh finishes late.
 File tracks stay separate. A single GPS position stays a point. Plots show current PostGIS
-boundaries and stored folder labels. They do not approve assignments or group capture dates.
-For an M3M folder containing a nested DJI capture from another date, intake retains every
-source file but extracts and summarizes GPS only from the root date and same-day children. The
-gallery applies the same date scope to its plot. A nested sorted DJI capture appears under its
-own capture date.
+boundaries and stored folder labels. They do not approve assignments or group capture dates. If
+an M3M folder contains a nested DJI capture from another date, intake scopes GPS extraction and
+gallery tracks to each capture date. Sorted validation flags the nested folder for physical
+separation. The August 7 files once nested under an August 4 folder were identical to files in
+the already registered standalone August 7 set, so the misplaced copies were retired.
 
 `MAP_CAPTURE_GALLERY_URI` enables publication. The cluster uses
 `s3://ihv-cenic/IHV/PUBLISHED/SOURCES`. Immutable PNGs are uploaded before the manifest

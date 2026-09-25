@@ -77,11 +77,11 @@ def merge_sorted_metadata_report_payloads(
     set_records = _annotate_set_quality_flags(set_records)
     set_records = _annotate_sorted_combination_lineage(set_records, files)
     set_records = _with_relation_findings(set_records)
+    set_records = _annotate_sorted_set_duplicates(set_records, files)
     set_records, grouped_paths = _group_sorted_single_block_source_sets(set_records)
     files = _replace_grouped_file_parents(files, grouped_paths)
     set_records = _refresh_quality_flags_with_files(set_records, files)
     set_records = _suppress_split_findings_for_sorted_siblings(set_records)
-    set_records = _annotate_sorted_set_duplicates(set_records, files)
     set_validation = _merged_set_validation(set_records)
     return metadata_report_payload(
         bucket,

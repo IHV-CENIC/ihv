@@ -21,7 +21,10 @@ public manifest exactly matched S3 readback. Its new PNG was visually inspected 
 anonymous GET matched the S3 image SHA-256
 `704a2a9b024de1468a1ed0ef4574fd12631bd965f0fcdbbb713ee82829ee6db3`.
 
-The physical nested folder remains under the August 4 sorted parent. The older sorted metadata
-partial report still infers August 4 from that parent path for the nested set. Correct that
-report date separately before using the partial report for cross-day grouping. The gallery
-refresh did not move or delete any source file.
+This was an interim state. The 28 nested files also existed in the August 7 `Ca-Cc` set. The
+names, sizes, and S3 ETags matched. SHA-256 matched on both Mac Studio volumes. On September
+25, we removed the nested copies from S3 and both volumes. We held the shared S3 lock. Bucket
+versioning was on. The August 7 set still has 2,439 objects. Its source and ODM product remain
+in the live catalog. We removed the old gallery row and PNG. The manifest now has 435 rows,
+with one row for this capture. The old partial report records a path that no longer exists. See
+`map/SORTED_SET_CONTAMINATION_AUDIT_2026-09-25.md`.

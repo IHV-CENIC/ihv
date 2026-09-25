@@ -18,6 +18,9 @@ from ingestion.metadata_set_validation_findings import (
     build_sorted_set_findings as _build_sorted_set_findings,
 )
 from ingestion.set_quality_flags import quality_fields_for_set as _quality_fields_for_set
+from ingestion.sorted_set_contamination import (
+    sorted_set_contamination_findings as _sorted_set_contamination_findings,
+)
 from ingestion.sorted_media_scan_contracts import SortedMediaSet as _SortedMediaSet
 from common.summary_values import sorted_string_counts as _sorted_string_counts
 from common.text_values import optional_stripped_text as _optional_stripped_text
@@ -112,6 +115,7 @@ def _validate_sorted_set(
             extracted_metadata=extracted_metadata,
         )
     )
+    findings.extend(_sorted_set_contamination_findings(relative_parent, members))
     record = {
         "relative_set_path": relative_parent,
         "set_prefix": set_prefix,

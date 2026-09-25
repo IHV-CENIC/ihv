@@ -323,10 +323,18 @@
       anonymous manifest kept all 436 entries and now dates the nested 487-point plot August 7.
       The refreshed PNG passed visual inspection and public byte readback. Evidence:
       `map/AUG4_NESTED_GALLERY_REFRESH.md`.
-  - [ ] Correct the nested August 7 capture date in sorted metadata partial reports. The
-        current partial report still infers August 4 from its storage parent path. Preserve the
-        physical folder and keep cross-day grouping separate. See
-        `map/AUG4_NESTED_GALLERY_REFRESH.md`.
+  - [x] Separate the August 7 capture from the August 4 sorted folder and reject nested or
+        foreign media in later scans. The 28 misplaced files were byte-identical to files in
+        the existing standalone August 7 `Ca-Cc` set. Retire only those verified copies on S3
+        and both Studio volumes; keep the 2,439-object canonical set and its registered
+        product. Retire the obsolete nested gallery entry. The old partial report remains
+        historical evidence for a path that no longer exists. See
+        `map/AUG4_NESTED_GALLERY_REFRESH.md` and
+        `map/SORTED_SET_CONTAMINATION_AUDIT_2026-09-25.md`.
+  - [ ] Review the remaining exact cross-set media-copy candidates found in the full sorted
+        inventory. Resolve canonical source paths, local mirrors, and catalog references before
+        deleting verified duplicate copies; do not retain a duplicate merely because it was
+        cataloged. See `map/SORTED_SET_CONTAMINATION_AUDIT_2026-09-25.md`.
   - [ ] Support one same-day mission across multiple boundaries. Retain source folders and full
         RGB and multispectral mosaics. Add boundary-clipped views and an All view. Count each
         product once. Measure final coverage from valid raster pixels. Keep August 7 outside

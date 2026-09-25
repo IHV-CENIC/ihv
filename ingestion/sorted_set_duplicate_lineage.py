@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from collections import defaultdict
 from copy import deepcopy
+from pathlib import PurePosixPath
 from typing import Any
 
 from ingestion.report_sets import report_file_name as _report_file_name
@@ -50,7 +52,64 @@ def annotate_sorted_set_duplicates(
                 paths=paths,
                 classification=classification,
             )
+    _annotate_cross_set_media_copies(records, files)
     return sorted(records, key=lambda item: _text(item.get("relative_set_path")))
+
+
+def _annotate_cross_set_media_copies(
+    records: list[dict[str, Any]], files: Sequence[Mapping[str, Any]]
+) -> None:
+    """Report byte-identical media present in different sorted folders.
+
+    A shared S3 ETag is evidence for review, not authority to delete either copy.
+    Source lineage and full content checks decide which path is canonical.
+    """
+
+    by_identity: dict[tuple[str, int, str], set[str]] = defaultdict(set)
+    for item in files:
+        if item.get("role") != "media":
+            continue
+        parent = _text(item.get("relative_parent"))
+        etag = _text(item.get("etag"))
+        key = _text(item.get("key"))
+        if not parent or not etag or not key or "_correction_backups" in parent:
+            continue
+        by_identity[(PurePosixPath(key).name.lower(), int(item.get("size") or 0), etag)].add(
+            parent
+        )
+
+    pairs: dict[tuple[str, str], list[tuple[str, int]]] = defaultdict(list)
+    for (name, size, _etag), parents in by_identity.items():
+        ordered = sorted(parents)
+        for index, first in enumerate(ordered):
+            for second in ordered[index + 1 :]:
+                pairs[(first, second)].append((name, size))
+
+    by_path = {_text(row.get("relative_set_path")): row for row in records}
+    for (first, second), copies in pairs.items():
+        if first not in by_path or second not in by_path:
+            continue
+        count = len(copies)
+        bytes_total = sum(size for _, size in copies)
+        sample = ", ".join(name for name, _ in sorted(copies)[:3])
+        for path, other in ((first, second), (second, first)):
+            row = by_path[path]
+            findings = [
+                dict(item) for item in row.get("findings") or [] if isinstance(item, Mapping)
+            ]
+            findings.append(
+                {
+                    "category": "cross_set_media_copy_candidate",
+                    "priority": "high",
+                    "message": (
+                        f"{count} media files ({bytes_total} bytes) have matching names, "
+                        "sizes, and ETags "
+                        f"in {other}; examples: {sample}"
+                    ),
+                }
+            )
+            row["findings"] = findings
+            row["status"] = "needs_review"
 
 
 def _duplicate_classification(
