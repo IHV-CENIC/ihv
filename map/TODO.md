@@ -416,6 +416,10 @@
         Keep separate survey sessions distinct, even on the same day. Retain member intervals
         and the reason for each group; avoid chains that merge unrelated flights across a day.
         Folder names and upload times are not sufficient.
+    - September 25: a source-image interval and GPS-hull review of the May 27, June 22, and
+      July 20 candidates found both close continuations and separate-session risks. No new
+      processing group was approved. Evidence and remaining optical/settings checks:
+      `map/MISSION_CONTINUATION_REVIEW.md`.
   - [ ] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
         Consider RGB-guided or alternate-primary reconstruction, with geometry checks before
         replacement. Preserve the published layer. Keep artifacts separate by asset class and
