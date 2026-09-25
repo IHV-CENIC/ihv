@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Refresh the public August 4 gallery after validating all 3,107 sorted source identities. Date
+  its nested 487-position capture August 7 and keep the parent 500-position plot separate.
 - Publish and deploy the current Dagster image after registry recovery. Verify a fresh cluster
   pull, both service rollouts, and a live read-only replay of seven reviewed capture sets;
   close the return-flight coverage task after all nine boundary ratios match.
