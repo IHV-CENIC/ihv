@@ -445,6 +445,12 @@
     remaining Big 2 proposals and the July 27 H4 proposal. Four smaller-flight assignments are
     also approved. The mixed July 24 set remains on hold. Evidence and exact proposed
     destinations: `/tmp/ihv-m3m-big2-remaining-20260913/review.md`.
+    - September 25: a current S3 readback located the separate 21 processing-hold sources.
+      Eighteen now have sorted prefixes, while two March 25 sources and the May 29 secondary
+      H4/Cb scan remain unsorted. All 13,217 relative names and sizes match the saved
+      acceptance inventory, including May 25's nested frames. The old unsorted prefixes in that
+      acceptance file are historical. Recheck ETags before any move or processing run. The
+      holds remain in force. Evidence: `map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
   - Use `m3m-coverage-approval-20260917.json` as the authoritative deferred move manifest. It
     supersedes the five earlier batch manifests, preserves their approved source and
     destination identities, and adds coverage metadata and planned destination copy tags.
