@@ -2057,6 +2057,11 @@ PYTHONPATH=mcp/src ./.venv/bin/python -m k8s.dev.gitlab_registry_v2_probe \
 
 Known successful evidence:
 
+- `TAG=20260924-odm-geometry-driver-24c7ba3` passed the build's PostgreSQL driver check and
+  published-image verification. Its immutable digest
+  `sha256:e1aebc83e900de16f623d835c4f408de13dd4cace0bbbf311b9843a273d316de` is live on the West
+  v2 run launcher, daemon, and webserver. Both Pods became ready; the webserver returned HTTP
+  200, and the deployed guard import and representative check passed.
 - `TAG=20260611-extractors` built and pushed as
   `build-ihv-map-dagster-20260611-extractors-231706`, then rolled out to the webserver and
   daemon.

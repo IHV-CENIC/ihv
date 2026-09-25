@@ -2,6 +2,9 @@
 
 ## 2026-09-24
 
+- Roll out the corrected Dagster image with the ODM geometry guard to the West v2 run launcher,
+  daemon, and webserver. Confirm both Pods are ready and the webserver responds.
+
 - Pin the Dagster runtime to SQLAlchemy 2.0.52 and check the selected PostgreSQL driver during
   image build after a 2.1 image failed service startup. The prior live image was restored.
 

@@ -194,7 +194,8 @@
   `--skip-3dmodel` reached ODM and retained the orthophoto; existing runs retain their recorded
   arguments. A new pre-mesh guard checks filtered-cloud extent against source GPS span for
   versioned nadir admissions. The March 25 964 by 668 km cloud and its bounded vertical outlier
-  fail the rule; four completed June sets pass its limits. Verify the next admitted live job
+  fail the rule; four completed June sets pass its limits. The corrected Dagster image is live
+  on the West v2 run launcher, daemon, and webserver. Verify the next admitted nadir processor
   before closing this item. Evidence: `ODM_DELAY_REVIEW.md` and `tmp/odm-slow-20260920/`.
 
 - [x] Reconcile B North product coverage provenance. The June 26 plan declared capture

@@ -62,3 +62,12 @@ The measured March 25 failure and its bounded vertical outlier both fail this ru
 PLY check in the pinned ODM 3.6.2 image confirmed the PDAL bounds format. The test suite checks
 the generated Job script and the guard's pass and block records. The rule still needs a newly
 admitted live nadir Job before its production behavior is verified.
+
+The first Dagster image built for this guard failed service startup after SQLAlchemy 2.1 chose
+the uninstalled `psycopg` driver for Dagster's PostgreSQL URL. The prior image was restored.
+The replacement pins SQLAlchemy 2.0.52 and checks the selected `psycopg2` driver during image
+build. Its published-image verifier passed. On September 24 Pacific time, the West v2 run
+launcher, daemon, and webserver moved to immutable digest
+`sha256:e1aebc83e900de16f623d835c4f408de13dd4cace0bbbf311b9843a273d316de`. Both Pods became
+ready. The webserver returned HTTP 200, and the deployed image imported and ran the guard's
+representative pass check. No newly admitted nadir processor has exercised the guard.
