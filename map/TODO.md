@@ -459,6 +459,11 @@
       separate trial paths passed preflight. Inspect its reconstructed camera path and outputs
       before deciding whether to retry or replace the held combined product. Evidence:
       `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+    - September 25: the first trial Pod failed before download while pulling rclone on one
+      node. Suspended that Job and started `map-odm-july27-1308-opensfm-r2-20260925` on a
+      different node. All 355 source identities still matched. The retry checked its download
+      and started OpenSfM; reconstruction review remains open. Evidence:
+      `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
     - September 25: the repository now screens uploaded multispectral ODM GPS errors before COG
       submission and again before catalog registration. A replay of all five saved combined
       reports passes four and holds July 27. Tests cover job and catalog blocking. Controller

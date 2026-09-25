@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Retry the July 27 OpenSfM trial on another node after the first Pod failed to pull rclone.
+  Check all 355 downloaded images before reconstruction; keep outputs separate.
 - Start an isolated OpenSfM trial on 71 complete July 27 `1308_003` families around the saved
   camera jumps. Keep its outputs separate from the held combined mosaic.
 - Match native July 27 Green frames across a saved 458 m camera jump. Confirm substantial

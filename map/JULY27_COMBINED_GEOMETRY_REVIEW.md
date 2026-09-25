@@ -144,6 +144,22 @@ has SHA-256 `ff2390bdf64d2ceefe48ae2635acbf6bd7baea50878360cd978fe5f18dbfc3cf`. 
 exact source selection, object listing, builder, entry, submitted Job, and launch IDs. S3
 readback matched. Job completion and output verification remain open.
 
+The first Pod, `map-odm-july27-1308-opensfm-20260925-mxm55`, never started its download
+container. On `hcc-nrp-shor-c6013.unl.edu`, two pulls of `rclone/rclone:1.75.0` failed with
+`context canceled`. The Job is suspended. A new, separate Job,
+`map-odm-july27-1308-opensfm-r2-20260925` (UID `13eda79e-1456-434e-8e3f-c99d472ec3a5`),
+excludes that node. Before launch, all 355 selected S3 objects still matched their saved sizes,
+ETags, and modification times, and the new trial and checkpoint prefixes were empty. Its Pod,
+`map-odm-july27-1308-opensfm-r2-20260925-cslbc`, landed on `rci-nrp-gpu-05.sdsu.edu`. It pulled
+both images, downloaded and checked all 355 images, and started ODM's OpenSfM stage. Its output
+remains separate from the combined product.
+
+The
+[retry preflight archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1308-opensfm-r2-20260925/preflight.tgz)
+has SHA-256 `f68ae29759f821fd181049aec432166eae2d9b5e04aea0fa9adb3a415b2ddc7a`. It contains
+both Job identities, the failed Pod and events, the selected S3 inventory, and the retry
+manifest. S3 readback matched. Reconstruction and output review remain open.
+
 ## Disposition and evidence
 
 Hold the July 27 combined orthomosaic from quality acceptance and public measurement use.
