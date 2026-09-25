@@ -348,6 +348,9 @@
       bands. Relative altitude does not prove canopy clearance. Obtain flight-log or
       independent terrain and canopy-height evidence before another salvage test. Keep the
       published layer. Evidence: `map/JULY27_H4_FLIGHT_SETTINGS.md`.
+    - September 25: a May 28 surface model covers all 67 camera points. Its height reference
+      and July fit remain unverified. The May 29 file labeled H4 covers none of those points.
+      Keep salvage on hold; see `map/JULY27_H4_FLIGHT_SETTINGS.md`.
   - [/] Finish source-by-source review before executing further media moves, as requested. Four
     M3M Big 2 assignments are approved and deferred: May 25 `DJI_202605251306_003` and May 27
     `DJI_202605271323_002`, `DJI_202605271338_003`, and `DJI_202605271416_004`. Preserve 6,324

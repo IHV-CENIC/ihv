@@ -21,16 +21,37 @@ ages range from 1.6 to 2.6 s. These are camera metadata, not independent accurac
 
 Reported relative altitude ranges from 9.088 to 19.032 m, with a 14.822 m median. Eleven frames
 report less than 12 m and 36 report less than 15 m. Relative altitude uses the flight reference
-and does not measure the gap above the canopy. The available source headers and repository
-records contain no independent canopy-height or terrain survey for this flight. The PPK support
-files do not establish canopy clearance by themselves. **Canopy clearance remains
-unconfirmed.**
+and does not measure the gap above the canopy. The PPK support files do not establish canopy
+clearance by themselves. **Canopy clearance remains unconfirmed.**
 
-Before another salvage test, obtain the flight log or an independent terrain and canopy-height
-survey. Compare the image positions and camera heights with that evidence. Inspect optical
-overlap and geometry before selecting an RGB-guided or alternate-primary reconstruction. Keep
-each run's RGB and multispectral artifacts separate by asset class and run ID. Keep the
-published layer while a candidate is reviewed. The prior high point-cloud experiment retained
+## Surface-model screen on September 25
+
+The Mac Studio responds over SSH. The sorted set has 335 images and four PPK or timestamp files.
+A targeted search of Documents and Downloads found no July 27 flight log. A log could still be
+on the controller or in another archive.
+
+The May 29 Pix4Dfields file `h4_dsm_3857_1m_int16_max.tif` covers none of the 67 July 27
+camera positions despite its H4 label. A May 28 all-block surface model and the 2013 Sonoma
+bare-earth DEM cover all 67 positions at 1 m resolution. Camera GPS altitude minus the May 28
+model value ranges from 19.094 to 20.850 m. This is a numeric difference, not canopy clearance.
+
+The May 28 model predates the flight by about two months. Its QGIS project lists no vertical CRS.
+At the same points, May 28 model values are 31.105 to 32.694 m below the Sonoma DEM. Check the
+vertical datum before comparing these heights. The camera and May 28 model also lack a verified
+common height reference. Point samples do not cover the full flight path or the tallest canopy.
+
+The 67-frame screen and source identities are in
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-h4-surface-screen-20260925/screen.json`
+(SHA-256 `118c6714e928158d83ac8af5b6057934e333bc1df8449538a4c64b6fec0a1318`).
+The S3 readback has the same bytes. Use the height difference to guide a datum review. Do not
+use it as clearance evidence or approval for salvage.
+
+Before another salvage test, get the flight log or verify a common vertical datum, surface
+accuracy, and date fit for a canopy-height survey. Compare the full flight path and camera
+heights with that evidence. Inspect optical overlap and geometry before selecting an RGB-guided
+or alternate-primary reconstruction. Keep each run's RGB and multispectral artifacts separate
+by asset class and run ID. Keep the published layer while a candidate is reviewed. The prior
+high point-cloud experiment retained
 59 of 67 positions and did not produce a publishable improvement; see `map/ODM_QUALITY.md`.
 
 The read-only S3 listing and extracted headers are saved locally as
