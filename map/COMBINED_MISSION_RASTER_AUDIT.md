@@ -54,3 +54,37 @@ Processing, publication, and boundary sample coverage do not prove optical align
 cross-source seams and cross-band registration for all five Big-route mosaics before accepting
 their image quality. The January 17 Cd group needs no processing retry while its oblique-source
 exclusion is in force. The separate processing holds and final move queue remain open.
+
+## Native Big 1 clip pilot on September 25
+
+The published August 17 Big 1–4 multispectral COG retained its 21,459,622,248-byte source
+identity (ETag `"22961d0974b62923f9ffeab9736f6233-4094"`, last modified September 23 at
+15:10:57 UTC) throughout clipping. The four live Big-route boundary records still matched the
+saved snapshot with SHA-256
+`796442465276c8a2b460999c8e21e97c2994019d5f727e57bc3ecb8ddb813b85` before
+catalog attachment. The Big 1 clip kept the source's five float32 bands, alpha band, EPSG:32610
+grid resolution, and six overview levels. It has 187,120,372 valid native alpha pixels among
+187,128,405 boundary-center pixels, or 99.995707% coverage. This denominator includes boundary
+pixels outside the source raster.
+
+The 3,781,406,166-byte clip is
+`s3://ihv-cenic/IHV/PUBLISHED/UGCS/Big-1+Big-2+Big-3+Big-4/2026-08-17/m3m/mission-2026-08-17-big-1-still-boundary-big-2-still-boundary-big-3-still-boundary-big-4-still-boundary/clips/aug17-big1-1cf0b7fd7a9c41de.cog.tif`.
+Its local SHA-256 is `1cf0b7fd7a9c41dee3bdaf3926e0cf75e358d29b9d1fe33730652f4544f94250`.
+The S3 ETag `"62601bdafe3f215395526b2b923dd43f-451"` matches the MD5 digest of the
+451 local 8 MiB parts. Anonymous HEAD and range requests succeeded. GDAL opened the public
+COG, and a TiTiler NDVI tile inside Big 1 returned a PNG with 28,344 opaque pixels.
+
+The live August 17 derived item remains one catalog product. Its STAC assets are the unchanged
+full `data` mosaic and `clip-big-1-1cf0b7fd7a9c41de`, attached to the typed
+`ugcs_route_boundary:big-1-still-boundary` record. The live map listed 89 imagery products
+before and after attachment. Its view selector offered `All` and `UgCS - Big 1`; selecting the
+clip changed the active layer, survived a page reload, and rendered the clipped raster with
+other imagery and boundary overlays hidden. The frontend runs image digest
+`sha256:6ff3f33a7fecbd99ab93a43a37db8f06e50864a2e14bec8c023241e116846619`.
+Both Dagster services and the run launcher use digest
+`sha256:763e4c2d809caed3e74b3a4793f3161083b90dc5f99543f88b33cf8c7b111644`.
+
+The other three August 17 Big-route clips still need native-pixel counts, publication, STAC
+attachment, and browser checks. The other published combined missions also need boundary views
+before their native coverage can be called final. This pilot does not resolve optical seams or
+the separate native-header gate for new joint-processing candidates.
