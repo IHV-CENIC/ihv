@@ -401,6 +401,12 @@
     - September 25: the intake date guard preserves nested source files and scopes GPS
       extraction, summaries, spatial geometry, and gallery tracks. The August 4 fixture and
       same-day nested case pass locally. Runtime deployment and live gallery refresh remain.
+      Studio S3 readback of the prior 5,760,477-byte set report found 3,107 source files,
+      including 28 in the nested August 7 folder. Its old gallery projection drew 500 August 4
+      and 487 August 7 sampled positions. The guarded projection retains all source files and
+      draws only the 500 August 4 positions. Report key:
+      `IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/unsorted-media-intake-set-parts/0f0a0aab-0afe-43b5-a90f-1734481105f5/set_M3M_DJI_202608041242_006_1ff861c204.json`
+      (SHA-256 `64d5f16aac4888f3b9a8f6c7bf4b7d728e3401566924e2a8901cdb305b3d8dfd`).
   - [ ] Support one same-day mission across multiple boundaries. Retain source folders and full
         RGB and multispectral mosaics. Add boundary-clipped views and an All view. Count each
         product once. Measure final coverage from valid raster pixels. Keep August 7 outside
