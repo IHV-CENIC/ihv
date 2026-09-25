@@ -2,6 +2,8 @@
 
 ## 2026-09-24
 
+- Check July 24 F native Green image matches independently against a connected comparison pair.
+
 - Compare saved July 24 F Green feature matches across the held seam and missing cameras.
 
 - Inspect native July 24 F Green frames and estimate camera support along the held mosaic seam.

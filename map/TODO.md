@@ -248,6 +248,10 @@
     seam, while both shots match other frames. Missing reconstruction shots 0118 and 0156 also
     have matches to retained frames. Review native overlap and track geometry before changing
     matching settings; keep the quality hold.
+  - September 24: independent SIFT matching of native Green TIFFs produced only four affine
+    inliers for central pair 0087–0094, versus 18 for a connected comparison pair. This
+    strengthens the seam concern but does not prove zero physical overlap. No publishable F
+    replacement has been selected.
 
 - [x] Recover invalid geometry in July 3 P before publication. June 3 H4 recovery is cancelled
       under the September 20 whole-set oblique exclusion. Retain the following historical

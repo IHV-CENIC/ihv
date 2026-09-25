@@ -246,3 +246,11 @@ establish actual footprint overlap, why the three camera poses were rejected, or
 accuracy. The inspected match files are under
 `tmp/july24-f-20260924/rebuild-analysis/matches/`. Check the native overlap and reconstruction
 track geometry before changing matching settings or reprocessing F.
+
+An independent check used OpenCV SIFT on the native Green TIFFs, with local contrast
+adjustment, a 0.7 nearest-neighbor ratio, and a 5-pixel affine RANSAC threshold. It found 17
+candidate matches and only 4 affine inliers for 0087–0094. The positive comparison 0156–0138
+had 48 candidates and 18 inliers with the same settings. This supports the saved match result:
+the selected central pair has no reliable shared feature geometry in these tests. Repeating
+vineyard rows can create false feature matches, so this still does not prove zero physical
+overlap. The independent counts and native TIFF samples remain in the local review directory.
