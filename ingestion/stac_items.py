@@ -137,12 +137,27 @@ def _stac_assets(
     }
     for attached_asset in attached_assets:
         asset_id = str(attached_asset["asset_id"])
-        assets[asset_id] = _asset_row(
+        role = str(attached_asset.get("role", "data"))
+        asset = _asset_row(
             _asset_href(attached_asset["asset_uri"], attached_asset.get("public_asset_uri")),
-            role=str(attached_asset.get("role", "data")),
+            role=role,
             title=asset_id,
             media_type=attached_asset.get("media_type"),
         )
+        if role == "boundary-clip":
+            boundary_id = str(attached_asset.get("boundary_id") or "").strip()
+            boundary_name = str(attached_asset.get("boundary_name") or "").strip()
+            boundary_type = str(attached_asset.get("boundary_type") or "").strip()
+            if (
+                not boundary_id
+                or not boundary_name
+                or boundary_type not in {"vineyard_block", "ugcs_route_boundary"}
+            ):
+                raise ValueError("boundary-clip asset requires a typed boundary ID and name")
+            asset["ihv:boundary_id"] = boundary_id
+            asset["ihv:boundary_name"] = boundary_name
+            asset["ihv:boundary_type"] = boundary_type
+        assets[asset_id] = asset
     for product in products:
         product_name = str(product["product_name"])
         assets[product_name] = _asset_row(

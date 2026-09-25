@@ -75,6 +75,28 @@ export function DatasetSelectionList({
       usesVegetationScale: usesVegetationScale(dataset.asset, dataset.kind, rgbRendering),
     }));
   };
+  const updateDatasetRasterView = (layerId: string, viewId: string) => {
+    updateDatasets([layerId], (dataset) => {
+      const view = dataset.rasterViews.find(({ id }) => id === viewId);
+      if (!view) return dataset;
+      return {
+        ...dataset,
+        asset: view.asset,
+        rasterViewId: view.id,
+        tileUrl: tileUrl(
+          view.asset,
+          dataset.kind,
+          dataset.vegetationIndex,
+          dataset.rgbRendering,
+        ),
+        usesVegetationScale: usesVegetationScale(
+          view.asset,
+          dataset.kind,
+          dataset.rgbRendering,
+        ),
+      };
+    });
+  };
   const controls = (items: Dataset[]) =>
     items.map((dataset) => {
       const controlId = `dataset-${dataset.layerId}`;
@@ -90,6 +112,23 @@ export function DatasetSelectionList({
           <span>
             <span className="dataset-name">{formatDatasetName(dataset.feature)}</span>
             <span className="dataset-meta">
+              {dataset.rasterViews.length > 1 ? (
+                <select
+                  aria-label={`Boundary view for ${formatDatasetName(dataset.feature)}`}
+                  className="dataset-index-select"
+                  onChange={(event) =>
+                    updateDatasetRasterView(dataset.layerId, event.target.value)
+                  }
+                  onClick={(event) => event.stopPropagation()}
+                  value={dataset.rasterViewId}
+                >
+                  {dataset.rasterViews.map(({ id, label: viewLabel }) => (
+                    <option key={id} value={id}>
+                      {viewLabel}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
               {dataset.kind === "multispectral" ? (
                 <select
                   aria-label={`Vegetation index for ${formatDatasetName(dataset.feature)}`}

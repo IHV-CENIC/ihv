@@ -163,44 +163,6 @@
 - [x] The five July 3 `_005` photos geolocate to block I, though their source folder remains
       under F; that source is marked for review.
 
-- [x] Prevent return-flight paths from inflating capture coverage. The July 15 P/Q set
-      `DJI_202607151114_003` falsely covers 93.492% of F when its straight return leg enters a
-      convex footprint. Use scan segments in production estimates and retain excluded ranges.
-      June 2 Cb also shows a return leg with unchanged scan pitch. Pitch filtering alone is
-      insufficient. Scoped review evidence is in `tmp/sorting-older10c-20260919/`. Handle July
-      14 oblique-video scan pitch and empty sidecars. Resolve the MRK/photo clock offset before
-      automatic grouping across telemetry sources. Reproduce from
-      `m3m-next10-20260918/evidence.tgz` in the map-ingestion reports prefix.
-  - September 25: reviewed scan selection and a read-only production replay are committed as
-    `56a386f`. The replay matched all nine reviewed boundary ratios across seven sets. July 15
-    F changed from 93.492% with the raw return path to 0% with positions 352..374 excluded.
-    June 2 Cb stayed at 31.413% after its same-pitch return was excluded. Nine MRK/photo pairs
-    show a one-hour camera clock offset with residuals within five seconds. Evidence and replay
-    instructions: `map/RETURN_FLIGHT_COVERAGE.md`.
-  - Runtime rollout remains open. The local amd64 image passed import checks, and a registry
-    push reported digest
-    `sha256:562409e363b4699bf288a878cdc20fa104c95eabf7b4d6add970f9698aaab0f9`. Independent
-    registry readback failed with GitLab HTTP 500. Kubernetes rejected the build Job twice with
-    `etcdserver: mvcc: database space exceeded`. The live daemon, webserver, and run launcher
-    still use the previous image. Verify registry readback and the published image, then roll
-    out and replay before marking this item complete.
-  - September 25: Kubernetes namespace access recovered, but an independent registry read of
-    the staged digest returned HTTP 503. The live daemon, webserver, and run launcher still use
-    the previous image. Keep rollout and production replay open.
-  - September 25 12:50 UTC: the registry returned its normal 401 authentication challenge for
-    both the staged digest and the live digest, but the GitLab token exchange returned 503 for
-    both. GitLab's root and health URLs also returned 503 from this Mac. Its health URL
-    returned 503 from a running Dagster Pod. The probe could not establish either digest.
-    Recheck the exact staged digest after GitLab recovers before rollout.
-  - September 25: built and published the current Dagster runtime as
-    `sha256:f34695bad7da3888b0e8c34469d1e909e16f935614b01dc64a1159eca4341d6d`. Independent
-    registry readback and isolated pull/import Job passed. The West v2 run launcher, daemon,
-    and webserver use that digest, both Deployments are ready, and the webserver returns
-    HTTP 200. The live read-only replay matched all nine unrounded boundary ratios over seven
-    sets, including July 15 F at 0% and June 2 Cb at 31.413%. This closes the reviewed coverage
-    task; scheduled intake still does not generate area coverage. Evidence:
-    `map/RETURN_FLIGHT_COVERAGE.md`.
-
 <!-- working-on: Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September 14, 2026. -->
 
 - [/] Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September
@@ -359,6 +321,10 @@
       processing identity. July 20 H2 remains two sessions despite matching ground. Complete
       the full native-header and MRK gate before any new joint approval. See
       `map/MISSION_CONTINUATION_REVIEW.md`.
+    - The map and STAC contract now support one full `All` mosaic plus typed boundary-clip
+      assets within one product, with a saved view choice. Generate and register real clipped
+      COG assets, verify the public browser, and measure their valid pixels before closing this
+      item.
   - [/] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
     Consider RGB-guided or alternate-primary reconstruction, with geometry checks before
     replacement. Preserve the published layer. Keep artifacts separate by asset class and run
@@ -414,6 +380,77 @@
     measurement inputs, scripts, and verification records. Both approval reviews and the
     threshold and geometry checks pass. Scheduled intake does not yet regenerate this area
     assessment; preserve it as an explicit review and final-batch requirement.
+
+- [ ] Diagnose the public Scout listing timeout observed during Sources verification. On
+      September 18, the existing webapp returned HTTP 504 from
+      `/field-capture-api/v1/public/scout/events` after about 51 seconds. Check the API and
+      database connection before treating a retry as a repair. The Sources gallery uses S3.
+
+- [ ] Investigate truncated large metadata transfers through `kubectl exec`. During GPS gallery
+      recovery, `cat` returned success but transferred 11,894,784 of 16,447,550 bytes. The
+      source JSON remained valid. Compressed transfer with exact size and SHA-256 checks
+      succeeded. Retain verified transfers and identify the cause of the silent truncation.
+
+<!-- working-on: Recover the existing December 16 H4 full-resolution COG failure. -->
+
+- [/] Recover the existing December 16 H4 full-resolution COG failure for
+  `drone-multispectral-20251216-h4-dji-202512161333-007`. The current direct ODM approval
+  manifest reports `fullres_cog_job_failed`. Its old COG job no longer exists. The canonical
+  source orthophoto exists at
+  `IHV/SORTED/BLOCKS/H4/2025-12-16/m3m/DJI_202512161333_007/derivatives/odm/odm_orthophoto/odm_orthophoto.tif`
+  and contains 70,120,178,619 bytes. The saved plan still names its absent legacy path. Correct
+  that source URI before recovery. The published COG and live STAC item are absent. Check the
+  existing orthophoto, saved COG-stage logs, storage, and memory before retrying only COG
+  conversion and publication. Preserve native resolution. Earlier render attempts exhausted up
+  to 1 TiB of memory. Do not repeat the full render without a supported resource plan. The
+  September 18 pipeline check found 44 completed candidates with live STAC items and accessible
+  public COGs, plus this one failed candidate.
+  - September 18 recovery started in `h4-cog-recovery-20260918`. It reuses the pinned source on
+    the 2 TiB `map-direct-odm-scratch` volume. Conversion has 16 CPUs, 64 GiB memory, an 8 GiB
+    GDAL cache, and a 48-hour deadline. The native grid is 307,060 by 599,500 pixels with four
+    float32 bands. `h4-cog-publication-20260918` waits for conversion success, then checks the
+    grid, band semantics, overviews, and sampled pixels before upload. Publication checks
+    public range reads, a preview, and live STAC. Its finalizer preserves the other 44 manifest
+    entries and saves both stores' previous bytes before updates. Keep this item open until
+    `h4-recovery-20260918-completion.json` records success. The publication job uses the same
+    verified image as the sorter. Recovery scripts, pinned input metadata, manifests, and
+    deployment backups are retained in `../ihv-baseline-h4-recovery-20260918/`. A verified
+    archive is at
+    `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/baseline-h4-recovery-20260918/evidence.tgz`.
+    At 18:47 UTC, source integrity checking was still progressing and publication was waiting;
+    no recovered COG or STAC completion is claimed yet.
+  - The later live check found conversion failed at 19:24 UTC because `gdalinfo` was absent
+    from the container command's PATH. Download and integrity checking completed. The dependent
+    publication job stopped without publishing. Repair and verify the conversion toolchain
+    before retrying against the retained source on the scratch volume.
+  - The corrected preflight adds the ODM image's SuperBuild binary and library directories. The
+    exact image passed checks for all three GDAL tools. Recovery and publication resumed in
+    `h4-cog-recovery-v2-20260918` and `h4-cog-publication-v2-20260918`. Conversion opened the
+    native grid successfully. Completion still requires the validation and publication report.
+
+- [/] Process and publish orthomosaics for the 35 assignments sorted on September 18. The apply
+  report confirms full ODM processing was not launched. Registration checks used an isolated
+  report catalog. A live catalog check found no matching captures among its 94 records.
+  Preserve same-day complementary groups and boundary associations when preparing the batch.
+  Complete rendering, COG conversion, and live publication before claiming these sets appear in
+  the imagery menu.
+  - The fresh inventory produced 21 photo-processing candidates, including same-day groups.
+    Twelve video or insufficient-photo inputs are recorded separately. Five companion folders
+    remain in unsorted storage; processing reads them without moving or deleting the sources.
+    The durable `ortho-completion-controller-v6-20260918` job advances two active workspaces.
+    Its manifest, plans, verification, and registration reports are retained on the scratch
+    volume and in S3 under `ortho-completion-20260918/`. The July 27 H4 orthomosaic passed COG,
+    pixel, preview, and live catalog checks. The June 3 H4 render is active, and the May 25 Big
+    2 input download has started. Local inputs and manifests are in
+    `../ihv-ortho-completion-20260918/`.
+  - Keep source capture coverage estimates distinct from actual output coverage. Video-only
+    inputs need verified frame extraction and GPS before they can produce RGB orthomosaics.
+    Never treat their coverage as multispectral coverage. Keep this item open during
+    processing. The full repository gate passed 4,236 tests with four existing image-runtime
+    skips. Both review axes passed after the group-download retry repair. Before registration,
+    the controller checks image-band statistics and a PNG preview. Publication uses a
+    persistent lease. After an eviction, inspect `publication-lease.json` and confirm that its
+    recorded pod has stopped before releasing the token.
 
 - [/] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s. Make sure
   this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to the
@@ -496,79 +533,6 @@
       rolled out successfully. `/field-capture-api/healthz` returns `200 {"status":"ok"}` and
       the public Scout listing returns `200 {"events":[]}`. CILogon callback registration is
       the remaining external deployment blocker.
-
-- [ ] Diagnose the public Scout listing timeout observed during Sources verification. On
-      September 18, the existing webapp returned HTTP 504 from
-      `/field-capture-api/v1/public/scout/events` after about 51 seconds. Check the API and
-      database connection before treating a retry as a repair. The Sources gallery uses S3.
-
-- [ ] Investigate truncated large metadata transfers through `kubectl exec`. During GPS gallery
-      recovery, `cat` returned success but transferred 11,894,784 of 16,447,550 bytes. The
-      source JSON remained valid. Compressed transfer with exact size and SHA-256 checks
-      succeeded. Retain verified transfers and identify the cause of the silent truncation.
-
-<!-- working-on: Recover the existing December 16 H4 full-resolution COG failure. -->
-
-- [/] Recover the existing December 16 H4 full-resolution COG failure for
-  `drone-multispectral-20251216-h4-dji-202512161333-007`. The current direct ODM approval
-  manifest reports `fullres_cog_job_failed`. Its old COG job no longer exists. The canonical
-  source orthophoto exists at
-  `IHV/SORTED/BLOCKS/H4/2025-12-16/m3m/DJI_202512161333_007/derivatives/odm/odm_orthophoto/odm_orthophoto.tif`
-  and contains 70,120,178,619 bytes. The saved plan still names its absent legacy path. Correct
-  that source URI before recovery. The published COG and live STAC item are absent. Check the
-  existing orthophoto, saved COG-stage logs, storage, and memory before retrying only COG
-  conversion and publication. Preserve native resolution. Earlier render attempts exhausted up
-  to 1 TiB of memory. Do not repeat the full render without a supported resource plan. The
-  September 18 pipeline check found 44 completed candidates with live STAC items and accessible
-  public COGs, plus this one failed candidate.
-  - September 18 recovery started in `h4-cog-recovery-20260918`. It reuses the pinned source on
-    the 2 TiB `map-direct-odm-scratch` volume. Conversion has 16 CPUs, 64 GiB memory, an 8 GiB
-    GDAL cache, and a 48-hour deadline. The native grid is 307,060 by 599,500 pixels with four
-    float32 bands. `h4-cog-publication-20260918` waits for conversion success, then checks the
-    grid, band semantics, overviews, and sampled pixels before upload. Publication checks
-    public range reads, a preview, and live STAC. Its finalizer preserves the other 44 manifest
-    entries and saves both stores' previous bytes before updates. Keep this item open until
-    `h4-recovery-20260918-completion.json` records success. The publication job uses the same
-    verified image as the sorter. Recovery scripts, pinned input metadata, manifests, and
-    deployment backups are retained in `../ihv-baseline-h4-recovery-20260918/`. A verified
-    archive is at
-    `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/baseline-h4-recovery-20260918/evidence.tgz`.
-    At 18:47 UTC, source integrity checking was still progressing and publication was waiting;
-    no recovered COG or STAC completion is claimed yet.
-  - The later live check found conversion failed at 19:24 UTC because `gdalinfo` was absent
-    from the container command's PATH. Download and integrity checking completed. The dependent
-    publication job stopped without publishing. Repair and verify the conversion toolchain
-    before retrying against the retained source on the scratch volume.
-  - The corrected preflight adds the ODM image's SuperBuild binary and library directories. The
-    exact image passed checks for all three GDAL tools. Recovery and publication resumed in
-    `h4-cog-recovery-v2-20260918` and `h4-cog-publication-v2-20260918`. Conversion opened the
-    native grid successfully. Completion still requires the validation and publication report.
-
-<!-- working-on: Process and publish orthomosaics for the 35 assignments sorted on September 18. -->
-
-- [/] Process and publish orthomosaics for the 35 assignments sorted on September 18. The apply
-  report confirms full ODM processing was not launched. Registration checks used an isolated
-  report catalog. A live catalog check found no matching captures among its 94 records.
-  Preserve same-day complementary groups and boundary associations when preparing the batch.
-  Complete rendering, COG conversion, and live publication before claiming these sets appear in
-  the imagery menu.
-  - The fresh inventory produced 21 photo-processing candidates, including same-day groups.
-    Twelve video or insufficient-photo inputs are recorded separately. Five companion folders
-    remain in unsorted storage; processing reads them without moving or deleting the sources.
-    The durable `ortho-completion-controller-v6-20260918` job advances two active workspaces.
-    Its manifest, plans, verification, and registration reports are retained on the scratch
-    volume and in S3 under `ortho-completion-20260918/`. The July 27 H4 orthomosaic passed COG,
-    pixel, preview, and live catalog checks. The June 3 H4 render is active, and the May 25 Big
-    2 input download has started. Local inputs and manifests are in
-    `../ihv-ortho-completion-20260918/`.
-  - Keep source capture coverage estimates distinct from actual output coverage. Video-only
-    inputs need verified frame extraction and GPS before they can produce RGB orthomosaics.
-    Never treat their coverage as multispectral coverage. Keep this item open during
-    processing. The full repository gate passed 4,236 tests with four existing image-runtime
-    skips. Both review axes passed after the group-download retry repair. Before registration,
-    the controller checks image-band statistics and a PNG preview. Publication uses a
-    persistent lease. After an eviction, inspect `publication-lease.json` and confirm that its
-    recorded pod has stopped before releasing the token.
 
 ## Frontend maintenance
 

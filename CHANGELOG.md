@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Add one-product map views for a full mosaic and its published boundary clips. Keep the view
+  choice across reloads without increasing the raster count.
 - Check native image overlap and capture settings for May 27, June 22, and July 20 mission
   candidates. Keep the oblique May source and the separate July sessions out of joint ODM work.
 - Deploy the sorted set detector to the Dagster run launcher, daemon, and webserver. Confirm

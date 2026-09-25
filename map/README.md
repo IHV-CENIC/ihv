@@ -647,6 +647,13 @@ explicit HTTP(S) GeoTIFF assets, and labels each layer as
 `ODM - Orthomosaic - Ca`). The source label uses published STAC provenance, the format derives
 from product metadata, and missing block IDs render as `All`.
 
+One STAC item can publish its full mosaic as the `data` asset and boundary-clipped COGs as
+attached assets with the `boundary-clip` role. Each clip must carry a typed boundary ID and
+name. The imagery menu then offers `All` and one view per published clip. Changing the view
+changes that item's TiTiler source; it does not add another catalog item or change the layer
+count. The selected view survives a reload while its asset remains published. A product with no
+clip assets continues to show its full raster.
+
 The imagery toolbar sits beside the all/none/invert actions. It can show no groups or group
 layers by type, boundary, or date. It can independently sort the catalog controls by type,
 boundary, or date. A button immediately right of the sort selector reverses the catalog between

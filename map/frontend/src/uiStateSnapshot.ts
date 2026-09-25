@@ -89,6 +89,12 @@ export function buildUiStateSnapshot(
         return id && supportsRgbVari && rgbRendering ? [[id, rgbRendering]] : [];
       }),
     );
+    next.rasterViewByDatasetId = Object.fromEntries(
+      datasets.flatMap(({ feature, rasterViewId }) => {
+        const id = featureStateId(feature);
+        return id && rasterViewId !== "all" ? [[id, rasterViewId]] : [];
+      }),
+    );
     next.selectedDate = selectedDate || null;
   }
   if (boundaries) {

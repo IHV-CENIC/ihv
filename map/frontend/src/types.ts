@@ -10,6 +10,16 @@ export type MapFeature = {
 export type RasterAsset = {
   href: string;
   type?: string;
+  roles?: string[];
+  "ihv:boundary_id"?: string;
+  "ihv:boundary_name"?: string;
+  "ihv:boundary_type"?: string;
+};
+
+export type RasterView = {
+  asset: RasterAsset;
+  id: string;
+  label: string;
 };
 
 export type DatasetKind = "rgb" | "multispectral" | "vegetation_index";
@@ -38,6 +48,8 @@ export type Dataset = {
   kind: DatasetKind;
   layerId: string;
   rgbRendering: RgbRendering | null;
+  rasterViewId: string;
+  rasterViews: RasterView[];
   supportsRgbVari: boolean;
   tileUrl: string;
   usesVegetationScale: boolean;
@@ -85,6 +97,7 @@ export type PersistedUiState = {
   overlayCardPositions?: OverlayCardPositions;
   orderedDatasetIds?: string[];
   rgbRenderingByDatasetId?: Record<string, RgbRendering>;
+  rasterViewByDatasetId?: Record<string, string>;
   selectedDate?: string | null;
   sensorGrouping?: SensorGrouping;
   sensorsVisible?: boolean;

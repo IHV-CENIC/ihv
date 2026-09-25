@@ -78,6 +78,59 @@ def test_stac_item_prefers_explicit_published_http_asset_urls() -> None:
     assert item["assets"]["cog"]["href"] == "http://assets.example.test/cog.tif"
 
 
+def test_stac_item_keeps_boundary_clips_inside_one_product() -> None:
+    """Expose typed clip assets without creating another catalog item."""
+
+    payload = load_metadata(FIXTURES / "derived_rgb_20260601_orthomosaic.json")
+    record = validate_dataset_record(payload)
+    item = dataset_to_stac_item(
+        record,
+        attached_assets=[
+            {
+                "asset_id": "clip-big-1",
+                "asset_uri": "s3://ihv-cenic/clip-big-1.cog.tif",
+                "public_asset_uri": "https://assets.example.test/clip-big-1.cog.tif",
+                "media_type": "image/tiff; application=geotiff; profile=cloud-optimized",
+                "role": "boundary-clip",
+                "boundary_id": "big-1-id",
+                "boundary_name": "Big 1/Still boundary",
+                "boundary_type": "ugcs_route_boundary",
+            }
+        ],
+    )
+
+    assert item["id"] == record.dataset_id
+    assert item["assets"]["data"]["href"] == payload["public_asset_uri"]
+    assert item["assets"]["clip-big-1"] == {
+        "href": "https://assets.example.test/clip-big-1.cog.tif",
+        "roles": ["boundary-clip"],
+        "title": "clip-big-1",
+        "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+        "ihv:boundary_id": "big-1-id",
+        "ihv:boundary_name": "Big 1/Still boundary",
+        "ihv:boundary_type": "ugcs_route_boundary",
+    }
+
+
+def test_stac_item_rejects_untyped_boundary_clip() -> None:
+    """A clip must name one typed boundary before it becomes public."""
+
+    record = validate_dataset_record(
+        load_metadata(FIXTURES / "derived_rgb_20260601_orthomosaic.json")
+    )
+    with pytest.raises(ValueError, match="boundary-clip asset requires"):
+        dataset_to_stac_item(
+            record,
+            attached_assets=[
+                {
+                    "asset_id": "clip-unknown",
+                    "asset_uri": "s3://ihv-cenic/clip.cog.tif",
+                    "role": "boundary-clip",
+                }
+            ],
+        )
+
+
 def test_published_rgb_cog_fixture_exposes_a_map_loadable_asset() -> None:
     """The published Pix4D orthomosaic is discoverable as an HTTPS COG asset."""
 

@@ -2,7 +2,13 @@
 
 import boundaryAliases from "../../../ingestion/boundary_aliases.json";
 
-import type { DatasetKind, MapFeature, RasterAsset, VegetationIndex } from "./types";
+import type {
+  DatasetKind,
+  MapFeature,
+  RasterAsset,
+  RasterView,
+  VegetationIndex,
+} from "./types";
 
 const SUPPORTED_VEGETATION_INDICES: ReadonlyArray<VegetationIndex> = [
   "ndvi",
@@ -57,7 +63,40 @@ export function assetIsRaster(asset: RasterAsset): boolean {
 
 /** Find the first public GeoTIFF asset supplied by a catalog feature. */
 export function findRasterAsset(feature: MapFeature): RasterAsset | null {
-  return Object.values(feature.assets || {}).find(assetIsRaster) || null;
+  const primary = feature.assets?.data;
+  if (primary && assetIsRaster(primary)) return primary;
+  return (
+    Object.values(feature.assets || {}).find(
+      (asset) => assetIsRaster(asset) && !asset.roles?.includes("boundary-clip"),
+    ) || null
+  );
+}
+
+/** Keep one full raster and its published boundary clips under one catalog item. */
+export function datasetRasterViews(feature: MapFeature): RasterView[] {
+  const full = findRasterAsset(feature);
+  if (!full) return [];
+  const views: RasterView[] = [{ asset: full, id: "all", label: "All" }];
+  for (const [key, asset] of Object.entries(feature.assets || {})) {
+    if (!assetIsRaster(asset) || !asset.roles?.includes("boundary-clip")) continue;
+    const boundaryId = String(asset["ihv:boundary_id"] || "").trim();
+    const boundaryName = String(asset["ihv:boundary_name"] || "").trim();
+    const boundaryType = asset["ihv:boundary_type"];
+    if (
+      !boundaryId ||
+      !boundaryName ||
+      !["vineyard_block", "ugcs_route_boundary"].includes(boundaryType || "")
+    )
+      continue;
+    const route = boundaryType === "ugcs_route_boundary";
+    const display = displayBoundary(boundaryName, route);
+    views.push({
+      asset,
+      id: `clip:${key}`,
+      label: route ? `UgCS - ${display.display}` : display.display,
+    });
+  }
+  return [views[0], ...views.slice(1).sort((a, b) => a.label.localeCompare(b.label))];
 }
 
 /** Normalize a catalog capture timestamp into the map's stable day-level filter value. */
@@ -102,6 +141,21 @@ export function isTinyOrthomosaicCog(feature: MapFeature, asset: RasterAsset): b
 }
 
 /** Resolve approved boundary identities once for both dataset names and menu groups. */
+function displayBoundary(id: string, route: boolean): { display: string; route: boolean } {
+  for (const [kind, aliases] of Object.entries(boundaryAliases)) {
+    for (const [canonical, alias] of Object.entries(aliases)) {
+      if (
+        [canonical, alias.path, alias.display].some(
+          (name) => name.toLowerCase() === id.toLowerCase(),
+        )
+      ) {
+        return { display: alias.display, route: kind === "routes" };
+      }
+    }
+  }
+  return { display: id, route };
+}
+
 function datasetBoundaries(feature: MapFeature): Array<{ display: string; route: boolean }> {
   const properties = feature.properties || {};
   const associations = properties["ihv:source_metadata"]?.coverage_evidence?.associations;
@@ -127,20 +181,7 @@ function datasetBoundaries(feature: MapFeature): Array<{ display: string; route:
   }
   const boundaries = new Map<string, { display: string; route: boolean }>();
   for (const identity of identities) {
-    let display = identity.id;
-    let route = identity.route;
-    for (const [kind, aliases] of Object.entries(boundaryAliases)) {
-      for (const [canonical, alias] of Object.entries(aliases)) {
-        if (
-          [canonical, alias.path, alias.display].some(
-            (name) => name.toLowerCase() === identity.id.toLowerCase(),
-          )
-        ) {
-          display = alias.display;
-          route = kind === "routes";
-        }
-      }
-    }
+    const { display, route } = displayBoundary(identity.id, identity.route);
     boundaries.set(`${route}:${display.toLowerCase()}`, { display, route });
   }
   return [...boundaries.values()].sort((a, b) => a.display.localeCompare(b.display));

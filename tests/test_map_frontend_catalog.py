@@ -144,7 +144,9 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
 
     assert 'export const STAC_SEARCH_URL = "/stac/search";' in public_sources
     assert 'export const TITILER_URL = "/titiler";' in public_sources
-    assert "Object.values(feature.assets || {}).find(assetIsRaster)" in dataset_metadata
+    assert "feature.assets?.data" in dataset_metadata
+    assert 'asset.roles?.includes("boundary-clip")' in dataset_metadata
+    assert "datasetRasterViews(feature)" in catalog_records
     assert "/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png?" in raster_rendering
     assert 'ndvi: "(b3-b1)/(b3+b1)"' in raster_rendering
     assert 'params.set("nodata", "0")' in raster_rendering

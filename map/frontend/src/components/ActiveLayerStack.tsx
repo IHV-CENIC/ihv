@@ -159,6 +159,12 @@ export function ActiveLayerStack({
             </Tooltip>
             <span className="dataset-order-content">
               <span className="dataset-name">{formatDatasetName(dataset.feature)}</span>
+              {dataset.rasterViews.length > 1 ? (
+                <span className="dataset-meta">
+                  {dataset.rasterViews.find(({ id }) => id === dataset.rasterViewId)?.label ||
+                    "All"}
+                </span>
+              ) : null}
               <span className="dataset-meta">
                 {dataset.vegetationIndex
                   ? VEGETATION_INDEX_LABELS[dataset.vegetationIndex]

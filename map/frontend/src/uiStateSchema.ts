@@ -113,6 +113,10 @@ export function decodeUiState(value: unknown): PersistedUiState {
   const positions = overlayCardPositions(value.overlayCardPositions);
   const orderedDatasetIds = stringArray(value.orderedDatasetIds);
   const rgbRenderings = validatedRecord(value.rgbRenderingByDatasetId, isRgbRendering);
+  const rasterViews = validatedRecord(
+    value.rasterViewByDatasetId,
+    (item): item is string => typeof item === "string",
+  );
   const vegetationIndices = validatedRecord(
     value.vegetationIndexByDatasetId,
     isVegetationIndex,
@@ -132,6 +136,7 @@ export function decodeUiState(value: unknown): PersistedUiState {
   if (positions) next.overlayCardPositions = positions;
   if (orderedDatasetIds) next.orderedDatasetIds = orderedDatasetIds;
   if (rgbRenderings) next.rgbRenderingByDatasetId = rgbRenderings;
+  if (rasterViews) next.rasterViewByDatasetId = rasterViews;
   if (typeof value.selectedDate === "string" || value.selectedDate === null) {
     next.selectedDate = value.selectedDate;
   }

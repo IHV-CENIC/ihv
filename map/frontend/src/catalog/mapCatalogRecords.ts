@@ -4,6 +4,7 @@ import { displayBoundaryFeatures } from "../mapBoundaryPresentation";
 import {
   datasetDate,
   datasetKind,
+  datasetRasterViews,
   findRasterAsset,
   isVegetationIndex,
   isTinyOrthomosaicCog,
@@ -96,6 +97,16 @@ function restoreRgbRenderings(
   });
 }
 
+/** Restore a clip only when the current STAC item still publishes that view. */
+function restoreRasterViews(datasets: Dataset[], savedViews: unknown): Dataset[] {
+  if (!storedRecord(savedViews)) return datasets;
+  return datasets.map((dataset) => {
+    const selected = savedViews[featureStateId(dataset.feature) || ""];
+    const view = dataset.rasterViews.find(({ id }) => id === selected);
+    return view ? { ...dataset, asset: view.asset, rasterViewId: view.id } : dataset;
+  });
+}
+
 /**
  * Build raster records and restore compatible selection, draw order, and vegetation view.
  */
@@ -104,7 +115,8 @@ export function buildMapDatasets(
   initialUiState: PersistedUiState,
 ): Dataset[] {
   const datasets = sourceFeatures(payload).flatMap((feature) => {
-    const asset = findRasterAsset(feature);
+    const rasterViews = datasetRasterViews(feature);
+    const asset = rasterViews[0]?.asset || findRasterAsset(feature);
     if (!asset || isTinyOrthomosaicCog(feature, asset)) return [];
     const kind = datasetKind(feature);
     const vegetationIndex =
@@ -120,6 +132,8 @@ export function buildMapDatasets(
         kind,
         layerId: safeLayerId(feature.id),
         rgbRendering,
+        rasterViewId: "all",
+        rasterViews,
         supportsRgbVari: supportsVari,
         tileUrl: tileUrl(asset, kind, vegetationIndex, rgbRendering),
         usesVegetationScale: usesVegetationScale(asset, kind, rgbRendering),
@@ -127,19 +141,22 @@ export function buildMapDatasets(
       } satisfies Dataset,
     ];
   });
-  return restoreRgbRenderings(
-    restoreVegetationIndices(
-      restoreDatasetOrder(
-        restoreEnabledFeatures(
-          datasets,
-          initialUiState.enabledDatasetIds,
-          initialUiState.knownDatasetIds,
+  return restoreRasterViews(
+    restoreRgbRenderings(
+      restoreVegetationIndices(
+        restoreDatasetOrder(
+          restoreEnabledFeatures(
+            datasets,
+            initialUiState.enabledDatasetIds,
+            initialUiState.knownDatasetIds,
+          ),
+          initialUiState.orderedDatasetIds,
         ),
-        initialUiState.orderedDatasetIds,
+        initialUiState.vegetationIndexByDatasetId,
       ),
-      initialUiState.vegetationIndexByDatasetId,
+      initialUiState.rgbRenderingByDatasetId,
     ),
-    initialUiState.rgbRenderingByDatasetId,
+    initialUiState.rasterViewByDatasetId,
   ).map((dataset) => ({
     ...dataset,
     tileUrl: tileUrl(
