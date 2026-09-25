@@ -46,5 +46,11 @@ The E rows above describe the scan before repair. A later check found all 3,933 
 source files back on S3 and on the external Studio volume. All local file pairs matched byte
 for byte. We removed the extra local files and the current S3 versions. The two E gallery rows
 for duplicate paths are gone. The two canonical source rows and all four distinct COGs remain.
-See `map/JAN7_DEC13_SOURCE_AUDIT.md`. The Cd and H5 `images/` rows still need source and
-product lineage review before cleanup.
+See `map/JAN7_DEC13_SOURCE_AUDIT.md`. At that checkpoint, the Cd and H5 `images/` rows still
+needed source and product lineage review.
+
+That review is now complete. All 1,174 Cd and H5 `images/` JPEGs matched their capture-folder
+peers byte for byte on the Studio. Their source aliases were retired. Both RGB mosaics remain
+published with source links to the real capture sets. We removed the 1,174 extra files from the
+external backup and S3, then removed the two old gallery rows. The public gallery has 431 rows.
+See `map/CD_H5_IMAGES_RECONCILIATION.md`.

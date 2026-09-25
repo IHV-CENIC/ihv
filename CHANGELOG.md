@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Retire 1,174 copied Cd and H5 JPEGs from `images/` source folders. Rebind two RGB mosaic
+  records to the real capture sets and clear the stale source IDs and gallery rows.
 - Remove 3,933 December E source copies that the Studio backup sent to S3 again. Keep both
   canonical source sets and their distinct mosaic variants; clear the stale gallery rows.
 - Retire the 28 exact duplicate August 7 files nested under the August 4 set from S3 and both
