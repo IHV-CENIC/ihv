@@ -345,12 +345,13 @@
     still use the previous image. Verify registry readback and the published image, then roll
     out and replay before marking this item complete.
 
-- [/] Verify the July 24 B-North recovery after node eviction. Kubernetes recorded a taint
-  eviction and node API connectivity loss. The retry downloads fresh sources and excludes
-  `gp-engine.usd.edu` for this attempt. It remains suspended in `recovery_queued` until the
-  normal controller admission check allows it. Preserve the original failed Job and evidence in
-  `tmp/odm-recovery-20260922/`. Confirm reconstruction and public delivery. The underlying node
-  failure cause remains unproven.
+- [x] Verify the July 24 B-North recovery after node eviction. Kubernetes recorded a taint
+      eviction and node API connectivity loss. The retry downloaded fresh sources and excluded
+      `gp-engine.usd.edu` for this attempt. The controller resumed it on September 22, and the
+      ODM and full-resolution COG Jobs completed. The catalog published the derived raster,
+      public STAC returns the asset, and anonymous byte-range and GDAL reads opened the COG.
+      Preserve the original failed Job and evidence in `tmp/odm-recovery-20260922/`. The
+      underlying node failure cause remains unproven. Evidence: `map/BNORTH_ODM_RECOVERY.md`.
 
 <!-- working-on: Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September 14, 2026. -->
 
