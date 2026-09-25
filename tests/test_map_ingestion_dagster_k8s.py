@@ -26,12 +26,14 @@ def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> Non
         "dagster-k8s==0.29.18",
         "dagster-postgres==0.29.18",
         "dagster-webserver==1.13.18",
+        "SQLAlchemy==2.0.52",
     ]
     assert "COPY requirements-dagster.txt /tmp/requirements-dagster.txt" in dockerfile
     assert "--requirement /tmp/requirements-dagster.txt" in dockerfile
     assert '"${VIRTUAL_ENV}/bin/pip" check' in dockerfile
     for module_name in ("dagster", "dagster_k8s", "dagster_postgres", "dagster_webserver"):
         assert f"import {module_name}" in dockerfile
+    assert 'assert engine.dialect.dbapi.__name__ == "psycopg2"' in dockerfile
     for requirement in requirements:
         assert f'"{requirement}"' not in dockerfile
     assert (

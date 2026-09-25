@@ -12,7 +12,7 @@ import math
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 
 HORIZONTAL_MIN_LIMIT_M = 2_000.0
@@ -38,6 +38,16 @@ def _write_decision(path: Path, record: dict[str, Any]) -> None:
     """Write one complete or blocked geometry decision to the workspace."""
 
     path.write_text(json.dumps(record, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+
+
+def _finite_number(value: object) -> TypeGuard[int | float]:
+    """Accept a finite JSON number but not a Boolean."""
+
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+    )
 
 
 def check_geometry(
@@ -81,12 +91,14 @@ def _source_spans(images: Any) -> tuple[tuple[float, float], float, int]:
     for image in images:
         if not isinstance(image, dict):
             raise GeometryGuardError("invalid ODM image record")
-        values = (image.get("latitude"), image.get("longitude"), image.get("altitude"))
-        if any(
-            type(value) not in (int, float) or not math.isfinite(value) for value in values
+        latitude: object = image.get("latitude")
+        longitude: object = image.get("longitude")
+        altitude: object = image.get("altitude")
+        if not (
+            _finite_number(latitude) and _finite_number(longitude) and _finite_number(altitude)
         ):
             raise GeometryGuardError("geometry guard requires GPS on every source image")
-        positions.append(values)
+        positions.append((float(latitude), float(longitude), float(altitude)))
     latitudes = [point[0] for point in positions]
     longitudes = [point[1] for point in positions]
     altitudes = [point[2] for point in positions]
@@ -110,7 +122,7 @@ def _cloud_spans(summary: Any) -> tuple[float, float, float]:
         )
     except (KeyError, TypeError, ValueError) as exc:
         raise GeometryGuardError("PDAL did not return filtered cloud bounds") from exc
-    return spans
+    return spans[0], spans[1], spans[2]
 
 
 def guard_project(project: Path) -> dict[str, Any]:

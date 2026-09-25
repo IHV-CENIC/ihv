@@ -61,6 +61,12 @@ import dagster_k8s
 import dagster_postgres
 import dagster_webserver
 import rasterio
+from sqlalchemy import create_engine
+
+# Dagster uses a driverless PostgreSQL URL. Fail the build if a dependency
+# update changes its DBAPI away from the installed psycopg2 driver.
+engine = create_engine("postgresql://smoke:smoke@localhost/smoke")
+assert engine.dialect.dbapi.__name__ == "psycopg2"
 
 print(boto3.__version__)
 print(dagster.__version__)

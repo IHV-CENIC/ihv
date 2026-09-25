@@ -2,6 +2,9 @@
 
 ## 2026-09-24
 
+- Pin the Dagster runtime to SQLAlchemy 2.0.52 and check the selected PostgreSQL driver during
+  image build after a 2.1 image failed service startup. The prior live image was restored.
+
 - Stop new versioned ODM jobs after point filtering when cloud spans greatly exceed the source
   GPS span. Record the decision and resume meshing only after the check passes.
 
