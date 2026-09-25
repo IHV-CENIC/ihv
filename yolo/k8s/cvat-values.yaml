@@ -11,7 +11,7 @@ imagePullSecrets:
 
 cvat:
   backend:
-    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-server-ihv@sha256:05c9753178a6f71c844be0094fa453bdaeb9507926be8577d3d6f82295c31169
+    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-server-ihv@sha256:418fd0f511a18804502028822b9a574635ea8303721f2fc6e3d5dab2594aa63c
     tag: ""
     imagePullPolicy: IfNotPresent
     additionalEnv:
@@ -80,6 +80,40 @@ cvat:
       additionalEnv:
         - name: CSRF_TRUSTED_ORIGINS
           value: https://cvat-ihv-cenic.nrp-nautilus.io
+        - name: CVAT_BASE_URL
+          value: https://cvat-ihv-cenic.nrp-nautilus.io
+        - name: DJANGO_SETTINGS_MODULE
+          value: ihv_cvat_email_settings
+        - name: SMTP_HOST
+          valueFrom:
+            secretKeyRef:
+              name: jhub-hub-restart-email
+              key: SMTP_HOST
+        - name: SMTP_PORT
+          valueFrom:
+            secretKeyRef:
+              name: jhub-hub-restart-email
+              key: SMTP_PORT
+        - name: SMTP_SECURITY
+          valueFrom:
+            secretKeyRef:
+              name: jhub-hub-restart-email
+              key: SMTP_SECURITY
+        - name: SMTP_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: jhub-hub-restart-email
+              key: SMTP_USERNAME
+        - name: SMTP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: jhub-hub-restart-email
+              key: SMTP_PASSWORD
+        - name: SMTP_FROM
+          valueFrom:
+            secretKeyRef:
+              name: jhub-hub-restart-email
+              key: SMTP_FROM
       resources:
         requests:
           # The colocated nginx sidecar has the namespace-minimum 1m/5Mi

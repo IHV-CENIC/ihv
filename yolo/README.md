@@ -42,6 +42,13 @@ longer carried. Postgres, Redis, ClickHouse, and Kvrocks use RWO `rook-ceph-bloc
 Analytics is disabled, but ClickHouse remains enabled because the `2.73.0` OCI chart fails
 template rendering when `clickhouse.enabled=false`.
 
+The CVAT server uses the `jhub-hub-restart-email` Secret in the same namespace for authenticated
+SMTP. The custom server image provides `ihv_cvat_email_settings`, and the Helm override selects
+it only for the server. `deploy_cvat.sh` also sets Django's active Site domain to the CVAT ingress
+host so invitation and account links use the public address. The SMTP Secret must exist before
+deployment; rotating it requires a CVAT server rollout because Kubernetes injects its values as
+environment variables.
+
 For a 3840x3840 I360 video that exceeds the CVAT OpenH264 cached-chunk limit, run
 `kubectl apply -f yolo/k8s/i360-two-stream-transcode.yaml`. Its indexed Job processes both
 video streams concurrently when capacity allows, with one 32-CPU/16-GiB worker per stream. It
@@ -183,11 +190,29 @@ from an account that accepted the model terms. When the Secret does not exist, t
 creates it from `~/.cache/huggingface/token` or the `HF_TOKEN` environment variable before it
 creates the Job.
 
-CVAT uses [k8s/cvat-serverless-gateway.yaml](k8s/cvat-serverless-gateway.yaml) as its one
-Nuclio-dashboard-compatible endpoint. The gateway preserves the existing SAM3 interactor at
-`cvat-sam3-shim:8070` and discovers the independent YOLO services only while they are ready.
-SAM3 is an `interactor`, not a detector, so it correctly does not appear in the task-level
-**Actions → Automatic annotation** model list. To use it:
+## Start and stop SAM3 for CVAT
+
+SAM3 is parked at zero replicas between annotation sessions. It needs one GPU, 4 CPUs, and
+24 GiB of memory while running. After deploying CVAT, start it and wait for the model to load:
+
+```bash
+kubectl -n ihv-cenic scale deployment/cvat-sam3-shim --replicas=1
+kubectl -n ihv-cenic rollout status deployment/cvat-sam3-shim --timeout=15m
+SAM3_SHIM_REQUIRED=1 yolo/scripts/check_cvat.sh
+```
+
+The rollout waits for the GPU Pod, S3 model sync, and readiness probe. The check probes CVAT
+and the SAM3 service from inside the cluster. If the rollout times out, inspect the Pod and its
+model sync before trying again:
+
+```bash
+kubectl -n ihv-cenic get pods -l app.kubernetes.io/name=cvat-sam3-shim
+kubectl -n ihv-cenic describe pods -l app.kubernetes.io/name=cvat-sam3-shim
+kubectl -n ihv-cenic logs deployment/cvat-sam3-shim -c sync-sam3-model --tail=100
+```
+
+After the check passes, refresh the CVAT job page. SAM3 is an `interactor`, so it appears in
+the Magic wand menu rather than task-level **Actions → Automatic annotation**:
 
 1. Open a job with at least one task label.
 2. Choose the Magic wand → **Interactors** tab.
@@ -196,10 +221,20 @@ SAM3 is an `interactor`, not a detector, so it correctly does not appear in the 
 5. Place positive/negative points or an optional box.
 6. Finish the shape.
 
-It sits at zero replicas because the loaded model needs more than the long-lived baseline
-resource allowance. Before an intentional SAM3 annotation session, run
-`kubectl -n ihv-cenic scale deployment/cvat-sam3-shim --replicas=1`. When finished, scale it
-back to zero.
+When the session is finished, release the GPU and verify that CVAT still responds:
+
+```bash
+kubectl -n ihv-cenic scale deployment/cvat-sam3-shim --replicas=0
+kubectl -n ihv-cenic rollout status deployment/cvat-sam3-shim --timeout=5m
+yolo/scripts/check_cvat.sh
+```
+
+`deploy_cvat.sh` reapplies the parked zero-replica manifest. Start SAM3 again after any CVAT
+deployment when you need an annotation session.
+
+CVAT uses [k8s/cvat-serverless-gateway.yaml](k8s/cvat-serverless-gateway.yaml) as its one
+Nuclio-dashboard-compatible endpoint. The gateway exposes the SAM3 interactor at
+`cvat-sam3-shim:8070` when its Pod is ready.
 
 Its init container reads `_cvat/models/sam3/` through the namespace `s3-credentials` Secret
 into node-local ephemeral storage. This avoids an RBD model-cache bottleneck during cross-node

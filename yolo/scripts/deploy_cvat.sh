@@ -5,6 +5,7 @@ NAMESPACE="${NAMESPACE:-ihv-cenic}"
 RELEASE="${RELEASE:-cvat}"
 CHART_VERSION="${CHART_VERSION:-2.73.0}"
 CHART_REF="${CHART_REF:-oci://registry-1.docker.io/cvat/cvat}"
+CVAT_PUBLIC_HOST="${CVAT_PUBLIC_HOST:-cvat-ihv-cenic.nrp-nautilus.io}"
 # The direct gateway combines SAM3 interactive annotation with parked YOLO26
 # detector services. Native function building is intentionally unsupported;
 # repository-owned images use the shared in-cluster archive publisher.
@@ -38,6 +39,7 @@ ensure_secret() {
 }
 
 kubectl get namespace "${NAMESPACE}" >/dev/null
+kubectl -n "${NAMESPACE}" get secret jhub-hub-restart-email >/dev/null
 
 POSTGRES_VALUES_MODE="$(python3 "${YOLO_DIR}/cvat_postgres_deployment.py" \
   --namespace "${NAMESPACE}" --release "${RELEASE}")"
@@ -176,6 +178,11 @@ kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-redis-master --timeout
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-clickhouse-shard0 --timeout=10m
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-kvrocks --timeout=10m
 kubectl -n "${NAMESPACE}" rollout status deployment -l app.kubernetes.io/instance=cvat --timeout=10m
+# Django's default site is example.com. Allauth uses the active Site when it
+# creates invitation and account email links, so keep it aligned with ingress.
+kubectl -n "${NAMESPACE}" exec deployment/cvat-backend-server -c cvat-backend -- \
+  python3 -c 'import django, sys; django.setup(); from django.contrib.sites.models import Site; Site.objects.update_or_create(pk=1, defaults={"domain": sys.argv[1], "name": "CVAT IHV"})' \
+  "${CVAT_PUBLIC_HOST}"
 if [[ "${CVAT_ENABLE_SAM3_SHIM}" == "1" ]]; then
   kubectl -n "${NAMESPACE}" rollout status deployment/cvat-sam3-shim --timeout=15m
 fi
