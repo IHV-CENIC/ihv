@@ -200,9 +200,6 @@ checks, failed attempts, and exact source identities. Refresh live state before 
 
 ## Phase 4: Sensor Overlay
 
-**Rough estimate:** ~2-4 weeks.
-
-- [x] Load or reference the InfluxDB device inventory export.
 - [ ] Query sensor locations from PostGIS.
 - [ ] Query sensor readings from InfluxDB.
 - [ ] Resolve sensor serial numbers, device IDs, and InfluxDB tags into one map-facing sensor
@@ -222,8 +219,6 @@ checks, failed attempts, and exact source identities. Refresh live state before 
 
 ## Phase 5: 360 POV Mode
 
-**Rough estimate:** ~2-4 weeks.
-
 - [ ] Store 360 capture locations and paths in PostGIS.
 - [ ] Store raw 360 files, processed panoramas, thumbnails, and proxy video in S3.
 - [ ] Register 360 metadata in STAC.
@@ -239,8 +234,6 @@ checks, failed attempts, and exact source identities. Refresh live state before 
 
 ## Cross-Cutting Track: Notes and Observations
 
-**Rough estimate:** ~2-4 weeks after the core map and identity model are stable.
-
 - [ ] Add point-based notes attached to a specific map location.
 - [ ] Add area-based notes for selected blocks, multiple blocks, or custom polygons.
 - [ ] Add global notes for operational context not tied to one location.
@@ -253,8 +246,6 @@ checks, failed attempts, and exact source identities. Refresh live state before 
       the map.
 
 ## Phase 6: Unified Time Controller
-
-**Rough estimate:** ~2-3 weeks.
 
 - [ ] Define one global time model for the frontend.
 - [ ] Add a time range slider.
@@ -272,8 +263,6 @@ checks, failed attempts, and exact source identities. Refresh live state before 
 
 ## Phase 7: 3D Assets
 
-**Rough estimate:** ~3-6 weeks.
-
 - [ ] Store meshes, point clouds, splats, 3D Tiles, and viewer-ready exports in S3.
 - [ ] Add metadata and footprints for 3D assets in STAC.
 - [ ] Add anchor geometry for 3D assets in PostGIS.
@@ -283,43 +272,29 @@ checks, failed attempts, and exact source identities. Refresh live state before 
 - [ ] Add an option to overlay a local 3D scene on the map.
 - [ ] Add a transition from map view to local 3D scene view.
 - [ ] Verify users can discover and load 3D reconstructions for a selected place and time.
-- [ ] Defer advanced 3D polish until the core space-time data model is stable.
 
-- [ ] Correct iPhone capture-time selection and video classification.
-  - The July 10 `IMG_1468`, `IMG_1472`, and `IMG_1482` MOV files have timezone-bearing
-    `CreationDate` values that agree with their XMP `DateCreated` values. The intake instead
-    selects `CreateDate`, which is 91 to 144 seconds later after UTC conversion.
-  - Prefer the original capture time with its timezone and test date-boundary cases. These
-    ground-level iPhone clips also receive `drone_rgb_video`. Use the confirmed camera source
-    to select the video class. Recheck existing sorted iPhone records.
-  - Evidence: `/tmp/ihv-sorting-resume-20260912/iphone/` and `iphone-review-before.json`.
+Defer advanced 3D polish until the core space-time data model is stable.
 
-- [ ] Extend pre-upload move reconciliation to destinations under `IHV_UPLOAD/_misc/`.
-  - `storage/scripts/preupload_reconcile_unsorted_report.py` recognizes sorted destinations and
-    the manual NO_GPS backlog but does not map `_misc/` destinations to the upload root.
-  - Five presentations remained in the local unsorted source despite matching cloud copies
-    under `_misc/presentations/`. Repair the local files in this batch, then add a regression
-    for future completed moves to `_misc/` so nightly uploads cannot restore old paths.
+## Cross-cutting follow-ups
 
-- [ ] Recheck Dagster placement after the September 12 deployment interruption.
-  - Both new services on `k8s-chase-ci-07.calit2.optiputer.net` became unavailable. Repeated
-    API requests for logs and exec timed out to `67.58.51.150:10250`.
-  - The live deployments temporarily select `nrp-ai-100-01.sdsc.optiputer.net`, which completed
-    the image build. This recovery override is not a permanent node exclusion. Verify the
-    original node and remove the override when ordinary placement is safe.
-  - Evidence: `/tmp/ihv-i360-review-20260912/`. Recovery does not establish the root cause.
+- [ ] Fix iPhone capture times and video types.
+  - [ ] Use timezone-bearing `CreationDate` when XMP agrees. Test date boundaries. The July 10
+    `CreateDate` values are 91–144 seconds later.
+  - [ ] Use the camera source to classify ground-level clips. Recheck sorted iPhone records
+    labeled `drone_rgb_video`.
 
-- [ ] Include sorted I360 telemetry in glasses timestamp matching and detect conflicting GPS.
-  - July 23 has three sorted I360 recordings under H4 and H5. The retained reference file
-    omitted them, and the sorted metadata report skipped extraction due to media size. Local
-    extraction recovered 41,813 timed GPS samples without downloading the videos.
-  - The 23 July glasses captures reuse two embedded locations near B North and B South. Actual
-    I360 timestamps match them exactly and support 19 H4 captures, two H5 photos, and two H4/H5
-    boundary clips. Video capture times come from filenames, with the Pacific timezone.
-    Container creation times differ. Keep this provenance explicit.
-  - The August 21 photo is 0.845 m outside H4. The August 5 video has 223 I360 samples inside B
-    North during its duration despite its initial nearest sample falling outside.
-  - Rechecked sorted I360: chunk 001 is mainly H4, chunk 003 is H5, and chunk 002 contains
-    substantial H4 and H5 coverage. Keep its H5 placement pending a separate coverage review.
-  - Evidence: `/tmp/ihv-i360-review-20260912/july23-assessed.json`,
-    `july23-sorted-track-assessment.json`, and `aug05-glasses-clip-assessment.json`.
+- [ ] Handle completed moves under `IHV_UPLOAD/_misc/`.
+  - [ ] Verify the five local presentations that have cloud copies, then resolve the local files.
+  - [ ] Map `_misc/` destinations back to upload sources in
+    `storage/scripts/preupload_reconcile_unsorted_report.py`. Test that nightly uploads do not
+    restore retired paths.
+
+- [ ] Review Dagster placement in the regular node exclusion audit. Check
+  `k8s-chase-ci-07.calit2.optiputer.net` and the current placement override. Remove an override
+  only when ordinary placement works. The September 12 kubelet timeouts have no proven cause.
+
+- [ ] Include sorted I360 telemetry in glasses time and location matching.
+  - [ ] Add the three July 23 recordings and their 41,813 GPS samples to the reference input.
+    Keep the filename time and Pacific timezone for videos.
+  - [ ] Flag location conflicts with time-matched I360 GPS. Review the H5 placement of chunk
+    002, which crosses H4 and H5, before changing sorted associations.

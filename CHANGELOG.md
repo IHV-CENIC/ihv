@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Remove stale phase estimates and completed sensor inventory work. Give the iPhone, `_misc`,
+  Dagster placement, and glasses telemetry reviews explicit follow-up steps.
 - Remove completed raster proofs from the map tracker and keep the remaining processing,
   catalog, map, and derivative checks as open tasks.
 - Replace the foundation and ingestion phase histories with live-data, extractor, publication,
