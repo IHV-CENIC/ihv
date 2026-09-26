@@ -2,6 +2,7 @@
 
 ## 2026-09-25
 
+- Reduce the field-capture tracker to its open CILogon callback and live sign-in checks.
 - Shorten the map priority tracker to open actions and explicit review steps. Record the May
   27 controller's node failure and release its abandoned queued S3 lock ticket.
 - Admit the corrected May 27 Big 2 controller and restore its empty scratch approval from the

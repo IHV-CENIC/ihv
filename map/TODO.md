@@ -156,79 +156,13 @@ checks, failed attempts, and exact source identities. Refresh live state before 
   - [ ] public SDK stabilization-output method was invoked but emitted no separate native
         payload. Investigate and fix.
 
-- [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
-  presigned media uploads, PostGIS writes, and async media/STT processing.
-  - [/] Deploy the Better Auth/CILogon broker and private field workspace to `ihv-cenic`.
-    - [x] Add a deployment-time live CILogon callback verifier. It derives the exact
-          `redirect_uri` from Better Auth, validates the CILogon authorization target, and
-          fails on CILogon's HTTP-200 invalid-redirect page instead of treating the rollout as
-          complete.
-    - Deployed the immutable Better Auth, field-capture API, and frontend images with the
-      shared `cilogon-oauth` client-secret Secret. The live public map, Better Auth JWKS, and
-      field API health routes return `200`. Native email/password sign-up is live, and a
-      deliberately stale auth cookie still receives a `200` from public STAC. Interactive
-      CILogon sign-in remains blocked until CILogon registers
-      `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon` for client
-      `cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb`.
-    - Rolled out the Scout frontend and field-capture API updates as immutable images. The
-      public map renders its Scout entry point without console errors. The private workspace
-      exposes its sign-in boundary, and the protected scout-records endpoint returns the
-      expected `401` bearer challenge before any account data is accepted.
-    - On 2026-07-20, replaced the stale API image with immutable
-      `sha256:3259647646f1ecad09c6c8994d057e8fc86f0bd9a8205584cfc521a9a7e0af65` after fixing
-      read-only repository calls to complete their PostgreSQL transactions. The proxy health
-      route returns `200`, the public map loads Scout data, and PostGIS showed no idle-in-
-      transaction session after that public read.
-    - On 2026-07-30, the live broker again emitted the intended
-      `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon` redirect, and
-      CILogon returned `The given redirect_uri is not valid for this client.` The shared client
-      still accepts the active `https://ihv-cenic.nrp-nautilus.io/hub/oauth_callback`, so
-      CILogon support must add the map callback without replacing the JupyterHub callback.
-  - [x] implement stt with NVIDIA NeMo Canary
-    - On 2026-07-20, the in-cluster build Job
-      `build-ihv-map-field-capture-stt-20260720-1445-field-capture-stt` completed and published
-      `ihv-map-field-capture-stt@sha256:83fdb5e417b3f00c78b28f4f06f881e1f62cc0735945b1335cc08fec8c242765`.
-      Its zero-replica STT and media-worker Deployments and ClusterIP-only Service are live. A
-      temporary manual scale-to-one loaded `nvidia/canary-qwen-2.5b` on an NVIDIA GeForce RTX
-      2080 Ti, returned `200` from `/healthz`, completed an internal multipart WAV request with
-      `200`, and returned the GPU Deployment to `0/0`.
-    - Replaced KEDA ScaledObjects with the Dagster-daemon `map_unified_upload_watcher`
-      scaffold. It arms on the current settled `IHV_UPLOAD/_watch/` ready-marker snapshot
-      without reprocessing the multi-page historical upload tree, launches one catalog-only
-      production run for each subsequent complete-batch marker, and scales only the
-      field-capture worker/STT Deployments from the durable Postgres queue. The daemon-only
-      ServiceAccount has those two `deployments/scale` targets. On 2026-07-20, the deployed
-      `map-dagster-daemon` logged the in-image `map_unified_upload_watcher` checks and its
-      expected `No settled upload change; queue worker=0, stt=0` skip result. Both
-      scale-to-zero Deployments remain ready for the next durable queue transition.
-  - [x] Add a Scout map layer: filter by date, user, source, event type, and severity. Click
-        entries for media playback, note details, route context, and public/private visibility.
-    - Added private-by-default event visibility, owner-only visibility updates, and a
-      public-only event/media/route read path. Every public query and short-lived media URL
-      independently requires the event to be public. Private owner checks remain unchanged.
-    - Rolled out immutable API
-      `sha256:2e09a81f2833bf96c36965d43b4ae6de6069bd6b27ec1de2a665a28daac06064` and frontend
-      `sha256:d923fb8d9df43a58e15aff2dbe3771fd0e20cd1c931e6cb559e3c6a86b2aff6b`. Live
-      unauthenticated public listing returns `200` with no events, the owner listing still
-      returns the expected `401` challenge without a bearer token, and the browser shows the
-      public Scout filters and severity-point toggle.
-  - [x] Repair Scout-session writes and expose a standalone note path.
-    - Fixed the live `POST /v1/sessions` `psycopg2.ProgrammingError: can't adapt type 'UUID'`
-      failure by registering UUID adaptation on every API connection. The replacement pod
-      locally mogrifies a UUID as `::uuid` before any write.
-    - Rolled out API `sha256:317a5c73b538e5e63d90f564f61b3125c24f112c2971e3e20da9640fd457c628`
-      and frontend `sha256:7ec75c4b6139d8060ae9a7f129edb6270a569911930d85174be1f810df51b568`.
-      The field workspace now always displays a standalone-note form. An active Scout session
-      is optional and can be selected only for its GPS track, route context, or media capture.
-    - On 2026-07-21, live `GET /field-capture-api/v1/public/scout/events` returned `500`
-      because its long-lived psycopg2 connection had closed. The repository now reconnects
-      through its UUID-enabled settings factory, and focused regression coverage passes. Once
-      the NRP admission threshold cleared, build Job
-      `build-ihv-map-field-capture-20260721-field-capture-reconnect-12` published immutable API
-      `sha256:c9d9ca1237eb246986c860a55877083034e4e386faefa3c42f8bb367a18675d1`. The Deployment
-      rolled out successfully. `/field-capture-api/healthz` returns `200 {"status":"ok"}` and
-      the public Scout listing returns `200 {"events":[]}`. CILogon callback registration is
-      the remaining external deployment blocker.
+- [ ] Complete CILogon sign-in for the field workspace.
+  - [ ] Register the map callback with CILogon for client
+    `cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb`:
+    `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon`. Preserve the
+    JupyterHub callback on the shared client.
+  - [ ] Verify live sign-in, private session and note writes, public Scout data, and media
+    access. The July 30 callback check failed with an invalid redirect. See `../CHANGELOG.md`.
 
 ## Frontend maintenance
 
