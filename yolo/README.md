@@ -231,8 +231,15 @@ kubectl -n ihv-cenic get job \
 
 The two Indexed Jobs must reach `16/16` and `64/64`, respectively. Verify that the 64 result
 segments contain 28,159 masks per class and stream and that each stream has 96 numbered review
-frames. The two review frame sets can then be imported through CVAT cloud storage `2` with the
-existing I360 creator, using distinct task names:
+frames. The verifier checks the source metadata, each result marker and data size, all segment
+counts, and every review image. Use `--partial` to inspect a run still in progress:
+
+```bash
+./.venv/bin/python -m yolo.scripts.verify_sam3_i360_p_dense
+```
+
+The two review frame sets can then be imported through CVAT cloud storage `2` with the existing
+I360 creator, using distinct task names:
 
 ```bash
 ./.venv/bin/python -m yolo.scripts.create_vineyard_i360_semantic_seed_task \
