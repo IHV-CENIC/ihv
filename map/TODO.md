@@ -447,7 +447,7 @@
   `drone-multispectral-20251216-h4-dji-202512161333-007`. The current direct ODM approval
   manifest reports `fullres_cog_job_failed`. Its old COG job no longer exists. The canonical
   source orthophoto exists at
-  `IHV/SORTED/BLOCKS/H4/2025-12-16/m3m/DJI_202512161333_007/derivatives/odm/odm_orthophoto/odm_orthophoto.tif`
+  `IHV/PUBLISHED/BLOCKS/H4/2025-12-16/m3m/DJI_202512161333_007/derivatives/odm/odm_orthophoto/odm_orthophoto.tif`
   and contains 70,120,178,619 bytes. The saved plan still names its absent legacy path. Correct
   that source URI before recovery. The published COG and live STAC item are absent. Check the
   existing orthophoto, saved COG-stage logs, storage, and memory before retrying only COG
@@ -477,6 +477,10 @@
     exact image passed checks for all three GDAL tools. Recovery and publication resumed in
     `h4-cog-recovery-v2-20260918` and `h4-cog-publication-v2-20260918`. Conversion opened the
     native grid successfully. Completion still requires the validation and publication report.
+  - September 25: a 96 GB COG and STAC item are public. The recovery Job failed, its completion
+    report is absent, and approval still records `fullres_cog_job_failed`. The COG lacks a
+    validity mask, so the coverage gate holds it. Preserve the live object and prepare a masked
+    native-grid replacement. See `map/DEC16_H4_COG_RECONCILIATION.md`.
 
 - [/] Process and publish orthomosaics for the 35 assignments sorted on September 18. The apply
   report confirms full ODM processing was not launched. Registration checks used an isolated

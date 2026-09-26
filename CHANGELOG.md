@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Reconcile the live December 16 H4 COG with its failed recovery records. Locate the source
+  orthophoto at its current path and document the missing validity mask before another retry.
 - Repeat the large `kubectl exec` transfer with exact byte and SHA-256 checks. Preserve the
   unresolved truncation task because five current transfers passed without a cause.
 - Check the public Scout timeout against live requests and database waits. Keep the incident
