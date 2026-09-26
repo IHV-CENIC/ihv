@@ -16,6 +16,14 @@ spec:
       labels: { app.kubernetes.io/name: sam3-semantic-i360-p-v2-dirt }
     spec:
       restartPolicy: Never
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: ["node-1-1.sdsc.optiputer.net"]
       containers:
         - name: derive
           image: python:3.13-slim
@@ -36,8 +44,8 @@ spec:
           envFrom:
             - secretRef: { name: s3-credentials }
           resources:
-            requests: { cpu: "4", memory: 12Gi, ephemeral-storage: 8Gi }
-            limits: { cpu: "4", memory: 12Gi, ephemeral-storage: 8Gi }
+            requests: { cpu: "2", memory: 4Gi, ephemeral-storage: 8Gi }
+            limits: { cpu: "2", memory: 4Gi, ephemeral-storage: 8Gi }
           volumeMounts:
             - { name: work, mountPath: /work }
             - { name: script, mountPath: /scripts, readOnly: true }

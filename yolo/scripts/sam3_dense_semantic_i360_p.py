@@ -149,6 +149,10 @@ def save_class(predictor, session_id, segment, label, prompt, frames, height, wi
                     f"stream={STREAM} segment={segment} class={label} frame={index}/{frames}",
                     flush=True,
                 )
+        first = ids = responses = response = None
+        predictor.reset_session(session_id)
+        gc.collect()
+        torch.cuda.empty_cache()
     if len(visited) != frames:
         raise ValueError(f"propagated {len(visited)} of {frames} frames for {label}")
     pixels.flush()

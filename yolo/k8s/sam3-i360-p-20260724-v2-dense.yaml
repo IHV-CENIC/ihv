@@ -82,6 +82,8 @@ spec:
           env:
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
+            - name: PYTORCH_CUDA_ALLOC_CONF
+              value: expandable_segments:True
             - name: SEMANTIC_OUTPUT_PREFIX
               value: _cvat/semantic/i360-p-20260724-161356-001-v2
             - name: SEMANTIC_MEDIA_PREFIX
@@ -91,9 +93,9 @@ spec:
             - name: SEMANTIC_SKIP_SEGMENTS
               value: "0:29"
             - name: SEMANTIC_TRACK_WINDOW_FRAMES
-              value: "120"
+              value: "60"
             - name: SEMANTIC_MAX_OBJECTS
-              value: "128"
+              value: "32"
             - name: JOB_COMPLETION_INDEX
               valueFrom:
                 fieldRef:

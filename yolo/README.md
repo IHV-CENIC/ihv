@@ -304,10 +304,11 @@ To run or resume the revised dense pass, stage the current worker and prompt map
 the GPU Job. Its indexed shards cover both streams and every segment except stream 0 segment
 29, which is assigned to the separate pilot Job. The pilot and batch together cover all 64
 segments. Each mask carries a completion marker; an interrupted shard skips completed masks
-when the prompt and frame count match. The revised worker resets tracking every 120 frames and
-caps live objects at 128 because following all posts through a 900-frame segment exhausted an
-A10 GPU. This still produces one mask for every frame, but the cap can omit later objects
-within a window; reviewers must inspect and correct the candidates.
+when the prompt and frame count match. The segment-29 pilot resets tracking every 120 frames
+with a 128-object cap. The dense retry uses 60-frame windows and a 32-object cap after a
+crowded vine-trunk window exhausted an A10 GPU at the earlier setting. Each marker records its
+window size and prompt. This still produces one mask for every frame, but the cap can omit
+objects within a window; reviewers must inspect and correct the candidates.
 
 ```bash
 kubectl -n ihv-cenic create configmap sam3-semantic-i360-p-v2-worker \
@@ -324,7 +325,13 @@ To change the GPU batch capacity while it runs, set the dense Job's `parallelism
 zero stops its active Pods; raising it resumes missing shards from completed mask markers. The
 separate segment-29 pilot is controlled by its own Job. Reapplying a manifest cannot change an
 existing Job's Pod template; delete a suspended or failed Job before recreating it with new
-worker settings.
+worker settings. At `parallelism: 16`, the batch uses up to 16 A10 GPUs at once: each indexed
+Pod runs one group of segments on one GPU. This parallelizes the two video streams and their
+segments; a single tracking window still runs on one GPU. The tested 60-frame, 32-object
+setting completed the crowded stream-0 segment-20 trunk window after the earlier 120-frame
+setting ran out of A10 memory. More GPUs for a single window would require a separate
+multi-GPU worker and Pod configuration; increasing `parallelism` does not change that window's
+memory limit.
 
 ```bash
 kubectl -n ihv-cenic patch job sam3-semantic-i360-p-v2-dense \
@@ -333,7 +340,9 @@ kubectl -n ihv-cenic patch job sam3-semantic-i360-p-v2-dense \
   --type=merge -p '{"spec":{"parallelism":16}}'
 ```
 
-After the GPU pass, derive `dirt`, then verify all 28,159 frames in each stream:
+The dirt Job can start while the GPU pass is running. Each worker waits for the matching
+`ground_cover` marker, then derives `dirt`. After both Jobs complete, verify all 28,159 frames
+in each stream:
 
 ```bash
 kubectl -n ihv-cenic create configmap sam3-semantic-i360-p-v2-dirt \
