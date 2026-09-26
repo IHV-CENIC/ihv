@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Save a separate approved May 27 Big 2 processing candidate after full native source review.
+  Record the stopped batch and cluster admission hold without claiming a new mosaic.
 - Locate the August 4 Big 4 missing pixels inside the source raster grid along one edge of the
   held boundary clip.
 - Check all native headers, MRK matches, and Studio-to-S3 bytes for six May and June mission

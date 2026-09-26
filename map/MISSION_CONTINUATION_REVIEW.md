@@ -119,8 +119,20 @@ inliers. Its corrected two-source Big 2 candidate selects 4,645 native images. T
 has SHA-256 `f1632f8e493dec34a0d4aced68f32e1d7054de67482f459c6db5e1b770a5bb85`.
 The current approval builder loaded those S3 bytes and admitted the corrected candidate in a
 read-only dry run. The older failed Big 2 job included oblique `1323_002`; it has no derived
-public STAC item. No corrected ODM job has run yet. Its saved GPS footprints estimate 98.6153%
-Big 2 coverage, which cannot replace a valid-raster-pixel result.
+public STAC item. The corrected candidate now has a separate durable
+[metadata report](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/batch-metadata.json),
+[one-candidate approval](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/batch-approval.json),
+and [planned product](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/planned-product.json).
+Their SHA-256 digests, in that order, are
+`8efb98ddb7ac19ca9625c02095a74e19d5cb0c82da191772cf2a740ba80f5430`,
+`03e35bea87948ff1a06f2959783d1c07830db4379752ccb4c745014dca461791`, and
+`afbc1c9e2d3531696cb34e753c6acdd56183abda3df193e0bf51eaec52e84bd8`.
+Exact S3 readback passed. The September 18 controller's last saved state, from September 24
+at 18:27 UTC, has 50 completed, 3 excluded, and 9 failed candidates with none active. The old
+Big 2 entry is among the failures. NRP's account-utilization admission rule rejected a new
+read-only scratch inspection Job even at 2 CPUs and 4 GiB. No corrected ODM job has run yet.
+Its saved GPS footprints estimate 98.6153% Big 2 coverage, which cannot replace a
+valid-raster-pixel result.
 
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create

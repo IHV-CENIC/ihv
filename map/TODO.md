@@ -495,6 +495,10 @@
     the controller checks image-band statistics and a PNG preview. Publication uses a
     persistent lease. After an eviction, inspect `publication-lease.json` and confirm that its
     recorded pod has stopped before releasing the token.
+  - September 25: saved batch state is 50 complete, 3 excluded, and 9 failed, with none active.
+    The corrected May 27 Big 2 pair has a separate approved plan in S3. NRP admission rejected
+    a new Job. Run it when admission clears, then check its raster and catalog item. See
+    `map/MISSION_CONTINUATION_REVIEW.md`.
 
 - [/] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s. Make sure
   this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to the
