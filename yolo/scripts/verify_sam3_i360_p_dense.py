@@ -119,9 +119,19 @@ def main() -> None:
             count = sum(marker is not None for marker in matches)
             frames = sum(marker["frames"] for marker in matches if marker)
             positive = sum(marker["positive_frames"] for marker in matches if marker)
+            coverage = (
+                sum(marker["mean_coverage"] * marker["frames"] for marker in matches if marker)
+                / frames
+                if frames
+                else 0.0
+            )
+            empty_segments = sum(
+                marker is not None and marker["positive_frames"] == 0 for marker in matches
+            )
             print(
                 f"stream={stream} class={name} segments={count}/32 "
-                f"frames={frames}/{EXPECTED_FRAMES} positive={positive}"
+                f"frames={frames}/{EXPECTED_FRAMES} positive={positive} "
+                f"mean_coverage={coverage:.4f} empty_segments={empty_segments}"
             )
             if not args.partial and (count != 32 or frames != EXPECTED_FRAMES):
                 failures.append(f"stream {stream}: {name} incomplete")
