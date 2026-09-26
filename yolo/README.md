@@ -398,6 +398,14 @@ After the verifier passes, import the candidate masks:
   --version v2 --task-id 16 --stream 1
 ```
 
+The September 26 run completed all `16/16` GPU shards, `64/64` dirt segments, and the stream-0
+segment-29 pilot. The full verifier checked every revised class across all 32 segments and
+28,159 frames in each stream. Task `15` now holds 780 `auto` masks in jobs `13`–`15`. Task `16`
+holds 755 `auto` masks in jobs `16`–`18`. Each task has 96 images and three unassigned `new`
+jobs. A stored mask for every label in each stream matched its S3 candidate pixel for pixel.
+Repeat dry runs proposed zero additional masks for both tasks. This verifies transfer and
+storage, not label accuracy. The masks still need human correction before export or training.
+
 CVAT displays review jobs for human correction; the dense GPU and CPU work appears in
 Kubernetes Jobs, not as running CVAT annotation jobs. Select the `IHVCENIC` organization and
 clear assignee/status filters to find the review jobs. Do not export the candidate masks as

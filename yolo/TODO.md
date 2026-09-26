@@ -50,11 +50,15 @@
           64 segments. CVAT tasks `13` and `14` each contain 96 review images and three jobs,
           with 373 and 377 `auto` masks, respectively. Pixel read-back passed for all four
           labels on a late frame in each stream.
-    - [/] Run a second dense pass on both July 24 P I360 streams for pole, fence post,
-      grapevine trunk, pipe, grape cluster, human, vehicle, and ground cover; derive dirt from
-      the earlier bare-soil candidate. Keep overlapping support classes for human review. The
-      revised review tasks are `15` and `16`; verify every segment, then import sampled masks
-      and check pixel read-back before marking this step complete.
+    - [x] Run a second dense pass on both July 24 P I360 streams for pole, fence post,
+          grapevine trunk, pipe, grape cluster, human, vehicle, and ground cover; derive dirt
+          from the earlier bare-soil candidate. Keep overlapping support classes for human
+          review. The GPU batch completed `16/16` shards, the dirt Job completed `64/64`
+          segments, and the segment-29 pilot completed. The full verifier checked all 28,159
+          frames in each stream for every revised class. CVAT review tasks `15` and `16` have
+          780 and 755 `auto` masks. Both have 96 images and three unassigned `new` jobs. One
+          stored mask per label and stream matched its S3 candidate pixel for pixel. Repeat dry
+          runs proposed zero additional masks. The masks remain unreviewed candidates.
     - [ ] Review and correct the candidate masks in CVAT tasks `13`–`16`, then export approved
           semantic labels. Keep the full per-frame S3 masks marked as unreviewed candidates.
     - [ ] Let an annotator launch and follow a dense SAM3 pass from CVAT without `kubectl` or

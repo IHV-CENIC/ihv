@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-09-26
+
+- Complete the revised dense SAM3 pass on both July 24 P I360 streams. Verify every frame and
+  revised class, import 780 and 755 candidate masks into CVAT tasks `15` and `16`, and check
+  one stored mask per label and stream against its S3 source. Keep human review open.
+
 ## 2026-09-25
 
 - Record that CVAT cannot yet launch the dense SAM3 video pass. Define the source, stream,
