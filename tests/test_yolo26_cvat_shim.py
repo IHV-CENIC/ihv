@@ -123,7 +123,7 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
         "http://cvat-yolo26-sem-shim:8070",
         "http://cvat-yolo26-seg-shim:8070",
     ]
-    assert env["CVAT_UPSTREAM_TIMEOUT_SECONDS"] == "2"
+    assert env["CVAT_UPSTREAM_TIMEOUT_SECONDS"] == "120"
     assert "CVAT_COMPONENT must be server, sam3, yolo26, or gateway" in build_script
     assert 'image_name="cvat-yolo26-shim"' in build_script
     assert 'image_name="cvat-serverless-gateway"' in build_script
