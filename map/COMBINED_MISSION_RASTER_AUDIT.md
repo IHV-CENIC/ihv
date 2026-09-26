@@ -115,3 +115,21 @@ in the browser viewport.
 The other published combined missions need boundary views before their native coverage can be
 called final. The August 17 clips do not resolve optical seams or the separate native-header
 gate for new joint-processing candidates.
+
+## July 20 Big 1 boundary clip
+
+The July 20 full COG retained its 19,818,083,999-byte source identity (ETag
+`"937d2a7ea227a954e71a629c2f5f66bd-3780"`, last modified September 24 at 00:51:01 UTC).
+The four live Big-route boundaries matched the saved snapshot with SHA-256
+`796442465276c8a2b460999c8e21e97c2994019d5f727e57bc3ecb8ddb813b85` at attachment.
+Big 1 has 172,065,189 valid native alpha pixels among 172,069,695 boundary-center pixels, or
+99.9973813% coverage. The 3,454,575,504-byte clip has SHA-256
+`c496725a228a72e9cc71b7053411f86abb43fbc3075d2b550fa9b0faa0e0b487` and S3 ETag
+`"bd40a55edf55b017b1030927db6f1f10-412"`, which matches the local 412-part upload. Public
+HEAD and range reads and GDAL COG checks passed. An in-boundary TiTiler NDVI tile returned
+28,327 opaque pixels.
+
+The July 20 derived item retains one full `data` mosaic and adds
+`clip-big-1-c496725a228a72e9` under the typed Big 1 route. The live map still lists 89 imagery
+products. It offered `All` and Big 1 views; Big 1 survived reload and rendered in the browser.
+The other three July 20 clips have native counts but still need publication and catalog checks.

@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Publish and attach the July 20 Big 1 boundary COG. Verify its native coverage, public tile,
+  unchanged product count, and saved map view.
 - Publish and attach the August 17 Big 4 boundary COG. Verify its native pixel count, public
   tile, unchanged STAC product count, and saved map view.
 - Align CVAT source storage and seed creators with the live unsorted and sorted S3 roots. Fetch
