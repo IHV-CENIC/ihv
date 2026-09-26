@@ -357,6 +357,9 @@
     - September 25: August 11 now has four clips on one item. Each public tile passed. Big 4
       rendered after reload. The audit has the pixel counts and retry record. Continue August 4
       and image quality review; see `map/COMBINED_MISSION_RASTER_AUDIT.md`.
+    - September 25: August 4 now has Big 1–3 views on one item. Big 3 rendered after reload.
+      Big 4 has 98.2623% valid pixels, so its view remains held. See
+      `map/COMBINED_MISSION_RASTER_AUDIT.md`.
   - [/] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
     Consider RGB-guided or alternate-primary reconstruction, with geometry checks before
     replacement. Preserve the published layer. Keep artifacts separate by asset class and run

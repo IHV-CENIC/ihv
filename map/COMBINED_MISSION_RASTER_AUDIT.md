@@ -185,3 +185,38 @@ repeat read of each suspect tile succeeded 20 times, and a fresh full Big 4 clip
 with the pinned source identity. This supports an intermittent read failure; its cause was not
 established. The clip publication checks passed after the retry. Native coverage does not
 establish optical seam quality.
+
+## August 4 boundary views and Big 4 hold
+
+The August 4 mosaic contains the three August 4 capture sets `DJI_202608041120_004`,
+`DJI_202608041157_005`, and `DJI_202608041242_006`. The separate August 7 capture is not a
+member. The full COG retained its 18,131,725,145-byte public identity (ETag
+`"6b1c40ba6c3c1edf5284014983d9b08d-3459"`, last modified September 24 at 01:08:41 UTC)
+through all four clip builds. The live Big-route boundaries matched the saved snapshot with
+SHA-256 `796442465276c8a2b460999c8e21e97c2994019d5f727e57bc3ecb8ddb813b85` before
+each catalog attachment. Counts include boundary-center pixels outside the source raster.
+
+| View | Valid / inside native pixels | Valid fraction | COG bytes | Public tile opaque pixels |
+| ---- | ---------------------------: | -------------: | --------: | ------------------------: |
+| Big 1 | 154,244,316 / 154,244,316 | 100% | 3,151,937,308 | 28,303 |
+| Big 2 | 219,248,596 / 219,248,719 | 99.9999439% | 4,476,991,175 | 42,055 |
+| Big 3 | 113,074,998 / 113,074,998 | 100% | 2,285,195,856 | 19,134 |
+| Big 4 | 139,799,810 / 142,272,107 | 98.2622757% | 2,848,405,689 | Held |
+
+The Big 1, Big 2, and Big 3 clip SHA-256 digests are
+`b80ec0d5f2c85d5090931aa96268808d5e4354157862671e70148ff554953844`,
+`37b9a6cd0dc386719d363f5b8964ab6cfadbf19e62040d5f9e5923d179ce7585`, and
+`725a267123b8e1d31a3b19b3f403ead6bae3c149b727bad0b7009de1f33caf24`. Their S3 ETags
+are `"fc58e3d0a40d7865643b3145aed75b7c-376"`, `"393d3bdabc3262554ee83a33edd18a79-534"`,
+and `"ef548b723133bbd971ff3a9c0f508fe7-273"`. Each ETag matched the local 8 MiB multipart
+upload. Anonymous HEAD and range reads, GDAL COG checks, and in-boundary TiTiler PNGs passed.
+The existing derived item retains the unchanged full `data` mosaic and adds three typed clips.
+The public map still lists 89 imagery products. It offers `All` and Big 1 through Big 3 views
+for August 4. Big 3 survived reload and rendered in the browser viewport.
+
+The Big 4 clip has 2,472,297 boundary-center pixels without valid source alpha. Its local
+COG has SHA-256 `25729bedc0d76c1cc9248ccec7062090c4acdb58c5a8191d7acf3aa4c19623c2`.
+The native 98.2622757% coverage corroborates the earlier 1 m sample of 98.3255%. It is
+below the 99% registration screen, so the clip was not uploaded or attached to the live item.
+The full mosaic and the local Big 4 clip remain for diagnosis. No Big 4 coverage or optical
+quality acceptance is claimed.

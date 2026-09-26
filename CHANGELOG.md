@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Publish the August 4 Big 1–3 boundary clips on one item. Hold Big 4 at 98.2623% native
+  coverage while retaining the full mosaic and local clip for review.
 - Publish and attach the August 11 Big 1–4 boundary COGs to one existing product. Verify
   native coverage, public tiles, and saved Big 4 browser rendering after an isolated retry.
 - Publish and attach the July 20 Big 2, Big 3, and Big 4 boundary COGs. Verify native coverage,
