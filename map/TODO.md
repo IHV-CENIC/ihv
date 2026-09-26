@@ -348,7 +348,11 @@
       products and quality checks; see `map/COMBINED_MISSION_RASTER_AUDIT.md`.
     - September 25: published and attached the July 20 Big 1 clip. It has 172,065,189 valid
       pixels among 172,069,695 inside the boundary. The public tile and saved browser view
-      passed. Publish its remaining three clips and continue the other combined products; see
+      passed. See `map/COMBINED_MISSION_RASTER_AUDIT.md`.
+    - September 25: published and attached the July 20 Big 2, Big 3, and Big 4 clips. Their
+      native valid pixels are 244,585,912/244,586,373, 126,142,593/126,142,593, and
+      158,713,956/158,713,956. The one product retains `All` and four typed views; the Big 4
+      map view survived reload. Continue the other combined products and quality checks; see
       `map/COMBINED_MISSION_RASTER_AUDIT.md`.
   - [/] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
     Consider RGB-guided or alternate-primary reconstruction, with geometry checks before

@@ -116,7 +116,7 @@ The other published combined missions need boundary views before their native co
 called final. The August 17 clips do not resolve optical seams or the separate native-header
 gate for new joint-processing candidates.
 
-## July 20 Big 1 boundary clip
+## July 20 boundary clips
 
 The July 20 full COG retained its 19,818,083,999-byte source identity (ETag
 `"937d2a7ea227a954e71a629c2f5f66bd-3780"`, last modified September 24 at 00:51:01 UTC).
@@ -132,4 +132,20 @@ HEAD and range reads and GDAL COG checks passed. An in-boundary TiTiler NDVI til
 The July 20 derived item retains one full `data` mosaic and adds
 `clip-big-1-c496725a228a72e9` under the typed Big 1 route. The live map still lists 89 imagery
 products. It offered `All` and Big 1 views; Big 1 survived reload and rendered in the browser.
-The other three July 20 clips have native counts but still need publication and catalog checks.
+
+The other three clips used the same pinned source and boundary snapshot. Big 2 has 244,585,912
+valid pixels among 244,586,373 boundary-center pixels (99.9998115%). Its 4,950,201,410-byte
+COG has SHA-256 `a2bc3b6ba13b2ea119c2c8e0f79b1a33bf74a3729f1412ec5dc6cadbc2abb6e3` and
+S3 ETag `"48f1767e76fbb5dd9e84952f37189f58-591"`. An in-boundary NDVI tile returned 42,095
+opaque pixels. Big 3 has 126,142,593 valid pixels among 126,142,593 inside. Its 2,551,993,106-byte
+COG has SHA-256 `61a4abd2ebc587b5c0ea63d61cb8fddb09a9c96dc6ec910bd8c9a01388a9b2b6` and
+S3 ETag `"2eb3c484d48430eac094c6f70c207121-305"`. Its tile returned 19,163 opaque pixels.
+Big 4 has 158,713,956 valid pixels among 158,713,956 inside. Its 3,219,868,224-byte COG has
+SHA-256 `f689278f540c11416b1e788acb01fd4540b1eda408ffc280c1e6ddb2f3cb3099` and S3 ETag
+`"cb1a8f03d783882c14a675e446c80132-384"`. Its tile returned 31,981 opaque pixels. Each
+multipart ETag matched its local COG; public HEAD, range, and GDAL checks passed.
+
+The same July 20 STAC item now retains `data` and four typed clip assets. Prior assets did not
+change during each attachment. The public map still lists 89 imagery products and offers `All`
+and all four Big-route views. The Big 4 choice survived reload and rendered in the browser.
+These pixel counts do not establish optical seam quality.

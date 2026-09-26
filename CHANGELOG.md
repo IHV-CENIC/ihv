@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Publish and attach the July 20 Big 2, Big 3, and Big 4 boundary COGs. Verify native coverage,
+  public tiles, one STAC product, and the saved Big 4 map view.
 - Publish and attach the July 20 Big 1 boundary COG. Verify its native coverage, public tile,
   unchanged product count, and saved map view.
 - Publish and attach the August 17 Big 4 boundary COG. Verify its native pixel count, public
