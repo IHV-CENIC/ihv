@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Complete dense SAM3 candidate masks for both streams of the sorted July 24 P I360 video.
+  Verify every source frame and segment, then import sampled masks into six CVAT review jobs.
 - Reconcile the live December 16 H4 COG with its failed recovery records. Locate the source
   orthophoto at its current path and document the missing validity mask before another retry.
 - Repeat the large `kubectl exec` transfer with exact byte and SHA-256 checks. Preserve the

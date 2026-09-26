@@ -268,6 +268,15 @@ These imports provide 96 review frames per stream; they do not mark the masks as
 import all 28,159 frames into CVAT. The full-resolution source and every-frame proxy masks stay
 available in their S3 locations for review and later export.
 
+The September 25 run completed both Indexed Jobs (`16/16` GPU shards and `64/64` refinement
+segments), and the full verifier passed.
+[Stream 0 task 13](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/13) has 96 images, jobs
+`7`–`9`, and 373 `auto` masks.
+[Stream 1 task 14](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/14) has 96 images, jobs
+`10`–`12`, and 377 `auto` masks. The jobs are `new` and unassigned. Select the `IHVCENIC`
+organization and clear assignee filters to see them in CVAT. The masks still require human
+review before export or training.
+
 CVAT imports the image data asynchronously for both creators, so a successful command means
 CVAT accepted the task. Monitor `task ls --json` until its size and job count are nonzero. Both
 package entrypoints route one typed request through `yolo.scripts.cvat_seed_task_client`. That
