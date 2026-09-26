@@ -354,6 +354,9 @@
       158,713,956/158,713,956. The one product retains `All` and four typed views; the Big 4
       map view survived reload. Continue the other combined products and quality checks; see
       `map/COMBINED_MISSION_RASTER_AUDIT.md`.
+    - September 25: August 11 now has four clips on one item. Each public tile passed. Big 4
+      rendered after reload. The audit has the pixel counts and retry record. Continue August 4
+      and image quality review; see `map/COMBINED_MISSION_RASTER_AUDIT.md`.
   - [/] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
     Consider RGB-guided or alternate-primary reconstruction, with geometry checks before
     replacement. Preserve the published layer. Keep artifacts separate by asset class and run

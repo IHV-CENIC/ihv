@@ -149,3 +149,39 @@ The same July 20 STAC item now retains `data` and four typed clip assets. Prior 
 change during each attachment. The public map still lists 89 imagery products and offers `All`
 and all four Big-route views. The Big 4 choice survived reload and rendered in the browser.
 These pixel counts do not establish optical seam quality.
+
+## August 11 boundary clips
+
+The three-source August 11 mosaic retained its 19,625,581,205-byte public COG identity
+(ETag `"556367f8a77f156d7ee4cf6cb8f709c8-3744"`, last modified September 23 at
+07:10:34 UTC) before and after each clip. The four live Big-route boundaries matched the
+saved snapshot with SHA-256 `796442465276c8a2b460999c8e21e97c2994019d5f727e57bc3ecb8ddb813b85`
+at attachment. Counts include boundary-center pixels outside the source raster.
+
+| View | Valid / inside native pixels | Valid fraction | COG bytes | Public tile opaque pixels |
+| ---- | ---------------------------: | -------------: | --------: | ------------------------: |
+| Big 1 | 167,391,884 / 167,394,172 | 99.9986332% | 3,420,885,449 | 28,379 |
+| Big 2 | 237,940,420 / 237,940,420 | 100% | 4,863,428,030 | 42,073 |
+| Big 3 | 122,714,952 / 122,715,021 | 99.9999438% | 2,490,741,967 | 19,167 |
+| Big 4 | 154,400,152 / 154,401,257 | 99.9992843% | 3,156,311,656 | 31,957 |
+
+The Big 1 through Big 4 clip SHA-256 digests are, in order,
+`d5290e17cb639bdc2ee19d560afc34f364e0e609d177562f88358d572c5dd56f`,
+`fbe59c5095277fd1ce68535e224559610374ac0749bc8e4e1d1fadf3e1646fa0`,
+`2a39b56dc1ef62a5cfce93484968977bd3c2142916828ea299b36239f2a61dde`, and
+`83a67ecc0adb2b8187e4909a5df6f4ab9b18d9e732d668162eff52e9a70b1485`. Their S3 ETags
+are `"4e959e8fcb9cbff58fa8842eb2f25db1-408"`, `"bbdcd5c8aefc4b84e8a2acc3fae722cc-580"`,
+`"7957c5bd8bf23b932043a1c16d5bb328-297"`, and `"2a4182be4295f0e13a0b884a94d9d406-377"`.
+Each ETag matched the local 8 MiB multipart upload. Anonymous HEAD and range reads, GDAL COG
+checks, and one in-boundary TiTiler PNG per clip passed.
+
+The existing August 11 derived item retains its full `data` mosaic and now has four typed
+clip assets. The public map still lists 89 imagery products. It offers `All` and Big 1 through
+Big 4 views within the one item. Big 2 and Big 4 selections survived page reloads. The Big 4
+view also rendered in the browser viewport with the Imagery panel closed.
+
+The first full Big 4 clipping attempt stopped on a short public source-tile read. A focused
+repeat read of each suspect tile succeeded 20 times, and a fresh full Big 4 clip completed
+with the pinned source identity. This supports an intermittent read failure; its cause was not
+established. The clip publication checks passed after the retry. Native coverage does not
+establish optical seam quality.
