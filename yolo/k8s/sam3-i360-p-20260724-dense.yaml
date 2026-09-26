@@ -9,7 +9,7 @@ spec:
   backoffLimit: 32
   completionMode: Indexed
   completions: 16
-  parallelism: 8
+  parallelism: 16
   activeDeadlineSeconds: 86400
   ttlSecondsAfterFinished: 86400
   template:
