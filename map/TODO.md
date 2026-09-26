@@ -429,6 +429,9 @@
       September 18, the existing webapp returned HTTP 504 from
       `/field-capture-api/v1/public/scout/events` after about 51 seconds. Check the API and
       database connection before treating a retry as a repair. The Sources gallery uses S3.
+  - September 25: 13 public requests returned `200` in 0.33–0.42 seconds. The API database
+    has no current blocked Scout query. Retained API logs start September 24, so they do not
+    cover the timeout. Keep this open for a timed ingress or API trace if it recurs.
 
 - [ ] Investigate truncated large metadata transfers through `kubectl exec`. During GPS gallery
       recovery, `cat` returned success but transferred 11,894,784 of 16,447,550 bytes. The
