@@ -16,6 +16,9 @@
 - Start a separate dense SAM3 candidate pass for grapevine trunks, support types, grape
   clusters, people, vehicles, and split dirt/ground cover on both sorted July 24 P I360 streams.
   Create new CVAT review tasks and document the candidate-only label contract.
+- Bound the revised SAM3 batch to 60-frame tracking windows after a crowded grapevine-trunk
+  window exhausted one A10 GPU. Verify the failed segment on an A10, restart the 16-GPU batch,
+  and document the difference between segment parallelism and single-window GPU memory.
 - Complete dense SAM3 candidate masks for both streams of the sorted July 24 P I360 video.
   Verify every source frame and segment, then import sampled masks into six CVAT review jobs.
 - Reconcile the live December 16 H4 COG with its failed recovery records. Locate the source
