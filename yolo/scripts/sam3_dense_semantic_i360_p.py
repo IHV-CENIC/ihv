@@ -66,6 +66,14 @@ def object_size(key):
         raise
 
 
+def object_sha256(key):
+    digest = hashlib.sha256()
+    body = s3.get_object(Bucket=BUCKET, Key=key)["Body"]
+    for chunk in body.iter_chunks(chunk_size=4 * 1024 * 1024):
+        digest.update(chunk)
+    return digest.hexdigest()
+
+
 def publish_json(key, value):
     s3.put_object(
         Bucket=BUCKET,
@@ -98,6 +106,13 @@ def save_class(predictor, session_id, segment, label, prompt, frames, height, wi
             old.get("frames") == frames
             and old.get("prompt") == prompt
             and old.get("status") == "complete"
+            and old.get("review_status") == "unreviewed_candidate"
+            and old.get("model_commit") == MODEL_COMMIT
+            and old.get("source_video")
+            == f"{MEDIA_PREFIX}/segments/stream{STREAM}/segment-{segment:03d}.mp4"
+            and old.get("data_key") == data_key
+            and old.get("data_bytes") == object_size(data_key)
+            and old.get("sha256") == object_sha256(data_key)
         ):
             print("skip completed", base, flush=True)
             return old

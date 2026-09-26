@@ -51,6 +51,13 @@ spec:
                 name: cvat-backend-service
                 port:
                   name: http
+          - path: /dense-video
+            pathType: Prefix
+            backend:
+              service:
+                name: cvat-semantic-launcher
+                port:
+                  name: http
           - path: /
             pathType: Prefix
             backend:

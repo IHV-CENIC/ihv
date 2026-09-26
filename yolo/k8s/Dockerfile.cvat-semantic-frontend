@@ -1,0 +1,8 @@
+FROM cvat/ui:v2.73.0
+USER root
+COPY yolo/semantic_launcher/cvat-plugin.js /usr/share/nginx/html/assets/semantic-launcher-plugin.js
+RUN PLUGIN_HASH="$(sha256sum /usr/share/nginx/html/assets/semantic-launcher-plugin.js)" \
+    && PLUGIN_SHA="${PLUGIN_HASH%% *}" \
+    && sed -i "s#</body>#<script defer src=\"/assets/semantic-launcher-plugin.js?v=${PLUGIN_SHA}\"></script></body>#" /usr/share/nginx/html/index.html \
+    && grep -q semantic-launcher-plugin.js /usr/share/nginx/html/index.html
+USER 101

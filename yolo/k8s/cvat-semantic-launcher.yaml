@@ -1,0 +1,111 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cvat-semantic-launcher
+  namespace: ihv-cenic
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cvat-semantic-launcher
+  namespace: ihv-cenic
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [get, list, create, update, patch]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list, create, patch, delete]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cvat-semantic-launcher
+  namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cvat-semantic-launcher
+subjects:
+  - kind: ServiceAccount
+    name: cvat-semantic-launcher
+    namespace: ihv-cenic
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cvat-semantic-launcher
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: cvat-semantic-launcher
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cvat-semantic-launcher
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cvat-semantic-launcher
+    spec:
+      serviceAccountName: cvat-semantic-launcher
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      containers:
+        - name: web
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:dfe13971cd5c6413767459ba8bb5259e0ffffdb1b5cb456a0e2f107a5cac0ff3
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: SEMANTIC_LAUNCHER_IMAGE
+              value: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:dfe13971cd5c6413767459ba8bb5259e0ffffdb1b5cb456a0e2f107a5cac0ff3
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          volumeMounts:
+            - { name: profile, mountPath: /profile, readOnly: true }
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+      volumes:
+        - name: profile
+          configMap:
+            name: semantic-launcher-profile
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cvat-semantic-launcher
+  namespace: ihv-cenic
+spec:
+  selector:
+    app.kubernetes.io/name: cvat-semantic-launcher
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

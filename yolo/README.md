@@ -281,18 +281,29 @@ review before export or training.
 
 #### CVAT launch status
 
-The dense SAM3 pass cannot yet be started from the CVAT interface. On the deployed CVAT 2.73.0
-task page, **Automatic annotation** has no detector to select. The registered SAM3 service is
-an interactive tool for a frame, while the dense pass propagates labels through video segments
-in separate Kubernetes Jobs. The 96-image tasks for each stream are review samples. Running a
-model on those tasks alone would not label every source frame.
+Open the CVAT user menu and select **Dense SAM3 video**, or open the
+[launcher](https://cvat-ihv-cenic.nrp-nautilus.io/dense-video/) directly. It is available to an
+`IHVCENIC` organization owner or maintainer. Browse `IHV/SORTED/` or `IHV_UPLOAD/_unsorted/`,
+select an MP4 or `.insv` file, and wait for its stream previews. Select one or both camera
+streams and start the **vineyard 11 labels** profile. The source object, streams, and model
+revision identify one run. Start it again to open its progress. An unfinished run also reopens
+after a launcher update. A completed run can start a new pass when its pinned revision changes.
+Source files stay in their sorted or unsorted location. Results go under
+`s3://ihv-cenic/_cvat/semantic/selfservice/runs/<run-id>/`. This prefix holds prepared
+segments, all-frame masks, review images, and checksums.
 
-The commands below describe the current operator procedure. They are not an annotator launch
-path. The open work in [TODO.md](TODO.md) is to select a sorted or unsorted S3 video and its
-camera streams in CVAT, choose labels, start and track the dense pass, and open the resulting
-review tasks. That workflow must verify all masks and resume an interrupted run without
-duplicate tasks or annotations. A fresh dual-stream UI run is required before this guide can
-call the workflow self-service.
+The launcher shows preparation, GPU propagation, dirt derivation, import, and review-task
+links. Each selected source stream gets one CVAT review task. Before import, the verifier
+checks frame counts, checksums, and the shape of every decoded mask. The importer then checks
+task labels, frame order, and pixel read-back. It reports **ready for review** only after these
+checks pass. Review-task links appear only after all selected streams pass these checks. The
+full-frame masks remain S3 candidates marked `unreviewed_candidate`. CVAT receives up to three
+editable review frames per 30-second segment, including short final segments. Correct those
+masks before any training export.
+
+The commands below preserve the July 24 P run as a reproducible historical procedure. Its
+legacy Job names and separate pilot do not belong to new launcher runs. CVAT's **Automatic
+annotation** menu is for registered detectors; the dense video pass uses the user-menu action.
 
 The second pass keeps the same 64 sealed proxy segments and both complete source streams. It
 stores separate unreviewed masks under
@@ -406,10 +417,10 @@ jobs. A stored mask for every label in each stream matched its S3 candidate pixe
 Repeat dry runs proposed zero additional masks for both tasks. This verifies transfer and
 storage, not label accuracy. The masks still need human correction before export or training.
 
-CVAT displays review jobs for human correction; the dense GPU and CPU work appears in
-Kubernetes Jobs, not as running CVAT annotation jobs. Select the `IHVCENIC` organization and
-clear assignee/status filters to find the review jobs. Do not export the candidate masks as
-approved training labels until the corrections are complete.
+CVAT displays review jobs for human correction. The launcher shows progress for the dense GPU
+and CPU work. Select the `IHVCENIC` organization and clear assignee/status filters to find the
+review jobs. Do not export the candidate masks as approved training labels until the
+corrections are complete.
 
 CVAT imports the image data asynchronously for both creators, so a successful command means
 CVAT accepted the task. Monitor `task ls --json` until its size and job count are nonzero. Both
@@ -492,6 +503,23 @@ yolo/scripts/check_cvat.sh
 
 `deploy_cvat.sh` reapplies the parked zero-replica manifest. Start SAM3 again after any CVAT
 deployment when you need an annotation session.
+
+## Scale dense SAM3 video runs from CVAT
+
+The **Dense SAM3 video** launcher starts its own batch workers. It does not need the
+interactive `cvat-sam3-shim` deployment above to be scaled up. A new run starts with four GPU
+workers, each using one A10. Open **Runs and review tasks** in the launcher and set **GPU
+workers** to 1, 2, 4, 8, or 16 to scale the active batch. This number is an upper limit. The
+available GPUs and the number of four-segment shards set the actual count. A video with four
+segments in each of two streams has two shards. A limit of eight still uses at most two GPUs.
+The launcher saves this setting with the run. Completed Jobs release their GPUs automatically.
+
+Select **Pause GPU** to stop scheduling and end active shard Pods. Completed class/segment
+masks remain in S3. Select **Resume GPU** to continue. The worker reuses completed markers and
+fills the missing masks. A failed stage shows recent error output and a **Retry** button. Retry
+creates a new Job attempt for the same run. It keeps completed masks and CVAT review tasks.
+After verification and import, open the task links to review the candidates. CVAT annotation
+jobs appear after the review tasks are created.
 
 CVAT uses [k8s/cvat-serverless-gateway.yaml](k8s/cvat-serverless-gateway.yaml) as its one
 Nuclio-dashboard-compatible endpoint. The gateway exposes the SAM3 interactor at
@@ -599,8 +627,13 @@ own [start and stop procedure](#start-and-stop-sam3-for-cvat).
 Native Nuclio is not part of the operational annotation path. Its optional controller and
 function-build assets were retired because that third-party builder publishes directly instead
 of using the repository Kaniko-to-archive-to-Skopeo contract. Build the maintained server,
-SAM3, YOLO26, and gateway images with `scripts/build_cvat_runtime_image_in_k8s.sh`. The direct
-gateway serves the Nuclio-compatible API consumed by CVAT.
+SAM3, YOLO26, gateway, semantic frontend, and semantic launcher images with
+`scripts/build_cvat_runtime_image_in_k8s.sh`. Pin the emitted semantic frontend digest in
+`k8s/cvat-values.yaml` and the launcher digest in both image fields of
+`k8s/cvat-semantic-launcher.yaml`, then run `scripts/deploy_cvat.sh`. The deploy stages the
+worker, prompt, and label files. It also adds the CVAT menu entry. Each run keeps copies of
+those files and both image references. A deployment update leaves active runs on their pinned
+versions. The direct gateway serves the Nuclio-compatible API that CVAT uses.
 
 Idle capacity is deliberately bounded: the server and the chunk/export workers use at most 1
 CPU and 2 GiB. The server backend-plus-nginx Pod requests exactly 1 CPU/2 GiB and limits itself

@@ -201,6 +201,9 @@ cvat:
             cpu: "1"
             memory: 2Gi
   frontend:
+    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-frontend@sha256:d1a16f5873d9a74903dd6a1349fa2f8fe6fff839a21e233dd6b1077d296dd833
+    tag: ""
+    imagePullPolicy: IfNotPresent
     resources:
       requests:
         cpu: 500m

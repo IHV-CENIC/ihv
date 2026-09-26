@@ -1,0 +1,13 @@
+{
+  "canopy": "vines",
+  "sky": "blue sky",
+  "ground_cover": "dry grass",
+  "pole": "vineyard post",
+  "fence_post": "fence post",
+  "trunk": "trunk",
+  "pipe": "irrigation pipe",
+  "cluster": "grape cluster",
+  "human": "person",
+  "vehicle": "vehicle",
+  "bare_soil": "bare soil"
+}

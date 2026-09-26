@@ -8,6 +8,8 @@ set -euo pipefail
 #   CVAT_COMPONENT=sam3 TAG=20260813-runtime bash yolo/scripts/build_cvat_runtime_image_in_k8s.sh
 #   CVAT_COMPONENT=yolo26 TAG=20260813-runtime bash yolo/scripts/build_cvat_runtime_image_in_k8s.sh
 #   CVAT_COMPONENT=gateway TAG=20260813-runtime bash yolo/scripts/build_cvat_runtime_image_in_k8s.sh
+#   CVAT_COMPONENT=semantic-frontend TAG=20260926 bash yolo/scripts/build_cvat_runtime_image_in_k8s.sh
+#   CVAT_COMPONENT=semantic-launcher TAG=20260926 bash yolo/scripts/build_cvat_runtime_image_in_k8s.sh
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
@@ -53,8 +55,18 @@ gateway)
     image_name="cvat-serverless-gateway"
     export_name="CVAT_GATEWAY_IMAGE"
     ;;
+semantic-frontend)
+    dockerfile_name="Dockerfile.cvat-semantic-frontend"
+    image_name="cvat-semantic-frontend"
+    export_name="CVAT_SEMANTIC_FRONTEND_IMAGE"
+    ;;
+semantic-launcher)
+    dockerfile_name="Dockerfile.cvat-semantic-launcher"
+    image_name="cvat-semantic-launcher"
+    export_name="CVAT_SEMANTIC_LAUNCHER_IMAGE"
+    ;;
 *)
-    echo "CVAT_COMPONENT must be server, sam3, yolo26, or gateway: ${CVAT_COMPONENT}" >&2
+    echo "Unknown CVAT_COMPONENT: ${CVAT_COMPONENT}" >&2
     exit 2
     ;;
 esac
@@ -102,9 +114,16 @@ yolo26)
 gateway)
     cp -R "${root}/yolo/serverless_gateway" "${tmpdir}/context/yolo/serverless_gateway"
     ;;
+semantic-frontend)
+    mkdir -p "${tmpdir}/context/yolo/semantic_launcher"
+    cp "${root}/yolo/semantic_launcher/cvat-plugin.js" "${tmpdir}/context/yolo/semantic_launcher/cvat-plugin.js"
+    ;;
+semantic-launcher)
+    cp -R "${root}/yolo/semantic_launcher" "${tmpdir}/context/yolo/semantic_launcher"
+    ;;
 esac
 
-if [[ "${CVAT_COMPONENT}" != "server" ]]; then
+if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" || "${CVAT_COMPONENT}" == "gateway" ]]; then
     cp "${root}/yolo/cvat_shim_routes.py" "${tmpdir}/context/yolo/cvat_shim_routes.py"
 fi
 if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" ]]; then

@@ -66,6 +66,12 @@
           profile. It must show preparation, GPU progress, failures, and resume state. It must
           create review tasks and import candidates only after count and checksum checks pass.
           Test this flow on a new source through the CVAT UI before calling it ready.
+      - On September 26, the CVAT menu launched run `333b4e505dd61d3881f4` for both streams of
+        the sorted July 17 P I360 video. Inspection found 2,760 frames in each stream;
+        preparation sealed four segments and 12 review images per stream with matching frame
+        counts. The UI set two A10 workers, paused the GPU Job after canopy masks were sealed,
+        and resumed it. Both replacement workers reused the completed canopy masks. The full
+        mask verification and CVAT review-task import remain open until this run finishes.
     - [x] Documented the authenticated CVAT CLI setup, credential rotation, organization
           routing, routine task commands, seed-task idempotence, and asynchronous-import
           verification.
@@ -96,7 +102,7 @@
     once to load the immutable image contents. The profile always pulls `latest`.
 
 - [/] Add a CVAT source-stream selection and deterministic extraction workflow for multi-stream
-      MP4 and Insta360 inputs.
+  MP4 and Insta360 inputs.
   - Keep CVAT upstream. Let an annotator select a video under `IHV/SORTED/` or
     `IHV_UPLOAD/_unsorted/` in the CVAT workflow. List its `ffprobe` video streams and show a
     preview for each stream. Let the annotator select one or both streams and a label profile.

@@ -12,6 +12,7 @@ CVAT_PUBLIC_HOST="${CVAT_PUBLIC_HOST:-cvat-ihv-cenic.nrp-nautilus.io}"
 CVAT_ENABLE_SAM3_SHIM="${CVAT_ENABLE_SAM3_SHIM:-1}"
 CVAT_ENABLE_SERVERLESS_GATEWAY="${CVAT_ENABLE_SERVERLESS_GATEWAY:-1}"
 CVAT_ENABLE_YOLO26_SHIMS="${CVAT_ENABLE_YOLO26_SHIMS:-1}"
+CVAT_ENABLE_SEMANTIC_LAUNCHER="${CVAT_ENABLE_SEMANTIC_LAUNCHER:-1}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 YOLO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -98,11 +99,34 @@ if replacement_count != 11:
     raise SystemExit(f"expected 11 CVAT backend image references, found {replacement_count}")
 PY
 
+# The IHV frontend adds a CVAT-native user-menu entry. Its immutable image
+# reference needs the same digest-only chart patch as the backend image.
+python3 - "${CHART_WORKDIR}/cvat/templates/cvat_frontend/deployment.yml" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+old = "{{ .Values.cvat.frontend.image }}:{{ .Values.cvat.frontend.tag }}"
+new = "{{ .Values.cvat.frontend.image }}"
+text = path.read_text()
+if text.count(old) != 1:
+    raise SystemExit(f"expected one CVAT frontend image reference, found {text.count(old)}")
+path.write_text(text.replace(old, new))
+PY
+
 if [[ "${CVAT_ENABLE_SERVERLESS_GATEWAY}" == "1" ]]; then
   kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-serverless-gateway.yaml"
 fi
 if [[ "${CVAT_ENABLE_YOLO26_SHIMS}" == "1" ]]; then
   kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-yolo26-shims.yaml"
+fi
+if [[ "${CVAT_ENABLE_SEMANTIC_LAUNCHER}" == "1" ]]; then
+  kubectl -n "${NAMESPACE}" create configmap semantic-launcher-profile \
+    --from-file="worker.py=${YOLO_DIR}/scripts/sam3_dense_semantic_i360_p.py" \
+    --from-file="prompts.json=${YOLO_DIR}/vineyard-semantic-launcher.prompts.json" \
+    --from-file="labels.json=${YOLO_DIR}/vineyard-semantic-v2.cvat-labels.json" \
+    --dry-run=client -o yaml | kubectl -n "${NAMESPACE}" apply -f -
+  kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-semantic-launcher.yaml"
 fi
 
 python3 - "${CHART_WORKDIR}/cvat/templates/cvat_backend/server/deployment.yml" <<'PY'
@@ -192,6 +216,9 @@ fi
 if [[ "${CVAT_ENABLE_YOLO26_SHIMS}" == "1" ]]; then
   kubectl -n "${NAMESPACE}" rollout status deployment/cvat-yolo26-sem-shim --timeout=10m
   kubectl -n "${NAMESPACE}" rollout status deployment/cvat-yolo26-seg-shim --timeout=10m
+fi
+if [[ "${CVAT_ENABLE_SEMANTIC_LAUNCHER}" == "1" ]]; then
+  kubectl -n "${NAMESPACE}" rollout status deployment/cvat-semantic-launcher --timeout=10m
 fi
 
 # The IHV startup hook is baked into cvat-server-ihv. Remove the retired runtime source only
