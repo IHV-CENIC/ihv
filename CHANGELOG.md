@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Shorten the map priority tracker to open actions and explicit review steps. Record the May
+  27 controller's node failure and release its abandoned queued S3 lock ticket.
 - Admit the corrected May 27 Big 2 controller and restore its empty scratch approval from the
   verified S3 mirror. Queue processing behind the active media-report lock on a healthy node.
 - Start a separate dense SAM3 candidate pass for grapevine trunks, support types, grape

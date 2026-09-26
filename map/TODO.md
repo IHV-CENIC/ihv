@@ -26,493 +26,127 @@
 - Global time slider.
 - 3D / 3DGS / NeRF integration.
 
-## Priority Task
+## Priority Tasks
 
-- [x] Resolve the February 8 `DJI_202602081241_003` workspace sizing investigation; source is
-      mixed view: 298 of 697 RGB headers are oblique - are they stills/video or both? could
-      this folder have captures from other sets mixed in?
+This section lists work that remains open. The linked audits and Git history retain completed
+checks, failed attempts, and exact source identities. Refresh live state before a retry or move.
 
-- [/] Reconcile missing video counterparts in March 25 M3M sources before moving them.
-  `DJI_202603251241_001` lacks `DJI_20260325124259_0001_D_point0.MP4` in S3.
-  `DJI_202603251254_002` lacks `DJI_20260325125705_0001_D_point0.MP4` and retains only chunks
-  0–2 of the declared four-part upload. The Mac Studio copies and live Nextcloud paths also
-  lack the complete videos. The current account's Nextcloud trash has neither; the
-  shared-folder owner's trash denied access. Preserve chunks and all source folders until a
-  complete source is recovered and verified. Evidence: `map/MARCH25_VIDEO_RECOVERY_AUDIT.md`,
-  `integrity_holds`.
+- [ ] Review mixed-view February 8 set `DJI_202602081241_003`. Classify its 298 oblique RGB
+  images among 697 headers, check for video-associated or foreign media, and decide which images
+  belong in a nadir mosaic. Keep the mixed set on hold until the source decision is recorded.
+  See `ORIENTATION_SOURCE_AUDIT.md`.
 
-<!-- working-on: Validate the quality-focused ODM policy on RGB and multispectral captures. -->
+- [ ] Recover the two missing March 25 M3M D videos before moving their source folders.
+  - [ ] Check the shared-folder owner's Nextcloud deleted files or another original backup for
+    `DJI_202603251241_001` and `DJI_202603251254_002`.
+  - [ ] Verify complete video bytes and reconcile the second set's four-part upload before
+    clearing either integrity hold. Preserve the existing chunks and folders meanwhile.
+  See `MARCH25_VIDEO_RECOVERY_AUDIT.md`.
 
-- [/] Validate the quality-focused ODM policy on RGB and multispectral captures. Remove the RGB
-  sparse-only shortcut, use high dense reconstruction, retain sensor calibration, and keep GSD
-  limits. Double standard processing memory and allow 48 hours. Verify the live controller uses
-  the policy for new jobs. Compare reconstruction completeness, gaps, band alignment, and
-  geometry before declaring improvement. Add publication quality gates beyond nonempty pixels.
-  Audit RTK/GCP evidence before claiming absolute accuracy. See `ODM_QUALITY.md` and
-  `tmp/odm-quality-policy-20260919/`. July 27 H4 high point-cloud comparison completed with
-  59/67 positions. Fixed-grid gaps declined from 10.08% to 9.07%, but row distortion and
-  eastern gaps remain. Keep the current publication. The comparison changes shot parameters, so
-  it does not isolate one setting.
-  - September 25: the repository publisher now holds RGB and multispectral outputs when ODM
-    retains fewer than 90% of initial camera shots or reports more than one component. Four
-    retained June reports keep 99.78%–100%; the held July 27 H4 control keeps 59/67. This
-    screen cannot detect warped rows or band misalignment. Focused tests pass. The initial
-    Kubernetes OIDC failure delayed rollout; a live admitted-job check remains open. Evidence:
-    `ODM_SHOT_COMPLETENESS_GATE.md`.
-  - September 25: all 4,494 RGB source headers in four saved June products were traced to seven
-    current source folders. The June 1 and June 8 Big 2 products include 144 RTK float photos,
-    despite every header reporting `GpsStatus=RTK`. The maximum correction age is 476.4
-    seconds. The four ODM reports have no GCPs or independent checkpoint result. Obtain
-    surveyed checkpoints before claiming absolute accuracy, and define how source RTK solution
-    status affects future publication. Evidence: `ODM_RTK_GCP_AUDIT.md`.
-  - September 25: the repository publisher now measures valid COG pixels inside assigned live
-    boundaries before catalog registration. Four retained June multispectral products pass the
-    99% overview screen; the held July 27 H4 product has 90.00% boundary coverage and fails.
-    The screen also has synthetic internal-gap and cropped-COG tests. A live admitted-job check
-    remains open. This coarse screen cannot establish row geometry or cross-band alignment;
-    review those on representative RGB and multispectral outputs. See
-    `ODM_COG_COVERAGE_GATE.md`.
-  - September 25: Kubernetes access recovered and the historical July 27 combined raster
-    received a public quality hold. GitLab registry readback returned HTTP 503 at that check.
-    The replacement image is now deployed; verify the next admitted RGB and multispectral jobs
-    against the shot, GPS-error, and COG-coverage gates before closing this item.
-  - September 25: a read-only band screen measured five public June landmark windows at 0.1 m
-    and two at 0.04 m. Red–Green and Red–RedEdge have consistent local matches in both June
-    products. NIR is inconclusive in several windows, and a coarse southeast shift did not
-    persist at the finer grid. This does not prove whole-product alignment or improvement from
-    the ODM policy. Evidence: `ODM_BAND_ALIGNMENT_REVIEW.md`.
+- [ ] Validate the quality-focused ODM policy on new RGB and multispectral work.
+  - [ ] Verify an admitted job uses the deployed dense, calibration, GSD, memory, time, shot,
+    GPS-error, and boundary-pixel gates. Check both modalities before closing this task.
+  - [ ] Compare output gaps, row geometry, and spectral band alignment with source images and
+    retained products. Do not infer improvement from the gate results alone.
+  - [ ] Review RTK float and correction-age evidence and obtain surveyed checkpoints before
+    claiming absolute accuracy. Define how RTK solution status affects publication.
+  See `ODM_QUALITY.md`, `ODM_SHOT_COMPLETENESS_GATE.md`, `ODM_COG_COVERAGE_GATE.md`,
+  `ODM_BAND_ALIGNMENT_REVIEW.md`, and `ODM_RTK_GCP_AUDIT.md`.
 
-<!-- working-on: Reduce measured ODM delays without reducing orthomosaic quality. -->
+- [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the
+  pre-mesh extent guard and `--skip-3dmodel` reach the processor, record stage times, and compare
+  a like-for-like result before claiming a speed gain. See `ODM_DELAY_REVIEW.md`.
 
-- [/] Reduce measured ODM delays without reducing orthomosaic quality. June 1 Big 2 completed
-  on Ceph. Its dataset stage took 3 hours 43 minutes. The June 1 Big 1 node-local job's dataset
-  stage took 58 seconds, but it used fewer images and different mesh settings, so this does not
-  isolate storage speed. Big 2 no longer needs migration. The completed Big 1 job confirms
-  `--skip-3dmodel` reached ODM and retained the orthophoto; existing runs retain their recorded
-  arguments. A new pre-mesh guard checks filtered-cloud extent against source GPS span for
-  versioned nadir admissions. The March 25 964 by 668 km cloud and its bounded vertical outlier
-  fail the rule; four completed June sets pass its limits. The corrected Dagster image is live
-  on the West v2 run launcher, daemon, and webserver. Verify the next admitted nadir processor
-  before closing this item. Evidence: `ODM_DELAY_REVIEW.md` and `tmp/odm-slow-20260920/`.
+- [ ] Resolve the July 24 F multispectral quality hold before another full reconstruction.
+  - [ ] Review native source tracks and actual overlap at the central 0087–0094 seam, including
+    the omitted 0118, 0149, and 0156 shots. Obtain overlapping imagery if the source is thin.
+  - [ ] Reconcile the western terrain defect against independent ground-height evidence.
+  - [ ] Select and verify a trial that closes the central seam, 250 empty rows, west-edge gaps,
+    and terrain defect before replacing the held catalog product.
+  Keep the two existing trials isolated. See `JULY24_F_RECOVERY.md`.
 
-<!-- working-on: Recover July 24 F multispectral reconstruction before publication. -->
+- [ ] Resolve the July 3 `DJI_202607031255_005` source-path mismatch. Its five ODM photos
+  geolocate to block I, but 21 source objects remain under F. Review the physical set, then
+  correct the path and source record without losing the F product's lineage. See
+  `ORTHO_SOURCE_LINKS.md`.
 
-- [/] Recover July 24 F multispectral reconstruction before publication. ODM exited 134 during
-  texturing after producing a mesh with zero faces. The checkpoint upload verified 1,598 files
-  with no differences. Inspect the geometry and reconstruction logs before selecting retry
-  parameters. Preserve the failed checkpoint through the storage migration. Job:
-  `map-local-odm-drone-multispectral-20260724-f-dji-20260-6e157b4a`. September 24 review found
-  191 of 194 cameras in one component, 194 complete nadir families, a zero-face 3D mesh, and a
-  valid-face terrain mesh with kilometre-scale outliers. Bounded Job
-  `map-odm-july24-f-boundary-trial-20260924` completed with all 970 images and a reviewed
-  point-cloud boundary. Its terrain mesh now spans about 185 by 166 m, but only 188 of 194
-  camera positions were retained. A full raster audit found 94.959% valid pixels inside F;
-  previews show a central smear and west-edge gaps in all four bands. Keep the trial isolated
-  and publication on hold. The first checkpoint reuse Job stopped at a shell preflight error.
-  Replacement Job `map-odm-july24-f-reuse191-trial-v2-20260924` reused the saved 191-camera
-  reconstruction and produced a bounded terrain mesh, then failed texturing because its saved
-  checkpoint lacked all nested OpenSfM undistorted images. The unrooted uploader filter omitted
-  that cache; the filter is repaired for future uploads. Regenerate and verify the missing
-  cache in another isolated trial before evaluating imagery or publication. Evidence:
-  `map/JULY24_F_RECOVERY.md`.
-  - September 24: started isolated Job `map-odm-july24-f-rebuild-cache-trial-20260924` from the
-    verified v2 checkpoint. It checks the 191-shot reconstruction and all four bands' NVM image
-    files before resuming texturing. Its success and failure outputs use new S3 prefixes.
-    Publication and image-quality review remain open.
-  - September 24: the rebuilt-cache Job finished and verified 2,458 S3 files, including 764
-    nested undistorted images. It retained the saved 191-shot reconstruction. A full F raster
-    audit found 96.873% valid pixels, up from 94.959% in the first bounded trial, but 250 F
-    rows remain empty. All four band previews still show a central featureless seam and
-    west-edge gaps. The reused terrain mesh reaches −62.890 m; 773 vertices below −20 m lie
-    inside F near the west edge, while the 188-shot trial has none. Three unreconstructed shots
-    lie near the centre and east. Keep publication on hold pending seam, row-gap,
-    source-footprint, and independent ground-height review.
-  - September 24: four source Green frames near the seam have sharp vineyard detail. A
-    preliminary camera-footprint estimate finds only one retained frame at two central seam
-    samples; missing shots 0118 and 0156 reduce estimated support farther east. This model does
-    not prove native-pixel overlap. Verify that overlap and the western terrain height before
-    another reconstruction trial. Evidence: `map/JULY24_F_RECOVERY.md`.
-  - September 24: the saved Green match arrays contain no 0087–0094 pair across the central
-    seam, while both shots match other frames. Missing reconstruction shots 0118 and 0156 also
-    have matches to retained frames. Review native overlap and track geometry before changing
-    matching settings; keep the quality hold.
-  - September 24: independent SIFT matching of native Green TIFFs produced only four affine
-    inliers for central pair 0087–0094, versus 18 for a connected comparison pair. This
-    strengthens the seam concern but does not prove zero physical overlap. No publishable F
-    replacement has been selected.
-  - September 25: projecting the native Green frame corners through both saved adjusted camera
-    reconstructions gives a 1.12–1.19 m gap between shots 0087 and 0094 at a flat 4 m terrain
-    height. Each connected comparison pair still overlaps there. The two saved terrain meshes
-    have only four and zero vertices visible in both central frames, respectively. This is
-    model-based evidence of thin support, not proof of zero physical overlap. Keep publication
-    on hold pending source-track and independent western ground-height review. Evidence:
-    `map/JULY24_F_RECOVERY.md`.
-  - September 25: compare both trial meshes with a saved USGS 3DEP bare earth DEM. After a
-    fitted height offset for each mesh, 773 low vertices inside F in the reused mesh are a
-    median 43.3 m below the DEM. The 188-shot mesh has no such low region. This confirms a
-    large relative western terrain defect, not absolute survey accuracy. Keep both trials and
-    the catalog on hold. The remaining work is to resolve the central seam, empty rows, and
-    source track geometry before selecting a replacement. Evidence: `map/JULY24_F_RECOVERY.md`.
-  - September 25: decode the saved binary OpenSfM track file. Central frames 0087 and 0094
-    share no track ID; their strongest alternate camera path has a 21-ID bottleneck. Omitted
-    shots 0118, 0149, and 0156 each have only 10–15 track IDs that became final 3D points,
-    despite hundreds of raw observations. Review source flight coverage or obtain new
-    overlapping imagery before another full trial. Keep both trials and the catalog on hold.
-    Evidence: `map/JULY24_F_RECOVERY.md`.
+- [ ] Finish sorting acceptance and its pending production work.
+  - [ ] Recheck the accepted batch against live COGs, STAC items, and valid pixels. Resolve each
+    of the 21 processing holds by source recovery, verified video frames with GPS, or a recorded
+    scope decision. Track ODM failures under the orthomosaic task below.
+  - [ ] Diagnose the held July 27 Big 1–4 mosaic's cross-source pose jumps. The isolated
+    `1308_003` trial reconstructed all 71 Green shots, but the full combined product remains
+    held. Verify a complete replacement before restoring its public raster asset. See
+    `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+  - [ ] Remove the live acceptance controller's native-root transfer overlay after the tested
+    root-depth transfer reaches its owner. Verify nested and foreign media stay in their source
+    folders and out of ODM scratch.
+  - [ ] Provide a local PVC or provisioner for separate ODM stage Pods. Verify persistence across
+    Pods, NVMe backing, and cleanup after a checked upload. See the failed probe in
+    `tmp/odm-local-pvc-probe-20260920/`.
+  - [ ] Verify the first scheduled checksum audit writes `checksum-audit-state.json` and the
+    watchdog reports its own result without changing the nightly-upload alert.
+  - [ ] Recompute the current sorted-set count and the 90% target after the holds and moves are
+    resolved. Do not count an approved move as a completed move.
+  See `SORTING.md`, `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, and the orthomosaic task below.
 
-- [x] The five July 3 `_005` photos geolocate to block I, though their source folder remains
-      under F; that source is marked for review.
+- [ ] Finish one-product, same-day mosaic views across their assigned boundaries.
+  - [ ] Review August 4 Big 4's 2,472,297 missing pixels inside the source grid. Hold its clip
+    until source quality and valid coverage pass; Big 1–3 are already public.
+  - [ ] Complete the held July 27 combined product and its boundary views only after its
+    geometry passes. Keep August 7 separate from August 4 and separate survey sessions distinct.
+  - [ ] Check source overlap and capture settings before admitting another same-day group. For
+    each accepted product, keep one full `All` mosaic, attach typed clips to that item, measure
+    native valid pixels, and verify public tiles and saved map views.
+  August 17, July 20, and August 11 already have four public clips each. See
+  `COMBINED_MISSION_RASTER_AUDIT.md` and `MISSION_CONTINUATION_REVIEW.md`.
 
-<!-- working-on: Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September 14, 2026. -->
+- [ ] Confirm July 27 H4 canopy clearance before another salvage test. Obtain the flight path
+  or independent terrain and canopy heights; the May 28 surface model's height reference and
+  July fit remain unverified. Then test an isolated RGB-guided or alternate-primary approach
+  and verify geometry before replacing the published layer. See `JULY27_H4_FLIGHT_SETTINGS.md`.
 
-- [/] Refine the ingestion/sorting pipeline to sort 90% of existing sets by Monday, September
-  14, 2026.
-  - Establish a current inventory baseline and rank review blockers.
-  - [ ] Verify the accepted batch through reconstruction, COG publication, and live raster
-        coverage. Inspect cross-source registration for the six combined missions. Resolve the
-        21 processing holds through frame extraction, source recovery, or the recorded scope
-        review. Physical sorting and boundary-clipped views remain separate follow-ups.
-    - September 25: five Big-route combined COGs are public, appear in live STAC, and pass
-      anonymous byte-range reads. A 1 m alpha-band sample finds at least 97.729% valid raster
-      cells inside each of their four route boundaries. January 17 Cd is excluded as oblique.
-      August 11's separate Big 4 product reuses a source from its combined product. A paired
-      Red-band and cross-band screen supports keeping the combined item public. Preserve the
-      standalone COG for audit during catalog retirement. Other cross-source registration and
-      finer boundary coverage remain open. Evidence: `map/COMBINED_MISSION_RASTER_AUDIT.md` and
-      `map/AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
-    - September 25: retired the duplicate August 11 standalone dataset, public STAC item, and
-      stale review row after checking dependencies and both COG identities. Public item
-      readback returns 404; public search returns only the combined Big 1–4 item with its data
-      asset. The physical source, both COGs, and audit history remain. Evidence:
-      `map/AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
-    - September 25: a ten-join public COG screen found torn rows near the July 27 Big 2–3 to
-      Big 3–4 source join. ODM's average GPS error is 26.104 m, versus 0.268–3.648 m for the
-      other four combined groups. Optimized July 27 camera positions differ from their input
-      geotags by up to 490.950 m. Hold this product from quality acceptance and public
-      measurement use. At this checkpoint, a guarded public raster hold and reconstruction
-      diagnosis remained. Evidence: `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-    - September 25: the saved July 27 match graph has connected groups of 1,472 and 465 images.
-      The join defect lies in the larger group. In the late `1308_003` capture, 19 adjacent
-      camera pairs jump more than 200 m beyond their source GPS separation even though the
-      worst pairs retain over 1,000 shared tracks. Isolate those named pairs in a bounded
-      reconstruction trial. At this checkpoint, the cause and public raster hold remained open.
-      Evidence: `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-    - September 25: a native Green check found 3,091 consistent matches and about 70.5% planar
-      overlap for the worst `1308_003` adjacent pair, 0387–0388. Their input geotags are 23.505
-      m apart, but saved camera centers are 458.329 m apart; frame 0388 is 446.335 m from its
-      own geotag. A nearby control pair has normal camera separation. Focus a bounded trial on
-      the late pose jumps. No new trial or public replacement was launched. Evidence:
-      `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-    - September 25: started isolated OpenSfM-only Job `map-odm-july27-1308-opensfm-20260925` on
-      71 complete `1308_003` families around the worst pose jumps. Source identities and
-      separate trial paths passed preflight. Inspect its reconstructed camera path and outputs
-      before deciding whether to retry or replace the held combined product. Evidence:
-      `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-    - September 25: the first trial Pod failed before download while pulling rclone on one
-      node. Suspended that Job and started `map-odm-july27-1308-opensfm-r2-20260925` on a
-      different node. All 355 source identities still matched. The retry checked its download
-      and started OpenSfM. Evidence: `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-    - September 25: the retry completed and uploaded 823 checked output objects. All 71 Green
-      shots reconstructed in one component with 0.135 m mean GPS error. In the same 70 adjacent
-      pairs, the held combined run has nine camera gaps over 200 m beyond source GPS, while the
-      isolated run has none. Keep the combined product held. Isolate the wider-group cause and
-      verify a complete replacement before publication. Evidence:
-      `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-    - September 25: the repository now screens uploaded multispectral ODM GPS errors before COG
-      submission and again before catalog registration. A replay of all five saved combined
-      reports passes four and holds July 27. Tests cover job and catalog blocking. Controller
-      rollout and the historical July 27 public raster hold were pending cluster access at this
-      checkpoint.
-    - September 25 access check: a fresh `kubectl` request reached the documented NRP OIDC
-      client, but Authentik returned `Bad Request` before sign-in. The current
-      `https://nrp.ai/config` file has the same issuer and client ID as the local config. The
-      documented device-code fallback returned HTTP 405. An independent registry read of the
-      staged Dagster image returned HTTP 503. Cluster write recovery and image readback remain
-      unverified; no deployment or reconstruction was launched from this check.
-    - September 25: cluster reads and writes recovered. A guarded transaction changed the July
-      27 combined dataset and public STAC item to `needs_review` and removed its raster asset.
-      Public item and search readback omit the asset, while the COG ETag and version are
-      intact. The reconstruction diagnosis remains open. The Dagster registry still returns
-      HTTP 503, so the new controller quality gates are not yet deployed. Evidence:
-      `map/JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-  - [ ] Replace the acceptance controller native-root transfer overlay with a tested option in
-        the transfer owner before reuse. Preserve nested source files, while excluding them
-        from another capture date. See `tmp/sorting-accept-all-20260920/transfer-overlay.py`.
-    - September 25: the transfer owner now passes an explicit root-depth option to each member
-      copy. A real two-source rclone check excludes nested files from ODM scratch and leaves
-      them in the source folders. Repository rollout and removal of the live controller's
-      transfer overlay remain pending while the cluster API rejects writes.
-  - [x] Add independent checksum-audit watchdog monitoring. Read the separate
-        `checksum-audit-state.json` without changing the nightly-upload alert identity.
-    - September 25: the Mac Studio watchdog uses the current repository bundle and reports
-      distinct `nightly-upload` and `checksum-audit` checks. The nightly check is healthy. The
-      checksum check reports missing state because the independent weekly audit has not run
-      since installation. Both identities appear in the live alert state. The first scheduled
-      audit is Sunday, September 27 at 04:00 local time.
-  - [ ] Enable local PVC scratch for separate ODM stage Pods. The September 20 1 GiB
-        `local-storage` probe remained unbound. The scheduler found no matching volumes on 266
-        nodes. Other nodes failed scheduling constraints. The class has no dynamic provisioner.
-        Arrange eligible local volumes or a local provisioner, then verify cross-Pod
-        persistence, NVMe backing, and cleanup after upload verification. The test Pod and PVC
-        were deleted. Evidence: `tmp/odm-local-pvc-probe-20260920/`. Production jobs were
-        unchanged.
-  - For future native scans, inspect retained intervals for transit excursions. Buffered-region
-    anchors alone do not prove that each intervening point is a scan. Keep imagery types
-    separate when a physical folder contains native still surveys and oblique-video scans.
-  - Current review rule: never group sets from different capture dates. Before classifying a
-    partial set, check its same-day scan companions for each associated boundary, especially
-    the Big routes. Include reviewed companions already in the sorted archive. Preserve
-    multiple boundary associations and separate source folders. Exclude travel-only boundary
-    associations. Report individual coverage, group union coverage, and the best individual
-    value. Count overlap once. Individual coverage below 85% is incomplete unless its same-day
-    group exceeds 85%. Use unrounded ratios. Coverage grouping does not approve assignments.
-    Earlier individual-only and video-only checkpoints below are historical. The same-day group
-    assessment supersedes their effective coverage status where applicable.
-  - [x] Exclude nested captures from other dates in source GPS summaries and gallery plots. The
-        August 4 `1242_006` parent and nested August 7 capture remain separate. The parent
-        gallery plot has 500 positions; the nested plot has 487 and is now dated August 7.
-    - September 25: the intake date guard preserves nested source files and scopes GPS
-      extraction, summaries, spatial geometry, and gallery tracks. The August 4 fixture and
-      same-day nested case pass locally. At that checkpoint, runtime deployment and live
-      gallery refresh remained. Studio S3 readback of the prior 5,760,477-byte set report found
-      3,107 source files, including 28 in the nested August 7 folder. Its old gallery
-      projection drew 500 August 4 and 487 August 7 sampled positions. The guarded projection
-      retains all source files and draws only the 500 August 4 positions. Report key:
-      `IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/unsorted-media-intake-set-parts/0f0a0aab-0afe-43b5-a90f-1734481105f5/set_M3M_DJI_202608041242_006_1ff861c204.json`
-      (SHA-256 `64d5f16aac4888f3b9a8f6c7bf4b7d728e3401566924e2a8901cdb305b3d8dfd`).
-    - September 25: verified all 3,107 current sorted source identities against the two saved
-      per-set reports, then refreshed the live gallery with the deployed date guard. The
-      anonymous manifest kept all 436 entries and now dates the nested 487-point plot August 7.
-      The refreshed PNG passed visual inspection and public byte readback. Evidence:
-      `map/AUG4_NESTED_GALLERY_REFRESH.md`.
-  - [x] Separate the August 7 capture from the August 4 sorted folder and reject nested or
-        foreign media in later scans. The 28 misplaced files were byte-identical to files in
-        the existing standalone August 7 `Ca-Cc` set. Retire only those verified copies on S3
-        and both Studio volumes; keep the 2,439-object canonical set and its registered
-        product. Retire the obsolete nested gallery entry. The old partial report remains
-        historical evidence for a path that no longer exists. See
-        `map/AUG4_NESTED_GALLERY_REFRESH.md` and
-        `map/SORTED_SET_CONTAMINATION_AUDIT_2026-09-25.md`.
-  - [x] Resolve the exact cross-set media copies found in the September 25 sorted scan. The two
-        December 13 E folders had returned from the Studio backup; 3,933 exact extra files and
-        their current S3 versions are retired. The 1,174 Cd and H5 `images/` files also matched
-        their capture folders. Their source aliases are retired; the two distinct RGB mosaics
-        now cite the real captures. The old gallery rows are gone. See
-        `map/SORTED_SET_CONTAMINATION_AUDIT_2026-09-25.md` and
-        `map/CD_H5_IMAGES_RECONCILIATION.md`.
+- [ ] Complete the deferred source moves after source-by-source review.
+  - [ ] Recheck the 21 approved sets against exact S3 keys, sizes, ETags, and destination
+    conflicts under the shared lock. Use `m3m-coverage-approval-20260917.json` and its queue as
+    the current move approval, then verify each copy before source cleanup.
+  - [ ] Keep the two March 25 sets and May 29 Cb video on their recorded holds. Do not claim
+    H4 coverage from the May 29 Cb video. Review its frames and GPS only for contextual use.
+  - [ ] Make the scheduled intake regenerate the same-day area assessment before future move
+    batches; retain individual and union coverage with overlap counted once.
+  See `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, `MAY29_CB_VIDEO_FOLLOWUP.md`, and
+  `MISSION_CONTINUATION_REVIEW.md`.
 
-  <!-- working-on: Support one same-day mission across multiple boundaries. -->
-  - [/] Support one same-day mission across multiple boundaries. Retain source folders and full
-    RGB and multispectral mosaics. Add boundary-clipped views and an All view. Count each
-    product once. Measure final coverage from valid raster pixels. Keep August 7 outside the
-    August 4 group and check image overlap before joint processing. Infer mission continuations
-    from actual image or flight-log time intervals, spatial overlap, and compatible capture
-    settings. Use gaps between one set's end and the next set's start. Keep separate survey
-    sessions distinct, even on the same day. Retain member intervals and the reason for each
-    group; avoid chains that merge unrelated flights across a day. Folder names and upload
-    times are not sufficient.
-    - September 25: a source-image interval and GPS-hull review of the May 27, June 22, and
-      July 20 candidates found both close continuations and separate-session risks. No new
-      processing group was approved. Evidence and remaining optical/settings checks:
-      `map/MISSION_CONTINUATION_REVIEW.md`.
-    - September 25: current marker files and 16 byte-verified native frames confirm direct
-      overlap for three same-boundary pairs and narrow Big 3 to Big 4 overlap. The old May Big
-      2 three-source coverage label includes an oblique set; do not use it as a joint
-      processing identity. July 20 H2 remains two sessions despite matching ground. The full
-      native-header and MRK gate follows in the later review below. See
-      `map/MISSION_CONTINUATION_REVIEW.md`.
-    - September 25: six May and June sets passed all 12,330 native headers, MRK matching, and
-      S3 byte checks. The corrected May Big 2 pair passed an approval dry run; it has not run.
-      Two other pairs already have one public mosaic each. See
-      `map/MISSION_CONTINUATION_REVIEW.md`.
-    - The map and STAC contract now support one full `All` mosaic plus typed boundary-clip
-      assets within one product, with a saved view choice. Generate and register real clipped
-      COG assets, verify the public browser, and measure their valid pixels before closing this
-      item.
-    - The clip writer retains the full mosaic and counts valid native pixels within a live
-      typed boundary. Its count includes boundary pixels outside the source. Run it on a pinned
-      COG. Publish and register each clip, then check public tiles and browser reload.
-    - The catalog attachment requires caller-supplied source identity and boundary revision,
-      consistent native counts, a matching public URL, and unique clip identity before it
-      refreshes the existing STAC item. Verify the source and boundary against live records
-      before attaching.
-    - September 25: published and attached the August 17 Big 1 clip. Native valid coverage is
-      187,120,372/187,128,405 pixels (99.995707%). The existing STAC item retains its full
-      mosaic, and the public All/Big 1 selector survives reload. The audit records the asset
-      identity and public browser checks; see `map/COMBINED_MISSION_RASTER_AUDIT.md`.
-    - September 25: published and attached the August 17 Big 2 clip. All 265,991,418 boundary
-      pixels have valid alpha. The one product now offers All, Big 1, and Big 2 views; the Big 2
-      choice survives reload. The audit records its public COG and STAC readback.
-    - September 25: published and attached the August 17 Big 3 clip. All 137,181,987 boundary
-      pixels have valid alpha. Its public tile and saved map view passed; see
-      `map/COMBINED_MISSION_RASTER_AUDIT.md`.
-    - September 25: published and attached the August 17 Big 4 clip. It has 172,603,044 valid
-      pixels among 172,603,894 inside the boundary. All four typed views now share one product
-      with `All`; the Big 4 choice survived a browser reload. Continue the other combined
-      products and quality checks; see `map/COMBINED_MISSION_RASTER_AUDIT.md`.
-    - September 25: published and attached the July 20 Big 1 clip. It has 172,065,189 valid
-      pixels among 172,069,695 inside the boundary. The public tile and saved browser view
-      passed. See `map/COMBINED_MISSION_RASTER_AUDIT.md`.
-    - September 25: published and attached the July 20 Big 2, Big 3, and Big 4 clips. Their
-      native valid pixels are 244,585,912/244,586,373, 126,142,593/126,142,593, and
-      158,713,956/158,713,956. The one product retains `All` and four typed views; the Big 4
-      map view survived reload. Continue the other combined products and quality checks; see
-      `map/COMBINED_MISSION_RASTER_AUDIT.md`.
-    - September 25: August 11 now has four clips on one item. Each public tile passed. Big 4
-      rendered after reload. The audit has the pixel counts and retry record. Continue August 4
-      and image quality review; see `map/COMBINED_MISSION_RASTER_AUDIT.md`.
-    - September 25: August 4 now has Big 1–3 views on one item. Big 3 rendered after reload.
-      Big 4 has 98.2623% valid pixels, so its view remains held. See
-      `map/COMBINED_MISSION_RASTER_AUDIT.md`.
-    - September 25: all 2,472,297 missing Big 4 pixels lie inside the source raster grid, in a
-      narrow strip at the bottom of the local clip. The cause and image quality remain open.
-  - [/] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
-    Consider RGB-guided or alternate-primary reconstruction, with geometry checks before
-    replacement. Preserve the published layer. Keep artifacts separate by asset class and run
-    ID because RGB and multispectral share the derivatives archive path.
-    - September 25: all 67 RGB headers show nadir M3M images with RTK tags and relative
-      altitude from 9.088 to 19.032 m. The 67 frame indexes each have RGB and four spectral
-      bands. Relative altitude does not prove canopy clearance. Obtain flight-log or
-      independent terrain and canopy-height evidence before another salvage test. Keep the
-      published layer. Evidence: `map/JULY27_H4_FLIGHT_SETTINGS.md`.
-    - September 25: a May 28 surface model covers all 67 camera points. Its height reference
-      and July fit remain unverified. The May 29 file labeled H4 covers none of those points.
-      Keep salvage on hold; see `map/JULY27_H4_FLIGHT_SETTINGS.md`.
-  - [/] Finish source-by-source review before executing further media moves, as requested. Four
-    M3M Big 2 assignments are approved and deferred: May 25 `DJI_202605251306_003` and May 27
-    `DJI_202605271323_002`, `DJI_202605271338_003`, and `DJI_202605271416_004`. Preserve 6,324
-    files (78,914,448,404 bytes) as separate sets under `UGCS/Big-2/`. No copy job was
-    launched. Durable approval and deferred status: `m3m-big2-approval-20260913.json` and
-    `m3m-big2-deferred-20260913.json` in the map-ingestion reports prefix. Recheck exact source
-    keys, sizes, ETags, and destination conflicts under the shared lock when the final move
-    batch starts. Three H2 sets are also approved and deferred after the user confirmed the
-    photo-GPS crosscheck: `DJI_202607201325_004`, `DJI_202607201602_006`, and
-    `DJI_202607221538_007`. Preserve 2,662 files (26,071,906,402 bytes). Durable records:
-    `m3m-h2-approval-20260913.json`, `m3m-h2-intake-20260913.json`, and
-    `m3m-h2-deferred-20260913.json` in the map-ingestion reports prefix. Twenty-one sets are
-    now approved for the final move queue. On September 17, the user approved the five
-    remaining Big 2 proposals and the July 27 H4 proposal. Four smaller-flight assignments are
-    also approved. The mixed July 24 set remains on hold. Evidence and exact proposed
-    destinations: `/tmp/ihv-m3m-big2-remaining-20260913/review.md`.
-    - September 25: a current S3 readback located the separate 21 processing-hold sources.
-      Eighteen now have sorted prefixes, while two March 25 sources and the May 29 secondary
-      H4/Cb scan remain unsorted. At the initial audit, all 13,217 relative names and sizes
-      matched the saved acceptance inventory, including May 25's nested frames. The old
-      unsorted prefixes in that acceptance file are historical. Two July 30 Nextcloud transfer
-      fragments were verified as exact prefixes of complete videos, then removed from Studio
-      and S3 under both media locks. Current inventory is 13,215 objects and 483,612,460,505
-      bytes; both video frame-extraction holds remain. Recheck ETags before any move or
-      processing run. Evidence: `map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
-    - September 25: the May 29 `DJI_202605291411_006` Cb video source has no one-second D
-      camera positions inside H4 or its 20 m buffer. Its first video shows Cb vineyard rows;
-      later videos include oblique and near-ground views. Keep it as contextual video under its
-      frame-extraction hold. Do not infer an H4 coverage claim from this source. Evidence:
-      `map/MAY29_CB_VIDEO_FOLLOWUP.md`.
-  - Use `m3m-coverage-approval-20260917.json` as the authoritative deferred move manifest. It
-    supersedes the five earlier batch manifests, preserves their approved source and
-    destination identities, and adds coverage metadata and planned destination copy tags.
-    `m3m-deferred-queue-20260917.json` identifies that manifest and its checksum. The queue
-    contains 21 sets and 33,981 files (380,048,343,041 bytes). The four latest route approvals
-    are recorded under the `m3m-routes-*-20260917.json` names. No media moved. Coverage tags
-    take effect on destination objects during the final approved move batch. Recheck sources
-    and destinations under the shared lock first. Measurement evidence:
-    `m3m-coverage-assessment-20260917.json`. Local scripts and validation:
-    `/tmp/ihv-m3m-coverage-20260917/`. The HTML, CSV, and JSON review reports use the
-    `m3m-coverage-review-20260917` basename. Each row includes numeric individual coverage,
-    status, group identity, and combined group coverage where present. Cloud readback matches
-    all reports. The reports prefix also holds `m3m-coverage-evidence-20260917.zip` with
-    measurement inputs, scripts, and verification records. Both approval reviews and the
-    threshold and geometry checks pass. Scheduled intake does not yet regenerate this area
-    assessment; preserve it as an explicit review and final-batch requirement.
+- [ ] Capture a timed ingress, API, and database trace if the public Scout listing timeout
+  recurs. Thirteen September 25 requests passed, and the September 18 logs are unavailable;
+  the cause is still unknown. This incident does not block media work.
 
-- [ ] Diagnose the public Scout listing timeout observed during Sources verification. On
-      September 18, the existing webapp returned HTTP 504 from
-      `/field-capture-api/v1/public/scout/events` after about 51 seconds. Check the API and
-      database connection before treating a retry as a repair. The Sources gallery uses S3.
-  - September 25: 13 public requests returned `200` in 0.33–0.42 seconds. The API database
-    has no current blocked Scout query. Retained API logs start September 24, so they do not
-    cover the timeout. Keep this open for a timed ingress or API trace if it recurs.
+- [ ] Capture the Pod, command, stream errors, byte count, and digest if a large `kubectl exec`
+  transfer truncates again. Five September 25 probes matched exactly. Keep size and SHA-256
+  checks on large transfers; the earlier cause is still unknown.
 
-- [ ] Investigate truncated large metadata transfers through `kubectl exec`. During GPS gallery
-      recovery, `cat` returned success but transferred 11,894,784 of 16,447,550 bytes. The
-      source JSON remained valid. Compressed transfer with exact size and SHA-256 checks
-      succeeded. Retain verified transfers and identify the cause of the silent truncation.
-  - September 25: five direct `kubectl exec ... cat` transfers of a 16,447,550-byte probe
-    each matched the Pod's SHA-256. The earlier failure did not recur. Keep size and digest
-    checks on every large transfer; capture the Pod, command, and stream errors if it recurs.
+- [ ] Reconcile the December 16 H4 full-resolution COG and recovery record.
+  - [ ] Define and verify valid-pixel semantics for the existing four-band float32 orthophoto.
+    Produce a native-grid COG with a valid mask without repeating the full ODM render.
+  - [ ] Verify its public COG, coverage, preview, STAC item, and source URI. Then repair the
+    failed approval state and write a successful completion report. Preserve the current public
+    object until a verified replacement is ready.
+  The current 96 GB COG and STAC item are live, but the COG lacks a validity mask and the
+  recovery Job failed. See `DEC16_H4_COG_RECONCILIATION.md`.
 
-<!-- working-on: Recover the existing December 16 H4 full-resolution COG failure. -->
-
-- [/] Recover the existing December 16 H4 full-resolution COG failure for
-  `drone-multispectral-20251216-h4-dji-202512161333-007`. The current direct ODM approval
-  manifest reports `fullres_cog_job_failed`. Its old COG job no longer exists. The canonical
-  source orthophoto exists at
-  `IHV/PUBLISHED/BLOCKS/H4/2025-12-16/m3m/DJI_202512161333_007/derivatives/odm/odm_orthophoto/odm_orthophoto.tif`
-  and contains 70,120,178,619 bytes. The saved plan still names its absent legacy path. Correct
-  that source URI before recovery. The published COG and live STAC item are absent. Check the
-  existing orthophoto, saved COG-stage logs, storage, and memory before retrying only COG
-  conversion and publication. Preserve native resolution. Earlier render attempts exhausted up
-  to 1 TiB of memory. Do not repeat the full render without a supported resource plan. The
-  September 18 pipeline check found 44 completed candidates with live STAC items and accessible
-  public COGs, plus this one failed candidate.
-  - September 18 recovery started in `h4-cog-recovery-20260918`. It reuses the pinned source on
-    the 2 TiB `map-direct-odm-scratch` volume. Conversion has 16 CPUs, 64 GiB memory, an 8 GiB
-    GDAL cache, and a 48-hour deadline. The native grid is 307,060 by 599,500 pixels with four
-    float32 bands. `h4-cog-publication-20260918` waits for conversion success, then checks the
-    grid, band semantics, overviews, and sampled pixels before upload. Publication checks
-    public range reads, a preview, and live STAC. Its finalizer preserves the other 44 manifest
-    entries and saves both stores' previous bytes before updates. Keep this item open until
-    `h4-recovery-20260918-completion.json` records success. The publication job uses the same
-    verified image as the sorter. Recovery scripts, pinned input metadata, manifests, and
-    deployment backups are retained in `../ihv-baseline-h4-recovery-20260918/`. A verified
-    archive is at
-    `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/baseline-h4-recovery-20260918/evidence.tgz`.
-    At 18:47 UTC, source integrity checking was still progressing and publication was waiting;
-    no recovered COG or STAC completion is claimed yet.
-  - The later live check found conversion failed at 19:24 UTC because `gdalinfo` was absent
-    from the container command's PATH. Download and integrity checking completed. The dependent
-    publication job stopped without publishing. Repair and verify the conversion toolchain
-    before retrying against the retained source on the scratch volume.
-  - The corrected preflight adds the ODM image's SuperBuild binary and library directories. The
-    exact image passed checks for all three GDAL tools. Recovery and publication resumed in
-    `h4-cog-recovery-v2-20260918` and `h4-cog-publication-v2-20260918`. Conversion opened the
-    native grid successfully. Completion still requires the validation and publication report.
-  - September 25: a 96 GB COG and STAC item are public. The recovery Job failed, its completion
-    report is absent, and approval still records `fullres_cog_job_failed`. The COG lacks a
-    validity mask, so the coverage gate holds it. Preserve the live object and prepare a masked
-    native-grid replacement. See `map/DEC16_H4_COG_RECONCILIATION.md`.
-
-- [/] Process and publish orthomosaics for the 35 assignments sorted on September 18. The apply
-  report confirms full ODM processing was not launched. Registration checks used an isolated
-  report catalog. A live catalog check found no matching captures among its 94 records.
-  Preserve same-day complementary groups and boundary associations when preparing the batch.
-  Complete rendering, COG conversion, and live publication before claiming these sets appear in
-  the imagery menu.
-  - The fresh inventory produced 21 photo-processing candidates, including same-day groups.
-    Twelve video or insufficient-photo inputs are recorded separately. Five companion folders
-    remain in unsorted storage; processing reads them without moving or deleting the sources.
-    The durable `ortho-completion-controller-v6-20260918` job advances two active workspaces.
-    Its manifest, plans, verification, and registration reports are retained on the scratch
-    volume and in S3 under `ortho-completion-20260918/`. The July 27 H4 orthomosaic passed COG,
-    pixel, preview, and live catalog checks. The June 3 H4 render is active, and the May 25 Big
-    2 input download has started. Local inputs and manifests are in
-    `../ihv-ortho-completion-20260918/`.
-  - Keep source capture coverage estimates distinct from actual output coverage. Video-only
-    inputs need verified frame extraction and GPS before they can produce RGB orthomosaics.
-    Never treat their coverage as multispectral coverage. Keep this item open during
-    processing. The full repository gate passed 4,236 tests with four existing image-runtime
-    skips. Both review axes passed after the group-download retry repair. Before registration,
-    the controller checks image-band statistics and a PNG preview. Publication uses a
-    persistent lease. After an eviction, inspect `publication-lease.json` and confirm that its
-    recorded pod has stopped before releasing the token.
-  - September 25: saved batch state is 50 complete, 3 excluded, and 9 failed, with none active.
-    The corrected May 27 Big 2 pair has a separate approved plan in S3. A later inspection Job
-    passed NRP admission. The first controller failed when its node stopped responding. Two
-    retries were suspended: one on that node, one after it found an empty local approval file.
-    The fourth controller restored the file from verified S3 and is running on another node. It
-    waits for an active Dagster media-report lock. No corrected ODM child Job or raster exists.
-    Check the child, output, and live catalog after the lock clears. See
-    `map/MISSION_CONTINUATION_REVIEW.md`.
+- [ ] Finish processing and publication for the September 18 sorted assignments.
+  - [ ] Review the nine failed entries in the saved batch, retry only their failed stages, and
+    verify each resulting raster and live catalog item. Keep the three exclusions recorded.
+    The saved checkpoint has 50 complete entries; refresh it before acting.
+  - [ ] Inspect the terminal May 27 Big 2 controller Job and node events. Its Pod was evicted
+    when the node became `NotReady`; no corrected ODM child Job started. The candidate remains
+    `queued`, and its abandoned S3 ticket was released. Retry its verified two-source plan on
+    a healthy node, then check output quality and live publication. See
+    `MISSION_CONTINUATION_REVIEW.md`.
+  - [ ] For video-only or insufficient-photo inputs, require verified frame extraction and GPS
+    before an RGB mosaic. Keep capture-footprint estimates separate from raster coverage.
+  Complete COG conversion, STAC registration, and public map checks before counting a set as
+  published. See `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
 
 - [/] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s. Make sure
   this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to the
