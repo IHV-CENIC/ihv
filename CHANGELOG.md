@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Repeat the large `kubectl exec` transfer with exact byte and SHA-256 checks. Preserve the
+  unresolved truncation task because five current transfers passed without a cause.
 - Check the public Scout timeout against live requests and database waits. Keep the incident
   open because its September 18 logs are no longer retained.
 - Save a separate approved May 27 Big 2 processing candidate after full native source review.

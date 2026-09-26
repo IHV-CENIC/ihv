@@ -437,6 +437,9 @@
       recovery, `cat` returned success but transferred 11,894,784 of 16,447,550 bytes. The
       source JSON remained valid. Compressed transfer with exact size and SHA-256 checks
       succeeded. Retain verified transfers and identify the cause of the silent truncation.
+  - September 25: five direct `kubectl exec ... cat` transfers of a 16,447,550-byte probe
+    each matched the Pod's SHA-256. The earlier failure did not recur. Keep size and digest
+    checks on every large transfer; capture the Pod, command, and stream errors if it recurs.
 
 <!-- working-on: Recover the existing December 16 H4 full-resolution COG failure. -->
 
