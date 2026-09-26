@@ -364,6 +364,8 @@
     - September 25: August 4 now has Big 1–3 views on one item. Big 3 rendered after reload.
       Big 4 has 98.2623% valid pixels, so its view remains held. See
       `map/COMBINED_MISSION_RASTER_AUDIT.md`.
+    - September 25: all 2,472,297 missing Big 4 pixels lie inside the source raster grid, in a
+      narrow strip at the bottom of the local clip. The cause and image quality remain open.
   - [/] Confirm July 27 H4 flight settings and canopy clearance before another salvage test.
     Consider RGB-guided or alternate-primary reconstruction, with geometry checks before
     replacement. Preserve the published layer. Keep artifacts separate by asset class and run

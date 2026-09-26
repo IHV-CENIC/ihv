@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Locate the August 4 Big 4 missing pixels inside the source raster grid along one edge of the
+  held boundary clip.
 - Check all native headers, MRK matches, and Studio-to-S3 bytes for six May and June mission
   sources. Admit a corrected May Big 2 pair in a dry run; retain the two existing paired mosaics.
 - Publish the August 4 Big 1–3 boundary clips on one item. Hold Big 4 at 98.2623% native

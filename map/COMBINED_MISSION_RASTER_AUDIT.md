@@ -220,3 +220,9 @@ The native 98.2622757% coverage corroborates the earlier 1 m sample of 98.3255%.
 below the 99% registration screen, so the clip was not uploaded or attached to the live item.
 The full mosaic and the local Big 4 clip remain for diagnosis. No Big 4 coverage or optical
 quality acceptance is claimed.
+
+A native-grid gap check found no missing boundary pixels outside the source raster grid. All
+2,472,297 missing pixels lie within it. On a 32 × 32 map of the clip, the missing pixels occupy
+18 cells along the bottom edge (rows 30–31, columns 0–8). This locates the gap but does not
+establish why the source alpha is empty there. The check output is
+`/tmp/ihv-boundary-clip-20260804-20260925/20260804-big4-gap-map.json`.
