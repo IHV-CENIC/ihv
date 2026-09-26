@@ -28,125 +28,125 @@
 
 ## Priority Tasks
 
-This section lists work that remains open. The linked audits and Git history retain completed
-checks, failed attempts, and exact source identities. Refresh live state before a retry or move.
-
 - [ ] Review mixed-view February 8 set `DJI_202602081241_003`. Classify its 298 oblique RGB
-  images among 697 headers, check for video-associated or foreign media, and decide which images
-  belong in a nadir mosaic. Keep the mixed set on hold until the source decision is recorded.
-  See `ORIENTATION_SOURCE_AUDIT.md`.
+      images among 697 headers, check for video-associated or foreign media, and decide which
+      images belong in a nadir mosaic. Keep the mixed set on hold until the source decision is
+      recorded. See `ORIENTATION_SOURCE_AUDIT.md`.
 
 - [ ] Recover the two missing March 25 M3M D videos before moving their source folders.
   - [ ] Check the shared-folder owner's Nextcloud deleted files or another original backup for
-    `DJI_202603251241_001` and `DJI_202603251254_002`.
+        `DJI_202603251241_001` and `DJI_202603251254_002`.
   - [ ] Verify complete video bytes and reconcile the second set's four-part upload before
-    clearing either integrity hold. Preserve the existing chunks and folders meanwhile.
-  See `MARCH25_VIDEO_RECOVERY_AUDIT.md`.
+        clearing either integrity hold. Preserve the existing chunks and folders meanwhile. See
+        `MARCH25_VIDEO_RECOVERY_AUDIT.md`.
 
 - [ ] Validate the quality-focused ODM policy on new RGB and multispectral work.
   - [ ] Verify an admitted job uses the deployed dense, calibration, GSD, memory, time, shot,
-    GPS-error, and boundary-pixel gates. Check both modalities before closing this task.
+        GPS-error, and boundary-pixel gates. Check both modalities before closing this task.
   - [ ] Compare output gaps, row geometry, and spectral band alignment with source images and
-    retained products. Do not infer improvement from the gate results alone.
+        retained products. Do not infer improvement from the gate results alone.
   - [ ] Review RTK float and correction-age evidence and obtain surveyed checkpoints before
-    claiming absolute accuracy. Define how RTK solution status affects publication.
-  See `ODM_QUALITY.md`, `ODM_SHOT_COMPLETENESS_GATE.md`, `ODM_COG_COVERAGE_GATE.md`,
-  `ODM_BAND_ALIGNMENT_REVIEW.md`, and `ODM_RTK_GCP_AUDIT.md`.
+        claiming absolute accuracy. Define how RTK solution status affects publication. See
+        `ODM_QUALITY.md`, `ODM_SHOT_COMPLETENESS_GATE.md`, `ODM_COG_COVERAGE_GATE.md`,
+        `ODM_BAND_ALIGNMENT_REVIEW.md`, and `ODM_RTK_GCP_AUDIT.md`.
 
 - [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the
-  pre-mesh extent guard and `--skip-3dmodel` reach the processor, record stage times, and compare
-  a like-for-like result before claiming a speed gain. See `ODM_DELAY_REVIEW.md`.
+      pre-mesh extent guard and `--skip-3dmodel` reach the processor, record stage times, and
+      compare a like-for-like result before claiming a speed gain. See `ODM_DELAY_REVIEW.md`.
 
 - [ ] Resolve the July 24 F multispectral quality hold before another full reconstruction.
   - [ ] Review native source tracks and actual overlap at the central 0087–0094 seam, including
-    the omitted 0118, 0149, and 0156 shots. Obtain overlapping imagery if the source is thin.
+        the omitted 0118, 0149, and 0156 shots. Obtain overlapping imagery if the source is
+        thin.
   - [ ] Reconcile the western terrain defect against independent ground-height evidence.
   - [ ] Select and verify a trial that closes the central seam, 250 empty rows, west-edge gaps,
-    and terrain defect before replacing the held catalog product.
-  Keep the two existing trials isolated. See `JULY24_F_RECOVERY.md`.
+        and terrain defect before replacing the held catalog product. Keep the two existing
+        trials isolated. See `JULY24_F_RECOVERY.md`.
 
 - [ ] Resolve the July 3 `DJI_202607031255_005` source-path mismatch. Its five ODM photos
-  geolocate to block I, but 21 source objects remain under F. Review the physical set, then
-  correct the path and source record without losing the F product's lineage. See
-  `ORTHO_SOURCE_LINKS.md`.
+      geolocate to block I, but 21 source objects remain under F. Review the physical set, then
+      correct the path and source record without losing the F product's lineage. See
+      `ORTHO_SOURCE_LINKS.md`.
 
 - [ ] Finish sorting acceptance and its pending production work.
-  - [ ] Recheck the accepted batch against live COGs, STAC items, and valid pixels. Resolve each
-    of the 21 processing holds by source recovery, verified video frames with GPS, or a recorded
-    scope decision. Track ODM failures under the orthomosaic task below.
+  - [ ] Recheck the accepted batch against live COGs, STAC items, and valid pixels. Resolve
+        each of the 21 processing holds by source recovery, verified video frames with GPS, or
+        a recorded scope decision. Track ODM failures under the orthomosaic task below.
   - [ ] Diagnose the held July 27 Big 1–4 mosaic's cross-source pose jumps. The isolated
-    `1308_003` trial reconstructed all 71 Green shots, but the full combined product remains
-    held. Verify a complete replacement before restoring its public raster asset. See
-    `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+        `1308_003` trial reconstructed all 71 Green shots, but the full combined product
+        remains held. Verify a complete replacement before restoring its public raster asset.
+        See `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
   - [ ] Remove the live acceptance controller's native-root transfer overlay after the tested
-    root-depth transfer reaches its owner. Verify nested and foreign media stay in their source
-    folders and out of ODM scratch.
-  - [ ] Provide a local PVC or provisioner for separate ODM stage Pods. Verify persistence across
-    Pods, NVMe backing, and cleanup after a checked upload. See the failed probe in
-    `tmp/odm-local-pvc-probe-20260920/`.
+        root-depth transfer reaches its owner. Verify nested and foreign media stay in their
+        source folders and out of ODM scratch.
+  - [ ] Provide a local PVC or provisioner for separate ODM stage Pods. Verify persistence
+        across Pods, NVMe backing, and cleanup after a checked upload. See the failed probe in
+        `tmp/odm-local-pvc-probe-20260920/`.
   - [ ] Verify the first scheduled checksum audit writes `checksum-audit-state.json` and the
-    watchdog reports its own result without changing the nightly-upload alert.
+        watchdog reports its own result without changing the nightly-upload alert.
   - [ ] Recompute the current sorted-set count and the 90% target after the holds and moves are
-    resolved. Do not count an approved move as a completed move.
-  See `SORTING.md`, `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, and the orthomosaic task below.
+        resolved. Do not count an approved move as a completed move. See `SORTING.md`,
+        `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, and the orthomosaic task below.
 
 - [ ] Finish one-product, same-day mosaic views across their assigned boundaries.
   - [ ] Review August 4 Big 4's 2,472,297 missing pixels inside the source grid. Hold its clip
-    until source quality and valid coverage pass; Big 1–3 are already public.
+        until source quality and valid coverage pass; Big 1–3 are already public.
   - [ ] Complete the held July 27 combined product and its boundary views only after its
-    geometry passes. Keep August 7 separate from August 4 and separate survey sessions distinct.
+        geometry passes. Keep August 7 separate from August 4 and separate survey sessions
+        distinct.
   - [ ] Check source overlap and capture settings before admitting another same-day group. For
-    each accepted product, keep one full `All` mosaic, attach typed clips to that item, measure
-    native valid pixels, and verify public tiles and saved map views.
-  August 17, July 20, and August 11 already have four public clips each. See
-  `COMBINED_MISSION_RASTER_AUDIT.md` and `MISSION_CONTINUATION_REVIEW.md`.
+        each accepted product, keep one full `All` mosaic, attach typed clips to that item,
+        measure native valid pixels, and verify public tiles and saved map views. August 17,
+        July 20, and August 11 already have four public clips each. See
+        `COMBINED_MISSION_RASTER_AUDIT.md` and `MISSION_CONTINUATION_REVIEW.md`.
 
 - [ ] Confirm July 27 H4 canopy clearance before another salvage test. Obtain the flight path
-  or independent terrain and canopy heights; the May 28 surface model's height reference and
-  July fit remain unverified. Then test an isolated RGB-guided or alternate-primary approach
-  and verify geometry before replacing the published layer. See `JULY27_H4_FLIGHT_SETTINGS.md`.
+      or independent terrain and canopy heights; the May 28 surface model's height reference
+      and July fit remain unverified. Then test an isolated RGB-guided or alternate-primary
+      approach and verify geometry before replacing the published layer. See
+      `JULY27_H4_FLIGHT_SETTINGS.md`.
 
 - [ ] Complete the deferred source moves after source-by-source review.
   - [ ] Recheck the 21 approved sets against exact S3 keys, sizes, ETags, and destination
-    conflicts under the shared lock. Use `m3m-coverage-approval-20260917.json` and its queue as
-    the current move approval, then verify each copy before source cleanup.
-  - [ ] Keep the two March 25 sets and May 29 Cb video on their recorded holds. Do not claim
-    H4 coverage from the May 29 Cb video. Review its frames and GPS only for contextual use.
+        conflicts under the shared lock. Use `m3m-coverage-approval-20260917.json` and its
+        queue as the current move approval, then verify each copy before source cleanup.
+  - [ ] Keep the two March 25 sets and May 29 Cb video on their recorded holds. Do not claim H4
+        coverage from the May 29 Cb video. Review its frames and GPS only for contextual use.
   - [ ] Make the scheduled intake regenerate the same-day area assessment before future move
-    batches; retain individual and union coverage with overlap counted once.
-  See `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, `MAY29_CB_VIDEO_FOLLOWUP.md`, and
-  `MISSION_CONTINUATION_REVIEW.md`.
+        batches; retain individual and union coverage with overlap counted once. See
+        `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, `MAY29_CB_VIDEO_FOLLOWUP.md`, and
+        `MISSION_CONTINUATION_REVIEW.md`.
 
 - [ ] Capture a timed ingress, API, and database trace if the public Scout listing timeout
-  recurs. Thirteen September 25 requests passed, and the September 18 logs are unavailable;
-  the cause is still unknown. This incident does not block media work.
+      recurs. Thirteen September 25 requests passed, and the September 18 logs are unavailable;
+      the cause is still unknown. This incident does not block media work.
 
 - [ ] Capture the Pod, command, stream errors, byte count, and digest if a large `kubectl exec`
-  transfer truncates again. Five September 25 probes matched exactly. Keep size and SHA-256
-  checks on large transfers; the earlier cause is still unknown.
+      transfer truncates again. Five September 25 probes matched exactly. Keep size and SHA-256
+      checks on large transfers; the earlier cause is still unknown.
 
 - [ ] Reconcile the December 16 H4 full-resolution COG and recovery record.
   - [ ] Define and verify valid-pixel semantics for the existing four-band float32 orthophoto.
-    Produce a native-grid COG with a valid mask without repeating the full ODM render.
+        Produce a native-grid COG with a valid mask without repeating the full ODM render.
   - [ ] Verify its public COG, coverage, preview, STAC item, and source URI. Then repair the
-    failed approval state and write a successful completion report. Preserve the current public
-    object until a verified replacement is ready.
-  The current 96 GB COG and STAC item are live, but the COG lacks a validity mask and the
-  recovery Job failed. See `DEC16_H4_COG_RECONCILIATION.md`.
+        failed approval state and write a successful completion report. Preserve the current
+        public object until a verified replacement is ready. The current 96 GB COG and STAC
+        item are live, but the COG lacks a validity mask and the recovery Job failed. See
+        `DEC16_H4_COG_RECONCILIATION.md`.
 
 - [ ] Finish processing and publication for the September 18 sorted assignments.
   - [ ] Review the nine failed entries in the saved batch, retry only their failed stages, and
-    verify each resulting raster and live catalog item. Keep the three exclusions recorded.
-    The saved checkpoint has 50 complete entries; refresh it before acting.
+        verify each resulting raster and live catalog item. Keep the three exclusions recorded.
+        The saved checkpoint has 50 complete entries; refresh it before acting.
   - [ ] Inspect the terminal May 27 Big 2 controller Job and node events. Its Pod was evicted
-    when the node became `NotReady`; no corrected ODM child Job started. The candidate remains
-    `queued`, and its abandoned S3 ticket was released. Retry its verified two-source plan on
-    a healthy node, then check output quality and live publication. See
-    `MISSION_CONTINUATION_REVIEW.md`.
+        when the node became `NotReady`; no corrected ODM child Job started. The candidate
+        remains `queued`, and its abandoned S3 ticket was released. Retry its verified
+        two-source plan on a healthy node, then check output quality and live publication. See
+        `MISSION_CONTINUATION_REVIEW.md`.
   - [ ] For video-only or insufficient-photo inputs, require verified frame extraction and GPS
-    before an RGB mosaic. Keep capture-footprint estimates separate from raster coverage.
-  Complete COG conversion, STAC registration, and public map checks before counting a set as
-  published. See `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
+        before an RGB mosaic. Keep capture-footprint estimates separate from raster coverage.
+        Complete COG conversion, STAC registration, and public map checks before counting a set
+        as published. See `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
 
 - [/] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s. Make sure
   this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to the
@@ -158,45 +158,49 @@ checks, failed attempts, and exact source identities. Refresh live state before 
 
 - [ ] Complete CILogon sign-in for the field workspace.
   - [ ] Register the map callback with CILogon for client
-    `cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb`:
-    `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon`. Preserve the
-    JupyterHub callback on the shared client.
+        `cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb`:
+        `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon`. Preserve the
+        JupyterHub callback on the shared client.
   - [ ] Verify live sign-in, private session and note writes, public Scout data, and media
-    access. The July 30 callback check failed with an invalid redirect. See `../CHANGELOG.md`.
+        access. The July 30 callback check failed with an invalid redirect. See
+        `../CHANGELOG.md`.
 
 ## Phase 1: Foundation follow-up
 
 - [ ] Recheck live capture-path and footprint records. The July 13 audit found zero in both
-  side tables although schema and writers existed. Populate real approved captures, verify their
-  geometry in PostGIS and STAC, and then use them for map paths and footprints.
+      side tables although schema and writers existed. Populate real approved captures, verify
+      their geometry in PostGIS and STAC, and then use them for map paths and footprints.
 
 ## Phase 2: Ingestion tooling
 
 - [ ] Run the full external extractor toolchain for each explicitly approved production set
-  that still lacks a verified extractor report. The Ca and July 3 F M3M runs completed; the
-  scheduled inventory report records requirements but does not run every extractor. Use the
-  bounded `map_sorted_extractor_job`, then verify output counts and errors for each selected set.
+      that still lacks a verified extractor report. The Ca and July 3 F M3M runs completed; the
+      scheduled inventory report records requirements but does not run every extractor. Use the
+      bounded `map_sorted_extractor_job`, then verify output counts and errors for each
+      selected set.
 - [ ] Reconcile each approved derivative processor and processed-output upload with its public
-  COG, STAC item, and source identity. The Priority Tasks own the September assignment batch,
-  failed stages, and deferred moves. Do not treat a planned derivative as a published one.
+      COG, STAC item, and source identity. The Priority Tasks own the September assignment
+      batch, failed stages, and deferred moves. Do not treat a planned derivative as a
+      published one.
 - [ ] Decide whether intake must run when S3 uploads arrive. If it must, add and verify an S3
-  notification watcher; otherwise keep the nightly schedule and manual run as the contract.
+      notification watcher; otherwise keep the nightly schedule and manual run as the contract.
 
 ## Phase 3: Raster imagery pipeline
 
 - [ ] Process each approved multispectral capture into a verified source raster or public COG.
-  Apply the quality holds in Priority Tasks; do not count a source footprint as raster coverage.
+      Apply the quality holds in Priority Tasks; do not count a source footprint as raster
+      coverage.
 - [ ] Create NDVI or other vegetation-index rasters from accepted multispectral inputs. Verify
-  band alignment, valid pixels, source identity, and public tile rendering.
+      band alignment, valid pixels, source identity, and public tile rendering.
 - [ ] Use ODM for approved captures that need an orthomosaic, DEM, or point cloud. Check the
-  output geometry and publication gates before registering any derivative.
+      output geometry and publication gates before registering any derivative.
 - [ ] Register each approved RGB, multispectral, and vegetation-index dataset in live STAC with
-  its public asset and footprint. Verify search results and public range reads.
+      its public asset and footprint. Verify search results and public range reads.
 - [ ] Show verified dataset footprints on the map and add a metadata inspection panel.
 - [ ] Add map filters for block, date and time, source device, and modality. Verify their
-  results with a representative vineyard block and real published imagery.
+      results with a representative vineyard block and real published imagery.
 - [ ] Generate thumbnails, frame samples, panoramas, or proxy video for approved source media
-  that needs conversion. Verify each derivative's source link and public access.
+      that needs conversion. Verify each derivative's source link and public access.
 
 ## Phase 4: Sensor Overlay
 
@@ -279,22 +283,24 @@ Defer advanced 3D polish until the core space-time data model is stable.
 
 - [ ] Fix iPhone capture times and video types.
   - [ ] Use timezone-bearing `CreationDate` when XMP agrees. Test date boundaries. The July 10
-    `CreateDate` values are 91–144 seconds later.
+        `CreateDate` values are 91–144 seconds later.
   - [ ] Use the camera source to classify ground-level clips. Recheck sorted iPhone records
-    labeled `drone_rgb_video`.
+        labeled `drone_rgb_video`.
 
 - [ ] Handle completed moves under `IHV_UPLOAD/_misc/`.
-  - [ ] Verify the five local presentations that have cloud copies, then resolve the local files.
+  - [ ] Verify the five local presentations that have cloud copies, then resolve the local
+        files.
   - [ ] Map `_misc/` destinations back to upload sources in
-    `storage/scripts/preupload_reconcile_unsorted_report.py`. Test that nightly uploads do not
-    restore retired paths.
+        `storage/scripts/preupload_reconcile_unsorted_report.py`. Test that nightly uploads do
+        not restore retired paths.
 
 - [ ] Review Dagster placement in the regular node exclusion audit. Check
-  `k8s-chase-ci-07.calit2.optiputer.net` and the current placement override. Remove an override
-  only when ordinary placement works. The September 12 kubelet timeouts have no proven cause.
+      `k8s-chase-ci-07.calit2.optiputer.net` and the current placement override. Remove an
+      override only when ordinary placement works. The September 12 kubelet timeouts have no
+      proven cause.
 
 - [ ] Include sorted I360 telemetry in glasses time and location matching.
   - [ ] Add the three July 23 recordings and their 41,813 GPS samples to the reference input.
-    Keep the filename time and Pacific timezone for videos.
+        Keep the filename time and Pacific timezone for videos.
   - [ ] Flag location conflicts with time-matched I360 GPS. Review the H5 placement of chunk
-    002, which crosses H4 and H5, before changing sorted associations.
+        002, which crosses H4 and H5, before changing sorted associations.

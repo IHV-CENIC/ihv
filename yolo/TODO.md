@@ -1,4 +1,4 @@
-<!-- working-on: Build the vineyard semantic-to-instance YOLO26 annotation pipeline. -->
+<!-- working-on: Add a CVAT source-stream selection and deterministic extraction workflow for multi-stream MP4 and Insta360 inputs. -->
 
 # YOLO - Tasklist
 
@@ -95,7 +95,7 @@
   - There was no live single-user YOLO Pod to stop and respawn. Respawn existing user servers
     once to load the immutable image contents. The profile always pulls `latest`.
 
-- [ ] Add a CVAT source-stream selection and deterministic extraction workflow for multi-stream
+- [/] Add a CVAT source-stream selection and deterministic extraction workflow for multi-stream
       MP4 and Insta360 inputs.
   - Keep CVAT upstream. Let an annotator select a video under `IHV/SORTED/` or
     `IHV_UPLOAD/_unsorted/` in the CVAT workflow. List its `ffprobe` video streams and show a
