@@ -208,7 +208,7 @@ def test_active_selection_resumes_across_launcher_revisions(monkeypatch):
     }
 
 
-def test_completed_latest_selection_does_not_reopen_older_failure(monkeypatch):
+def test_completed_latest_selection_reopens_after_launcher_upgrade(monkeypatch):
     spec = {"inspection_id": "inspection", "streams": [0, 1], "profile": "vineyard-11-v1"}
     maps = [
         SimpleNamespace(
@@ -232,7 +232,10 @@ def test_completed_latest_selection_does_not_reopen_older_failure(monkeypatch):
             "state": "ready_for_review" if identifier == "new" else "failed",
         },
     )
-    assert controller.active_run_for("inspection", (0, 1), "vineyard-11-v1") is None
+    assert controller.active_run_for("inspection", (0, 1), "vineyard-11-v1") == {
+        "id": "new",
+        "state": "ready_for_review",
+    }
 
 
 def test_older_active_selection_wins_over_newer_completed_revision(monkeypatch):

@@ -3,9 +3,11 @@
 ## 2026-09-26
 
 - Deploy a CVAT user-menu launcher for dense SAM3 video passes. The new sorted July 17 P I360
-  trial inspected both camera streams, sealed all source frames, and started two A10 workers.
-  Pause and resume from CVAT preserved and reused completed canopy masks; full verification and
-  review-task import are still running.
+  trial inspected both camera streams and processed all 2,760 frames per stream on two A10
+  workers. Pause and resume from CVAT preserved completed masks. Verify all 96 mask arrays,
+  then import 86 and 76 candidate masks into CVAT review tasks `17` and `18`. Confirm both
+  review jobs, all 11 labels, and sampled pixel matches. A repeat click reopens the completed
+  run across launcher updates without duplicate work. Human review remains open.
 - Complete the revised dense SAM3 pass on both July 24 P I360 streams. Verify every frame and
   revised class, import 780 and 755 candidate masks into CVAT tasks `15` and `16`, and check
   one stored mask per label and stream against its S3 source. Keep human review open.

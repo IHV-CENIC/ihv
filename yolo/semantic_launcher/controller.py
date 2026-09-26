@@ -475,7 +475,7 @@ def load_run(identifier: str) -> tuple[dict, dict, object]:
 
 
 def active_run_for(inspection_id: str, streams: tuple[int, ...], profile: str) -> dict | None:
-    """Resume an unfinished selection even after the launcher image changes."""
+    """Reopen a matching selection even after the launcher image changes."""
     maps = CORE.list_namespaced_config_map(
         NAMESPACE, label_selector="app.kubernetes.io/name=semantic-launcher"
     )
@@ -498,7 +498,7 @@ def active_run_for(inspection_id: str, streams: tuple[int, ...], profile: str) -
             latest = current
         if current["state"] not in ("ready_for_review", "failed"):
             return current
-    return latest if latest and latest["state"] == "failed" else None
+    return latest
 
 
 def update_controls(identifier: str, change: dict) -> dict:

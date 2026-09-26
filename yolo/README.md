@@ -287,8 +287,10 @@ Open the CVAT user menu and select **Dense SAM3 video**, or open the
 select an MP4 or `.insv` file, and wait for its stream previews. Select one or both camera
 streams and start the **vineyard 11 labels** profile. The source object, streams, and model
 revision identify one run. Start it again to open its progress. An unfinished run also reopens
-after a launcher update. A completed run can start a new pass when its pinned revision changes.
-Source files stay in their sorted or unsorted location. Results go under
+after a launcher update. A completed run also reopens after an update, so a repeat click does
+not start duplicate preparation or review tasks. A new pass on the same source and streams
+needs an explicit new-run control when the label or model revision changes. Source files stay
+in their sorted or unsorted location. Results go under
 `s3://ihv-cenic/_cvat/semantic/selfservice/runs/<run-id>/`. This prefix holds prepared
 segments, all-frame masks, review images, and checksums.
 
@@ -520,6 +522,17 @@ fills the missing masks. A failed stage shows recent error output and a **Retry*
 creates a new Job attempt for the same run. It keeps completed masks and CVAT review tasks.
 After verification and import, open the task links to review the candidates. CVAT annotation
 jobs appear after the review tasks are created.
+
+The September 26 CVAT trial used the sorted July 17 P I360 video
+`IHV/SORTED/BLOCKS/P/2026-07-17/i360/i360-2026-07-17-p/VID_20260717_152208_00_001.insv`. The
+launcher processed all 2,760 frames in each stream and verified 48 mask arrays per stream. It
+imported 12 sampled review frames per stream into
+[task 17](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/17) and
+[task 18](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/18). The tasks contain 86 and 76 `auto`
+masks across one `new` review job each. All 11 labels are present in each task. An independent
+readback matched canopy and dirt masks to stored S3 pixels in both streams. The full-frame
+masks and CVAT shapes remain **unreviewed candidates** until a person corrects them; no YOLO
+checkpoint was promoted from this run.
 
 CVAT uses [k8s/cvat-serverless-gateway.yaml](k8s/cvat-serverless-gateway.yaml) as its one
 Nuclio-dashboard-compatible endpoint. The gateway exposes the SAM3 interactor at

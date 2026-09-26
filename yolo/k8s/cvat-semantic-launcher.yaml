@@ -61,7 +61,7 @@ spec:
         - name: gitlab-registry-push
       containers:
         - name: web
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:dfe13971cd5c6413767459ba8bb5259e0ffffdb1b5cb456a0e2f107a5cac0ff3
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:314023505bc7956f1a93cc38dd589a6f5d5eb53668a738bb563b171cac476e5a
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -72,7 +72,7 @@ spec:
                 fieldRef:
                   fieldPath: metadata.namespace
             - name: SEMANTIC_LAUNCHER_IMAGE
-              value: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:dfe13971cd5c6413767459ba8bb5259e0ffffdb1b5cb456a0e2f107a5cac0ff3
+              value: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:314023505bc7956f1a93cc38dd589a6f5d5eb53668a738bb563b171cac476e5a
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
           envFrom:

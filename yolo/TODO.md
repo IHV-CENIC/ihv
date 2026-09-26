@@ -61,17 +61,22 @@
           runs proposed zero additional masks. The masks remain unreviewed candidates.
     - [ ] Review and correct the candidate masks in CVAT tasks `13`–`16`, then export approved
           semantic labels. Keep the full per-frame S3 masks marked as unreviewed candidates.
-    - [ ] Let an annotator launch and follow a dense SAM3 pass from CVAT without `kubectl` or
-          repository scripts. The action must use the selected source, streams, and label
-          profile. It must show preparation, GPU progress, failures, and resume state. It must
-          create review tasks and import candidates only after count and checksum checks pass.
-          Test this flow on a new source through the CVAT UI before calling it ready.
+    - [x] Let an organization owner or maintainer launch and follow a dense SAM3 pass from CVAT
+          without `kubectl` or repository scripts. The action must use the selected source,
+          streams, and label profile. It must show preparation, GPU progress, failures, and
+          resume state. It must create review tasks and import candidates only after count and
+          checksum checks pass. Test this flow on a new source through the CVAT UI before
+          calling it ready.
       - On September 26, the CVAT menu launched run `333b4e505dd61d3881f4` for both streams of
         the sorted July 17 P I360 video. Inspection found 2,760 frames in each stream;
-        preparation sealed four segments and 12 review images per stream with matching frame
-        counts. The UI set two A10 workers, paused the GPU Job after canopy masks were sealed,
-        and resumed it. Both replacement workers reused the completed canopy masks. The full
-        mask verification and CVAT review-task import remain open until this run finishes.
+        preparation sealed four segments and 12 review images per stream. The UI set two A10
+        workers, paused the GPU Job after canopy masks were sealed, and resumed it. Both
+        replacement workers reused completed masks. The full verifier checked all 96 mask
+        arrays. CVAT tasks `17` and `18` have one `new` review job each, with 86 and 76 `auto`
+        masks. Both tasks have all 11 labels; sampled canopy and dirt masks matched stored S3
+        pixels. A repeated launch from CVAT reopened the same run without duplicate work.
+        Repeating the launch after a launcher update also reopened the completed run without
+        starting another preparation Job.
     - [x] Documented the authenticated CVAT CLI setup, credential rotation, organization
           routing, routine task commands, seed-task idempotence, and asynchronous-import
           verification.
@@ -101,11 +106,12 @@
   - There was no live single-user YOLO Pod to stop and respawn. Respawn existing user servers
     once to load the immutable image contents. The profile always pulls `latest`.
 
-- [/] Add a CVAT source-stream selection and deterministic extraction workflow for multi-stream
-  MP4 and Insta360 inputs.
-  - Keep CVAT upstream. Let an annotator select a video under `IHV/SORTED/` or
-    `IHV_UPLOAD/_unsorted/` in the CVAT workflow. List its `ffprobe` video streams and show a
-    preview for each stream. Let the annotator select one or both streams and a label profile.
+- [x] Add a CVAT source-stream selection and deterministic extraction workflow for multi-stream
+      MP4 and Insta360 inputs.
+  - Keep CVAT upstream. Let an organization owner or maintainer select a video under
+    `IHV/SORTED/` or `IHV_UPLOAD/_unsorted/` in the CVAT workflow. List its `ffprobe` video
+    streams and show a preview for each stream. Let that user select one or both streams and a
+    label profile.
   - Run extraction in a bounded Kubernetes Job from the selected S3 source to CVAT-owned
     writable storage. Record the source identity, stream index, `ffprobe` metadata, command
     profile, output digest, and CVAT task ID in a manifest. Reuse a matching verified output.
@@ -118,6 +124,12 @@
   - Prove the workflow on a fresh dual-stream source using only the CVAT UI. Confirm the
     selected S3 path, both frame counts, review task links, imported label IDs, and recovery
     after a worker interruption.
+  - The September 26 sorted July 17 P I360 trial met these checks in run
+    `333b4e505dd61d3881f4`. CVAT links to tasks `17` and `18`. Each has 12 frames and one `new`
+    review job. The masks remain unreviewed candidates.
+
+- [ ] Add an explicit CVAT new-pass control for running a later SAM3 model revision on the same
+      source and streams. A normal repeat click reopens the completed run.
 
 - [x] Reduce CVAT's idle resource footprint without weakening active annotation capacity.
   - Helm revision 21 keeps the server and persistent chunk/export workers at the 1-CPU/2-GiB
