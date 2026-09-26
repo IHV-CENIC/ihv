@@ -16,6 +16,8 @@ types-psycopg2>=2.9.21.20260724
 fastapi>=0.141.1,<1
 # Keep the operator CLI aligned with the pinned CVAT server and Helm chart.
 cvat-cli==2.73.0
+# Read packed SAM3 review masks before importing their sampled CVAT annotations.
+zstandard>=0.25.0,<1
 # Run and type-check the optional sensor notebook analytics dependencies.
 pandas>=3.0.5,<4
 pandas-stubs>=3.0.5.260730,<4

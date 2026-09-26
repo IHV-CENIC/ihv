@@ -1,0 +1,61 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sam3-semantic-i360-p-stream-publish
+  namespace: ihv-cenic
+  labels: { app.kubernetes.io/name: sam3-semantic-i360-p-stream-publish }
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 14400
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: sam3-semantic-i360-p-stream-publish }
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: publish-sealed-segments
+          image: amazon/aws-cli:2.36.25
+          command: [sh, -ceu]
+          args:
+            - |
+              root=/source/sam3-semantic-i360-p-20260724
+              dest=s3://ihv-cenic/_cvat/semantic/i360-p-20260724-161356-001/segments
+              for stream in 0 1; do
+                (
+                  for index in $(seq 0 31); do
+                    name=$(printf 'segment-%03d.mp4' "$index")
+                    next=$(printf 'segment-%03d.mp4' "$((index + 1))")
+                    path="$root/stream${stream}/$name"
+                    while [ ! -s "$path" ] || { [ ! -e "$root/stream${stream}/$next" ] && [ ! -s "$root/stream${stream}.complete" ]; }; do
+                      sleep 30
+                    done
+                    key="_cvat/semantic/i360-p-20260724-161356-001/segments/stream${stream}/$name"
+                    local_size=$(stat -c %s "$path")
+                    remote_size=$(aws --endpoint-url "$S3_ENDPOINT_URL" s3api head-object \
+                      --bucket ihv-cenic --key "$key" --query ContentLength --output text 2>/dev/null || true)
+                    if [ "$remote_size" != "$local_size" ]; then
+                      aws --endpoint-url "$S3_ENDPOINT_URL" s3 cp "$path" "$dest/stream${stream}/$name" --only-show-errors
+                    fi
+                    remote_size=$(aws --endpoint-url "$S3_ENDPOINT_URL" s3api head-object \
+                      --bucket ihv-cenic --key "$key" --query ContentLength --output text)
+                    test "$remote_size" = "$local_size"
+                    echo "published stream=$stream segment=$index bytes=$local_size"
+                  done
+                ) &
+                if [ "$stream" = 0 ]; then first_pid=$!; else second_pid=$!; fi
+              done
+              wait "$first_pid"
+              wait "$second_pid"
+          env:
+            - { name: AWS_EC2_METADATA_DISABLED, value: "true" }
+          envFrom:
+            - secretRef: { name: s3-credentials }
+          resources:
+            requests: { cpu: "2", memory: 2Gi }
+            limits: { cpu: "2", memory: 2Gi }
+          volumeMounts:
+            - { name: source, mountPath: /source, readOnly: true }
+      volumes:
+        - name: source
+          persistentVolumeClaim: { claimName: map-direct-odm-scratch }

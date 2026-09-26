@@ -166,6 +166,101 @@ review jobs. It never invokes the CVAT high-resolution video decoder. It uses th
 semantic labels and is idempotent by task name. Do not mix its labels with rectilinear examples
 unless the training split explicitly records and balances both representations.
 
+### Dense SAM3 candidates for the July 24 P I360 video
+
+The source is
+`s3://ihv-cenic/IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/VID_20260724_161356_00_001.insv`.
+It contains two 3840-by-3840 video streams with 28,159 frames each at 30000/1001 frames per
+second. This run covers **every frame of both streams**. Its 1536-by-1536 H.264 proxies are
+spatially reduced, lossy copies for SAM3 inference; they do not replace the sorted source. The
+proxies are split into 32 approximately 30-second segments per stream. The expected split is
+900 frames in segments 0 through 30 and 259 frames in segment 31; verify these counts against
+the completed outputs.
+
+The native SAM3 runtime is pinned to upstream commit `2345a4ad109ac29c569da749c91d84f10dc08c40`
+in
+`s3://ihv-cenic/_cvat/tests/sam3/semantic-i360-p-20260724/runtime/sam3-runtime-2345a4ad.tar.gz`
+(SHA-256 `303277706b565f5839caaee7f4dccda9927886f0df87edbd31e569a7a847773c`). It uses the
+mirrored `s3://ihv-cenic/_cvat/models/sam3/sam3.pt` checkpoint. Stage the worker scripts as
+ConfigMaps, then apply the preparation, per-stream first-segment, dense, and refinement Jobs:
+
+```bash
+kubectl -n ihv-cenic create configmap sam3-semantic-i360-p-worker \
+  --from-file=worker.py=yolo/scripts/sam3_dense_semantic_i360_p.py \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n ihv-cenic create configmap sam3-semantic-i360-p-refine \
+  --from-file=refine.py=yolo/scripts/refine_sam3_i360_canopy.py \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f yolo/k8s/sam3-i360-p-20260724-prepare.yaml
+kubectl apply -f yolo/k8s/sam3-i360-p-20260724-stream-publish.yaml
+kubectl apply -f yolo/k8s/sam3-i360-p-20260724-segment0-stream0.yaml
+kubectl apply -f yolo/k8s/sam3-i360-p-20260724-segment0-stream1.yaml
+kubectl apply -f yolo/k8s/sam3-i360-p-20260724-dense.yaml
+kubectl apply -f yolo/k8s/sam3-i360-p-20260724-refine.yaml
+```
+
+The preparation Job records the original frame counts, encodes both streams, and publishes a
+manifest. The incremental publisher uploads only sealed segments so inference can start while
+later segments are encoded. The GPU Jobs use one assigned A10 each; they do not set
+`CUDA_VISIBLE_DEVICES`. The dense Indexed Job covers segments 1 through 31, with segment 0
+handled by the two separate Jobs. Each class/segment result has a completion JSON and a
+Zstandard-compressed NumPy array under
+`s3://ihv-cenic/_cvat/semantic/i360-p-20260724-161356-001/candidates/stream<N>/segment-<NNN>/`.
+Each array has shape `[frames, 294912]`, dtype `uint8`, and packs a 1536-by-1536 binary mask
+per frame in row-major, big-endian bit order. A JSON marker is written only after its data
+upload passes the size check. Jobs skip markers whose prompt and frame count still match, so an
+interrupted shard can be rerun.
+
+The raw SAM3 prompts are `vines` for `canopy`, `bare soil` for `ground_soil`, `blue sky` for
+`sky_road`, and `row of vines` for `trellis_row`. These are **unreviewed candidates**. The raw
+`vines` mask was sparse on a complete test segment. The CPU refinement keeps the raw masks and
+writes `canopy_refined`, using the raw canopy mask plus green pixels inside the SAM3
+`row of vines` mask. It records its exact thresholds and input hashes in the result JSON. The
+refinement also publishes three numbered PNG review frames and overlays per segment under
+`_cvat/semantic/i360-p-20260724-161356-001/review/stream<N>/`. Review the masks before using
+them as YOLO training labels. The row and canopy candidates can overlap.
+
+Check the pipeline with:
+
+```bash
+kubectl -n ihv-cenic get job \
+  sam3-semantic-i360-p-prepare sam3-semantic-i360-p-stream-publish \
+  sam3-semantic-i360-p-segment0 sam3-semantic-i360-p-stream1-segment0-retry \
+  sam3-semantic-i360-p-dense sam3-semantic-i360-p-refine-dense
+```
+
+The two Indexed Jobs must reach `16/16` and `64/64`, respectively. Verify that the 64 result
+segments contain 28,159 masks per class and stream and that each stream has 96 numbered review
+frames. The two review frame sets can then be imported through CVAT cloud storage `2` with the
+existing I360 creator, using distinct task names:
+
+```bash
+./.venv/bin/python -m yolo.scripts.create_vineyard_i360_semantic_seed_task \
+  --task-name vineyard-semantic-i360-p-20260724-stream0-review-v1 \
+  --frame-prefix semantic/i360-p-20260724-161356-001/review/stream0/frames \
+  --frame-count 96 --segment-size 32
+./.venv/bin/python -m yolo.scripts.create_vineyard_i360_semantic_seed_task \
+  --task-name vineyard-semantic-i360-p-20260724-stream1-review-v1 \
+  --frame-prefix semantic/i360-p-20260724-161356-001/review/stream1/frames \
+  --frame-count 96 --segment-size 32
+```
+
+Those CVAT tasks are review samples. The dense candidate masks remain in S3 with their
+per-frame provenance. After each task reaches 96 images, import the sampled candidate masks as
+editable `auto` annotations. The importer checks frame order, label IDs, source checksums, and
+existing annotations so a partial import can resume:
+
+```bash
+./.venv/bin/python -m yolo.scripts.import_sam3_i360_p_review_masks \
+  --task-id <stream0-task-id> --stream 0
+./.venv/bin/python -m yolo.scripts.import_sam3_i360_p_review_masks \
+  --task-id <stream1-task-id> --stream 1
+```
+
+These imports provide 96 review frames per stream; they do not mark the masks as reviewed or
+import all 28,159 frames into CVAT. The full-resolution source and every-frame proxy masks stay
+available in their S3 locations for review and later export.
+
 CVAT imports the image data asynchronously for both creators, so a successful command means
 CVAT accepted the task. Monitor `task ls --json` until its size and job count are nonzero. Both
 package entrypoints route one typed request through `yolo.scripts.cvat_seed_task_client`. That

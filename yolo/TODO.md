@@ -45,6 +45,10 @@
     - [ ] Run the sampler Job and verify its S3 manifest plus all 178 PNGs, then create
           `vineyard-semantic-seed-i360-fisheye-20260717-images-v1` and wait for CVAT to report
           its frame count and jobs before starting labels.
+    - [/] Run dense SAM3 semantic candidates on both streams of the sorted July 24 P I360
+      capture. The jobs produce one packed mask per source frame and class, keep raw and
+      refined canopy candidates separate, and stage 96 CVAT review frames per stream. Verify
+      every segment and both CVAT imports, then review and export approved labels.
     - [x] Documented the authenticated CVAT CLI setup, credential rotation, organization
           routing, routine task commands, seed-task idempotence, and asynchronous-import
           verification.

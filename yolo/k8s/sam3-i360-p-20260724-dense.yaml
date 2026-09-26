@@ -1,0 +1,111 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sam3-semantic-i360-p-dense
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: sam3-semantic-i360-p-dense
+spec:
+  backoffLimit: 32
+  completionMode: Indexed
+  completions: 16
+  parallelism: 8
+  activeDeadlineSeconds: 86400
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sam3-semantic-i360-p-dense
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: nvidia.com/gpu.product
+                    operator: In
+                    values: ["NVIDIA-A10"]
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: ["hcc-nrp-shor-c5809.unl.edu", "hcc-nrp-shor-c6017.unl.edu"]
+      initContainers:
+        - name: fetch-runtime-and-model
+          image: amazon/aws-cli:2.36.25
+          command: [sh, -ceu]
+          args:
+            - |
+              endpoint="${S3_ENDPOINT_URL}"
+              aws --endpoint-url "$endpoint" s3 cp \
+                s3://ihv-cenic/_cvat/tests/sam3/semantic-i360-p-20260724/runtime/sam3-runtime-2345a4ad.tar.gz \
+                /work/sam3-runtime.tar.gz --only-show-errors
+              aws --endpoint-url "$endpoint" s3 cp \
+                s3://ihv-cenic/_cvat/models/sam3/sam3.pt \
+                /work/sam3.pt --only-show-errors
+              test -s /work/sam3-runtime.tar.gz
+              test -s /work/sam3.pt
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          resources:
+            requests: { cpu: "2", memory: 2Gi, ephemeral-storage: 8Gi }
+            limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 8Gi }
+          volumeMounts:
+            - { name: work, mountPath: /work }
+      containers:
+        - name: infer
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@sha256:20fcd296ed74150d42de26a5dab9319bd9257394cbca6354b9e45a17176f30b7
+          command: [bash, -ceu]
+          args:
+            - |
+              mkdir -p /work/runtime
+              env | grep -E '^(NVIDIA|CUDA)' || true
+              ls -l /dev/nvidia* || true
+              nvidia-smi || true
+              tar -xzf /work/sam3-runtime.tar.gz -C /work/runtime
+              python -m pip install --no-cache-dir --no-deps /work/runtime
+              python -m pip install --no-cache-dir 'timm>=1.0.17' 'ftfy==6.1.1' 'iopath>=0.1.10' 'einops>=0.8.1' 'pycocotools>=2.0.10' 'zstandard>=0.25.0'
+              ordinal="${JOB_COMPLETION_INDEX:?}"
+              stream=$((ordinal % 2))
+              chunk=$((ordinal / 2))
+              start=$((1 + chunk * 4))
+              end=$((start + 4))
+              if [ "$end" -gt 32 ]; then end=32; fi
+              export STREAM_INDEX="$stream" SEGMENT_START="$start" SEGMENT_END="$end"
+              echo "index=$ordinal stream=$stream segments=[$start,$end)"
+              python /scripts/worker.py
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: JOB_COMPLETION_INDEX
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.annotations['batch.kubernetes.io/job-completion-index']
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          resources:
+            requests:
+              cpu: "4"
+              memory: 32Gi
+              ephemeral-storage: 16Gi
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: 32Gi
+              ephemeral-storage: 16Gi
+              nvidia.com/gpu: "1"
+          volumeMounts:
+            - { name: work, mountPath: /work }
+            - { name: script, mountPath: /scripts, readOnly: true }
+      volumes:
+        - name: work
+          emptyDir: { sizeLimit: 20Gi }
+        - name: script
+          configMap:
+            name: sam3-semantic-i360-p-worker

@@ -1,0 +1,112 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sam3-semantic-i360-p-prepare
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: sam3-semantic-i360-p-prepare
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 14400
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sam3-semantic-i360-p-prepare
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: fetch-source
+          image: amazon/aws-cli:2.36.25
+          command: [sh, -ceu]
+          args:
+            - |
+              workdir=/work/sam3-semantic-i360-p-20260724
+              mkdir -p "$workdir"
+              test "$(df -Pk /work | awk 'NR == 2 { print $4 }')" -ge 83886080
+              source=s3://ihv-cenic/IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/VID_20260724_161356_00_001.insv
+              if [ ! -s "$workdir/source.insv" ]; then
+                aws --endpoint-url "$S3_ENDPOINT_URL" s3 cp "$source" "$workdir/source.insv" --only-show-errors
+              fi
+              test -s "$workdir/source.insv"
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+          envFrom:
+            - secretRef: { name: s3-credentials }
+          resources:
+            requests: { cpu: "2", memory: 2Gi }
+            limits: { cpu: "2", memory: 2Gi }
+          volumeMounts:
+            - { name: work, mountPath: /work }
+        - name: encode-segments
+          image: jrottenberg/ffmpeg:8.1-alpine
+          command: [sh, -ceu]
+          args:
+            - |
+              workdir=/work/sam3-semantic-i360-p-20260724
+              source="$workdir/source.insv"
+              test -s "$source"
+              mkdir -p "$workdir/stream0" "$workdir/stream1"
+              ffprobe -v error -show_entries format=duration:stream=index,codec_type,width,height,r_frame_rate,nb_frames \
+                -of json "$source" > "$workdir/source-streams.json"
+              for stream in 0 1; do
+                if [ -s "$workdir/stream${stream}.complete" ]; then
+                  continue
+                fi
+                rm -f "$workdir/stream${stream}/"segment-*.mp4
+                (
+                  ffmpeg -nostdin -hide_banner -loglevel warning -stats_period 20 -y \
+                    -i "$source" -map "0:v:${stream}" -an \
+                    -vf scale=1536:1536:flags=lanczos,format=yuv420p \
+                    -c:v libx264 -preset veryfast -crf 16 -threads 6 \
+                    -g 30 -keyint_min 30 -sc_threshold 0 -fps_mode passthrough \
+                    -f segment -segment_time 30 -reset_timestamps 1 \
+                    "$workdir/stream${stream}/segment-%03d.mp4"
+                  count="$(find "$workdir/stream${stream}" -name 'segment-*.mp4' -type f | wc -l | tr -d ' ')"
+                  test "$count" -ge 31
+                  printf '%s\n' "$count" > "$workdir/stream${stream}.complete"
+                ) &
+              done
+              wait
+              test -s "$workdir/stream0.complete"
+              test -s "$workdir/stream1.complete"
+              test "$(cat "$workdir/stream0.complete")" = "$(cat "$workdir/stream1.complete")"
+          resources:
+            requests: { cpu: "12", memory: 24Gi, ephemeral-storage: 20Gi }
+            limits: { cpu: "12", memory: 24Gi, ephemeral-storage: 20Gi }
+          volumeMounts:
+            - { name: work, mountPath: /work }
+      containers:
+        - name: publish
+          image: amazon/aws-cli:2.36.25
+          command: [sh, -ceu]
+          args:
+            - |
+              workdir=/work/sam3-semantic-i360-p-20260724
+              destination=s3://ihv-cenic/_cvat/semantic/i360-p-20260724-161356-001
+              count="$(cat "$workdir/stream0.complete")"
+              test "$count" = "$(cat "$workdir/stream1.complete")"
+              printf '{"source":"IHV/SORTED/BLOCKS/P/2026-07-24/i360/20260724_161356_001/VID_20260724_161356_00_001.insv","source_streams":[0,1],"representation":"raw_dual_fisheye_resized_h264","frame_dimensions":[1536,1536],"encoder":"libx264","crf":16,"segment_seconds":30,"segments_per_stream":%s,"purpose":"SAM3 dense semantic candidate labeling"}\n' "$count" > "$workdir/manifest.json"
+              for stream in 0 1; do
+                aws --endpoint-url "$S3_ENDPOINT_URL" s3 sync \
+                  "$workdir/stream${stream}/" "$destination/segments/stream${stream}/" --only-show-errors
+                published="$(aws --endpoint-url "$S3_ENDPOINT_URL" s3 ls "$destination/segments/stream${stream}/" | awk '$4 ~ /segment-[0-9]+\.mp4$/ { n++ } END { print n+0 }')"
+                test "$published" = "$count"
+              done
+              aws --endpoint-url "$S3_ENDPOINT_URL" s3 cp "$workdir/manifest.json" "$destination/manifest.json" --only-show-errors
+              aws --endpoint-url "$S3_ENDPOINT_URL" s3 cp "$workdir/source-streams.json" "$destination/source-streams.json" --only-show-errors
+              rm -rf "$workdir"
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+          envFrom:
+            - secretRef: { name: s3-credentials }
+          resources:
+            requests: { cpu: "2", memory: 2Gi }
+            limits: { cpu: "2", memory: 2Gi }
+          volumeMounts:
+            - { name: work, mountPath: /work }
+      volumes:
+        - name: work
+          persistentVolumeClaim: { claimName: map-direct-odm-scratch }
