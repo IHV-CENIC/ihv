@@ -506,8 +506,12 @@
     persistent lease. After an eviction, inspect `publication-lease.json` and confirm that its
     recorded pod has stopped before releasing the token.
   - September 25: saved batch state is 50 complete, 3 excluded, and 9 failed, with none active.
-    The corrected May 27 Big 2 pair has a separate approved plan in S3. NRP admission rejected
-    a new Job. Run it when admission clears, then check its raster and catalog item. See
+    The corrected May 27 Big 2 pair has a separate approved plan in S3. A later inspection Job
+    passed NRP admission. The first controller failed when its node stopped responding. Two
+    retries were suspended: one on that node, one after it found an empty local approval file.
+    The fourth controller restored the file from verified S3 and is running on another node. It
+    waits for an active Dagster media-report lock. No corrected ODM child Job or raster exists.
+    Check the child, output, and live catalog after the lock clears. See
     `map/MISSION_CONTINUATION_REVIEW.md`.
 
 - [/] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s. Make sure

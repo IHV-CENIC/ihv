@@ -129,10 +129,20 @@ Their SHA-256 digests, in that order, are
 `afbc1c9e2d3531696cb34e753c6acdd56183abda3df193e0bf51eaec52e84bd8`.
 Exact S3 readback passed. The September 18 controller's last saved state, from September 24
 at 18:27 UTC, has 50 completed, 3 excluded, and 9 failed candidates with none active. The old
-Big 2 entry is among the failures. NRP's account-utilization admission rule rejected a new
-read-only scratch inspection Job even at 2 CPUs and 4 GiB. No corrected ODM job has run yet.
-Its saved GPS footprints estimate 98.6153% Big 2 coverage, which cannot replace a
-valid-raster-pixel result.
+Big 2 entry is among the failures. NRP first rejected a read-only scratch inspection Job, but
+a later inspection Job was admitted and confirmed that saved state. The corrected candidate's
+first controller was admitted, then failed when its node stopped responding. A second retry
+was suspended before it started on that node. A third retry found an empty local approval file
+and was suspended. Its S3 mirror was valid and still marked the candidate `queued`. The fourth
+controller restored that file from the mirror and is running on a different node. It has a
+one-hour wait for the shared S3 operation lock, which an active Dagster media-report run holds.
+The two earlier retry Jobs remain suspended. The current controller and Job manifest are saved
+under the [corrected candidate's report prefix](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/)
+as `controller-v4.py` and `controller-v4-job.json`, with SHA-256
+`288a841b071bba9da2274226afc6c82a90a70e0795faad4a3142d3fa88ffe764` and
+`56c2c38603312d2589fedc86fa8000e248333a2b72a2b2645cc8a666d084f7d2`.
+No corrected ODM child Job has run yet. Its saved GPS footprints estimate 98.6153% Big 2
+coverage, which cannot replace a valid-raster-pixel result.
 
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create

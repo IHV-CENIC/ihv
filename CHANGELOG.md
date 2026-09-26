@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Admit the corrected May 27 Big 2 controller and restore its empty scratch approval from the
+  verified S3 mirror. Queue processing behind the active media-report lock on a healthy node.
 - Complete dense SAM3 candidate masks for both streams of the sorted July 24 P I360 video.
   Verify every source frame and segment, then import sampled masks into six CVAT review jobs.
 - Reconcile the live December 16 H4 COG with its failed recovery records. Locate the source
