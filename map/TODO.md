@@ -182,42 +182,21 @@ checks, failed attempts, and exact source identities. Refresh live state before 
 - [ ] Decide whether intake must run when S3 uploads arrive. If it must, add and verify an S3
   notification watcher; otherwise keep the nightly schedule and manual run as the contract.
 
-## Phase 3: Raster Imagery Pipeline
+## Phase 3: Raster imagery pipeline
 
-**Rough estimate:** ~1-4 weeks.
-
-- [x] Ingest drone RGB imagery as Cloud Optimized GeoTIFFs.
-  - Published the full-resolution Pix4D RGB orthomosaic from
-    `IHV_UPLOAD/GIS/IHV-2026-06-01/Orthomosaic.rgb.tif` to
-    `IHV/PUBLISHED/COG/GIS/IHV-2026-06-01/Orthomosaic.rgb.cog.tif`. The 2,818,926,279-byte
-    HTTPS COG preserves the 40,828 x 35,613 EPSG:32610 RGBA raster, reports `LAYOUT=COG`, and
-    exposes six overview levels per band. Its published `ihv-derived-rasters` STAC item makes
-    the RGB layer discoverable in the map. Registering every planned imagery product remains a
-    separate task.
-- [x] Publish the June 1 NDVI RGB proof raster as an HTTPS COG and register its loadable STAC
-      item under `ihv-derived-rasters`.
-- [x] Verify one full-quality M3M ODM orthomosaic end to end: preserve the native 24,543 x
-      22,397 five-band output, publish a full-resolution COG under `IHV/PUBLISHED/COG/...`,
-      register its derived-raster STAC item, and verify live STAC search plus TiTiler RGB and
-      vegetation-index tiles.
-- [x] Add an explicit `public_asset_uri`/media-type contract so STAC clients receive supported
-      HTTP(S) assets without rewriting internal storage references.
-- [ ] Ingest drone multispectral imagery as Cloud Optimized GeoTIFFs or source rasters.
-- [ ] Create derived NDVI or other vegetation-index rasters from multispectral captures.
-- [ ] Use OpenDroneMap for orthomosaic, DEM, point-cloud, or vegetation-index products when
-      source captures need photogrammetry processing.
-- [ ] Create STAC items for each RGB, multispectral, and derived vegetation-index dataset.
-- [x] Expose imagery through TiTiler tile endpoints.
-- [x] Add MapLibre raster layers for RGB imagery.
-- [x] Add MapLibre raster layers for NDVI or other vegetation-index imagery.
-- [x] Add a frontend control for toggling RGB, multispectral, and vegetation-index layers.
-- [x] Add dataset selection by time.
-- [ ] Show dataset footprints on the map.
-- [ ] Add a metadata inspection panel or popup.
-- [ ] Support map filtering by block, date/time, source device, and modality.
-- [ ] Verify map rendering against at least one representative vineyard block.
-- [ ] Generate COGs, thumbnails, frame samples, processed panoramas, proxy videos, or ODM
-      products when source media requires conversion.
+- [ ] Process each approved multispectral capture into a verified source raster or public COG.
+  Apply the quality holds in Priority Tasks; do not count a source footprint as raster coverage.
+- [ ] Create NDVI or other vegetation-index rasters from accepted multispectral inputs. Verify
+  band alignment, valid pixels, source identity, and public tile rendering.
+- [ ] Use ODM for approved captures that need an orthomosaic, DEM, or point cloud. Check the
+  output geometry and publication gates before registering any derivative.
+- [ ] Register each approved RGB, multispectral, and vegetation-index dataset in live STAC with
+  its public asset and footprint. Verify search results and public range reads.
+- [ ] Show verified dataset footprints on the map and add a metadata inspection panel.
+- [ ] Add map filters for block, date and time, source device, and modality. Verify their
+  results with a representative vineyard block and real published imagery.
+- [ ] Generate thumbnails, frame samples, panoramas, or proxy video for approved source media
+  that needs conversion. Verify each derivative's source link and public access.
 
 ## Phase 4: Sensor Overlay
 

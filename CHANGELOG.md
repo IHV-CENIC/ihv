@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Remove completed raster proofs from the map tracker and keep the remaining processing,
+  catalog, map, and derivative checks as open tasks.
 - Replace the foundation and ingestion phase histories with live-data, extractor, publication,
   and event-intake tasks.
 - Reduce the field-capture tracker to its open CILogon callback and live sign-in checks.
