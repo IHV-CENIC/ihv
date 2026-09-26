@@ -318,8 +318,12 @@
     - September 25: current marker files and 16 byte-verified native frames confirm direct
       overlap for three same-boundary pairs and narrow Big 3 to Big 4 overlap. The old May Big
       2 three-source coverage label includes an oblique set; do not use it as a joint
-      processing identity. July 20 H2 remains two sessions despite matching ground. Complete
-      the full native-header and MRK gate before any new joint approval. See
+      processing identity. July 20 H2 remains two sessions despite matching ground. The full
+      native-header and MRK gate follows in the later review below. See
+      `map/MISSION_CONTINUATION_REVIEW.md`.
+    - September 25: six May and June sets passed all 12,330 native headers, MRK matching, and
+      S3 byte checks. The corrected May Big 2 pair passed an approval dry run; it has not run.
+      Two other pairs already have one public mosaic each. See
       `map/MISSION_CONTINUATION_REVIEW.md`.
     - The map and STAC contract now support one full `All` mosaic plus typed boundary-clip
       assets within one product, with a saved view choice. Generate and register real clipped

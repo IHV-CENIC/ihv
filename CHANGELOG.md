@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Check all native headers, MRK matches, and Studio-to-S3 bytes for six May and June mission
+  sources. Admit a corrected May Big 2 pair in a dry run; retain the two existing paired mosaics.
 - Publish the August 4 Big 1–3 boundary clips on one item. Hold Big 4 at 98.2623% native
   coverage while retaining the full mosaic and local clip for review.
 - Publish and attach the August 11 Big 1–4 boundary COGs to one existing product. Verify

@@ -56,11 +56,11 @@ geometrically consistent matches, not a reconstruction or coverage result.
 | Direct source link           | Inliers in sampled pair | Finding                                                                                                                                                                                                |
 | ---------------------------- | ----------------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | May `1323_002` → `1338_003`  |   7 and 10 in two pairs | Sampled first-set RGB pitch is −17°, versus about −90° in the second set. The near-identical GPS positions do not establish usable nadir overlap. Keep `1323_002` out of a joint nadir reconstruction. |
-| May `1338_003` → `1416_004`  |                     609 | Strong direct image overlap at the source boundary. Keep the two-set joint review open for a complete native-header check.                                                                             |
+| May `1338_003` → `1416_004`  |                     609 | Strong direct image overlap at the source boundary. The full native review below now passes for both sets.                                                                                             |
 | May `1416_004` → `1438_005`  |            None sampled | The closest retained camera positions are 414 m apart. Keep the Big 2 and Big 3 sessions separate.                                                                                                     |
 | May `1438_005` → `1502_006`  | 132 and 43 in two pairs | Direct cross-boundary overlap exists, but it covers a narrow part of the frames. Sampled absolute camera heights differ by about 33 m. Keep joint processing on review hold.                           |
-| May `1502_006` → `1529_007`  |                     645 | Strong direct Big 4 overlap. Keep the two-set joint review open for a complete native-header check.                                                                                                    |
-| June `1324_003` → `1353_004` |                   1,393 | Strong direct overlap and close sampled camera heights. Keep the two-set joint review open for a complete native-header check.                                                                         |
+| May `1502_006` → `1529_007`  |                     645 | Strong direct Big 4 overlap. The full native review below now passes for both sets.                                                                                                                     |
+| June `1324_003` → `1353_004` |                   1,393 | Strong direct overlap and close sampled camera heights. The full native review below now passes for both sets.                                                                                         |
 | July `1325_004` → `1602_006` |                     278 | The images share ground, but the 2h 18m image gap separates survey sessions. Do not merge them.                                                                                                        |
 
 The older May Big 2 coverage group includes `1323_002`. That group is an area estimate in the
@@ -74,13 +74,56 @@ The
 [native review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/mission-continuation-native-review-20260925/evidence.tgz)
 has the sorted source keys, sample checksums, EXIF readings, marker files, optical scripts, and
 results. Its SHA-256 is `3e79346b5cd08a3b51b8f8c72a82449c7c67f2da36cdcfd251009ff1d4ff788e`; an
-S3 readback matched it. The sampled overlap supports the candidate links above. It does not
-satisfy the repository's complete native-header and MRK registration gate for a new joint ODM
-approval.
+S3 readback matched it. This sampled pass alone did not satisfy the complete native-header and
+MRK gate. The full review below adds that evidence for six sets.
 
-Before approving any new joint processing group, complete the inventory-bound native-header and
-MRK registration review for each member. Record each member interval and a reason for each
-direct link. Check reconstruction geometry where image overlap is narrow or camera height
-changes. Do not infer a transitive group from a chain of weak links. Keep source folders and
-full RGB and multispectral mosaics. Boundary-clipped views and final coverage from valid raster
-pixels require published COGs; no GPS hull ratio closes those tasks.
+For any further joint processing group, complete the inventory-bound native-header and MRK
+registration review for each member. Record each member interval and a reason for each direct
+link. Check reconstruction geometry where image overlap is narrow or camera height changes. Do
+not infer a transitive group from a chain of weak links. Keep source folders and full RGB and
+multispectral mosaics. Boundary-clipped views and final coverage from valid raster pixels
+require published COGs; no GPS hull ratio closes those tasks.
+
+## Complete native review on September 25
+
+The current sorted S3 inventory has 12,354 objects in the six candidate sets: 12,330 native
+images and 24 sidecars, or 122,744,548,277 bytes. The Studio copies had the same names and
+sizes. A whole-file MD5 or 8 MiB multipart ETag check matched every Studio file to its current
+S3 object. A second S3 listing found the same keys, sizes, and ETags after the review. The
+original sampled bundle above remains at its original key and SHA-256. The
+[full native evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/mission-continuation-native-review-20260925/full-native-evidence.tgz)
+has SHA-256 `0392099f1184b14347b15b263a085c75589b5cfb350003c0a23257ec641176f4`. The
+[review JSON](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/mission-continuation-native-review-20260925/review-final.json)
+has SHA-256 `f6ebd8639a93c44267c890dc6ce52070da0a6c8820c6fe5ecdf339940f31fc19`. S3
+readback matched both files.
+
+| Date and source suffix | Native headers | RGB headers | Pitch range | Max photo-to-MRK gap |
+| ---------------------- | -------------: | ----------: | ----------: | -------------------: |
+| May 27 `1338_003`     |          3,750 |         750 | −90° to −86.6° | 0.0045 m |
+| May 27 `1416_004`     |            895 |         179 | −90° to −89.9° | 0.0041 m |
+| May 27 `1502_006`     |          2,330 |         466 | −90° to −89.9° | 0.0040 m |
+| May 27 `1529_007`     |          1,510 |         302 | −90° to −89.9° | 0.0042 m |
+| June 22 `1324_003`    |          3,375 |         675 | −90° to −89.9° | 0.0044 m |
+| June 22 `1353_004`    |            470 |          94 | −90° to −89.9° | 0.0042 m |
+
+Every selected image header matched its filename clock and M3M model. Each set has complete
+five-band families. All 2,466 RGB images have 5,280 × 3,956 dimensions and distinct capture
+UUIDs, including across sets. Every RGB image matched a `Timestamp.MRK` line by capture ID and
+time, not by array position. The camera clocks were one hour ahead of the MRK-derived local
+time; the largest residual after that offset was 4.33 seconds. The largest photo-to-MRK
+position difference was below 0.0045 m. No header, family, clock, MRK, or byte check failed.
+
+The May `1338_003` → `1416_004` link has a 19m 49s image gap and 609 sampled optical
+inliers. Its corrected two-source Big 2 candidate selects 4,645 native images. The
+[two-source gate evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/mission-continuation-native-review-20260925/may27-big2-native-evidence.json)
+has SHA-256 `f1632f8e493dec34a0d4aced68f32e1d7054de67482f459c6db5e1b770a5bb85`.
+The current approval builder loaded those S3 bytes and admitted the corrected candidate in a
+read-only dry run. The older failed Big 2 job included oblique `1323_002`; it has no derived
+public STAC item. No corrected ODM job has run yet. Its saved GPS footprints estimate 98.6153%
+Big 2 coverage, which cannot replace a valid-raster-pixel result.
+
+The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
+review. Each already has one derived public STAC item with a full `data` mosaic. Do not create
+duplicate mosaics for those links. The narrow May Big 3 to Big 4 cross-boundary link still
+needs geometry review; the oblique May set and the separate July H2 sessions remain outside
+these groups. Processing and image quality outcomes remain separate from this source review.
