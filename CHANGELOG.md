@@ -4,6 +4,9 @@
 
 - Admit the corrected May 27 Big 2 controller and restore its empty scratch approval from the
   verified S3 mirror. Queue processing behind the active media-report lock on a healthy node.
+- Start a separate dense SAM3 candidate pass for grapevine trunks, support types, grape
+  clusters, people, vehicles, and split dirt/ground cover on both sorted July 24 P I360 streams.
+  Create new CVAT review tasks and document the candidate-only label contract.
 - Complete dense SAM3 candidate masks for both streams of the sorted July 24 P I360 video.
   Verify every source frame and segment, then import sampled masks into six CVAT review jobs.
 - Reconcile the live December 16 H4 COG with its failed recovery records. Locate the source

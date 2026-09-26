@@ -1,0 +1,48 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sam3-semantic-i360-p-v2-dirt
+  namespace: ihv-cenic
+  labels: { app.kubernetes.io/name: sam3-semantic-i360-p-v2-dirt }
+spec:
+  backoffLimit: 64
+  completionMode: Indexed
+  completions: 64
+  parallelism: 4
+  activeDeadlineSeconds: 86400
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: sam3-semantic-i360-p-v2-dirt }
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: derive
+          image: python:3.13-slim
+          command: [sh, -ceu]
+          args:
+            - |
+              python -m pip install --no-cache-dir -q boto3 'numpy>=2.0,<3' 'zstandard>=0.25'
+              ordinal="${JOB_COMPLETION_INDEX:?}"
+              export STREAM_INDEX="$((ordinal % 2))" SEGMENT_INDEX="$((ordinal / 2))"
+              echo "index=$ordinal stream=$STREAM_INDEX segment=$SEGMENT_INDEX"
+              python /scripts/derive.py
+          env:
+            - { name: AWS_EC2_METADATA_DISABLED, value: "true" }
+            - name: JOB_COMPLETION_INDEX
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.annotations['batch.kubernetes.io/job-completion-index']
+          envFrom:
+            - secretRef: { name: s3-credentials }
+          resources:
+            requests: { cpu: "4", memory: 12Gi, ephemeral-storage: 8Gi }
+            limits: { cpu: "4", memory: 12Gi, ephemeral-storage: 8Gi }
+          volumeMounts:
+            - { name: work, mountPath: /work }
+            - { name: script, mountPath: /scripts, readOnly: true }
+      volumes:
+        - name: work
+          emptyDir: { sizeLimit: 8Gi }
+        - name: script
+          configMap: { name: sam3-semantic-i360-p-v2-dirt }

@@ -1,0 +1,13 @@
+[
+  { "name": "canopy", "color": "#2E7D32", "type": "any", "attributes": [] },
+  { "name": "sky", "color": "#42A5F5", "type": "any", "attributes": [] },
+  { "name": "dirt", "color": "#8D6E63", "type": "any", "attributes": [] },
+  { "name": "ground_cover", "color": "#C0A16B", "type": "any", "attributes": [] },
+  { "name": "pole", "color": "#FFB300", "type": "any", "attributes": [] },
+  { "name": "fence_post", "color": "#D84315", "type": "any", "attributes": [] },
+  { "name": "trunk", "color": "#6D4C41", "type": "any", "attributes": [] },
+  { "name": "pipe", "color": "#455A64", "type": "any", "attributes": [] },
+  { "name": "cluster", "color": "#8E24AA", "type": "any", "attributes": [] },
+  { "name": "human", "color": "#E53935", "type": "any", "attributes": [] },
+  { "name": "vehicle", "color": "#00897B", "type": "any", "attributes": [] }
+]

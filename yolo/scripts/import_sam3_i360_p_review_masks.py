@@ -25,11 +25,25 @@ import zstandard as zstd
 
 BUCKET = "ihv-cenic"
 PREFIX = "_cvat/semantic/i360-p-20260724-161356-001"
+V2_PREFIX = f"{PREFIX}-v2"
 LABEL_SOURCES = {
-    "canopy": "canopy_refined",
-    "ground_soil": "ground_soil",
-    "sky_road": "sky_road",
-    "trellis_row": "trellis_row",
+    "canopy": (PREFIX, "canopy_refined"),
+    "ground_soil": (PREFIX, "ground_soil"),
+    "sky_road": (PREFIX, "sky_road"),
+    "trellis_row": (PREFIX, "trellis_row"),
+}
+V2_LABEL_SOURCES = {
+    "canopy": (PREFIX, "canopy_refined"),
+    "sky": (PREFIX, "sky_road"),
+    "dirt": (V2_PREFIX, "dirt"),
+    "ground_cover": (V2_PREFIX, "ground_cover"),
+    "pole": (V2_PREFIX, "pole"),
+    "fence_post": (V2_PREFIX, "fence_post"),
+    "trunk": (V2_PREFIX, "trunk"),
+    "pipe": (V2_PREFIX, "pipe"),
+    "cluster": (V2_PREFIX, "cluster"),
+    "human": (V2_PREFIX, "human"),
+    "vehicle": (V2_PREFIX, "vehicle"),
 }
 
 
@@ -43,8 +57,8 @@ def secret_data(name: str) -> dict[str, str]:
     return {key: base64.b64decode(value).decode() for key, value in raw.items()}
 
 
-def read_marker(s3, stream: int, segment: int, name: str) -> dict:
-    key = f"{PREFIX}/candidates/stream{stream}/segment-{segment:03d}/{name}.json"
+def read_marker(s3, stream: int, segment: int, name: str, prefix: str = PREFIX) -> dict:
+    key = f"{prefix}/candidates/stream{stream}/segment-{segment:03d}/{name}.json"
     return json.loads(s3.get_object(Bucket=BUCKET, Key=key)["Body"].read())
 
 
@@ -75,10 +89,12 @@ def main() -> None:
     parser.add_argument("--task-id", type=int, required=True)
     parser.add_argument("--stream", type=int, choices=(0, 1), required=True)
     parser.add_argument("--segments", type=int, default=32)
+    parser.add_argument("--version", choices=("v1", "v2"), default="v1")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     if not 1 <= args.segments <= 32:
         raise ValueError("segments must be between 1 and 32")
+    label_sources = V2_LABEL_SOURCES if args.version == "v2" else LABEL_SOURCES
     s3_secret = secret_data("s3-credentials")
     s3 = boto3.client(
         "s3",
@@ -91,7 +107,10 @@ def main() -> None:
     with make_client(host, access_token=cvat_secret["access-token"]) as client:
         client.organization_slug = "IHVCENIC"
         task = client.tasks.retrieve(args.task_id)
-        if task.size != args.segments * 3 or f"stream{args.stream}-review" not in task.name:
+        expected_name_part = f"stream{args.stream}-review"
+        if args.version == "v2":
+            expected_name_part += "-v2"
+        if task.size != args.segments * 3 or expected_name_part not in task.name:
             raise ValueError(f"unexpected CVAT review task: {task.id} {task.name} {task.size}")
         meta = task.get_meta()
         expected_names = [
@@ -99,9 +118,9 @@ def main() -> None:
         ]
         if [Path(frame.name).name for frame in meta.frames] != expected_names:
             raise ValueError("CVAT review frames are not in expected order")
-        labels, _ = client.api_client.labels_api.list(task_id=task.id)
+        labels, _ = client.api_client.labels_api.list(task_id=task.id, page_size=100)
         label_ids = {label.name: label.id for label in labels.results}
-        if set(label_ids) != set(LABEL_SOURCES):
+        if set(label_ids) != set(label_sources):
             raise ValueError(f"unexpected CVAT labels: {label_ids}")
         existing = {(shape.frame, shape.label_id) for shape in task.get_annotations().shapes}
         created = 0
@@ -125,11 +144,11 @@ def main() -> None:
             sample_indexes = [sample["frame"] for sample in samples]
             with TemporaryDirectory(prefix="sam3-review-") as directory:
                 temp_dir = Path(directory)
-                for label, source in LABEL_SOURCES.items():
+                for label, (prefix, source) in label_sources.items():
                     marker = (
                         refined
-                        if source == "canopy_refined"
-                        else read_marker(s3, args.stream, segment, source)
+                        if (prefix, source) == (PREFIX, "canopy_refined")
+                        else read_marker(s3, args.stream, segment, source, prefix)
                     )
                     if (
                         marker.get("status") != "complete"

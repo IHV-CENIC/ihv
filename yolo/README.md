@@ -277,6 +277,108 @@ segments), and the full verifier passed.
 organization and clear assignee filters to see them in CVAT. The masks still require human
 review before export or training.
 
+### Revised vineyard labels for the July 24 P I360 video
+
+The second pass keeps the same 64 sealed proxy segments and both complete source streams. It
+stores separate unreviewed masks under
+`s3://ihv-cenic/_cvat/semantic/i360-p-20260724-161356-001-v2/candidates/`; the original
+four-label masks and CVAT tasks remain available. The revised CVAT labels are `canopy`, `sky`,
+`dirt`, `ground_cover`, `pole`, `fence_post`, `trunk`, `pipe`, `cluster`, `human`, and
+`vehicle`. `trunk` means the **woody trunk of a grapevine**, not a tree trunk or a support.
+`cluster` means a grape cluster. `pipe` includes visible irrigation pipe. `ground_cover`
+includes grass or other low vegetation on soil; `dirt` is exposed soil. A pole, pipe, and fence
+post may get overlapping candidate masks; reviewers decide the final labels. The broad model
+prompt `trunk` produced vine-trunk candidates where `grapevine trunk` produced none in the
+pilot, so reviewers must remove support-post false positives. The prompt map is recorded in
+[vineyard-semantic-v2.prompts.json](vineyard-semantic-v2.prompts.json).
+
+The GPU pass runs eight new SAM3 concepts. The `dirt` pass then subtracts the new
+`ground_cover` mask from the first pass's `ground_soil` mask, preserving both source hashes in
+each result. `canopy` uses the earlier `canopy_refined` candidate and `sky` uses the earlier
+`sky_road` candidate. These masks may overlap; resolve that during review before exporting a
+single-channel training mask. [The v2 dataset schema](vineyard-semantic-v2.dataset.yaml) is a
+candidate contract and has no promoted checkpoint. The deployed YOLO26 semantic service still
+requires its documented four-label reviewed-checkpoint contract.
+
+To run or resume the revised dense pass, stage the current worker and prompt map, then apply
+the GPU Job. Its indexed shards cover both streams and every segment except stream 0 segment
+29, which is assigned to the separate pilot Job. The pilot and batch together cover all 64
+segments. Each mask carries a completion marker; an interrupted shard skips completed masks
+when the prompt and frame count match. The revised worker resets tracking every 120 frames and
+caps live objects at 128 because following all posts through a 900-frame segment exhausted an
+A10 GPU. This still produces one mask for every frame, but the cap can omit later objects
+within a window; reviewers must inspect and correct the candidates.
+
+```bash
+kubectl -n ihv-cenic create configmap sam3-semantic-i360-p-v2-worker \
+  --from-file=worker.py=yolo/scripts/sam3_dense_semantic_i360_p.py \
+  --from-file=prompts.json=yolo/vineyard-semantic-v2.prompts.json \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f yolo/k8s/sam3-i360-p-20260724-v2-segment29-pilot.yaml
+kubectl apply -f yolo/k8s/sam3-i360-p-20260724-v2-dense.yaml
+kubectl -n ihv-cenic get jobs sam3-semantic-i360-p-v2-segment29-pilot \
+  sam3-semantic-i360-p-v2-dense
+```
+
+To change the GPU batch capacity while it runs, set the dense Job's `parallelism`. A value of
+zero stops its active Pods; raising it resumes missing shards from completed mask markers. The
+separate segment-29 pilot is controlled by its own Job. Reapplying a manifest cannot change an
+existing Job's Pod template; delete a suspended or failed Job before recreating it with new
+worker settings.
+
+```bash
+kubectl -n ihv-cenic patch job sam3-semantic-i360-p-v2-dense \
+  --type=merge -p '{"spec":{"parallelism":0}}'
+kubectl -n ihv-cenic patch job sam3-semantic-i360-p-v2-dense \
+  --type=merge -p '{"spec":{"parallelism":16}}'
+```
+
+After the GPU pass, derive `dirt`, then verify all 28,159 frames in each stream:
+
+```bash
+kubectl -n ihv-cenic create configmap sam3-semantic-i360-p-v2-dirt \
+  --from-file=derive.py=yolo/scripts/derive_sam3_i360_p_v2_dirt.py \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f yolo/k8s/sam3-i360-p-20260724-v2-dirt.yaml
+kubectl -n ihv-cenic wait --for=condition=complete job/sam3-semantic-i360-p-v2-dirt \
+  --timeout=24h
+./.venv/bin/python -m yolo.scripts.verify_sam3_i360_p_v2
+```
+
+The revised CVAT review tasks are
+[stream 0 task 15](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/15) and
+[stream 1 task 16](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/16). Each task has 96 sampled
+frames from the first pass. To recreate them in another CVAT environment, use output cloud
+storage `2`, the same frame prefixes, new task names, and
+[the v2 label file](vineyard-semantic-v2.cvat-labels.json):
+
+```bash
+./.venv/bin/python -m yolo.scripts.create_vineyard_i360_semantic_seed_task \
+  --task-name vineyard-semantic-i360-p-20260724-stream0-review-v2 \
+  --frame-prefix semantic/i360-p-20260724-161356-001/review/stream0/frames \
+  --frame-count 96 --segment-size 32 \
+  --labels-file yolo/vineyard-semantic-v2.cvat-labels.json
+./.venv/bin/python -m yolo.scripts.create_vineyard_i360_semantic_seed_task \
+  --task-name vineyard-semantic-i360-p-20260724-stream1-review-v2 \
+  --frame-prefix semantic/i360-p-20260724-161356-001/review/stream1/frames \
+  --frame-count 96 --segment-size 32 \
+  --labels-file yolo/vineyard-semantic-v2.cvat-labels.json
+```
+
+After the verifier passes, import the candidate masks:
+
+```bash
+./.venv/bin/python -m yolo.scripts.import_sam3_i360_p_review_masks \
+  --version v2 --task-id 15 --stream 0
+./.venv/bin/python -m yolo.scripts.import_sam3_i360_p_review_masks \
+  --version v2 --task-id 16 --stream 1
+```
+
+CVAT displays review jobs for human correction; the dense GPU and CPU work appears in
+Kubernetes Jobs, not as running CVAT annotation jobs. Select the `IHVCENIC` organization and
+clear assignee/status filters to find the review jobs. Do not export the candidate masks as
+approved training labels until the corrections are complete.
+
 CVAT imports the image data asynchronously for both creators, so a successful command means
 CVAT accepted the task. Monitor `task ls --json` until its size and job count are nonzero. Both
 package entrypoints route one typed request through `yolo.scripts.cvat_seed_task_client`. That

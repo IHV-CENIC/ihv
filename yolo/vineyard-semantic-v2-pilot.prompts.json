@@ -1,0 +1,11 @@
+{
+  "pole": "trellis post",
+  "fence_post": "fence post",
+  "trunk": "grapevine trunk",
+  "pipe": "irrigation pipe",
+  "human": "person",
+  "vehicle": "vehicle",
+  "dirt": "bare soil",
+  "ground_cover": "dry grass",
+  "cluster": "grape cluster"
+}

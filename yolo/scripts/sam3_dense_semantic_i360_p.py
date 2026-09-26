@@ -20,15 +20,34 @@ import zstandard as zstd
 from sam3.model_builder import build_sam3_video_predictor
 
 BUCKET = "ihv-cenic"
-PREFIX = "_cvat/semantic/i360-p-20260724-161356-001"
+DEFAULT_PREFIX = "_cvat/semantic/i360-p-20260724-161356-001"
+PREFIX = os.environ.get("SEMANTIC_OUTPUT_PREFIX", DEFAULT_PREFIX)
+MEDIA_PREFIX = os.environ.get("SEMANTIC_MEDIA_PREFIX", DEFAULT_PREFIX)
 STREAM = int(os.environ["STREAM_INDEX"])
 MODEL_COMMIT = "2345a4ad109ac29c569da749c91d84f10dc08c40"
-PROMPTS = {
+DEFAULT_PROMPTS = {
     "canopy": "vines",
     "ground_soil": "bare soil",
     "sky_road": "blue sky",
     "trellis_row": "row of vines",
 }
+PROMPTS = (
+    json.loads(Path(os.environ["SEMANTIC_PROMPTS_PATH"]).read_text())
+    if "SEMANTIC_PROMPTS_PATH" in os.environ
+    else DEFAULT_PROMPTS
+)
+if (
+    not isinstance(PROMPTS, dict)
+    or not PROMPTS
+    or any(
+        not isinstance(label, str)
+        or not label.isidentifier()
+        or not isinstance(prompt, str)
+        or not prompt.strip()
+        for label, prompt in PROMPTS.items()
+    )
+):
+    raise ValueError("semantic prompts must map label names to nonempty text")
 WORK = Path("/work/semantic")
 WORK.mkdir(parents=True, exist_ok=True)
 s3 = boto3.client("s3", endpoint_url=os.environ["S3_ENDPOINT_URL"])
@@ -89,34 +108,47 @@ def save_class(predictor, session_id, segment, label, prompt, frames, height, wi
         raw, mode="w+", dtype=np.uint8, shape=(frames, packed_width)
     )
     pixels[:] = 0
-    predictor.reset_session(session_id)
-    first = predictor.add_prompt(session_id, 0, text=prompt)
-    output = first["outputs"]
-    ids = output.get("out_obj_ids")
-    initial_objects = len(ids) if ids is not None else None
+    track_window_frames = int(os.environ.get("SEMANTIC_TRACK_WINDOW_FRAMES", str(frames)))
+    if track_window_frames < 1:
+        raise ValueError("SEMANTIC_TRACK_WINDOW_FRAMES must be positive")
+    initial_objects_per_window = []
     positive_frames = 0
     total_pixels = 0
     visited = set()
-    responses = predictor.propagate_in_video(
-        session_id,
-        propagation_direction="forward",
-        evict_cached_frame_outputs=True,
-    )
-    for response in responses:
-        index = response["frame_index"]
-        if index in visited or index < 0 or index >= frames:
-            raise ValueError(f"bad frame index: {index}")
-        visited.add(index)
-        mask = masks_to_binary(response["outputs"]["out_binary_masks"], height, width)
-        count = int(mask.sum())
-        positive_frames += bool(count)
-        total_pixels += count
-        pixels[index] = np.packbits(mask.reshape(-1))
-        if index % 100 == 0:
-            print(
-                f"stream={STREAM} segment={segment} class={label} frame={index}/{frames}",
-                flush=True,
-            )
+    for start in range(0, frames, track_window_frames):
+        length = min(track_window_frames, frames - start)
+        predictor.reset_session(session_id)
+        first = predictor.add_prompt(session_id, start, text=prompt)
+        ids = first["outputs"].get("out_obj_ids")
+        initial_objects_per_window.append(len(ids) if ids is not None else None)
+        print(
+            f"stream={STREAM} segment={segment} class={label} "
+            f"window=[{start},{start + length}) "
+            f"initial_objects={initial_objects_per_window[-1]}",
+            flush=True,
+        )
+        responses = predictor.propagate_in_video(
+            session_id,
+            propagation_direction="forward",
+            start_frame_idx=start,
+            max_frame_num_to_track=length - 1,
+            evict_cached_frame_outputs=True,
+        )
+        for response in responses:
+            index = response["frame_index"]
+            if index in visited or not start <= index < start + length:
+                raise ValueError(f"bad frame index: {index}")
+            visited.add(index)
+            mask = masks_to_binary(response["outputs"]["out_binary_masks"], height, width)
+            count = int(mask.sum())
+            positive_frames += bool(count)
+            total_pixels += count
+            pixels[index] = np.packbits(mask.reshape(-1))
+            if index % 100 == 0:
+                print(
+                    f"stream={STREAM} segment={segment} class={label} frame={index}/{frames}",
+                    flush=True,
+                )
     if len(visited) != frames:
         raise ValueError(f"propagated {len(visited)} of {frames} frames for {label}")
     pixels.flush()
@@ -142,7 +174,7 @@ def save_class(predictor, session_id, segment, label, prompt, frames, height, wi
         "model": "facebook/sam3",
         "model_commit": MODEL_COMMIT,
         "checkpoint": "_cvat/models/sam3/sam3.pt",
-        "source_video": f"{PREFIX}/segments/stream{STREAM}/segment-{segment:03d}.mp4",
+        "source_video": f"{MEDIA_PREFIX}/segments/stream{STREAM}/segment-{segment:03d}.mp4",
         "frames": frames,
         "height": height,
         "width": width,
@@ -152,7 +184,9 @@ def save_class(predictor, session_id, segment, label, prompt, frames, height, wi
         "data_key": data_key,
         "data_bytes": size,
         "sha256": digest,
-        "initial_objects": initial_objects,
+        "initial_objects": initial_objects_per_window[0],
+        "track_window_frames": track_window_frames,
+        "initial_objects_per_window": initial_objects_per_window,
         "positive_frames": positive_frames,
         "mean_coverage": round(total_pixels / (frames * height * width), 6),
     }
@@ -172,10 +206,24 @@ def main():
     end_segment = int(os.environ.get("SEGMENT_END", str(count)))
     if not 0 <= first_segment < end_segment <= count:
         raise ValueError((first_segment, end_segment, count))
+    skip = {
+        (int(stream), int(segment))
+        for raw_item in os.environ.get("SEMANTIC_SKIP_SEGMENTS", "").split(",")
+        if (item := raw_item.strip())
+        for stream, segment in [item.split(":", 1)]
+    }
     predictor = build_sam3_video_predictor(checkpoint_path="/work/sam3.pt", gpus_to_use=[0])
+    max_objects = int(os.environ.get("SEMANTIC_MAX_OBJECTS", "0"))
+    if max_objects:
+        if max_objects < 1:
+            raise ValueError("SEMANTIC_MAX_OBJECTS must be positive")
+        predictor.model.max_num_objects = max_objects
     results = []
     for segment in range(first_segment, end_segment):
-        source_key = f"{PREFIX}/segments/stream{STREAM}/segment-{segment:03d}.mp4"
+        if (STREAM, segment) in skip:
+            print("segment handled by separate pilot", STREAM, segment, flush=True)
+            continue
+        source_key = f"{MEDIA_PREFIX}/segments/stream{STREAM}/segment-{segment:03d}.mp4"
         local = WORK / f"stream{STREAM}-segment-{segment:03d}.mp4"
         while object_size(source_key) is None:
             print("waiting for sealed media", STREAM, segment, flush=True)
@@ -215,7 +263,12 @@ def main():
             "stream": STREAM,
             "first_segment": first_segment,
             "end_segment_exclusive": end_segment,
-            "segments": end_segment - first_segment,
+            "segments": len(results),
+            "skipped_segments": [
+                segment
+                for segment in range(first_segment, end_segment)
+                if (STREAM, segment) in skip
+            ],
             "frames": sum(x["frames"] for x in results),
             "classes": list(PROMPTS),
             "review_status": "unreviewed_candidate",

@@ -72,6 +72,11 @@ def main() -> int:
     parser.add_argument("--frame-count", type=int, default=DEFAULT_FRAME_COUNT)
     parser.add_argument("--segment-size", type=int, default=DEFAULT_SEGMENT_SIZE)
     parser.add_argument("--cloud-storage-id", type=int, default=DEFAULT_CLOUD_STORAGE_ID)
+    parser.add_argument(
+        "--labels-file",
+        type=Path,
+        default=REPO_ROOT / "yolo" / "vineyard-semantic.cvat-labels.json",
+    )
     parser.add_argument("--dry-run", action="store_true")
     arguments = parser.parse_args()
     if arguments.segment_size <= 0:
@@ -80,7 +85,9 @@ def main() -> int:
         raise ValueError("cloud storage ID must be positive")
 
     cvat_cli = REPO_ROOT / "yolo" / "scripts" / "cvat_cli.sh"
-    labels = REPO_ROOT / "yolo" / "vineyard-semantic.cvat-labels.json"
+    labels = arguments.labels_file
+    if not labels.is_file():
+        raise ValueError(f"labels file does not exist: {labels}")
     environment = os.environ | {"CVAT_ORGANIZATION": arguments.organization}
     return _cvat.run_image_task_cli(
         _cvat.CvatImageTaskRequest(

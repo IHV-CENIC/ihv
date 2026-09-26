@@ -50,7 +50,12 @@
           64 segments. CVAT tasks `13` and `14` each contain 96 review images and three jobs,
           with 373 and 377 `auto` masks, respectively. Pixel read-back passed for all four
           labels on a late frame in each stream.
-    - [ ] Review and correct the candidate masks in both CVAT tasks, then export approved
+    - [/] Run a second dense pass on both July 24 P I360 streams for pole, fence post,
+      grapevine trunk, pipe, grape cluster, human, vehicle, and ground cover; derive dirt from
+      the earlier bare-soil candidate. Keep overlapping support classes for human review. The
+      revised review tasks are `15` and `16`; verify every segment, then import sampled masks
+      and check pixel read-back before marking this step complete.
+    - [ ] Review and correct the candidate masks in CVAT tasks `13`–`16`, then export approved
           semantic labels. Keep the full per-frame S3 masks marked as unreviewed candidates.
     - [x] Documented the authenticated CVAT CLI setup, credential rotation, organization
           routing, routine task commands, seed-task idempotence, and asynchronous-import

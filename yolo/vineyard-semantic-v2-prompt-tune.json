@@ -1,0 +1,9 @@
+{
+  "pole_plain": "pole",
+  "pole_metal": "metal post",
+  "pole_vineyard": "vineyard post",
+  "pole_support": "post",
+  "trunk_plain": "trunk",
+  "trunk_vine": "vine trunk",
+  "trunk_woody": "woody vine stem"
+}
