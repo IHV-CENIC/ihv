@@ -544,14 +544,45 @@ into node-local ephemeral storage. This avoids an RBD model-cache bottleneck dur
 startup. The running SAM3 process retains those S3 credentials and has read-only CephFS access
 to `ihv-data-cephfs` at `/data/ihv` and `cvat-backend-data` at `/data/cvat`.
 
-The direct YOLO26 services in [k8s/cvat-yolo26-shims.yaml](k8s/cvat-yolo26-shims.yaml) are both
-`detector` functions and start at zero replicas. The semantic service appears as **YOLO26m-sem
-Vineyard Review Candidates** only after a reviewed scene checkpoint and `model.json` provenance
-are uploaded to `_cvat/models/yolo26m-sem-vineyard-review/`. It creates canopy, ground/soil,
-sky/road, and trellis-row masks for human review, never instance truth. The instance service
-stays parked until the separately reviewed `yolo26m-seg` checkpoint and provenance are staged
-at `_cvat/models/yolo26m-seg-vineyard/`. Its fixed labels are vine, trunk, grape cluster,
-trellis post, and disease region, so only that model is eligible for unattended annotation.
+The direct YOLO26 services in [k8s/cvat-yolo26-shims.yaml](k8s/cvat-yolo26-shims.yaml) are
+`detector` functions and start at zero replicas. The semantic trial uses the same 11 labels as
+the accepted July 17 I360 CVAT tasks: canopy, sky, dirt, ground cover, pole, fence post, vine
+trunk, pipe, grape cluster, human, and vehicle. Its checkpoint and `model.json` are staged at
+`_cvat/models/yolo26m-sem-vineyard-v2-trial/`. The model creates masks for review. It does not
+create instance truth. The instance service remains parked because no reviewed instance
+checkpoint is staged at `_cvat/models/yolo26m-seg-vineyard/`.
+
+### Run YOLO from CVAT
+
+1. Open the CVAT user menu and select **YOLO models**.
+2. Select **Start model** for **Vineyard semantic trial**. Wait for **Ready**.
+3. Open a CVAT task with the 11 labels. Select **Automatic annotation** and choose
+   **YOLO26m-sem Vineyard 11-label Trial**. Check the label mapping before you run it.
+4. Open the annotation job and review the new masks. Return to **YOLO models** and select
+   **Stop model** when the session is done.
+
+The model page shows whether each checkpoint is staged and whether its service is ready. It
+also reports a startup failure in CVAT. An owner or maintainer can start and stop the staged
+semantic trial from this page. The instance model's Start button stays disabled until its
+checkpoint and matching `model.json` carry `validation_status: "reviewed_approved"`. CVAT's
+automatic annotation menu lists only ready models.
+
+This semantic checkpoint is a **technical trial**, not a promoted model. It was trained for two
+epochs on 12 accepted images from stream 0 and checked on 12 images from stream 1 of the same
+July 17 capture. The stream-1 mIoU was 0.00611. That split tests data flow and model loading.
+It does not test accuracy across blocks, dates, lighting, or growth stages. Keep its output as
+review candidates.
+
+On September 26, the full CVAT path passed on
+[task 19](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/19): the CVAT model page started the
+parked trial, showed **Ready**, and CVAT's native automatic annotation mapped all 11 labels.
+Job `21` received 105 masks across two frames (56 and 49). All 105 stored masks decoded at 1536
+× 1536 pixels with valid bounds and nonempty foreground. Sampled foreground pixels read back as
+set. The model page then stopped the service and showed **parked (0/0 ready)**. This user path
+needed no Kubernetes command.
+
+No person has corrected or approved these masks. The trial's poor mIoU means its labels need
+careful review before use as training data.
 
 SAM3 and YOLO26 remain independently deployed model services, but their image contexts both
 carry the shared `yolo.cvat_shim_*` modules. The support module owns the Nuclio dashboard
@@ -596,10 +627,12 @@ python -m yolo.scripts.write_yolo26_cvat_provenance \
   /path/to/best.pt --role semantic --training-run runs/vineyard/semantic-v1
 ```
 
-After syncing a checkpoint and sidecar to S3, explicitly start the appropriate parked service.
-The command waits for model/provenance validation and proves that the CVAT gateway discovers
-it. Both checkpoint prefixes are currently empty, so leave both YOLO services at zero until the
-reviewed artifacts are uploaded:
+After a new checkpoint and sidecar are staged, use **YOLO models** in CVAT to start its parked
+service. The shim checks the checkpoint digest before it becomes ready. The instance checkpoint
+is still absent. Its CVAT Start control also requires `validation_status: "reviewed_approved"`
+in the provenance record. The semantic checkpoint in this trial is marked
+`technical_trial_only` and does not qualify for promotion. An operator can use the command
+below if the CVAT page is unavailable:
 
 ```bash
 yolo/scripts/activate_cvat_yolo26_model.sh semantic
@@ -632,8 +665,8 @@ kubectl -n ihv-cenic get pods -l app.kubernetes.io/name=cvat-yolo26-sem-shim
 yolo/scripts/check_cvat.sh
 ```
 
-If a detector does not become ready, inspect its Pod and `sync-reviewed-model` init-container
-logs. The gateway lists only ready functions, so a parked detector disappears from the CVAT
+If a detector does not become ready, inspect its Pod and `sync-model` init-container logs. The
+gateway lists only ready functions, so a parked detector disappears from the CVAT
 automatic-annotation menu without restarting CVAT or the gateway. The SAM3 interactor has its
 own [start and stop procedure](#start-and-stop-sam3-for-cvat).
 
@@ -706,14 +739,20 @@ The deployment also tracks two dry-run-safe YOLOv8 reference notebooks:
 - [../notebooks/ultralytics_yolov8_quickstart_workflow.ipynb](../notebooks/ultralytics_yolov8_quickstart_workflow.ipynb)
   covers quick JupyterLab smoke checks.
 
-For the first vineyard model, open
+The earlier four-label scene experiment is in
 [../notebooks/yolo26_vineyard_semantic_workflow.ipynb](../notebooks/yolo26_vineyard_semantic_workflow.ipynb).
-It trains `yolo26m-sem.pt` only from the fixed PNG-mask scene contract in
+It uses the fixed PNG-mask scene contract in
 [vineyard-semantic.dataset.yaml](vineyard-semantic.dataset.yaml): background, canopy,
 ground/soil, sky/road, and trellis-row. The companion review manifest prevents block/date
 leakage between train and validation and retains lighting, growth stage, camera view,
-projection, and uncertainty. Use its semantic maps only to select/crop human review work.
-Hand-reviewed object masks are the separate input for the later `yolo26m-seg.pt` CVAT detector.
+projection, and uncertainty. This notebook does not train the current 11-label CVAT detector.
+For that trial, export the accepted CVAT image tasks, then use
+[cvat_semantic_export_to_yolo.py](scripts/cvat_semantic_export_to_yolo.py) to make a
+single-channel mask for each image. The converter records overlap counts and leaves uncovered
+pixels ignored. The trial training job and its S3 paths are in
+[cvat-yolo26-semantic-trial-train.yaml](k8s/cvat-yolo26-semantic-trial-train.yaml) and
+[train_cvat_semantic_trial.py](scripts/train_cvat_semantic_trial.py). Hand-reviewed object
+masks are the separate input for the later `yolo26m-seg.pt` CVAT detector.
 
 The same shared JupyterHub also includes a `SAM3` profile for notebook-side SAM3 experiments.
 The profile uses the image built from

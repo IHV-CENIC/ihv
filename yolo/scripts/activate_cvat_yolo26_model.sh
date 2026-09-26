@@ -19,7 +19,7 @@ SMOKE_POD="${SMOKE_POD:-cvat-yolo26-discovery-$(date +%s)}"
 case "${ROLE}" in
   semantic)
     DEPLOYMENT="cvat-yolo26-sem-shim"
-    FUNCTION="pth-ultralytics-yolo26m-sem-vineyard-review"
+    FUNCTION="pth-ultralytics-yolo26m-sem-vineyard-v2-trial"
     ;;
   instance)
     DEPLOYMENT="cvat-yolo26-seg-shim"

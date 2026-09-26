@@ -1,5 +1,3 @@
-<!-- working-on: Add a CVAT source-stream selection and deterministic extraction workflow for multi-stream MP4 and Insta360 inputs. -->
-
 # YOLO - Tasklist
 
 ## Priority Tasks
@@ -61,6 +59,18 @@
           runs proposed zero additional masks. The masks remain unreviewed candidates.
     - [ ] Review and correct the candidate masks in CVAT tasks `13`–`16`, then export approved
           semantic labels. Keep the full per-frame S3 masks marked as unreviewed candidates.
+    - [x] Accept the July 17 trial candidates in CVAT tasks `17` and `18` as-is. Jobs `19` and
+          `20` are at the completed acceptance stage. The accepted exports contain 12 images
+          and 86 masks for stream 0 and 12 images and 76 masks for stream 1. The dense S3 masks
+          remain unreviewed candidates. This acceptance does not record visual corrections.
+    - [x] Test YOLO26 semantic automatic annotation from CVAT with no operator steps during the
+          task. The 11-label technical checkpoint came from those two accepted exports. It is
+          staged with a digest and is not promoted. Its stream-1 mIoU was 0.00611, so it cannot
+          establish field accuracy. The CVAT menu started the model and showed Ready; native
+          automatic annotation mapped all 11 labels on task `19`. Job `21` now has 105 masks
+          across its two frames. All 105 masks decoded with valid full-image bounds and
+          nonempty foreground pixels. The same CVAT page stopped the model and showed 0/0
+          ready. The masks remain candidates for human review.
     - [x] Let an organization owner or maintainer launch and follow a dense SAM3 pass from CVAT
           without `kubectl` or repository scripts. The action must use the selected source,
           streams, and label profile. It must show preparation, GPU progress, failures, and

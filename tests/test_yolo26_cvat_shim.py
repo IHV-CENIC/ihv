@@ -19,16 +19,23 @@ def test_semantic_detector_advertises_only_reviewable_vineyard_labels(
 ) -> None:
     """CVAT should see semantic regions as a detector, never instance truth."""
     monkeypatch.setenv("YOLO26_MODEL_KIND", "semantic")
-    document = cvat.function_document("pth-ultralytics-yolo26m-sem-vineyard-review")
+    document = cvat.function_document("pth-ultralytics-yolo26m-sem-vineyard-v2-trial")
     annotations = document["metadata"]["annotations"]
 
     assert annotations["type"] == "detector"
     assert annotations["model_role"] == "semantic"
     assert json.loads(annotations["spec"]) == [
         {"name": "canopy", "type": "mask"},
-        {"name": "ground_soil", "type": "mask"},
-        {"name": "sky_road", "type": "mask"},
-        {"name": "trellis_row", "type": "mask"},
+        {"name": "sky", "type": "mask"},
+        {"name": "dirt", "type": "mask"},
+        {"name": "ground_cover", "type": "mask"},
+        {"name": "pole", "type": "mask"},
+        {"name": "fence_post", "type": "mask"},
+        {"name": "trunk", "type": "mask"},
+        {"name": "pipe", "type": "mask"},
+        {"name": "cluster", "type": "mask"},
+        {"name": "human", "type": "mask"},
+        {"name": "vehicle", "type": "mask"},
     ]
     assert "not instance truth" in document["spec"]["description"]
 
@@ -49,8 +56,29 @@ def test_instance_detector_uses_a_separate_operational_label_contract(
     assert annotation == {
         "label": "vine",
         "type": "mask",
-        "mask": [1, 2, 1, 0, 0, 1, 1],
+        "mask": [0, 1, 1, 0, 0, 0, 1, 1],
     }
+
+
+def test_detector_mask_is_cropped_bitmap_for_cvat_converter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CVAT converts detector bitmaps to RLE; returning RLE here corrupts the saved mask."""
+    from cvat_sdk.masks import decode_mask
+
+    from yolo.cvat_shim_support import mask_to_cvat_rle
+
+    monkeypatch.setenv("YOLO26_MODEL_KIND", "semantic")
+    expected = [0, 0, 0, 0, 1, 0, 0, 0, 0]
+    raw = cvat.annotation_from_mask("canopy", expected, width=3, height=3)["mask"]
+    assert raw == [1, 1, 1, 1, 1]
+    # Match CVAT lambda_manager's bitmap-to-RLE step, then read stored pixels back.
+    *pixels, left, top, right, bottom = raw
+    rle = mask_to_cvat_rle(pixels, right - left + 1, bottom - top + 1)
+    stored = rle[:-4] + [left, top, right, bottom]
+    assert decode_mask(stored, image_width=3, image_height=3).reshape(-1).tolist() == [
+        bool(value) for value in expected
+    ]
 
 
 def test_gateway_discovers_separate_ready_shims_and_routes_by_function_name() -> None:
@@ -67,7 +95,7 @@ def test_gateway_discovers_separate_ready_shims_and_routes_by_function_name() ->
             return [{"function": function, "image": payload["image"]}]
 
     sam3 = FakeUpstream("pth-facebookresearch-sam3")
-    yolo = FakeUpstream("pth-ultralytics-yolo26m-sem-vineyard-review")
+    yolo = FakeUpstream("pth-ultralytics-yolo26m-sem-vineyard-v2-trial")
     discovered = discover((sam3, yolo))
 
     assert list(discovered) == [sam3.name, yolo.name]
@@ -87,7 +115,7 @@ def test_cvat_yolo26_manifests_stage_models_but_do_not_claim_gpu_capacity() -> N
         if document is not None
     }
     for name, prefix, role in (
-        ("cvat-yolo26-sem-shim", "_cvat/models/yolo26m-sem-vineyard-review", "semantic"),
+        ("cvat-yolo26-sem-shim", "_cvat/models/yolo26m-sem-vineyard-v2-trial", "semantic"),
         ("cvat-yolo26-seg-shim", "_cvat/models/yolo26m-seg-vineyard", "instance"),
     ):
         deployment = resources[("Deployment", name)]
@@ -124,7 +152,8 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
         "http://cvat-yolo26-seg-shim:8070",
     ]
     assert env["CVAT_UPSTREAM_TIMEOUT_SECONDS"] == "120"
-    assert "CVAT_COMPONENT must be server, sam3, yolo26, or gateway" in build_script
+    assert 'echo "Unknown CVAT_COMPONENT: ${CVAT_COMPONENT}"' in build_script
+    assert "semantic-launcher)" in build_script
     assert 'image_name="cvat-yolo26-shim"' in build_script
     assert 'image_name="cvat-serverless-gateway"' in build_script
     assert 'cp -R "${root}/yolo/yolo26_shim"' in build_script
@@ -135,7 +164,10 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
     assert 'cp "${root}/yolo/cvat_shim_contracts.py"' in build_script
     assert 'cp "${root}/yolo/cvat_shim_routes.py"' in build_script
     assert 'cp "${root}/yolo/cvat_shim_http.py"' in build_script
-    assert 'if [[ "${CVAT_COMPONENT}" != "server" ]]; then' in build_script
+    assert (
+        'if [[ "${CVAT_COMPONENT}" == "sam3" || "${CVAT_COMPONENT}" == "yolo26" '
+        '|| "${CVAT_COMPONENT}" == "gateway" ]]; then'
+    ) in build_script
     assert "COPY yolo/cvat_shim_routes.py /app/yolo/cvat_shim_routes.py" in gateway_dockerfile
     assert "render_kaniko_job_template" in build_script
     assert "k8s_image_registry_digest" in build_script

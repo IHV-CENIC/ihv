@@ -1,10 +1,7 @@
-FROM gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim:base-20260725
+FROM gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@sha256:ba6be763903013d1fa19c00ff990b97184c2b3257b27136df79df586c3d33e54
 
 ENV PYTHONUNBUFFERED=1
 WORKDIR /app
-
-COPY yolo/yolo26_shim/requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 COPY common/__init__.py /app/common/__init__.py
 COPY common/file_hashes.py /app/common/file_hashes.py

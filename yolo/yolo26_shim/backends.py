@@ -204,9 +204,7 @@ class UltralyticsBackend:
                     continue
                 component = (components == component_id).astype("uint8")
                 height, width = component.shape
-                annotations.append(
-                    annotation_from_mask(label, component.reshape(-1).tolist(), width, height)
-                )
+                annotations.append(annotation_from_mask(label, component, width, height))
         return annotations
 
     def _instance_annotations(self, result: Any) -> list[dict[str, Any]]:
@@ -227,10 +225,10 @@ class UltralyticsBackend:
             if label not in labels_for_kind("instance"):
                 continue
             binary = (mask > 0).astype("uint8")
+            if not binary.any():
+                continue
             height, width = binary.shape
-            annotations.append(
-                annotation_from_mask(label, binary.reshape(-1).tolist(), width, height)
-            )
+            annotations.append(annotation_from_mask(label, binary, width, height))
         return annotations
 
 

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YOLO models | CVAT</title>
+    <style>
+      :root {
+        font-family: system-ui, sans-serif;
+        color: #1f2937;
+        background: #f5f7f8;
+      }
+      body {
+        max-width: 850px;
+        margin: 0 auto;
+        padding: 1.5rem;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+      }
+      a {
+        color: #0055a4;
+      }
+      section {
+        background: white;
+        border: 1px solid #d7e0e5;
+        border-radius: 8px;
+        padding: 1.1rem;
+        margin: 1rem 0;
+      }
+      button {
+        font: inherit;
+        padding: 0.5rem 0.8rem;
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: wait;
+        opacity: 0.55;
+      }
+      .muted {
+        color: #5b6873;
+      }
+      .error {
+        color: #a21d1d;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>YOLO models</h1>
+      <a href="/tasks">Back to CVAT tasks</a>
+    </header>
+    <p>
+      Start a model before using CVAT's automatic annotation. Stop it when your session is done
+      to release its GPU. Model output is a candidate for review.
+    </p>
+    <div id="models"></div>
+    <section>
+      <h2>Use a model in CVAT</h2>
+      <ol>
+        <li>Start the available model above and wait for <strong>Ready</strong>.</li>
+        <li>
+          Open a CVAT task with matching labels and select
+          <strong>Automatic annotation</strong>.
+        </li>
+        <li>Choose the YOLO model, check the label mapping, and run it on the task.</li>
+        <li>Review the new masks in the job. Stop the model here when finished.</li>
+      </ol>
+      <p class="muted">
+        The semantic trial uses 11 vineyard labels from the accepted July 17 I360 sample. It
+        tests the workflow only; one capture cannot measure accuracy across blocks and dates.
+        The separate instance model needs a trained checkpoint.
+      </p>
+    </section>
+    <p id="message" role="status"></p>
+    <script>
+      const models = document.getElementById("models");
+      const message = document.getElementById("message");
+      let refreshTimer;
+      const csrf = () =>
+        document.cookie
+          .split("; ")
+          .find((entry) => entry.startsWith("csrftoken="))
+          ?.split("=")[1] || "";
+      async function api(url, options = {}) {
+        const response = await fetch(url, {
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+          ...options,
+        });
+        const data = await response.json();
+        if (!response.ok) throw Error(data.detail || response.statusText);
+        return data;
+      }
+      function text(tag, value, className) {
+        const node = document.createElement(tag);
+        node.textContent = value;
+        if (className) node.className = className;
+        return node;
+      }
+      async function setRunning(role, running, button) {
+        button.disabled = true;
+        try {
+          await api("/dense-video/api/yolo/" + role, {
+            method: "PATCH",
+            body: JSON.stringify({ running }),
+          });
+          message.textContent = (running ? "Starting " : "Stopping ") + role + " model.";
+          message.className = "";
+          await refresh();
+        } catch (error) {
+          message.textContent = error.message;
+          message.className = "error";
+          button.disabled = false;
+        }
+      }
+      async function refresh() {
+        clearTimeout(refreshTimer);
+        try {
+          const statuses = await api("/dense-video/api/yolo");
+          models.replaceChildren();
+          for (const status of statuses) {
+            const card = text("section", "");
+            card.append(
+              text(
+                "h2",
+                status.role === "semantic"
+                  ? "Vineyard semantic trial"
+                  : "Vineyard instance model",
+              ),
+            );
+            card.append(
+              text(
+                "p",
+                "Status: " +
+                  status.state +
+                  " (" +
+                  status.ready +
+                  "/" +
+                  status.desired +
+                  " ready)",
+              ),
+            );
+            card.append(
+              text(
+                "p",
+                status.model.available
+                  ? "Model staged · " + status.model.validation_status
+                  : status.model.reason,
+                "muted",
+              ),
+            );
+            if (status.failure) card.append(text("p", status.failure, "error"));
+            const button = text("button", status.desired ? "Stop model" : "Start model");
+            button.disabled = !status.desired && !status.model.available;
+            button.onclick = () => setRunning(status.role, !status.desired, button);
+            card.append(button);
+            models.append(card);
+          }
+        } catch (error) {
+          message.textContent = error.message;
+          message.className = "error";
+        }
+        refreshTimer = setTimeout(refresh, 10000);
+      }
+      refresh();
+    </script>
+  </body>
+</html>

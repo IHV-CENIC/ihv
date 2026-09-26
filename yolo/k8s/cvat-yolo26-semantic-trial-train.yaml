@@ -1,0 +1,63 @@
+# One technical trial from accepted CVAT tasks 17 and 18. This job does not
+# qualify the checkpoint for use outside the CVAT workflow smoke test.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cvat-yolo26-semantic-july17-trial
+  namespace: ihv-cenic
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 7200
+  template:
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: nvidia.com/gpu.compute.major
+                    operator: In
+                    values: ["7"]
+                  - key: nvidia.com/gpu.compute.minor
+                    operator: In
+                    values: ["5"]
+              - matchExpressions:
+                  - key: nvidia.com/gpu.compute.major
+                    operator: In
+                    values: ["8", "9", "10", "12"]
+      containers:
+        - name: train
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:5f3c644a20e584b4560314c62f0f718761b6888374c4fac71179a9fa1f1158d5
+          command: [python, /scripts/train.py]
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: DATASET_SHA256
+              value: 8b9bb603d1e49a5bf4f44278bc735e02720da620d098e547c4b67f981c5615b5
+            - name: YOLO_CONFIG_DIR
+              value: /work/yolo-config
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          resources:
+            requests:
+              cpu: "4"
+              memory: 16Gi
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: 16Gi
+              nvidia.com/gpu: "1"
+          volumeMounts:
+            - { name: scripts, mountPath: /scripts, readOnly: true }
+            - { name: work, mountPath: /work }
+      volumes:
+        - name: scripts
+          configMap:
+            name: cvat-yolo26-trial-train
+        - name: work
+          emptyDir:
+            sizeLimit: 12Gi

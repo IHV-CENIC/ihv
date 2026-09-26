@@ -10,11 +10,23 @@ from typing import Any
 from yolo.cvat_shim_support import (
     CvatFunctionDocumentSettings,
     build_cvat_function_document,
-    mask_to_cvat_rle,
+    mask_to_cvat_rle as mask_to_cvat_rle,
 )
 
 
-SEMANTIC_LABELS = ("canopy", "ground_soil", "sky_road", "trellis_row")
+SEMANTIC_LABELS = (
+    "canopy",
+    "sky",
+    "dirt",
+    "ground_cover",
+    "pole",
+    "fence_post",
+    "trunk",
+    "pipe",
+    "cluster",
+    "human",
+    "vehicle",
+)
 INSTANCE_LABELS = ("vine", "trunk", "grape_cluster", "trellis_post", "disease_region")
 
 
@@ -117,15 +129,30 @@ def annotation_from_mask(
         height: Source image height in pixels.
 
     Returns:
-        One CVAT detector annotation with full-image RLE mask data.
+        One CVAT detector annotation with a cropped bitmap and image bounds.
 
     Raises:
         ValueError: If ``label`` is not permitted by the selected detector role.
     """
     if label not in labels_for_kind():
         raise ValueError(f"label {label!r} is not allowed for this YOLO26 detector")
+    import numpy as np
+
+    values = np.asarray(
+        mask if hasattr(mask, "shape") or isinstance(mask, Sequence) else list(mask),
+        dtype=np.uint8,
+    )
+    if width <= 0 or height <= 0 or values.size != width * height:
+        raise ValueError("mask dimensions do not match the image")
+    bitmap = values.reshape(height, width)
+    ys, xs = np.nonzero(bitmap)
+    if not ys.size:
+        raise ValueError("mask has no foreground pixels")
+    left, top, right, bottom = int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
+    cropped = bitmap[top : bottom + 1, left : right + 1]
     return {
         "label": label,
         "type": "mask",
-        "mask": mask_to_cvat_rle(mask, width, height),
+        # CVAT's detector converter RLE-encodes this bitmap itself.
+        "mask": cropped.reshape(-1).astype(int).tolist() + [left, top, right, bottom],
     }

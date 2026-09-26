@@ -1,4 +1,4 @@
-# The services are deliberately parked until a reviewed checkpoint plus its
+# The services are deliberately parked until a checkpoint plus its
 # model.json provenance has been uploaded to the matching _cvat S3 prefix.
 apiVersion: v1
 kind: Service
@@ -24,6 +24,7 @@ metadata:
     app.kubernetes.io/name: cvat-yolo26-sem-shim
 spec:
   replicas: 0
+  progressDeadlineSeconds: 1800
   selector:
     matchLabels:
       app.kubernetes.io/name: cvat-yolo26-sem-shim
@@ -45,12 +46,20 @@ spec:
                   - key: nvidia.com/gpu.compute.minor
                     operator: In
                     values: ["5"]
+                matchFields:
+                  - key: metadata.name
+                    operator: NotIn
+                    values: ["k8s-haosu-18.sdsc.optiputer.net"]
               - matchExpressions:
                   - key: nvidia.com/gpu.compute.major
                     operator: In
                     values: ["8", "9", "10", "12"]
+                matchFields:
+                  - key: metadata.name
+                    operator: NotIn
+                    values: ["k8s-haosu-18.sdsc.optiputer.net"]
       initContainers:
-        - name: sync-reviewed-model
+        - name: sync-model
           image: amazon/aws-cli:2.36.25
           imagePullPolicy: IfNotPresent
           command: ["sh", "-ceu"]
@@ -71,7 +80,7 @@ spec:
             - name: YOLO26_S3_BUCKET
               value: ihv-cenic
             - name: YOLO26_S3_PREFIX
-              value: _cvat/models/yolo26m-sem-vineyard-review
+              value: _cvat/models/yolo26m-sem-vineyard-v2-trial
           envFrom:
             - secretRef:
                 name: s3-credentials
@@ -87,7 +96,7 @@ spec:
               mountPath: /models/yolo26
       containers:
         - name: shim
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@sha256:4e2e0e16715947deddb6ab4e2173502a82f8c41e37230cacf06ae821bdf2d277
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@sha256:fc79b9320f25e22a4a5106540083f860941422891af77605de1181f67a31326f
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -102,9 +111,9 @@ spec:
             - name: YOLO26_DEVICE
               value: cuda
             - name: YOLO26_FUNCTION_NAME
-              value: pth-ultralytics-yolo26m-sem-vineyard-review
+              value: pth-ultralytics-yolo26m-sem-vineyard-v2-trial
             - name: YOLO26_DISPLAY_NAME
-              value: YOLO26m-sem Vineyard Review Candidates
+              value: YOLO26m-sem Vineyard 11-label Trial
             - name: YOLO26_PUBLIC_PORT
               value: "8070"
             - name: YOLO26_LOAD_ON_STARTUP
@@ -170,6 +179,7 @@ metadata:
     app.kubernetes.io/name: cvat-yolo26-seg-shim
 spec:
   replicas: 0
+  progressDeadlineSeconds: 1800
   selector:
     matchLabels:
       app.kubernetes.io/name: cvat-yolo26-seg-shim
@@ -191,10 +201,18 @@ spec:
                   - key: nvidia.com/gpu.compute.minor
                     operator: In
                     values: ["5"]
+                matchFields:
+                  - key: metadata.name
+                    operator: NotIn
+                    values: ["k8s-haosu-18.sdsc.optiputer.net"]
               - matchExpressions:
                   - key: nvidia.com/gpu.compute.major
                     operator: In
                     values: ["8", "9", "10", "12"]
+                matchFields:
+                  - key: metadata.name
+                    operator: NotIn
+                    values: ["k8s-haosu-18.sdsc.optiputer.net"]
       initContainers:
         - name: sync-reviewed-model
           image: amazon/aws-cli:2.36.25
@@ -233,7 +251,7 @@ spec:
               mountPath: /models/yolo26
       containers:
         - name: shim
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@sha256:4e2e0e16715947deddb6ab4e2173502a82f8c41e37230cacf06ae821bdf2d277
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@sha256:fc79b9320f25e22a4a5106540083f860941422891af77605de1181f67a31326f
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

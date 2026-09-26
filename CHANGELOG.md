@@ -2,6 +2,12 @@
 
 ## 2026-09-26
 
+- Accept the July 17 I360 CVAT candidates as-is, train an isolated 11-label YOLO26 semantic
+  trial, and add a CVAT menu page to start and stop the model. Fix detector mask output for
+  CVAT's bitmap converter. From CVAT, annotate two frames in task `19`; verify all 105 stored
+  masks decode with valid bounds and pixels, then stop the model from CVAT. The trial's
+  stream-1 mIoU is 0.00611, so its output remains unreviewed and the checkpoint is not
+  promoted.
 - Deploy a CVAT user-menu launcher for dense SAM3 video passes. The new sorted July 17 P I360
   trial inspected both camera streams and processed all 2,760 frames per stream on two A10
   workers. Pause and resume from CVAT preserved completed masks. Verify all 96 mask arrays,

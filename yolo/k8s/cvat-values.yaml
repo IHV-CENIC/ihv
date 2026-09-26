@@ -124,6 +124,13 @@ cvat:
           cpu: "1"
           memory: 2Gi
     worker:
+      # Exporting high-resolution image masks can saturate a one-CPU worker.
+      # Give workerprobe time to answer so an active CVAT export is not killed.
+      livenessProbe:
+        enabled: true
+        periodSeconds: 120
+        initialDelaySeconds: 30
+        timeoutSeconds: 60
       annotation:
         resources:
           requests:
@@ -201,7 +208,7 @@ cvat:
             cpu: "1"
             memory: 2Gi
   frontend:
-    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-frontend@sha256:d1a16f5873d9a74903dd6a1349fa2f8fe6fff839a21e233dd6b1077d296dd833
+    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-frontend@sha256:d2cb6852366661cad4df3125cfb9391cdfdf12922e8e61520dc413c5508f2356
     tag: ""
     imagePullPolicy: IfNotPresent
     resources:

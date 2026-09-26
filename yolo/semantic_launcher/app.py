@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, Response
 from kubernetes import client
 from pydantic import BaseModel, Field
 
-from yolo.semantic_launcher import controller
+from yolo.semantic_launcher import controller, yolo_control
 from yolo.semantic_launcher.storage import BUCKET, client as s3_client
 from yolo.semantic_launcher.contracts import (
     PROFILE,
@@ -29,6 +29,7 @@ from yolo.semantic_launcher.contracts import (
 )
 
 FRONTEND = Path(__file__).with_name("index.html")
+YOLO_FRONTEND = Path(__file__).with_name("yolo.html")
 
 
 @asynccontextmanager
@@ -136,6 +137,31 @@ class ControlsRequest(BaseModel):
 def page(request: Request):
     user_for(request)
     return FileResponse(FRONTEND)
+
+
+@app.get("/dense-video/yolo/")
+def yolo_page(request: Request):
+    user_for(request)
+    return FileResponse(YOLO_FRONTEND)
+
+
+@app.get("/dense-video/api/yolo")
+def yolo_status(request: Request):
+    user_for(request)
+    return [yolo_control.status(role) for role in ("semantic", "instance")]
+
+
+class YoloControlRequest(BaseModel):
+    running: bool
+
+
+@app.patch("/dense-video/api/yolo/{role}")
+def yolo_scale(request: Request, role: str, body: YoloControlRequest):
+    mutation_user(request)
+    try:
+        return yolo_control.set_running(role, body.running)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @app.get("/dense-video/api/me")

@@ -1,7 +1,7 @@
 # Candidate semantic schema for I360 fisheye proxy frames. Keep this separate from
 # the reviewed four-class rectilinear seed schema until labels are approved.
-# Pixel 255 remains unlabeled/ignored. Resolve overlapping candidate masks
-# during review before exporting a single-channel training mask.
+# Pixel 255 remains unlabeled/ignored. The CVAT export converter resolves
+# overlapping accepted masks by writing larger areas first, then smaller ones.
 # "trunk" means a woody grapevine trunk, never a tree trunk or support post;
 # "cluster" means a grape cluster.
 path: /home/shared/cvat-data/vineyard-semantic-v2
@@ -9,15 +9,14 @@ train: images/train
 val: images/val
 masks_dir: masks
 names:
-  0: background
-  1: canopy
-  2: sky
-  3: dirt
-  4: ground_cover
-  5: pole
-  6: fence_post
-  7: trunk
-  8: pipe
-  9: cluster
-  10: human
-  11: vehicle
+  0: canopy
+  1: sky
+  2: dirt
+  3: ground_cover
+  4: pole
+  5: fence_post
+  6: trunk
+  7: pipe
+  8: cluster
+  9: human
+  10: vehicle

@@ -107,7 +107,7 @@ sam3)
     ;;
 yolo26)
     cp -R "${root}/yolo/yolo26_shim" "${tmpdir}/context/yolo/yolo26_shim"
-    mkdir -p "${tmpdir}/context/scripts"
+    mkdir -p "${tmpdir}/context/common"
     cp "${root}/common/__init__.py" "${tmpdir}/context/common/__init__.py"
     cp "${root}/common/file_hashes.py" "${tmpdir}/context/common/file_hashes.py"
     ;;

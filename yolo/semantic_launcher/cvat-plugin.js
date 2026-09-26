@@ -16,9 +16,22 @@
       }
       const path = "header.userMenu.items";
       dispatch(actionCreators.addUIComponent(path, semanticMenuItem, { weight: 35 }));
+      function yoloMenuItem() {
+        return {
+          key: "ihv_yolo_models",
+          label: "YOLO models",
+          onClick: () => {
+            window.location.href = "/dense-video/yolo/";
+          },
+        };
+      }
+      dispatch(actionCreators.addUIComponent(path, yoloMenuItem, { weight: 36 }));
       return {
-        name: "IHV Dense SAM3 video",
-        destructor: () => dispatch(actionCreators.removeUIComponent(path, semanticMenuItem)),
+        name: "IHV vineyard models",
+        destructor: () => {
+          dispatch(actionCreators.removeUIComponent(path, semanticMenuItem));
+          dispatch(actionCreators.removeUIComponent(path, yoloMenuItem));
+        },
       };
     });
   }
