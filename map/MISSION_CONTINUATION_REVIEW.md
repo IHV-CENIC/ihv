@@ -59,7 +59,7 @@ geometrically consistent matches, not a reconstruction or coverage result.
 | May `1338_003` → `1416_004`  |                     609 | Strong direct image overlap at the source boundary. The full native review below now passes for both sets.                                                                                             |
 | May `1416_004` → `1438_005`  |            None sampled | The closest retained camera positions are 414 m apart. Keep the Big 2 and Big 3 sessions separate.                                                                                                     |
 | May `1438_005` → `1502_006`  | 132 and 43 in two pairs | Direct cross-boundary overlap exists, but it covers a narrow part of the frames. Sampled absolute camera heights differ by about 33 m. Keep joint processing on review hold.                           |
-| May `1502_006` → `1529_007`  |                     645 | Strong direct Big 4 overlap. The full native review below now passes for both sets.                                                                                                                     |
+| May `1502_006` → `1529_007`  |                     645 | Strong direct Big 4 overlap. The full native review below now passes for both sets.                                                                                                                    |
 | June `1324_003` → `1353_004` |                   1,393 | Strong direct overlap and close sampled camera heights. The full native review below now passes for both sets.                                                                                         |
 | July `1325_004` → `1602_006` |                     278 | The images share ground, but the 2h 18m image gap separates survey sessions. Do not merge them.                                                                                                        |
 
@@ -94,17 +94,17 @@ original sampled bundle above remains at its original key and SHA-256. The
 [full native evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/mission-continuation-native-review-20260925/full-native-evidence.tgz)
 has SHA-256 `0392099f1184b14347b15b263a085c75589b5cfb350003c0a23257ec641176f4`. The
 [review JSON](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/mission-continuation-native-review-20260925/review-final.json)
-has SHA-256 `f6ebd8639a93c44267c890dc6ce52070da0a6c8820c6fe5ecdf339940f31fc19`. S3
-readback matched both files.
+has SHA-256 `f6ebd8639a93c44267c890dc6ce52070da0a6c8820c6fe5ecdf339940f31fc19`. S3 readback
+matched both files.
 
-| Date and source suffix | Native headers | RGB headers | Pitch range | Max photo-to-MRK gap |
-| ---------------------- | -------------: | ----------: | ----------: | -------------------: |
-| May 27 `1338_003`     |          3,750 |         750 | −90° to −86.6° | 0.0045 m |
-| May 27 `1416_004`     |            895 |         179 | −90° to −89.9° | 0.0041 m |
-| May 27 `1502_006`     |          2,330 |         466 | −90° to −89.9° | 0.0040 m |
-| May 27 `1529_007`     |          1,510 |         302 | −90° to −89.9° | 0.0042 m |
-| June 22 `1324_003`    |          3,375 |         675 | −90° to −89.9° | 0.0044 m |
-| June 22 `1353_004`    |            470 |          94 | −90° to −89.9° | 0.0042 m |
+| Date and source suffix | Native headers | RGB headers |    Pitch range | Max photo-to-MRK gap |
+| ---------------------- | -------------: | ----------: | -------------: | -------------------: |
+| May 27 `1338_003`      |          3,750 |         750 | −90° to −86.6° |             0.0045 m |
+| May 27 `1416_004`      |            895 |         179 | −90° to −89.9° |             0.0041 m |
+| May 27 `1502_006`      |          2,330 |         466 | −90° to −89.9° |             0.0040 m |
+| May 27 `1529_007`      |          1,510 |         302 | −90° to −89.9° |             0.0042 m |
+| June 22 `1324_003`     |          3,375 |         675 | −90° to −89.9° |             0.0044 m |
+| June 22 `1353_004`     |            470 |          94 | −90° to −89.9° |             0.0042 m |
 
 Every selected image header matched its filename clock and M3M model. Each set has complete
 five-band families. All 2,466 RGB images have 5,280 × 3,956 dimensions and distinct capture
@@ -113,36 +113,37 @@ time, not by array position. The camera clocks were one hour ahead of the MRK-de
 time; the largest residual after that offset was 4.33 seconds. The largest photo-to-MRK
 position difference was below 0.0045 m. No header, family, clock, MRK, or byte check failed.
 
-The May `1338_003` → `1416_004` link has a 19m 49s image gap and 609 sampled optical
-inliers. Its corrected two-source Big 2 candidate selects 4,645 native images. The
+The May `1338_003` → `1416_004` link has a 19m 49s image gap and 609 sampled optical inliers.
+Its corrected two-source Big 2 candidate selects 4,645 native images. The
 [two-source gate evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/mission-continuation-native-review-20260925/may27-big2-native-evidence.json)
-has SHA-256 `f1632f8e493dec34a0d4aced68f32e1d7054de67482f459c6db5e1b770a5bb85`.
-The current approval builder loaded those S3 bytes and admitted the corrected candidate in a
-read-only dry run. The older failed Big 2 job included oblique `1323_002`; it has no derived
-public STAC item. The corrected candidate now has a separate durable
+has SHA-256 `f1632f8e493dec34a0d4aced68f32e1d7054de67482f459c6db5e1b770a5bb85`. The current
+approval builder loaded those S3 bytes and admitted the corrected candidate in a read-only dry
+run. The older failed Big 2 job included oblique `1323_002`; it has no derived public STAC
+item. The corrected candidate now has a separate durable
 [metadata report](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/batch-metadata.json),
 [one-candidate approval](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/batch-approval.json),
-and [planned product](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/planned-product.json).
+and
+[planned product](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/planned-product.json).
 Their SHA-256 digests, in that order, are
 `8efb98ddb7ac19ca9625c02095a74e19d5cb0c82da191772cf2a740ba80f5430`,
 `03e35bea87948ff1a06f2959783d1c07830db4379752ccb4c745014dca461791`, and
-`afbc1c9e2d3531696cb34e753c6acdd56183abda3df193e0bf51eaec52e84bd8`.
-Exact S3 readback passed. The September 18 controller's last saved state, from September 24
-at 18:27 UTC, has 50 completed, 3 excluded, and 9 failed candidates with none active. The old
-Big 2 entry is among the failures. NRP first rejected a read-only scratch inspection Job, but
-a later inspection Job was admitted and confirmed that saved state. The corrected candidate's
-first controller was admitted, then failed when its node stopped responding. A second retry
-was suspended before it started on that node. A third retry found an empty local approval file
-and was suspended. Its S3 mirror was valid and still marked the candidate `queued`. The fourth
-controller restored that file from the mirror and started on a different node. It had a
-one-hour wait for the shared S3 operation lock, which a Dagster media-report run held then.
-The two earlier retry Jobs remain suspended. The fourth controller and Job manifest are saved
-under the [corrected candidate's report prefix](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/)
+`afbc1c9e2d3531696cb34e753c6acdd56183abda3df193e0bf51eaec52e84bd8`. Exact S3 readback passed.
+The September 18 controller's last saved state, from September 24 at 18:27 UTC, has 50
+completed, 3 excluded, and 9 failed candidates with none active. The old Big 2 entry is among
+the failures. NRP first rejected a read-only scratch inspection Job, but a later inspection Job
+was admitted and confirmed that saved state. The corrected candidate's first controller was
+admitted, then failed when its node stopped responding. A second retry was suspended before it
+started on that node. A third retry found an empty local approval file and was suspended. Its
+S3 mirror was valid and still marked the candidate `queued`. The fourth controller restored
+that file from the mirror and started on a different node. It had a one-hour wait for the
+shared S3 operation lock, which a Dagster media-report run held then. The two earlier retry
+Jobs remain suspended. The fourth controller and Job manifest are saved under the
+[corrected candidate's report prefix](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/)
 as `controller-v4.py` and `controller-v4-job.json`, with SHA-256
 `288a841b071bba9da2274226afc6c82a90a70e0795faad4a3142d3fa88ffe764` and
-`56c2c38603312d2589fedc86fa8000e248333a2b72a2b2645cc8a666d084f7d2`.
-No corrected ODM child Job has run yet. Its saved GPS footprints estimate 98.6153% Big 2
-coverage, which cannot replace a valid-raster-pixel result.
+`56c2c38603312d2589fedc86fa8000e248333a2b72a2b2645cc8a666d084f7d2`. No corrected ODM child Job
+has run yet. Its saved GPS footprints estimate 98.6153% Big 2 coverage, which cannot replace a
+valid-raster-pixel result.
 
 At the September 26 04:50 UTC check, the media-report run had completed, but the fourth
 controller Job had failed without submitting an ODM child. Pod events show its node became
@@ -150,8 +151,8 @@ controller Job had failed without submitting an ODM child. Pod events show its n
 approval still has `execution.state=queued`. The failed Job left its queued S3 ticket behind;
 after confirming that no Pod or child Job remained, the exact ticket
 `5260844c-4946-4fc6-8821-08985ea982cf` was released. The shared lock queue was empty on
-readback. Inspect node placement and retry the verified two-source candidate on a healthy
-node. This failure did not establish an ODM or image-quality result.
+readback. Inspect node placement and retry the verified two-source candidate on a healthy node.
+This failure did not establish an ODM or image-quality result.
 
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create

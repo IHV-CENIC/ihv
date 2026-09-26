@@ -104,8 +104,8 @@ imagery products; its Big 3 view rendered and survived reload.
 The August 17 Big 4 clip has 172,603,044 valid alpha pixels among 172,603,894 boundary-center
 pixels, or 99.9995075% native coverage. Its 3,510,099,645-byte COG has SHA-256
 `687f63435c78674c72d92c47654a12c4f43930159f87b7894294d8e23492a73c` and S3 ETag
-`"40e449c5192bda006748e5d8615cd80e-419"`. The ETag matches the local 419-part upload.
-Public HEAD and range reads and GDAL COG checks passed. A TiTiler NDVI tile inside Big 4 returned
+`"40e449c5192bda006748e5d8615cd80e-419"`. The ETag matches the local 419-part upload. Public
+HEAD and range reads and GDAL COG checks passed. A TiTiler NDVI tile inside Big 4 returned
 31,946 opaque pixels. The same STAC item retains `data` and all four typed clip assets. The
 public map still lists 89 imagery products. Its `All` and Big 4 views were selectable, and the
 Big 4 choice survived reload. With the control panels closed, the clipped raster also rendered
@@ -118,29 +118,29 @@ gate for new joint-processing candidates.
 ## July 20 boundary clips
 
 The July 20 full COG retained its 19,818,083,999-byte source identity (ETag
-`"937d2a7ea227a954e71a629c2f5f66bd-3780"`, last modified September 24 at 00:51:01 UTC).
-The four live Big-route boundaries matched the saved snapshot with SHA-256
-`796442465276c8a2b460999c8e21e97c2994019d5f727e57bc3ecb8ddb813b85` at attachment.
-Big 1 has 172,065,189 valid native alpha pixels among 172,069,695 boundary-center pixels, or
-99.9973813% coverage. The 3,454,575,504-byte clip has SHA-256
+`"937d2a7ea227a954e71a629c2f5f66bd-3780"`, last modified September 24 at 00:51:01 UTC). The
+four live Big-route boundaries matched the saved snapshot with SHA-256
+`796442465276c8a2b460999c8e21e97c2994019d5f727e57bc3ecb8ddb813b85` at attachment. Big 1 has
+172,065,189 valid native alpha pixels among 172,069,695 boundary-center pixels, or 99.9973813%
+coverage. The 3,454,575,504-byte clip has SHA-256
 `c496725a228a72e9cc71b7053411f86abb43fbc3075d2b550fa9b0faa0e0b487` and S3 ETag
-`"bd40a55edf55b017b1030927db6f1f10-412"`, which matches the local 412-part upload. Public
-HEAD and range reads and GDAL COG checks passed. An in-boundary TiTiler NDVI tile returned
-28,327 opaque pixels.
+`"bd40a55edf55b017b1030927db6f1f10-412"`, which matches the local 412-part upload. Public HEAD
+and range reads and GDAL COG checks passed. An in-boundary TiTiler NDVI tile returned 28,327
+opaque pixels.
 
-The July 20 derived item retains one full `data` mosaic and adds
-`clip-big-1-c496725a228a72e9` under the typed Big 1 route. The live map still lists 89 imagery
-products. It offered `All` and Big 1 views; Big 1 survived reload and rendered in the browser.
+The July 20 derived item retains one full `data` mosaic and adds `clip-big-1-c496725a228a72e9`
+under the typed Big 1 route. The live map still lists 89 imagery products. It offered `All` and
+Big 1 views; Big 1 survived reload and rendered in the browser.
 
 The other three clips used the same pinned source and boundary snapshot. Big 2 has 244,585,912
-valid pixels among 244,586,373 boundary-center pixels (99.9998115%). Its 4,950,201,410-byte
-COG has SHA-256 `a2bc3b6ba13b2ea119c2c8e0f79b1a33bf74a3729f1412ec5dc6cadbc2abb6e3` and
-S3 ETag `"48f1767e76fbb5dd9e84952f37189f58-591"`. An in-boundary NDVI tile returned 42,095
-opaque pixels. Big 3 has 126,142,593 valid pixels among 126,142,593 inside. Its 2,551,993,106-byte
-COG has SHA-256 `61a4abd2ebc587b5c0ea63d61cb8fddb09a9c96dc6ec910bd8c9a01388a9b2b6` and
-S3 ETag `"2eb3c484d48430eac094c6f70c207121-305"`. Its tile returned 19,163 opaque pixels.
-Big 4 has 158,713,956 valid pixels among 158,713,956 inside. Its 3,219,868,224-byte COG has
-SHA-256 `f689278f540c11416b1e788acb01fd4540b1eda408ffc280c1e6ddb2f3cb3099` and S3 ETag
+valid pixels among 244,586,373 boundary-center pixels (99.9998115%). Its 4,950,201,410-byte COG
+has SHA-256 `a2bc3b6ba13b2ea119c2c8e0f79b1a33bf74a3729f1412ec5dc6cadbc2abb6e3` and S3 ETag
+`"48f1767e76fbb5dd9e84952f37189f58-591"`. An in-boundary NDVI tile returned 42,095 opaque
+pixels. Big 3 has 126,142,593 valid pixels among 126,142,593 inside. Its 2,551,993,106-byte COG
+has SHA-256 `61a4abd2ebc587b5c0ea63d61cb8fddb09a9c96dc6ec910bd8c9a01388a9b2b6` and S3 ETag
+`"2eb3c484d48430eac094c6f70c207121-305"`. Its tile returned 19,163 opaque pixels. Big 4 has
+158,713,956 valid pixels among 158,713,956 inside. Its 3,219,868,224-byte COG has SHA-256
+`f689278f540c11416b1e788acb01fd4540b1eda408ffc280c1e6ddb2f3cb3099` and S3 ETag
 `"cb1a8f03d783882c14a675e446c80132-384"`. Its tile returned 31,981 opaque pixels. Each
 multipart ETag matched its local COG; public HEAD, range, and GDAL checks passed.
 
@@ -151,37 +151,37 @@ These pixel counts do not establish optical seam quality.
 
 ## August 11 boundary clips
 
-The three-source August 11 mosaic retained its 19,625,581,205-byte public COG identity
-(ETag `"556367f8a77f156d7ee4cf6cb8f709c8-3744"`, last modified September 23 at
-07:10:34 UTC) before and after each clip. The four live Big-route boundaries matched the
-saved snapshot with SHA-256 `796442465276c8a2b460999c8e21e97c2994019d5f727e57bc3ecb8ddb813b85`
-at attachment. Counts include boundary-center pixels outside the source raster.
+The three-source August 11 mosaic retained its 19,625,581,205-byte public COG identity (ETag
+`"556367f8a77f156d7ee4cf6cb8f709c8-3744"`, last modified September 23 at 07:10:34 UTC) before
+and after each clip. The four live Big-route boundaries matched the saved snapshot with SHA-256
+`796442465276c8a2b460999c8e21e97c2994019d5f727e57bc3ecb8ddb813b85` at attachment. Counts
+include boundary-center pixels outside the source raster.
 
-| View | Valid / inside native pixels | Valid fraction | COG bytes | Public tile opaque pixels |
-| ---- | ---------------------------: | -------------: | --------: | ------------------------: |
-| Big 1 | 167,391,884 / 167,394,172 | 99.9986332% | 3,420,885,449 | 28,379 |
-| Big 2 | 237,940,420 / 237,940,420 | 100% | 4,863,428,030 | 42,073 |
-| Big 3 | 122,714,952 / 122,715,021 | 99.9999438% | 2,490,741,967 | 19,167 |
-| Big 4 | 154,400,152 / 154,401,257 | 99.9992843% | 3,156,311,656 | 31,957 |
+| View  | Valid / inside native pixels | Valid fraction |     COG bytes | Public tile opaque pixels |
+| ----- | ---------------------------: | -------------: | ------------: | ------------------------: |
+| Big 1 |    167,391,884 / 167,394,172 |    99.9986332% | 3,420,885,449 |                    28,379 |
+| Big 2 |    237,940,420 / 237,940,420 |           100% | 4,863,428,030 |                    42,073 |
+| Big 3 |    122,714,952 / 122,715,021 |    99.9999438% | 2,490,741,967 |                    19,167 |
+| Big 4 |    154,400,152 / 154,401,257 |    99.9992843% | 3,156,311,656 |                    31,957 |
 
 The Big 1 through Big 4 clip SHA-256 digests are, in order,
 `d5290e17cb639bdc2ee19d560afc34f364e0e609d177562f88358d572c5dd56f`,
 `fbe59c5095277fd1ce68535e224559610374ac0749bc8e4e1d1fadf3e1646fa0`,
 `2a39b56dc1ef62a5cfce93484968977bd3c2142916828ea299b36239f2a61dde`, and
-`83a67ecc0adb2b8187e4909a5df6f4ab9b18d9e732d668162eff52e9a70b1485`. Their S3 ETags
-are `"4e959e8fcb9cbff58fa8842eb2f25db1-408"`, `"bbdcd5c8aefc4b84e8a2acc3fae722cc-580"`,
-`"7957c5bd8bf23b932043a1c16d5bb328-297"`, and `"2a4182be4295f0e13a0b884a94d9d406-377"`.
-Each ETag matched the local 8 MiB multipart upload. Anonymous HEAD and range reads, GDAL COG
-checks, and one in-boundary TiTiler PNG per clip passed.
+`83a67ecc0adb2b8187e4909a5df6f4ab9b18d9e732d668162eff52e9a70b1485`. Their S3 ETags are
+`"4e959e8fcb9cbff58fa8842eb2f25db1-408"`, `"bbdcd5c8aefc4b84e8a2acc3fae722cc-580"`,
+`"7957c5bd8bf23b932043a1c16d5bb328-297"`, and `"2a4182be4295f0e13a0b884a94d9d406-377"`. Each
+ETag matched the local 8 MiB multipart upload. Anonymous HEAD and range reads, GDAL COG checks,
+and one in-boundary TiTiler PNG per clip passed.
 
-The existing August 11 derived item retains its full `data` mosaic and now has four typed
-clip assets. The public map still lists 89 imagery products. It offers `All` and Big 1 through
-Big 4 views within the one item. Big 2 and Big 4 selections survived page reloads. The Big 4
-view also rendered in the browser viewport with the Imagery panel closed.
+The existing August 11 derived item retains its full `data` mosaic and now has four typed clip
+assets. The public map still lists 89 imagery products. It offers `All` and Big 1 through Big 4
+views within the one item. Big 2 and Big 4 selections survived page reloads. The Big 4 view
+also rendered in the browser viewport with the Imagery panel closed.
 
 The first full Big 4 clipping attempt stopped on a short public source-tile read. A focused
-repeat read of each suspect tile succeeded 20 times, and a fresh full Big 4 clip completed
-with the pinned source identity. This supports an intermittent read failure; its cause was not
+repeat read of each suspect tile succeeded 20 times, and a fresh full Big 4 clip completed with
+the pinned source identity. This supports an intermittent read failure; its cause was not
 established. The clip publication checks passed after the retry. Native coverage does not
 establish optical seam quality.
 
@@ -190,35 +190,35 @@ establish optical seam quality.
 The August 4 mosaic contains the three August 4 capture sets `DJI_202608041120_004`,
 `DJI_202608041157_005`, and `DJI_202608041242_006`. The separate August 7 capture is not a
 member. The full COG retained its 18,131,725,145-byte public identity (ETag
-`"6b1c40ba6c3c1edf5284014983d9b08d-3459"`, last modified September 24 at 01:08:41 UTC)
-through all four clip builds. The live Big-route boundaries matched the saved snapshot with
-SHA-256 `796442465276c8a2b460999c8e21e97c2994019d5f727e57bc3ecb8ddb813b85` before
-each catalog attachment. Counts include boundary-center pixels outside the source raster.
+`"6b1c40ba6c3c1edf5284014983d9b08d-3459"`, last modified September 24 at 01:08:41 UTC) through
+all four clip builds. The live Big-route boundaries matched the saved snapshot with SHA-256
+`796442465276c8a2b460999c8e21e97c2994019d5f727e57bc3ecb8ddb813b85` before each catalog
+attachment. Counts include boundary-center pixels outside the source raster.
 
-| View | Valid / inside native pixels | Valid fraction | COG bytes | Public tile opaque pixels |
-| ---- | ---------------------------: | -------------: | --------: | ------------------------: |
-| Big 1 | 154,244,316 / 154,244,316 | 100% | 3,151,937,308 | 28,303 |
-| Big 2 | 219,248,596 / 219,248,719 | 99.9999439% | 4,476,991,175 | 42,055 |
-| Big 3 | 113,074,998 / 113,074,998 | 100% | 2,285,195,856 | 19,134 |
-| Big 4 | 139,799,810 / 142,272,107 | 98.2622757% | 2,848,405,689 | Held |
+| View  | Valid / inside native pixels | Valid fraction |     COG bytes | Public tile opaque pixels |
+| ----- | ---------------------------: | -------------: | ------------: | ------------------------: |
+| Big 1 |    154,244,316 / 154,244,316 |           100% | 3,151,937,308 |                    28,303 |
+| Big 2 |    219,248,596 / 219,248,719 |    99.9999439% | 4,476,991,175 |                    42,055 |
+| Big 3 |    113,074,998 / 113,074,998 |           100% | 2,285,195,856 |                    19,134 |
+| Big 4 |    139,799,810 / 142,272,107 |    98.2622757% | 2,848,405,689 |                      Held |
 
 The Big 1, Big 2, and Big 3 clip SHA-256 digests are
 `b80ec0d5f2c85d5090931aa96268808d5e4354157862671e70148ff554953844`,
 `37b9a6cd0dc386719d363f5b8964ab6cfadbf19e62040d5f9e5923d179ce7585`, and
-`725a267123b8e1d31a3b19b3f403ead6bae3c149b727bad0b7009de1f33caf24`. Their S3 ETags
-are `"fc58e3d0a40d7865643b3145aed75b7c-376"`, `"393d3bdabc3262554ee83a33edd18a79-534"`,
-and `"ef548b723133bbd971ff3a9c0f508fe7-273"`. Each ETag matched the local 8 MiB multipart
-upload. Anonymous HEAD and range reads, GDAL COG checks, and in-boundary TiTiler PNGs passed.
-The existing derived item retains the unchanged full `data` mosaic and adds three typed clips.
-The public map still lists 89 imagery products. It offers `All` and Big 1 through Big 3 views
-for August 4. Big 3 survived reload and rendered in the browser viewport.
+`725a267123b8e1d31a3b19b3f403ead6bae3c149b727bad0b7009de1f33caf24`. Their S3 ETags are
+`"fc58e3d0a40d7865643b3145aed75b7c-376"`, `"393d3bdabc3262554ee83a33edd18a79-534"`, and
+`"ef548b723133bbd971ff3a9c0f508fe7-273"`. Each ETag matched the local 8 MiB multipart upload.
+Anonymous HEAD and range reads, GDAL COG checks, and in-boundary TiTiler PNGs passed. The
+existing derived item retains the unchanged full `data` mosaic and adds three typed clips. The
+public map still lists 89 imagery products. It offers `All` and Big 1 through Big 3 views for
+August 4. Big 3 survived reload and rendered in the browser viewport.
 
-The Big 4 clip has 2,472,297 boundary-center pixels without valid source alpha. Its local
-COG has SHA-256 `25729bedc0d76c1cc9248ccec7062090c4acdb58c5a8191d7acf3aa4c19623c2`.
-The native 98.2622757% coverage corroborates the earlier 1 m sample of 98.3255%. It is
-below the 99% registration screen, so the clip was not uploaded or attached to the live item.
-The full mosaic and the local Big 4 clip remain for diagnosis. No Big 4 coverage or optical
-quality acceptance is claimed.
+The Big 4 clip has 2,472,297 boundary-center pixels without valid source alpha. Its local COG
+has SHA-256 `25729bedc0d76c1cc9248ccec7062090c4acdb58c5a8191d7acf3aa4c19623c2`. The native
+98.2622757% coverage corroborates the earlier 1 m sample of 98.3255%. It is below the 99%
+registration screen, so the clip was not uploaded or attached to the live item. The full mosaic
+and the local Big 4 clip remain for diagnosis. No Big 4 coverage or optical quality acceptance
+is claimed.
 
 A native-grid gap check found no missing boundary pixels outside the source raster grid. All
 2,472,297 missing pixels lie within it. On a 32 × 32 map of the clip, the missing pixels occupy
