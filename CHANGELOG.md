@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Record that CVAT cannot yet launch the dense SAM3 video pass. Define the source, stream,
+  progress, resume, verification, and review-task checks for a self-service CVAT workflow.
 - Remove stale phase estimates and completed sensor inventory work. Give the iPhone, `_misc`,
   Dagster placement, and glasses telemetry reviews explicit follow-up steps.
 - Remove completed raster proofs from the map tracker and keep the remaining processing,
@@ -9,13 +11,13 @@
 - Replace the foundation and ingestion phase histories with live-data, extractor, publication,
   and event-intake tasks.
 - Reduce the field-capture tracker to its open CILogon callback and live sign-in checks.
-- Shorten the map priority tracker to open actions and explicit review steps. Record the May
-  27 controller's node failure and release its abandoned queued S3 lock ticket.
+- Shorten the map priority tracker to open actions and explicit review steps. Record the May 27
+  controller's node failure and release its abandoned queued S3 lock ticket.
 - Admit the corrected May 27 Big 2 controller and restore its empty scratch approval from the
   verified S3 mirror. Queue processing behind the active media-report lock on a healthy node.
 - Start a separate dense SAM3 candidate pass for grapevine trunks, support types, grape
-  clusters, people, vehicles, and split dirt/ground cover on both sorted July 24 P I360 streams.
-  Create new CVAT review tasks and document the candidate-only label contract.
+  clusters, people, vehicles, and split dirt/ground cover on both sorted July 24 P I360
+  streams. Create new CVAT review tasks and document the candidate-only label contract.
 - Bound the revised SAM3 batch to 60-frame tracking windows after a crowded grapevine-trunk
   window exhausted one A10 GPU. Verify the failed segment on an A10, restart the 16-GPU batch,
   and document the difference between segment parallelism and single-window GPU memory.
@@ -32,11 +34,12 @@
 - Locate the August 4 Big 4 missing pixels inside the source raster grid along one edge of the
   held boundary clip.
 - Check all native headers, MRK matches, and Studio-to-S3 bytes for six May and June mission
-  sources. Admit a corrected May Big 2 pair in a dry run; retain the two existing paired mosaics.
+  sources. Admit a corrected May Big 2 pair in a dry run; retain the two existing paired
+  mosaics.
 - Publish the August 4 Big 1–3 boundary clips on one item. Hold Big 4 at 98.2623% native
   coverage while retaining the full mosaic and local clip for review.
-- Publish and attach the August 11 Big 1–4 boundary COGs to one existing product. Verify
-  native coverage, public tiles, and saved Big 4 browser rendering after an isolated retry.
+- Publish and attach the August 11 Big 1–4 boundary COGs to one existing product. Verify native
+  coverage, public tiles, and saved Big 4 browser rendering after an isolated retry.
 - Publish and attach the July 20 Big 2, Big 3, and Big 4 boundary COGs. Verify native coverage,
   public tiles, one STAC product, and the saved Big 4 map view.
 - Publish and attach the July 20 Big 1 boundary COG. Verify its native coverage, public tile,

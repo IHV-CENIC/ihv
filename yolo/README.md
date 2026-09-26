@@ -279,6 +279,21 @@ review before export or training.
 
 ### Revised vineyard labels for the July 24 P I360 video
 
+#### CVAT launch status
+
+The dense SAM3 pass cannot yet be started from the CVAT interface. On the deployed CVAT 2.73.0
+task page, **Automatic annotation** has no detector to select. The registered SAM3 service is
+an interactive tool for a frame, while the dense pass propagates labels through video segments
+in separate Kubernetes Jobs. The 96-image tasks for each stream are review samples. Running a
+model on those tasks alone would not label every source frame.
+
+The commands below describe the current operator procedure. They are not an annotator launch
+path. The open work in [TODO.md](TODO.md) is to select a sorted or unsorted S3 video and its
+camera streams in CVAT, choose labels, start and track the dense pass, and open the resulting
+review tasks. That workflow must verify all masks and resume an interrupted run without
+duplicate tasks or annotations. A fresh dual-stream UI run is required before this guide can
+call the workflow self-service.
+
 The second pass keeps the same 64 sealed proxy segments and both complete source streams. It
 stores separate unreviewed masks under
 `s3://ihv-cenic/_cvat/semantic/i360-p-20260724-161356-001-v2/candidates/`; the original
@@ -329,9 +344,9 @@ worker settings. At `parallelism: 16`, the batch uses up to 16 A10 GPUs at once:
 Pod runs one group of segments on one GPU. This parallelizes the two video streams and their
 segments; a single tracking window still runs on one GPU. The tested 60-frame, 32-object
 setting completed the crowded stream-0 segment-20 trunk window after the earlier 120-frame
-setting ran out of A10 memory. More GPUs for a single window would require a separate
-multi-GPU worker and Pod configuration; increasing `parallelism` does not change that window's
-memory limit.
+setting ran out of A10 memory. More GPUs for a single window would require a separate multi-GPU
+worker and Pod configuration; increasing `parallelism` does not change that window's memory
+limit.
 
 ```bash
 kubectl -n ihv-cenic patch job sam3-semantic-i360-p-v2-dense \

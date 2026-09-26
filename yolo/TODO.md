@@ -57,6 +57,11 @@
       and check pixel read-back before marking this step complete.
     - [ ] Review and correct the candidate masks in CVAT tasks `13`–`16`, then export approved
           semantic labels. Keep the full per-frame S3 masks marked as unreviewed candidates.
+    - [ ] Let an annotator launch and follow a dense SAM3 pass from CVAT without `kubectl` or
+          repository scripts. The action must use the selected source, streams, and label
+          profile. It must show preparation, GPU progress, failures, and resume state. It must
+          create review tasks and import candidates only after count and checksum checks pass.
+          Test this flow on a new source through the CVAT UI before calling it ready.
     - [x] Documented the authenticated CVAT CLI setup, credential rotation, organization
           routing, routine task commands, seed-task idempotence, and asynchronous-import
           verification.
@@ -88,12 +93,21 @@
 
 - [ ] Add a CVAT source-stream selection and deterministic extraction workflow for multi-stream
       MP4 and Insta360 inputs.
-  - Keep CVAT upstream. Add a companion ingest wizard that lists `ffprobe` video streams and
-    previews a selected stream. Create one reproducible CVAT task per selected output.
-  - Run extraction in a bounded Kubernetes Job from the selected sorted or unsorted S3 source
-    to CVAT-owned writable storage. Record the source identity, stream index, ffprobe metadata,
-    command profile, output digest, and CVAT task ID in a manifest. This makes the derived
-    video auditable and safe to reuse.
+  - Keep CVAT upstream. Let an annotator select a video under `IHV/SORTED/` or
+    `IHV_UPLOAD/_unsorted/` in the CVAT workflow. List its `ffprobe` video streams and show a
+    preview for each stream. Let the annotator select one or both streams and a label profile.
+  - Run extraction in a bounded Kubernetes Job from the selected S3 source to CVAT-owned
+    writable storage. Record the source identity, stream index, `ffprobe` metadata, command
+    profile, output digest, and CVAT task ID in a manifest. Reuse a matching verified output.
+  - Start the dense video SAM3 pass from the same CVAT workflow. Show queued, preparing,
+    running, verifying, importing, ready for review, and failed states. Expose safe pause,
+    resume, and parallel worker controls without requiring cluster commands.
+  - Create one review task per selected stream. Check every source frame and mask artifact
+    before import. Keep dense masks marked as unreviewed candidates until human correction. A
+    repeated launch must resume the same run and must not duplicate tasks or annotations.
+  - Prove the workflow on a fresh dual-stream source using only the CVAT UI. Confirm the
+    selected S3 path, both frame counts, review task links, imported label IDs, and recovery
+    after a worker interruption.
 
 - [x] Reduce CVAT's idle resource footprint without weakening active annotation capacity.
   - Helm revision 21 keeps the server and persistent chunk/export workers at the 1-CPU/2-GiB
