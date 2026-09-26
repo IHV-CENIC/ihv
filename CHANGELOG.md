@@ -2,6 +2,8 @@
 
 ## 2026-09-25
 
+- Replace the foundation and ingestion phase histories with live-data, extractor, publication,
+  and event-intake tasks.
 - Reduce the field-capture tracker to its open CILogon callback and live sign-in checks.
 - Shorten the map priority tracker to open actions and explicit review steps. Record the May
   27 controller's node failure and release its abandoned queued S3 lock ticket.
