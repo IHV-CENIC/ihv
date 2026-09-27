@@ -356,6 +356,22 @@ has SHA-256 `ba77d26357659391b72d4641ac97ccacf4f47ed89f0872e23b48aa672e837d63` a
 S3 readback. This OpenSfM-only Job cannot replace a public raster. Its transfer,
 reconstruction, and full upload check remain open.
 
+### `1158_001` suffix copy audit
+
+The 119 `.nvme-before-external-20260728T004241Z` objects total 1,190,043,648 bytes. Each S3
+suffix object and its canonical base object have identical sizes, ETags, and full streamed
+SHA-256 hashes. Both Mac Studio mirrors have the same 119 suffix files, whose hashes match S3,
+but neither mirror has their canonical base names. The live catalog has no suffix references;
+its source record counts only the 3,425 canonical native images. The
+[read-only audit archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-opensfm-20260927/suffix-audit.tgz)
+has SHA-256 `db119d2af515482d71b9b4cd428cbe706f2f46991dfb913827da8e6159e87c70` and passed exact
+S3 readback.
+
+The Mac Studio checksum audit is still reading the sorted tree. After it finishes, rename each
+local suffix file to its absent canonical base name on both mirrors, then remove the 119
+redundant live S3 suffix keys. Verify hashes, inventories, and catalog readback after cleanup.
+Keep the S3 version history.
+
 ## Disposition and evidence
 
 Hold the July 27 combined orthomosaic from quality acceptance and public measurement use.
