@@ -66,6 +66,39 @@ has SHA-256 `35ad0755f0159657939bd1599aca005bbb55d531853ce0e794a80e8ad0c869fc`. 
 passed S3 readback. The catalog evidence includes the rollback simulation script, live record
 and STAC readbacks, public item and searches, and frame-to-SRT sample links.
 
+### Bounded RGB frame preflight
+
+On September 27, an exact-version download of the D video matched the current S3 version
+`kSdO9ufxoRYIwzckftO96XqdbRok-22` and its 2,352,331,387-byte size. Its full SHA-256 is
+`c02abe76b5a468f5f4b65af4ec16a0c6731b9e15199f61fb49498c7afc9a4826`. This is a hash of the
+current D video, not a comparison with the old unsorted copy. The trial extracted five
+12-second windows at 1 frame per second and two of those windows at 3 frames per second. All
+132 JPEGs have saved hashes. The recorded frame presentation times match the requested times;
+each nearest D SRT pose is within 0.05 seconds. The JPEGs themselves remain ungeotagged.
+
+At 1 fps, the first and fifth windows have median adjacent-pair inlier counts of 4 and 0. The
+second and fourth windows each have a median of 17. This spacing is not reliable across the
+route. At 3 fps, the second and fourth windows have at least 181 and 173 RANSAC inliers per
+adjacent pair. Their minimum projected image overlap is 61.0% and 60.9%. Their maximum median
+inlier reprojection errors are 0.61 and 0.64 pixels. These are local image matches, not map
+coverage.
+
+An isolated COLMAP sparse trial on the second 3 fps window registered all 36 frames. It has
+6,501 sparse points and 0.348-pixel mean reprojection error. After a free scale and rotation
+fit, its camera path agrees with the linked SRT aircraft path at 0.278 m horizontal RMS. All
+sparse points fall below the median camera altitude, with a 9.73 m median separation. The path
+fit is a diagnostic on the same SRT data, not an independent accuracy check. The fitted focal
+length is 917 pixels from a 640-pixel prior, so camera calibration needs review before a dense
+or mapped product.
+
+The
+[raster preflight evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july13-bnorth-video-scope-20260927/raster-preflight-evidence.tgz)
+has SHA-256 `bcf6f8393e0b95aad2d7bd13ea5e738c216acb3c884a03c6459fc0724a208a14`; S3 readback
+matched. It includes the sampled JPEGs, SRT, frame links, feature and sparse-model reports,
+scripts, and COLMAP model. The next step is an isolated georeferenced RGB processor trial on a
+reviewed subset. Check its dense geometry and valid pixels against B North before considering a
+partial mosaic. The July 13 processing hold remains open; no raster coverage is claimed.
+
 ## July 30 transfer-fragment cleanup
 
 Two sorted July 30 sets each contained an exact Nextcloud `-chunking-...-4-0` transport

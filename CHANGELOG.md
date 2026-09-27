@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Test bounded July 13 B North RGB video frames with timed SRT poses. Confirm strong 3 fps
+  overlap and one 36-frame sparse reconstruction; keep georeferenced raster and valid-pixel
+  checks open.
 - Recover the May 27 Big 2 controller after its second node interruption. Resume the same
   running source transfer from durable state on a different node; keep processor, raster, and
   publication checks open.

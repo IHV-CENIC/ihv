@@ -118,11 +118,16 @@
   - [ ] Recheck the accepted batch against live COGs, STAC items, and valid pixels. Resolve
         each of the 21 processing holds by source recovery, verified video frames with GPS, or
         a recorded scope decision. Track ODM failures under the orthomosaic task below.
-    - [ ] Resolve July 13 `DJI_202607131232_005` as a raster candidate. Select bounded
-          down-camera RGB frames, link SRT poses, test overlap and geometry, then measure valid
-          pixels before any partial mosaic. Its paired video source is registered with mixed B
-          North/B South scope; the processing hold remains open. See
+    - [ ] Resolve July 13 `DJI_202607131232_005` as a raster candidate. Its paired video source
+          is registered with mixed B North/B South scope; the processing hold remains open. See
           `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
+      - [x] Select bounded down-camera RGB frames, link SRT poses, and test adjacent overlap
+            and sparse geometry. Two 3 fps windows support a small processor trial; 1 fps fails
+            on some passes.
+      - [ ] Build georeferenced trial inputs from the reviewed frames and SRT poses, then run
+            an isolated RGB processor. Verify the camera fit, dense geometry, valid raster
+            pixels, and boundary overlap before any partial COG or public mosaic. Extend frame
+            sampling only after this check.
   - [ ] Diagnose the held July 27 Big 1–4 mosaic's cross-source pose jumps. The isolated
         `1308_003` trial reconstructed all 71 Green shots, but the full combined product
         remains held. Verify a complete replacement before restoring its public raster asset.
