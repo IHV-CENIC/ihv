@@ -49,6 +49,12 @@ _DIRECT_ODM_SOURCE_PATTERNS = (
     "*.TIFF",
     "*.TIF",
 )
+_M3M_SPECTRAL_SOURCE_PATTERNS = (
+    "*_MS_*.tif",
+    "*_MS_*.TIF",
+    "*_MS_*.tiff",
+    "*_MS_*.TIFF",
+)
 _DirectOdmTransferStage = Literal["source-download", "workspace-upload"]
 _DIRECT_ODM_TRANSFER_JOB_PREFIXES: dict[_DirectOdmTransferStage, str] = {
     "source-download": "map-download",
@@ -106,6 +112,24 @@ def build_direct_odm_transfer_job(
     name = direct_odm_transfer_job_name(dataset_id, stage=stage)
     resource_profile = None
     if stage == "source-download":
+        selection = entry.get("source_image_selection")
+        if selection not in (None, "", "m3m_four_band"):
+            raise ValueError(f"unsupported ODM source image selection: {selection}")
+        if selection == "m3m_four_band" and entry.get("asset_class") != "drone_multispectral":
+            raise ValueError("M3M four-band selection requires drone_multispectral")
+        source_patterns = (
+            _M3M_SPECTRAL_SOURCE_PATTERNS
+            if selection == "m3m_four_band"
+            else _DIRECT_ODM_SOURCE_PATTERNS
+        )
+        if selection == "m3m_four_band":
+            selected_count = entry.get("processing_file_count")
+            if (
+                not isinstance(selected_count, int)
+                or isinstance(selected_count, bool)
+                or selected_count <= 0
+            ):
+                raise ValueError("M3M four-band selection requires processing_file_count")
         scope = entry.get("source_image_scope")
         if entry.get("excluded_native_image_names") and scope != "root_native_only":
             raise ValueError("Excluded native images require root_native_only download scope")
@@ -118,11 +142,15 @@ def build_direct_odm_transfer_job(
             str(entry["set_prefix"]).strip("/"),
             f"/workspace/{job_id}",
             profile,
+            include_patterns=source_patterns,
             max_depth=max_depth,
         )
         if entry.get("source_inputs"):
             container["args"][0] = _group_download_script(
-                entry, f"/workspace/{job_id}", max_depth=max_depth
+                entry,
+                f"/workspace/{job_id}",
+                include_patterns=source_patterns,
+                max_depth=max_depth,
             )
         if max_depth == 1:
             script = container["args"][0]
@@ -139,9 +167,14 @@ def build_direct_odm_transfer_job(
                 script += f"test -f {image_path}\nrm -- {image_path}\n"
             script += (
                 f'test "$(find /workspace/{job_id}/images -type f | wc -l)" '
-                f"-eq {int(entry['file_count'])}\n"
+                f"-eq {int(entry['processing_file_count'] if selection == 'm3m_four_band' else entry['file_count'])}\n"
             )
             container["args"][0] = script
+        elif selection == "m3m_four_band":
+            container["args"][0] += (
+                f'test "$(find /workspace/{job_id}/images -type f | wc -l)" '
+                f"-eq {selected_count}\n"
+            )
     else:
         container = _workspace_upload_container(
             published_set_prefix(str(entry["set_prefix"]).strip("/")),
@@ -163,7 +196,11 @@ def build_direct_odm_transfer_job(
 
 
 def _group_download_script(
-    entry: Mapping[str, Any], workdir: str, *, max_depth: int | None = None
+    entry: Mapping[str, Any],
+    workdir: str,
+    *,
+    include_patterns: tuple[str, ...] = _DIRECT_ODM_SOURCE_PATTERNS,
+    max_depth: int | None = None,
 ) -> str:
     """Download same-day group members without overwriting colliding image names.
 
@@ -201,7 +238,7 @@ def _group_download_script(
             source_prefix=prefix,
             workdir=member_dir,
             destination_name="images",
-            include_patterns=_DIRECT_ODM_SOURCE_PATTERNS,
+            include_patterns=include_patterns,
             max_depth=max_depth,
         )
         script += (
@@ -220,6 +257,7 @@ def _download_container(
     workdir: str,
     profile: DirectOdmResourceProfile,
     *,
+    include_patterns: tuple[str, ...] = _DIRECT_ODM_SOURCE_PATTERNS,
     max_depth: int | None = None,
 ) -> dict[str, Any]:
     """Build the rclone container that copies supported source imagery.
@@ -240,7 +278,7 @@ def _download_container(
             source_prefix=source_prefix,
             workdir=workdir,
             destination_name="images",
-            include_patterns=_DIRECT_ODM_SOURCE_PATTERNS,
+            include_patterns=include_patterns,
             max_depth=max_depth,
         ),
         resources=kubernetes_job_resources(

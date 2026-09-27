@@ -131,6 +131,95 @@ def test_download_without_exclusions_preserves_legacy_scope() -> None:
     )
 
 
+def test_m3m_four_band_download_selects_spectral_input_and_checks_count() -> None:
+    """An approved spectral trial excludes paired RGB without changing source inventory."""
+
+    entry = _entry() | {
+        "source_image_selection": "m3m_four_band",
+        "processing_file_count": 4,
+        "file_count": 5,
+    }
+    job = build_direct_odm_transfer_job(entry, stage="source-download", batch_id="spectral")
+    script = job["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    assert "+ *_MS_*.TIF" in script
+    assert "+ *.JPG" not in script
+    assert "-eq 4" in script
+
+    entry["path_metadata"] = {"capture_date": "2026-05-27"}
+    entry["source_inputs"] = [
+        {
+            "set_prefix": "IHV/SORTED/UGCS/Big-2/2026-05-27/m3m/DJI_202605271338_003",
+            "capture_date": "2026-05-27",
+        }
+    ]
+    group = build_direct_odm_transfer_job(entry, stage="source-download", batch_id="spectral")
+    script = group["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    assert "+ *_MS_*.TIF" in script
+    assert "+ *.JPG" not in script
+    assert "-eq 4" in script
+
+
+def test_m3m_four_band_filter_copies_only_four_spectral_files(tmp_path: Path) -> None:
+    """Real rclone leaves the paired RGB source in place and excludes it from ODM."""
+
+    import os
+    import shutil
+    import subprocess
+
+    if shutil.which("rclone") is None:
+        pytest.skip("rclone is required to check the production filter")
+    source = tmp_path / "source"
+    source.mkdir()
+    for band in ("G", "NIR", "RE", "R"):
+        (source / f"DJI_20260527134050_0001_MS_{band}_point0.TIF").write_text(band)
+    rgb = source / "DJI_20260527134050_0001_D_point0.JPG"
+    rgb.write_text("RGB")
+    entry = _entry() | {
+        "source_image_selection": "m3m_four_band",
+        "processing_file_count": 4,
+        "file_count": 5,
+    }
+    job = build_direct_odm_transfer_job(entry, stage="source-download", batch_id="spectral")
+    script = job["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    workdir = tmp_path / "work"
+    script = script.replace(
+        "/workspace/odm-drone-multispectral-20260108-h4-dji-202601081557-002",
+        str(workdir),
+    ).replace("/config/rclone", str(tmp_path / "config"))
+    script = script.replace(
+        "s3:ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002/",
+        str(source),
+    )
+    result = subprocess.run(
+        ["sh", "-c", script],
+        env={**os.environ, "AWS_S3_ENDPOINT": "https://example.invalid"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert len(list((workdir / "images").glob("*.TIF"))) == 4
+    assert not list((workdir / "images").glob("*.JPG"))
+    assert rgb.read_text() == "RGB"
+
+
+@pytest.mark.parametrize("selection", ["m3m_four_band", "unknown"])
+def test_m3m_four_band_download_requires_approved_selection_count(selection: str) -> None:
+    entry = _entry() | {"source_image_selection": selection}
+    with pytest.raises(ValueError, match="selection|processing_file_count"):
+        build_direct_odm_transfer_job(entry, stage="source-download", batch_id="spectral")
+
+
+def test_m3m_four_band_download_rejects_rgb_asset() -> None:
+    entry = _entry() | {
+        "asset_class": "drone_rgb_image",
+        "source_image_selection": "m3m_four_band",
+        "processing_file_count": 4,
+    }
+    with pytest.raises(ValueError, match="requires drone_multispectral"):
+        build_direct_odm_transfer_job(entry, stage="source-download", batch_id="spectral")
+
+
 def test_download_rejects_unknown_source_scope_without_exclusions() -> None:
     entry = _entry() | {"source_image_scope": "root_native_only_typo"}
     with pytest.raises(ValueError, match="unsupported ODM source image scope"):
