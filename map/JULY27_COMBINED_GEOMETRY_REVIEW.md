@@ -336,6 +336,26 @@ three-source paths. If it remains stable, inspect the early isolated group and l
 before selecting a full-coverage reconstruction. Do not claim that the third source caused the
 defect from this graph review alone.
 
+## Connected third-source trial
+
+Fresh S3 listings matched the two sources used in the completed trial. The sorted `1158_001`
+folder has 685 complete five-image families and four PPK files. It also has 119 suffix copies
+whose base objects have the same sizes and ETags. The new trial leaves those copies in the
+source folder and selects only the 220 native families in the connected match group. Its
+three-source input has 1,472 families, 7,360 images, and 71,757,656,064 selected bytes.
+
+Job `map-odm-july27-connected-opensfm-20260927` (UID `a5355dec-78aa-48c7-a39e-cb2b4bc63e0f`)
+runs on `exp-19-09.sdsc.optiputer.net`. A fresh XFS probe found 3,306,383,564 KiB free, above
+the 669 GiB workspace guard. The suspended Job and selected-file ConfigMap passed live
+readback, and both trial prefixes were empty. The
+[preflight archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-opensfm-20260927/preflight.tgz)
+has SHA-256 `1b37a0728048471b890e093813fee6971eb27d7881acdc57ccba190d3d4c6bf9` and passed exact
+S3 readback. The download container started at 21:26:55 UTC. The
+[launch archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-opensfm-20260927/launch.tgz)
+has SHA-256 `ba77d26357659391b72d4641ac97ccacf4f47ed89f0872e23b48aa672e837d63` and passed exact
+S3 readback. This OpenSfM-only Job cannot replace a public raster. Its transfer,
+reconstruction, and full upload check remain open.
+
 ## Disposition and evidence
 
 Hold the July 27 combined orthomosaic from quality acceptance and public measurement use.

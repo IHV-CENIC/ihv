@@ -158,9 +158,16 @@
     - [x] Inspect the `1158_001` disconnected early match group and seven missing `1233_002`
           shots. The split follows two 838–867 m travel gaps; six omissions occur in both
           trials. Keep the causal question open.
-    - [ ] Add the 220 connected `1158_001` five-image families to the stable two-source OpenSfM
-          input. Compare camera paths and cross-source links with both retained trials before
-          deciding whether the third-source interaction or a later ODM stage caused the fault.
+    - [/] Add the 220 connected `1158_001` five-image families to the stable two-source OpenSfM
+      input. Compare camera paths and cross-source links with both retained trials before
+      deciding whether the third-source interaction or a later ODM stage caused the fault.
+      - [x] Verify all three current source inventories, select 7,360 native images, and start
+            the isolated OpenSfM Job on a node with checked local disk.
+      - [ ] Verify terminal reconstruction and full S3 upload; compare the camera paths and
+            input records with both retained trials.
+    - [ ] Check 119 suffix copies in `1158_001` against their base objects and live references.
+          Remove redundant objects only after exact content and retention checks; the
+          connected-source trial excludes them.
     - [ ] Reconstruct a full Big 1–4 replacement and check its raster at stable landmarks and
           across all four route boundaries. Verify row shape, band alignment, and native valid
           pixels before removing the public quality hold.
