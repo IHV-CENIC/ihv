@@ -118,9 +118,16 @@
         trials isolated. See `JULY24_F_RECOVERY.md`.
 
 - [ ] Finish sorting acceptance and its pending production work.
-  - [ ] Recheck the accepted batch against live COGs, STAC items, and valid pixels. Resolve
-        each of the 21 processing holds by source recovery, verified video frames with GPS, or
-        a recorded scope decision. Track ODM failures under the orthomosaic task below.
+  - [x] Screen the 50 completed entries against live COG URLs, STAC items, and sampled valid
+        pixels. Forty-seven public rasters had data assets and nonzero sampled valid pixels;
+        two quality holds lack data assets, and one duplicate item was retired. See
+        `SEPTEMBER_ACCEPTANCE_LIVE_SCREEN.md`.
+  - [ ] Measure native valid pixels inside each assigned boundary where no current quality
+        audit exists. Resolve each of the 21 processing holds by source recovery, verified
+        video frames with GPS, or a recorded scope decision. Track ODM failures under the
+        orthomosaic task below.
+  - [ ] Review retention of the retired August 11 standalone COG after confirming no live
+        references. Its catalog item is gone, but the redundant COG object remains.
     - [ ] Resolve July 13 `DJI_202607131232_005` as a raster candidate. Its paired video source
           is registered with mixed B North/B South scope; the processing hold remains open. See
           `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
