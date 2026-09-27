@@ -203,10 +203,12 @@
   coverage from it. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
   - [x] Check two short Cb frame windows and their SRT poses. A 6 fps pass has local feature
         matches. A link between passes is unproved.
-  - [ ] Run sparse reconstruction on one 6 fps pass. Compare camera poses with timed SRT
-        locations and assess Cb raster use.
-  - [ ] If sparse geometry passes, verify links between passes, georeferencing, native valid
-        pixels, and Cb optical coverage before clearing the hold.
+  - [x] Reconstruct one 6 fps pass. All 72 frames register. A fixed 640 px focal length fits
+        the SRT path. Free calibration fails.
+  - [ ] Verify the focal length from source data or a second moving pass. Then verify links
+        between passes and their SRT paths.
+  - [ ] Make a held raster after geometry checks. Verify its location, native valid pixels, and
+        Cb optical coverage before clearing the hold.
 - [x] Make scheduled intake regenerate the same-day area assessment before future move batches.
       Retain individual and union coverage with overlap counted once. The September 18 deferred
       move queue was applied; do not replay it. See `DEFERRED_M3M_MOVE_RECONCILIATION.md`,

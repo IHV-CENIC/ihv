@@ -64,3 +64,30 @@ hashes of all 144 extracted frames are at
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-frame-feasibility-20260927/evidence.tgz`.
 Its SHA-256 is `f9e654b60c8c70c7e10b1b8a3aa4cc2ca0aa936e6d59c7975c2be91f045a8de1`; S3 readback
 matched. The local work is in `tmp/may29-1411-frame-trial-20260927/`.
+
+## September 27 sparse pass trial
+
+A bounded COLMAP 4.2 trial used all 72 frames from the 210–222 second, 6 fps window. It resized
+the frames to 960×540 and matched nearby frames in time. The first `SIMPLE_RADIAL` model let
+COLMAP refine its 1,152 px starting focal length. It registered all 72 images and 30,991 sparse
+points, but refined the focal length to 418.86 px. After an unconstrained 3D similarity fit to
+the timed SRT positions, its camera path had 20.95 m horizontal RMS error. Its fitted path was
+44.66 m while the SRT path was 82.61 m.
+
+A second model kept the same frame features and matches but fixed the focal length at 640 px
+and radial term at zero. It registered all 72 images and 24,654 sparse points, with 0.307 px
+mean reprojection error. Its fitted camera path was 82.15 m with 0.219 m horizontal RMS error
+and 0.408 m maximum error against SRT. A similarity fit from the first 36 camera poses
+predicted the last 36 at 0.249 m horizontal RMS. The reverse half-pass check had 0.223 m held
+RMS. All sparse points lay below the median aircraft altitude after the fit. Their 5th to 95th
+percentile heights were 4.24–8.47 m below it.
+
+The 640 px focal length is a trial setting, not an independently verified camera calibration.
+The half-pass check holds out SRT positions from the fit, but both halves share one COLMAP
+reconstruction. These checks support local sparse camera geometry for this short pass. They do
+not establish a link to the opposite pass, a ground-controlled raster, valid pixels, or Cb
+optical coverage. Keep the Cb raster hold. The two model binaries, scripts, settings, logs,
+camera-path reports, and frame hashes are at
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-sparse-trial-20260927/evidence.tgz`.
+Its SHA-256 is `ec8ae41e50e96ee2bc7812adb6fc73c7232ab774f37dc36989c0d51407a877cb`; S3 readback
+matched.
