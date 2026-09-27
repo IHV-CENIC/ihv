@@ -79,9 +79,10 @@ GeoJSON matched the repo copy at SHA-256
 
 Each count uses pixel centers on that COG's native grid. The grids differ, so the raw pixel
 totals are not interchangeable. The two standalone G fractions fail the current 99% boundary
-gate. Their catalog records now have `needs_review`, and their public STAC items have no `data`
-asset. The source records and COG objects remain. The earlier held `1519_004` G+N item's reason
-now states that its N-only visual product is published and its G scope remains incomplete.
+gate. Their catalog records were held without `data` assets during review, then retired as
+described below. The source records and COG objects remain. The earlier held `1519_004` G+N
+item's reason now states that its N-only visual product is published and its G scope remains
+incomplete.
 
 The three-source repair item remains published with its `data` asset. Its source metadata lists
 2,465, 3,290, and 2,305 selected native images from `1411_002`, `1447_003`, and `1519_004`,
@@ -125,9 +126,8 @@ so these differences cannot select the correct map position.
 
 The live repair record and public STAC item now state `absolute_accuracy_status=unverified`.
 They link the review and flag the relative position conflict. The full repair `data` asset
-remains available for visual use. Keep the N-only and repair views distinct while their
-positions differ. Choose the primary public G and N views after independent control or an
-explicit visual-only scope decision. The
+remains available for visual use. The N-only and repair views have distinct source and coverage
+scopes. The
 [optical review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/march3-repair-optical-20260927/evidence.tgz)
 has SHA-256 `689db79007c2caadddedde661b55cc5f05441dcbd5a42777ca58f1bb8a932f88`; S3 readback
 matched.
@@ -151,4 +151,27 @@ share camera sources and processing software, so this result does not identify a
 lighting, or calibration cause. The
 [brightness evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/march3-g-brightness-20260927/evidence.tgz)
 has SHA-256 `546b5c1a343f7142880f9d7e6880e7fed54f2b5be8a6179561185569f2392b0d`; S3 readback
+matched.
+
+## Visual scope and partial G catalog retirement
+
+The public G view is the three-source repair mosaic. It covers all native G boundary pixels and
+has sampled row and band support. The N-only clip is the primary N view because it uses only
+the physical `1519_004` source and keeps its northwest alpha gap visible. The repair mosaic
+also covers N, but its N pixels differ from the N-only clip by 0.15–0.24 m at three sampled
+sites. Both views are for visual use. Neither gives a verified ground position, and the
+difference is not resolved by this scope decision. Surveyed control or another independent
+position check is still needed before either view supports precise placement.
+
+The `1411_002` and `1447_003` standalone G rasters cover only 91.35% and 93.51% of G. A guarded
+retirement removed their held dataset records, public STAC items, and review rows. Neither had
+dependent catalog assets, products, capture paths, or footprint rows. Their two physical source
+records remain registered. All four checked COG objects, including the two retired views, had
+the expected S3 size, ETag, and version before retirement. No COG object was deleted. Fresh
+database readback has no retired view or review row. Public item requests return 404 for both;
+public search returns the repair and N-only views with `data` assets. Retain the two standalone
+COGs only while they are needed for the open position audit, then review their object
+retention. The
+[retirement evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/march3-g-view-retirement-20260927/evidence.tgz)
+has SHA-256 `ca1df91befcb9c5219954803126c4a3b7cf53ced691fedbc50722dba38cecbea`; S3 readback
 matched.

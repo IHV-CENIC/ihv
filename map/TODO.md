@@ -112,10 +112,15 @@
     - [x] Compare the brighter eastern G patch with both standalone G COGs. The same local NDVI
           drop appears in all three products, so it is not unique to the repair mosaic. The
           shared cause remains unproven. See `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
-    - [ ] Resolve the March 3 repair mosaic's 0.25–0.51 m difference from the `1411_002` G COG
-          and 0.15–0.24 m difference from the N-only COG with independent control or an
-          explicit visual-only scope decision. Then choose primary public G and N views and
-          retire redundant partial views only after their source and COG retention is checked.
+    - [x] Set visual-only scope for the March 3 repair mosaic's 0.25–0.51 m difference from the
+          `1411_002` G COG and 0.15–0.24 m difference from the N-only COG. Choose primary
+          public G and N views and retire redundant partial views after checking source and COG
+          retention. The three-source repair is the visual G view; the N-only clip is the
+          primary N view. Both partial G catalog views are retired, with physical sources and
+          COGs retained. See `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
+    - [ ] Check the March 3 repair and N-only positions against independent control. Revisit
+          their visual scopes and the two retired standalone G COG objects after the position
+          audit. Do not claim precise ground position from the current raster comparisons.
   - [ ] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its catalog item is gone, but the redundant COG object remains.
     - [ ] Resolve July 13 `DJI_202607131232_005` as a raster candidate. Its paired video source
