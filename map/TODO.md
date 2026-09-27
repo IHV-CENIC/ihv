@@ -155,9 +155,12 @@
       - [x] Verify terminal upload and compare reconstructed cameras with source GPS and the
             held join. All 1,245 reconstructed Green shots share one component; neither source
             repeats the held large pose jump. The full S3 check found zero differences.
-    - [ ] Inspect the `1158_001` disconnected early match group and seven missing `1233_002`
-          shots. Decide whether the third source, its interaction with the other inputs, or a
-          later processing path caused the held geometry failure.
+    - [x] Inspect the `1158_001` disconnected early match group and seven missing `1233_002`
+          shots. The split follows two 838–867 m travel gaps; six omissions occur in both
+          trials. Keep the causal question open.
+    - [ ] Add the 220 connected `1158_001` five-image families to the stable two-source OpenSfM
+          input. Compare camera paths and cross-source links with both retained trials before
+          deciding whether the third-source interaction or a later ODM stage caused the fault.
     - [ ] Reconstruct a full Big 1–4 replacement and check its raster at stable landmarks and
           across all four route boundaries. Verify row shape, band alignment, and native valid
           pixels before removing the public quality hold.

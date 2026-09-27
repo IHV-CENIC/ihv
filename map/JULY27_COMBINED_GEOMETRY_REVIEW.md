@@ -309,6 +309,33 @@ camera path does not by itself qualify a Big 1–4 raster. Keep the public quali
 replacement passes row shape, band alignment, native valid-pixel coverage, and stable landmark
 checks across all four route boundaries.
 
+## Third-source split and missing shots
+
+The held match graph has 685 selected Green images from `1158_001`. Its 465-image isolated
+group spans indexes 0002–0466. Index 0001 and indexes 0467–0685 join the larger group with all
+`1233_002` and `1308_003` images. The two changes in graph membership coincide with source GPS
+steps of 837.928 m in 65 seconds and 866.984 m in 81 seconds. These travel gaps are consistent
+with the lack of local feature links. They do not explain the held camera jumps within
+`1308_003`.
+
+The held graph has 2,326 shared-track edges between `1158_001` and `1233_002`, and 3,474
+between `1233_002` and `1308_003`. It has no direct `1158_001` to `1308_003` edge. The held run
+reconstructed all 465 early `1158_001` shots and 219 of its 220 shots in the larger group. Six
+of the seven `1233_002` shots missing from the two-source trial are also missing in the held
+run. The trial omits 0597 but reconstructs 0619; the held run does the reverse. Each of the
+seven has ordinary adjacent source GPS steps of about 24–31 m. Their absence alone does not
+account for the 1308 camera jumps.
+
+The
+[third-source review archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1233-1308-opensfm-20260927/third-source-review-r3.tgz)
+has SHA-256 `1b6a5e630097971b859ff71fbc8b1e471629f90757fd40095e7eb1c981f50b02` and passed exact
+S3 readback. It contains the source records, graph, shot positions, script, and result. The
+next bounded test should add only the 220 `1158_001` shots connected to `1233_002` to the
+verified two-source OpenSfM input. Compare its camera path with the stable two-source and held
+three-source paths. If it remains stable, inspect the early isolated group and later ODM stages
+before selecting a full-coverage reconstruction. Do not claim that the third source caused the
+defect from this graph review alone.
+
 ## Disposition and evidence
 
 Hold the July 27 combined orthomosaic from quality acceptance and public measurement use.
