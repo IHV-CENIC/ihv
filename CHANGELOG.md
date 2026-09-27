@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Verify the first scheduled Mac Studio checksum audit started, wrote its state, and appeared
+  as a separate watchdog check while nightly upload remained healthy. Keep terminal report
+  review open.
 - Plan a new F capture across the July 24 seam and western defect, with a bounded planning area
   and higher overlap targets. Keep field review, new source acquisition, and trial verification
   open.

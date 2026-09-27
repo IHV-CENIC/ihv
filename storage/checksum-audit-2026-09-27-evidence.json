@@ -1,0 +1,53 @@
+{
+  "audit_process_alive": true,
+  "audit_state": {
+    "pid": 34837,
+    "reason": "Comparing local and S3 contents without repairs or writer locks.",
+    "run_started_at": "2026-09-27T11:00:05Z",
+    "stage": "checksum-audit",
+    "stage_started_at": "2026-09-27T11:00:05Z",
+    "status": "running",
+    "updated_at": "2026-09-27T11:00:05.895492Z",
+    "version": 1
+  },
+  "nightly_upload_state": {
+    "pid": 29998,
+    "reason": "nightly upload completed successfully",
+    "run_started_at": "2026-09-27T09:00:05Z",
+    "stage": "complete",
+    "stage_started_at": "2026-09-27T09:11:05Z",
+    "status": "ok",
+    "updated_at": "2026-09-27T09:11:05.282137Z",
+    "version": 1
+  },
+  "watchdog_checks": {
+    "checksum-audit": {
+      "details": {
+        "age_seconds": 12169.402678,
+        "maximum_age_seconds": 259200.0,
+        "process_alive": true,
+        "reason": "Comparing local and S3 contents without repairs or writer locks.",
+        "run_started_at": "2026-09-27T11:00:05Z",
+        "status": "running"
+      },
+      "name": "checksum-audit",
+      "ok": true,
+      "summary": "checksum audit status=running, age=12169.4s"
+    },
+    "nightly-upload": {
+      "details": {
+        "age_seconds": 18709.402543,
+        "maximum_age_seconds": 129600.0,
+        "process_alive": true,
+        "reason": "nightly upload completed successfully",
+        "stage": "complete",
+        "stage_started_at": "2026-09-27T09:11:05Z",
+        "status": "ok"
+      },
+      "name": "nightly-upload",
+      "ok": true,
+      "summary": "nightly upload status=ok, stage=complete, age=18709.4s, limit=129600s"
+    }
+  },
+  "watchdog_observed_at": "2026-09-27T14:22:54.702137+00:00"
+}

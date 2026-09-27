@@ -146,8 +146,11 @@
   - [ ] Provide a local PVC or provisioner for separate ODM stage Pods. Verify persistence
         across Pods, NVMe backing, and cleanup after a checked upload. See the failed probe in
         `tmp/odm-local-pvc-probe-20260920/`.
-  - [ ] Verify the first scheduled checksum audit writes `checksum-audit-state.json` and the
-        watchdog reports its own result without changing the nightly-upload alert.
+  - [x] Verify the first scheduled checksum audit writes `checksum-audit-state.json` and the
+        watchdog reports its own result without changing the nightly-upload alert. See
+        `../storage/CHECKSUM_AUDIT_20260927.md`.
+  - [ ] Review that audit's terminal state and both raw and sorted mismatch reports.
+        Distinguish concurrent writes from durable differences before any repair.
   - [ ] Recompute the current sorted-set count and the 90% target after the holds and moves are
         resolved. Do not count an approved move as a completed move. See `SORTING.md`,
         `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, and the orthomosaic task below.
