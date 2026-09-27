@@ -124,10 +124,12 @@
       - [x] Select bounded down-camera RGB frames, link SRT poses, and test adjacent overlap
             and sparse geometry. Two 3 fps windows support a small processor trial; 1 fps fails
             on some passes.
-      - [ ] Build georeferenced trial inputs from the reviewed frames and SRT poses, then run
-            an isolated RGB processor. Verify the camera fit, dense geometry, valid raster
-            pixels, and boundary overlap before any partial COG or public mosaic. Extend frame
-            sampling only after this check.
+      - [x] Build 36 geotagged RGB trial inputs from the reviewed frames and SRT poses. Run an
+            isolated dense processor and measure native valid pixels against B North.
+      - [ ] Resolve the trial's edge tearing and lower texture warp before any partial COG or
+            public mosaic. Review full-resolution or better-calibrated frames, compare rows
+            with independent imagery, and remeasure valid pixels after a quality mask. Keep
+            absolute accuracy unverified without surveyed checkpoints.
   - [ ] Diagnose the held July 27 Big 1–4 mosaic's cross-source pose jumps. The isolated
         `1308_003` trial reconstructed all 71 Green shots, but the full combined product
         remains held. Verify a complete replacement before restoring its public raster asset.

@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Run a held 36-frame July 13 B North RGB video trial through dense reconstruction. Measure
+  native valid pixels and review the COG. Keep publication on hold for edge tearing, lower
+  texture warp, and independent geometry review.
 - Test bounded July 13 B North RGB video frames with timed SRT poses. Confirm strong 3 fps
   overlap and one 36-frame sparse reconstruction; keep georeferenced raster and valid-pixel
   checks open.

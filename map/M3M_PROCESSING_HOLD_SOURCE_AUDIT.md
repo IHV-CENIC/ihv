@@ -95,9 +95,39 @@ The
 [raster preflight evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july13-bnorth-video-scope-20260927/raster-preflight-evidence.tgz)
 has SHA-256 `bcf6f8393e0b95aad2d7bd13ea5e738c216acb3c884a03c6459fc0724a208a14`; S3 readback
 matched. It includes the sampled JPEGs, SRT, frame links, feature and sparse-model reports,
-scripts, and COLMAP model. The next step is an isolated georeferenced RGB processor trial on a
-reviewed subset. Check its dense geometry and valid pixels against B North before considering a
-partial mosaic. The July 13 processing hold remains open; no raster coverage is claimed.
+scripts, and COLMAP model. This preflight admitted only an isolated local dense trial. The July
+13 processing hold remained open.
+
+### Held dense RGB trial
+
+An isolated local ODX 3.7.4 trial used 36 JPEG copies from the second 3 fps window. EXIF
+positions and altitudes match their nearest SRT aircraft samples. The derived
+`DateTimeOriginal` tags use the SRT local clock without a verified UTC offset; they cannot
+support an absolute time claim. The trial used image digest
+`sha256:4df28671ca791e6867bfbf3fae2510268dbffe2112fce55958f0047b52dc9f6a` and kept its output
+outside the public catalog.
+
+ODX reconstructed all 36 frames and 19,738 sparse points, with 0.182-pixel mean reprojection
+error. Its dense and 2.5D stages completed. The held 1,245 × 3,602 RGBA COG is in EPSG:32610
+and has an explicit alpha mask. At its native grid, 2,896,819 valid pixels lie inside B North;
+none lie outside. This is 2,606.44 m², or 9.10% of the B North boundary area. The COG SHA-256
+is `f84772c77b81163150f248fbb8e09270771de63d2d5852906e6ed275d2ce210e`. These pixel counts
+describe the held trial, not accepted coverage.
+
+The preview shows recognizable central vine rows but torn, stretched margins and warped lower
+texture. A 3 m ODX crop retry could not calculate crop bounds and produced the same COG hash.
+Separate 2 m and 3 m alpha-edge previews keep 2,149,719 and 1,841,680 pixels, respectively;
+they remove many edge fragments but leave lower texture warp. The two previews are inspection
+artifacts, not replacement rasters. The ODX camera fit also differs from the separate COLMAP
+fit, and neither has an independent surveyed check. Keep this partial product unpublished.
+
+The
+[held raster trial evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july13-bnorth-video-scope-20260927/raster-trial-evidence.tgz)
+has SHA-256 `7dfa5633fde304386b39c6ceb2fea66ed2c86ab204a3f24dff0379ec5974a380`; S3 readback
+matched. It contains the geotagged trial inputs and manifest, COG, report, mesh, point cloud,
+previews, logs, and native-pixel review. Recheck full-resolution or better-calibrated frames,
+compare row placement with independent imagery, then measure the valid pixels of any quality
+mask before reviewing a bounded publication. The July 13 processing hold remains open.
 
 ## July 30 transfer-fragment cleanup
 
