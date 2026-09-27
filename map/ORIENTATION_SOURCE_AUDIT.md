@@ -270,7 +270,24 @@ S3 checkpoint passed download comparison for 1,616 files. The corrected Job
 `map-odm-feb8-cbcc-nadir-rgb-perspective-v2-20260926` preserves the verified preflight cache,
 lets ODM reparse the same JPGs with the perspective setting, and checks that only the camera
 projection changed. Its new cache names the same 399 photos and OpenSfM initialized a
-perspective camera. Sparse geometry, focal fit, and any dense output remain pending.
+perspective camera. OpenSfM reconstructed all 399 shots, but ODM warned of a negative GSD. The
+optimized focal value reached 8.722 in normalized image units, compared with 0.706 from the
+source JPG. Only 67 of 399 cameras were above their nine nearest reconstructed points in XY.
+The median camera-minus-point height was −1.88 m. The sparse gate blocked both the focal fit
+and inverted geometry before dense processing. The failed Job archived its isolated checkpoint.
+Its S3 download check matched 1,638 files. A public readback of
+[`sparse_geometry_review.json`](https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/BLOCKS/Cb%2BCc/2026-02-08/m3m/DJI_202602081241_003/derivatives/odm-checkpoints/map-odm-feb8-cbcc-nadir-rgb-perspective-v2-20260926/sparse_geometry_review.json)
+matched SHA-256 `92ea0fc5f74acfc80f283fdd64bdc20d0e617f65d146b08ad347de367b0862e7`.
+
+The next isolated Job, `map-odm-feb8-cbcc-nadir-rgb-fixed-perspective-20260927`, uses the same
+399 verified JPGs and perspective metadata. It adds ODM's `--use-fixed-camera-params` flag to
+hold the initial camera parameters during bundle adjustment. Its sparse gate must pass the
+shot, focal, and camera-height checks before dense processing can start. The live OpenSfM
+config reads `optimize_camera_parameters: no` and `camera_projection_type: PERSPECTIVE`. This
+trial is still running. The
+[camera-trial evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/rgb-camera-trials-evidence-20260927.tgz)
+contains both Job specifications and the blocked sparse report. Its S3 byte readback matched
+SHA-256 `604bb33f380f8451c374a3296dd869846f24c4442e880d9ccba881ff6376aecf`.
 
 The spectral Job kept all 399 Green shots in one component. Its filtered cloud spans about 246
 by 372 by 39 m and passed the isolated pre-mesh extent guard. This guard only rejects gross

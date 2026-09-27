@@ -2,6 +2,8 @@
 
 ## 2026-09-26
 
+- Block the February 8 RGB perspective trial before dense processing after its camera fit and
+  sparse height check failed. Start a separate trial with fixed camera parameters.
 - Hold publication of the February 8 RGB trial after its sparse reconstruction placed most
   cameras below nearby points and stretched the camera focal fit. Archive the RGB and Green
   comparison for recovery.
