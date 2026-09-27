@@ -152,3 +152,26 @@ models, reports, source identity, scripts, and hashes of all 108 frames are in t
 [revisit evidence archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-revisit-20260927/evidence.tgz).
 Its SHA-256 is `978c90897aaaccf15dabc05a352713bc5e11650590fe0e99c9179cf3f5ee42ff`; exact S3
 readback passed.
+
+## Cross-pass match filter sensitivity
+
+All 158 unfiltered cross-pass edges with at least 15 verified correspondences join camera
+positions within 8.21 m in the timed SRT. The unfiltered graph still produced the 13.401 m
+camera-path error above. A diagnostic filter kept stronger, closer cross-pass pairs while
+leaving every within-pass edge unchanged. Three settings retained 60 pairs at 50 inliers and 5
+m, 34 pairs at 75 inliers and 4 m, and 26 pairs at 100 inliers and 4 m.
+
+Each filtered model registered 30 first-pass and all 54 second-pass frames. Their joined paths
+fit SRT at 0.561–0.569 m horizontal RMS. A transform fitted on the first pass predicted the
+second at 1.894–1.914 m RMS. The result is stable across these nearby thresholds and supports a
+local shared-scene link in the sampled windows. It does not prove which excluded match or graph
+interaction distorted the unfiltered model.
+
+The filter used SRT proximity, so residuals against the same SRT are consistency evidence, not
+an independent ground-accuracy check. The 640 px focal length remains a trial setting; native
+video intrinsics and the rest of the intended frame path are not verified. Keep the Cb raster
+hold until those checks and optical coverage pass. The three filtered models, scripts, match
+lists, and reports are in the
+[filter sensitivity archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-revisit-20260927/filter-sensitivity-evidence.tgz).
+Its SHA-256 is `ca6221c7958c509338bf9b3eacc642dab730fcbc84c6f57e092f0b1409873f10`; exact S3
+readback passed.

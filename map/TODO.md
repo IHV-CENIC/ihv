@@ -231,8 +231,11 @@
     - [x] Test two other revisits: 195–213 and 264–282 seconds have strong image matches, but
           the joint sparse path misses SRT by 13.4 m RMS while isolated paths fit within 0.43 m
           RMS. Retain the models and hold; see `MAY29_CB_VIDEO_FOLLOWUP.md`.
-    - [ ] Resolve the joined path conflict with verified camera intrinsics or independent
-          ground correspondences before accepting cross-pass geometry.
+    - [x] Filter weak cross-pass matches in a copy of the match graph. Three nearby settings
+          link 84 sample frames with 0.56–0.57 m path RMS against timed SRT; see
+          `MAY29_CB_VIDEO_FOLLOWUP.md`.
+    - [ ] Verify native video intrinsics or independent ground control. Extend the geometry
+          check to every frame intended for a Cb raster before accepting its full path.
   - [ ] Make a held raster after geometry checks. Verify its location, native valid pixels, and
         Cb optical coverage before clearing the hold.
 - [x] Make scheduled intake regenerate the same-day area assessment before future move batches.
