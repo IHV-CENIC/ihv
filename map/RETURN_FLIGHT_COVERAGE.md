@@ -74,8 +74,25 @@ individual areas and same-day, same-boundary union areas. PostGIS unions overlap
 footprints once. Only groups with at least two reviewed sets receive a group decision. The
 current manifest covers seven sets; new captures require an explicit reviewed scan selection
 before they enter the assessment. This report does not approve assignments, move media, or tag
-objects. The new step still needs a live Dagster run and report readback before the scheduled
-path is accepted.
+objects.
+
+On September 27, immutable Dagster image
+`sha256:5e793f4608c5811d1c374aae4382bce8938ef032024b67b2e12035a0ef942bfa`
+was deployed to the West v2 webserver, daemon, and run launcher. Full
+`operator_review_table_job` run `dd281510-0da0-42d3-b992-c397f29be8ef` succeeded, including
+`reviewed_coverage_after_intake`. S3 readback of
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/reviewed-capture-coverage.json`
+found 87,235 bytes, SHA-256
+`abfa50e0596a4f094de8499d482e08d93fb7294381a8d76042cf6864bab6487c`, and the same
+intake run ID. It reports seven reviewed sets and one same-day group. The July 14
+`DJI_202607141110_001` and `DJI_202607141141_002` C High PG group covers 23,445.850 of
+49,861.966 square metres (47.0215%); its decision is `incomplete` under the strict 85% group
+threshold. Its two individual areas are 11,757.395 and 11,688.455 square metres. These source
+footprints have negligible overlap, so this group alone does not demonstrate a material overlap
+deduction. A read-only live PostGIS check of the same area function with two intentionally
+overlapping rectangles measured 19,352.000 square metres summed separately versus 14,514.003
+square metres as a union, counting the 4,837.998-square-metre overlap once. This synthetic
+check verifies the operation; it is not a capture coverage estimate.
 
 ## Runtime rollout
 
