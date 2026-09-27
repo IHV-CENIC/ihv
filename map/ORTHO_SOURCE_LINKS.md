@@ -54,6 +54,30 @@ SRT and photo location report, exact S3 identities, the guarded move plan, rollb
 catalog before and after states, public STAC readbacks, and final inventories. S3 readback
 matched the local archive.
 
+All six remaining MP4 streams passed a direct probe and first-frame extraction. Their lengths
+agree with the matching SRT intervals. Three paired video source records now hold their exact
+down/front MP4 and SRT assets and timed aircraft paths:
+
+| Clip | UTC capture interval | Route from down-camera SRT    | Catalog state      |
+| ---- | -------------------- | ----------------------------- | ------------------ |
+| 0002 | 20:08:29–20:15:30    | 12,622 samples in F           | Registered F       |
+| 0003 | 20:15:30–20:22:31    | 8,406 F, 264 I, 3,951 outside | Mixed-route review |
+| 0004 | 20:22:31–20:23:10    | 1,149 outside F and I         | Landing review     |
+
+The 0003 path has separate timed segments for F, transit, I, and transit. Its single-block
+field is empty. The near-stationary 0004 clip has a point display location outside both fields
+and a short capture path. Both remain in the live review queue because the current catalog
+policy treats missing single-block IDs as pending. A rollback simulation passed before all
+three records were committed. Public STAC GETs returned the planned geometry, assets, and
+metadata. An F bounding-box search returned 0002 and 0003, but not 0004. These paths describe
+aircraft positions, not viewed-ground coverage or proof of a usable orthophoto.
+
+The
+[video geography evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july3-005-video-geography-20260927/evidence.tgz)
+has SHA-256 `d934c76d89acf6daa8b41b4de24ce63bd9349feb53feb6ec27ecba6e744b7e49`. It contains the
+six extracted frames and hashes, source object identities, SRT route summary, guarded catalog
+plan, live readback, and public STAC search results. S3 readback matched the local archive.
+
 The guarded catalog transaction added nine physical source records, retired the seven empty
 group aliases and their STAC/footprint rows, and changed four product records. Three of the
 four replaced old `m3m-capture` links with existing records at the same physical prefixes. The

@@ -2,6 +2,10 @@
 
 ## 2026-09-27
 
+- Register three paired July 3 M3M videos with exact MP4 and SRT assets and timed aircraft
+  paths. Verify all six streams yield a frame and their durations match subtitle telemetry.
+  Keep the cross-block route and outside-block landing clip in explicit review without an F
+  imagery-coverage claim.
 - Split the July 3 `DJI_202607031255_005` photo family and MRK from its F-route video mission
   into the I sorted path without duplicate current objects. Correct the live I source URI and F
   product input path, preserve the product lineage and COG, and withdraw a video-based F
