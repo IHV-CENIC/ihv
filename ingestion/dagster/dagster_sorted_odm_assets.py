@@ -26,6 +26,9 @@ from ingestion.sorted_odm_planning import (
 from ingestion.sorted_odm_registration import (
     register_published_sorted_odm_products_from_path as _register_products,
 )
+from ingestion.sorted_odm_rtk_gate import (
+    prepare_verified_sorted_odm_plan as _prepare_verified_plan,
+)
 
 
 @asset(
@@ -76,6 +79,7 @@ def map_sorted_odm_01_plan(context) -> Any:
         _SORTED_ODM_PIPELINE_DEFAULTS,
         {
             "stac_registration_output_path": String,
+            "position_review_path": String,
             "store_kind": String,
             "store_root": String,
         },
@@ -98,6 +102,10 @@ def map_sorted_odm_02_stac_registration(
     config = _runtime_config_from_defaults(
         _SORTED_ODM_PIPELINE_DEFAULTS,
         context.op_config,
+    )
+    _prepare_verified_plan(
+        map_sorted_odm_01_plan["output_path"],
+        position_review_path=config["position_review_path"],
     )
     store = _catalog_store(
         store_kind=config["store_kind"],

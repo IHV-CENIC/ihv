@@ -86,13 +86,16 @@
     `ODM_COG_COVERAGE_GATE.md`, `ODM_BAND_ALIGNMENT_REVIEW.md`, and `ODM_RTK_GCP_AUDIT.md`.
     - [x] Bind a selected-source XMP summary to the direct-ODM preflight manifest and register
           it only after its uploaded digest and counts pass.
-    - [x] Deploy the summary and review gate; verify the running Dagster code and synthetic
-          RGB and multispectral summaries in the live daemon.
+    - [x] Deploy the summary and review gate; verify the running Dagster code and synthetic RGB
+          and multispectral summaries in the live daemon.
     - [ ] Verify the summary on the next admitted RGB and multispectral public STAC products.
     - [x] Check the standalone sorted-ODM registration path: it still calls generic catalog
           registration from its plan and does not bind the source summary.
-    - [ ] Close the standalone registration bypass. Require a verified uploaded source summary
-          and source-matched visual review for flagged products before derived STAC registration.
+    - [x] Close the standalone registration bypass. Require a verified uploaded source summary
+          and source-matched visual review for flagged products before derived STAC
+          registration.
+    - [ ] Deploy and verify the standalone gate in the Dagster runtime before using that route
+          for another product.
 
 - [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the
       pre-mesh extent guard and `--skip-3dmodel` reach the processor, record stage times, and

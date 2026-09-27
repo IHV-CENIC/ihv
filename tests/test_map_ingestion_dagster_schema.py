@@ -232,6 +232,7 @@ def test_specialized_assets_keep_their_dagster_schema_contracts_without_dagster(
             sorted_odm_assets._SORTED_ODM_PIPELINE_DEFAULTS,
             {
                 "stac_registration_output_path": "String",
+                "position_review_path": "String",
                 "store_kind": "String",
                 "store_root": "String",
             },

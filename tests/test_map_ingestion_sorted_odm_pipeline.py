@@ -514,8 +514,10 @@ def test_sorted_odm_dagster_config_uses_the_direct_two_stage_graph() -> None:
 
     config = map_sorted_odm_pipeline_run_config()
     plan = config["ops"]["map_sorted_odm_01_plan"]["config"]
+    registration = config["ops"]["map_sorted_odm_02_stac_registration"]["config"]
 
     assert plan["selected_set_id"] == ""
+    assert registration["position_review_path"] == ""
     assert set(config["ops"]) == {
         "map_sorted_odm_01_plan",
         "map_sorted_odm_02_stac_registration",

@@ -1219,6 +1219,13 @@ for a source-position review. See [ODM_RTK_GCP_AUDIT.md](ODM_RTK_GCP_AUDIT.md) f
 record and visual-publication decision. Pause the schedule while editing the durable approval
 manifest so its next tick does not overwrite the operator's review.
 
+The separate `map_sorted_odm_pipeline_job` also checks the uploaded source summary before its
+registration stage opens the catalog. Set `position_review_path` on that stage to a JSON file
+with `schema_version=1`, the matching `source_set_id`, and the `position_review` fields in the
+position audit when the summary flags a source. Its default path is empty, so a flagged source
+stays on hold until the operator supplies a review. This route requires preflight summary and
+manifest files at the product's `derivatives/odm/` path.
+
 If an existing intake report already has `extracted_metadata.capture_geometry` but still needs
 block and route assignment, run the standalone spatial classifier against the report and the
 GIS boundary source:

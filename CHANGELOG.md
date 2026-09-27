@@ -6,6 +6,8 @@
   Bind the uploaded summary to its source-byte manifest before future catalog registration.
   Hold flagged products until an operator reviews their position evidence for visual use.
   Deploy the Dagster runtime and verify both modality paths in the live daemon.
+- Gate the standalone sorted-ODM registration path on the same uploaded source summary and a
+  matching operator review for flagged sources before it opens the catalog.
 - Add an unverified absolute accuracy status to new sorted-ODM product contracts; verify the
   public catalog field on the next admitted product. Deploy and verify the Dagster image for
   both RGB and multispectral contracts.

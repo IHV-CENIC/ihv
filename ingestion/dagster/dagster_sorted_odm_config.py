@@ -30,6 +30,7 @@ def sorted_odm_pipeline_defaults() -> dict[str, Any]:
             "MAP_SORTED_ODM_STAC_OUTPUT_PATH",
             f"{SORTED_ODM_REPORT_DIR}/sorted-odm-stac-registration.json",
         ),
+        "position_review_path": _os.environ.get("MAP_SORTED_ODM_POSITION_REVIEW_PATH", ""),
         "store_kind": _os.environ.get("MAP_SORTED_ODM_STORE_KIND", "local"),
         "store_root": _os.environ.get(
             "MAP_SORTED_ODM_STORE_ROOT",

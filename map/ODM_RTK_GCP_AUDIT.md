@@ -75,12 +75,11 @@ header and summarizes DJI `RtkFlag` and `RtkDiffAge` values. Missing or malforme
 unknown evidence. The summary records fixed, float, and unknown solution counts, plus known,
 unknown, and above-10-second correction ages. Its SHA-256 is stored in the source-byte
 manifest. The direct batch checks the uploaded summary and manifest before it adds
-`source_rtk_summary` to public processing metadata. The summary sets
-`position_review_required` when it finds a float or unknown solution or a correction age above
-10 seconds. The direct batch holds catalog registration until a matching operator review
-approves visual publication. A missing review, stale source-manifest digest, or observed
-position conflict keeps the hold. A visual-use review cannot change
-`absolute_accuracy_status=unverified`.
+`source_rtk_summary` to public processing metadata. The summary sets `position_review_required`
+when it finds a float or unknown solution or a correction age above 10 seconds. The direct
+batch holds catalog registration until a matching operator review approves visual publication.
+A missing review, stale source-manifest digest, or observed position conflict keeps the hold. A
+visual-use review cannot change `absolute_accuracy_status=unverified`.
 
 To release a flagged direct-batch entry, pause its schedule and edit that candidate in the
 durable direct-ODM approval manifest. Copy `source_manifest_sha256` from the held entry's
@@ -104,11 +103,15 @@ visual use. Keep `status=hold` or `position_conflict_observed=true` if a positio
 found. A changed source manifest requires a new review. The running webserver and daemon code
 matched the repository hash. The live daemon produced an RGB summary with a fixed solution and
 a multispectral summary with a float solution. It held the float source for review. Public
-product checks remain open for both types. The separate sorted-ODM path registers from its plan
-without binding source RTK evidence. It needs the same verified summary and review gate.
-No past item was changed. The first image check Job failed after its Pod stayed in `Running`,
-though its container exited 0. A retry on another node passed. We do not know why the first
-Pod stayed in `Running`.
+product checks remain open for both types. The repository standalone sorted-ODM route now binds
+the same uploaded summary before it opens the catalog. A flagged product also needs a review
+JSON file with `schema_version=1`, its `source_set_id`, and the `position_review` object shown
+above. Set the registration asset's `position_review_path` to that file. The bound plan keeps a
+copy of the accepted review. A missing summary or stale review fails the run before it
+registers a source or derived product. The standalone gate still needs a deployed runtime check
+before this route is used again. No past item was changed. The first image check Job failed
+after its Pod stayed in `Running`, though its container exited 0. A retry on another node
+passed. We do not know why the first Pod stayed in `Running`.
 
 ## Evidence
 

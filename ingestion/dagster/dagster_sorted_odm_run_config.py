@@ -40,6 +40,7 @@ def map_sorted_odm_pipeline_run_config() -> dict[str, _Any]:
                 key: defaults[key]
                 for key in (
                     "stac_registration_output_path",
+                    "position_review_path",
                     "store_kind",
                     "store_root",
                 )
