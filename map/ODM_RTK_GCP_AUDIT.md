@@ -63,10 +63,13 @@ seconds. Their current publication is visual evidence, not a measured accuracy r
 the position-evidence summary and unverified status with future product metadata so a map user
 does not have to infer this limit from a separate audit.
 
-The repository sorted-ODM product contract now places `absolute_accuracy_status=unverified` in
-public `ihv:processing_metadata`. Registration tests cover its STAC serialization. The new
-field still needs a deployed-image check, and the source RTK solution and correction-age
-summary still needs an extraction path.
+The sorted-ODM product contract now places `absolute_accuracy_status=unverified` in public
+`ihv:processing_metadata`. Registration tests cover STAC serialization for RGB and
+multispectral products. On September 27, the Dagster webserver, daemon, and run launcher used
+image `sha256:88587432ffd6b3c83e4e272f920071e8eeb4b30c76972d74f174d89b5b6b3026`. The deployed
+contract file matched the repository SHA-256, and the live builder returned `unverified` for
+both modalities. No newly published public STAC item has yet confirmed the field. Source RTK
+solution and correction-age summaries still need an extraction path.
 
 ## Evidence
 
