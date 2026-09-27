@@ -2449,6 +2449,14 @@ expected native image count. The older acceptance controller mounts a temporary 
 overlay. Do not reuse that controller until it runs an image with the tested transfer owner and
 no overlay mount.
 
+On September 27, no `ortho-completion-controller` Job was active. The latest retained Job,
+`ortho-completion-controller-v23-20260923`, reached `BackoffLimitExceeded` on September 24. Its
+Pod was no longer present for a log read. The retained v16 ConfigMap still holds the temporary
+transfer module, but this is historical configuration, not an active controller. Reconcile the
+durable queue and failure evidence before a replacement Job. Use a current image with the
+tested root-depth owner and omit the transfer overlay mount; verify the source/scratch boundary
+on that new run.
+
 ### Capture Sources gallery
 
 The Imagery menu's **Sources** button opens `/sources/`. The gallery shows one GPS plot per

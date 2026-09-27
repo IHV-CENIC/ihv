@@ -140,9 +140,11 @@
         `1308_003` trial reconstructed all 71 Green shots, but the full combined product
         remains held. Verify a complete replacement before restoring its public raster asset.
         See `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-  - [ ] Remove the live acceptance controller's native-root transfer overlay after the tested
-        root-depth transfer reaches its owner. Verify nested and foreign media stay in their
-        source folders and out of ODM scratch.
+  - [ ] Resume the acceptance controller with the tested root-depth transfer owner and no
+        mounted transfer overlay. No `ortho-completion-controller` Job was active on September
+        27; the latest retained v23 Job failed on September 24. Reconcile its durable queue and
+        failure evidence before a new Job, then verify nested and foreign media stay in their
+        source folders and out of ODM scratch. See `README.md`.
   - [ ] Provide a local PVC or provisioner for separate ODM stage Pods. Verify persistence
         across Pods, NVMe backing, and cleanup after a checked upload. See the failed probe in
         `tmp/odm-local-pvc-probe-20260920/`.
