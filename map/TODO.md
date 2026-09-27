@@ -51,6 +51,9 @@
   - [ ] Finish the isolated RGB and spectral trials. Check reconstructed shots, geometry, valid
         pixels in each block, row shape, band alignment, and source lineage. Publish only a
         verified product; keep the mixed-source approval on hold until then.
+  - [ ] Hold the RGB result with its inverted sparse geometry. Test a constrained camera fit
+        against the 399 selected JPGs before any RGB publication. Require plausible intrinsics
+        and camera height above nearby points before another dense RGB run.
   - [x] Register one catalog record for the physical Cb+Cc source at its exact S3 path. Keep
         its mixed-view processing hold and verify the live STAC item has no block alias.
   - [ ] If only Cc passes, publish a Cc product with exact nadir-selection lineage to the

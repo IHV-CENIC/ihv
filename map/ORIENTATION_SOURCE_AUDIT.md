@@ -242,6 +242,19 @@ include the first RGB failure log and have readback SHA-256
 remain pending. No February 8 nadir trial has passed geometry, valid-pixel, or publication
 checks.
 
+Both isolated OpenSfM runs retained all 399 shots in one component. The RGB run reported a
+negative GSD warning. A repeatable sparse-geometry check found 43 of 399 RGB cameras above
+their nine nearest reconstructed points in XY, with a median camera-minus-point height of
+−23.45 m. All 399 Green cameras were above nearby points, with a +26.02 m median. Increasing
+the RGB neighborhood to 30 or 100 points did not remove the sign failure. The RGB Brown camera
+focal parameter moved from 0.667 to 8.961 in normalized image units; the source JPG reports
+3,725.15 pixels, or 0.706 of its 5,280-pixel width. The Green focal parameter moved from 0.806
+to 0.740. This evidence rejects the RGB sparse geometry despite its full shot count and 2.53 m
+average camera-to-GPS error. The calibration cause and a corrected RGB trial remain open. The
+[sparse-geometry evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/sparse-geometry-evidence.tgz)
+includes the check scripts and both reports. Its S3 readback SHA-256 is
+`4f881e0c6789e9dc4f7e8111a7626b55f70b9b98beff94d9567a8b4fcc85ac98`.
+
 The live catalog now has one record for the physical Cb+Cc source,
 `m3m-capture-dji-202602081241-003`, at its exact S3 path. A fresh listing confirmed 3,489
 objects and 35,187,619,491 bytes before registration. The record uses `needs_review` and has no

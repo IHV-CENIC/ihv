@@ -2,6 +2,9 @@
 
 ## 2026-09-26
 
+- Hold publication of the February 8 RGB trial after its sparse reconstruction placed most
+  cameras below nearby points and stretched the camera focal fit. Archive the RGB and Green
+  comparison for recovery.
 - Register the February 8 physical Cb+Cc capture once at its exact source path. Keep its
   mixed-view hold, verify its live STAC item, and archive the registration payload.
 - Screen the February 8 nadir source footprints against live Cb and Cc boundaries. Archive the
