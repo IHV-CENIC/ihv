@@ -270,6 +270,31 @@ matched. It contains the complete source inventory, selected filename lists, acc
 specification, ConfigMap readback, and node disk probes. Review the within-source pose paths
 and cross-source seam after the Job finishes; keep the public quality hold.
 
+The process container finished successfully at 20:25 UTC. The isolated trial produced one
+OpenSfM component with 1,245 Green shots: 728 of 735 from `1233_002` and all 517 from
+`1308_003`. Seven `1233_002` shots around 12:59–13:01 are missing. Of 723 adjacent `1233_002`
+pairs with both shots, the median absolute difference between source GPS step and camera step
+is 0.033 m; the 95th percentile is 0.291 m. For all 516 adjacent `1308_003` pairs, those values
+are 0.036 and 0.258 m. Neither source has a camera step over 100 m beyond the source GPS step.
+
+At the time boundary, source GPS centers are 2.014 m apart and reconstructed cameras are 1.910
+m apart. The held 0387–0388 camera jump of 458.329 m is 23.375 m in this trial, close to its
+23.505 m source GPS step. The 0393–0394 step is 23.586 m against 23.553 m in source GPS. These
+measurements do not reproduce the held discontinuity.
+
+All 6,260 shared input photo records match the held three-source run exactly. Both OpenSfM
+config files have SHA-256 `8267d4abb38c1588efc8d6b298ecb861ad73d75612a549361e2476684fac8b3c`.
+The trial adds an OpenSfM stop point; the held run also included `1158_001`. This narrows the
+fault to that source, its interaction with the other inputs, or a later processing path. It
+does not establish a cause or prove that a replacement raster will be good.
+
+The
+[geometry review archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1233-1308-opensfm-20260927/geometry-review-r3-v2.tgz)
+has SHA-256 `3a5402b16c8795785122f5981470204bfb680d175ba2a17a877868027028f3b0` and passed exact
+S3 readback. It contains the camera analysis, source lists, input-photo comparison, configs,
+and provenance. The OpenSfM uploader is still active. Treat the reconstruction as a measured
+interim result until the Job reaches terminal success and verifies the full upload.
+
 ## Disposition and evidence
 
 Hold the July 27 combined orthomosaic from quality acceptance and public measurement use.
