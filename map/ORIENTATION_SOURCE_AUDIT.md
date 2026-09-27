@@ -259,10 +259,18 @@ copied the failed workspace to the isolated `odm-checkpoints` prefix and complet
 download check before returning the recorded process failure. The public S3 readback of
 `operator_quality_hold.json` identifies the geometry failure and the replacement Job;
 `local-process.exit` reads `1`. The separate perspective-camera Job
-`map-odm-feb8-cbcc-nadir-rgb-perspective-20260926` started on the same 399 verified JPGs. It
-must pass a new sparse camera-height and focal-length gate before dense processing. The
+`map-odm-feb8-cbcc-nadir-rgb-perspective-20260926` started on the same 399 verified JPGs. The
 [perspective Job review](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/rgb-perspective-review.tgz)
 has S3 readback SHA-256 `1dfb21a8b2485c3e1baa8243393b0b5304af76688e75c2b74569ca5497d5e212`.
+
+That Job exposed a metadata-cache override: ODM accepted `--camera-lens perspective`, but its
+preflight `images.json` still named Brown for all 399 photos. OpenSfM consequently initialized
+a Brown camera. The operator stopped the redundant reconstruction before dense processing; its
+S3 checkpoint passed download comparison for 1,616 files. The corrected Job
+`map-odm-feb8-cbcc-nadir-rgb-perspective-v2-20260926` preserves the verified preflight cache,
+lets ODM reparse the same JPGs with the perspective setting, and checks that only the camera
+projection changed. Its new cache names the same 399 photos and OpenSfM initialized a
+perspective camera. Sparse geometry, focal fit, and any dense output remain pending.
 
 The spectral Job kept all 399 Green shots in one component. Its filtered cloud spans about 246
 by 372 by 39 m and passed the isolated pre-mesh extent guard. This guard only rejects gross
