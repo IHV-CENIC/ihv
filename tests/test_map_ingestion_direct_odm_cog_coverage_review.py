@@ -177,6 +177,61 @@ def test_ugcs_folder_aliases_resolve_to_typed_route_boundaries() -> None:
         assert all(value.startswith("ugcs_route_boundary:") for value in ids)
 
 
+@pytest.mark.parametrize("footprint_width,expected", [(1.0, "passed"), (0.5, "failed")])
+def test_grouped_block_folder_checks_each_block(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    footprint_width: float,
+    expected: str,
+) -> None:
+    """A Cb and Cc product needs valid pixels inside each separate block."""
+
+    cog = tmp_path / "grouped.tif"
+    _cog(cog, gap_rows=0, footprint_width=footprint_width)
+    records = []
+    for name, left, right in (("Cb", 0, 0.5), ("Cc", 0.5, 1)):
+        records.append(
+            {
+                "boundary_id": f"vineyard_block:{name.lower()}",
+                "boundary_name": name,
+                "boundary_type": "vineyard_block",
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[left, 0], [right, 0], [right, 1], [left, 1], [left, 0]]],
+                },
+            }
+        )
+    monkeypatch.setattr(coverage, "_GRID_SIZE", 128)
+    monkeypatch.setattr(coverage, "load_postgis_boundary_records", lambda: records)
+    review = coverage.review_cog_coverage(
+        {
+            "public_asset_uri": str(cog),
+            "block_id": "Cb+Cc",
+            "ihv_storage_prefix": "IHV/PUBLISHED/BLOCKS/Cb+Cc/2026-02-08/m3m/example/",
+        }
+    )
+
+    assert review["status"] == expected
+    assert review["boundary_ids"] == ["vineyard_block:cb", "vineyard_block:cc"]
+    assert coverage._boundary_candidates({"block_id": "Cb+Cc"}) == [
+        ("vineyard_block", "Cb"),
+        ("vineyard_block", "Cc"),
+    ]
+    assert (
+        coverage._boundary_ids(
+            coverage._boundary_candidates({"block_id": "Cb+Cc"}), records[:1]
+        )
+        == []
+    )
+    assert [item["boundary_id"] for item in review["measurements"]] == review["boundary_ids"]
+    if expected == "failed":
+        assert review["reason"] == "cog_boundary_coverage_incomplete"
+        assert review["measurements"][0]["valid_fraction"] == 1.0
+        assert review["measurements"][1]["valid_fraction"] == 0.0
+    else:
+        assert all(item["valid_fraction"] == 1.0 for item in review["measurements"])
+
+
 def test_failed_coverage_prevents_catalog_registration(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -45,9 +45,13 @@
         area. Keep RGB and four-band spectral inputs separate.
   - [x] Finish and archive the RGB and spectral ODM metadata preflights. Verify both saved
         source-byte manifests before starting their processors.
+  - [x] Add grouped `BLOCKS/Cb+Cc` coverage resolution against the separate Cb and Cc
+        boundaries, with local pass and hold tests.
+  - [ ] Deploy the grouped-block coverage gate and verify the live Cb and Cc lookup before
+        using it for February 8 publication.
   - [ ] Finish the isolated RGB and spectral trials. Check reconstructed shots, geometry, valid
-        pixels, row shape, band alignment, and source lineage. Publish only a verified product;
-        keep the mixed-source approval on hold until then.
+        pixels in each block, row shape, band alignment, and source lineage. Publish only a
+        verified product; keep the mixed-source approval on hold until then.
 
 - [ ] Recover the two missing March 25 M3M D videos before moving their source folders.
   - [ ] Check the shared-folder owner's Nextcloud deleted files or another original backup for

@@ -14,7 +14,13 @@ half its assigned block.
 
 The published path identifies the boundary type. A UgCS path names one route or a group of
 routes. The review maps each folder name to its typed PostGIS record and checks every route in
-a group. This also handles older UgCS plans that store a route folder name in `block_id`.
+a group. This also handles older UgCS plans that store a route folder name in `block_id`. The
+same rule checks each vineyard block in a grouped `BLOCKS/Cb+Cc` path. Missing Cb or Cc
+coverage holds the whole product.
+
+The grouped-block lookup passes local tests, but the deployed Dagster image still resolves
+`Cb+Cc` as one block. Deploy and verify the new image before using this gate for the February 8
+trial.
 
 A transient boundary or COG read error leaves publication waiting for another tick. The
 controller saves the counts, fraction, mask source, boundary IDs, and decision in a durable

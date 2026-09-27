@@ -2,6 +2,8 @@
 
 ## 2026-09-26
 
+- Resolve each block in a grouped `BLOCKS` product path for the COG coverage gate. Local tests
+  can now check the February 8 Cb+Cc trial against both block boundaries.
 - Verify all 1,995 selected February 8 nadir image headers and test 33 targeted RGB and Green
   image pairs. Complete separate RGB and spectral ODM metadata preflights and start isolated
   processor trials without changing the public catalog. Move cached-metadata verification to

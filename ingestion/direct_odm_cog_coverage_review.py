@@ -23,6 +23,19 @@ _MIN_VALID_FRACTION = 0.99
 _MIN_BOUNDARY_CELLS = 1000
 
 
+def _block_candidates(folder: str) -> list[tuple[str, str]]:
+    """Resolve each block named by a single or grouped storage folder.
+
+    Args:
+        folder: One block alias or a plus-separated group of block aliases.
+
+    Returns:
+        A typed boundary candidate for each named block, in folder order.
+    """
+
+    return [("vineyard_block", canonical_block_id(part)) for part in folder.split("+")]
+
+
 def _boundary_candidates(product: Mapping[str, Any]) -> list[tuple[str, str]]:
     """Resolve the typed target names from the published path or explicit identity.
 
@@ -39,14 +52,14 @@ def _boundary_candidates(product: Mapping[str, Any]) -> list[tuple[str, str]]:
                 for alias in parts[3].split("+")
             ]
         if parts[2] == "BLOCKS":
-            return [("vineyard_block", canonical_block_id(parts[3]))]
+            return _block_candidates(parts[3])
     route = str(product.get("route_boundary_id") or "").strip()
     block = str(product.get("block_id") or "").strip()
     candidates = []
     if route:
         candidates.append(("ugcs_route_boundary", canonical_route_boundary_id(route)))
     if block:
-        candidates.append(("vineyard_block", canonical_block_id(block)))
+        candidates.extend(_block_candidates(block))
     return candidates
 
 
