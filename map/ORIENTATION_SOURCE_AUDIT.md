@@ -274,8 +274,7 @@ perspective camera. Sparse geometry, focal fit, and any dense output remain pend
 
 The spectral Job kept all 399 Green shots in one component. Its filtered cloud spans about 246
 by 372 by 39 m and passed the isolated pre-mesh extent guard. This guard only rejects gross
-cloud bounds; its final orthophoto, valid pixels, row geometry, and band alignment still need
-review.
+cloud bounds. The Job finished and its S3 download comparison matched 3,338 uploaded files.
 
 The live catalog now has one record for the physical Cb+Cc source,
 `m3m-capture-dji-202602081241-003`, at its exact S3 path. A fresh listing confirmed 3,489
@@ -283,9 +282,40 @@ objects and 35,187,619,491 bytes before registration. The record uses `needs_rev
 block alias. The live STAC API returned it with HTTP 200. The
 [registration payload](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/physical-source-record.json)
 has S3 readback SHA-256 `28069b905f31b5749ee9dc668539018f8d99c646113f021bda77140b83b48051`. The
-possible Cc publication prefix had no objects at this review. A passing Cc product must link to
-the physical source and exact nadir selection. It must not create a Cc source alias or claim
-that this selection covers Cb.
+physical source remains on `needs_review` after the separate Cc product publication.
+
+## February 8 Cc spectral publication
+
+The full spectral orthophoto has 89,173,212 valid native pixels inside Cc out of 89,173,212 Cc
+pixels. All 28,408 Cc rows have valid pixels, and all four spectral bands have finite, nonzero
+values at those pixels. The same raster covers only 47,800,243 of 114,285,112 Cb pixels, or
+41.83% of Cb. It has 2,547 Cb rows with no valid pixels. This selection cannot support a Cb or
+combined Cb+Cc product.
+
+Seven 512-pixel Cc windows show continuous vine rows. Red and red-edge match Green at zero
+integer-pixel shift in all seven windows. NIR differs by one pixel in three windows, without a
+consistent direction. The raw orthophoto and review COG have identical values in all five bands
+in those windows. The Cc clip retains the same 1,835,008 valid native pixels across the seven
+windows. These image checks do not establish absolute ground accuracy.
+
+The published product `derived-odm-cc-202602081241-003-nadir-spectral` uses the current live Cc
+polygon and only the selected 1,596 spectral images. Its source lineage points to the one
+physical Cb+Cc record and the nadir-selection manifest. The
+[Cc-only COG](https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/BLOCKS/Cc/2026-02-08/m3m/DJI_202602081241_003/odm_orthophoto.cog.tif)
+is 17,474 by 28,410 pixels at about 1.217 cm per pixel. Its 1,814,896,770 S3 bytes passed full
+download comparison with SHA-256
+`7f28db4b9934e062e21555099ede3f300df3d189f7b0c230abed4a9fcd9fdb86`. The public file has five
+bands, an alpha mask, six overviews, and COG layout. The deployed Cc coverage gate passed with
+99.82% sampled valid area; its overview sampling includes clip-edge cells.
+
+The live catalog has the Cc product. The STAC API returns it with HTTP 200, its exact Cc
+geometry, and the physical source ID in `ihv:derived_from`. TiTiler returned a nontransparent
+NDVI PNG tile from the public COG. The physical source retains `needs_review` and no block
+alias. No Cc source alias or February 8 nadir Cb product was registered. The
+[Cc publication evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/spectral-cc-publication-evidence.tgz)
+contains the raster audit, native windows, band checks, clip report, COG gates, public
+metadata, and catalog readbacks. Its S3 readback SHA-256 is
+`286bb618389d726eca52746e8dfb2ba2e6c375c4ed67951755033c33cf5021eb`.
 
 ## Completed-source RGB screen: first five candidates
 

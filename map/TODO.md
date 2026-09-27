@@ -38,8 +38,8 @@
 - [/] Test a separate February 8 `DJI_202602081241_003` nadir-only mosaic from families
   `0298`–`0696`. Recheck the 1,995 selected object identities and all-image orientation, then
   measure source overlap before admitting a processor. Run an isolated quality-gated trial only
-  if the source passes. Verify geometry, valid pixels, and publication before clearing the
-  existing combined-source hold. See `ORIENTATION_SOURCE_AUDIT.md`.
+  if the source passes. Verify geometry, valid pixels, and publication for each derived
+  product. Keep the mixed-source hold separate. See `ORIENTATION_SOURCE_AUDIT.md`.
   - [x] Check all 1,995 selected image headers and the 399-family source inventory. Measure
         estimated footprint overlap and match RGB and Green images in the weak low-altitude
         area. Keep RGB and four-band spectral inputs separate.
@@ -48,15 +48,14 @@
   - [x] Add grouped `BLOCKS/Cb+Cc` coverage resolution against the separate Cb and Cc
         boundaries, with local pass and hold tests.
   - [x] Deploy the grouped-block coverage gate and verify the live Cb and Cc lookup.
-  - [ ] Finish the isolated RGB and spectral trials. Check reconstructed shots, geometry, valid
-        pixels in each block, row shape, band alignment, and source lineage. Publish only a
-        verified product; keep the mixed-source approval on hold until then.
+  - [ ] Finish the isolated RGB trial. Check reconstructed shots, camera geometry, valid
+        pixels, row shape, and source lineage. Publish only a verified product.
   - [ ] Hold the RGB result with its inverted sparse geometry. Test a constrained camera fit
         against the 399 selected JPGs before any RGB publication. Require plausible intrinsics
         and camera height above nearby points before another dense RGB run.
   - [x] Register one catalog record for the physical Cb+Cc source at its exact S3 path. Keep
         its mixed-view processing hold and verify the live STAC item has no block alias.
-  - [ ] If only Cc passes, publish a Cc product with exact nadir-selection lineage to the
+  - [x] If only Cc passes, publish a Cc product with exact nadir-selection lineage to the
         physical source. Do not create a Cc source alias or claim Cb coverage.
 
 - [ ] Recover the two missing March 25 M3M D videos before moving their source folders.
