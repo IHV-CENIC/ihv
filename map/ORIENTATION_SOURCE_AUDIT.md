@@ -283,11 +283,21 @@ The next isolated Job, `map-odm-feb8-cbcc-nadir-rgb-fixed-perspective-20260927`,
 399 verified JPGs and perspective metadata. It adds ODM's `--use-fixed-camera-params` flag to
 hold the initial camera parameters during bundle adjustment. Its sparse gate must pass the
 shot, focal, and camera-height checks before dense processing can start. The live OpenSfM
-config reads `optimize_camera_parameters: no` and `camera_projection_type: PERSPECTIVE`. This
-trial is still running. The
+config reads `optimize_camera_parameters: no` and `camera_projection_type: PERSPECTIVE`. The
+trial reconstructed all 399 shots in one component with 766,044 sparse points. The optimized
+focal value stayed at 0.667, and all 399 cameras were above the median height of their nine
+nearest reconstructed points in XY. Their median height difference was +28.12 m. The sparse
+gate passed before the Job started OpenMVS dense processing. Its 0.80-pixel mean reprojection
+error and 0.305 m average GPS error do not prove pixel quality or absolute accuracy. The
 [camera-trial evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/rgb-camera-trials-evidence-20260927.tgz)
 contains both Job specifications and the blocked sparse report. Its S3 byte readback matched
-SHA-256 `604bb33f380f8451c374a3296dd869846f24c4442e880d9ccba881ff6376aecf`.
+SHA-256 `604bb33f380f8451c374a3296dd869846f24c4442e880d9ccba881ff6376aecf`. The
+[passing sparse evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/rgb-fixed-sparse-pass-evidence-20260927.tgz)
+includes the fixed Job specification, source-byte manifest, OpenSfM config and stats, and the
+gate report. Its S3 byte readback matched SHA-256
+`e3f93ccf9fa4358be9c317759c2922c3256e277c184db5bff7c3ac015cf8ff21`.
+
+Dense geometry, RGB valid pixels, row shape, and publication remain pending.
 
 The spectral Job kept all 399 Green shots in one component. Its filtered cloud spans about 246
 by 372 by 39 m and passed the isolated pre-mesh extent guard. This guard only rejects gross
