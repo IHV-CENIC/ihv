@@ -56,9 +56,12 @@
   - [x] If only Cc passes, publish a Cc product with exact nadir-selection lineage to the
         physical source. Do not create a Cc source alias or claim Cb coverage.
 
-- [ ] Recover the two missing March 25 M3M D videos before moving their source folders.
-  - [ ] Check the shared-folder owner's Nextcloud deleted files or another original backup for
-        `DJI_202603251241_001` and `DJI_202603251254_002`.
+<!-- working-on: Recover the two missing March 25 M3M D videos before moving their source folders. -->
+
+- [/] Recover the two missing March 25 M3M D videos before moving their source folders.
+  - [ ] Obtain an owner-side Nextcloud deleted-files check or another original backup for
+        `DJI_202603251241_001` and `DJI_202603251254_002`. The current account cannot read the
+        shared-folder owner's trash.
   - [ ] Verify complete video bytes and reconcile the second set's four-part upload before
         clearing either integrity hold. Preserve the existing chunks and folders meanwhile. See
         `MARCH25_VIDEO_RECOVERY_AUDIT.md`.

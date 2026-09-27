@@ -43,3 +43,11 @@ Studio. Do not join them into a video: the final chunk is absent. Do not move or
 capture as a complete video set. Recovery requires a current complete copy from the drone card,
 another backup, or deleted files held by the share owner. Verify its full size and content
 before removing the holds or moving either folder.
+
+## September 27 follow-up
+
+The mounted S3 source folders still lack both exact complete MP4s. The second folder still has
+only transport chunks 0–2. No drone card is mounted on this workstation. The share owner's
+deleted files remain unverified because the current Nextcloud account cannot read that owner's
+trash. The source holds and surviving chunks remain in place while an owner-side check or
+original backup is requested.

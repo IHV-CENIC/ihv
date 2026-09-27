@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Recheck the held March 25 D videos on the mounted S3 source paths and record the owner-side
+  Nextcloud recovery step. Keep both folders and the surviving chunks on hold.
 - Publish the February 8 nadir RGB mosaic for Cc after full native-pixel, row-shape, COG,
   source-lineage, S3, and live tile checks. Keep Cb unpublished and the mixed physical source
   on review hold.
