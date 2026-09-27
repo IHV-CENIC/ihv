@@ -240,8 +240,13 @@
     - [x] Screen all 765 frames in the 165–420 second oblique interval. Neighboring frames
           match, and four of six same-direction revisit pairs have at least 25 inliers in a
           tested pair. This is match support, not a joined model or Cb coverage.
-    - [ ] Reconstruct the full oblique interval with selected revisit links. Review the weak
-          204–205 second turn and SW2–SW3 link before accepting a six-pass camera path.
+    - [x] Reconstruct the full 765-frame oblique interval with selected revisit links. All
+          frames register, but the original camera path misses timed SRT by 91.593 m RMS.
+          Stronger revisit selection reduces this to 21.891 m, still with large turn jumps. See
+          `MAY29_CB_VIDEO_FOLLOWUP.md`.
+    - [ ] Isolate the 204–205 and 281–282 second turn links in the stronger revisit graph, then
+          verify a continuous six-pass camera path. Review the weak SW2–SW3 link before
+          accepting any full-interval geometry.
     - [x] Cross-check the 640 px trial focal setting against three same-day M3M D JPGs. Their
           24 mm equivalent lens supports it if video keeps the full horizontal view. Video crop
           and distortion remain unverified.

@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Reconstruct the full May 29 Cb oblique video interval and test two match-graph filters. All
+  765 frames register in two models, but their camera paths miss timed SRT by 91.593 m and
+  21.891 m RMS. Keep the Cb raster hold and isolate two turn jumps next.
 - Verify the July 27 connected three-source OpenSfM geometry. All 220 added Green shots join
   the stable path, and the held pose jump does not recur. Keep full upload and raster review
   open.

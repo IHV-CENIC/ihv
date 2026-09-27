@@ -229,3 +229,36 @@ The
 contains the parsed metadata, three still-image S3 version IDs, and the calculation. Its
 SHA-256 is `5e208ab65cd7937ef8577f5769bb2b6c49e5ece972ca70055f4e13628efc484c`; exact S3
 readback passed.
+
+## Full oblique interval sparse trial
+
+A fixed 640 px COLMAP model used all 765 frames from the 165–420 second interval. Its match
+graph held 4,569 nearby frame pairs and 61 selected revisit pairs. The largest model registered
+all 765 images and 124,720 sparse points, with 0.482 px mean reprojection error. A free 3D fit
+of its camera centers to timed SRT positions missed by 91.593 m horizontal RMS. Its largest
+camera step was 2,227.77 model units between 205.0 and 205.33 seconds, where SRT reports 1.409
+m. Complete registration and low reprojection error did not produce a credible flight path.
+
+Removing local matches that cross this turn in a copy of the match graph did not repair the
+path. That model registered 764 images and missed SRT by 82.038 m RMS. A separate filter kept
+nearby frame matches and retained 44 of the 61 revisit edges with at least 75 verified COLMAP
+inliers and less than 4 m SRT camera separation. It registered all 765 images with 0.373 px
+mean reprojection error. The SRT path error fell to 21.891 m RMS, but the path still jumped at
+204.67–205.0 and 281.67–282.0 seconds. Those model steps were 2.848 and 3.667 units, versus the
+0.086-unit median adjacent step. The SRT steps were 1.173 and 1.033 m. Small turn-only and
+turn-plus-revisit subsets split into separate models; they did not isolate a single bad match.
+
+The stronger revisit selection used SRT distance, so its improved fit to that SRT is a
+consistency check rather than independent accuracy evidence. The diagnostic gate requires all
+765 frames, at most 5 m SRT RMS, and no adjacent model step over ten times the median. All
+three full models fail. Next, isolate the local edges at both failing turns while retaining the
+stronger revisit graph, and check six-pass path continuity. Also verify video intrinsics or
+independent ground control and optical coverage before any Cb raster. Keep the frame-extraction
+and raster holds. No published asset changed.
+
+The full trial database, three model binaries, settings, scripts, reports, and frame hashes are
+in the
+[full sparse evidence archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-full-oblique-20260927/full-sparse-evidence.tar.zst).
+Its SHA-256 is `7983284c3d124728db129a2de75a4e867b17959ee1f47fb993276d39448a49f3`. The sampled
+frames and SRT are in the earlier full interval screen archive. Direct S3 readback matched the
+archive size and SHA-256.
