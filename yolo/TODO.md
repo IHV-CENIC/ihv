@@ -2,6 +2,11 @@
 
 ## Priority Tasks
 
+- [ ] Restore the repository `make lint` type check for YOLO. The September 26 gate reported 24
+      mypy errors in 10 YOLO files. Resolve optional dependency and SDK typing for
+      `ultralytics`, OpenCV, PyTorch, SAM3, and CVAT SDK. Fix the concrete assignment,
+      argument, annotation, and controller response errors. Rerun the full `make lint` gate.
+
 - [x] Audit CVAT, SAM3, and YOLO S3 paths and manual scaling after the sorted/unsorted
       reorganization.
   - CVAT storage `1` targets `IHV_UPLOAD/_unsorted/`, storage `3` targets `IHV/SORTED/`, and
