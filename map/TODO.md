@@ -172,6 +172,10 @@
 - [ ] Finish one-product, same-day mosaic views across their assigned boundaries.
   - [ ] Review August 4 Big 4's 2,472,297 missing pixels inside the source grid. Hold its clip
         until source quality and valid coverage pass; Big 1–3 are already public.
+    - [x] Locate the southern edge gap and compare it with retained RGB shot centers and a
+          nearby native frame. See `COMBINED_MISSION_RASTER_AUDIT.md`.
+    - [ ] Obtain source coverage for the southern strip or verify an alternate reconstruction;
+          repeat native valid-pixel and optical review before publication.
   - [ ] Complete the held July 27 combined product and its boundary views only after its
         geometry passes. Keep August 7 separate from August 4 and separate survey sessions
         distinct.

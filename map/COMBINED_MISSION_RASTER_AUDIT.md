@@ -226,3 +226,23 @@ A native-grid gap check found no missing boundary pixels outside the source rast
 18 cells along the bottom edge (rows 30–31, columns 0–8). This locates the gap but does not
 establish why the source alpha is empty there. The check output is
 `/tmp/ihv-boundary-clip-20260804-20260925/20260804-big4-gap-map.json`.
+
+### Big 4 source-track edge screen
+
+The retained ODM
+[`images.json`](s3://ihv-cenic/IHV/PUBLISHED/UGCS/Big-1+Big-2+Big-3+Big-4/2026-08-04/m3m/mission-2026-08-04-big-1-still-boundary-big-2-still-boundary-big-3-still-boundary-big-4-still-boundary/derivatives/odm/images.json)
+has 1,954 RGB shot records across the three August 4 source sets. Its S3 object is 11,833,491
+bytes with ETag `"045faf1b4d5aa4fd046543d303c68473"`. Projecting their GPS centers onto the
+native Big 4 grid puts 264 centers inside the live Big 4 boundary. In western columns 0–8 of
+the 32 × 32 grid, the median distance to the nearest source center is 5.2 m in row 27, 23.2 m
+in row 28, and 42.6 m in row 29. The two bottom gap rows are 62.7 m and 82.8 m from the nearest
+center. Their nearest source frames are the final August 4 `1242_006` shots `0607`–`0615` near
+points 179–180. This is consistent with insufficient source reach at the southern edge, but a
+center distance is not an image footprint or an explanation of ODM's empty alpha.
+
+The native `0615` RGB frame is 9,146,368 bytes (ETag `"e3e2aa1edf4fd72537d7075ad284f1b4-2"`).
+It looks sharp over rows, trees, and buildings near the edge. That single frame does not
+establish overlap, native valid pixels, or optical quality across the missing strip. Keep Big 4
+unpublished. Obtain a complete source that covers the strip or demonstrate a verified alternate
+reconstruction, then repeat native valid-pixel and visual checks against the full boundary
+before attaching the clip.

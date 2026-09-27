@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Screen August 4 Big 4's held southern gap against the retained RGB source track. The closest
+  shot centers recede across the gap, and one nearby frame is sharp; keep full-boundary
+  coverage and optical verification open.
 - Verify the completed raw half of the first Mac Studio checksum audit: 488,806 matching files
   and zero differences. Keep terminal sorted-report review open while the audit runs.
 - Start an isolated full-source OpenSfM trial for the held July 27 Big-route geometry defect.
