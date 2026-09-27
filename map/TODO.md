@@ -231,8 +231,10 @@
       verify base pixels, mask, overviews, and boundary coverage before replacement.
       - [x] Launch the isolated `map-h4-cog-native-mask-20260927` Job with checked source
             identity, script, disk, and empty trial prefixes.
-      - [ ] Verify its terminal scan report, lossless four-band candidate, internal mask,
-            overview behavior, S3 readback, and native H4 valid pixels.
+      - [x] Review its terminal full-grid report and the 4,935 out-of-range pixels in one
+            native block. Mask the exact reviewed patch and reject any other range anomaly.
+      - [ ] Rerun the corrected mask and verify the four-band COG, internal mask, overviews, S3
+            readback, and native H4 valid pixels.
   - [ ] Verify its public COG, coverage, preview, STAC item, and source URI. Then repair the
         failed approval state and write a successful completion report. Preserve the current
         public object until a verified replacement is ready. The current 96 GB COG and STAC

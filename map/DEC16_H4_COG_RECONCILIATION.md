@@ -85,5 +85,31 @@ before launch. The Job reserves 450 GiB local disk, 8 CPUs, and 32 GiB memory fo
 the node had 3.8 TiB free in a read-only disk probe. Its
 [preflight archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/dec16-h4-native-mask-20260927/preflight.tgz)
 has SHA-256 `07575099aa2cdf4dab4d5ba8517384d1addb3d7e742b3ad0dc9ba7bea6798d78` and passed S3
-readback. The full-grid mask, candidate COG, and upload have not yet completed; do not change
-the public asset or approval state from this launch alone.
+readback. The scan stopped before COG conversion when it found out-of-range native values. It
+uploaded its report and process log to the checkpoint prefix. No candidate COG, public asset,
+or approval state changed.
+
+## Full-grid range result
+
+The terminal scan covered all 184,082,470,000 native cells. It counted 6,685,433,569 cells as
+valid under the initial finite, nonzero, non-sentinel mask. It found 4,935 cells with a
+non-sentinel band outside -1 to 1. No band was nonfinite. These categories can overlap. The
+[full scan report](s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2025-12-16/m3m/DJI_202512161333_007/derivatives/cog-checkpoints/map-h4-cog-native-mask-20260927/mask-report.json)
+has SHA-256 `a10ac408b9101b4edb98de638471915ba86af925309242294c38964fc6855ba4`.
+
+An independent range read of native block rows 60,416–60,927 and columns 45,568–46,079 found
+all 4,935 out-of-range cells reported by the full scan. They lie within rows 60,850–60,909 and
+columns 45,733–45,982. Of these, 4,769 had no zero, sentinel, or nonfinite band, so the old
+mask would have marked them valid. They include values below -1. The checked source still has
+the pinned 70,120,178,619-byte length, ETag, and S3 version. The revised mask treats any band
+outside -1 to 1 as invalid. It admits exactly 4,935 such cells in this block and rejects any
+other range anomaly. The expected new full-grid valid count is 6,685,428,800.
+
+Commit `e386f473` adds that bounded rule. Four focused tests pass. A separate test on the
+actual 512 × 512 source block retained all four float32 bands, masked the 4,935 anomalies, and
+reported no out-of-patch values. The
+[range review archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/dec16-h4-native-mask-20260927/range-review.tgz)
+has SHA-256 `119d3adbdbc585d280ebe2055e1e2eabbd14783864b962a7a4b3c57843088c0d` and passed exact
+S3 readback. It contains the full report, process log, checked job, range read, source block,
+local mask report, code, and tests. A new full-grid run must still produce and verify a COG
+before any public replacement.
