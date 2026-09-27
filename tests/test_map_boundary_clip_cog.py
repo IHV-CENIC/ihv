@@ -31,6 +31,8 @@ def _source(path: Path, *, alpha: bool = True, multispectral: bool = False) -> N
         if alpha:
             pixels[-1] = 255
             pixels[-1, 1, 1] = 0
+            if multispectral:
+                raster.descriptions = ("Red", "Green", "NIR", "RedEdge", None)
             raster.colorinterp = (
                 (
                     ColorInterp.red,
@@ -88,6 +90,8 @@ def test_clip_keeps_native_grid_and_counts_missing_source_and_alpha_gap(
         assert clipped.transform == Affine(1, 0, -1, 0, -1, 5)
         assert clipped.colorinterp[-1] == ColorInterp.alpha
         assert clipped.count == (5 if multispectral else 4)
+        if multispectral:
+            assert clipped.descriptions == ("Red", "Green", "NIR", "RedEdge", None)
         alpha = clipped.read(clipped.count)
         assert np.count_nonzero(alpha) == 8
         assert alpha[0, 0] == 0

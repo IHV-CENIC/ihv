@@ -106,6 +106,7 @@ def build_boundary_clip_cog(
                 candidate = Path(temp) / "clip.cog.tif"
                 with rasterio.open(intermediate, "w", **profile) as target:
                     target.colorinterp = source.colorinterp
+                    target.descriptions = source.descriptions
                     for _, window in target.block_windows(1):
                         inside = rasterize(
                             [(projected, 1)],
@@ -164,6 +165,7 @@ def build_boundary_clip_cog(
                         or result.count != source.count
                         or result.transform != profile["transform"]
                         or result.colorinterp != source.colorinterp
+                        or result.descriptions != source.descriptions
                         or result.tags(ns="IMAGE_STRUCTURE").get("LAYOUT") != "COG"
                     ):
                         raise ValueError("clip COG lost source grid or band semantics")
