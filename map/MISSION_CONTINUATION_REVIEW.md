@@ -200,8 +200,19 @@ left the paired RGB JPG at its source. The
 source dataset ID and the two approved folders. It selects root native spectral TIFFs, with
 3,716 expected files derived from the two complete five-image family counts. S3 readback
 matched. Download Job `map-download-drone-multispectral-20260527-big-2-missio-d2c55f65` started
-after server-side dry-run admission. The new Dagster image build and transfer are still
-running. The retry has no metadata, raster, or publication result yet.
+after server-side dry-run admission. The retry has no metadata, raster, or publication result
+yet.
+
+The Dagster image build `build-ihv-map-dagster-20260927-may27-spectral-1059fe2-130839`
+finished. Verification Job `verify-map-dagster-9g89r` passed. Controller v7 uses image digest
+`sha256:99ad4e0930c072ee4c4400312da799734b0529dc8d2876f8ed1e40e19de37d95`. Its script,
+ConfigMap, and Job manifest are in the
+[v7 controller archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/run/v7-controller-evidence.tgz)
+(SHA-256 `950852b5e05a64dd89688ad20952853de3d5a61eab308cdbd4f5c6b4487b68c2`). S3 readback and
+server-side Job admission passed. Controller Job `may27-big2-controller-v7-20260927` loaded the
+retry approval. It reported `odm_download_submitted`. The S3 approval mirror matches the retry
+approval SHA-256 and names the new download Job and 3,716-file selection. The transfer is still
+running.
 
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create
