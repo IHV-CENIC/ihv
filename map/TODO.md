@@ -101,9 +101,11 @@
         orthomosaic task below.
     - [x] Measure March 3 `DJI_202603031519_004` against G and N. Valid alpha covers 15.99% of
           G and 99.43% of N. Hold the combined public raster with no data asset.
-    - [ ] Review N optical quality and spectral alignment, then publish a native-pixel-verified
-          N-only clip under its correct identity if it passes. Keep G out of that product and
-          seek other G source coverage. See `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
+    - [x] Review N optical quality, spectral alignment, and source RTK evidence. Publish a
+          native-pixel-verified N-only product with absolute accuracy unverified. The separate
+          G+N item remains held. See `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
+    - [ ] Find other source coverage for the missing G area or plan a new G capture. Do not use
+          the March 3 N product to claim G coverage.
   - [ ] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its catalog item is gone, but the redundant COG object remains.
     - [ ] Resolve July 13 `DJI_202607131232_005` as a raster candidate. Its paired video source

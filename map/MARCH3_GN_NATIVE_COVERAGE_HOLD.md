@@ -29,6 +29,34 @@ held items, one retired item, and 50 reachable COG URLs. The
 has SHA-256 `0f745e2a83cdb675d165273b82717779b7335e9acbe6c87b1e75ce3cb9845b6d`; S3 readback
 matched.
 
-Review N's rows and band alignment against its source images. If they pass, make an N clip with
-its own identity and a native valid-pixel report. Keep G open for other source recovery or a
-new capture.
+## N-only visual product
+
+The N clip passed a source-photo and native-band review. Three RGB source photos near the
+northwest, center, and southeast match the row layout in the mosaic. Six native COG patches
+show continuous rows. Red–Green and Red–NIR feature matches have support in all six patches;
+Red–RedEdge has support in five. The remaining north RedEdge patch has too few stable matches
+for a numeric result. No N row is empty. The 516,023 missing N pixels lie mainly near the
+northwest edge; the gap remains visible in the product.
+
+The 461 source RGB headers match the saved ODM RGB filename list. They report 299 RTK fixed and
+162 RTK float solutions. Correction age exceeds 10 seconds in 249 photos and reaches 500.6
+seconds. The fixed-to-float change starts at photo `0300`; adjacent camera steps remain
+continuous and the reviewed rows show no gross break. This supports visual use only. There are
+no surveyed checkpoints, so absolute accuracy remains unverified.
+
+The new product `derived-odm-n-202603031519-004` uses the live N boundary and links to the one
+physical `DJI_202603031519_004` source. Its
+[N-only COG](https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/BLOCKS/N/2026-03-03/m3m/DJI_202603031519_004/odm_orthophoto.cog.tif)
+has 89,823,137 valid alpha pixels among 90,339,160 N pixels, or 99.43%. It has five bands,
+their Red, Green, NIR, and RedEdge names, alpha, and COG layout. Its 1,834,808,634 S3 bytes
+passed a full readback SHA-256 match at
+`b494ad31540cb03e351b5781b00f7be53be6c921bef9189a90a3894ddb8346a9`. Six native patches match
+all five source bands, and no valid alpha lies outside N. A public NDVI tile has 37,858
+nontransparent pixels.
+
+The live database and public STAC item show the N product with one `data` asset, N geometry,
+the physical source ID, and `absolute_accuracy_status=unverified`. Public item and search
+requests both returned it. The combined G+N item still has no raster asset. The
+[N publication evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/march3-n-publication-20260927/evidence.tgz)
+has SHA-256 `de2342ea2568249f368c0c644b97bd3d71bd70c745ef03ada24fa30656fb89eb`; S3 readback
+matched. G remains open for another source or a new capture.
