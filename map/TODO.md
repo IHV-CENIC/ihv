@@ -227,8 +227,12 @@
         and its camera path fits the SRT track at 0.250 m horizontal RMS.
   - [x] Screen frame pairs near the two sample paths by GPS. The strongest cross-pass test has
         six inliers, so it does not prove a shared ground link.
-  - [ ] Verify native camera intrinsics or calibration stability. Review other video windows
-        for a shared ground link between passes and compare their timed SRT paths.
+  - [/] Verify camera calibration and a shared ground link between passes against timed SRT.
+    - [x] Test two other revisits: 195–213 and 264–282 seconds have strong image matches, but
+          the joint sparse path misses SRT by 13.4 m RMS while isolated paths fit within 0.43 m
+          RMS. Retain the models and hold; see `MAY29_CB_VIDEO_FOLLOWUP.md`.
+    - [ ] Resolve the joined path conflict with verified camera intrinsics or independent
+          ground correspondences before accepting cross-pass geometry.
   - [ ] Make a held raster after geometry checks. Verify its location, native valid pixels, and
         Cb optical coverage before clearing the hold.
 - [x] Make scheduled intake regenerate the same-day area assessment before future move batches.

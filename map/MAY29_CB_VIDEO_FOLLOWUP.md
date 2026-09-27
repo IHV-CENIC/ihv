@@ -124,3 +124,31 @@ The scripts, candidate list, match report, and frame hashes are at
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-cross-pass-20260927/evidence.tgz`.
 Its SHA-256 is `62ef48852922d12946c56426d0c8bb1756fbcee7d8138fb8db952007a2af93fe`; S3 readback
 matched.
+
+## Other revisit and joined geometry
+
+The current first D video is 3,763,233,607 bytes in S3, version
+`RLVRPprh.RdBHeEJ2kWSe68hraZexMT`. A new read-only sample took 54 frames at 3 fps from each of
+195–213 and 264–282 seconds. Timed SRT positions and gimbal angles selected 140 nearby
+cross-pass pairs. The strongest OpenCV homography had 35 inliers spread over 53.8% of its first
+frame. Visual inspection shows the same vineyard rows. COLMAP found 158 cross-pass geometric
+edges with at least 15 correspondences; the strongest had 288. These matches warrant a joint
+geometry test, but repeated vineyard structure can also produce false correspondences.
+
+A fixed 640 px focal length, 108-frame COLMAP trial reconstructed 30 first-pass and 53
+second-pass frames in one model with 0.734 px mean reprojection error. After a free 3D fit to
+timed SRT positions, its camera path missed by 13.401 m horizontal RMS. A fit using only the
+first-pass cameras predicted the second pass at 23.610 m RMS. Separate reconstructions from the
+same match database fit their own SRT paths at 0.428 m RMS for 30 first-pass frames and 0.400 m
+RMS for all 54 second-pass frames. Their path lengths agree with SRT within 0.8 m and 0.4 m.
+The joint failure is therefore not explained by a poor fit of either isolated path. The trial
+does not identify whether repeated-row matches, calibration, or another assumption caused the
+joint error.
+
+Keep the Cb raster hold. Resolve the joint camera-path conflict and verify the camera model or
+independent ground correspondences before using a cross-pass reconstruction. No dense raster,
+native valid-pixel area, or public asset was made. The full match database, three sparse
+models, reports, source identity, scripts, and hashes of all 108 frames are in the
+[revisit evidence archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-revisit-20260927/evidence.tgz).
+Its SHA-256 is `978c90897aaaccf15dabc05a352713bc5e11650590fe0e99c9179cf3f5ee42ff`; exact S3
+readback passed.
