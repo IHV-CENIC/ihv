@@ -292,8 +292,22 @@ The
 [geometry review archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1233-1308-opensfm-20260927/geometry-review-r3-v2.tgz)
 has SHA-256 `3a5402b16c8795785122f5981470204bfb680d175ba2a17a877868027028f3b0` and passed exact
 S3 readback. It contains the camera analysis, source lists, input-photo comparison, configs,
-and provenance. The OpenSfM uploader is still active. Treat the reconstruction as a measured
-interim result until the Job reaches terminal success and verifies the full upload.
+and provenance.
+
+The Job completed at 21:08:35 UTC. Its download, process, and upload containers all exited
+zero. The uploader's `rclone check --download` found zero differences across 13,786 files. The
+isolated S3 prefix holds 13,786 objects totaling 106,147,845,942 bytes, the same local count
+and size measured before cleanup. The
+[terminal review archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1233-1308-opensfm-20260927/terminal-review-r3.tgz)
+has SHA-256 `57c33d0ca03f6a65ae0513cf982de4c270a7c852d06d48ee2fa286ce4a91ba19` and passed exact
+S3 readback. It contains the terminal Job and Pod records, upload log, and summary.
+
+The two-source input does not include `1158_001`, which contributed Big 1–2 views to the held
+three-source product. Inspect its disconnected early match group and the seven missing
+`1233_002` shots before selecting a full-coverage replacement trial. The stable two-source
+camera path does not by itself qualify a Big 1–4 raster. Keep the public quality hold until the
+replacement passes row shape, band alignment, native valid-pixel coverage, and stable landmark
+checks across all four route boundaries.
 
 ## Disposition and evidence
 

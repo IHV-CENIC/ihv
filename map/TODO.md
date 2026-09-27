@@ -147,15 +147,20 @@
           Job `map-odm-july27-1308-full-opensfm-20260927` completed with all 517 Green shots in
           one component and no large adjacent pose jumps. Keep its output separate from the
           public catalog.
-    - [/] Stage an isolated `1233_002` plus `1308_003` OpenSfM trial and compare within-source
-      paths and the cross-source seam. Then check a replacement raster at stable landmarks and
-      across all four Big-route boundaries before removing the quality hold.
+    - [x] Stage an isolated `1233_002` plus `1308_003` OpenSfM trial and compare within-source
+          paths and the cross-source seam.
       - [x] Verify both current source inventories and launch the isolated `r3` Job on a node
             with checked local disk. Preserve the reviewed preflight and keep public assets
             held.
-      - [ ] Wait for terminal upload verification, compare reconstructed cameras with source
-            GPS and the held join, and decide whether the third source or processing path needs
-            review.
+      - [x] Verify terminal upload and compare reconstructed cameras with source GPS and the
+            held join. All 1,245 reconstructed Green shots share one component; neither source
+            repeats the held large pose jump. The full S3 check found zero differences.
+    - [ ] Inspect the `1158_001` disconnected early match group and seven missing `1233_002`
+          shots. Decide whether the third source, its interaction with the other inputs, or a
+          later processing path caused the held geometry failure.
+    - [ ] Reconstruct a full Big 1–4 replacement and check its raster at stable landmarks and
+          across all four route boundaries. Verify row shape, band alignment, and native valid
+          pixels before removing the public quality hold.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without
         the historical controller overlay. The September batch is terminal with 50 completed,
         nine failed, and three excluded entries; do not restart v23 as a queue recovery. Verify
