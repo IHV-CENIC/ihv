@@ -51,3 +51,16 @@ only transport chunks 0–2. No drone card is mounted on this workstation. The s
 deleted files remain unverified because the current Nextcloud account cannot read that owner's
 trash. The source holds and surviving chunks remain in place while an owner-side check or
 original backup is requested.
+
+The videos were large. The first filename has 3,759,664,217 bytes in two Nextcloud log entries.
+The second has 3,760,161,160 bytes in its upload entry and sync journal. Earlier small values
+for the first file are retries while it grew. The three saved chunks of the second file total
+3,221,225,472 bytes. If the journal size is right, its fourth part held 538,935,688 bytes. The
+logs do not prove that the server still has either video or that the bytes are playable.
+
+The first S3 folder has 153 objects and 7,947,733,873 bytes. The second has 155 objects and
+10,658,512,440 bytes. Both hold other multi-GB D and F videos. A scan of 596,983 S3 objects
+under `IHV_UPLOAD/` found only the three chunk names. A scan of 674,850 objects under `IHV/`
+found neither full filename. Neither tree has an object with either recorded full size. A Mac
+Studio size scan found no match in its external upload and sorted trees or its NVMe upload
+mirror. A changed copy elsewhere, such as the share owner's deleted files, may still exist.
