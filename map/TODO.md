@@ -259,8 +259,8 @@
         a verified raster before retrying publication. See `JULY24_F_RECOVERY.md`.
   - [ ] Finish the corrected May 27 Big 2 two-source batch. Controller v5 submitted the source
         transfer, then lost its node. Controller v6 resumed that transfer, but its metadata
-        gate held 929 paired RGB images. A separate spectral-only download is running with an
-        exact 3,716-file count. Verify that transfer, ODM admission and gates, output quality,
+        gate held 929 paired RGB images. The separate spectral-only download finished and ODM
+        loaded 3,716 images. Verify metadata admission and processor gates, output quality,
         valid pixels, and live publication. See `MISSION_CONTINUATION_REVIEW.md`.
   - [ ] For video-only or insufficient-photo inputs, require verified frame extraction and GPS
         before an RGB mosaic. Keep capture-footprint estimates separate from raster coverage.

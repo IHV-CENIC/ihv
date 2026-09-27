@@ -211,8 +211,14 @@ ConfigMap, and Job manifest are in the
 (SHA-256 `950852b5e05a64dd89688ad20952853de3d5a61eab308cdbd4f5c6b4487b68c2`). S3 readback and
 server-side Job admission passed. Controller Job `may27-big2-controller-v7-20260927` loaded the
 retry approval. It reported `odm_download_submitted`. The S3 approval mirror matches the retry
-approval SHA-256 and names the new download Job and 3,716-file selection. The transfer is still
-running.
+approval SHA-256 and names the new download Job and 3,716-file selection.
+
+The spectral-only download Job reached terminal success at 21:01:18 UTC on September 27. V7
+then submitted the deterministic metadata Job
+`map-odm-metadata-drone-multispectral-20260527-big-2-mi-5875468c`. Its live ODM dataset stage
+reports `Loading 3716 images`, matching the selected-file count. The metadata gate is still
+running. Its orientation, family, source hash, and RTK results must pass before the processor
+starts. No raster or public result is claimed from this transfer.
 
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create
