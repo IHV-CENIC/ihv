@@ -181,10 +181,10 @@
   - [ ] Review the nine failed entries in the saved batch, retry only their failed stages, and
         verify each resulting raster and live catalog item. Keep the three exclusions recorded.
         The saved checkpoint has 50 complete entries; refresh it before acting.
-  - [ ] Inspect the terminal May 27 Big 2 controller Job and node events. Its Pod was evicted
-        when the node became `NotReady`; no corrected ODM child Job started. The candidate
-        remains `queued`, and its abandoned S3 ticket was released. Retry its verified
-        two-source plan on a healthy node, then check output quality and live publication. See
+  - [ ] Finish the corrected May 27 Big 2 two-source batch. Controller v5 submitted the source
+        transfer, then lost its node. Controller v6 resumed the same running transfer on
+        another node from durable state. Verify transfer completion, ODM admission and gates,
+        output quality, valid pixels, and live publication. See
         `MISSION_CONTINUATION_REVIEW.md`.
   - [ ] For video-only or insufficient-photo inputs, require verified frame extraction and GPS
         before an RGB mosaic. Keep capture-footprint estimates separate from raster coverage.

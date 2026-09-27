@@ -166,6 +166,18 @@ has SHA-256 `f487ba261f22ca1bbfb34a71cef2990c1e19c3f7be60985f58b37d89ef2c9636`. 
 matched the local archive. The transfer, ODM processor, raster, and public catalog checks
 remain open.
 
+Controller v5 later failed while its transfer Job remained active on
+`node-2-10.sdsc.optiputer.net`. Its Pod had `NodeNotReady` and `DeletionByTaintManager` events
+on `ry-gpu-10.sdsc.optiputer.net`, followed by CephFS, ConfigMap, and service-account mount
+errors. Its log showed repeated `odm_download_submitted` waits without an application
+traceback. The durable approval still named the same transfer Job and had no ODM child.
+Controller v6 used the same script SHA-256 and image digest, excluded `ry-gpu-10` in its Job
+affinity, and passed a server-side dry run before admission.
+
+At the September 27 13:00 UTC check, v6 ran on `igrok-la.cenic.net`. The original transfer Job
+was still running. V6 logged the existing `odm_download_submitted` state. No second transfer
+started. Transfer completion and processor and product checks remain open.
+
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create
 duplicate mosaics for those links. The narrow May Big 3 to Big 4 cross-boundary link still

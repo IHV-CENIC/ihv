@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Recover the May 27 Big 2 controller after its second node interruption. Resume the same
+  running source transfer from durable state on a different node; keep processor, raster, and
+  publication checks open.
 - Register July 13 `DJI_202607131232_005` as one reviewed paired-video source with its B North
   and B South aircraft path, exact MP4/SRT assets, and no block alias. Verify sampled frames
   and GPS, and keep the frame-derived mosaic hold open.
