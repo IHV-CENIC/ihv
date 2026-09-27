@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Verify the July 27 connected three-source OpenSfM geometry. All 220 added Green shots join
+  the stable path, and the held pose jump does not recur. Keep full upload and raster review
+  open.
 - Screen all 765 frames in the May 29 Cb oblique interval and check the trial focal setting
   against same-day M3M stills. Keep native calibration, full sparse geometry, and raster holds
   open.

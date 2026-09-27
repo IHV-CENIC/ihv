@@ -163,8 +163,11 @@
       deciding whether the third-source interaction or a later ODM stage caused the fault.
       - [x] Verify all three current source inventories, select 7,360 native images, and start
             the isolated OpenSfM Job on a node with checked local disk.
-      - [ ] Verify terminal reconstruction and full S3 upload; compare the camera paths and
-            input records with both retained trials.
+      - [x] Verify the processor's three-source reconstruction and compare its camera paths
+            with both retained trials. The final model has one component and no held pose jump;
+            keep the raster quality hold. See `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+      - [ ] Verify the terminal full S3 upload and its one-way content check before closing the
+            connected-source trial.
     - [x] Reconcile 119 suffix copies in `1158_001`; the connected-source trial excludes them.
       - [x] Match full hashes against S3 base objects and both Mac Studio mirrors; check live
             catalog references and retain the audit evidence.

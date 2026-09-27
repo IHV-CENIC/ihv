@@ -339,10 +339,11 @@ defect from this graph review alone.
 ## Connected third-source trial
 
 Fresh S3 listings matched the two sources used in the completed trial. The sorted `1158_001`
-folder has 685 complete five-image families and four PPK files. It also has 119 suffix copies
-whose base objects have the same sizes and ETags. The new trial leaves those copies in the
-source folder and selects only the 220 native families in the connected match group. Its
-three-source input has 1,472 families, 7,360 images, and 71,757,656,064 selected bytes.
+folder had 685 complete five-image families and four PPK files at launch. It also held 119
+suffix copies whose base objects had the same sizes and ETags. The trial excluded those copies
+and selected only the 220 native families in the connected match group. The later suffix
+cleanup is recorded below. Its three-source input has 1,472 families, 7,360 images, and
+71,757,656,064 selected bytes.
 
 Job `map-odm-july27-connected-opensfm-20260927` (UID `a5355dec-78aa-48c7-a39e-cb2b4bc63e0f`)
 runs on `exp-19-09.sdsc.optiputer.net`. A fresh XFS probe found 3,306,383,564 KiB free, above
@@ -353,8 +354,38 @@ has SHA-256 `1b37a0728048471b890e093813fee6971eb27d7881acdc57ccba190d3d4c6bf9` a
 S3 readback. The download container started at 21:26:55 UTC. The
 [launch archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-opensfm-20260927/launch.tgz)
 has SHA-256 `ba77d26357659391b72d4641ac97ccacf4f47ed89f0872e23b48aa672e837d63` and passed exact
-S3 readback. This OpenSfM-only Job cannot replace a public raster. Its transfer,
-reconstruction, and full upload check remain open.
+S3 readback. This OpenSfM-only Job cannot replace a public raster. Its transfer, processor, and
+initial S3 object readback have completed. Its full upload check remains open.
+
+### Connected third-source geometry
+
+The processor completed at 23:20:38 UTC. Its final S3 `reconstruction.json` and `images.json`
+matched the Pod's SHA-256 values. The reconstruction has one component with 1,465 Green shots.
+The seven missing `1233_002` Green shots are the same seven missing from the retained
+two-source trial. OpenSfM reports a 0.577 px mean reprojection error.
+
+| Source     | Selected Green shots | Reconstructed | Adjacent pairs over 100 m excess | 95th-percentile adjacent distance error |
+| ---------- | -------------------: | ------------: | -------------------------------: | --------------------------------------: |
+| `1158_001` |                  220 |           220 |                                0 |                                 0.575 m |
+| `1233_002` |                  735 |           728 |                                0 |                                 0.287 m |
+| `1308_003` |                  517 |           517 |                                0 |                                 0.245 m |
+
+All reconstructed shots share one component. Among nearest source-GPS pairs within 50 m, the
+`1158_001` to `1233_002` seam has 54 same-component pairs with a 0.878 m 95th-percentile
+absolute camera-distance error. The `1233_002` to `1308_003` seam has 95 such pairs with a
+0.745 m error. The `1308_003` 0387–0388 camera step is 23.358 m, close to its 23.505 m source
+GPS step. The held combined model put that camera step at 458.329 m. The new three-source
+OpenSfM path does not repeat the held pose jump. It matches the stable isolated and two-source
+trials at this stage.
+
+These are source-GPS consistency checks, not independent ground control. The uploader was still
+active at the 23:36 UTC check. Keep the public quality hold until the full S3 check and a
+replacement raster pass row shape, band alignment, native boundary-pixel coverage, and stable
+landmark review. The
+[geometry evidence archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-opensfm-20260927/geometry-evidence.tgz)
+has SHA-256 `5458d33a269a0af328ad31925b113b9f826fc21cd4aade52b531691d79dd4f48`; exact S3
+readback passed. It contains the analysis, selected filenames, source identities, and live Job
+snapshot. The complete reconstruction remains at the versioned S3 key recorded in that archive.
 
 ### `1158_001` suffix copy audit
 
