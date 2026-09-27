@@ -3,8 +3,8 @@
 ## 2026-09-27
 
 - Define a sampled December 16 H4 native validity rule and verify a four-band masked COG on a
-  transition window. Teach the coverage gate to read internal masks; keep the full replacement
-  and live approval repair open.
+  transition window. Teach the coverage gate to read internal masks and add a guarded windowed
+  full-grid scanner; keep the full replacement and live approval repair open.
 - Start an isolated two-source July 27 OpenSfM trial after verifying 1,252 complete image
   families. Retry on a node with measured local disk after the first two Jobs stopped before
   transfer; keep geometry review and public quality hold open.

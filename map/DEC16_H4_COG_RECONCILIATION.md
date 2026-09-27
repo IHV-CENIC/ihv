@@ -64,3 +64,12 @@ The coverage gate now accepts an explicit internal mask as well as alpha and nod
 focused tests for both full and gapped four-band samples. This code change still needs runtime
 deployment. The full source COG, boundary coverage, visual review, public asset, plan, approval,
 and completion report remain open.
+
+An additional local test copied the same transition window without its mask, opened that copy
+for update, and wrote the mask in 256 × 256 windows. All four base bands and the complete mask
+then matched the first proof exactly. The versioned
+[`h4_native_validity_mask.py`](../ingestion/h4_native_validity_mask.py) uses this windowed
+method on a disposable local copy. It checks the expected source byte count, native grid,
+band type, and absence of earlier masks; records validity counts and a block-order mask hash;
+and stops before COG publication if any non-sentinel value lies outside the reviewed -1 to 1
+range. The full-grid scan and conversion have not yet run.
