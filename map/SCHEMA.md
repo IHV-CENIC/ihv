@@ -343,6 +343,15 @@ The first catalog structure maps each allowed map asset class to one STAC collec
 - `published`: Dataset is visible to the app.
 - `needs_review`: Dataset has missing or ambiguous metadata that requires human review.
 
+A video route that crosses block boundaries or stays outside the blocks may have no `block_id`.
+After spatial review, set `processing_state` to `registered` and attach
+`reviewed_spatial_scope` with `status: "accepted"`, `kind: "mixed_route"` or
+`"outside_blocks"`, and the S3 URI and SHA-256 of the review evidence. Keep the timed
+`capture_path` and `source_metadata.spatial_segments`. The review policy accepts a mixed route
+only when its segments name at least two blocks, and an outside route only when all segments
+are outside the blocks. The marker is copied into the public STAC properties. It does not claim
+raster coverage or assign the route to one block.
+
 ## Example Records
 
 ### I360 Row Video

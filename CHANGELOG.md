@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Allow reviewed mixed and outside-block drone video routes to register without a false
+  `block_id`. Require route segments and archived evidence, and expose the reviewed scope in
+  public STAC metadata.
 - Register three paired July 3 M3M videos with exact MP4 and SRT assets and timed aircraft
   paths. Verify all six streams yield a frame and their durations match subtitle telemetry.
   Keep the cross-block route and outside-block landing clip in explicit review without an F
