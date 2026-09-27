@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Restart the approved corrected May 27 Big 2 batch on the current Dagster image. Verify that
+  the new controller submits its source-transfer Job and the durable state advances from
+  `queued` to `odm_download_submitted`. Keep processor and product quality checks open.
 - Deploy the reviewed video-scope policy and register July 3 clips 0003 and 0004 with their
   actual mixed and outside routes. Keep both block IDs empty, retire their review rows with
   audit history, and verify the live catalog and public STAC items against a guarded plan.

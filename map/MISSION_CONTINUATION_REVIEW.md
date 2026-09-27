@@ -151,8 +151,20 @@ controller Job had failed without submitting an ODM child. Pod events show its n
 approval still has `execution.state=queued`. The failed Job left its queued S3 ticket behind;
 after confirming that no Pod or child Job remained, the exact ticket
 `5260844c-4946-4fc6-8821-08985ea982cf` was released. The shared lock queue was empty on
-readback. Inspect node placement and retry the verified two-source candidate on a healthy node.
-This failure did not establish an ODM or image-quality result.
+readback. This failure did not establish an ODM or image-quality result.
+
+On September 27, the live approval mirror still showed the corrected candidate as `queued`. The
+old controller Job was terminal, the scratch claim was bound, and the shared lock queue was
+empty. Controller Job `may27-big2-controller-v5-20260927` started on
+`ry-gpu-10.sdsc.optiputer.net` with the verified Dagster image digest
+`sha256:6a9e4adce0594075a8128f76f1fb4259f678c43d4f189d8b69b31473554d41fd`. It kept the two
+approved source inputs and the prior controller script. The mirror then changed to
+`odm_download_submitted`, and transfer Job
+`map-download-drone-multispectral-20260527-big-2-missio-021c2061` started. The
+[v5 admission evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/v5-admission-evidence.tgz)
+has SHA-256 `f487ba261f22ca1bbfb34a71cef2990c1e19c3f7be60985f58b37d89ef2c9636`. S3 readback
+matched the local archive. The transfer, ODM processor, raster, and public catalog checks
+remain open.
 
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create
