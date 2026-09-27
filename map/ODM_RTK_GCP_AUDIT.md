@@ -69,7 +69,42 @@ multispectral products. On September 27, the Dagster webserver, daemon, and run 
 image `sha256:88587432ffd6b3c83e4e272f920071e8eeb4b30c76972d74f174d89b5b6b3026`. The deployed
 contract file matched the repository SHA-256, and the live builder returned `unverified` for
 both modalities. No newly published public STAC item has yet confirmed the field. Source RTK
-solution and correction-age summaries still need an extraction path.
+solution and correction-age summaries are not in the current deployed image.
+
+The repository direct-ODM preflight now reads at most 1 MiB of each selected source image
+header and summarizes DJI `RtkFlag` and `RtkDiffAge` values. Missing or malformed XMP counts as
+unknown evidence. The summary records fixed, float, and unknown solution counts, plus known,
+unknown, and above-10-second correction ages. Its SHA-256 is stored in the source-byte
+manifest. The direct batch checks the uploaded summary and manifest before it adds
+`source_rtk_summary` to public processing metadata. The summary sets
+`position_review_required` when it finds a float or unknown solution or a correction age above
+10 seconds. The direct batch holds catalog registration until a matching operator review
+approves visual publication. A missing review, stale source-manifest digest, or observed
+position conflict keeps the hold. A visual-use review cannot change
+`absolute_accuracy_status=unverified`.
+
+To release a flagged direct-batch entry, pause its schedule and edit that candidate in the
+durable direct-ODM approval manifest. Copy `source_manifest_sha256` from the held entry's
+execution record into `position_review.source_manifest_sha256`. Record the actual review with
+the following fields, then resume the schedule:
+
+```json
+"position_review": {
+  "status": "approved_for_visual_publication",
+  "intended_use": "visual",
+  "position_conflict_observed": false,
+  "source_manifest_sha256": "<64-character digest from execution>",
+  "reviewed_by": "<operator>",
+  "reviewed_at": "<UTC timestamp>",
+  "note": "<source-position and visual-check findings>"
+}
+```
+
+The review must inspect the source-position evidence and the actual mosaic for the intended
+visual use. Keep `status=hold` or `position_conflict_observed=true` if a position conflict is
+found. A changed source manifest requires a new review. This code still needs a deployed-image
+check and public RGB and multispectral product checks. The standalone sorted-ODM registration
+path needs a separate check. No existing product has been backfilled.
 
 ## Evidence
 

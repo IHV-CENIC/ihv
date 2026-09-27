@@ -15,6 +15,11 @@ from ingestion.direct_odm_batch_job_support import (
 )
 from ingestion.direct_odm_batch_process_job import DIRECT_ODM_PROCESS_IMAGE, _odm_options
 from ingestion.direct_odm_batch_process_scripts import exifread_patch_script
+from ingestion.direct_odm_rtk_summary import (
+    RTK_SUMMARY_NAME,
+    SOURCE_MANIFEST_NAME,
+    rtk_summary_script,
+)
 from ingestion.kubernetes_job_identity import (
     bounded_kubernetes_job_name,
     kubernetes_stage_labels,
@@ -25,7 +30,7 @@ from ingestion.kubernetes_job_manifest import (
     volume_mounts,
 )
 
-ORIENTATION_PREFLIGHT_VERSION = "full-image-family-orientation-v2"
+ORIENTATION_PREFLIGHT_VERSION = "full-image-family-orientation-rtk-v3"
 
 
 def odm_metadata_job_name(dataset_id: str) -> str:
@@ -106,8 +111,10 @@ def metadata_manifest_script(workdir: str, *, asset_class: str) -> str:
         "    raise SystemExit('ODM metadata has no source images or parsed photos')\n"
         + _source_hash_rows_script()
         + _image_inventory_script()
-        + "manifest = {'schema': 1, 'photos': len(photos), 'cache_sha256': hashlib.sha256(cache.read_bytes()).hexdigest(), 'files': rows}\n"
-        "(root / 'odm-metadata-source-sha256.json').write_text(json.dumps(manifest, separators=(',', ':')))\n"
+        + f"asset_class = {asset_class!r}\n"
+        + rtk_summary_script()
+        + "manifest = {'schema': 1, 'photos': len(photos), 'cache_sha256': hashlib.sha256(cache.read_bytes()).hexdigest(), 'rtk_summary_sha256': hashlib.sha256(rtk_path.read_bytes()).hexdigest(), 'files': rows}\n"
+        f"(root / {SOURCE_MANIFEST_NAME!r}).write_text(json.dumps(manifest, separators=(',', ':')))\n"
         + _metadata_review_script(asset_class)
         + "PY\n"
     )
@@ -122,7 +129,7 @@ def verify_metadata_script(workdir: str, *, asset_class: str) -> str:
         f"root = Path({workdir!r})\n"
         "images = root / 'images'\n"
         "cache = root / 'images.json'\n"
-        "manifest = json.loads((root / 'odm-metadata-source-sha256.json').read_text())\n"
+        f"manifest = json.loads((root / {SOURCE_MANIFEST_NAME!r}).read_text())\n"
         "if manifest.get('schema') != 1 or hashlib.sha256(cache.read_bytes()).hexdigest() != manifest.get('cache_sha256'):\n"
         "    raise SystemExit('ODM metadata cache changed after preflight')\n"
         "photos = json.loads(cache.read_text())\n"
@@ -132,6 +139,9 @@ def verify_metadata_script(workdir: str, *, asset_class: str) -> str:
         + "if rows != manifest.get('files'):\n"
         "    raise SystemExit('ODM source bytes changed after metadata preflight')\n"
         + _image_inventory_script()
+        + f"rtk_path = root / {RTK_SUMMARY_NAME!r}\n"
+        "if not rtk_path.is_file() or hashlib.sha256(rtk_path.read_bytes()).hexdigest() != manifest.get('rtk_summary_sha256'):\n"
+        "    raise SystemExit('ODM source RTK summary changed after metadata preflight')\n"
         + _metadata_review_script(asset_class)
         + "PY\n"
     )

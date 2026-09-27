@@ -196,6 +196,10 @@ def test_catalog_registration_skips_missing_cog_then_registers_verified_product(
         _metadata_report(),
         selected_set_id="H4/2026-01-08/m3m/DJI_202601081557_002",
     )
+    report["orthomosaic_products"][0]["processing_metadata"]["source_rtk_summary"] = {
+        "solution_counts": {"fixed": 0, "float": 1, "unknown": 0},
+        "correction_age_seconds": {"known_count": 1, "above_10_count": 1},
+    }
     store = CatalogStore.from_path(tmp_path / "catalog")
 
     missing = register_published_sorted_odm_products(
@@ -246,6 +250,9 @@ def test_catalog_registration_skips_missing_cog_then_registers_verified_product(
         ]
         == "unverified"
     )
+    assert dataset_to_stac_item(derived)["properties"]["ihv:processing_metadata"][
+        "source_rtk_summary"
+    ]["solution_counts"] == {"fixed": 0, "float": 1, "unknown": 0}
 
 
 def test_rgb_product_marks_absolute_accuracy_unverified_in_stac(tmp_path) -> None:

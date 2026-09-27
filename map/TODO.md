@@ -81,9 +81,14 @@
   - [/] Mark new sorted-ODM STAC products' absolute accuracy as unverified in public metadata.
     - [x] Deploy the contract and verify the live builder for RGB and multispectral products.
     - [ ] Verify the field on the first newly published public STAC item for each modality.
-  - [ ] Add source RTK solution and correction-age summaries to future product metadata and
-        verify them on both modalities. See `ODM_QUALITY.md`, `ODM_SHOT_COMPLETENESS_GATE.md`,
-        `ODM_COG_COVERAGE_GATE.md`, `ODM_BAND_ALIGNMENT_REVIEW.md`, and `ODM_RTK_GCP_AUDIT.md`.
+  - [/] Add source RTK solution and correction-age summaries to future product metadata and
+    verify them on both modalities. See `ODM_QUALITY.md`, `ODM_SHOT_COMPLETENESS_GATE.md`,
+    `ODM_COG_COVERAGE_GATE.md`, `ODM_BAND_ALIGNMENT_REVIEW.md`, and `ODM_RTK_GCP_AUDIT.md`.
+    - [x] Bind a selected-source XMP summary to the direct-ODM preflight manifest and register
+          it only after its uploaded digest and counts pass.
+    - [ ] Deploy the code and verify the summary on the next admitted RGB and multispectral
+          public STAC products.
+    - [ ] Check the standalone sorted-ODM registration path for the same summary contract.
 
 - [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the
       pre-mesh extent guard and `--skip-3dmodel` reach the processor, record stage times, and

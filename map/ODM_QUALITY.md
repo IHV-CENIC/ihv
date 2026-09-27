@@ -168,6 +168,15 @@ checkpoint result was available. Do not infer absolute accuracy from RTK header 
 audit defines how fixed, float, unknown, and correction-age evidence affects visual publication
 and accuracy claims.
 
+Future direct-ODM products include a selected-source `source_rtk_summary` in public processing
+metadata when their preflight evidence passes. The preflight reads bounded native XMP headers
+and binds the summary to its source-byte manifest. A missing or changed summary holds new
+direct-batch registration. Float or unknown solutions, or correction ages above 10 seconds,
+also hold catalog registration until an operator records a source-matched position review for
+visual publication. An observed position conflict keeps the hold. Fixed and float counts
+describe source reports, not measured ground error. Live product checks remain open in
+`TODO.md`.
+
 The July 27 H4 experiment found that ultra feature extraction reconstructed fewer positions.
 More features and more matching neighbors also failed to produce a publishable improvement. The
 high point-cloud rerun retained the same 59 of 67 positions. Its fixed-grid gaps fell from

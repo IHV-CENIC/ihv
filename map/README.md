@@ -1213,6 +1213,12 @@ The enabled `map_direct_odm_batch_schedule` then resumes the same manifest with
 uses the canonical direct Job path only. It does not alter the paused ScaleODM API/Argo
 executor, Helm release, or credentials.
 
+New direct-ODM metadata preflights bind an RTK source summary to the selected-source manifest.
+A float or unknown RTK solution or correction age above 10 seconds holds catalog registration
+for a source-position review. See [ODM_RTK_GCP_AUDIT.md](ODM_RTK_GCP_AUDIT.md) for the review
+record and visual-publication decision. Pause the schedule while editing the durable approval
+manifest so its next tick does not overwrite the operator's review.
+
 If an existing intake report already has `extracted_metadata.capture_geometry` but still needs
 block and route assignment, run the standalone spatial classifier against the report and the
 GIS boundary source:

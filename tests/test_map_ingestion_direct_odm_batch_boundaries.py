@@ -7,12 +7,16 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import pytest
+
 from direct_odm_batch_runner_test_support import BatchApiDouble
 import ingestion.direct_odm_batch_entry as direct_odm_batch_entry
 import ingestion.direct_odm_batch_kubernetes as direct_odm_batch_kubernetes
 import ingestion.direct_odm_batch_publication as direct_odm_batch_publication
 import ingestion.direct_odm_batch_publication_retries as publication_retries
 import ingestion.direct_odm_batch_registration as direct_odm_batch_registration
+from ingestion.direct_odm_metadata_job import ORIENTATION_PREFLIGHT_VERSION
+from ingestion.direct_odm_rtk_summary import SourceRtkSummaryError
 import ingestion.direct_odm_batch_runner as direct_odm_batch_runner
 import ingestion.direct_odm_batch_transitions as direct_odm_batch_transitions
 import ingestion.sorted_odm_publication as sorted_odm_publication
@@ -331,6 +335,56 @@ def test_published_cog_verification_preserves_range_spatial_and_titiler_evidence
         "status": "verified",
         "titiler_info": {"height": 45, "width": 123},
     }
+
+
+def test_new_odm_product_waits_for_bound_source_rtk_summary(monkeypatch, tmp_path) -> None:
+    """Do not register a new preflight product without its uploaded source evidence."""
+
+    monkeypatch.setattr(
+        direct_odm_batch_registration, "_public_asset_is_available", lambda _uri: True
+    )
+    monkeypatch.setattr(
+        direct_odm_batch_registration, "_gate_odm_geometry", lambda *_args: True
+    )
+    monkeypatch.setattr(
+        direct_odm_batch_registration,
+        "_verify_public_cog",
+        lambda *_args: {"status": "verified", "spatial_metadata": {}},
+    )
+    monkeypatch.setattr(
+        direct_odm_batch_registration, "_gate_cog_coverage", lambda *_args: True
+    )
+
+    def missing_summary(_plan):
+        raise SourceRtkSummaryError("missing")
+
+    monkeypatch.setattr(
+        direct_odm_batch_registration, "bind_published_rtk_summary", missing_summary
+    )
+    monkeypatch.setattr(
+        direct_odm_batch_registration,
+        "_catalog_store",
+        lambda **_kwargs: pytest.fail("catalog opened before RTK evidence"),
+    )
+    execution = {
+        "state": "awaiting_public_cog",
+        "report_paths": {"plan": str(tmp_path / "plan.json")},
+        "odm_metadata_orientation_version": ORIENTATION_PREFLIGHT_VERSION,
+    }
+    transition = SimpleNamespace(
+        entry={"dataset_id": "rgb-example"},
+        execution=execution,
+        plan={"orthomosaic_products": []},
+        product={"public_asset_uri": "https://example.test/cog.tif"},
+        context=SimpleNamespace(report_directory=tmp_path, titiler_url="https://example.test"),
+        dataset_id="rgb-example",
+        result=lambda: {"dataset_id": "rgb-example", "state": execution["state"]},
+    )
+
+    result = direct_odm_batch_registration.register_publication(transition)
+
+    assert result["state"] == "awaiting_public_cog"
+    assert execution["reason"] == "source_rtk_summary_unavailable"
 
 
 def test_direct_odm_runner_keeps_manifest_and_entry_state_surfaces_direct() -> None:

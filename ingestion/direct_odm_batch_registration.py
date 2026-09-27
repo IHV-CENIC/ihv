@@ -14,6 +14,12 @@ from ingestion.catalog_backends import catalog_store_from_settings as _catalog_s
 from ingestion.direct_odm_batch_context import RegistrationContext
 from ingestion.direct_odm_geometry_review import gate_odm_geometry as _gate_odm_geometry
 from ingestion.direct_odm_cog_coverage_review import gate_cog_coverage as _gate_cog_coverage
+from ingestion.direct_odm_metadata_job import ORIENTATION_PREFLIGHT_VERSION
+from ingestion.direct_odm_rtk_summary import (
+    SourceRtkSummaryError,
+    bind_published_rtk_summary,
+    position_review_hold_reason,
+)
 from ingestion.sorted_odm_publication import (
     public_asset_is_available as _public_asset_is_available,
 )
@@ -104,12 +110,40 @@ def register_publication(
         transition.dataset_id,
     ):
         return transition.result()
+    plan = transition.plan
+    if (
+        transition.execution.get("odm_metadata_orientation_version")
+        == ORIENTATION_PREFLIGHT_VERSION
+    ):
+        try:
+            plan = bind_published_rtk_summary(plan)
+        except SourceRtkSummaryError:
+            transition.execution["state"] = "awaiting_public_cog"
+            transition.execution["reason"] = "source_rtk_summary_unavailable"
+            return transition.result()
+        _write_json_object_atomically(transition.execution["report_paths"]["plan"], plan)
+        source_summary = plan["orthomosaic_products"][0]["processing_metadata"][
+            "source_rtk_summary"
+        ]
+        transition.execution["report_paths"]["source_rtk_summary"] = source_summary[
+            "evidence_uri"
+        ]
+        transition.execution["source_manifest_sha256"] = source_summary[
+            "source_manifest_sha256"
+        ]
+        review_reason = position_review_hold_reason(
+            transition.entry, plan["orthomosaic_products"][0]
+        )
+        if review_reason:
+            transition.execution["state"] = "awaiting_public_cog"
+            transition.execution["reason"] = review_reason
+            return transition.result()
     store = _catalog_store(
         store_kind=transition.context.store_kind,
         store_root=transition.context.store_root,
     )
     registration = _register_products(
-        transition.plan,
+        plan,
         store,
         report_uri=transition.execution["report_paths"]["plan"],
         public_asset_probe=lambda _uri: True,

@@ -16,6 +16,7 @@ from ingestion.media_storage_paths import published_set_prefix
 from ingestion.direct_odm_batch_process_job import build_direct_odm_job
 from ingestion.direct_odm_batch_job_support import DIRECT_ODM_SCRATCH_CLAIM
 from ingestion.direct_odm_metadata_job import build_odm_metadata_job, verify_metadata_script
+from ingestion.direct_odm_rtk_summary import RTK_SUMMARY_NAME, SOURCE_MANIFEST_NAME
 from ingestion.direct_odm_batch_transfer_jobs import build_direct_odm_transfer_job
 from ingestion.kubernetes_job_identity import bounded_kubernetes_job_name
 from ingestion.kubernetes_rclone_container import rclone_config_script
@@ -77,8 +78,9 @@ def _persist_local_metadata_script(command: str, workdir: str, evidence_dir: str
         + f"source_dir={shlex.quote(workdir)}\n"
         + f"evidence_dir={shlex.quote(evidence_dir)}\n"
         + 'mkdir -p "$evidence_dir"\n'
-        + "for name in images.json odm-metadata-source-sha256.json "
-        "odm-input-family-review.json odm-orientation-review.json; do\n"
+        + f"for name in images.json {SOURCE_MANIFEST_NAME} "
+        "odm-input-family-review.json odm-orientation-review.json "
+        f"{RTK_SUMMARY_NAME}; do\n"
         + '  if [ "$result" -eq 0 ]; then test -s "$source_dir/$name"; fi\n'
         + '  if [ -f "$source_dir/$name" ]; then\n'
         + '    cp -- "$source_dir/$name" "$evidence_dir/$name"\n'
@@ -157,8 +159,10 @@ def build_local_odm_job(
         command = (
             "set -euo pipefail\n"
             f"cp -- {cache_source} {cache_target}\n"
-            f"cp -- {shlex.quote(metadata_dir + '/odm-metadata-source-sha256.json')} "
-            f"{shlex.quote(workdir + '/odm-metadata-source-sha256.json')}\n"
+            f"cp -- {shlex.quote(metadata_dir + '/' + SOURCE_MANIFEST_NAME)} "
+            f"{shlex.quote(workdir + '/' + SOURCE_MANIFEST_NAME)}\n"
+            f"cp -- {shlex.quote(metadata_dir + '/' + RTK_SUMMARY_NAME)} "
+            f"{shlex.quote(workdir + '/' + RTK_SUMMARY_NAME)}\n"
             + verify_metadata_script(workdir, asset_class=str(entry["asset_class"]))
             + command
         )

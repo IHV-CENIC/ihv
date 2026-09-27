@@ -83,6 +83,7 @@ def test_local_metadata_preflight_uses_small_disk_and_shared_evidence():
     assert {"name": "metadata", "mountPath": "/odm-metadata"} in metadata["volumeMounts"]
     assert "odm-orientation-review.json" in metadata["args"][0]
     assert "odm-input-family-review.json" in metadata["args"][0]
+    assert "odm-source-rtk-summary.json" in metadata["args"][0]
 
 
 @pytest.mark.parametrize("processor_exit", [0, 7])
@@ -98,6 +99,7 @@ def test_local_metadata_evidence_survives_orientation_rejection(tmp_path, proces
             "odm-metadata-source-sha256.json",
             "odm-input-family-review.json",
             "odm-orientation-review.json",
+            "odm-source-rtk-summary.json",
         ]
         if processor_exit == 0
         else ["odm-orientation-review.json"]

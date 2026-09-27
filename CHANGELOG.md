@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Record selected-source RTK solution and correction-age counts during direct-ODM preflight.
+  Bind the uploaded summary to its source-byte manifest before future catalog registration.
+  Hold flagged products until an operator reviews their position evidence for visual use.
 - Add an unverified absolute accuracy status to new sorted-ODM product contracts; verify the
   public catalog field on the next admitted product. Deploy and verify the Dagster image for
   both RGB and multispectral contracts.
