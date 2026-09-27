@@ -297,7 +297,13 @@ includes the fixed Job specification, source-byte manifest, OpenSfM config and s
 gate report. Its S3 byte readback matched SHA-256
 `e3f93ccf9fa4358be9c317759c2922c3256e277c184db5bff7c3ac015cf8ff21`.
 
-Dense geometry, RGB valid pixels, row shape, and publication remain pending.
+The fixed-camera trial passed its filtered-cloud extent guard before meshing. The cloud spans
+256.62 by 380.52 by 35.04 m for 399 source images. Its horizontal limit was 3,404.78 m, and its
+vertical limit was 500 m. ODM then finished meshing, texturing, georeferencing, and the
+orthophoto. The local RGB orthophoto is 35,187 by 52,509 pixels with red, green, blue, and
+alpha bands at about 0.717 cm per pixel. Its byte size is 1,332,564,340. The processor exited
+with code zero. Its isolated S3 copy and full download comparison are still running. Native RGB
+valid pixels, row shape, and publication remain pending.
 
 The spectral Job kept all 399 Green shots in one component. Its filtered cloud spans about 246
 by 372 by 39 m and passed the isolated pre-mesh extent guard. This guard only rejects gross

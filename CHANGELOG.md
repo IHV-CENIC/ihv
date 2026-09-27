@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-09-27
+
+- Verify the February 8 fixed-camera RGB trial's filtered-cloud geometry and local orthophoto.
+  Keep its RGB product pending until S3 readback, native pixels, and row shape pass.
+
 ## 2026-09-26
 
 - Block the February 8 RGB perspective trial before dense processing after its camera fit and
