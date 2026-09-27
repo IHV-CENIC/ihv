@@ -117,14 +117,6 @@
         `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, `MAY29_CB_VIDEO_FOLLOWUP.md`, and
         `MISSION_CONTINUATION_REVIEW.md`.
 
-- [ ] Capture a timed ingress, API, and database trace if the public Scout listing timeout
-      recurs. Thirteen September 25 requests passed, and the September 18 logs are unavailable;
-      the cause is still unknown. This incident does not block media work.
-
-- [ ] Capture the Pod, command, stream errors, byte count, and digest if a large `kubectl exec`
-      transfer truncates again. Five September 25 probes matched exactly. Keep size and SHA-256
-      checks on large transfers; the earlier cause is still unknown.
-
 - [ ] Reconcile the December 16 H4 full-resolution COG and recovery record.
   - [ ] Define and verify valid-pixel semantics for the existing four-band float32 orthophoto.
         Produce a native-grid COG with a valid mask without repeating the full ODM render.
