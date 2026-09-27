@@ -178,6 +178,31 @@ At the September 27 13:00 UTC check, v6 ran on `igrok-la.cenic.net`. The origina
 was still running. V6 logged the existing `odm_download_submitted` state. No second transfer
 started. Transfer completion and processor and product checks remain open.
 
+The original transfer completed and v6 submitted metadata Job
+`map-odm-metadata-drone-multispectral-20260527-big-2-mi-5875468c`. ODM parsed all 4,645 images,
+but the input-family gate held 929 paired RGB JPGs beside 3,716 spectral TIFFs. It reported 929
+complete four-band families, no incomplete families, and no orientation failures. The
+controller recorded `odm_metadata_job_failed`; no corrected processor or COG ran. The failed
+approval, Job, Pod, and log are in the
+[v6 control archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/run/failure-v6-control-evidence.tgz)
+(SHA-256 `863a4b7171500834aec6310165dc47abf19803bc21d385cf4834989d873611b7`). The ODM metadata
+cache, source hashes, family and orientation reviews, and RTK summary are in the
+[v6 metadata archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/run/failure-v6-metadata-evidence.tgz)
+(SHA-256 `aabf7f58fe1282d7e33df89496eef05e0353d2773db36244de52d9ce8238759b`). Both archives
+passed exact S3 readback. The failed metadata Job was then removed so its deterministic name
+can be reused after the new transfer; its evidence remains in those archives.
+
+Commit `1059fe28` adds an explicit `m3m_four_band` source selection and an exact selected-file
+count to the direct-ODM transfer renderer. A real rclone check copied four spectral TIFFs and
+left the paired RGB JPG at its source. The
+[retry approval](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/run/retry-v7-approval.json)
+(SHA-256 `00fc1bf1287dfcafd27ba8c8e9a111acbb2f083c2c8359f093ccdceaafa3ae50`) preserves the same
+source dataset ID and the two approved folders. It selects root native spectral TIFFs, with
+3,716 expected files derived from the two complete five-image family counts. S3 readback
+matched. Download Job `map-download-drone-multispectral-20260527-big-2-missio-d2c55f65` started
+after server-side dry-run admission. The new Dagster image build and transfer are still
+running. The retry has no metadata, raster, or publication result yet.
+
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create
 duplicate mosaics for those links. The narrow May Big 3 to Big 4 cross-boundary link still
