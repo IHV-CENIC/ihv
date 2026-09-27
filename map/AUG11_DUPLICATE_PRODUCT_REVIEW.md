@@ -45,8 +45,8 @@ review, and dataset retirement audits.
 
 Fresh database readback has no standalone dataset, STAC item, or review row. The public item
 URL returns 404, and public search returns only the combined item with its `data` asset. The
-physical source record and both COGs remain. The combined dataset and STAC item retain their
-reviewed hashes.
+physical source record and both COGs remained at retirement. The combined dataset and STAC item
+retain their reviewed hashes.
 
 Public HEAD requests returned 200 for both COGs. The combined object is 19,625,581,205 bytes
 with version `vuuZCk0p19jKWu4CJuF4Cz-UALMprQh`. The standalone object is 4,686,642,839 bytes
@@ -68,3 +68,21 @@ The paired Red comparison script has SHA-256
 output have SHA-256 `ce5d2e5c1c28056edcea4b505af0cc4b13b4e84a7522b5f80af1bd603c26648a` and
 `d3942facc57c8ed02f65f06a8b7dbe5bf54a0c96c8d0286fa22f61118cc07de5`. The three-window contact
 sheet has SHA-256 `6da3c91fd9936f139e52872742e443ebae4d187973ac60dd0031acfd410da11e`.
+
+## Standalone COG retention review
+
+On September 27, a fresh live search found no reference to the standalone COG key or retired
+dataset ID in catalog records or STAC items. The standalone public item still returned 404. The
+combined item returned a `data` asset and four boundary clips. Its COG still had 19,625,581,205
+bytes and version `vuuZCk0p19jKWu4CJuF4Cz-UALMprQh`. The standalone ODM output TIFF still had
+3,498,720,714 bytes and version `.cCeBILh37G-IHT9W1zfJAgp.bQoqxj`. All four August 11
+processing jobs had completed. These checks found no live use for the retired COG.
+
+The standalone COG had one S3 version, with 4,686,642,839 bytes. That exact version was
+deleted. A fresh S3 HEAD returned 404 and the object had no remaining versions or delete
+markers. The combined COG and standalone ODM output TIFF kept their checked identities. The
+physical source, processing derivatives, catalog audits, and sampled comparison evidence
+remain. The
+[retention evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/aug11-cog-retention-20260927/evidence.tgz)
+has SHA-256 `799ceff5d0bc714429e139834049ae5c3c3e93a39089607bdba31c7a96012db7`; S3 readback
+matched.

@@ -36,7 +36,8 @@ August 11 also had a public standalone product for `DJI_202608111232_006`. It us
 that is also in the three-source group. A separate 1 m alpha sample found all 238,878 Big 4
 cells covered by that standalone COG, the same count as the combined COG. This gives no Big 4
 coverage reason to keep both products public. The image review selected the combined product.
-The standalone catalog item was retired on September 25; both COG objects remain. See
+The standalone catalog item was retired on September 25. Its unreferenced COG object was
+removed on September 27; the combined COG and standalone ODM output TIFF remain. See
 `AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
 
 ## Evidence and remaining checks

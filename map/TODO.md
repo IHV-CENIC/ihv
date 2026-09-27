@@ -121,23 +121,24 @@
     - [ ] Check the March 3 repair and N-only positions against independent control. Revisit
           their visual scopes and the two retired standalone G COG objects after the position
           audit. Do not claim precise ground position from the current raster comparisons.
-  - [ ] Review retention of the retired August 11 standalone COG after confirming no live
-        references. Its catalog item is gone, but the redundant COG object remains.
-    - [ ] Resolve July 13 `DJI_202607131232_005` as a raster candidate. Its paired video source
-          is registered with mixed B North/B South scope; the processing hold remains open. See
-          `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
-      - [x] Select bounded down-camera RGB frames, link SRT poses, and test adjacent overlap
-            and sparse geometry. Two 3 fps windows support a small processor trial; 1 fps fails
-            on some passes.
-      - [x] Build 36 geotagged RGB trial inputs from the reviewed frames and SRT poses. Run an
-            isolated dense processor and measure native valid pixels against B North.
-      - [x] Test the same 36 frames at native resolution and compare with the July 24 B North
-            reference. The raster still has edge tearing and lower texture warp; cross-date
-            matching is inconclusive. Keep both trials unpublished.
-      - [ ] Resolve edge tearing and lower texture warp before any partial COG or public
-            mosaic. Review camera calibration or a capture with better overlap; verify row
-            placement against independent control, then remeasure native valid pixels after any
-            quality mask. Keep absolute accuracy unverified without surveyed checkpoints.
+  - [x] Review retention of the retired August 11 standalone COG after confirming no live
+        references. Its sole S3 version was removed; the source, ODM output TIFF, and combined
+        public COG remain. See `AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
+  - [ ] Resolve July 13 `DJI_202607131232_005` as a raster candidate. Its paired video source
+        is registered with mixed B North/B South scope; the processing hold remains open. See
+        `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
+    - [x] Select bounded down-camera RGB frames, link SRT poses, and test adjacent overlap and
+          sparse geometry. Two 3 fps windows support a small processor trial; 1 fps fails on
+          some passes.
+    - [x] Build 36 geotagged RGB trial inputs from the reviewed frames and SRT poses. Run an
+          isolated dense processor and measure native valid pixels against B North.
+    - [x] Test the same 36 frames at native resolution and compare with the July 24 B North
+          reference. The raster still has edge tearing and lower texture warp; cross-date
+          matching is inconclusive. Keep both trials unpublished.
+    - [ ] Resolve edge tearing and lower texture warp before any partial COG or public mosaic.
+          Review camera calibration or a capture with better overlap; verify row placement
+          against independent control, then remeasure native valid pixels after any quality
+          mask. Keep absolute accuracy unverified without surveyed checkpoints.
   - [ ] Diagnose the held July 27 Big 1–4 mosaic's cross-source pose jumps. The isolated
         `1308_003` trial reconstructed all 71 Green shots, but the full combined product
         remains held. Verify a complete replacement before restoring its public raster asset.
