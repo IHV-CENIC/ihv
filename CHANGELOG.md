@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Format three map review records for the repository lint gate and refresh the open YOLO type
+  check task with the current error count. The remaining YOLO errors still block `make lint`.
 - Sample May 29 Cb video frames at 3 and 6 fps with timed SRT poses. Verify a local 6 fps match
   chain, archive the evidence, and keep sparse geometry and cross-pass checks open.
 - Define a sampled December 16 H4 native validity rule and verify a four-band masked COG on a

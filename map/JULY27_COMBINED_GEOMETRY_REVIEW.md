@@ -225,17 +225,16 @@ matched.
 
 The uploaded `opensfm/reconstruction.json` (199,631,169 bytes; SHA-256
 `cec91b6e630e42326230452cdc35c300582e17f470d784af95de7b56fec33e4d`) and `images.json`
-(3,133,539 bytes; SHA-256
-`21dfc1dc3ecf4be2819357b229da7fa5292427e0880d3223f9a0ef2c54dbfd9a`) were read back from
-the isolated trial prefix. OpenSfM produced one component with all 517 Green shots. All 516
-adjacent source-time pairs are present in that component. Comparing horizontal camera-center
-separation with source GPS separation gives a 0.035 m median absolute difference and 0.267 m
-95th percentile. No pair has over 100 m excess separation; the largest excess is 0.685 m.
-The held 0387–0388 break instead has 23.505 m source separation and 458.329 m camera
-separation. In the full-source trial, the same pair is 23.505 m versus 23.357 m; 0393–0394 is
-23.553 m versus 23.584 m. The full `1308_003` source therefore does not reproduce the held
-camera discontinuity. This points to an interaction with the wider input or processing path,
-but does not isolate its cause or establish raster quality.
+(3,133,539 bytes; SHA-256 `21dfc1dc3ecf4be2819357b229da7fa5292427e0880d3223f9a0ef2c54dbfd9a`)
+were read back from the isolated trial prefix. OpenSfM produced one component with all 517
+Green shots. All 516 adjacent source-time pairs are present in that component. Comparing
+horizontal camera-center separation with source GPS separation gives a 0.035 m median absolute
+difference and 0.267 m 95th percentile. No pair has over 100 m excess separation; the largest
+excess is 0.685 m. The held 0387–0388 break instead has 23.505 m source separation and 458.329
+m camera separation. In the full-source trial, the same pair is 23.505 m versus 23.357 m;
+0393–0394 is 23.553 m versus 23.584 m. The full `1308_003` source therefore does not reproduce
+the held camera discontinuity. This points to an interaction with the wider input or processing
+path, but does not isolate its cause or establish raster quality.
 
 Next stage a bounded OpenSfM trial with `1233_002` plus `1308_003`, retaining the same source
 identities and an isolated output prefix. Compare both source tracks and the cross-source seam
@@ -246,18 +245,17 @@ quality hold until a replacement raster passes row, band, and boundary checks.
 
 On September 27, live S3 listings found 735 complete five-image families in
 `IHV/SORTED/UGCS/Big-2+Big-3/2026-07-27/m3m/DJI_202607271233_002` and 517 in
-`IHV/SORTED/UGCS/Big-3+Big-4/2026-07-27/m3m/DJI_202607271308_003`. The 6,260 selected
-native images total 60,781,080,576 bytes. The two source folders have no colliding image
-filenames. Fresh S3 listing matched their names, sizes, ETags, and modification times before
-the retry; both success and failure prefixes were empty. Only the five-image families enter
-the trial, while each source's four PPK/MRK files remain in its sorted folder.
+`IHV/SORTED/UGCS/Big-3+Big-4/2026-07-27/m3m/DJI_202607271308_003`. The 6,260 selected native
+images total 60,781,080,576 bytes. The two source folders have no colliding image filenames.
+Fresh S3 listing matched their names, sizes, ETags, and modification times before the retry;
+both success and failure prefixes were empty. Only the five-image families enter the trial,
+while each source's four PPK/MRK files remain in its sorted folder.
 
 The first Job identity failed before transfer because embedding all selected filenames in one
 shell argument exceeded the operating-system argument limit. Retry `r2` mounted the two lists
 from a ConfigMap but landed on a node with less than the guarded 567 GiB of free local disk; it
-also stopped before transfer. The active Job is
-`map-odm-july27-1233-1308-opensfm-20260927-r3` (UID
-`2fda7474-c88c-4380-8406-1852e20a7a21`). It mounts the verified ConfigMap lists and limits
+also stopped before transfer. The active Job is `map-odm-july27-1233-1308-opensfm-20260927-r3`
+(UID `2fda7474-c88c-4380-8406-1852e20a7a21`). It mounts the verified ConfigMap lists and limits
 scheduling to two nodes probed with 3.1 and 3.8 TiB free on local XFS. Its download container
 started on `exp-19-09.sdsc.optiputer.net` at 18:56 UTC. It requests 32 CPUs, 320 GiB memory,
 and a 567 GiB local workspace, stops after OpenSfM, and writes only to the `1233_002`
@@ -265,7 +263,8 @@ and a 567 GiB local workspace, stops after OpenSfM, and writes only to the `1233
 checks its copy and cannot register or replace a public raster. No reconstruction result is
 claimed while this Job is active.
 
-The [two-source preflight archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1233-1308-opensfm-20260927/preflight-r3.tgz)
+The
+[two-source preflight archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1233-1308-opensfm-20260927/preflight-r3.tgz)
 has SHA-256 `ffe75bb2f017c3c75a8bdf11226eba0cc702064fb59c0d67b6922e103ab936cc`; S3 readback
 matched. It contains the complete source inventory, selected filename lists, accepted Job
 specification, ConfigMap readback, and node disk probes. Review the within-source pose paths

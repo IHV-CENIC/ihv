@@ -77,14 +77,13 @@ before they enter the assessment. This report does not approve assignments, move
 objects.
 
 On September 27, immutable Dagster image
-`sha256:5e793f4608c5811d1c374aae4382bce8938ef032024b67b2e12035a0ef942bfa`
-was deployed to the West v2 webserver, daemon, and run launcher. Full
-`operator_review_table_job` run `dd281510-0da0-42d3-b992-c397f29be8ef` succeeded, including
-`reviewed_coverage_after_intake`. S3 readback of
+`sha256:5e793f4608c5811d1c374aae4382bce8938ef032024b67b2e12035a0ef942bfa` was deployed to the
+West v2 webserver, daemon, and run launcher. Full `operator_review_table_job` run
+`dd281510-0da0-42d3-b992-c397f29be8ef` succeeded, including `reviewed_coverage_after_intake`.
+S3 readback of
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/reviewed-capture-coverage.json`
-found 87,235 bytes, SHA-256
-`abfa50e0596a4f094de8499d482e08d93fb7294381a8d76042cf6864bab6487c`, and the same
-intake run ID. It reports seven reviewed sets and one same-day group. The July 14
+found 87,235 bytes, SHA-256 `abfa50e0596a4f094de8499d482e08d93fb7294381a8d76042cf6864bab6487c`,
+and the same intake run ID. It reports seven reviewed sets and one same-day group. The July 14
 `DJI_202607141110_001` and `DJI_202607141141_002` C High PG group covers 23,445.850 of
 49,861.966 square metres (47.0215%); its decision is `incomplete` under the strict 85% group
 threshold. Its two individual areas are 11,757.395 and 11,688.455 square metres. These source

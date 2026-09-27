@@ -53,38 +53,37 @@ have no zero, sentinel, nonfinite, or other value above 1. Sentinel windows use 
 values; all-zero and partial-zero windows mark empty or incomplete four-band support. A
 candidate native validity mask therefore requires all four bands to be finite, nonzero, and
 different from 2³². A full native-grid scan must count these modes and stop for review if it
-finds other large values or unexpected band patterns; the sampled windows do not prove the
-rule for every pixel.
+finds other large values or unexpected band patterns; the sampled windows do not prove the rule
+for every pixel.
 
 A 1,024 × 1,024 native transition-window proof applied that mask before COG overview creation.
 It retained 646,536 valid and 402,040 invalid pixels. The resulting COG has four float32 bands,
 an internal per-dataset mask, and a masked overview. Its native band values and mask match the
-source sample exactly. Valid overview values range from 0.00916 to 0.05334; none exceeds 1.
-The coverage gate now accepts an explicit internal mask as well as alpha and nodata, with
-focused tests for both full and gapped four-band samples. This code change still needs runtime
-deployment. The full source COG, boundary coverage, visual review, public asset, plan, approval,
-and completion report remain open.
+source sample exactly. Valid overview values range from 0.00916 to 0.05334; none exceeds 1. The
+coverage gate now accepts an explicit internal mask as well as alpha and nodata, with focused
+tests for both full and gapped four-band samples. This code change still needs runtime
+deployment. The full source COG, boundary coverage, visual review, public asset, plan,
+approval, and completion report remain open.
 
 An additional local test copied the same transition window without its mask, opened that copy
 for update, and wrote the mask in 256 × 256 windows. All four base bands and the complete mask
 then matched the first proof exactly. The versioned
 [`h4_native_validity_mask.py`](../ingestion/h4_native_validity_mask.py) uses this windowed
-method on a disposable local copy. It checks the expected source byte count, native grid,
-band type, and absence of earlier masks; records validity counts and a block-order mask hash;
-and stops before COG publication if any non-sentinel value lies outside the reviewed -1 to 1
-range.
+method on a disposable local copy. It checks the expected source byte count, native grid, band
+type, and absence of earlier masks; records validity counts and a block-order mask hash; and
+stops before COG publication if any non-sentinel value lies outside the reviewed -1 to 1 range.
 
 An isolated full-grid Job, `map-h4-cog-native-mask-20260927` (UID
 `9adfc238-b916-452b-a764-908cf5cf3d84`), started its source download on
 `exp-19-10.sdsc.optiputer.net` on September 27. It pins the 70,120,178,619-byte source TIFF's
-ETag `"328638352b00034d60eb3ce9470fa030-8359"` and S3 version
-`eV-FIsMxC.QgzwCZdIpOiEt3eW8DjBE` in the preflight. A checked download feeds the windowed
-mask scan and a lossless four-band COG conversion. Candidate output goes only to
+ETag `"328638352b00034d60eb3ce9470fa030-8359"` and S3 version `eV-FIsMxC.QgzwCZdIpOiEt3eW8DjBE`
+in the preflight. A checked download feeds the windowed mask scan and a lossless four-band COG
+conversion. Candidate output goes only to
 `derivatives/cog-trials/map-h4-cog-native-mask-20260927/`; a failed scan writes its report and
 logs under the separate `derivatives/cog-checkpoints/` path. Both trial prefixes were empty
 before launch. The Job reserves 450 GiB local disk, 8 CPUs, and 32 GiB memory for processing;
 the node had 3.8 TiB free in a read-only disk probe. Its
 [preflight archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/dec16-h4-native-mask-20260927/preflight.tgz)
-has SHA-256 `07575099aa2cdf4dab4d5ba8517384d1addb3d7e742b3ad0dc9ba7bea6798d78` and passed
-S3 readback. The full-grid mask, candidate COG, and upload have not yet completed; do not
-change the public asset or approval state from this launch alone.
+has SHA-256 `07575099aa2cdf4dab4d5ba8517384d1addb3d7e742b3ad0dc9ba7bea6798d78` and passed S3
+readback. The full-grid mask, candidate COG, and upload have not yet completed; do not change
+the public asset or approval state from this launch alone.

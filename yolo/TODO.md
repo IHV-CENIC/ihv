@@ -2,7 +2,7 @@
 
 ## Priority Tasks
 
-- [ ] Restore the repository `make lint` type check for YOLO. The September 26 gate reported 24
+- [ ] Restore the repository `make lint` type check for YOLO. The September 27 gate reported 23
       mypy errors in 10 YOLO files. Resolve optional dependency and SDK typing for
       `ultralytics`, OpenCV, PyTorch, SAM3, and CVAT SDK. Fix the concrete assignment,
       argument, annotation, and controller response errors. Rerun the full `make lint` gate.
