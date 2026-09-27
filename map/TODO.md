@@ -86,8 +86,9 @@
     `ODM_COG_COVERAGE_GATE.md`, `ODM_BAND_ALIGNMENT_REVIEW.md`, and `ODM_RTK_GCP_AUDIT.md`.
     - [x] Bind a selected-source XMP summary to the direct-ODM preflight manifest and register
           it only after its uploaded digest and counts pass.
-    - [ ] Deploy the code and verify the summary on the next admitted RGB and multispectral
-          public STAC products.
+    - [x] Deploy the summary and review gate; verify the running Dagster code and synthetic
+          RGB and multispectral summaries in the live daemon.
+    - [ ] Verify the summary on the next admitted RGB and multispectral public STAC products.
     - [ ] Check the standalone sorted-ODM registration path for the same summary contract.
 
 - [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the

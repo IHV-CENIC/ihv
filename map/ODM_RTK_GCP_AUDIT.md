@@ -65,11 +65,10 @@ does not have to infer this limit from a separate audit.
 
 The sorted-ODM product contract now places `absolute_accuracy_status=unverified` in public
 `ihv:processing_metadata`. Registration tests cover STAC serialization for RGB and
-multispectral products. On September 27, the Dagster webserver, daemon, and run launcher used
-image `sha256:88587432ffd6b3c83e4e272f920071e8eeb4b30c76972d74f174d89b5b6b3026`. The deployed
-contract file matched the repository SHA-256, and the live builder returned `unverified` for
-both modalities. No newly published public STAC item has yet confirmed the field. Source RTK
-solution and correction-age summaries are not in the current deployed image.
+multispectral products. On September 27, the webserver, daemon, and run launcher used image
+`sha256:2b8c93180337521e64ee7b7363298dfaa8d96b966f154d784986b11a56771083`. The live contract
+matched the repository hash. The builder returned `unverified` for RGB and multispectral
+inputs. A new public STAC item still needs a check.
 
 The repository direct-ODM preflight now reads at most 1 MiB of each selected source image
 header and summarizes DJI `RtkFlag` and `RtkDiffAge` values. Missing or malformed XMP counts as
@@ -102,9 +101,13 @@ the following fields, then resume the schedule:
 
 The review must inspect the source-position evidence and the actual mosaic for the intended
 visual use. Keep `status=hold` or `position_conflict_observed=true` if a position conflict is
-found. A changed source manifest requires a new review. This code still needs a deployed-image
-check and public RGB and multispectral product checks. The standalone sorted-ODM registration
-path needs a separate check. No existing product has been backfilled.
+found. A changed source manifest requires a new review. The running webserver and daemon code
+matched the repository hash. The live daemon produced an RGB summary with a fixed solution and
+a multispectral summary with a float solution. It held the float source for review. Public
+product checks remain open for both types. The separate sorted-ODM path also needs a check.
+No past item was changed. The first image check Job failed after its Pod stayed in `Running`,
+though its container exited 0. A retry on another node passed. We do not know why the first
+Pod stayed in `Running`.
 
 ## Evidence
 
