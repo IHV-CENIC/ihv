@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Repeat the held July 13 B North RGB trial with native-resolution frames. The raster retains
+  torn margins and lower texture warp; a cross-date imagery match is inconclusive. Archive the
+  trial and keep publication on hold.
 - Run a held 36-frame July 13 B North RGB video trial through dense reconstruction. Measure
   native valid pixels and review the COG. Keep publication on hold for edge tearing, lower
   texture warp, and independent geometry review.

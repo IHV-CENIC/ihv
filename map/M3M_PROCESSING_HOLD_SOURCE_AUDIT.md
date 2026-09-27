@@ -125,9 +125,34 @@ The
 [held raster trial evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july13-bnorth-video-scope-20260927/raster-trial-evidence.tgz)
 has SHA-256 `7dfa5633fde304386b39c6ceb2fea66ed2c86ab204a3f24dff0379ec5974a380`; S3 readback
 matched. It contains the geotagged trial inputs and manifest, COG, report, mesh, point cloud,
-previews, logs, and native-pixel review. Recheck full-resolution or better-calibrated frames,
-compare row placement with independent imagery, then measure the valid pixels of any quality
-mask before reviewing a bounded publication. The July 13 processing hold remains open.
+previews, logs, and native-pixel review.
+
+### Native-resolution trial and independent-image comparison
+
+A second isolated trial used the same 36 D-video presentation times at the source's native
+1,920 × 1,080 resolution. Its EXIF positions and altitudes again came from the nearest SRT
+aircraft samples. The same ODX image and processing options reconstructed all 36 frames, with
+19,773 sparse points and 0.348-pixel mean reprojection error. Dense and 2.5D processing
+completed. Its held 1,138 × 3,602 RGBA COG in EPSG:32610 has SHA-256
+`2a232cbe0bee6b90e5efe50c0740348c3d02d277bbf8abc085e9a3cae9e53e31`. At its native grid,
+2,883,603 valid pixels lie inside B North and none outside: 2,595.24 m², or 9.06% of the block
+area. These counts do not establish accepted coverage.
+
+The native-resolution preview still shows torn margins and lower texture warp, though central
+vine rows are visible. More source pixels did not clear the publication hold. A July 24 public
+B North multispectral COG was rendered on the same map grid for an independent visual
+comparison. Cross-date feature matching produced only seven RANSAC inliers, too few to measure
+row placement or absolute alignment reliably. Neither trial has surveyed accuracy evidence.
+
+The
+[native-resolution trial evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july13-bnorth-video-scope-20260927/fullres-trial-evidence.tgz)
+has SHA-256 `9f73361393a4c5982b9bcb9e90fadbdd227bc23f914179eb0b81759f7a784953`; S3 readback
+matched. It contains the geotagged inputs, manifest, COG, report, point cloud, mesh, logs,
+pixel audit, and cross-date preview and match report. The original MP4 remains at its recorded
+source location, with its full hash above. Review camera calibration and geometry against
+independent control or a capture with better overlap. Test a bounded quality mask only after
+row placement is verified, and remeasure native valid pixels. Keep the July 13 processing hold
+open and both trials unpublished.
 
 ## July 30 transfer-fragment cleanup
 
