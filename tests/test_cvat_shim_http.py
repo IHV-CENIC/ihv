@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Event
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -275,6 +277,46 @@ def test_gateway_reuses_shared_routes_with_live_discovery_and_target_precedence(
         )
     assert unavailable.status_code == 503
     assert unavailable.json() == {"detail": "model service unavailable"}
+
+
+def test_gateway_health_responds_during_slow_model_invocation() -> None:
+    """An in-flight detector must not starve the gateway's Kubernetes probes."""
+
+    class SlowUpstream:
+        """Hold one model request while the gateway handles another request."""
+
+        def __init__(self) -> None:
+            self.entered = Event()
+            self.release = Event()
+
+        def functions(self) -> dict[str, dict[str, Any]]:
+            return {"slow-model": {"metadata": {"name": "slow-model"}}}
+
+        def invoke(self, function: str, payload: Any) -> Any:
+            self.entered.set()
+            if not self.release.wait(timeout=5):
+                raise TimeoutError("test model was not released")
+            return {"function": function, "payload": payload}
+
+    upstream = SlowUpstream()
+    with TestClient(create_gateway_app((upstream,))) as client:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            invocation = pool.submit(
+                client.post,
+                "/api/function_invocations",
+                headers={"x-nuclio-function-name": "slow-model"},
+                json={"image": "test"},
+            )
+            try:
+                assert upstream.entered.wait(timeout=2)
+                health = pool.submit(client.get, "/healthz")
+                assert health.result(timeout=2).json() == {"status": "ok"}
+            finally:
+                upstream.release.set()
+            assert invocation.result(timeout=2).json() == {
+                "function": "slow-model",
+                "payload": {"image": "test"},
+            }
 
 
 def test_model_specific_composition_keeps_each_public_title_and_function(

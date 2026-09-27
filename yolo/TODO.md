@@ -71,6 +71,15 @@
           across its two frames. All 105 masks decoded with valid full-image bounds and
           nonempty foreground pixels. The same CVAT page stopped the model and showed 0/0
           ready. The masks remain candidates for human review.
+    - [x] Run the staged YOLO26 semantic trial on CVAT task `15` after manual edits. A gateway
+          liveness restart interrupted the first attempt at 26% without saving partial shapes.
+          Move blocking inference forwarding off the gateway event loop and deploy two gateway
+          replicas. Retry from CVAT with **Clean previous annotations** off. CVAT completed all
+          96 frames and added 5,633 `auto` masks. All 794 original shapes, including 14 manual
+          and one semi-automatic shape, matched the pre-run backup. All new RLE masks had valid
+          bounds and nonempty foreground; 32 sampled masks decoded at 1536 × 1536 pixels. Stop
+          the trial from CVAT and verify 0/0 ready. The new masks require human review; this
+          technical checkpoint is not promoted.
     - [x] Let an organization owner or maintainer launch and follow a dense SAM3 pass from CVAT
           without `kubectl` or repository scripts. The action must use the selected source,
           streams, and label profile. It must show preparation, GPU progress, failures, and

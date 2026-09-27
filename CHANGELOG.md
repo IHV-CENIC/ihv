@@ -2,6 +2,11 @@
 
 ## 2026-09-26
 
+- Keep CVAT's serverless gateway responsive during long model calls and run two replicas.
+  Retry YOLO26 semantic annotation from CVAT on July 24 stream-0 task `15` while preserving
+  existing review shapes. CVAT completed 96 frames and added 5,633 candidate masks; all 794
+  earlier shapes matched the backup, every new RLE mask passed bounds and foreground checks,
+  and 32 sampled masks decoded. Stop the technical trial from CVAT after verification.
 - Classify February 8 `DJI_202602081241_003` as 399 contiguous nadir and 298 oblique five-band
   families. Save the exact nadir selection and source review evidence. Keep the failed combined
   processor on hold pending a separate quality-gated trial.

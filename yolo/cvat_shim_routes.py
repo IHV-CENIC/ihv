@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from typing import Any, Protocol
 
 from fastapi import FastAPI, Header, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
 
 
 class CvatRouteProvider(Protocol):
@@ -81,7 +82,9 @@ def register_cvat_api_routes(app: FastAPI, provider: CvatRouteProvider) -> None:
         """
 
         requested_name = x_nuclio_function_name or request.headers.get("x-nuclio-target")
-        return provider.invoke(requested_name, await request.json())
+        # Model inference and gateway forwarding use synchronous clients. Keep the
+        # ASGI event loop free to answer health checks during long invocations.
+        return await run_in_threadpool(provider.invoke, requested_name, await request.json())
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:

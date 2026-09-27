@@ -558,6 +558,8 @@ checkpoint is staged at `_cvat/models/yolo26m-seg-vineyard/`.
 2. Select **Start model** for **Vineyard semantic trial**. Wait for **Ready**.
 3. Open a CVAT task with the 11 labels. Select **Automatic annotation** and choose
    **YOLO26m-sem Vineyard 11-label Trial**. Check the label mapping before you run it.
+   Leave **Clean previous annotations** off when the task already has reviewed shapes; the
+   detector adds candidates and preserves those shapes.
 4. Open the annotation job and review the new masks. Return to **YOLO models** and select
    **Stop model** when the session is done.
 
@@ -584,6 +586,14 @@ needed no Kubernetes command.
 No person has corrected or approved these masks. The trial's poor mIoU means its labels need
 careful review before use as training data.
 
+On September 26, CVAT also completed task-level automatic annotation on
+[task 15](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/15), the July 24 stream-0 review task.
+With **Clean previous annotations** off, the trial added 5,633 `auto` masks across all 96
+frames. Its 794 pre-existing shapes, including 14 `manual` and one `semi-auto` shape, matched
+the pre-run backup after completion. All new masks had valid RLE bounds and nonempty foreground;
+32 sampled masks decoded at 1536 × 1536 pixels. The task has 6,427 shapes. The new masks are
+unreviewed candidates, and the model returned to **parked (0/0 ready)** from the CVAT page.
+
 SAM3 and YOLO26 remain independently deployed model services, but their image contexts both
 carry the shared `yolo.cvat_shim_*` modules. The support module owns the Nuclio dashboard
 document and typed-prefix resolution of dashboard version environment values. It owns the
@@ -594,8 +604,10 @@ The contracts module owns model, version, and backend shapes. The route module o
 complete version, discovery, targeted lookup, invocation-header, and health API. Both direct
 model services and the aggregate gateway use it. The HTTP module adapts direct model backend
 lifecycle, validation, and failure logging to that route contract. The gateway provider retains
-live upstream discovery and routing. Each model app supplies its version environment prefix and
-default label directly.
+live upstream discovery and routing. It forwards long synchronous model calls in a worker
+thread so health requests stay responsive during inference. The gateway runs two replicas so
+one Pod can leave service without interrupting CVAT's model endpoint. Each model app supplies
+its version environment prefix and default label directly.
 
 The model-specific shims continue to own labels, annotations, and score and shape handling.
 They own component policy, handler, and backend implementations. They own the backend

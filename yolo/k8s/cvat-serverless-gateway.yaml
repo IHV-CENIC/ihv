@@ -24,7 +24,7 @@ metadata:
   labels:
     app.kubernetes.io/name: cvat-serverless-gateway
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app.kubernetes.io/name: cvat-serverless-gateway
@@ -37,7 +37,7 @@ spec:
         - name: gitlab-registry-push
       containers:
         - name: gateway
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-serverless-gateway@sha256:a0e771c5a6412700249442ff8f921be6799a4ee2800aa011cf912408046ab904
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-serverless-gateway@sha256:7855bda1ed58fe1ffcec09a12004e9e806843afa75fa4acc1fe8b0a8834eb1cd
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -53,12 +53,15 @@ spec:
               port: http
             initialDelaySeconds: 3
             periodSeconds: 10
+            timeoutSeconds: 2
           livenessProbe:
             httpGet:
               path: /healthz
               port: http
             initialDelaySeconds: 15
             periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 4
           resources:
             requests:
               cpu: 500m
