@@ -22,7 +22,9 @@ The September 26 grouped-block lookup passes local tests and the isolated publis
 check. The live daemon resolves `Cb+Cc` as separate Cb and Cc boundaries. The webserver and
 daemon use image digest `95b26ce0cc21346d7099a1366ff64f68ba2cfcd01af178362a662d1d88e97b13`, and
 the run launcher names the same image. Both Deployments became ready, and the webserver
-returned HTTP 200. The February 8 trial still needs an actual Cb and Cc valid-pixel review.
+returned HTTP 200. The February 8 native audit later found complete Cc coverage but
+insufficient Cb coverage; only separate Cc products were published. See
+`ORIENTATION_SOURCE_AUDIT.md`.
 
 A transient boundary or COG read error leaves publication waiting for another tick. The
 controller saves the counts, fraction, mask source, boundary IDs, and decision in a durable
@@ -66,11 +68,13 @@ readback matched the local archive.
 
 ## Rollout status
 
-Local tests use valid and gapped synthetic rasters. Kubernetes access recovered on
-September 25. The registry later recovered and image
-`sha256:f34695bad7da3888b0e8c34469d1e909e16f935614b01dc64a1159eca4341d6d` passed registry
-readback and a fresh in-cluster pull/import check. The West v2 daemon, webserver, and run
-launcher now use it. The screen has not yet been exercised by an admitted job. Keep the
-quality-policy task open until a deployed RGB job and a multispectral job reach the screen.
-Review row geometry and band alignment on representative outputs. The screen makes no absolute
-accuracy claim. The [RTK and GCP audit](ODM_RTK_GCP_AUDIT.md) records the missing checkpoints.
+Local tests use valid and gapped synthetic rasters. The live daemon and webserver now use image
+`sha256:95b26ce0cc21346d7099a1366ff64f68ba2cfcd01af178362a662d1d88e97b13`. On September 27, the
+deployed webserver ran `review_cog_coverage` against both public February 8 Cc COGs and the
+current PostGIS Cc boundary. RGB passed with 753,472 valid sample cells over 753,469
+boundary-equivalent cells, capped at 100%. Spectral passed with 752,067 valid cells over
+753,409 boundary-equivalent cells, or 99.82%. This read-only check exercised the deployed
+function but not the scheduled publication path. Keep the quality-policy task open until an
+admitted RGB job and an admitted multispectral job reach the screen. Review row geometry and
+band alignment on representative outputs. The screen makes no absolute accuracy claim. The
+[RTK and GCP audit](ODM_RTK_GCP_AUDIT.md) records the missing checkpoints.

@@ -64,7 +64,9 @@
         clearing either integrity hold. Preserve the existing chunks and folders meanwhile. See
         `MARCH25_VIDEO_RECOVERY_AUDIT.md`.
 
-- [ ] Validate the quality-focused ODM policy on new RGB and multispectral work.
+<!-- working-on: Validate the quality-focused ODM policy on new RGB and multispectral work. -->
+
+- [/] Validate the quality-focused ODM policy on new RGB and multispectral work.
   - [ ] Verify an admitted job uses the deployed dense, calibration, GSD, memory, time, shot,
         GPS-error, and boundary-pixel gates. Check both modalities before closing this task.
   - [ ] Compare output gaps, row geometry, and spectral band alignment with source images and

@@ -37,10 +37,9 @@ a publishable image. See `tmp/h4-quality-tests-20260919/evidence/` and `ODM_QUAL
 ## Rollout status
 
 Focused tests cover the 90% boundary, disconnected components, malformed counts, both image
-classes, and RGB COG blocking. Kubernetes access recovered on September 25. The registry later
-recovered and image `sha256:f34695bad7da3888b0e8c34469d1e909e16f935614b01dc64a1159eca4341d6d`
-passed registry readback and a fresh in-cluster pull/import check. The West v2 daemon,
-webserver, and run launcher now use it. Keep the quality-policy TODO open. A new eligible RGB
-job and a multispectral job must exercise the deployed gate before this result counts as live
-validation. Valid-pixel coverage, row shape, cross-band alignment, and RTK/GCP evidence still
-need their own checks.
+classes, and RGB COG blocking. The live daemon and webserver now use image
+`sha256:95b26ce0cc21346d7099a1366ff64f68ba2cfcd01af178362a662d1d88e97b13`. Both separate
+February 8 trials reconstructed all 399 selected shots in one component, but they were isolated
+Jobs outside the standard batch controller. Keep the quality-policy TODO open until an admitted
+RGB job and an admitted multispectral job exercise the deployed gate. Valid-pixel coverage, row
+shape, cross-band alignment, and RTK/GCP evidence need their own checks.

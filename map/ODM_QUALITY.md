@@ -102,8 +102,9 @@ absolute accuracy, cross-source alignment, local image detail, or cross-band reg
 five current Big-route ODM reports pass for July 20, August 4, August 11, and August 17. July
 27 fails with 26.104 m average error and 44.871 m CE90. See
 `JULY27_COMBINED_GEOMETRY_REVIEW.md` for its visible damage and source-by-source camera
-differences. The deployed controller still needs both new screens. The historical July 27
-catalog item has a guarded public raster hold; its COG remains available for audit.
+differences. The deployed screens still need validation through new admitted jobs. The
+historical July 27 catalog item has a guarded public raster hold; its COG remains available for
+audit.
 
 ## Production settings
 
@@ -188,6 +189,23 @@ valid pixels inside assigned live boundaries. The
 [COG coverage screen](ODM_COG_COVERAGE_GATE.md) holds products with less than 99% sampled
 boundary coverage. It is deployed but still needs an admitted-job check, and it does not
 measure row geometry or cross-band alignment. These checks remain open in `TODO.md`.
+
+On September 27, the live Dagster image matched the repository geometry-review, COG-review, and
+processor-option files byte for byte. Its RGB options specify high feature and point-cloud
+quality, lossless DEFLATE, and `--skip-3dmodel`. The multispectral options also specify camera
+radiometric calibration and automatic primary-band selection. The separate February 8 RGB and
+spectral trial manifests used their respective options, omitted `--fast-orthophoto` and
+`--ignore-gsd`, and requested 0.1 cm orthophoto resolution. Their effective native resolutions
+were about 0.717 and 1.217 cm per pixel, respectively. These were isolated trials, not admitted
+standard-batch processor Jobs.
+
+The deployed COG-review function read the current Cc boundary and both public February 8 Cc
+COGs. RGB passed with 100% sampled valid area; spectral passed with 99.82%. The native-raster,
+row, and spectral-window findings are in `ORIENTATION_SOURCE_AUDIT.md`. This live function
+check does not prove the standard controller invoked either publication gate. The durable
+September 18 batch still records 50 completed, 3 excluded, and 9 failed entries, with no active
+candidate or new standard processor after the gate rollout. Keep the new-job and same-source
+quality comparison requirements open.
 
 ## Sources
 
