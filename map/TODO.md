@@ -212,8 +212,12 @@
         Produce a native-grid COG with a valid mask without repeating the full ODM render.
     - [x] Check native sentinel, zero, and valid windows; preserve four float32 bands and prove
           an internal mask on a native transition window. Extend the coverage gate to read it.
-    - [ ] Scan the complete native grid for unexpected values, create the full masked COG, and
+    - [/] Scan the complete native grid for unexpected values, create the full masked COG, and
           verify base pixels, mask, overviews, and boundary coverage before replacement.
+      - [x] Launch the isolated `map-h4-cog-native-mask-20260927` Job with checked source
+            identity, script, disk, and empty trial prefixes.
+      - [ ] Verify its terminal scan report, lossless four-band candidate, internal mask,
+            overview behavior, S3 readback, and native H4 valid pixels.
   - [ ] Verify its public COG, coverage, preview, STAC item, and source URI. Then repair the
         failed approval state and write a successful completion report. Preserve the current
         public object until a verified replacement is ready. The current 96 GB COG and STAC
