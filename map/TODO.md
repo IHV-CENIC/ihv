@@ -28,34 +28,6 @@
 
 ## Priority Tasks
 
-- [x] Review mixed-view February 8 set `DJI_202602081241_003`. Classify its 298 oblique RGB
-      images among 697 headers, check for video-associated or foreign media, and decide which
-      images belong in a nadir mosaic. Keep the mixed set on hold until the source decision is
-      recorded. See `ORIENTATION_SOURCE_AUDIT.md`.
-
-- [x] Test a separate February 8 `DJI_202602081241_003` nadir-only mosaic from families
-      `0298`–`0696`. Recheck the 1,995 selected object identities and all-image orientation,
-      then measure source overlap before admitting a processor. Run an isolated quality-gated
-      trial only if the source passes. Verify geometry, valid pixels, and publication for each
-      derived product. Keep the mixed-source hold separate. See `ORIENTATION_SOURCE_AUDIT.md`.
-  - [x] Check all 1,995 selected image headers and the 399-family source inventory. Measure
-        estimated footprint overlap and match RGB and Green images in the weak low-altitude
-        area. Keep RGB and four-band spectral inputs separate.
-  - [x] Finish and archive the RGB and spectral ODM metadata preflights. Verify both saved
-        source-byte manifests before starting their processors.
-  - [x] Add grouped `BLOCKS/Cb+Cc` coverage resolution against the separate Cb and Cc
-        boundaries, with local pass and hold tests.
-  - [x] Deploy the grouped-block coverage gate and verify the live Cb and Cc lookup.
-  - [x] Finish the isolated RGB trial. Check reconstructed shots, camera geometry, valid
-        pixels, row shape, and source lineage. Publish only a verified product.
-  - [x] Hold the RGB result with its inverted sparse geometry. Test a constrained camera fit
-        against the 399 selected JPGs before any RGB publication. Require plausible intrinsics
-        and camera height above nearby points before another dense RGB run.
-  - [x] Register one catalog record for the physical Cb+Cc source at its exact S3 path. Keep
-        its mixed-view processing hold and verify the live STAC item has no block alias.
-  - [x] If only Cc passes, publish a Cc product with exact nadir-selection lineage to the
-        physical source. Do not create a Cc source alias or claim Cb coverage.
-
 - [ ] Recover the two missing March 25 M3M D videos before moving their source folders.
   - [ ] Obtain an owner-side Nextcloud deleted-files check or another original backup for
         `DJI_202603251241_001` and `DJI_202603251254_002`. The current account cannot read the
@@ -119,13 +91,19 @@
 
 - [ ] Finish sorting acceptance and its pending production work.
   - [x] Screen the 50 completed entries against live COG URLs, STAC items, and sampled valid
-        pixels. Forty-seven public rasters had data assets and nonzero sampled valid pixels;
-        two quality holds lack data assets, and one duplicate item was retired. See
-        `SEPTEMBER_ACCEPTANCE_LIVE_SCREEN.md`.
+        pixels. The first screen found 47 data assets, two quality holds, and one retired
+        duplicate. The subsequent native-grid review held March 3 G+N, leaving 46 data assets
+        and three quality holds. See `SEPTEMBER_ACCEPTANCE_LIVE_SCREEN.md` and
+        `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
   - [ ] Measure native valid pixels inside each assigned boundary where no current quality
         audit exists. Resolve each of the 21 processing holds by source recovery, verified
         video frames with GPS, or a recorded scope decision. Track ODM failures under the
         orthomosaic task below.
+    - [x] Measure March 3 `DJI_202603031519_004` against G and N. Valid alpha covers 15.99% of
+          G and 99.43% of N. Hold the combined public raster with no data asset.
+    - [ ] Review N optical quality and spectral alignment, then publish a native-pixel-verified
+          N-only clip under its correct identity if it passes. Keep G out of that product and
+          seek other G source coverage. See `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
   - [ ] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its catalog item is gone, but the redundant COG object remains.
     - [ ] Resolve July 13 `DJI_202607131232_005` as a raster candidate. Its paired video source
