@@ -91,3 +91,20 @@ camera-path reports, and frame hashes are at
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-sparse-trial-20260927/evidence.tgz`.
 Its SHA-256 is `ec8ae41e50e96ee2bc7812adb6fc73c7232ab774f37dc36989c0d51407a877cb`; S3 readback
 matched.
+
+## Independent moving pass
+
+We extracted 72 frames at 6 fps from 330–342 seconds of the same D video. This pass flies in
+the opposite direction from the first trial. A separate COLMAP model used the same fixed 640 px
+focal setting and registered all 72 frames. It contains 28,420 sparse points and has 0.284 px
+mean reprojection error. After a free 3D similarity fit, its camera path has 0.250 m horizontal
+RMS error against timed SRT positions. The fitted path is 82.70 m; SRT records 83.19 m. The
+model scale is 6.659 m per model unit, compared with 6.578 m in the first pass.
+
+This independent moving pass supports the diagnostic focal setting. It does not provide native
+camera intrinsics or prove that the two passes share matched ground points. Keep the raster
+hold until cross-pass geometry and optical coverage pass review. The second model, reports,
+settings, and frame hashes are at
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-independent-pass-20260927/evidence.tgz`.
+Its SHA-256 is `46366826c71bf8e0970dc1f5ebeb183fb98ada717d9055fd0b4bce68f5eb800f`; S3 readback
+matched.

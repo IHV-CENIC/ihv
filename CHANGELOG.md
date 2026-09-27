@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Repeat the May 29 Cb sparse trial on the opposite moving pass. Its 72 cameras fit the SRT
+  path with the same fixed focal setting; keep native calibration and cross-pass checks open.
 - Reconstruct a short May 29 Cb video pass with 72 frames. A fixed 640 px focal trial fits the
   timed SRT path; free calibration fails. Keep calibration, cross-pass, and raster checks open.
 - Format three map review records for the repository lint gate and refresh the open YOLO type

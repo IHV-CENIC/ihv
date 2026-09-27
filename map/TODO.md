@@ -205,8 +205,10 @@
         matches. A link between passes is unproved.
   - [x] Reconstruct one 6 fps pass. All 72 frames register. A fixed 640 px focal length fits
         the SRT path. Free calibration fails.
-  - [ ] Verify the focal length from source data or a second moving pass. Then verify links
-        between passes and their SRT paths.
+  - [x] Repeat the 640 px camera setting on an independent moving pass. All 72 frames register,
+        and its camera path fits the SRT track at 0.250 m horizontal RMS.
+  - [ ] Verify native camera intrinsics or calibration stability, then test links between the
+        two passes and their timed SRT paths.
   - [ ] Make a held raster after geometry checks. Verify its location, native valid pixels, and
         Cb optical coverage before clearing the hold.
 - [x] Make scheduled intake regenerate the same-day area assessment before future move batches.
