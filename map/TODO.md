@@ -144,15 +144,18 @@
     held. Verify a complete replacement before restoring its public raster asset. See
     `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
     - [x] Review the full `1308_003` OpenSfM trial against source GPS and the held camera path.
-      Job `map-odm-july27-1308-full-opensfm-20260927` completed with all 517 Green shots in one
-      component and no large adjacent pose jumps. Keep its output separate from the public catalog.
+          Job `map-odm-july27-1308-full-opensfm-20260927` completed with all 517 Green shots in
+          one component and no large adjacent pose jumps. Keep its output separate from the
+          public catalog.
     - [/] Stage an isolated `1233_002` plus `1308_003` OpenSfM trial and compare within-source
-          paths and the cross-source seam. Then check a replacement raster at stable landmarks
-          and across all four Big-route boundaries before removing the quality hold.
+      paths and the cross-source seam. Then check a replacement raster at stable landmarks and
+      across all four Big-route boundaries before removing the quality hold.
       - [x] Verify both current source inventories and launch the isolated `r3` Job on a node
-            with checked local disk. Preserve the reviewed preflight and keep public assets held.
-      - [ ] Wait for terminal upload verification, compare reconstructed cameras with source GPS
-            and the held join, and decide whether the third source or processing path needs review.
+            with checked local disk. Preserve the reviewed preflight and keep public assets
+            held.
+      - [ ] Wait for terminal upload verification, compare reconstructed cameras with source
+            GPS and the held join, and decide whether the third source or processing path needs
+            review.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without
         the historical controller overlay. The September batch is terminal with 50 completed,
         nine failed, and three excluded entries; do not restart v23 as a queue recovery. Verify
@@ -195,25 +198,31 @@
       approach and verify geometry before replacing the published layer. See
       `JULY27_H4_FLIGHT_SETTINGS.md`.
 
-- [ ] Resolve the May 29 Cb video's frame-extraction hold only with verified frames, GPS, and
-      optical overlap for a Cb raster candidate. Keep its contextual Cb video link; do not
-      claim H4 coverage from it. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
+- [/] Resolve the May 29 Cb video's frame-extraction hold only with verified frames, GPS, and
+  optical overlap for a Cb raster candidate. Keep its contextual Cb video link; do not claim H4
+  coverage from it. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
+  - [x] Check two short Cb frame windows and their SRT poses. A 6 fps pass has local feature
+        matches. A link between passes is unproved.
+  - [ ] Run sparse reconstruction on one 6 fps pass. Compare camera poses with timed SRT
+        locations and assess Cb raster use.
+  - [ ] If sparse geometry passes, verify links between passes, georeferencing, native valid
+        pixels, and Cb optical coverage before clearing the hold.
 - [x] Make scheduled intake regenerate the same-day area assessment before future move batches.
-  Retain individual and union coverage with overlap counted once. The September 18 deferred
-  move queue was applied; do not replay it. See `DEFERRED_M3M_MOVE_RECONCILIATION.md`,
-  `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, `RETURN_FLIGHT_COVERAGE.md`, and
-  `MISSION_CONTINUATION_REVIEW.md`.
+      Retain individual and union coverage with overlap counted once. The September 18 deferred
+      move queue was applied; do not replay it. See `DEFERRED_M3M_MOVE_RECONCILIATION.md`,
+      `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, `RETURN_FLIGHT_COVERAGE.md`, and
+      `MISSION_CONTINUATION_REVIEW.md`.
   - [x] Add the reviewed individual and same-day group area report to the scheduled intake job.
   - [x] Deploy the Dagster change and verify a live full run, its persisted area report, and
         overlap-counted union before using it in a future move review.
 
 - [ ] Reconcile the December 16 H4 full-resolution COG and recovery record.
   - [/] Define and verify valid-pixel semantics for the existing four-band float32 orthophoto.
-        Produce a native-grid COG with a valid mask without repeating the full ODM render.
+    Produce a native-grid COG with a valid mask without repeating the full ODM render.
     - [x] Check native sentinel, zero, and valid windows; preserve four float32 bands and prove
           an internal mask on a native transition window. Extend the coverage gate to read it.
     - [/] Scan the complete native grid for unexpected values, create the full masked COG, and
-          verify base pixels, mask, overviews, and boundary coverage before replacement.
+      verify base pixels, mask, overviews, and boundary coverage before replacement.
       - [x] Launch the isolated `map-h4-cog-native-mask-20260927` Job with checked source
             identity, script, disk, and empty trial prefixes.
       - [ ] Verify its terminal scan report, lossless four-band candidate, internal mask,

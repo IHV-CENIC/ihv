@@ -40,3 +40,27 @@ boundaries, 12 sampled D frames, and contact sheet. It is at
 The archive SHA-256 is `82327ac2700e9b6ff31769d6a153eb5f81a7b4cd41388dacf23559138bab61de`. S3
 readback matched it. The local review directory is `tmp/may29-1411-review-20260925/`. No source
 file or hold changed in this review.
+
+## September 27 frame feasibility sample
+
+The first D video is 3,763,233,607 bytes in the current S3 object. We extracted two 12-second
+windows at 210 and 330 seconds at 3 frames per second. We also extracted the 210-second window
+at 6 frames per second. All 144 frames are 1920×1080. The SRT places both windows on moving Cb
+passes with a stable −30.4° gimbal pitch. Their paths come within 5.24 m by GPS, but the camera
+views face opposite directions. The sample is a local test, not a survey-wide frame plan.
+
+SIFT matches on 960×540 copies of the 6 fps window found 172–422 geometric inliers between each
+adjacent pair. The median was 290 across 71 pairs. At a two-frame gap, the minimum was 23 and
+the median was 71. At a one-second gap, many pairs had fewer than eight ratio matches. The 3
+fps windows each had a continuous adjacent-pair chain, with at least 40 and 38 inliers in the
+210- and 330-second windows. A test across the last six frames of each 3 fps window found at
+most six inliers, including tests after rotating the second view by 180°. It did not establish
+a cross-pass link. Inlier spread is feature support, not image or ground overlap.
+
+The sample supports a bounded sparse reconstruction of one 6 fps pass. It does not verify a
+georeferenced Cb mosaic, native valid pixels, cross-pass geometry, or optical coverage. Keep
+the frame-extraction and raster hold. The scripts, match reports, extraction settings, and
+hashes of all 144 extracted frames are at
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-frame-feasibility-20260927/evidence.tgz`.
+Its SHA-256 is `f9e654b60c8c70c7e10b1b8a3aa4cc2ca0aa936e6d59c7975c2be91f045a8de1`; S3 readback
+matched. The local work is in `tmp/may29-1411-frame-trial-20260927/`.

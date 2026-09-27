@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Sample May 29 Cb video frames at 3 and 6 fps with timed SRT poses. Verify a local 6 fps match
+  chain, archive the evidence, and keep sparse geometry and cross-pass checks open.
 - Define a sampled December 16 H4 native validity rule and verify a four-band masked COG on a
   transition window. Teach the coverage gate to read internal masks and add a guarded windowed
   full-grid scanner. Start an isolated full-source COG trial; keep terminal validation,
@@ -13,8 +15,8 @@
   component and the held 0387–0388 pose jump does not recur. Keep the combined raster held and
   stage the bounded two-source trial.
 - Deploy and verify reviewed area reporting after scheduled unsorted intake. Full Dagster run
-  `dd281510` succeeded, and S3 readback confirmed seven reviewed sets and one same-day group;
-  a live PostGIS overlap check confirmed that union area counts overlap once.
+  `dd281510` succeeded, and S3 readback confirmed seven reviewed sets and one same-day group; a
+  live PostGIS overlap check confirmed that union area counts overlap once.
 - Reconcile the already applied September 18 M3M move queue against live S3 paths. All 35
   approved assignments are present after the reviewed July 3 F/I split; preserve two excluded
   upload fragments and remove the stale repeat-move task.
