@@ -190,6 +190,16 @@ median best-neighbor overlap was 78.5%–78.8%, with four frames below 60%. The 
 was 76.2%–76.8%, with 10–16 frames below 60%. Terrain height and the yaw convention limit this
 estimate. It is not a measure of feature registration or raster coverage.
 
+A separate 1 m grid screen used the current Cb and Cc polygons, the MRK camera centers, the
+image altitude and focal length, and two yaw conventions. The Cb and Cc polygon hashes matched
+the live PostGIS geometries. Six selected camera centers fell inside Cb, 392 inside Cc, and one
+outside both. Estimated RGB footprints covered 49.2%–51.4% of Cb and 100% of Cc. Green
+footprints covered 40.1%–42.5% of Cb and at least 99.99% of Cc. This is a flat-ground source
+estimate. It does not measure valid orthophoto pixels or pass the 99% COG boundary gate. The
+[source boundary screen](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/source-boundary-screen.tgz)
+contains its inputs, script, and result. Its S3 readback SHA-256 is
+`e6802628880bea8448ef4ce6448a3764d0becfbfd2ba211e6861e02dc5a08355`.
+
 An optical check targeted the low segment and sampled the start, middle, and end. SIFT with a
 mutual ratio test and RANSAC found at least 255 inliers in each of 33 checked RGB pairs and at
 least 219 inliers in each of 33 checked Green pairs. The inlier hull covered at least 50.0% of
@@ -231,6 +241,11 @@ include the first RGB failure log and have readback SHA-256
 `be6957a0a185b39055ad224dab9b0b825e00e668755b55710c11836761fc7af8`. Both processor results
 remain pending. No February 8 nadir trial has passed geometry, valid-pixel, or publication
 checks.
+
+The live catalog had no record for the physical Cb+Cc source at this review. The possible Cc
+publication prefix had no objects. A passing Cc product would need a single record for the
+physical source and exact nadir-selection lineage. It must not create a Cc source alias or
+claim that this selection covers Cb.
 
 ## Completed-source RGB screen: first five candidates
 

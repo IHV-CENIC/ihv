@@ -51,6 +51,9 @@
   - [ ] Finish the isolated RGB and spectral trials. Check reconstructed shots, geometry, valid
         pixels in each block, row shape, band alignment, and source lineage. Publish only a
         verified product; keep the mixed-source approval on hold until then.
+  - [ ] Before publication, register one catalog record for the physical Cb+Cc source if it is
+        still absent. If only Cc passes, publish a Cc product with lineage to that source. Do
+        not create a Cc source alias or claim Cb coverage from the nadir selection.
 
 - [ ] Recover the two missing March 25 M3M D videos before moving their source folders.
   - [ ] Check the shared-folder owner's Nextcloud deleted files or another original backup for

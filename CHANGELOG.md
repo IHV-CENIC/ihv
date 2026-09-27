@@ -2,6 +2,8 @@
 
 ## 2026-09-26
 
+- Screen the February 8 nadir source footprints against live Cb and Cc boundaries. Archive the
+  reproducible estimate and record the physical-source catalog and Cc publication checks.
 - Resolve each block in a grouped `BLOCKS` product path for the COG coverage gate. Deploy the
   updated Dagster image and verify the live Cb and Cc lookup for the February 8 trial.
 - Verify all 1,995 selected February 8 nadir image headers and test 33 targeted RGB and Green
