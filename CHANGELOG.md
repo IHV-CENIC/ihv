@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Screen May 29 Cb frame pairs near two video paths. The strongest match has six inliers, so
+  keep the cross-pass ground link and raster hold open.
 - Repeat the May 29 Cb sparse trial on the opposite moving pass. Its 72 cameras fit the SRT
   path with the same fixed focal setting; keep native calibration and cross-pass checks open.
 - Reconstruct a short May 29 Cb video pass with 72 frames. A fixed 640 px focal trial fits the

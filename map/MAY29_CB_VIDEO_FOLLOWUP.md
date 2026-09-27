@@ -108,3 +108,19 @@ settings, and frame hashes are at
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-independent-pass-20260927/evidence.tgz`.
 Its SHA-256 is `46366826c71bf8e0970dc1f5ebeb183fb98ada717d9055fd0b4bce68f5eb800f`; S3 readback
 matched.
+
+## Cross-pass frame screen
+
+The two 12-second windows have a 5.09 m closest aircraft-position pair in the timed SRT. Of
+5,184 possible frame pairs, 52 have camera positions within 12 m. We selected up to five
+nearest pairs per first-window frame, giving 40 pairs. We tested each with the second view at
+zero and 180 degrees. The 80 SIFT and homography tests found at most 14 ratio matches and six
+geometric inliers. No tested pair supplies a reliable shared-point link. Aircraft proximity
+does not prove that the cameras see the same ground.
+
+This screen covers only the two sampled windows. A full-video view and GPS review may find
+other overlap. Keep the Cb raster hold and test a viable cross-pass link before dense output.
+The scripts, candidate list, match report, and frame hashes are at
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-cross-pass-20260927/evidence.tgz`.
+Its SHA-256 is `62ef48852922d12946c56426d0c8bb1756fbcee7d8138fb8db952007a2af93fe`; S3 readback
+matched.

@@ -207,8 +207,10 @@
         the SRT path. Free calibration fails.
   - [x] Repeat the 640 px camera setting on an independent moving pass. All 72 frames register,
         and its camera path fits the SRT track at 0.250 m horizontal RMS.
-  - [ ] Verify native camera intrinsics or calibration stability, then test links between the
-        two passes and their timed SRT paths.
+  - [x] Screen frame pairs near the two sample paths by GPS. The strongest cross-pass test has
+        six inliers, so it does not prove a shared ground link.
+  - [ ] Verify native camera intrinsics or calibration stability. Review other video windows
+        for a shared ground link between passes and compare their timed SRT paths.
   - [ ] Make a held raster after geometry checks. Verify its location, native valid pixels, and
         Cb optical coverage before clearing the hold.
 - [x] Make scheduled intake regenerate the same-day area assessment before future move batches.
