@@ -37,6 +37,35 @@ Append each set name to its listed location to get the current source prefix.
 | `DJI_202607301248_002` | `IHV/SORTED/UGCS/Ca-Cc/2026-07-30/m3m`     | Sorted   |      20 |
 | `DJI_202607301322_003` | `IHV/SORTED/UGCS/Ca-Cc/2026-07-30/m3m`     | Sorted   |      16 |
 
+## July 13 B North video source review
+
+On September 27, the sorted `DJI_202607131232_005` folder held one paired D/F video and two SRT
+files. All four current object sizes matched the saved acceptance inventory. The two current
+MP4 ETags differ from their old unsorted ETags after the copy. Both SRT ETags still match. This
+comparison does not establish full video byte identity with the old location.
+
+The down-camera SRT has 7,889 GPS samples: 6,784 in B North, 358 in B South, and 747 outside
+the blocks. The front-camera SRT has 7,900 samples and agrees on the route. Both match their
+video durations within one second. The reported gimbal pitch stays between −45° and −44.9°; no
+sample is at or below −80°. Three extracted frames from each MP4 show vineyard footage. The
+down camera shows RGB; the front camera shows false color. The nearest SRT aircraft sample for
+each requested frame time is within 0.02 seconds. The extracted JPEGs do not contain GPS tags.
+
+The live source and public STAC item `drone-rgb-video-20260713-mixed-dji-202607131232-005-0001`
+now hold both videos, both SRTs, and the reviewed aircraft path. The item has no single block
+ID. B North and B South STAC bounding-box searches both find it. This is video context, not a
+viewed-ground footprint or an orthomosaic. The processing hold remains open for a bounded
+down-camera RGB frame trial with SRT poses, overlap checks, and valid-raster-pixel review. Do
+not count this source as a published mosaic.
+
+The
+[source review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july13-bnorth-video-scope-20260927/source-evidence.tgz)
+has SHA-256 `d3819dc61c95fb90a1dbcf4aa295f622beb35701b10706763ac7b4a56b9af150`. The
+[catalog evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july13-bnorth-video-scope-20260927/catalog-evidence.tgz)
+has SHA-256 `35ad0755f0159657939bd1599aca005bbb55d531853ce0e794a80e8ad0c869fc`. Both archives
+passed S3 readback. The catalog evidence includes the rollback simulation script, live record
+and STAC readbacks, public item and searches, and frame-to-SRT sample links.
+
 ## July 30 transfer-fragment cleanup
 
 Two sorted July 30 sets each contained an exact Nextcloud `-chunking-...-4-0` transport

@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Register July 13 `DJI_202607131232_005` as one reviewed paired-video source with its B North
+  and B South aircraft path, exact MP4/SRT assets, and no block alias. Verify sampled frames
+  and GPS, and keep the frame-derived mosaic hold open.
 - Restart the approved corrected May 27 Big 2 batch on the current Dagster image. Verify that
   the new controller submits its source-transfer Job and the durable state advances from
   `queued` to `odm_download_submitted`. Keep processor and product quality checks open.
