@@ -67,8 +67,15 @@ python -m ingestion.capture_coverage_review \
 
 Omit `--set` to replay all seven sets. A future source move needs a new verified
 `current_source_prefix` in the manifest. Keep the original reviewed source prefix and digest.
-The area report is an explicit review input. Scheduled intake does not yet generate area
-coverage. This replay does not approve assignments, group sets, move media, or tag objects.
+The area report is an explicit review input. The scheduled intake job now has a downstream
+`reviewed_coverage_after_intake` step. It rechecks this versioned manifest's source inventory,
+sidecar bytes, and boundary revision, then writes `reviewed-capture-coverage.json` with
+individual areas and same-day, same-boundary union areas. PostGIS unions overlapping scan
+footprints once. Only groups with at least two reviewed sets receive a group decision. The
+current manifest covers seven sets; new captures require an explicit reviewed scan selection
+before they enter the assessment. This report does not approve assignments, move media, or tag
+objects. The new step still needs a live Dagster run and report readback before the scheduled
+path is accepted.
 
 ## Runtime rollout
 

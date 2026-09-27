@@ -89,7 +89,11 @@ The read-only area estimator is
 [`reviewed_capture_scans.json`](../ingestion/reviewed_capture_scans.json). It checks the source
 file listing and each sidecar SHA-256. PostGIS measures the union of separate scan hulls within
 the assigned boundary in UTM zone 10. The manifest stores zero-based GPS ranges. The output
-keeps excluded ranges and reasons.
+keeps excluded ranges and reasons. The scheduled unsorted intake job definition calls this
+estimator after its review-table report. Its separate area report keeps individual decisions
+and unions reviewed sets only when their capture date and assigned boundary match. New sets
+need reviewed scan selections; an unreviewed set does not acquire an inferred coverage estimate
+from the schedule.
 
 A sorted copy must match the reviewed relative filenames and sizes. S3 ETags can change during
 a copy. The estimator checks the telemetry bytes with SHA-256. A pitch band can narrow video

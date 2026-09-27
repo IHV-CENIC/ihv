@@ -57,6 +57,25 @@ def unsorted_media_review_table_defaults() -> dict[str, _Any]:
     }
 
 
+def reviewed_coverage_defaults() -> dict[str, _Any]:
+    """Return paths for the reviewed area report after scheduled intake."""
+
+    return {
+        "manifest_path": _os.environ.get(
+            "MAP_REVIEWED_COVERAGE_MANIFEST_PATH",
+            "/workspace/ingestion/reviewed_capture_scans.json",
+        ),
+        "output_path": _os.environ.get(
+            "MAP_REVIEWED_COVERAGE_OUTPUT_PATH",
+            "/var/lib/map-ingestion/reports/reviewed-capture-coverage.json",
+        ),
+        "final_report_root": _os.environ.get(
+            "MAP_UNSORTED_FINAL_REPORT_ROOT",
+            _dagster_artifact_root_default("reports"),
+        ),
+    }
+
+
 def map_cluster_smoke_defaults() -> dict[str, _Any]:
     """Return defaults for the bounded in-cluster ingestion smoke job.
 
@@ -112,14 +131,17 @@ def map_cluster_smoke_defaults() -> dict[str, _Any]:
 
 MAP_VALIDATION_REPORTS_DEFAULTS = map_validation_reports_defaults()
 UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS = unsorted_media_review_table_defaults()
+REVIEWED_COVERAGE_DEFAULTS = reviewed_coverage_defaults()
 MAP_CLUSTER_SMOKE_DEFAULTS = map_cluster_smoke_defaults()
 
 
 __all__ = [
     "MAP_CLUSTER_SMOKE_DEFAULTS",
     "MAP_VALIDATION_REPORTS_DEFAULTS",
+    "REVIEWED_COVERAGE_DEFAULTS",
     "UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS",
     "map_cluster_smoke_defaults",
     "map_validation_reports_defaults",
+    "reviewed_coverage_defaults",
     "unsorted_media_review_table_defaults",
 ]

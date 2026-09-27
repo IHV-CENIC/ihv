@@ -6,6 +6,12 @@ intake-processing helpers remain private dependencies of those declarations.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+from ingestion.capture_coverage_review import (
+    estimate_reviewed_sets as _estimate_reviewed_sets,
+)
 from ingestion.capture_gallery import publish_report_gallery as _publish_report_gallery
 
 from functools import partial
@@ -26,6 +32,7 @@ from ingestion.dagster.dagster_asset_payloads import (
     unsorted_intake_options as _unsorted_intake_options,
 )
 from ingestion.dagster.dagster_operator_schemas import (
+    REVIEWED_COVERAGE_CONFIG_SCHEMA as _REVIEWED_COVERAGE_CONFIG_SCHEMA,
     UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA as _UNSORTED_CONFIG_SCHEMA,
     UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS as _UNSORTED_DEFAULTS,
 )
@@ -55,7 +62,9 @@ from ingestion.dagster.dagster_schema import (
 from ingestion.dagster.dagster_stage_metadata import (
     report_stage_metadata as _report_stage_metadata,
 )
-from ingestion.dagster.dagster_stage_outputs import report_stage_output as _report_stage_output
+from ingestion.dagster.dagster_stage_outputs import (
+    report_stage_output as _report_stage_output,
+)
 from ingestion.dagster.dagster_report_coordination import (
     acquire_report_operation_lock as _acquire_report_operation_lock,
     release_report_operation_lock as _release_report_operation_lock,
@@ -218,6 +227,34 @@ def unsorted_intake_merge_sets(
         _release_report_operation_lock(context, coordination_token)
 
 
+@op(config_schema=_REVIEWED_COVERAGE_CONFIG_SCHEMA, out=Out(dict))
+def reviewed_coverage_after_intake(context, intake_output: dict[str, Any]) -> Any:
+    """Regenerate reviewed individual and same-day union areas after intake."""
+
+    config = context.op_config
+    manifest = json.loads(Path(config["manifest_path"]).read_text(encoding="utf-8"))
+    report = _estimate_reviewed_sets(manifest)
+    report["intake_report_uri"] = intake_output["published_artifacts"].get(
+        "unsorted_intake", intake_output["unsorted_intake"]["output_path"]
+    )
+    report["intake_run_id"] = context.run_id
+    output_path, report = _write_configured_report(config, "output_path", report)
+    published = _publish_local_artifacts_to_s3(
+        {"reviewed_capture_coverage": output_path},
+        config["final_report_root"],
+    )
+    output = _report_stage_output(output_path, report)
+    metadata = {
+        "output_path": MetadataValue.path(str(output_path)),
+        "reviewed_sets": MetadataValue.int(len(report["sets"])),
+        "same_day_groups": MetadataValue.int(len(report["groups"])),
+    }
+    if published:
+        metadata["s3_reports"] = MetadataValue.json(published)
+    yield AssetMaterialization(asset_key="reviewed_capture_coverage", metadata=metadata)
+    yield Output({"report": output, "published_artifacts": published}, metadata=metadata)
+
+
 @job(
     executor_def=_k8s_job_executor,
     config=_unsorted_media_review_table_run_config(),
@@ -229,11 +266,13 @@ def operator_review_table_job() -> None:
     partial_reports = unsorted_intake_set_paths(coordination_token).map(
         unsorted_intake_extract_set
     )
-    unsorted_intake_merge_sets(coordination_token, partial_reports.collect())
+    intake_output = unsorted_intake_merge_sets(coordination_token, partial_reports.collect())
+    reviewed_coverage_after_intake(intake_output)
 
 
 __all__ = [
     "operator_review_table_job",
+    "reviewed_coverage_after_intake",
     "unsorted_intake_extract_set",
     "unsorted_intake_merge_sets",
     "unsorted_intake_set_paths",

@@ -16,6 +16,7 @@ from ingestion.dagster.dagster_sorted_media_defaults import (
 from ingestion.dagster.dagster_operational_config import (
     MAP_CLUSTER_SMOKE_DEFAULTS as _MAP_CLUSTER_SMOKE_DEFAULTS,
     MAP_VALIDATION_REPORTS_DEFAULTS as _MAP_VALIDATION_REPORTS_DEFAULTS,
+    REVIEWED_COVERAGE_DEFAULTS as _REVIEWED_COVERAGE_DEFAULTS,
     UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS as _UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
 )
 import ingestion.dagster.dagster_step_config as _dagster_step_config
@@ -62,6 +63,7 @@ def unsorted_media_review_table_run_config() -> dict[str, _Any]:
             "unsorted_intake_set_paths": op_config,
             "unsorted_intake_extract_set": op_config,
             "unsorted_intake_merge_sets": op_config,
+            "reviewed_coverage_after_intake": _REVIEWED_COVERAGE_DEFAULTS,
         }
     )
     run_config["execution"] = _k8s_step_execution_config(

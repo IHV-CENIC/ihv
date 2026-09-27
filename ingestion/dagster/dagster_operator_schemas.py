@@ -13,6 +13,7 @@ from ingestion.dagster.dagster_sorted_media_defaults import (
     SORTED_MEDIA_REGISTRATION_DEFAULTS as _SORTED_MEDIA_REGISTRATION_DEFAULTS,
 )
 from ingestion.dagster.dagster_operational_config import (
+    REVIEWED_COVERAGE_DEFAULTS as _REVIEWED_COVERAGE_DEFAULTS,
     UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS as _UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
 )
 from ingestion.dagster.dagster_run_config import (
@@ -133,12 +134,22 @@ UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA = _config_schema_from_defaults(
     },
 )
 
+REVIEWED_COVERAGE_CONFIG_SCHEMA = _config_schema_from_defaults(
+    _REVIEWED_COVERAGE_DEFAULTS,
+    {
+        "manifest_path": _String,
+        "output_path": _String,
+        "final_report_root": _String,
+    },
+)
+
 UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA = _config_schema_from_defaults(
     _UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
     {"output_base_path": _String},
 )
 
 __all__ = [
+    "REVIEWED_COVERAGE_CONFIG_SCHEMA",
     "SORTED_MEDIA_METADATA_CONFIG_SCHEMA",
     "SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA",
     "UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA",

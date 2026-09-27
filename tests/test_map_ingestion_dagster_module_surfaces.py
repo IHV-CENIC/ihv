@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 from importlib.util import find_spec
 from pathlib import Path
 
@@ -159,10 +160,17 @@ def test_report_stage_payload_consumers_use_the_canonical_owner() -> None:
         "ingestion/dagster/dagster_unsorted_intake_parallel.py",
     ):
         source = Path(module_path).read_text(encoding="utf-8")
-        assert (
-            "from ingestion.dagster.dagster_stage_outputs import "
-            "report_stage_output as _report_stage_output"
-        ) in source
+        imports = (
+            alias
+            for node in ast.walk(ast.parse(source))
+            if isinstance(node, ast.ImportFrom)
+            and node.module == "ingestion.dagster.dagster_stage_outputs"
+            for alias in node.names
+        )
+        assert any(
+            alias.name == "report_stage_output" and alias.asname == "_report_stage_output"
+            for alias in imports
+        )
         assert "_report_stage_output(" in source
         assert '"summary": dict(report.get("summary") or {})' not in source
 
@@ -386,6 +394,7 @@ def test_parallel_dagster_jobs_expose_only_job_and_op_operations() -> None:
 
     assert set(dagster_unsorted_intake_parallel.__all__) == {
         "operator_review_table_job",
+        "reviewed_coverage_after_intake",
         "unsorted_intake_extract_set",
         "unsorted_intake_merge_sets",
         "unsorted_intake_set_paths",

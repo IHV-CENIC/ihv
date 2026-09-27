@@ -5,8 +5,10 @@ from __future__ import annotations
 from hashlib import sha256
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+import ingestion.capture_coverage_review as coverage_review
 
 from ingestion.capture_coverage_estimate import (
     measure_footprint_area,
@@ -167,3 +169,131 @@ def test_reviewed_manifest_preserves_return_and_empty_sidecar_evidence() -> None
     assert july14["boundary_scope"] == [{"type": "vineyard_block", "id": "F"}]
     assert [row["point_count"] for row in july14["sidecars"][-2:]] == [0, 9]
     assert all(row["retained_ranges"] == [] for row in july14["sidecars"][-2:])
+
+
+def test_reviewed_same_day_group_unions_only_shared_date_and_boundary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two incomplete scans can form one complete same-day union, never a cross-date one."""
+
+    class Cursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def execute(self, *_args: object) -> None:
+            return None
+
+        def fetchall(self):
+            return [
+                (
+                    "P",
+                    "vineyard_block",
+                    json.dumps({"type": "Polygon", "coordinates": []}),
+                )
+            ]
+
+    class Store:
+        schema = "gis"
+
+        def __init__(self) -> None:
+            self.connection = SimpleNamespace(cursor=lambda: Cursor())
+
+        def close(self) -> None:
+            return None
+
+    class S3:
+        def get_object(self, **_kwargs: object):
+            return {"Body": SimpleNamespace(read=lambda: b"scan")}
+
+    monkeypatch.setattr(coverage_review, "LiveCatalogStore", SimpleNamespace(from_env=Store))
+    monkeypatch.setattr(coverage_review, "review_action_s3_client", lambda _config: S3())
+    monkeypatch.setattr(
+        coverage_review, "spatial_boundary_polygons_from_records", lambda _rows: None
+    )
+    monkeypatch.setattr(
+        coverage_review,
+        "_snapshot",
+        lambda *_args: SimpleNamespace(
+            revision="reviewed-revision",
+            polygons=SimpleNamespace(vineyard_blocks=None, ugcs_route_boundaries=None),
+        ),
+    )
+    monkeypatch.setattr(coverage_review, "_verify_source_inventory", lambda *_args: [])
+    monkeypatch.setattr(
+        coverage_review,
+        "reviewed_scan_footprint",
+        lambda _blob, _extension, sidecar, **_kwargs: (
+            {"type": "Polygon", "scan": sidecar["key"]},
+            {},
+        ),
+    )
+    measured: list[list[str]] = []
+
+    def measure(_cursor: object, footprints: list[dict], _boundaries: list[dict]):
+        names = sorted({item["scan"] for item in footprints})
+        measured.append(names)
+        return {
+            "boundary_area_m2": 100.0,
+            "covered_area_m2": 45.0 * len(names),
+            "ratio": 0.45 * len(names),
+        }
+
+    monkeypatch.setattr(coverage_review, "measure_footprint_area", measure)
+
+    def capture(name: str, date: str) -> dict:
+        return {
+            "set_id": name,
+            "capture_date": date,
+            "source_prefix": f"source/{name}",
+            "source_manifest_sha256": "digest",
+            "sidecars": [{"key": f"source/{name}/track.srt"}],
+            "boundary_scope": [{"type": "vineyard_block", "id": "P"}],
+        }
+
+    report = coverage_review.estimate_reviewed_sets(
+        {
+            "schema_version": 1,
+            "source_bucket": "bucket",
+            "boundary_revision": "reviewed-revision",
+            "sets": [
+                capture("a", "2026-07-14"),
+                capture("b", "2026-07-14"),
+                capture("c", "2026-07-15"),
+            ],
+        }
+    )
+    assert [row["associations"][0]["decision"] for row in report["sets"]] == [
+        "incomplete",
+        "incomplete",
+        "incomplete",
+    ]
+    assert len(report["groups"]) == 1
+    assert report["groups"][0]["set_ids"] == ["a", "b"]
+    assert report["groups"][0]["area"]["ratio"] == 0.9
+    assert report["groups"][0]["decision"] == "complete_group"
+    assert report["summary"] == {
+        "reviewed_set_count": 3,
+        "same_day_group_count": 1,
+        "complete_group_count": 1,
+    }
+    assert measured[-1] == ["source/a/track.srt", "source/b/track.srt"]
+
+    with pytest.raises(ValueError, match="duplicate reviewed set ID"):
+        coverage_review.estimate_reviewed_sets(
+            {
+                "schema_version": 1,
+                "source_bucket": "bucket",
+                "boundary_revision": "reviewed-revision",
+                "sets": [capture("a", "2026-07-14"), capture("a", "2026-07-14")],
+            }
+        )
+
+
+def test_coverage_threshold_keeps_group_exception_strict() -> None:
+    area = {"ratio": 0.85}
+    assert coverage_review._coverage_decision(area, 0.85, group=False) == "complete"
+    assert coverage_review._coverage_decision(area, 0.85, group=True) == "incomplete"
+    assert coverage_review._coverage_decision(None, 0.85, group=True) == "unknown"

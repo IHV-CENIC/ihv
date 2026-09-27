@@ -59,6 +59,7 @@ def test_unsorted_review_table_run_config_is_zero_config_ready() -> None:
     run_config = unsorted_media_review_table_run_config()
 
     assert dagster_op_names(run_config) == {
+        "reviewed_coverage_after_intake",
         "unsorted_intake_extract_set",
         "unsorted_intake_merge_sets",
         "unsorted_intake_set_paths",
@@ -84,6 +85,9 @@ def test_unsorted_review_table_run_config_is_zero_config_ready() -> None:
     assert intake["extractor_local_root"] == ""
     assert intake["max_extractor_output_bytes"] == 64_000
     assert intake["output_path"].endswith("unsorted-media-intake-full.json")
+    coverage = dagster_op_config(run_config, "reviewed_coverage_after_intake")
+    assert coverage["manifest_path"].endswith("ingestion/reviewed_capture_scans.json")
+    assert coverage["output_path"].endswith("reviewed-capture-coverage.json")
     review = dagster_op_config(run_config, "unsorted_intake_merge_sets")
     assert review["output_base_path"].endswith("unsorted-media-review-table")
     assert review["final_report_root"] == f"{DEFAULT_DAGSTER_S3_ARTIFACT_ROOT}/reports"

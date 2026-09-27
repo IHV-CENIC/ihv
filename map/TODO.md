@@ -194,10 +194,14 @@
 - [ ] Resolve the May 29 Cb video's frame-extraction hold only with verified frames, GPS, and
       optical overlap for a Cb raster candidate. Keep its contextual Cb video link; do not
       claim H4 coverage from it. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
-- [ ] Make scheduled intake regenerate the same-day area assessment before future move batches.
-      Retain individual and union coverage with overlap counted once. The September 18 deferred
-      move queue was applied; do not replay it. See `DEFERRED_M3M_MOVE_RECONCILIATION.md`,
-      `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, and `MISSION_CONTINUATION_REVIEW.md`.
+- [/] Make scheduled intake regenerate the same-day area assessment before future move batches.
+  Retain individual and union coverage with overlap counted once. The September 18 deferred
+  move queue was applied; do not replay it. See `DEFERRED_M3M_MOVE_RECONCILIATION.md`,
+  `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, `RETURN_FLIGHT_COVERAGE.md`, and
+  `MISSION_CONTINUATION_REVIEW.md`.
+  - [x] Add the reviewed individual and same-day group area report to the scheduled intake job.
+  - [ ] Deploy the Dagster change and verify a live full run, its persisted area report, and
+        overlap-counted union before using it in a future move review.
 
 - [ ] Reconcile the December 16 H4 full-resolution COG and recovery record.
   - [ ] Define and verify valid-pixel semantics for the existing four-band float32 orthophoto.

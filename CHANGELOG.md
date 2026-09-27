@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Add a reviewed area step after scheduled unsorted intake. It verifies sidecars and source
+  inventories, reports individual and same-day union areas under the 85% policy, and leaves
+  deployment and live readback open.
 - Reconcile the already applied September 18 M3M move queue against live S3 paths. All 35
   approved assignments are present after the reviewed July 3 F/I split; preserve two excluded
   upload fragments and remove the stale repeat-move task.
