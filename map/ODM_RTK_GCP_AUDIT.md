@@ -63,6 +63,11 @@ seconds. Their current publication is visual evidence, not a measured accuracy r
 the position-evidence summary and unverified status with future product metadata so a map user
 does not have to infer this limit from a separate audit.
 
+The repository sorted-ODM product contract now places `absolute_accuracy_status=unverified` in
+public `ihv:processing_metadata`. Registration tests cover its STAC serialization. The new
+field still needs a deployed-image check, and the source RTK solution and correction-age
+summary still needs an extraction path.
+
 ## Evidence
 
 The per-photo header JSON and a summary are archived at

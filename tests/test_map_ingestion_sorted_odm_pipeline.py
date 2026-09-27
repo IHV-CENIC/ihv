@@ -22,6 +22,7 @@ from ingestion.dagster.dagster_sorted_odm_run_config import (
 )
 from ingestion.store import CatalogStore
 from ingestion.pipeline import register_dataset
+from ingestion.stac_items import dataset_to_stac_item
 
 
 def test_sorted_odm_owners_keep_contracts_planning_and_publication_separate() -> None:
@@ -125,6 +126,7 @@ def test_selected_ready_m3m_set_plans_odm_and_published_cog_contract() -> None:
             ),
             "processing_state": "published",
             "processing_metadata": {
+                "absolute_accuracy_status": "unverified",
                 "source_orthophoto_uri": (
                     "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/H4/2026-01-08/m3m/"
                     "DJI_202601081557_002/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
@@ -238,6 +240,37 @@ def test_catalog_registration_skips_missing_cog_then_registers_verified_product(
         "set_name": "DJI_202601081557_002",
         "source": "m3m",
     }
+    assert (
+        dataset_to_stac_item(derived)["properties"]["ihv:processing_metadata"][
+            "absolute_accuracy_status"
+        ]
+        == "unverified"
+    )
+
+
+def test_rgb_product_marks_absolute_accuracy_unverified_in_stac(tmp_path) -> None:
+    """RGB and multispectral products use the same public accuracy status."""
+
+    metadata = _metadata_report()
+    source = metadata["set_validation"]["sets"][0]
+    source["asset_class"] = "drone_rgb_image"
+    source["modality"] = "rgb"
+    report = build_sorted_odm_pipeline_report(
+        metadata,
+        selected_set_id=source["relative_set_path"],
+    )
+    assert report["orthomosaic_products"][0]["modality"] == "rgb_orthomosaic"
+    store = CatalogStore.from_path(tmp_path / "catalog")
+
+    register_published_sorted_odm_products(report, store, public_asset_probe=lambda _uri: True)
+
+    derived = store.dataset_queries.load("derived-odm-h4-202601081557-002")
+    assert (
+        dataset_to_stac_item(derived)["properties"]["ihv:processing_metadata"][
+            "absolute_accuracy_status"
+        ]
+        == "unverified"
+    )
 
 
 def _grouped_registration_report() -> dict[str, Any]:

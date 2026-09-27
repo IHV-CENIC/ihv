@@ -78,9 +78,10 @@
         multispectral products.
   - [ ] Obtain surveyed checkpoints, measure horizontal and vertical residuals, and approve an
         accuracy threshold before making any absolute accuracy claim.
-  - [ ] Record source RTK evidence and unverified absolute accuracy in future product metadata.
-        See `ODM_QUALITY.md`, `ODM_SHOT_COMPLETENESS_GATE.md`, `ODM_COG_COVERAGE_GATE.md`,
-        `ODM_BAND_ALIGNMENT_REVIEW.md`, and `ODM_RTK_GCP_AUDIT.md`.
+  - [/] Mark new sorted-ODM STAC products' absolute accuracy as unverified in public metadata.
+  - [ ] Add source RTK solution and correction-age summaries to future product metadata and
+        verify them on both modalities. See `ODM_QUALITY.md`, `ODM_SHOT_COMPLETENESS_GATE.md`,
+        `ODM_COG_COVERAGE_GATE.md`, `ODM_BAND_ALIGNMENT_REVIEW.md`, and `ODM_RTK_GCP_AUDIT.md`.
 
 - [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the
       pre-mesh extent guard and `--skip-3dmodel` reach the processor, record stage times, and

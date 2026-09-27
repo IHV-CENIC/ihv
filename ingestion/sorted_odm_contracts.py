@@ -212,6 +212,7 @@ def build_orthomosaic_product(
         "odm_orthophoto_uri": orthophoto_uri,
         "processing_state": "published",
         "processing_metadata": {
+            "absolute_accuracy_status": "unverified",
             "source_orthophoto_uri": orthophoto_uri,
             "tool": "opendronemap",
         },

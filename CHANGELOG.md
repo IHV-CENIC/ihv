@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Add an unverified absolute accuracy status to new sorted-ODM product contracts; verify the
+  public catalog field after the Dagster image rollout.
 - Define RTK publication treatment: review float and aged corrections, keep absolute accuracy
   unverified without surveyed checkpoints, and track position metadata as open work.
 - Exercise the deployed COG coverage screen on both February 8 Cc products and correct the ODM
