@@ -14,7 +14,7 @@ import ingestion.direct_odm_cog_coverage_review as coverage
 import ingestion.direct_odm_batch_registration as registration
 
 rasterio = pytest.importorskip("rasterio")
-from rasterio.enums import ColorInterp  # noqa: E402
+from rasterio.enums import ColorInterp, MaskFlags  # noqa: E402
 
 
 def _cog(path: Path, *, gap_rows: int, footprint_width: float = 1.0) -> None:
@@ -153,6 +153,48 @@ def test_nodata_mask_counts_area_outside_cog(
     assert review["status"] == "failed"
     assert review["mask_source"] == "nodata"
     assert review["measurements"][0]["valid_fraction"] == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("gap_rows,expected", [(0, "passed"), (10, "failed")])
+def test_internal_mask_counts_four_band_valid_pixels(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, gap_rows: int, expected: str
+) -> None:
+    """A four-band COG mask controls coverage without an alpha or nodata value."""
+
+    cog = tmp_path / "internal-mask.tif"
+    with rasterio.Env(GDAL_TIFF_INTERNAL_MASK="YES"):
+        with rasterio.open(
+            cog,
+            "w",
+            driver="GTiff",
+            width=100,
+            height=100,
+            count=4,
+            dtype="float32",
+            crs="EPSG:4326",
+            transform=Affine(0.01, 0, 0, 0, -0.01, 1),
+        ) as dataset:
+            dataset.write(np.full((4, 100, 100), 0.2, dtype="float32"))
+            mask = np.full((100, 100), 255, dtype="uint8")
+            mask[:gap_rows] = 0
+            dataset.write_mask(mask)
+    with rasterio.open(cog) as dataset:
+        assert MaskFlags.per_dataset in dataset.mask_flag_enums[0]
+        assert dataset.count == 4 and dataset.nodata is None
+    monkeypatch.setattr(coverage, "_GRID_SIZE", 128)
+    monkeypatch.setattr(coverage, "load_postgis_boundary_records", lambda: [_record()])
+    review = coverage.review_cog_coverage(
+        {
+            "public_asset_uri": str(cog),
+            "ihv_storage_prefix": "IHV/PUBLISHED/BLOCKS/H4/2025-12-16/m3m/example/",
+        }
+    )
+    assert review["status"] == expected
+    assert review["mask_source"] == "internal_mask"
+    if gap_rows:
+        assert review["measurements"][0]["valid_fraction"] < 0.99
+    else:
+        assert review["measurements"][0]["valid_fraction"] == 1.0
 
 
 def test_ugcs_folder_aliases_resolve_to_typed_route_boundaries() -> None:

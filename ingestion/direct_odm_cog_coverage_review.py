@@ -162,7 +162,7 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
         from affine import Affine
         import numpy as np
         import rasterio  # type: ignore[import-untyped]
-        from rasterio.enums import ColorInterp, Resampling  # type: ignore[import-untyped]
+        from rasterio.enums import ColorInterp, MaskFlags, Resampling  # type: ignore[import-untyped]
         from rasterio.features import rasterize  # type: ignore[import-untyped]
         from rasterio.warp import transform_geom  # type: ignore[import-untyped]
 
@@ -189,8 +189,12 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
                         )
                         >= 128
                     )
-                elif cog.nodata is not None:
-                    mask_source = "nodata"
+                elif MaskFlags.per_dataset in cog.mask_flag_enums[0] or cog.nodata is not None:
+                    mask_source = (
+                        "internal_mask"
+                        if MaskFlags.per_dataset in cog.mask_flag_enums[0]
+                        else "nodata"
+                    )
                     valid_pixels = (
                         cog.read_masks(
                             1,

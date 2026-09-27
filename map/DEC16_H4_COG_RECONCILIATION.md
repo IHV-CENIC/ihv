@@ -27,9 +27,10 @@ The earlier `IHV/SORTED/BLOCKS/H4/...` key is absent.
 Both the source orthophoto and public COG have no alpha band, nodata value, or mask. The
 `review_cog_coverage` gate returns `cog_validity_mask_missing`. A 2,048 × 2,048 sample using
 nearest pixels from the COG contains 30,058 cell centers inside the live H4 boundary. Of these,
-116 have at least one band set to the 2³² sentinel. None have all four bands equal to zero. The
-remaining 29,942 cells are 99.61% of the in-boundary sample. This count does not use the gate's
-full polygon area. It does not establish valid native pixels or image quality.
+77 have all four bands at the exact 2³² sentinel, 116 have at least one band above 10⁹, and 133
+have at least one band above 1. None have a zero band. The 29,925 cells without a value above 1
+are 99.56% of the in-boundary sample. This count does not use the gate's full polygon area. It
+does not establish valid native pixels or image quality.
 
 Keep the public item and both COG versions while the validity rules are resolved. A new COG
 must keep the native grid and four band values. It needs a sound mask or nodata rule and must
@@ -37,3 +38,29 @@ pass coverage and image checks. Keep the same product ID. Once it is live, updat
 approval, and completion report under the publication lock. Check that the other 44 approval
 entries stay byte-identical. NRP now rejects new recovery Jobs, including a read-only scratch
 inspection Job, due to the account's resource use.
+
+## Native validity review, September 27
+
+The current public COG and retained source orthophoto have the same 307,060 × 599,500 grid,
+four float32 bands, no nodata, and no mask. The source has no overviews. Intermediate huge
+values in the unmasked COG overviews arise when they average the source's exact 2³² sentinel
+with nearby pixels. The 133 sampled COG cells above 1 are not native valid-pixel evidence.
+Outside H4, the same COG sample includes 2,105,279 all-zero cells and partially zero cells.
+
+Twenty-five 128 × 128 native source windows, chosen across normal H4 pixels, sentinel cells,
+all-zero background, and mixed zero edges, cover 409,600 sampled native pixels. Normal windows
+have no zero, sentinel, nonfinite, or other value above 1. Sentinel windows use exact 2³²
+values; all-zero and partial-zero windows mark empty or incomplete four-band support. A
+candidate native validity mask therefore requires all four bands to be finite, nonzero, and
+different from 2³². A full native-grid scan must count these modes and stop for review if it
+finds other large values or unexpected band patterns; the sampled windows do not prove the
+rule for every pixel.
+
+A 1,024 × 1,024 native transition-window proof applied that mask before COG overview creation.
+It retained 646,536 valid and 402,040 invalid pixels. The resulting COG has four float32 bands,
+an internal per-dataset mask, and a masked overview. Its native band values and mask match the
+source sample exactly. Valid overview values range from 0.00916 to 0.05334; none exceeds 1.
+The coverage gate now accepts an explicit internal mask as well as alpha and nodata, with
+focused tests for both full and gapped four-band samples. This code change still needs runtime
+deployment. The full source COG, boundary coverage, visual review, public asset, plan, approval,
+and completion report remain open.
