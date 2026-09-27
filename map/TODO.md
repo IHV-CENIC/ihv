@@ -91,9 +91,7 @@
 
 - [ ] Finish sorting acceptance and its pending production work.
   - [x] Screen the 50 completed entries against live COG URLs, STAC items, and sampled valid
-        pixels. The first screen found 47 data assets, two quality holds, and one retired
-        duplicate. The subsequent native-grid review held March 3 G+N, leaving 46 data assets
-        and three quality holds. See `SEPTEMBER_ACCEPTANCE_LIVE_SCREEN.md` and
+        pixels. See `SEPTEMBER_ACCEPTANCE_LIVE_SCREEN.md` and
         `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
   - [ ] Measure native valid pixels inside each assigned boundary where no current quality
         audit exists. Resolve each of the 21 processing holds by source recovery, verified
@@ -104,8 +102,12 @@
     - [x] Review N optical quality, spectral alignment, and source RTK evidence. Publish a
           native-pixel-verified N-only product with absolute accuracy unverified. The separate
           G+N item remains held. See `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
-    - [ ] Find other source coverage for the missing G area or plan a new G capture. Do not use
-          the March 3 N product to claim G coverage.
+    - [x] Find other March 3 source coverage for G. The existing three-source repair mosaic has
+          100% native valid G alpha; both standalone G products have partial coverage and are
+          held. See `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
+    - [ ] Review row geometry and spectral alignment across the three-source March 3 G+N repair
+          mosaic against native images. Then decide which G and N public views to retain; do
+          not treat native alpha coverage as an optical or absolute-accuracy result.
   - [ ] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its catalog item is gone, but the redundant COG object remains.
     - [ ] Resolve July 13 `DJI_202607131232_005` as a raster candidate. Its paired video source

@@ -59,4 +59,36 @@ the physical source ID, and `absolute_accuracy_status=unverified`. Public item a
 requests both returned it. The combined G+N item still has no raster asset. The
 [N publication evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/march3-n-publication-20260927/evidence.tgz)
 has SHA-256 `de2342ea2568249f368c0c644b97bd3d71bd70c745ef03ada24fa30656fb89eb`; S3 readback
-matched. G remains open for another source or a new capture.
+matched. The separate G source review below resolves the source-coverage question.
+
+## Other March 3 G source coverage
+
+The sorted G folders `DJI_202603031411_002` and `DJI_202603031447_003` are other native sources
+from the same day. Their standalone public COGs do not cover the full G boundary. The already
+published three-source `mission-2026-03-03-g-n-contribution-repair` COG includes those two sets
+and `DJI_202603031519_004`. It supplies the missing G alpha coverage. The deployed boundary
+GeoJSON matched the repo copy at SHA-256
+`8fb667c3aed4cbfaa329d1cc36045107500e3764e6722354528176d31889ea65` during this review.
+
+| March 3 raster        | Boundary | Native boundary pixels | Valid alpha pixels | Valid fraction |
+| --------------------- | -------- | ---------------------: | -----------------: | -------------: |
+| `1411_002` standalone | G        |            220,209,625 |        201,152,179 |         91.35% |
+| `1447_003` standalone | G        |            231,399,697 |        216,378,326 |         93.51% |
+| Three-source repair   | G        |            234,058,889 |        234,058,889 |           100% |
+| Three-source repair   | N        |            101,857,215 |        101,188,445 |         99.34% |
+
+Each count uses pixel centers on that COG's native grid. The grids differ, so the raw pixel
+totals are not interchangeable. The two standalone G fractions fail the current 99% boundary
+gate. Their catalog records now have `needs_review`, and their public STAC items have no `data`
+asset. The source records and COG objects remain. The earlier held `1519_004` G+N item's reason
+now states that its N-only visual product is published and its G scope remains incomplete.
+
+The three-source repair item remains published with its `data` asset. Its source metadata lists
+2,465, 3,290, and 2,305 selected native images from `1411_002`, `1447_003`, and `1519_004`,
+respectively. A public G NDVI tile returned HTTP 200 with 65,536 nontransparent pixels. Its
+native alpha counts prove boundary coverage only. Cross-source row geometry, spectral
+alignment, and absolute accuracy still need independent review before calling the repair a
+verified quality improvement. The
+[G source review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/march3-g-source-review-20260927/evidence.tgz)
+has SHA-256 `b099a255d2150c26e4e81a8c2b0061cc359a09d5230691bcc51bbee969bfd252`; S3 readback
+matched.
