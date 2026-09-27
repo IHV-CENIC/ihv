@@ -212,8 +212,7 @@ checkpoint prefix was empty before launch. The Job stops after OpenSfM, checks d
 bytes, and cannot register a COG or change the held catalog item. Its default profile requests
 32 CPUs, 320 GiB memory, and 238 GiB local workspace. The Pod ran on
 `node-2-9.sdsc.optiputer.net`. Its transfer check found 2,585 matching files and no
-differences. OpenSfM feature extraction started. No reconstruction result is claimed while the
-Job is active.
+differences. The Job completed at 18:27 UTC on September 27, including its upload and S3 check.
 
 The
 [full-source trial preflight](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1308-full-opensfm-20260927/preflight.tgz)
@@ -222,10 +221,26 @@ matched. The
 [launch readback](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1308-full-opensfm-20260927/launch.tgz)
 has SHA-256 `b518059fd36d241e3cfeadef75a3cacb9ed8abe97ea4d524e88a933d4a4d768d`. It records the
 unsuspended Job, Pod identity, completed byte check, and running process container. S3 readback
-matched. Compare all adjacent `1308_003` camera gaps with source GPS after the Job finishes. If
-the full source is continuous, stage a `1233_002` plus `1308_003` trial. If the full source has
-the same jumps, narrow the failure inside `1308_003` before another combined run. Keep the
-public quality hold until a replacement raster passes row, band, and boundary checks.
+matched.
+
+The uploaded `opensfm/reconstruction.json` (199,631,169 bytes; SHA-256
+`cec91b6e630e42326230452cdc35c300582e17f470d784af95de7b56fec33e4d`) and `images.json`
+(3,133,539 bytes; SHA-256
+`21dfc1dc3ecf4be2819357b229da7fa5292427e0880d3223f9a0ef2c54dbfd9a`) were read back from
+the isolated trial prefix. OpenSfM produced one component with all 517 Green shots. All 516
+adjacent source-time pairs are present in that component. Comparing horizontal camera-center
+separation with source GPS separation gives a 0.035 m median absolute difference and 0.267 m
+95th percentile. No pair has over 100 m excess separation; the largest excess is 0.685 m.
+The held 0387–0388 break instead has 23.505 m source separation and 458.329 m camera
+separation. In the full-source trial, the same pair is 23.505 m versus 23.357 m; 0393–0394 is
+23.553 m versus 23.584 m. The full `1308_003` source therefore does not reproduce the held
+camera discontinuity. This points to an interaction with the wider input or processing path,
+but does not isolate its cause or establish raster quality.
+
+Next stage a bounded OpenSfM trial with `1233_002` plus `1308_003`, retaining the same source
+identities and an isolated output prefix. Compare both source tracks and the cross-source seam
+before deciding whether the third source or processing options require review. Keep the public
+quality hold until a replacement raster passes row, band, and boundary checks.
 
 ## Disposition and evidence
 

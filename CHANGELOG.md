@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Complete the full July 27 `1308_003` source-only OpenSfM trial. All 517 Green shots form one
+  component and the held 0387–0388 pose jump does not recur. Keep the combined raster held and
+  stage the bounded two-source trial.
 - Deploy and verify reviewed area reporting after scheduled unsorted intake. Full Dagster run
   `dd281510` succeeded, and S3 readback confirmed seven reviewed sets and one same-day group;
   a live PostGIS overlap check confirmed that union area counts overlap once.
