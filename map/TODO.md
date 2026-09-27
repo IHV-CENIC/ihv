@@ -47,8 +47,7 @@
         source-byte manifests before starting their processors.
   - [x] Add grouped `BLOCKS/Cb+Cc` coverage resolution against the separate Cb and Cc
         boundaries, with local pass and hold tests.
-  - [ ] Deploy the grouped-block coverage gate and verify the live Cb and Cc lookup before
-        using it for February 8 publication.
+  - [x] Deploy the grouped-block coverage gate and verify the live Cb and Cc lookup.
   - [ ] Finish the isolated RGB and spectral trials. Check reconstructed shots, geometry, valid
         pixels in each block, row shape, band alignment, and source lineage. Publish only a
         verified product; keep the mixed-source approval on hold until then.

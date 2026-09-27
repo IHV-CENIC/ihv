@@ -18,9 +18,11 @@ a group. This also handles older UgCS plans that store a route folder name in `b
 same rule checks each vineyard block in a grouped `BLOCKS/Cb+Cc` path. Missing Cb or Cc
 coverage holds the whole product.
 
-The grouped-block lookup passes local tests, but the deployed Dagster image still resolves
-`Cb+Cc` as one block. Deploy and verify the new image before using this gate for the February 8
-trial.
+The September 26 grouped-block lookup passes local tests and the isolated published-image
+check. The live daemon resolves `Cb+Cc` as separate Cb and Cc boundaries. The webserver and
+daemon use image digest `95b26ce0cc21346d7099a1366ff64f68ba2cfcd01af178362a662d1d88e97b13`, and
+the run launcher names the same image. Both Deployments became ready, and the webserver
+returned HTTP 200. The February 8 trial still needs an actual Cb and Cc valid-pixel review.
 
 A transient boundary or COG read error leaves publication waiting for another tick. The
 controller saves the counts, fraction, mask source, boundary IDs, and decision in a durable
