@@ -234,6 +234,11 @@
     - [x] Filter weak cross-pass matches in a copy of the match graph. Three nearby settings
           link 84 sample frames with 0.56–0.57 m path RMS against timed SRT; see
           `MAY29_CB_VIDEO_FOLLOWUP.md`.
+    - [x] Screen all 765 frames in the 165–420 second oblique interval. Neighboring frames
+          match, and four of six same-direction revisit pairs have at least 25 inliers in a
+          tested pair. This is match support, not a joined model or Cb coverage.
+    - [ ] Reconstruct the full oblique interval with selected revisit links. Review the weak
+          204–205 second turn and SW2–SW3 link before accepting a six-pass camera path.
     - [ ] Verify native video intrinsics or independent ground control. Extend the geometry
           check to every frame intended for a Cb raster before accepting its full path.
   - [ ] Make a held raster after geometry checks. Verify its location, native valid pixels, and

@@ -175,3 +175,38 @@ lists, and reports are in the
 [filter sensitivity archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-revisit-20260927/filter-sensitivity-evidence.tgz).
 Its SHA-256 is `ca6221c7958c509338bf9b3eacc642dab730fcbc84c6f57e092f0b1409873f10`; exact S3
 readback passed.
+
+## Full oblique interval match screen
+
+We sampled the first D video's 165–420 second interval at 3 fps and 960×540 pixels. The 765
+frames cover six alternating passes with a stable −30.4° gimbal pitch. Timed SRT positions put
+successive same-direction paths within 1.79–3.10 m at their closest aircraft positions. This is
+a camera-path measure, not an optical-area measure.
+
+SIFT and homography checks found at least 17 inliers between each of 764 neighboring frame
+pairs; the median was 62. The weakest two links cross the turn at 204.67–205.33 seconds, with
+17 inliers each. They need care in a sparse model. We also tested 2,865 SRT-selected revisit
+pairs. Candidate selection used aircraft distance under 12 m, gimbal yaw difference under 25°,
+pitch difference under 10°, and up to five closest later-pass frames per earlier-pass frame.
+
+| Same-direction passes | Pairs tested | Best inliers | Pairs with at least 25 inliers |
+| --------------------- | -----------: | -----------: | -----------------------------: |
+| NE1–NE2               |          455 |           36 |                              3 |
+| NE2–NE3               |          605 |           61 |                             36 |
+| SW1–SW2               |          470 |          105 |                             24 |
+| SW2–SW3               |          500 |           27 |                              2 |
+| NE1–NE3               |          455 |            7 |                              0 |
+| SW1–SW3               |          380 |           14 |                              0 |
+
+This extends the frame screen to the full oblique interval and finds several possible
+consecutive-pass links. The long-gap pairs have no tested link with 25 inliers. Inlier counts
+can reflect repeated vineyard rows; they do not establish a consistent six-pass sparse model,
+native camera calibration, independent location accuracy, or Cb optical coverage. Next,
+reconstruct the 765-frame interval with selected revisit matches and examine the weak turn and
+SW2–SW3 link. Then verify intrinsics or independent control before a held raster.
+
+The
+[full interval screen archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-full-oblique-20260927/evidence.tgz)
+contains the sampled frames and hashes, source identity, SRT, scripts, and pair reports. Its
+SHA-256 is `ad3ddfd32f7bf85d49828e1df881ee7faa6068cb9a4b6bd84b92f095a6c18c96`; exact S3
+readback passed. Keep the Cb frame-extraction and raster hold.
