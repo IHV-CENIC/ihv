@@ -2,8 +2,11 @@
 
 ## 2026-09-27
 
+- Publish the February 8 nadir RGB mosaic for Cc after full native-pixel, row-shape, COG,
+  source-lineage, S3, and live tile checks. Keep Cb unpublished and the mixed physical source
+  on review hold.
 - Verify the February 8 fixed-camera RGB trial's filtered-cloud geometry and local orthophoto.
-  Keep its RGB product pending until S3 readback, native pixels, and row shape pass.
+  Complete its isolated S3 upload and full readback.
 
 ## 2026-09-26
 

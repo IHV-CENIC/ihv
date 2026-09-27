@@ -33,13 +33,11 @@
       images belong in a nadir mosaic. Keep the mixed set on hold until the source decision is
       recorded. See `ORIENTATION_SOURCE_AUDIT.md`.
 
-<!-- working-on: Test a separate February 8 `DJI_202602081241_003` nadir-only mosaic from families `0298`–`0696` -->
-
-- [/] Test a separate February 8 `DJI_202602081241_003` nadir-only mosaic from families
-  `0298`–`0696`. Recheck the 1,995 selected object identities and all-image orientation, then
-  measure source overlap before admitting a processor. Run an isolated quality-gated trial only
-  if the source passes. Verify geometry, valid pixels, and publication for each derived
-  product. Keep the mixed-source hold separate. See `ORIENTATION_SOURCE_AUDIT.md`.
+- [x] Test a separate February 8 `DJI_202602081241_003` nadir-only mosaic from families
+      `0298`–`0696`. Recheck the 1,995 selected object identities and all-image orientation,
+      then measure source overlap before admitting a processor. Run an isolated quality-gated
+      trial only if the source passes. Verify geometry, valid pixels, and publication for each
+      derived product. Keep the mixed-source hold separate. See `ORIENTATION_SOURCE_AUDIT.md`.
   - [x] Check all 1,995 selected image headers and the 399-family source inventory. Measure
         estimated footprint overlap and match RGB and Green images in the weak low-altitude
         area. Keep RGB and four-band spectral inputs separate.
@@ -48,8 +46,8 @@
   - [x] Add grouped `BLOCKS/Cb+Cc` coverage resolution against the separate Cb and Cc
         boundaries, with local pass and hold tests.
   - [x] Deploy the grouped-block coverage gate and verify the live Cb and Cc lookup.
-  - [/] Finish the isolated RGB trial. Check reconstructed shots, camera geometry, valid
-    pixels, row shape, and source lineage. Publish only a verified product.
+  - [x] Finish the isolated RGB trial. Check reconstructed shots, camera geometry, valid
+        pixels, row shape, and source lineage. Publish only a verified product.
   - [x] Hold the RGB result with its inverted sparse geometry. Test a constrained camera fit
         against the 399 selected JPGs before any RGB publication. Require plausible intrinsics
         and camera height above nearby points before another dense RGB run.

@@ -302,8 +302,8 @@ The fixed-camera trial passed its filtered-cloud extent guard before meshing. Th
 vertical limit was 500 m. ODM then finished meshing, texturing, georeferencing, and the
 orthophoto. The local RGB orthophoto is 35,187 by 52,509 pixels with red, green, blue, and
 alpha bands at about 0.717 cm per pixel. Its byte size is 1,332,564,340. The processor exited
-with code zero. Its isolated S3 copy and full download comparison are still running. Native RGB
-valid pixels, row shape, and publication remain pending.
+with code zero. Its isolated S3 upload passed full download comparison across 2,100 files. The
+boundary and publication results follow below.
 
 The spectral Job kept all 399 Green shots in one component. Its filtered cloud spans about 246
 by 372 by 39 m and passed the isolated pre-mesh extent guard. This guard only rejects gross
@@ -315,7 +315,7 @@ objects and 35,187,619,491 bytes before registration. The record uses `needs_rev
 block alias. The live STAC API returned it with HTTP 200. The
 [registration payload](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/physical-source-record.json)
 has S3 readback SHA-256 `28069b905f31b5749ee9dc668539018f8d99c646113f021bda77140b83b48051`. The
-physical source remains on `needs_review` after the separate Cc product publication.
+physical source remains on `needs_review` after both separate Cc product publications.
 
 ## February 8 Cc spectral publication
 
@@ -349,6 +349,40 @@ alias. No Cc source alias or February 8 nadir Cb product was registered. The
 contains the raster audit, native windows, band checks, clip report, COG gates, public
 metadata, and catalog readbacks. Its S3 readback SHA-256 is
 `286bb618389d726eca52746e8dfb2ba2e6c375c4ed67951755033c33cf5021eb`.
+
+## February 8 Cc RGB publication
+
+The fixed-camera RGB trial kept all 399 JPGs in one reconstructed component. Its native raster
+has 257,141,393 valid pixels inside Cc out of 257,141,393 boundary pixels, with no empty Cc
+rows. It covers 173,137,526 of 329,554,467 Cb pixels, or 52.54%. Cb has 3,362 empty rows, so
+the RGB selection does not support a Cb or combined Cb+Cc product. Seven spaced Cc windows have
+full alpha and show continuous vine rows. The native TIFF and review COG match in all four
+bands across those windows. The visual check does not establish absolute ground accuracy.
+
+The first Cc clip had 6,622 empty pixels inside the boundary and 10,938 valid-alpha pixels
+outside it because its cutline mask differed from native boundary-center pixels. The corrected
+clip restores those 6,622 values from the review COG and clears outside alpha. A full native
+scan confirms all 257,141,393 Cc pixels are valid, no Cc row is empty, and no valid alpha
+remains outside Cc. Seven interior RGB windows still match the source values exactly.
+
+The published product `derived-odm-cc-202602081241-003-nadir-rgb` uses only the selected 399
+RGB JPGs. Its exact source lineage names the one physical Cb+Cc record and the nadir-selection
+manifest. The
+[Cc-only RGB COG](https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/BLOCKS/Cc/2026-02-08/m3m/DJI_202602081241_003/odm_orthophoto.rgb.cog.tif)
+is 29,671 by 48,243 pixels at about 0.717 cm per pixel. Its 830,849,281 bytes passed S3
+download comparison and a full public HTTPS download with SHA-256
+`30bc04644edc1efd21cfeef8cc4e060a9b504f7820f1a35892001bef88865038`. It has four bands, alpha,
+seven overviews, and COG layout. The Cc coverage gate passed locally against the deployed
+boundary geometry with 100% sampled valid area.
+
+The live STAC item returns HTTP 200 with the exact Cc polygon and the physical source ID in
+`ihv:derived_from`. TiTiler served a nontransparent RGB tile with coherent vine rows. The
+physical source remains on `needs_review` with no block alias. No Cc source alias or February 8
+nadir Cb product was registered. The
+[RGB publication evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/rgb-cc-publication-evidence-20260927.tgz)
+contains the native audit, mask correction, COG checks, visual windows, public readbacks, and
+catalog result. Its S3 readback SHA-256 is
+`da60e6780c9c5f6e684e027cf3af913b5215d11950849fba183a9177c5f5bca9`.
 
 ## Completed-source RGB screen: first five candidates
 
