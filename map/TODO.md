@@ -109,11 +109,13 @@
           G+N repair mosaic against native RGB photos and the standalone COGs. Public metadata
           marks absolute accuracy unverified and records a relative position conflict. See
           `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
+    - [x] Compare the brighter eastern G patch with both standalone G COGs. The same local NDVI
+          drop appears in all three products, so it is not unique to the repair mosaic. The
+          shared cause remains unproven. See `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
     - [ ] Resolve the March 3 repair mosaic's 0.25–0.51 m difference from the `1411_002` G COG
           and 0.15–0.24 m difference from the N-only COG with independent control or an
-          explicit visual-only scope decision. Review the eastern G brightness change, then
-          choose primary public G and N views and retire redundant partial views only after
-          their source and COG retention is checked.
+          explicit visual-only scope decision. Then choose primary public G and N views and
+          retire redundant partial views only after their source and COG retention is checked.
   - [ ] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its catalog item is gone, but the redundant COG object remains.
     - [ ] Resolve July 13 `DJI_202607131232_005` as a raster candidate. Its paired video source

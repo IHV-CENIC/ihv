@@ -131,3 +131,24 @@ explicit visual-only scope decision. The
 [optical review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/march3-repair-optical-20260927/evidence.tgz)
 has SHA-256 `689db79007c2caadddedde661b55cc5f05441dcbd5a42777ca58f1bb8a932f88`; S3 readback
 matched.
+
+## Eastern G brightness check
+
+Four 10 m G patches at one northing were sampled from the two standalone COGs and the repair
+COG. All twelve patches have full valid alpha. The contact sheet uses one color stretch. It
+shows the brighter eastern patch in all three products. The median NDVI values also show the
+same local drop:
+
+| COG        | Center NDVI | Bright east NDVI | Far east NDVI |
+| ---------- | ----------: | ---------------: | ------------: |
+| `1411_002` |        0.56 |             0.32 |          0.51 |
+| `1447_003` |        0.57 |             0.32 |          0.52 |
+| Repair     |        0.55 |             0.30 |          0.51 |
+
+Median Red reflectance rises from 0.0085–0.0090 at the center to 0.0148–0.0149 at the bright
+patch in all three COGs. The sampled change is not unique to the combined repair. These COGs
+share camera sources and processing software, so this result does not identify a field,
+lighting, or calibration cause. The
+[brightness evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/march3-g-brightness-20260927/evidence.tgz)
+has SHA-256 `546b5c1a343f7142880f9d7e6880e7fed54f2b5be8a6179561185569f2392b0d`; S3 readback
+matched.
