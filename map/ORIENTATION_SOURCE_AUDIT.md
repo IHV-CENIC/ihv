@@ -238,9 +238,8 @@ manifest while suspended. Its download checked 1,596 matching files, and it pass
 verification before ODM started. The
 [corrected Job specifications](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/job-specs-v2.tgz)
 include the first RGB failure log and have readback SHA-256
-`be6957a0a185b39055ad224dab9b0b825e00e668755b55710c11836761fc7af8`. Both processor results
-remain pending. No February 8 nadir trial has passed geometry, valid-pixel, or publication
-checks.
+`be6957a0a185b39055ad224dab9b0b825e00e668755b55710c11836761fc7af8`. The spectral result remains
+pending. No February 8 nadir trial has passed geometry, valid-pixel, or publication checks.
 
 Both isolated OpenSfM runs retained all 399 shots in one component. The RGB run reported a
 negative GSD warning. A repeatable sparse-geometry check found 43 of 399 RGB cameras above
@@ -254,6 +253,21 @@ average camera-to-GPS error. The calibration cause and a corrected RGB trial rem
 [sparse-geometry evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/sparse-geometry-evidence.tgz)
 includes the check scripts and both reports. Its S3 readback SHA-256 is
 `4f881e0c6789e9dc4f7e8111a7626b55f70b9b98beff94d9567a8b4fcc85ac98`.
+
+The invalid RGB Job stopped during OpenMVS dense processing on September 27. Its uploader
+copied the failed workspace to the isolated `odm-checkpoints` prefix and completed its S3
+download check before returning the recorded process failure. The public S3 readback of
+`operator_quality_hold.json` identifies the geometry failure and the replacement Job;
+`local-process.exit` reads `1`. The separate perspective-camera Job
+`map-odm-feb8-cbcc-nadir-rgb-perspective-20260926` started on the same 399 verified JPGs. It
+must pass a new sparse camera-height and focal-length gate before dense processing. The
+[perspective Job review](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/rgb-perspective-review.tgz)
+has S3 readback SHA-256 `1dfb21a8b2485c3e1baa8243393b0b5304af76688e75c2b74569ca5497d5e212`.
+
+The spectral Job kept all 399 Green shots in one component. Its filtered cloud spans about 246
+by 372 by 39 m and passed the isolated pre-mesh extent guard. This guard only rejects gross
+cloud bounds; its final orthophoto, valid pixels, row geometry, and band alignment still need
+review.
 
 The live catalog now has one record for the physical Cb+Cc source,
 `m3m-capture-dji-202602081241-003`, at its exact S3 path. A fresh listing confirmed 3,489
