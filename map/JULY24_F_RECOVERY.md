@@ -379,6 +379,41 @@ has SHA-256 `5e9d5e0de4e7f8f982b18be100856706a65c663cc0f59176130231b4b89fe844`. 
 probe, output, ten source-image hashes, the missing-shot link report, and reproduction notes.
 S3 readback matched the local archive.
 
+## Proposed overlap capture
+
+The [recovery capture area](flight_plans/july24-f-recovery-aoi.geojson) covers the current F
+boundary plus at least 15 m on each side of its UTM zone 10N bounding box. Its UTM bounds are E
+508723–508931 m and N 4256732–4256915 m. The area includes the weak 0087–0094 seam near E
+508826 m, N 4256829 m, as well as the western terrain defect and F's outer edges. It is a
+planning area, not an executable aircraft route; check property limits, obstacles, airspace,
+terrain clearance, and takeoff position before loading a mission. The F geometry was checked
+against `GIS/qgis/vineyard_blocks.gpkg` and `map/frontend/public/boundaries.geojson`.
+
+Plan a near-nadir Mavic 3M mapping grid across this area, with flight lines across the long
+east–west axis and **at least 85% front and 80% side overlap** at the highest terrain or canopy
+within each line. Add a north–south cross-tie through the central seam so new frames connect
+both sides of the old 0087–0094 gap. Set height and capture speed from the actual camera
+footprint and the multispectral capture interval in the mission app. As a planning check, DJI
+lists the Mavic 3M multispectral field of view as 61.2° × 48.10° and a minimum TIFF interval of
+2 seconds; at 30 m above the scene, the narrow footprint is about 26.8 m. An 85% step along
+that narrow dimension is at most 4.0 m, so a two-second interval would require at most 2.0 m/s.
+This calculation is illustrative: use the app's actual terrain-following height and camera
+orientation to set the route. The higher overlap is a response to the repeated vineyard rows
+and the measured weak connection, not a claim that the new reconstruction will pass. DJI's
+[Mavic 3M specifications](https://www.dji.com/support/product/mavic-3-m) give the camera
+dimensions and interval; its
+[mapping guidance](https://enterprise-insights.dji.com/blog/drone-accident-reconstruction-workflow)
+recommends at least 80% front and 70% side overlap, with more for low-variance scenes.
+
+Capture complete D and four-band TIFF families with original EXIF/XMP, RTK solution and
+correction-age records, and a flight log. Keep each new capture under its actual date and set
+identity. Before any full ODM run, check that native adjacent images and a source track graph
+bridge the old seam, including direct or common-neighbor support between both sides. Then run
+an isolated trial and check valid F pixels, empty rows, west-edge gaps, band alignment, row
+geometry, and the western ground-height defect against independent terrain or surveyed points.
+A later capture cannot be relabeled as July 24 imagery. Both July 24 trials and their
+publication hold remain in place until a verified replacement exists.
+
 ## Independent terrain comparison
 
 The

@@ -1,0 +1,26 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "July 24 F recovery capture area",
+        "purpose": "Planning area only; review airspace, obstacles, terrain clearance, and route in the field",
+        "source_crs": "EPSG:32610",
+        "source_bounds_m": [508723, 4256732, 508931, 4256915]
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-122.900020025596, 38.4588490226087],
+            [-122.897636005845, 38.4588469639308],
+            [-122.897633675085, 38.460496192511],
+            [-122.900017749119, 38.4604982513097],
+            [-122.900020025596, 38.4588490226087]
+          ]
+        ]
+      }
+    }
+  ]
+}

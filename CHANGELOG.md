@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Plan a new F capture across the July 24 seam and western defect, with a bounded planning area
+  and higher overlap targets. Keep field review, new source acquisition, and trial verification
+  open.
 - Repeat the held July 13 B North RGB trial with native-resolution frames. The raster retains
   torn margins and lower texture warp; a cross-date imagery match is inconclusive. Archive the
   trial and keep publication on hold.

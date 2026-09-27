@@ -105,7 +105,10 @@
   - [x] Review native source tracks and overlap at the central 0087–0094 seam, including the
         omitted 0118, 0149, and 0156 shots. The omitted shots overlap eastern neighbors but do
         not provide a raw-track bridge for 0087–0094. See `JULY24_F_RECOVERY.md`.
-  - [ ] Obtain another original F capture across the central seam or plan a new overlap flight.
+  - [x] Plan a new F overlap capture across the central seam and western defect. The proposed
+        area and overlap targets are in `JULY24_F_RECOVERY.md`; the route still needs field
+        safety and terrain review.
+  - [ ] Obtain the original new F capture, with complete five-image families and RTK evidence.
         Check native overlap and reconstruction support before another full ODM trial.
   - [x] Reconcile the western terrain defect against independent ground-height evidence. The
         USGS 3DEP comparison confirms a large localized depression in the 191-shot mesh; the
