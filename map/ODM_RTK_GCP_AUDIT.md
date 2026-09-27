@@ -43,6 +43,26 @@ fields are sensor reports. Neither is an independent check of orthomosaic absolu
 not state an absolute horizontal or vertical accuracy for these products until suitable
 surveyed checkpoints and their residuals are available.
 
+## Publication treatment
+
+An RTK fixed solution does not by itself qualify an orthomosaic for an absolute accuracy claim.
+An RTK float solution, unknown solution mode, or correction age above 10 seconds prompts a
+source-position review. The 10-second value is a review flag from this audit, not a measured
+error limit. These fields alone neither pass nor fail a visual orthomosaic. A visual product
+may be published when its source eligibility, reconstruction, boundary coverage, row geometry,
+and band checks pass and no position conflict is observed. Hold a product when a position
+conflict is found or its intended use requires verified absolute placement.
+
+Treat absolute horizontal and vertical accuracy as unverified for every product without
+independent surveyed checkpoints, including products whose source photos all report RTK fixed.
+Do not describe such a product as survey accurate. Before making an accuracy claim, compare the
+published raster with independent checkpoints, record horizontal and vertical residuals, and
+approve an accuracy threshold for the intended use. The June 1 and June 8 Big 2 products
+contain float solutions, and all four audited products have some correction ages above 10
+seconds. Their current publication is visual evidence, not a measured accuracy result. Record
+the position-evidence summary and unverified status with future product metadata so a map user
+does not have to infer this limit from a separate audit.
+
 ## Evidence
 
 The per-photo header JSON and a summary are archived at

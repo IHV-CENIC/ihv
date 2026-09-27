@@ -71,9 +71,15 @@
         GPS-error, and boundary-pixel gates. Check both modalities before closing this task.
   - [ ] Compare output gaps, row geometry, and spectral band alignment with source images and
         retained products. Do not infer improvement from the gate results alone.
-  - [ ] Review RTK float and correction-age evidence and obtain surveyed checkpoints before
-        claiming absolute accuracy. Define how RTK solution status affects publication. See
-        `ODM_QUALITY.md`, `ODM_SHOT_COMPLETENESS_GATE.md`, `ODM_COG_COVERAGE_GATE.md`,
+  - [x] Review RTK float and correction-age evidence in four retained June products and define
+        how RTK status affects visual publication and absolute accuracy claims. See
+        `ODM_RTK_GCP_AUDIT.md`.
+  - [ ] Review RTK solution and correction-age evidence for the next admitted RGB and
+        multispectral products.
+  - [ ] Obtain surveyed checkpoints, measure horizontal and vertical residuals, and approve an
+        accuracy threshold before making any absolute accuracy claim.
+  - [ ] Record source RTK evidence and unverified absolute accuracy in future product metadata.
+        See `ODM_QUALITY.md`, `ODM_SHOT_COMPLETENESS_GATE.md`, `ODM_COG_COVERAGE_GATE.md`,
         `ODM_BAND_ALIGNMENT_REVIEW.md`, and `ODM_RTK_GCP_AUDIT.md`.
 
 - [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the

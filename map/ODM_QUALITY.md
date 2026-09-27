@@ -164,7 +164,9 @@ memory cannot recover missing overlap or correct bad position measurements.
 The September 25 [position evidence audit](ODM_RTK_GCP_AUDIT.md) matched all RGB source
 filenames in four saved June products. The source headers include 144 RTK float solutions in
 the June 1 and June 8 Big 2 products. Their saved ODM reports have no GCPs, and no independent
-checkpoint result was available. Do not infer absolute accuracy from RTK header status.
+checkpoint result was available. Do not infer absolute accuracy from RTK header status. The
+audit defines how fixed, float, unknown, and correction-age evidence affects visual publication
+and accuracy claims.
 
 The July 27 H4 experiment found that ultra feature extraction reconstructed fewer positions.
 More features and more matching neighbors also failed to produce a publishable improvement. The

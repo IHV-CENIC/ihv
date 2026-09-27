@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Define RTK publication treatment: review float and aged corrections, keep absolute accuracy
+  unverified without surveyed checkpoints, and track position metadata as open work.
 - Exercise the deployed COG coverage screen on both February 8 Cc products and correct the ODM
   resource guide. Keep scheduled-job validation and absolute accuracy open.
 - Recheck the held March 25 D videos on the mounted S3 source paths and record the owner-side
