@@ -233,8 +233,11 @@
             identity, script, disk, and empty trial prefixes.
       - [x] Review its terminal full-grid report and the 4,935 out-of-range pixels in one
             native block. Mask the exact reviewed patch and reject any other range anomaly.
-      - [ ] Rerun the corrected mask and verify the four-band COG, internal mask, overviews, S3
-            readback, and native H4 valid pixels.
+      - [/] Rerun the corrected mask and verify the four-band COG, internal mask, overviews, S3
+        readback, and native H4 valid pixels.
+        - [x] Launch the reviewed-range Job with pinned source, exact code, checked node disk,
+              and empty trial prefixes.
+        - [ ] Verify its terminal COG and H4 boundary coverage before public replacement.
   - [ ] Verify its public COG, coverage, preview, STAC item, and source URI. Then repair the
         failed approval state and write a successful completion report. Preserve the current
         public object until a verified replacement is ready. The current 96 GB COG and STAC

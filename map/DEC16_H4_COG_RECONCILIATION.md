@@ -113,3 +113,16 @@ has SHA-256 `119d3adbdbc585d280ebe2055e1e2eabbd14783864b962a7a4b3c57843088c0d` a
 S3 readback. It contains the full report, process log, checked job, range read, source block,
 local mask report, code, and tests. A new full-grid run must still produce and verify a COG
 before any public replacement.
+
+The corrected trial `map-h4-cog-reviewed-range-20260927` (UID
+`9e73ab37-975d-43f9-aa3e-ab8f20da3fce`) started on `exp-19-10.sdsc.optiputer.net`. The node had
+3,983,507,616 KiB free on XFS. The source size, ETag, and version matched the first trial. The
+new trial and checkpoint paths were empty. The script SHA-256 was
+`a2ae619a5b49437d16add600a991aee08762b5589a6d9992e26b4f964e0cbbf0`.
+
+The
+[trial preflight](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/dec16-h4-reviewed-range-20260927/preflight.tgz)
+has SHA-256 `58fa674dcf47ec3f49429a9ff1e6544ff41bc6ebed5f6187b10cea2fe4373fd9`. It passed exact
+S3 readback. The Job and script passed live readback before launch. The validator requires
+4,935 range anomalies in the reviewed block, none elsewhere, and 6,685,428,800 valid native
+cells. No result is claimed from the launch.
