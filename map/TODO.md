@@ -165,12 +165,12 @@
             the isolated OpenSfM Job on a node with checked local disk.
       - [ ] Verify terminal reconstruction and full S3 upload; compare the camera paths and
             input records with both retained trials.
-    - [/] Reconcile 119 suffix copies in `1158_001`; the connected-source trial excludes them.
+    - [x] Reconcile 119 suffix copies in `1158_001`; the connected-source trial excludes them.
       - [x] Match full hashes against S3 base objects and both Mac Studio mirrors; check live
             catalog references and retain the audit evidence.
-      - [ ] After the active checksum audit finishes, rename the only local copies to canonical
-            base names on both mirrors, remove redundant live S3 suffix keys, and verify final
-            hashes, inventories, and catalog readback. Keep S3 versions.
+      - [x] Restore canonical names on both Studio mirrors after per-file audit. Remove 119
+            live S3 suffix keys. Verify hashes, inventories, catalog, and S3 versions; see
+            `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
     - [ ] Reconstruct a full Big 1–4 replacement and check its raster at stable landmarks and
           across all four route boundaries. Verify row shape, band alignment, and native valid
           pixels before removing the public quality hold.

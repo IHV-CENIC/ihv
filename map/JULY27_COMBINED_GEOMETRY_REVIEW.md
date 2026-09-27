@@ -367,10 +367,18 @@ its source record counts only the 3,425 canonical native images. The
 has SHA-256 `db119d2af515482d71b9b4cd428cbe706f2f46991dfb913827da8e6159e87c70` and passed exact
 S3 readback.
 
-The Mac Studio checksum audit is still reading the sorted tree. After it finishes, rename each
-local suffix file to its absent canonical base name on both mirrors, then remove the 119
-redundant live S3 suffix keys. Verify hashes, inventories, and catalog readback after cleanup.
-Keep the S3 version history.
+The scheduled Studio checksum audit had already returned `=` for all 119 affected suffix files,
+although its full sorted-tree run was still active. Under the Studio media-tree lock and the
+shared S3 inventory lock, the cleanup rehashed and renamed each local suffix to its absent
+canonical base name on both mirrors. It then removed the 119 redundant live S3 suffix keys.
+Each mirror now has 3,429 files and no suffix names. S3 has 3,429 live objects and
+34,371,755,741 bytes in the set, with all 119 canonical base objects intact. All 119 suffix
+versions remain in version history behind current delete markers. The live catalog still has no
+suffix references and counts 3,425 native JPG/TIF images, totaling 34,323,451,904 bytes. The
+shared inventory lock was released. The
+[cleanup evidence archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-opensfm-20260927/suffix-cleanup-evidence.tgz)
+has SHA-256 `1db68da969d10b8dd2ded3bb2d14df6dca24c057a5a4f6534967199076ffb786` and passed exact
+S3 readback. Review of the full scheduled checksum audit remains a separate task.
 
 ## Disposition and evidence
 
