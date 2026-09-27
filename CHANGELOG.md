@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Start an isolated full-source OpenSfM trial for the held July 27 Big-route geometry defect.
+  Verify 517 complete `1308_003` image families and keep the trial outside the public catalog.
 - Block the poorly performing YOLO26 semantic trial from restarting in CVAT. Its task-15
   predictions include frame-sized grape-cluster and vehicle masks, while the accepted training
   split has almost no cluster labels and no vehicle labels. Require reviewed approval for both

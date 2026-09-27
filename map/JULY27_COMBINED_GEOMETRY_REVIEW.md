@@ -189,6 +189,44 @@ positions, OpenSfM stats, comparison scripts, and replay instructions. Keep the 
 held. Test the interaction between the three source groups before a new full mosaic and compare
 any candidate at fixed landmarks and across all four route boundaries before publication.
 
+## Full `1308_003` source diagnostic
+
+A replay of the saved camera reports fails the 0387–0388 continuity check for the held mosaic.
+The source GPS gap is 23.505 m, but the held cameras are 458.329 m apart. The same check passes
+for the isolated 71-frame trial, whose cameras are 23.424 m apart. This is a fast check of the
+saved outputs. It does not identify which input or processing step caused the failure.
+
+The held and isolated ODM options differ in source scope, maximum concurrency, and the stop
+stage. The held run used 32 concurrent workers and continued through postprocessing. The
+isolated run used eight workers and stopped after OpenSfM. Both used `gps_accuracy: 3`, left
+`force_gps` off, and used the same quality and radiometric options. A full-source trial can
+test whether the late segment stays continuous when all `1308_003` photos are present.
+
+On September 27, a new isolated Job, `map-odm-july27-1308-full-opensfm-20260927` (UID
+`bcbcc9d4-b2d4-4acb-bfee-bac32893288c`), began a full-source OpenSfM trial. The sorted
+`1308_003` folder has 517 complete five-image families. The Job selects all 2,585 images,
+totaling 25,541,169,152 bytes. A fresh S3 listing matched every selected name, size, ETag, and
+modification time before launch. The output goes only to the source's separate
+`derivatives/odm-trials/map-odm-july27-1308-full-opensfm-20260927/` prefix. The failure
+checkpoint prefix was empty before launch. The Job stops after OpenSfM, checks downloaded
+bytes, and cannot register a COG or change the held catalog item. Its default profile requests
+32 CPUs, 320 GiB memory, and 238 GiB local workspace. The Pod ran on
+`node-2-9.sdsc.optiputer.net`. Its transfer check found 2,585 matching files and no
+differences. OpenSfM feature extraction started. No reconstruction result is claimed while the
+Job is active.
+
+The
+[full-source trial preflight](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1308-full-opensfm-20260927/preflight.tgz)
+has SHA-256 `638e0d8b32ce4add90c9aaba29c47bcada79e12686d8712935866c4f49db5e0a`. S3 readback
+matched. The
+[launch readback](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1308-full-opensfm-20260927/launch.tgz)
+has SHA-256 `b518059fd36d241e3cfeadef75a3cacb9ed8abe97ea4d524e88a933d4a4d768d`. It records the
+unsuspended Job, Pod identity, completed byte check, and running process container. S3 readback
+matched. Compare all adjacent `1308_003` camera gaps with source GPS after the Job finishes. If
+the full source is continuous, stage a `1233_002` plus `1308_003` trial. If the full source has
+the same jumps, narrow the failure inside `1308_003` before another combined run. Keep the
+public quality hold until a replacement raster passes row, band, and boundary checks.
+
 ## Disposition and evidence
 
 Hold the July 27 combined orthomosaic from quality acceptance and public measurement use.

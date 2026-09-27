@@ -139,10 +139,16 @@
           Review camera calibration or a capture with better overlap; verify row placement
           against independent control, then remeasure native valid pixels after any quality
           mask. Keep absolute accuracy unverified without surveyed checkpoints.
-  - [ ] Diagnose the held July 27 Big 1–4 mosaic's cross-source pose jumps. The isolated
-        `1308_003` trial reconstructed all 71 Green shots, but the full combined product
-        remains held. Verify a complete replacement before restoring its public raster asset.
-        See `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+  - [/] Diagnose the held July 27 Big 1–4 mosaic's cross-source pose jumps. The isolated
+    `1308_003` trial reconstructed all 71 Green shots, but the full combined product remains
+    held. Verify a complete replacement before restoring its public raster asset. See
+    `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+    - [/] Review the full `1308_003` OpenSfM trial against source GPS and the held camera path.
+      Job `map-odm-july27-1308-full-opensfm-20260927` is active with 517 complete families.
+      Keep its output separate from the public catalog.
+    - [ ] Use the full-source result to choose a bounded two-source trial or an internal
+          `1308_003` fault review. Check a replacement raster at stable landmarks and across
+          all four Big-route boundaries before removing the quality hold.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without
         the historical controller overlay. The September batch is terminal with 50 completed,
         nine failed, and three excluded entries; do not restart v23 as a queue recovery. Verify
