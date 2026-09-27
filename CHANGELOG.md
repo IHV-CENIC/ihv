@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Deploy the reviewed video-scope policy and register July 3 clips 0003 and 0004 with their
+  actual mixed and outside routes. Keep both block IDs empty, retire their review rows with
+  audit history, and verify the live catalog and public STAC items against a guarded plan.
 - Allow reviewed mixed and outside-block drone video routes to register without a false
   `block_id`. Require route segments and archived evidence, and expose the reviewed scope in
   public STAC metadata.

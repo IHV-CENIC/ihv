@@ -115,9 +115,6 @@
         trials isolated. See `JULY24_F_RECOVERY.md`.
 
 - [ ] Finish sorting acceptance and its pending production work.
-  - [ ] Resolve the July 3 `DJI_202607031255_005` mixed-route 0003 and outside-block 0004
-        review rows. Record a reviewed spatial scope that does not assign either clip falsely
-        to F, and verify the live STAC paths and review queue. See `ORTHO_SOURCE_LINKS.md`.
   - [ ] Recheck the accepted batch against live COGs, STAC items, and valid pixels. Resolve
         each of the 21 processing holds by source recovery, verified video frames with GPS, or
         a recorded scope decision. Track ODM failures under the orthomosaic task below.

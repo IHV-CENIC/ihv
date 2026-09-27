@@ -44,8 +44,7 @@ I source, has the same COG asset, and names its corrected source input path. Its
 coverage estimate had used mixed-route video GPS even though the ODM input from this set was
 the I photo family. That estimate was withdrawn from the live record and public STAC item, with
 its digest retained for audit. This change does not claim revised F valid-pixel coverage. The
-remaining mixed-route videos need segment-level classification before any video catalog record
-or image coverage claim.
+video routes are cataloged separately below.
 
 The
 [media partition evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july3-005-media-partition-20260927/evidence.tgz)
@@ -58,25 +57,37 @@ All six remaining MP4 streams passed a direct probe and first-frame extraction. 
 agree with the matching SRT intervals. Three paired video source records now hold their exact
 down/front MP4 and SRT assets and timed aircraft paths:
 
-| Clip | UTC capture interval | Route from down-camera SRT    | Catalog state      |
-| ---- | -------------------- | ----------------------------- | ------------------ |
-| 0002 | 20:08:29–20:15:30    | 12,622 samples in F           | Registered F       |
-| 0003 | 20:15:30–20:22:31    | 8,406 F, 264 I, 3,951 outside | Mixed-route review |
-| 0004 | 20:22:31–20:23:10    | 1,149 outside F and I         | Landing review     |
+| Clip | UTC capture interval | Route from down-camera SRT    | Catalog state               |
+| ---- | -------------------- | ----------------------------- | --------------------------- |
+| 0002 | 20:08:29–20:15:30    | 12,622 samples in F           | Registered F                |
+| 0003 | 20:15:30–20:22:31    | 8,406 F, 264 I, 3,951 outside | Registered reviewed mixed   |
+| 0004 | 20:22:31–20:23:10    | 1,149 outside F and I         | Registered reviewed outside |
 
 The 0003 path has separate timed segments for F, transit, I, and transit. Its single-block
 field is empty. The near-stationary 0004 clip has a point display location outside both fields
-and a short capture path. Both remain in the live review queue because the current catalog
-policy treats missing single-block IDs as pending. A rollback simulation passed before all
-three records were committed. Public STAC GETs returned the planned geometry, assets, and
-metadata. An F bounding-box search returned 0002 and 0003, but not 0004. These paths describe
-aircraft positions, not viewed-ground coverage or proof of a usable orthophoto.
+and a short capture path. Both initially entered review. The deployed policy now accepts an
+evidenced mixed or outside-block video scope without assigning a false block ID. A guarded
+rollback simulation passed before the two records changed to `registered` and their review rows
+were retired with audit history. Live catalog and public STAC readbacks match the planned
+geometry, assets, scope markers, and empty block IDs. An F bounding-box search returned 0002
+and 0003, but not 0004. These paths describe aircraft positions, not viewed-ground coverage or
+proof of a usable orthophoto.
 
 The
 [video geography evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july3-005-video-geography-20260927/evidence.tgz)
 has SHA-256 `d934c76d89acf6daa8b41b4de24ce63bd9349feb53feb6ec27ecba6e744b7e49`. It contains the
 six extracted frames and hashes, source object identities, SRT route summary, guarded catalog
 plan, live readback, and public STAC search results. S3 readback matched the local archive.
+
+The
+[video scope review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july3-005-video-scope-review-20260927/evidence.tgz)
+has SHA-256 `4285a79968ab22960465ca7aaa7d66182fc05dcc26b8c768eea310e8ebcd4746`. It contains the
+guarded plan, rollback script, before and after catalog states, and public STAC item and search
+readbacks. S3 readback matched the local archive. Dagster build Job
+`build-ihv-map-dagster-20260927-video-route-re-1277394840-051236` and verification Job
+`verify-map-dagster-r72zm` completed. The daemon, webserver, and run launcher use image digest
+`sha256:6a9e4adce0594075a8128f76f1fb4259f678c43d4f189d8b69b31473554d41fd`; the live daemon
+returned no review reasons for both evidenced routes before the catalog update.
 
 The guarded catalog transaction added nine physical source records, retired the seven empty
 group aliases and their STAC/footprint rows, and changed four product records. Three of the
