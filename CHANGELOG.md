@@ -2,9 +2,9 @@
 
 ## 2026-09-27
 
-- Correct the acceptance controller task against live Job state. No controller Job is active;
-  the latest retained v23 Job failed. Require queue review and the tested root-depth transfer
-  owner before relaunch, without the historical overlay mount.
+- Reconcile the terminal September acceptance manifest with live Jobs. Separate 50 completed,
+  nine failed, and three excluded entries; keep orientation holds distinct from three
+  nadir-screened processor failures. Do not restart the terminal v23 controller.
 - Verify the first scheduled Mac Studio checksum audit started, wrote its state, and appeared
   as a separate watchdog check while nightly upload remained healthy. Keep terminal report
   review open.

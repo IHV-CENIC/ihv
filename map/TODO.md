@@ -140,11 +140,11 @@
         `1308_003` trial reconstructed all 71 Green shots, but the full combined product
         remains held. Verify a complete replacement before restoring its public raster asset.
         See `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-  - [ ] Resume the acceptance controller with the tested root-depth transfer owner and no
-        mounted transfer overlay. No `ortho-completion-controller` Job was active on September
-        27; the latest retained v23 Job failed on September 24. Reconcile its durable queue and
-        failure evidence before a new Job, then verify nested and foreign media stay in their
-        source folders and out of ODM scratch. See `README.md`.
+  - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without
+        the historical controller overlay. The September batch is terminal with 50 completed,
+        nine failed, and three excluded entries; do not restart v23 as a queue recovery. Verify
+        nested and foreign media stay in their source folders and out of ODM scratch. See
+        `README.md` and `ORIENTATION_SOURCE_AUDIT.md`.
   - [ ] Provide a local PVC or provisioner for separate ODM stage Pods. Verify persistence
         across Pods, NVMe backing, and cleanup after a checked upload. See the failed probe in
         `tmp/odm-local-pvc-probe-20260920/`.
@@ -196,9 +196,18 @@
         `DEC16_H4_COG_RECONCILIATION.md`.
 
 - [ ] Finish processing and publication for the September 18 sorted assignments.
-  - [ ] Review the nine failed entries in the saved batch, retry only their failed stages, and
-        verify each resulting raster and live catalog item. Keep the three exclusions recorded.
-        The saved checkpoint has 50 complete entries; refresh it before acting.
+  - [x] Review the nine failed entries against the terminal approval and retained Jobs. The
+        saved batch has 50 complete entries and three separate exclusions. See
+        `ORIENTATION_SOURCE_AUDIT.md`.
+  - [ ] Resolve the four orientation-held entries without retrying their combined failed Jobs:
+        February 8 Cb, Cb+Cc, and P, plus August 7 P+Q. Keep separately reviewed Cc products
+        under their physical source and actual capture scope.
+  - [ ] Diagnose and retry the three nadir-screened failures: July 24 Ca–Cc, August 7 B North,
+        and May 25 Big 1. Their all-image metadata preflights passed, but the old failed Jobs
+        have no retained checkpoint objects at their configured paths. Persist processor logs
+        and verify raster quality and live catalog items before completion.
+  - [ ] Keep July 24 F on its separate seam and terrain hold. Require new overlap evidence and
+        a verified raster before retrying publication. See `JULY24_F_RECOVERY.md`.
   - [ ] Finish the corrected May 27 Big 2 two-source batch. Controller v5 submitted the source
         transfer, then lost its node. Controller v6 resumed the same running transfer on
         another node from durable state. Verify transfer completion, ODM admission and gates,

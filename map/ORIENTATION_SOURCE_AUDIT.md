@@ -446,10 +446,39 @@ is `14d7769c26b4425d2cf04b066b58bbfbfa32cfa90f88a375b154033346f78854`.
 
 The v23 batch controller Job is `Failed`. Its approval has 50 completed and 12 failed
 candidates. It has no Pod or queued candidate to admit. The live Dagster webserver and daemon
-use the orientation-aware image digest
-`sha256:669d6505ffac5d3fe28fbbf4d9058e911212e280f643f6490bdfc9c041832a2b`. Any new controller
-must use that build or a later version with the same admission rule. The v23 Job remains as
+used orientation-aware image digest
+`sha256:669d6505ffac5d3fe28fbbf4d9058e911212e280f643f6490bdfc9c041832a2b` at the September 24
+check. On September 27, both deployments used digest
+`sha256:6a9e4adce0594075a8128f76f1fb4259f678c43d4f189d8b69b31473554d41fd`. A live daemon
+readback showed metadata orientation version `full-image-family-orientation-rtk-v3` and the
+metadata admission guard. Any new controller must retain that gate. The v23 Job remains as
 historical evidence and must not be restarted to admit another source.
+
+On September 27, the PVC approval and its S3 readback still matched at SHA-256
+`14d7769c26b4425d2cf04b066b58bbfbfa32cfa90f88a375b154033346f78854`. Its 62 candidates were 50
+completed and 12 failed. Three failed entries have explicit user-requested oblique exclusions,
+leaving nine processor failures. No entry was queued or in flight. The retained controller
+script exits with code 1 when a terminal batch has unexcluded failures, and v23 has
+`backoffLimit: 0`; its `BackoffLimitExceeded` condition does not by itself identify a new
+controller fault. The nine entries need these distinct dispositions:
+
+| Source                      | Current disposition                                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| May 27 Big 2 grouped input  | Original group included the oblique `1323_002` source. A separate corrected two-source batch is in progress; do not restart the old group. |
+| February 8 Cb `1207_002`    | All 513 RGB headers are oblique. Hold the combined processor.                                                                              |
+| February 8 Cb+Cc `1241_003` | 298 of 697 RGB headers are oblique. The separate nadir Cc RGB and spectral products are public; keep the combined Job failed.              |
+| February 8 P `1513_001`     | 302 of 303 RGB headers are oblique. Hold the combined processor.                                                                           |
+| July 24 Ca–Cc `1118_012`    | All-image metadata and orientation preflight passed. Diagnose the failed processor and run a gated, logged retry.                          |
+| July 24 F `1154_013`        | Nadir preflight passed, but seam, empty rows, and terrain defects keep publication on hold. Follow `JULY24_F_RECOVERY.md`.                 |
+| August 7 B North `1204_002` | All-image metadata and orientation preflight passed. Diagnose the failed processor and run a gated, logged retry.                          |
+| August 7 P+Q `1222_003`     | 123 of 348 RGB headers are oblique. Hold the combined processor.                                                                           |
+| May 25 Big 1 `1238_002`     | All-image metadata and orientation preflight passed. Diagnose the failed processor and run a gated, logged retry.                          |
+
+The original failed Job objects for the three nadir-screened candidates remain in Kubernetes,
+but their configured `odm-checkpoints/<job name>/` S3 prefixes contain zero objects. Their old
+Pods are unavailable, so this check does not establish why they failed. Reuse the verified
+source and metadata evidence, capture logs on the next isolated processor run, and keep each
+output outside the public raster path until it passes optical and native-pixel review.
 
 The historical March 25 F plan selected all 141 RGB photos. Its completed registration names
 `derived-odm-f-202603251213-005`. Its COG verification reports a public range response, spatial
