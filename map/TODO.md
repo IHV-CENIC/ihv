@@ -105,7 +105,9 @@
   - [ ] Review native source tracks and actual overlap at the central 0087–0094 seam, including
         the omitted 0118, 0149, and 0156 shots. Obtain overlapping imagery if the source is
         thin.
-  - [ ] Reconcile the western terrain defect against independent ground-height evidence.
+  - [x] Reconcile the western terrain defect against independent ground-height evidence. The
+        USGS 3DEP comparison confirms a large localized depression in the 191-shot mesh; the
+        188-shot mesh lacks it. See `JULY24_F_RECOVERY.md`.
   - [ ] Select and verify a trial that closes the central seam, 250 empty rows, west-edge gaps,
         and terrain defect before replacing the held catalog product. Keep the two existing
         trials isolated. See `JULY24_F_RECOVERY.md`.
