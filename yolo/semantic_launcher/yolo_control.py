@@ -63,10 +63,10 @@ def staged_model(role: str) -> dict:
             "available": False,
             "reason": "The checkpoint record does not match this detector.",
         }
-    if role == "instance" and metadata.get("validation_status") != "reviewed_approved":
+    if metadata.get("validation_status") != "reviewed_approved":
         return {
             "available": False,
-            "reason": "The instance model requires reviewed approval before it can start.",
+            "reason": f"The {role} model requires reviewed approval before it can start.",
         }
     return {
         "available": True,

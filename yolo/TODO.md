@@ -85,6 +85,18 @@
           bounds and nonempty foreground; 32 sampled masks decoded at 1536 × 1536 pixels. Stop
           the trial from CVAT and verify 0/0 ready. The new masks require human review; this
           technical checkpoint is not promoted.
+    - [x] Diagnose the September 26 YOLO false positives and block reuse of its trial
+          checkpoint from CVAT. The 12-frame training split has 3,401 labeled cluster pixels
+          and no labeled vehicle pixels. On task `15`, 83 predicted cluster masks and 19
+          vehicle masks each cover more than a quarter of a frame. The checkpoint remains a
+          technical trial; both semantic and instance controls now require reviewed approval to
+          start.
+    - [x] Remove the 5,633 YOLO trial masks from task `15` after a private S3 backup and
+          checksum readback. Task `15` again has 794 shapes; all 794 pre-existing shapes match
+          the backup exactly. The CVAT model page shows the semantic trial parked and its Start
+          button disabled.
+    - [ ] Correct and expand the semantic labels across blocks and dates, then measure
+          per-class accuracy on a disjoint holdout before approving another YOLO checkpoint.
     - [x] Let an organization owner or maintainer launch and follow a dense SAM3 pass from CVAT
           without `kubectl` or repository scripts. The action must use the selected source,
           streams, and label profile. It must show preparation, GPU progress, failures, and

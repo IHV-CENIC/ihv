@@ -70,9 +70,10 @@
         <li>Review the new masks in the job. Stop the model here when finished.</li>
       </ol>
       <p class="muted">
-        The semantic trial uses 11 vineyard labels from the accepted July 17 I360 sample. It
-        tests the workflow only; one capture cannot measure accuracy across blocks and dates.
-        The separate instance model needs a trained checkpoint.
+        The September 26 semantic trial tested the CVAT workflow, but its stream-1 mean IoU was
+        0.00611. It produced oversized grape-cluster regions and other false labels on task 15.
+        It cannot be started again until a reviewed, approved checkpoint replaces it. The
+        separate instance model also needs a reviewed, approved checkpoint.
       </p>
     </section>
     <p id="message" role="status"></p>

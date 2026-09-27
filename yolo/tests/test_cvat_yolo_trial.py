@@ -64,6 +64,49 @@ def test_instance_requires_reviewed_approval(monkeypatch):
     assert "reviewed approval" in result["reason"]
 
 
+def test_semantic_trial_cannot_be_restarted_for_annotation(monkeypatch):
+    class S3:
+        def get_object(self, **_kwargs):
+            import io
+
+            return {
+                "Body": io.BytesIO(
+                    b'{"model_family":"YOLO26","model_role":"semantic",'
+                    b'"checkpoint":"best.pt","checkpoint_sha256":"'
+                    + b"a"
+                    * 64
+                    + b'","labels":["canopy","sky","dirt","ground_cover",'
+                    b'"pole","fence_post","trunk","pipe","cluster","human",'
+                    b'"vehicle"],"validation_status":"technical_trial_only"}'
+                )
+            }
+
+        def head_object(self, **_kwargs):
+            return {"ContentLength": 1}
+
+    monkeypatch.setattr(yolo_control, "s3_client", S3)
+    monkeypatch.setattr(
+        yolo_control,
+        "expected_labels",
+        lambda _role: (
+            "canopy",
+            "sky",
+            "dirt",
+            "ground_cover",
+            "pole",
+            "fence_post",
+            "trunk",
+            "pipe",
+            "cluster",
+            "human",
+            "vehicle",
+        ),
+    )
+    result = yolo_control.staged_model("semantic")
+    assert result["available"] is False
+    assert "reviewed approval" in result["reason"]
+
+
 def test_yolo_controller_scales_only_the_selected_detector(monkeypatch):
     calls = []
     monkeypatch.setattr(yolo_control, "staged_model", lambda _role: {"available": True})

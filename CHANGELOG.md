@@ -2,6 +2,11 @@
 
 ## 2026-09-27
 
+- Block the poorly performing YOLO26 semantic trial from restarting in CVAT. Its task-15
+  predictions include frame-sized grape-cluster and vehicle masks, while the accepted training
+  split has almost no cluster labels and no vehicle labels. Require reviewed approval for both
+  semantic and instance checkpoint controls. Back up task `15`, remove the 5,633 trial masks,
+  and verify that all 794 earlier shapes remain unchanged.
 - Reconcile the terminal September acceptance manifest with live Jobs. Separate 50 completed,
   nine failed, and three excluded entries; keep orientation holds distinct from three
   nadir-screened processor failures. Do not restart the terminal v23 controller.

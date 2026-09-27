@@ -555,11 +555,12 @@ checkpoint is staged at `_cvat/models/yolo26m-seg-vineyard/`.
 ### Run YOLO from CVAT
 
 1. Open the CVAT user menu and select **YOLO models**.
-2. Select **Start model** for **Vineyard semantic trial**. Wait for **Ready**.
-3. Open a CVAT task with the 11 labels. Select **Automatic annotation** and choose
-   **YOLO26m-sem Vineyard 11-label Trial**. Check the label mapping before you run it. Leave
-   **Clean previous annotations** off when the task already has reviewed shapes; the detector
-   adds candidates and preserves those shapes.
+2. Select **Start model** for a reviewed, approved vineyard checkpoint. Wait for **Ready**. The
+   September 26 semantic trial is blocked because its predictions failed review.
+3. Open a CVAT task with the 11 labels. Select **Automatic annotation** and choose the ready
+   vineyard semantic model. Check the label mapping before you run it. Leave **Clean previous
+   annotations** off when the task already has reviewed shapes; the detector adds candidates
+   and preserves those shapes.
 4. Open the annotation job and review the new masks. Return to **YOLO models** and select
    **Stop model** when the session is done.
 
@@ -574,6 +575,14 @@ epochs on 12 accepted images from stream 0 and checked on 12 images from stream 
 July 17 capture. The stream-1 mIoU was 0.00611. That split tests data flow and model loading.
 It does not test accuracy across blocks, dates, lighting, or growth stages. Keep its output as
 review candidates.
+
+The trial can no longer start in CVAT. Its task-15 output has 891 `cluster` masks. Eighty-three
+cover more than 25% of a 1536 × 1536 frame. The largest covers 1,654,724 pixels. The trial also
+made 421 `vehicle` masks. Nineteen cover more than 25% of a frame. The 12 training frames have
+only 3,401 labeled `cluster` pixels and no labeled `vehicle` pixels. Do not treat these masks
+as evidence of grape clusters or vehicles. CVAT enables **Start model** only for a semantic or
+instance checkpoint with `validation_status: reviewed_approved`. Correct the labels and
+validate each class on data from other blocks and dates before you approve a new checkpoint.
 
 On September 26, the full CVAT path passed on
 [task 19](https://cvat-ihv-cenic.nrp-nautilus.io/tasks/19): the CVAT model page started the
@@ -591,9 +600,15 @@ On September 26, CVAT also completed task-level automatic annotation on
 With **Clean previous annotations** off, the trial added 5,633 `auto` masks across all 96
 frames. Its 794 pre-existing shapes, including 14 `manual` and one `semi-auto` shape, matched
 the pre-run backup after completion. All new masks had valid RLE bounds and nonempty
-foreground; 32 sampled masks decoded at 1536 × 1536 pixels. The task has 6,427 shapes. The new
-masks are unreviewed candidates, and the model returned to **parked (0/0 ready)** from the CVAT
-page.
+foreground; 32 sampled masks decoded at 1536 × 1536 pixels. At that point, the task had 6,427
+shapes. The added masks were unreviewed candidates, and the model returned to **parked (0/0
+ready)** from the CVAT page.
+
+On September 27, we removed the trial masks from task `15`. The private S3 backup is
+`_cvat/backups/task15-yolo-trial-20260927/annotations.json.gz`. Its SHA-256 matched after
+download. Task `15` has 794 shapes again. Each shape matches the saved record, including the
+manual edits. The backup keeps the failed masks for diagnosis. CVAT blocks this trial from
+starting again.
 
 SAM3 and YOLO26 remain independently deployed model services, but their image contexts both
 carry the shared `yolo.cvat_shim_*` modules. The support module owns the Nuclio dashboard
