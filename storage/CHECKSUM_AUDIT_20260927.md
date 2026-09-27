@@ -14,7 +14,14 @@ started. The states and watchdog checks are in
 separate at that check. The full watchdog report had other failed checks. The checksum audit
 was still running.
 
-When the audit finishes, check its final state and both `raw.txt` and `sorted.txt` under
-`~/Library/Logs/ihv/checksum-audit/<UTC timestamp>/` on the Mac Studio. Check any differences
+The raw comparison finished at 2026-09-27 09:52:39 Pacific time after 5h52m33s. Its log reports
+488,806 matching files, 3.092 TiB read, and zero differences. The complete `raw.txt` contains
+488,806 `=` lines and no other result markers; its SHA-256 is
+`573d4c65bcc02a77861b2b1ca2aef324d99500f619b1de94ce0ad6f6d70a4d73`. At 2026-09-27 17:40:49 UTC,
+the audit state was still `running` while the sorted comparison proceeded. The growing
+`sorted.txt` contained only `=` lines at that check, but is not a terminal result.
+
+When the audit finishes, check its final state and `sorted.txt` under
+`~/Library/Logs/ihv/checksum-audit/20260927T110006Z/` on the Mac Studio. Check any differences
 against writes that occurred during the audit before repair. Keep the nightly upload state and
 alert separate.

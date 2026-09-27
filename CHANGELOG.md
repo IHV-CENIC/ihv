@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Verify the completed raw half of the first Mac Studio checksum audit: 488,806 matching files
+  and zero differences. Keep terminal sorted-report review open while the audit runs.
 - Start an isolated full-source OpenSfM trial for the held July 27 Big-route geometry defect.
   Verify 517 complete `1308_003` image families and keep the trial outside the public catalog.
 - Block the poorly performing YOLO26 semantic trial from restarting in CVAT. Its task-15

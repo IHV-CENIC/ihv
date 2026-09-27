@@ -162,6 +162,9 @@
         `../storage/CHECKSUM_AUDIT_20260927.md`.
   - [ ] Review that audit's terminal state and both raw and sorted mismatch reports.
         Distinguish concurrent writes from durable differences before any repair.
+    - [x] Review the completed raw report: 488,806 matching files and zero differences. See
+          `../storage/CHECKSUM_AUDIT_20260927.md`.
+    - [ ] Review the terminal state and completed sorted report.
   - [ ] Recompute the current sorted-set count and the 90% target after the holds and moves are
         resolved. Do not count an approved move as a completed move. See `SORTING.md`,
         `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, and the orthomosaic task below.
