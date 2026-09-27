@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Reconcile the already applied September 18 M3M move queue against live S3 paths. All 35
+  approved assignments are present after the reviewed July 3 F/I split; preserve two excluded
+  upload fragments and remove the stale repeat-move task.
 - Screen August 4 Big 4's held southern gap against the retained RGB source track. The closest
   shot centers recede across the gap, and one nearby frame is sharp; keep full-boundary
   coverage and optical verification open.

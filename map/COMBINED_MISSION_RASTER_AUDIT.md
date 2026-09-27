@@ -54,7 +54,8 @@ is `aaaf0a2f3624389abfb11963612ceec992b56a90e146efe244d6b0a327f5ce8a`.
 Processing, publication, and boundary sample coverage do not prove optical alignment. Inspect
 cross-source seams and cross-band registration for all five Big-route mosaics before accepting
 their image quality. The January 17 Cd group needs no processing retry while its oblique-source
-exclusion is in force. The separate processing holds and final move queue remain open.
+exclusion is in force. The separate processing holds remain open; the September 18 M3M move
+queue was applied and is reconciled in `DEFERRED_M3M_MOVE_RECONCILIATION.md`.
 
 ## Native Big 1 clip pilot on September 25
 

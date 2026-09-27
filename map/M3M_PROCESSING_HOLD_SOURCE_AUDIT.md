@@ -4,7 +4,7 @@ On September 25, a read-only Mac Studio S3 listing located the 21 processing hol
 `m3m-accept-all-20260920/accepted.json`. Eighteen sources are now under `IHV/SORTED/`. Three
 remain under `IHV_UPLOAD/_unsorted/M3M/`. The acceptance file keeps the old unsorted source
 prefixes for all 21. Use the current paths below for later review. These processing holds are
-separate from the 21-set deferred final move queue.
+separate from the completed September 18 move queue. See `DEFERRED_M3M_MOVE_RECONCILIATION.md`.
 
 The audit compared each current relative filename and size with the saved acceptance inventory.
 At the time of that scan, all 13,217 objects and 485,759,944,153 bytes matched. This includes

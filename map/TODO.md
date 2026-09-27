@@ -191,16 +191,13 @@
       approach and verify geometry before replacing the published layer. See
       `JULY27_H4_FLIGHT_SETTINGS.md`.
 
-- [ ] Complete the deferred source moves after source-by-source review.
-  - [ ] Recheck the 21 approved sets against exact S3 keys, sizes, ETags, and destination
-        conflicts under the shared lock. Use `m3m-coverage-approval-20260917.json` and its
-        queue as the current move approval, then verify each copy before source cleanup.
-  - [ ] Keep the two March 25 sets and May 29 Cb video on their recorded holds. Do not claim H4
-        coverage from the May 29 Cb video. Review its frames and GPS only for contextual use.
-  - [ ] Make the scheduled intake regenerate the same-day area assessment before future move
-        batches; retain individual and union coverage with overlap counted once. See
-        `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, `MAY29_CB_VIDEO_FOLLOWUP.md`, and
-        `MISSION_CONTINUATION_REVIEW.md`.
+- [ ] Resolve the May 29 Cb video's frame-extraction hold only with verified frames, GPS, and
+      optical overlap for a Cb raster candidate. Keep its contextual Cb video link; do not
+      claim H4 coverage from it. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
+- [ ] Make scheduled intake regenerate the same-day area assessment before future move batches.
+      Retain individual and union coverage with overlap counted once. The September 18 deferred
+      move queue was applied; do not replay it. See `DEFERRED_M3M_MOVE_RECONCILIATION.md`,
+      `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, and `MISSION_CONTINUATION_REVIEW.md`.
 
 - [ ] Reconcile the December 16 H4 full-resolution COG and recovery record.
   - [ ] Define and verify valid-pixel semantics for the existing four-band float32 orthophoto.
@@ -266,8 +263,7 @@
       selected set.
 - [ ] Reconcile each approved derivative processor and processed-output upload with its public
       COG, STAC item, and source identity. The Priority Tasks own the September assignment
-      batch, failed stages, and deferred moves. Do not treat a planned derivative as a
-      published one.
+      batch and failed stages. Do not treat a planned derivative as a published one.
 - [ ] Decide whether intake must run when S3 uploads arrive. If it must, add and verify an S3
       notification watcher; otherwise keep the nightly schedule and manual run as the contract.
 

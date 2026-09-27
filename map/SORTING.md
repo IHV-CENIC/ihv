@@ -101,9 +101,11 @@ explicit reviews. Scheduled intake does not yet generate area estimates. See
 This policy governs operator area reviews and planned coverage tags. The automatic spatial
 matcher's full-containment field is a separate geometric test. Historical reports and applied
 move receipts retain their original policy; the latest coverage assessment supersedes their
-current completeness classification. Current source review still defers media moves until the
-review queue is complete. Mixed-boundary approvals retain every association and do not invent
-one block destination before the mission layout is supported.
+current completeness classification. The September 18 approved M3M move queue was applied and
+later reconciled against live S3 paths; see
+[the move reconciliation](DEFERRED_M3M_MOVE_RECONCILIATION.md). Future batches still require
+source review. Mixed-boundary approvals retain every association and do not invent one block
+destination before the mission layout is supported.
 
 ### 2. Group objects into logical capture sets
 
