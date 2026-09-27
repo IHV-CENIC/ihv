@@ -89,7 +89,10 @@
     - [x] Deploy the summary and review gate; verify the running Dagster code and synthetic
           RGB and multispectral summaries in the live daemon.
     - [ ] Verify the summary on the next admitted RGB and multispectral public STAC products.
-    - [ ] Check the standalone sorted-ODM registration path for the same summary contract.
+    - [x] Check the standalone sorted-ODM registration path: it still calls generic catalog
+          registration from its plan and does not bind the source summary.
+    - [ ] Close the standalone registration bypass. Require a verified uploaded source summary
+          and source-matched visual review for flagged products before derived STAC registration.
 
 - [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the
       pre-mesh extent guard and `--skip-3dmodel` reach the processor, record stage times, and

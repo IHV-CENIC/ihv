@@ -104,7 +104,8 @@ visual use. Keep `status=hold` or `position_conflict_observed=true` if a positio
 found. A changed source manifest requires a new review. The running webserver and daemon code
 matched the repository hash. The live daemon produced an RGB summary with a fixed solution and
 a multispectral summary with a float solution. It held the float source for review. Public
-product checks remain open for both types. The separate sorted-ODM path also needs a check.
+product checks remain open for both types. The separate sorted-ODM path registers from its plan
+without binding source RTK evidence. It needs the same verified summary and review gate.
 No past item was changed. The first image check Job failed after its Pod stayed in `Running`,
 though its container exited 0. A retry on another node passed. We do not know why the first
 Pod stayed in `Running`.
