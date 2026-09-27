@@ -66,7 +66,7 @@ does not have to infer this limit from a separate audit.
 The sorted-ODM product contract now places `absolute_accuracy_status=unverified` in public
 `ihv:processing_metadata`. Registration tests cover STAC serialization for RGB and
 multispectral products. On September 27, the webserver, daemon, and run launcher used image
-`sha256:2b8c93180337521e64ee7b7363298dfaa8d96b966f154d784986b11a56771083`. The live contract
+`sha256:fb9c2e79a3373fd94ec30f59c91a68202c91416e2cfc2f248a00f4dabd287ce0`. The live contract
 matched the repository hash. The builder returned `unverified` for RGB and multispectral
 inputs. A new public STAC item still needs a check.
 
@@ -108,10 +108,12 @@ the same uploaded summary before it opens the catalog. A flagged product also ne
 JSON file with `schema_version=1`, its `source_set_id`, and the `position_review` object shown
 above. Set the registration asset's `position_review_path` to that file. The bound plan keeps a
 copy of the accepted review. A missing summary or stale review fails the run before it
-registers a source or derived product. The standalone gate still needs a deployed runtime check
-before this route is used again. No past item was changed. The first image check Job failed
-after its Pod stayed in `Running`, though its container exited 0. A retry on another node
-passed. We do not know why the first Pod stayed in `Running`.
+registers a source or derived product. The new image passed isolated verification Job
+`verify-map-dagster-dh74r`. The running webserver and daemon files match the repository. A live
+daemon check bound a fixed RGB summary and held a float multispectral summary. No past item was
+changed. During the earlier image rollout, the first image check Job failed after its Pod
+stayed in `Running`, though its container exited 0. A retry on another node passed. We do not
+know why the first Pod stayed in `Running`.
 
 ## Evidence
 

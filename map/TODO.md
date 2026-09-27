@@ -94,8 +94,8 @@
     - [x] Close the standalone registration bypass. Require a verified uploaded source summary
           and source-matched visual review for flagged products before derived STAC
           registration.
-    - [ ] Deploy and verify the standalone gate in the Dagster runtime before using that route
-          for another product.
+    - [x] Deploy the standalone gate and verify live RGB summary binding and multispectral
+          review hold in the Dagster daemon.
 
 - [ ] Verify the next admitted nadir ODM processor against the delay controls. Check that the
       pre-mesh extent guard and `--skip-3dmodel` reach the processor, record stage times, and
