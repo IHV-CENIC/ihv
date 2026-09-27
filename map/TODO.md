@@ -114,12 +114,11 @@
         and terrain defect before replacing the held catalog product. Keep the two existing
         trials isolated. See `JULY24_F_RECOVERY.md`.
 
-- [ ] Resolve the July 3 `DJI_202607031255_005` source-path mismatch. Its five ODM photos
-      geolocate to block I, but 21 source objects remain under F. Review the physical set, then
-      correct the path and source record without losing the F product's lineage. See
-      `ORTHO_SOURCE_LINKS.md`.
-
 - [ ] Finish sorting acceptance and its pending production work.
+  - [ ] Review the remaining July 3 `DJI_202607031255_005` video route by segment. One video
+        stays in F, one crosses toward I, and one ends outside both blocks. Register video
+        geography without treating its GPS as F orthophoto coverage. See
+        `ORTHO_SOURCE_LINKS.md`.
   - [ ] Recheck the accepted batch against live COGs, STAC items, and valid pixels. Resolve
         each of the 21 processing holds by source recovery, verified video frames with GPS, or
         a recorded scope decision. Track ODM failures under the orthomosaic task below.

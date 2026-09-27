@@ -2,6 +2,13 @@
 
 ## 2026-09-27
 
+- Split the July 3 `DJI_202607031255_005` photo family and MRK from its F-route video mission
+  into the I sorted path without duplicate current objects. Correct the live I source URI and F
+  product input path, preserve the product lineage and COG, and withdraw a video-based F
+  coverage estimate from public metadata. Verify both public STAC items and S3 readback.
+- Confirm that July 24 F's omitted 0118, 0149, and 0156 shots overlap eastern source frames but
+  do not bridge the central 0087–0094 track gap. Keep the existing trials and publication hold
+  pending overlapping source imagery.
 - Record selected-source RTK solution and correction-age counts during direct-ODM preflight.
   Bind the uploaded summary to its source-byte manifest before future catalog registration.
   Hold flagged products until an operator reviews their position evidence for visual use.

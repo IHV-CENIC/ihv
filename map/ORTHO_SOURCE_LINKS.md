@@ -24,12 +24,35 @@ six products, the saved ODM photo count equals the group image count. The source
 the image count and image bytes. Sidecars and video files remain in their physical folders and
 are included in the separate S3 identity checks.
 
-All five July 3 `DJI_202607031255_005` ODM photos have GPS points inside block I. Its 21
-current S3 objects are still physically under the F sorted path. The new source record names
-block I and has `needs_review` state for that path mismatch. The F product retains this input
-in its lineage because ODM parsed the five photos. No source S3 objects were moved or deleted.
-Each new source STAC item uses the median geotagged ODM input location as a point. The point
-does not claim a capture or raster footprint.
+All five July 3 `DJI_202607031255_005` ODM photos have GPS points inside block I. The September
+24 repair created an I source record but left its URI at the F sorted path and held it in
+`needs_review`. The F product retained this input in its lineage because ODM parsed the five
+photos. Each new source STAC item used the median geotagged ODM input location as a point. The
+point did not claim a capture or raster footprint.
+
+The September 27 file-level review found that the one photo family and its MRK observation are
+in I. Video 0002 has all sampled subtitle GPS in F. Video 0003 spends most sampled time in F,
+then crosses I and leaves both fields. Video 0004 is stationary outside F and I. Moving the
+whole physical mission folder to I would misfile the videos. The guarded split moved five
+photos and the MRK, 51,097,730 bytes total, to the I sorted path. Versioned delete markers hide
+their old F keys after full target-byte verification. The F path now holds 15 video and
+mission-log objects totalling 14,688,126,195 bytes. No current source object was duplicated.
+
+The I source record and public STAC asset now point to its I prefix and have `sorted` state;
+the path-mismatch review row was retired with audit history. The F product still links to that
+I source, has the same COG asset, and names its corrected source input path. Its historical F
+coverage estimate had used mixed-route video GPS even though the ODM input from this set was
+the I photo family. That estimate was withdrawn from the live record and public STAC item, with
+its digest retained for audit. This change does not claim revised F valid-pixel coverage. The
+remaining mixed-route videos need segment-level classification before any video catalog record
+or image coverage claim.
+
+The
+[media partition evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july3-005-media-partition-20260927/evidence.tgz)
+has SHA-256 `b322b9dc6fc10200a0fd962c0494ee77b97dc7b8a1b588fee8e29651d1e8a419`. It contains the
+SRT and photo location report, exact S3 identities, the guarded move plan, rollback simulation,
+catalog before and after states, public STAC readbacks, and final inventories. S3 readback
+matched the local archive.
 
 The guarded catalog transaction added nine physical source records, retired the seven empty
 group aliases and their STAC/footprint rows, and changed four product records. Three of the
