@@ -242,10 +242,15 @@ include the first RGB failure log and have readback SHA-256
 remain pending. No February 8 nadir trial has passed geometry, valid-pixel, or publication
 checks.
 
-The live catalog had no record for the physical Cb+Cc source at this review. The possible Cc
-publication prefix had no objects. A passing Cc product would need a single record for the
-physical source and exact nadir-selection lineage. It must not create a Cc source alias or
-claim that this selection covers Cb.
+The live catalog now has one record for the physical Cb+Cc source,
+`m3m-capture-dji-202602081241-003`, at its exact S3 path. A fresh listing confirmed 3,489
+objects and 35,187,619,491 bytes before registration. The record uses `needs_review` and has no
+block alias. The live STAC API returned it with HTTP 200. The
+[registration payload](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/physical-source-record.json)
+has S3 readback SHA-256 `28069b905f31b5749ee9dc668539018f8d99c646113f021bda77140b83b48051`. The
+possible Cc publication prefix had no objects at this review. A passing Cc product must link to
+the physical source and exact nadir selection. It must not create a Cc source alias or claim
+that this selection covers Cb.
 
 ## Completed-source RGB screen: first five candidates
 

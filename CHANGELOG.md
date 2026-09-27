@@ -2,6 +2,8 @@
 
 ## 2026-09-26
 
+- Register the February 8 physical Cb+Cc capture once at its exact source path. Keep its
+  mixed-view hold, verify its live STAC item, and archive the registration payload.
 - Screen the February 8 nadir source footprints against live Cb and Cc boundaries. Archive the
   reproducible estimate and record the physical-source catalog and Cc publication checks.
 - Resolve each block in a grouped `BLOCKS` product path for the COG coverage gate. Deploy the
