@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Screen all 765 frames in the May 29 Cb oblique interval and check the trial focal setting
+  against same-day M3M stills. Keep native calibration, full sparse geometry, and raster holds
+  open.
 - Screen May 29 Cb frame pairs near two video paths. The strongest match has six inliers, so
   keep the cross-pass ground link and raster hold open.
 - Repeat the May 29 Cb sparse trial on the opposite moving pass. Its 72 cameras fit the SRT

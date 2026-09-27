@@ -210,3 +210,22 @@ The
 contains the sampled frames and hashes, source identity, SRT, scripts, and pair reports. Its
 SHA-256 is `ad3ddfd32f7bf85d49828e1df881ee7faa6068cb9a4b6bd84b92f095a6c18c96`; exact S3
 readback passed. Keep the Cb frame-extraction and raster hold.
+
+## Conditional camera focal check
+
+Three D JPGs from the separate May 29 `DJI_202605291330_004` M3M set report a 12.3 mm focal
+length, a 24.0 mm full-frame equivalent, and 5280×3956 pixels. If the first D video uses the
+same full horizontal view, resizing its 1920-pixel width to 960 pixels gives a nominal focal
+length of `960 × 24 / 36 = 640` pixels. This supports the trial setting through same-day camera
+evidence, under that view assumption.
+
+The video's parsed container tags show 1920×1080 H.264 but no focal length or distortion value.
+The JPG tags do not show whether video uses a horizontal crop, digital zoom, stabilization
+crop, or different distortion correction. The 640 px setting is still a conditional estimate.
+Keep the native-calibration or independent-control task open before a held raster.
+
+The
+[focal evidence archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-full-oblique-20260927/focal-evidence.tgz)
+contains the parsed metadata, three still-image S3 version IDs, and the calculation. Its
+SHA-256 is `5e208ab65cd7937ef8577f5769bb2b6c49e5ece972ca70055f4e13628efc484c`; exact S3
+readback passed.

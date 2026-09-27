@@ -239,6 +239,9 @@
           tested pair. This is match support, not a joined model or Cb coverage.
     - [ ] Reconstruct the full oblique interval with selected revisit links. Review the weak
           204–205 second turn and SW2–SW3 link before accepting a six-pass camera path.
+    - [x] Cross-check the 640 px trial focal setting against three same-day M3M D JPGs. Their
+          24 mm equivalent lens supports it if video keeps the full horizontal view. Video crop
+          and distortion remain unverified.
     - [ ] Verify native video intrinsics or independent ground control. Extend the geometry
           check to every frame intended for a Cb raster before accepting its full path.
   - [ ] Make a held raster after geometry checks. Verify its location, native valid pixels, and
