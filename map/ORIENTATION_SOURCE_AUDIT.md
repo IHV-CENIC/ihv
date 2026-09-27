@@ -127,6 +127,48 @@ The scan read the approval at
 `tmp/orientation-20260924/feb8-active-job-20260924.json` records the live Job status. Recheck
 object identities before any future processor attempt.
 
+## February 8 mixed-view source decision
+
+The September 26 S3 inventory has 3,489 root objects and 35,187,619,491 bytes under
+`IHV/SORTED/BLOCKS/Cb+Cc/2026-02-08/m3m/DJI_202602081241_003/`. It contains 697 complete
+five-band M3M still-image families and four matching PPK and timestamp sidecars. Family numbers
+run from `0001` through `0697` without a gap. No video, nested set, wrong-date media, or
+unmatched media file appears in the source prefix. All 697 current RGB keys, sizes, and ETags
+match the September 24 header audit. The current inventory SHA-256 is
+`6f5acaff4f2b4f591dc701944bb7499448b929116a6130ba367688e8bb691e52`.
+
+The camera pitch and capture order divide this single set into three blocks:
+
+| Family numbers | RGB count | Pitch             | Source decision                         |
+| -------------- | --------: | ----------------- | --------------------------------------- |
+| `0001`–`0297`  |       297 | Near −65° or −45° | Oblique stills; exclude from nadir ODM. |
+| `0298`–`0696`  |       399 | −90.0° or −89.9°  | Candidate nadir-only mosaic input.      |
+| `0697`         |         1 | Near −65° or −45° | Oblique still; exclude from nadir ODM.  |
+
+All five bands have the same family number and point label in each family. The 697-line
+`Timestamp.MRK` sidecar also runs from 1 through 697. The nadir block spans 12:56:24 through
+13:10:55 in the RGB filenames. Its exact selection contains 1,995 native objects and
+20,148,658,176 bytes. The selection manifest records each key, size, and ETag. It does not
+reclassify or move the oblique stills.
+
+Eight sampled RGB frames cover the beginning, mode boundary, middle, and end of the set. They
+show vineyard rows in both modes, a house at oblique frame `0297`, a near-nadir vineyard view
+at `0298` and `0696`, and a building at oblique frame `0697`. This visual screen supports the
+pitch split. It does not measure full nadir overlap or prove that an orthomosaic will pass
+geometry and coverage checks. The continuous family and MRK numbering gives no evidence of a
+foreign capture in this folder.
+
+Keep the failed combined processor and its approval on hold. A separate nadir-only attempt must
+recheck the exact source identities, parse all selected images, review optical overlap, and
+pass the current ODM quality and publication gates. Do not reuse the failed combined processor
+as proof for the selected 399 families.
+
+The
+[review archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-mixed-view-review-20260926/evidence.tgz)
+contains the current S3 listing, prior RGB header rows, timestamp sidecar, exact selection
+manifest, review summary, audit script, and inspected contact sheet. Its readback SHA-256 is
+`33d4a0552ec0414dbdfead2ac86cb7e7f23dc03694db40d90cf841f515e7bbb9`.
+
 ## Completed-source RGB screen: first five candidates
 
 The September 24 approval has 50 completed candidates. This first batch checks five approved

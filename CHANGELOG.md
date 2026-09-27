@@ -2,6 +2,9 @@
 
 ## 2026-09-26
 
+- Classify February 8 `DJI_202602081241_003` as 399 contiguous nadir and 298 oblique five-band
+  families. Save the exact nadir selection and source review evidence. Keep the failed combined
+  processor on hold pending a separate quality-gated trial.
 - Accept the July 17 I360 CVAT candidates as-is, train an isolated 11-label YOLO26 semantic
   trial, and add a CVAT menu page to start and stop the model. Fix detector mask output for
   CVAT's bitmap converter. From CVAT, annotate two frames in task `19`; verify all 105 stored

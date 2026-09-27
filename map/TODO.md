@@ -28,10 +28,16 @@
 
 ## Priority Tasks
 
-- [ ] Review mixed-view February 8 set `DJI_202602081241_003`. Classify its 298 oblique RGB
+- [x] Review mixed-view February 8 set `DJI_202602081241_003`. Classify its 298 oblique RGB
       images among 697 headers, check for video-associated or foreign media, and decide which
       images belong in a nadir mosaic. Keep the mixed set on hold until the source decision is
       recorded. See `ORIENTATION_SOURCE_AUDIT.md`.
+
+- [ ] Test a separate February 8 `DJI_202602081241_003` nadir-only mosaic from families
+      `0298`–`0696`. Recheck the 1,995 selected object identities and all-image orientation,
+      then measure source overlap before admitting a processor. Run an isolated quality-gated
+      trial only if the source passes. Verify geometry, valid pixels, and publication before
+      clearing the existing combined-source hold. See `ORIENTATION_SOURCE_AUDIT.md`.
 
 - [ ] Recover the two missing March 25 M3M D videos before moving their source folders.
   - [ ] Check the shared-folder owner's Nextcloud deleted files or another original backup for
