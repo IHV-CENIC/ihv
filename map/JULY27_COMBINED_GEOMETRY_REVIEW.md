@@ -242,6 +242,35 @@ identities and an isolated output prefix. Compare both source tracks and the cro
 before deciding whether the third source or processing options require review. Keep the public
 quality hold until a replacement raster passes row, band, and boundary checks.
 
+## Two-source OpenSfM trial
+
+On September 27, live S3 listings found 735 complete five-image families in
+`IHV/SORTED/UGCS/Big-2+Big-3/2026-07-27/m3m/DJI_202607271233_002` and 517 in
+`IHV/SORTED/UGCS/Big-3+Big-4/2026-07-27/m3m/DJI_202607271308_003`. The 6,260 selected
+native images total 60,781,080,576 bytes. The two source folders have no colliding image
+filenames. Fresh S3 listing matched their names, sizes, ETags, and modification times before
+the retry; both success and failure prefixes were empty. Only the five-image families enter
+the trial, while each source's four PPK/MRK files remain in its sorted folder.
+
+The first Job identity failed before transfer because embedding all selected filenames in one
+shell argument exceeded the operating-system argument limit. Retry `r2` mounted the two lists
+from a ConfigMap but landed on a node with less than the guarded 567 GiB of free local disk; it
+also stopped before transfer. The active Job is
+`map-odm-july27-1233-1308-opensfm-20260927-r3` (UID
+`2fda7474-c88c-4380-8406-1852e20a7a21`). It mounts the verified ConfigMap lists and limits
+scheduling to two nodes probed with 3.1 and 3.8 TiB free on local XFS. Its download container
+started on `exp-19-09.sdsc.optiputer.net` at 18:56 UTC. It requests 32 CPUs, 320 GiB memory,
+and a 567 GiB local workspace, stops after OpenSfM, and writes only to the `1233_002`
+`derivatives/odm-trials/map-odm-july27-1233-1308-opensfm-20260927-r3/` prefix. The uploader
+checks its copy and cannot register or replace a public raster. No reconstruction result is
+claimed while this Job is active.
+
+The [two-source preflight archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1233-1308-opensfm-20260927/preflight-r3.tgz)
+has SHA-256 `ffe75bb2f017c3c75a8bdf11226eba0cc702064fb59c0d67b6922e103ab936cc`; S3 readback
+matched. It contains the complete source inventory, selected filename lists, accepted Job
+specification, ConfigMap readback, and node disk probes. Review the within-source pose paths
+and cross-source seam after the Job finishes; keep the public quality hold.
+
 ## Disposition and evidence
 
 Hold the July 27 combined orthomosaic from quality acceptance and public measurement use.

@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Start an isolated two-source July 27 OpenSfM trial after verifying 1,252 complete image
+  families. Retry on a node with measured local disk after the first two Jobs stopped before
+  transfer; keep geometry review and public quality hold open.
 - Complete the full July 27 `1308_003` source-only OpenSfM trial. All 517 Green shots form one
   component and the held 0387–0388 pose jump does not recur. Keep the combined raster held and
   stage the bounded two-source trial.
