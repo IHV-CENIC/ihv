@@ -2,8 +2,8 @@
 
 ## 2026-09-27
 
-- Exercise the deployed COG coverage screen on both February 8 Cc products and update the ODM
-  quality record. Keep scheduled-job validation and absolute accuracy open.
+- Exercise the deployed COG coverage screen on both February 8 Cc products and correct the ODM
+  resource guide. Keep scheduled-job validation and absolute accuracy open.
 - Recheck the held March 25 D videos on the mounted S3 source paths and record the owner-side
   Nextcloud recovery step. Keep both folders and the surviving chunks on hold.
 - Publish the February 8 nadir RGB mosaic for Cc after full native-pixel, row-shape, COG,

@@ -191,13 +191,14 @@ boundary coverage. It is deployed but still needs an admitted-job check, and it 
 measure row geometry or cross-band alignment. These checks remain open in `TODO.md`.
 
 On September 27, the live Dagster image matched the repository geometry-review, COG-review, and
-processor-option files byte for byte. Its RGB options specify high feature and point-cloud
-quality, lossless DEFLATE, and `--skip-3dmodel`. The multispectral options also specify camera
-radiometric calibration and automatic primary-band selection. The separate February 8 RGB and
-spectral trial manifests used their respective options, omitted `--fast-orthophoto` and
-`--ignore-gsd`, and requested 0.1 cm orthophoto resolution. Their effective native resolutions
-were about 0.717 and 1.217 cm per pixel, respectively. These were isolated trials, not admitted
-standard-batch processor Jobs.
+processor-option files byte for byte. The deployed profile and Job-builder files also match the
+repository's 96/192/320 GiB standard tiers and 48-hour deadline. Its RGB options specify high
+feature and point-cloud quality, lossless DEFLATE, and `--skip-3dmodel`. The multispectral
+options also specify camera radiometric calibration and automatic primary-band selection. The
+separate February 8 RGB and spectral trial manifests used their respective options, omitted
+`--fast-orthophoto` and `--ignore-gsd`, and requested 0.1 cm orthophoto resolution. Their
+effective native resolutions were about 0.717 and 1.217 cm per pixel, respectively. These were
+isolated trials, not admitted standard-batch processor Jobs.
 
 The deployed COG-review function read the current Cc boundary and both public February 8 Cc
 COGs. RGB passed with 100% sampled valid area; spectral passed with 99.82%. The native-raster,

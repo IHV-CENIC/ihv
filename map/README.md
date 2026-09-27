@@ -1169,21 +1169,20 @@ For the explicitly approved M3M orthomosaic backlog, use `map_direct_odm_batch_j
 the selected-set planning and registration job. Its first launch writes
 `direct-odm-batch-approval.json` from the current sorted metadata report, queues every ready
 `drone_multispectral` and `drone_rgb_image` M3M set, and explicitly excludes ready
-`drone_rgb_video` source sets. The job has no operator-defined concurrency cap. It creates one
-independent source-transfer/ODM sequence per approved still-image set. Kubernetes starts every
-Job whose requested CPU, memory, and ephemeral storage fit now while keeping the remainder
-pending. New direct-ODM work runs in `ihv-cenic` and uses the shared CephFS scratch claim
-below. Each entry first copies its selected source files with a separate low-resource Job. The
-resource-heavy ODM processor is not scheduled until that CephFS workspace is ready. The
-processor uses the approved entry source-object count and total bytes for a conservative
-profile: compact (`<=512` objects and `<=8 GiB`) uses 8 CPU/48 GiB, balanced (`<=1200` and
-`<=16 GiB`) uses 16 CPU/96 GiB, and every larger or incomplete inventory retains the proven 32
-CPU/160 GiB profile. the ODM concurrency equals its selected CPU tier. A separate 1-CPU/2-GiB
-upload Job then copies the workspace to S3 and removes it. This prevents a full processor
-reservation from idling during transfer while preserving the full profile for large or
-uncertain sets. Each tier also caps the ODM host-visible GDAL cache at 4, 8, or 16 GiB
-respectively. Thus, orthophoto rendering cannot overcommit its Pod based on the larger memory
-report from the node. Create the scratch claim before submitting a new direct-ODM entry:
+`drone_rgb_video` source sets. It creates one independent source-transfer/ODM sequence per
+approved still-image set. The active September batch records limits of six workspaces and four
+processors, subject to its shared-scratch reserve and available node resources. Check a later
+batch's approval and status before assuming those limits. New direct-ODM work runs in
+`ihv-cenic` and uses the shared CephFS scratch claim below. Each entry first copies its
+selected source files with a separate low-resource Job. The resource-heavy ODM processor is not
+scheduled until that CephFS workspace is ready. The processor selects a profile from the
+approved source inventory: compact (`<=512` objects and `<=8 GiB`) uses 8 CPU/96 GiB; balanced
+(`<=1200` and `<=16 GiB`) uses 16 CPU/192 GiB; larger or incomplete inventories use 32 CPU/320
+GiB. Explicit recovery profiles require separate review. ODM's maximum concurrency equals the
+selected CPU tier, and each processor Job has a 48-hour deadline. A separate 1-CPU/2-GiB upload
+Job then copies the workspace to S3 and removes it. This releases the processor reservation
+during transfer. The three standard tiers cap ODM's host-visible GDAL cache at 4, 8, or 16 GiB,
+respectively. Create the scratch claim before submitting a new direct-ODM entry:
 
 ```bash
 kubectl -n ihv-cenic apply -f map/k8s/direct-odm-scratch.yaml
