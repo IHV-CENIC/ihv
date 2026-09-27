@@ -342,6 +342,43 @@ has SHA-256 `1acdb9827b951aa851a10253a662160bf6e81248ed158944102b0e70408da1a1`. 
 exact binary track file, saved reconstruction and statistics, object identity, parser, and
 results. S3 readback matched the local archive.
 
+## Native seam and missing-shot decision
+
+A repeatable native Green TIFF check used percentile stretch, local contrast adjustment, SIFT
+matching, and a 5-pixel affine RANSAC fit. It returned the same 0087–0094 result on two runs.
+The independent source-image matches and the verified OpenSfM track archive give these pair
+checks:
+
+| Green image pair | Native affine inliers | Raw shared tracks | Tracks in final 3D points |
+| ---------------- | --------------------: | ----------------: | ------------------------: |
+| 0087–0094        |                     5 |                 0 |                         0 |
+| 0118–0131        |                    18 |                43 |                         6 |
+| 0138–0149        |                    29 |                88 |                         6 |
+| 0149–0156        |                   200 |               366 |                         2 |
+| 0149–0162        |                    80 |               215 |                         5 |
+| 0156–0162        |                   299 |               583 |                         4 |
+
+The missing 0118, 0149, and 0156 shots have measurable overlap with nearby source frames,
+mainly east of the 0087–0094 pair. Yet 0118 has no raw track to 0087 and only two to 0094; 0149
+and 0156 have none to either frame. The 0087 and 0094 frames have no raw common neighbor.
+Recovering those three camera poses might improve the eastern part of the seam, but the saved
+source and track evidence does not show that they can bridge its western 0087–0094 segment.
+Repeated vineyard rows can produce false matches, and a low match count cannot prove zero
+physical overlap. The pose and terrain calculations above also remain estimates.
+
+The current sorted F July 24 M3M prefix contains one capture set, `DJI_202607241154_013`.
+Obtain another original capture with overlapping native frames across the central seam or plan
+a new overlap flight before choosing another full reconstruction. Both existing trials and the
+catalog publication hold remain in place. Check any new source against the same native-pair and
+track evidence, then require a trial that closes the seam, empty rows, west-edge gaps, and
+terrain defect.
+
+The
+[native seam evidence archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-f-native-seam-20260927/evidence.tgz)
+has SHA-256 `5e9d5e0de4e7f8f982b18be100856706a65c663cc0f59176130231b4b89fe844`. It contains the
+probe, output, ten source-image hashes, the missing-shot link report, and reproduction notes.
+S3 readback matched the local archive.
+
 ## Independent terrain comparison
 
 The
