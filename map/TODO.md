@@ -33,11 +33,21 @@
       images belong in a nadir mosaic. Keep the mixed set on hold until the source decision is
       recorded. See `ORIENTATION_SOURCE_AUDIT.md`.
 
-- [ ] Test a separate February 8 `DJI_202602081241_003` nadir-only mosaic from families
-      `0298`–`0696`. Recheck the 1,995 selected object identities and all-image orientation,
-      then measure source overlap before admitting a processor. Run an isolated quality-gated
-      trial only if the source passes. Verify geometry, valid pixels, and publication before
-      clearing the existing combined-source hold. See `ORIENTATION_SOURCE_AUDIT.md`.
+<!-- working-on: Test a separate February 8 `DJI_202602081241_003` nadir-only mosaic from families `0298`–`0696` -->
+
+- [/] Test a separate February 8 `DJI_202602081241_003` nadir-only mosaic from families
+  `0298`–`0696`. Recheck the 1,995 selected object identities and all-image orientation, then
+  measure source overlap before admitting a processor. Run an isolated quality-gated trial only
+  if the source passes. Verify geometry, valid pixels, and publication before clearing the
+  existing combined-source hold. See `ORIENTATION_SOURCE_AUDIT.md`.
+  - [x] Check all 1,995 selected image headers and the 399-family source inventory. Measure
+        estimated footprint overlap and match RGB and Green images in the weak low-altitude
+        area. Keep RGB and four-band spectral inputs separate.
+  - [x] Finish and archive the RGB and spectral ODM metadata preflights. Verify both saved
+        source-byte manifests before starting their processors.
+  - [ ] Finish the isolated RGB and spectral trials. Check reconstructed shots, geometry, valid
+        pixels, row shape, band alignment, and source lineage. Publish only a verified product;
+        keep the mixed-source approval on hold until then.
 
 - [ ] Recover the two missing March 25 M3M D videos before moving their source folders.
   - [ ] Check the shared-folder owner's Nextcloud deleted files or another original backup for

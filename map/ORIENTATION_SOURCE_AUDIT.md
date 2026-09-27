@@ -169,6 +169,69 @@ contains the current S3 listing, prior RGB header rows, timestamp sidecar, exact
 manifest, review summary, audit script, and inspected contact sheet. Its readback SHA-256 is
 `33d4a0552ec0414dbdfead2ac86cb7e7f23dc03694db40d90cf841f515e7bbb9`.
 
+## February 8 separate trial admission
+
+The selected 399 five-band families must enter ODM as two distinct inputs. The RGB trial uses
+399 D-camera JPGs totalling 4,049,129,472 bytes. The spectral trial uses 1,596 TIFFs totalling
+16,099,528,704 bytes. The deployed multispectral metadata gate holds an input that includes
+paired RGB images. Both trials use positive file lists from the exact selection manifest. They
+leave all 3,489 source objects in place and write only to separate `odm-trials` or
+`odm-checkpoints` paths. The combined approval and failed processor stay on hold.
+
+On September 26, an ETag-guarded read checked the first 65,536 bytes of all 1,995 selected
+images. Every image reported M3M, a capture UUID, and pitch −90.0° or −89.9°. Each five-band
+family had one capture UUID across its members. No selected header lacked pitch or exceeded the
+10° nadir limit. This header screen does not replace ODM's all-image metadata preflight.
+
+The RGB relative-altitude tags range from 9.985 m to 35.099 m. Frames `0458`–`0542` include a
+lower flight segment. A flat-ground footprint estimate used the MRK centers, relative altitude,
+calibrated focal length, and camera yaw. Under two plausible yaw-axis conventions, the RGB
+median best-neighbor overlap was 78.5%–78.8%, with four frames below 60%. The Green-band median
+was 76.2%–76.8%, with 10–16 frames below 60%. Terrain height and the yaw convention limit this
+estimate. It is not a measure of feature registration or raster coverage.
+
+An optical check targeted the low segment and sampled the start, middle, and end. SIFT with a
+mutual ratio test and RANSAC found at least 255 inliers in each of 33 checked RGB pairs and at
+least 219 inliers in each of 33 checked Green pairs. The inlier hull covered at least 50.0% of
+each checked RGB frame and 34.9% of each checked Green frame. These pairs include the estimated
+weakest frames. This sample supports an isolated trial, but it does not prove full-set overlap
+or acceptable output geometry.
+
+The
+[admission evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/evidence.tgz)
+contains all 1,995 header rows, the footprint calculation, optical match report, sample images,
+scripts, and contact sheet. S3 readback SHA-256 is
+`0c8caf06296617d1bdc5b924179fbec6c5403ad0e015f69a3362a9af10602fa2`. The
+[Job specifications](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/job-specs.tgz)
+passed shell syntax and Kubernetes server checks. Their readback SHA-256 is
+`809401cf60d5d20a9f35f14d32e85bafd1bbc362ac5d1c01096e2ce17b78a60f`.
+
+The RGB metadata Job completed on September 26. Its source-copy check matched all 399 files,
+and ODM parsed 399 photos with no unknown or non-nadir pitch. Its saved cache and review passed
+the readback Job. The
+[RGB metadata archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/metadata-rgb.tgz)
+has SHA-256 `4bdbcd7e36a2258138b8fa9b0d01537477176479ff7afa407ee7654b9db47322`. The spectral
+metadata Job checked 1,596 matching source files. ODM parsed 399 complete four-band families
+with no paired RGB, unexpected files, or pitch failures. Its
+[spectral metadata archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/metadata-spectral.tgz)
+passed readback with SHA-256
+`6796a94466c9dab78565fc4b354bd42f9e13a3fcc26ab0d0edd8376283b06831`.
+
+The first RGB processor Job `map-odm-feb8-cbcc-nadir-rgb-trial-20260926` stopped after its
+download checked 399 matching files. Its transfer image lacked Python, which the local Job
+builder had placed in that stage for metadata verification. ODM did not run. The builder now
+copies and verifies the cached metadata in the ODM process container. The corrected RGB Job
+`map-odm-feb8-cbcc-nadir-rgb-trial-v2-20260926` passed the source verification and started ODM
+feature extraction. The spectral Job `map-odm-feb8-cbcc-nadir-spectral-trial-20260926` was
+submitted after its metadata readback. Its stored scripts and resources matched the reviewed
+manifest while suspended. Its download checked 1,596 matching files, and it passed metadata
+verification before ODM started. The
+[corrected Job specifications](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/job-specs-v2.tgz)
+include the first RGB failure log and have readback SHA-256
+`be6957a0a185b39055ad224dab9b0b825e00e668755b55710c11836761fc7af8`. Both processor results
+remain pending. No February 8 nadir trial has passed geometry, valid-pixel, or publication
+checks.
+
 ## Completed-source RGB screen: first five candidates
 
 The September 24 approval has 50 completed candidates. This first batch checks five approved

@@ -343,11 +343,17 @@ def test_legacy_local_retry_reads_only_its_token_preflight(tmp_path):
         batch_api=api,
     )
 
-    download = api.created[0]["spec"]["template"]["spec"]["initContainers"][0]
+    download, process = api.created[0]["spec"]["template"]["spec"]["initContainers"]
+    assert "python3" not in download["args"][0]
+    assert not any(mount["name"] == "metadata" for mount in download["volumeMounts"])
     assert (
         local_retry_metadata_dir(candidate["dataset_id"], metadata_name)
-        in (download["args"][0])
+        in (process["args"][0])
     )
+    assert "odm-metadata-source-sha256.json" in process["args"][0]
+    assert {"name": "metadata", "mountPath": "/odm-metadata", "readOnly": True} in process[
+        "volumeMounts"
+    ]
 
 
 def test_native_exclusions_remove_only_named_downloaded_previews(tmp_path):

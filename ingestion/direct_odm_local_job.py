@@ -145,6 +145,7 @@ def build_local_odm_job(
         '*) echo "ODM requires a local disk filesystem: $filesystem" >&2; exit 1;; esac\n'
     )
     download["args"][0] = "set -eu\n" + guard + download["args"][0]
+    command = process["args"][0]
     if require_metadata:
         metadata_dir = (
             local_retry_metadata_dir(str(entry["dataset_id"]), metadata_job_name)
@@ -153,16 +154,17 @@ def build_local_odm_job(
         )
         cache_source = shlex.quote(metadata_dir + "/images.json")
         cache_target = shlex.quote(workdir + "/images.json")
-        download["args"][0] += (
+        command = (
+            "set -euo pipefail\n"
             f"cp -- {cache_source} {cache_target}\n"
             f"cp -- {shlex.quote(metadata_dir + '/odm-metadata-source-sha256.json')} "
             f"{shlex.quote(workdir + '/odm-metadata-source-sha256.json')}\n"
             + verify_metadata_script(workdir, asset_class=str(entry["asset_class"]))
+            + command
         )
-        download["volumeMounts"].append(
+        process["volumeMounts"].append(
             {"name": "metadata", "mountPath": "/odm-metadata", "readOnly": True}
         )
-    command = process["args"][0]
     # The final transfer container must run even when ODM exits unsuccessfully.
     process["args"][0] = _local_process_script(command, workdir, guard)
     prefix = str(entry["set_prefix"]).strip("/")
