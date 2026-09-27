@@ -92,3 +92,42 @@ verified quality improvement. The
 [G source review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/march3-g-source-review-20260927/evidence.tgz)
 has SHA-256 `b099a255d2150c26e4e81a8c2b0061cc359a09d5230691bcc51bbee969bfd252`; S3 readback
 matched.
+
+## Three-source visual review
+
+The ODM report lists one component and 1,612 reconstructed spectral shots. It lists no ground
+control points. Seven native RGB photos from five sites show vine rows that match the repair
+COG after camera yaw is taken into account. The G overview and eight native patches show no
+major row break at the sampled sites. A brighter area appears in eastern G. This screen does
+not explain the color change or check every row.
+
+All eight 1,024-pixel patches support matches from Red to each other spectral band. Each match
+has at least 12 geometric inliers, with at least half of ratio matches inliers.
+
+| Band pair   | Supported patches | Median matched distance |
+| ----------- | ----------------: | ----------------------: |
+| Red–Green   |               8/8 |           0.003–0.006 m |
+| Red–NIR     |               8/8 |           0.008–0.016 m |
+| Red–RedEdge |               8/8 |           0.007–0.027 m |
+
+These band matches do not measure ground position. Four G windows also show differences between
+Red pixels in the repair COG and the two G COGs:
+
+| Other COG  | G windows | Median matched distance |
+| ---------- | --------: | ----------------------: |
+| `1411_002` |         4 |             0.25–0.51 m |
+| `1447_003` |         4 |             0.08–0.15 m |
+
+The western `1447_003` window has only 64.5% valid alpha. Three N windows differ by 0.15–0.24 m
+between the N-only and repair COGs. The western N-only window is 90.1% valid; the repair window
+is fully valid. The sampled G RGB photos report RTK fixed. Neither G COG has surveyed control,
+so these differences cannot select the correct map position.
+
+The live repair record and public STAC item now state `absolute_accuracy_status=unverified`.
+They link the review and flag the relative position conflict. The full repair `data` asset
+remains available for visual use. Keep the N-only and repair views distinct while their
+positions differ. Choose the primary public G and N views after independent control or an
+explicit visual-only scope decision. The
+[optical review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/march3-repair-optical-20260927/evidence.tgz)
+has SHA-256 `689db79007c2caadddedde661b55cc5f05441dcbd5a42777ca58f1bb8a932f88`; S3 readback
+matched.

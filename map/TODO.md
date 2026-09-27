@@ -105,9 +105,15 @@
     - [x] Find other March 3 source coverage for G. The existing three-source repair mosaic has
           100% native valid G alpha; both standalone G products have partial coverage and are
           held. See `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
-    - [ ] Review row geometry and spectral alignment across the three-source March 3 G+N repair
-          mosaic against native images. Then decide which G and N public views to retain; do
-          not treat native alpha coverage as an optical or absolute-accuracy result.
+    - [x] Review sampled row geometry and spectral alignment across the three-source March 3
+          G+N repair mosaic against native RGB photos and the standalone COGs. Public metadata
+          marks absolute accuracy unverified and records a relative position conflict. See
+          `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
+    - [ ] Resolve the March 3 repair mosaic's 0.25–0.51 m difference from the `1411_002` G COG
+          and 0.15–0.24 m difference from the N-only COG with independent control or an
+          explicit visual-only scope decision. Review the eastern G brightness change, then
+          choose primary public G and N views and retire redundant partial views only after
+          their source and COG retention is checked.
   - [ ] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its catalog item is gone, but the redundant COG object remains.
     - [ ] Resolve July 13 `DJI_202607131232_005` as a raster candidate. Its paired video source
