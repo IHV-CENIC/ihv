@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Submit the isolated July 24 Ca–Cc four-band ODM diagnostic to a private output prefix and
+  retain its approval, Job, Pod, and submission audit in S3 while processing runs.
 - Add a private node-local ODM diagnostic owner that requires matching metadata, preserves the
   failed approval state, and keeps processor output outside public derivatives.
 - Review the July 24 Ca–Cc full-source metadata hold and verify the four-band preflight while

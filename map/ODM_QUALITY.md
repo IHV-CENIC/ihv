@@ -311,6 +311,19 @@ has 270,252 bytes and SHA-256
 admits a private diagnostic processor for the selected inputs; it does not establish a useful
 raster or authorize public publication.
 
+Private processor diagnostic Job
+`map-odm-diagnostic-drone-multispectral-20260724-dji-20-57287492` was submitted with the same
+four-band approval copy and successful metadata preflight. It runs on
+`proc-02.ts.fresnostate.edu`, retains its processor log on the shared scratch claim, and sends
+any output or checkpoint to
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/direct-odm-diagnostics/map-odm-diagnostic-drone-multispectral-20260724-dji-20-57287492/`.
+Its
+[submission evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-cacc-diagnostic-20260927/diagnostic-submission-evidence.tgz)
+has 31,365 bytes and SHA-256
+`2f7333f71491d93fc8d06400667f3817d83bdefb599ae15e45e018b3b8e6b601`; S3 readback matched. The
+Job was still downloading source images when this evidence was captured. Its processor result,
+retained log, and raster quality remain open.
+
 Upload verifies remote bytes before local cleanup. Ordinary processor errors upload a separate
 checkpoint and fail the Job. OOM, eviction, deadlines, or node loss can prevent that upload.
 Explicit local retries download sources again. Existing CephFS executions keep their original

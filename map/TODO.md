@@ -331,8 +331,10 @@
     - [x] Complete the July 24 Ca–Cc four-band metadata preflight. The selected 1,920 TIFFs
           passed source-byte, family, orientation, and RTK checks. See `ODM_QUALITY.md`.
     - [ ] Run an isolated July 24 Ca–Cc processor diagnostic outside the public derivative
-          prefix. Retain its shared log and terminal evidence, then use an observed cause for
-          any targeted retry. The old lost Pod has no cause evidence.
+          prefix. Job `map-odm-diagnostic-drone-multispectral-20260724-dji-20-57287492` is
+          running from the four-band selection. Retain its shared log and terminal evidence,
+          then use an observed cause for any targeted retry. The old lost Pod has no cause
+          evidence.
   - [ ] Keep July 24 F on its separate seam and terrain hold. Require new overlap evidence and
         a verified raster before retrying publication. See `JULY24_F_RECOVERY.md`.
   - [ ] Finish the corrected May 27 Big 2 two-source batch. Controller v5 submitted the source
