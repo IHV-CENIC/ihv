@@ -348,11 +348,44 @@ from 83.19 m to 82.47 m SRT path length. The first pass's free-focal model still
 20.917 m RMS after correction. These are SRT consistency checks, not ground accuracy. The
 original path numbers above remain as audit history and are superseded for these two windows.
 
-The later 108-frame revisit and 765-frame full oblique trials still need selected-source-PTS
-links and new pose-dependent path checks. This correction does not resolve their joint path
-failures or clear the Cb raster hold. The
+The 108-frame revisit and 765-frame full oblique corrections appear below. This two-window
+correction does not clear the Cb raster hold. The
 [selected-frame timing evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-selected-pts-20260927/evidence.tgz)
 contains both FFmpeg logs, decoded-frame hashes, old and corrected fit reports, scripts,
 manifests, and D SRT. It has 1,532,855 bytes and SHA-256
 `3564ab9aa4a695fa0ee76a24100a5c0f8ac053e24bd899b20d6593862c31193d`. Mounted S3 readback
 matched.
+
+## Selected-frame timing across the revisit and full interval
+
+The 108-frame revisit and 765-frame full interval trials also used the nominal 3 fps output
+grid for SRT links. FFmpeg input and output frame checksums recovered the selected source
+times. A rerun's small previews match the original frames by index in all 873 cases. The
+selected times fall 0.133–0.167 seconds after the nominal times. Every frame links to an SRT
+row four or five positions later. The corrected nearest-row time gap is at most 0.0014 seconds.
+
+On the existing 108-frame match graph, the unfiltered model still fails at 13.34 m horizontal
+SRT RMS. The stronger filtered model improves from 0.561 m on nominal links to 0.295 m on
+selected-frame links. Fitting its first pass predicts the second at 0.928 m RMS, versus 1.911 m
+before correction. Rechecking the existing cross-pass edges against selected-frame SRT poses
+admits one more edge under the same 75-inlier and 4 m rule. A fresh model with that edge
+registers 30 first-pass and 54 second-pass frames. Its combined and held-out residuals remain
+0.295 m and 0.928 m. These are SRT consistency checks, not independent ground accuracy.
+
+In the 765-frame graph, the selected-frame SRT fit of the old stronger model is 22.51 m RMS,
+versus 21.89 m on nominal links. The corrected 4 m rule admits six more edges among the 61
+existing revisit candidates. A fresh model with those edges registers all 765 frames but has
+39.56 m SRT RMS. Its largest camera step is 83.6 times the median. The jumps remain at the
+205-second and 282-second turns. It fails the diagnostic limits of 5 m RMS and ten times the
+median step. Complete registration and 0.372 px mean reprojection error do not clear the Cb
+raster hold.
+
+The earlier candidate-pair search used nominal SRT positions. It may have omitted pairs that
+would pass a search based on selected-frame poses. Repeat that optical candidate screen before
+another full-path model. Keep camera calibration, independent control, and crop coverage open.
+The
+[full timing evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-full-selected-pts-20260927/evidence.tgz)
+contains source-PTS logs, per-frame links, preview checks, corrected path reports, edge
+membership, scripts, and both rebuilt sparse models. It has 106,814,129 bytes and SHA-256
+`e798bb050757115dfbbb60017b690f493baf42d23b3d2e1f0a3b3766c6471509`. Mounted S3 readback
+matched. The prior archives hold the unchanged trial frames and match databases.

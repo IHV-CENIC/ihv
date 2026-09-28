@@ -161,9 +161,14 @@
     - [x] Correct selected source PTS and SRT path fits for May 29 Cb's two 72-frame, 6 fps
           sparse trials. All rerun frames decode to the original pixels. See
           `MAY29_CB_VIDEO_FOLLOWUP.md`.
-    - [ ] Correct selected source PTS for May 29 Cb's 108-frame revisit and 765-frame full
-          interval trials, and July 13 B North's video trials. Recompute pose-dependent
-          geometry before using those results for publication.
+    - [x] Correct May 29 Cb's 108-frame revisit and 765-frame full-interval SRT links with
+          selected source PTS. Rebuild both match graphs under corrected pose filters. The
+          local revisit fits, but the full route still fails path gates. See
+          `MAY29_CB_VIDEO_FOLLOWUP.md`.
+    - [ ] Repeat May 29 Cb's full optical revisit-candidate search with selected-frame SRT
+          poses. Check any newly admitted pairs before another six-pass path trial.
+    - [ ] Correct selected source PTS for July 13 B North's video trials. Recompute
+          pose-dependent geometry before using those results for publication.
   - [x] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its sole S3 version was removed; the source, ODM output TIFF, and combined
         public COG remain. See `AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
