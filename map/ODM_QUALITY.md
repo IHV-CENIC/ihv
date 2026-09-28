@@ -367,6 +367,38 @@ it omitted. This links the gap to the omitted shots but does not prove why they 
 whether their recovery would fill the gap. Review their image matches and measure the native
 boundary mask before any repair or publication.
 
+A September 28 read-only follow-up compared the 480 selected Green filenames with the 462
+reconstructed shots. OpenSfM's failure report lists 15 of the 18 omitted images. The other
+three are `0417`, `0440`, and `0444`. Each appears in 17–27 candidate match log entries, but
+none has a successful pair. Their largest logged robust match counts are 11, 12, and 10.
+
+Several of the other 15 have successful pair matches yet lack final camera positions. This
+reconciles the counts. It does not prove why the 15 failed reconstruction or that adding any
+shot would fill the raster.
+
+The private 14,305,209,528-byte TIFF was still S3 version `gaRRTx75B58D8UuVR57v3-EU2LGD8t3`
+during the screen. The screen placed points at most 2 m apart along each outer boundary and
+moved them 1 m inside the vineyard polygon. It used a smaller inward offset at thin bends.
+Native alpha was absent at 40 of 494 Ca points, 28 of 462 Cb points, and 67 of 420 Cc points.
+Some misses form runs of 7–11 points. This extends the Cb interior gap evidence to the other
+block edges. It is a perimeter sample, not a full native-pixel boundary count.
+
+One 1,024 × 1,024 native-pixel interior window per block had full alpha and finite values in
+Red, Green, NIR, and RedEdge. Local Red-to-other-band SIFT fits had 74–572 inliers per pair.
+Their median matched-feature distances ranged from 0.008 to 0.027 m.
+
+Small negative band values also occurred in the windows. These local matches do not validate
+all rows, source-to-raster band placement, or radiometric quality. Keep the diagnostic raster
+private. Count the full native mask, inspect the edge and interior gaps, and compare bands with
+native source images before any repair or publication.
+
+The
+[native screen evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-cacc-native-screen-20260928/review-evidence.tgz)
+has 579,304 bytes and SHA-256
+`ea7c16c6a42de978d4af68caf1f535cdff540f01060227da104458d10b4f108e`. Exact S3 readback passed.
+It includes the boundary geometry, sample points, raster values, scripts, omitted-camera match
+summary, processor log, and the reviewed source records.
+
 Upload verifies remote bytes before local cleanup. Ordinary processor errors upload a separate
 checkpoint and fail the Job. OOM, eviction, deadlines, or node loss can prevent that upload.
 Explicit local retries download sources again. Existing CephFS executions keep their original

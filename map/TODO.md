@@ -469,6 +469,12 @@
           failure log. See `ODM_QUALITY.md`.
     - [ ] Check the July 24 Ca–Cc map. Ten of 170 sampled Cb sites have no pixels. Check the 18
           missing camera positions, full block edges, and bands. Keep the map private.
+      - [x] Reconcile the 18 omitted Green cameras with the OpenSfM report and match log.
+            Screen native alpha along all three outer boundaries and local band alignment in
+            one interior window per block. See `ODM_QUALITY.md`.
+      - [ ] Count native valid pixels across Ca, Cb, and Cc; map the internal gaps and edge
+            defects. Check the omitted shots and compare all bands with native source images
+            before any repair or publication.
   - [ ] Keep July 24 F on its separate seam and terrain hold. Require new overlap evidence and
         a verified raster before retrying publication. See `JULY24_F_RECOVERY.md`.
   - [x] Finish the corrected May 27 Big 2 two-source batch. Controller v9 completed after the
