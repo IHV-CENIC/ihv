@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Reconstruct two May 25 Big 3 D-video windows in one bounded sparse model. Shared points
+  connect the passes, but SRT path residuals and unverified camera calibration keep the RGB
+  raster trial on hold.
 - Screen May 25 Big 3's nadir D video and SRTs. A bounded RGB window has local overlap and
   GPS-linked frames; keep the full raster held pending cross-pass geometry and crop review.
 - Verify May 27 Big 2's spectral-only metadata completion and record the live processor start.

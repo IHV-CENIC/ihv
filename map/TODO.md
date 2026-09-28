@@ -133,10 +133,14 @@
           sequences and nadir pitch. D-camera samples contain crop and non-crop views; one
           36-frame RGB window has strong local overlap and SRT links. See
           `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
-    - [ ] Test a second May 25 Big 3 crop pass for cross-pass point identity and camera
-          calibration. Link selected D frames to SRT, then run an isolated multi-pass RGB trial
-          only if geometry passes. Verify native valid pixels and optical crop coverage before
-          any public raster. Keep F TIFFs out of the native multispectral path.
+    - [x] Test a second May 25 Big 3 D-camera pass with SRT links and a bounded sparse trial.
+          All 72 sampled frames register in one model, but the first-pass fit predicts the
+          second SRT path with 5.02 m horizontal RMS error. See
+          `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
+    - [ ] Verify May 25 Big 3 camera calibration and wider cross-pass route geometry. If they
+          pass, select sharp crop-only D frames for an isolated multi-pass RGB raster trial.
+          Check native valid pixels, row geometry, and optical crop coverage before any public
+          raster. Keep F TIFFs out of the native multispectral path.
   - [x] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its sole S3 version was removed; the source, ODM output TIFF, and combined
         public COG remain. See `AUG11_DUPLICATE_PRODUCT_REVIEW.md`.

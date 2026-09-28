@@ -76,6 +76,38 @@ The
 contains the six SRT files, extraction and review scripts, sample frames, contact sheets, pair
 measurements, and SRT links. It has 52,027,407 bytes and SHA-256
 `275467ad01e7b33b65595fc0abc7640ca086768d89e5371fa4e86e84da6fb314`. S3 readback matched. Keep
-the video processing hold. Next, test a second crop pass and a shared ground link before an
-isolated multi-pass raster trial. Use the D stream for RGB and keep the F TIFF export out of
-the native multispectral path.
+the video processing hold. Use the D stream for RGB and keep the F TIFF export out of the
+native multispectral path. The next section records a second-pass trial.
+
+## September 27 two-pass sparse trial
+
+A second 12-second D-camera window at 318–330 seconds revisits the road and vineyard edge about
+22–23 m from the first window's last camera positions. It supplied 36 more RGB frames at 3 fps.
+Each frame links to its nearest D SRT sample within 0.009 seconds. A 72-frame COLMAP trial at
+960 × 540 pixels registered all 36 frames from each pass in one sparse model. It used 390
+nearby within-pass pairs and 144 cross-pass pairs sampled at 1 fps. The trial fixed a
+`SIMPLE_RADIAL` camera at 640 px focal length; that calibration has not been independently
+verified.
+
+The model has 67,716 sparse points, 2,892 of which have observations in both passes. It has 104
+verified cross-pass image pairs with at least 15 matches and 80 with at least 50. The mean
+reprojection error is 0.306 px. This is evidence of a connected local reconstruction, though
+repeated vineyard rows may produce misleading matches. A similarity fit of all 72 camera
+centers to SRT positions has 1.43 m horizontal RMS residual. Fitting only the first pass
+predicts the second with 5.02 m horizontal RMS residual; fitting only the second predicts the
+first with 2.49 m. The two reconstructed pass lengths are 95.72 m and 94.33 m at the combined
+fit scale, versus 91.52 m and 91.41 m in SRT. These are consistency checks against the same SRT
+used to select the windows, not independent ground-position measurements.
+
+Keep the raster trial on hold until camera calibration and wider route geometry are checked.
+Then choose sharp crop-only D frames and run an isolated multi-pass RGB trial. Inspect its
+native valid pixels, row geometry, and optical crop coverage before considering publication.
+The F TIFFs remain video exports, not native multispectral source images.
+
+The
+[two-pass evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may25-big3-two-pass-20260927/evidence.tgz)
+contains the sparse model, match database, 72 trial images, second-pass source frames, D SRT,
+frame links, review scripts, and measured reports. The first-pass source frames are in the RGB
+preflight archive above. The new archive has 172,489,170 bytes and SHA-256
+`3f6ed408eeb67bbc26f2b2f456ac89a6e262db4c83710b0e92565907fadd7c87`; mounted S3 readback
+matched.
