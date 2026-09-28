@@ -174,9 +174,11 @@
     - [x] Check May 29 Cb's 444–756 and 447–759 SW2–SW3 pairs with timed poses and roof
           matches. Try each edge alone. Both make the full path worse. See
           `MAY29_CB_VIDEO_FOLLOWUP.md`.
-    - [ ] Fix May 29 Cb's SW3 path. Test roof matches without vine matches. Check the video
-          camera settings and ground control, then test the full path again. Keep the Cb raster
-          held.
+    - [x] Test each May 29 Cb SW2–SW3 edge with only its verified roof matches. Both graph
+          trials still fail the path checks. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
+    - [ ] Fix May 29 Cb's SW3 path. Check the video camera settings and independent ground
+          control, then estimate the roof-pair geometry again and test the full path. Keep the
+          Cb raster held.
     - [ ] Correct selected source PTS for July 13 B North's video trials. Recompute
           pose-dependent geometry before using those results for publication.
   - [x] Review retention of the retired August 11 standalone COG after confirming no live

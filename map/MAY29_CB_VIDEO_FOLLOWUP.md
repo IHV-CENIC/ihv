@@ -472,3 +472,31 @@ scripts, both rebuilt sparse models, logs, selected-frame path reports, and per-
 has 148,937,348 bytes and SHA-256
 `9bb6d49a426afd58dd3e468ec0c810725e7e20d3c04bb34b8a287ff9b44a4596`. Mounted S3 readback
 matched.
+
+## Roof-only SW2–SW3 sensitivity trials
+
+We tested whether the vine matches in those two SW2–SW3 edges drive the path failure. In a copy
+of the four-edge roof graph, we replaced each original edge with its matches inside the visible
+roof region that also pass a 3 px homography check. This left 24 verified matches for 444–756
+and 25 for 447–759. We tested each reduced edge alone at the same fixed 640 px focal setting.
+
+| Graph             | Registered frames | SRT horizontal RMS | Largest step / median | SW3 RMS |
+| ----------------- | ----------------: | -----------------: | --------------------: | ------: |
+| Four roof edges   |               765 |             6.43 m |                 3.75× | 13.43 m |
+| Roof-only 444–756 |               764 |            39.87 m |                84.61× | 32.75 m |
+| Roof-only 447–759 |               765 |            36.74 m |               102.39× | 15.91 m |
+
+Neither reduced edge clears the 5 m SRT or 10× step limit. The filtered records retain the
+original pair's relative pose and F/E/H matrices, which were estimated from all its matches.
+These trials therefore do not isolate a newly estimated roof-only camera geometry. They show
+that simply removing the vine correspondences from the stored edge is insufficient. Keep both
+SW2–SW3 edges out of the candidate graph and retain the Cb raster hold. Independent video
+intrinsics and ground control are still needed before estimating pair geometry again and
+testing the full path.
+
+The
+[roof-only trial evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-roof-only-20260928/evidence.tar.zst)
+contains the filtered SQLite edge records, script, roof previews, both sparse models and logs,
+selected-frame path reports, and per-file hashes. It has 148,968,262 bytes and SHA-256
+`e676b803a5a58dd9dbb31ebd0ff08b1abdc1a58fd6e2fb9c3291dd528922d80b`. Mounted S3 readback
+matched.
