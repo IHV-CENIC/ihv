@@ -216,9 +216,18 @@ approval SHA-256 and names the new download Job and 3,716-file selection.
 The spectral-only download Job reached terminal success at 21:01:18 UTC on September 27. V7
 then submitted the deterministic metadata Job
 `map-odm-metadata-drone-multispectral-20260527-big-2-mi-5875468c`. Its live ODM dataset stage
-reports `Loading 3716 images`, matching the selected-file count. The metadata gate is still
-running. Its orientation, family, source hash, and RTK results must pass before the processor
-starts. No raster or public result is claimed from this transfer.
+reported `Loading 3716 images`, matching the selected-file count. The metadata Job completed at
+03:35:43 UTC on September 28 and reported 3,716 usable images in four spectral bands. The
+controller then submitted local processor Job
+`map-local-odm-drone-multispectral-20260527-big-2-missi-021c2061` (UID
+`17dedb7d-0e51-47f9-b4b3-8befc2d600d7`). The live approval selects `m3m_four_band`, records
+3,716 processing files, and has state `local_odm_submitted`. Its SHA-256 is
+`5720a98b16eefeb17523d8680ea286e817b195610b92eee5519dc8d2f7173c55`. The
+[processor start evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/run/processor-start-evidence.tgz)
+has 20,755 bytes and SHA-256
+`b33b17a67f140f876e5f51ac31c2106aff5d802b6cffab0d7a2223a1c03e3ad1`. S3 readback matched. The
+processor was active when the evidence was saved. Its source-byte check, orientation and RTK
+reports, raster, and public output still need review.
 
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create

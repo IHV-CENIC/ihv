@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Verify May 27 Big 2's spectral-only metadata completion and record the live processor start.
+  Keep raster and public checks open.
 - Submit the isolated July 24 Ca–Cc four-band ODM diagnostic to a private output prefix and
   retain its approval, Job, Pod, and submission audit in S3 while processing runs.
 - Add a private node-local ODM diagnostic owner that requires matching metadata, preserves the
