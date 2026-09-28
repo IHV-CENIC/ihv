@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Record the May 27 Big 2 visual position review against the selected source manifest. Its
+  quality checks pass for visual use; absolute accuracy remains unverified.
 - Review the corrected May 27 Big 2 mosaic: 99.99979% native boundary pixels are valid, and
   sampled rows and supported spectral matches pass. Keep catalog registration pending the
   source-position review and deployment.

@@ -428,8 +428,8 @@
           Native boundary coverage is 99.99979%; sampled visual and supported band matches
           pass. Record the limited NIR and RedEdge matches and unverified absolute accuracy.
           See `MISSION_CONTINUATION_REVIEW.md`.
-    - [ ] Record the manifest-bound visual position review for the four families with
-          correction age above 10 seconds. Keep absolute accuracy unverified.
+    - [x] Record the visual position review for the four families with correction age above 10
+          seconds. The review matches the source manifest. Absolute accuracy is unverified.
     - [ ] Deploy the fix and resume the controller from `awaiting_public_cog` only after the
           quality checks pass. Check its terminal state and registered product.
   - [ ] For video-only or insufficient-photo inputs, require verified frame extraction and GPS

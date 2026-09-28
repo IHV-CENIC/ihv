@@ -275,8 +275,21 @@ The
 contains the source list and manifest, RTK and geometry reports, pixel scan, window results,
 and visual contacts. It is 5,690,641 bytes. Its SHA-256 is
 `3891affddadb067baf139b14f81e56d9cb2b2b7323fe6d83c3150bdabfbbdf3b`. S3 readback matched. The
-visual position review and deployment remain before controller resume. The COG is still outside
-the catalog.
+visual position review and deployment were required before controller resume. The COG is still
+outside the catalog.
+
+The stopped controller's approval and scratch copies had the same SHA-256. Job
+`may27-big2-position-review-20260928` checked both copies and the selected source manifest. It
+then saved a visual position review for the four older-correction families. The review binds
+source digest `abbe05349c4137e858484521a52cf877d37a6581a84c4b5669444d2d8413f873` and keeps
+absolute accuracy unverified. The approval now has SHA-256
+`51183bec6493d14418441e6624d9e414b8fc11eb6074dd09c4d11b50ace7e2d4` at S3 version
+`I8UnQ36YVWrT1.M5nBGVBjhq6uIlLz8`. The prior version remains available. The bound plan now
+passes the position-review hold check. The
+[review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/run/position-review-evidence-20260928.tgz)
+has 6,332 bytes and SHA-256 `3e9aacae7651cf92a48ea399bae8ff488bc82b2fda0c0adaf22e1eb5c9795e04`;
+S3 readback matched. Registration still awaits the fixed runtime image and a new controller
+run.
 
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create
