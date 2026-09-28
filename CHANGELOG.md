@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Deploy the node-local ODM shared-log builder to the Dagster runtime and verify the running
+  builder's one-volume, two-mount manifest.
 - Stream node-local ODM processor logs to the shared scratch claim so written output survives
   loss of the local workspace.
 - Review all February 8 Cc selected-source RTK headers, add RGB and spectral source summaries

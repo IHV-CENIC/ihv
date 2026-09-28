@@ -325,8 +325,12 @@
         and May 25 Big 1. Their all-image metadata preflights passed, but the old failed Jobs
         have no retained checkpoint objects at their configured paths. Persist processor logs
         and verify raster quality and live catalog items before completion.
-    - [/] Stream node-local processor logs to the shared scratch claim. Verify the live Dagster
-      builder before a new diagnostic run; the lost July 24 Ca–Cc Pod has no cause evidence.
+    - [x] Stream node-local processor logs to the shared scratch claim and verify the live
+          Dagster builder. The one-volume, two-mount layout passed on two nodes; see
+          `ODM_QUALITY.md`.
+    - [ ] Run an isolated July 24 Ca–Cc processor diagnostic outside the public derivative
+          prefix. Retain its shared log and terminal evidence, then use an observed cause for
+          any targeted retry. The old lost Pod has no cause evidence.
   - [ ] Keep July 24 F on its separate seam and terrain hold. Require new overlap evidence and
         a verified raster before retrying publication. See `JULY24_F_RECOVERY.md`.
   - [ ] Finish the corrected May 27 Big 2 two-source batch. Controller v5 submitted the source

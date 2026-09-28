@@ -269,8 +269,13 @@ S3 readback matched. The same one-volume layout also completed on `igrok-la.ceni
 has 4,508 bytes and SHA-256 `ffed31f0ea9bc55909533009270ab2840cecdae1b50c274f5bc2890a311f0fcc`.
 S3 readback matched. An earlier trial with two PVC volumes for the same claim stayed in
 `PodInitializing` on that node for more than three minutes and was deleted; its events did not
-identify a cause. The passing manifest uses one volume with two mounts. The Dagster runtime
-still needs this builder change before an admitted processor can use it.
+identify a cause. The passing manifest uses one volume with two mounts. The Dagster runtime now
+uses this builder through image digest
+`sha256:97b0a6b4b02ea071a0cb3ca2d7b9f1fda5d7491b9d730bb7929d0b0b65922e29`. Both Deployments and
+the active run launcher reference that digest. The running daemon's builder produced the
+one-volume, two-mount manifest, and its source file SHA-256
+`c7b8cd8c77cc8442324e5797a8715dc798158d9429546277989d23792d5fe2ce` matched the committed file.
+A real processor failure has not yet exercised the shared log path.
 
 Upload verifies remote bytes before local cleanup. Ordinary processor errors upload a separate
 checkpoint and fail the Job. OOM, eviction, deadlines, or node loss can prevent that upload.
