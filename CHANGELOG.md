@@ -2,6 +2,9 @@
 
 ## 2026-09-28
 
+- Build and verify a private July 27 disjoint COG from the exact Big 1 and Big 2–4 trial
+  rasters. Native Big 1–4 coverage is at least 99.998%; keep the public hold for full-route
+  spectral and position checks.
 - Compare both July 27 raster pieces with August 11 road and building landmarks. The sampled
   visual offsets support a private disjoint composite test; keep public quality gates open.
 - Screen July 27 Big 1–2 source links. The held match graph has no early-to-later track edges;

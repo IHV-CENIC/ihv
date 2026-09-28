@@ -645,6 +645,60 @@ has 3,935,120 bytes and SHA-256
 It contains the current source versions, grid and window scripts, counts, band shifts, and
 inspected match images.
 
+### Private disjoint composite trial
+
+The two exact trial TIFFs remained at their recorded S3 versions: early Big 1
+`3iwELl2R5vMRVJskRPDu92dMIyWm5vA` and connected Big 2–4 `tNULHebJGJYpDsYLkNlYZEwPP5GUogK`. A
+local 0.2 m sample combined their valid regions with nearest-neighbor resampling and alpha. Its
+2,426,154 valid pixels equal the sum of 1,481,200 early and 944,954 connected pixels, with no
+shared source pixels. All four spectral bands matched the corresponding source pixels exactly;
+723,846 pixels remained transparent. A lossless COG conversion preserved every sample pixel.
+
+The private cluster Job `map-july27-disjoint-composite-20260928` used GDAL 3.13.2 on the probed
+local XFS scratch disk. It downloaded and checked both exact TIFFs, warped them onto a 0.04 m
+EPSG:32610 grid with alpha and nearest-neighbor sampling, and made a lossless COG with
+nearest-neighbor overviews. The terminal Job and upload check succeeded: six uploaded files had
+zero downloaded-content differences. The COG has 45,839 × 38,511 pixels and 18,804,868,441
+bytes at S3 version `5lTcTQl8zgRBnoDKiWnmWz91n8Agjwx`. Its processing SHA-256 is
+`b93dedc01c33df158e2ba4a318f9fb1e6d21b345a24e594e1747fdf07022b90e`. GDAL reports Red, Green,
+NIR, RedEdge, and alpha as five Float32 bands, with seven overview levels. The private object
+is at
+`IHV_UPLOAD/_dagster_artifacts/map-ingestion/trials/july27-disjoint-composite-20260928/mosaic.cog.tif`;
+the Job did not register or publish it.
+
+On a 0.2 m whole-route screen, valid alpha covered 6,475,648/6,475,648 Big 1 pixels,
+9,204,700/9,204,752 Big 2 pixels, 4,747,253/4,747,253 Big 3 pixels, and 5,972,912/5,973,015 Big
+4 pixels. A 10 m window between Big 1 and Big 2 held zero valid pixels out of 62,500. Four 40 m
+native-grid windows, two in each source region, matched all source spectral pixel values
+exactly across 1,000,000 valid pixels per window. Direct comparisons of four 100 m road and
+building windows with August 11 retained 126–943 feature inliers per window; their median
+offsets were within 0.38 m, as relative visual evidence. Four inspected 100 m Red-band windows
+showed continuous vineyard rows and roads without an obvious new tear. The composite band-edge
+screen measured Green offsets of 0.003–0.059 m from Red. NIR and RedEdge reached 0.209 m and
+0.173 m, respectively, in windows with phase responses near 0.29–0.40. These samples do not
+establish surveyed accuracy or full-route spectral alignment. The public quality hold remains
+in place.
+
+The native 0.04 m alpha scan counted valid pixels within every route boundary:
+
+| Route boundary | Native pixels inside | Valid pixels | Coverage |
+| -------------- | -------------------: | -----------: | -------: |
+| Big 1          |          161,871,362 |  161,871,362 | 100.000% |
+| Big 2          |          230,090,072 |  230,088,778 |  99.999% |
+| Big 3          |          118,666,297 |  118,666,297 | 100.000% |
+| Big 4          |          149,307,062 |  149,304,427 |  99.998% |
+
+These counts cover the four assigned polygons. They do not establish surveyed position
+accuracy.
+
+The
+[private composite review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-disjoint-composite-20260928/review-evidence.tgz)
+has 2,174,370 bytes and SHA-256
+`dda1af2a549d84a912b77ee742afedf5d2300a83b1032bd8c232e1c0569515f3`. Exact S3 readback matched.
+It contains source versions, the accepted and terminal Job state, transfer logs, raster
+metadata, the compositing recipe, native and sampled checks, and inspected row images. Keep the
+composite private until the remaining full-route spectral and position checks pass.
+
 ### `1158_001` suffix copy audit
 
 The 119 `.nvme-before-external-20260728T004241Z` objects total 1,190,043,648 bytes. Each S3
