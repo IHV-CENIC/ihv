@@ -258,9 +258,12 @@
     - [x] Isolate the 204–205 and 281–282 second turn links in separate copies of the stronger
           revisit graph. Removing the first loses one frame and worsens path fit; removing the
           second splits the model. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
-    - [ ] Verify turn and cross-pass match identity, including the weak SW2–SW3 link. Use
-          camera calibration or independent control to establish a continuous six-pass path
-          before accepting full-interval geometry.
+    - [x] Inspect match spread at both failed turns and restore the two SW2–SW3 revisit edges
+          excluded by the SRT distance filter, separately and together. All three models still
+          fail the full-path gate; see `MAY29_CB_VIDEO_FOLLOWUP.md`.
+    - [ ] Verify turn and cross-pass point identity against distinct stable landmarks or
+          independent control, including the weak SW2–SW3 link. Establish a continuous six-pass
+          path before accepting full-interval geometry.
     - [x] Cross-check the 640 px trial focal setting against three same-day M3M D JPGs. Their
           24 mm equivalent lens supports it if video keeps the full horizontal view. Video crop
           and distortion remain unverified.

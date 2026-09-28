@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Inspect May 29 Cb turn matches and restore two SW2–SW3 links excluded by the SRT proximity
+  filter. All resulting six-pass paths still fail the geometry gate; keep raster holds open.
 - Verify all 7,360 July 27 selected images after download with zero differences across three
   sources; the isolated full ODM processor has started. Keep output and raster checks open.
 - Launch an isolated full July 27 Big 1–4 ODM replacement after fresh source, disk, and

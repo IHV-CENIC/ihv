@@ -289,3 +289,45 @@ The scripts, edge-filter reports, models, and camera-path checks are in the
 [turn-edge diagnostic archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-full-oblique-20260927/turn-edge-evidence.tar.zst).
 Its SHA-256 is `1e360e7f68f704b1e2eb3998e76449c43fcb5e6ccd3a3e9a78cd04d8c00cc62e`. Direct S3
 readback matched its 151,470,519-byte size and SHA-256.
+
+## Turn matches and SW2–SW3 revisit test
+
+We inspected the verified match locations at both failed turns. The 121–122 pair has 194 COLMAP
+correspondences and a match hull covering about 45–52% of the first frame; the 351–352 pair has
+597 correspondences and about 51–54% hull coverage. Timed SRT shows roughly 22° of gimbal yaw
+change across each one-third-second gap, while the aircraft moves 1.409 and 1.033 m. The
+sampled match views show similar vineyard rows, but repeated vines prevent an independent
+point-identity check. Broad match support alone does not explain the sparse path jumps.
+
+The original graph contained two selected SW2–SW3 revisit edges, frames 444–756 and 447–759.
+They have 191 and 217 verified COLMAP correspondences. Their camera positions are 5.239 m apart
+in timed SRT, so the stronger graph's under-4 m proximity filter excluded both despite their
+match counts. Homography tests retained 73.8% and 76.0% of those correspondences, with match
+hulls covering 72.0% and 49.6% of the first image. The views show similar vineyard and distant
+building structure. These observations support a shared scene but do not certify individual
+vine matches.
+
+We restored each revisit edge alone and then both in copies of the same stronger graph. All
+models registered 765 images with the same fixed 640 px focal trial and mapper settings.
+
+| Match graph       | Sparse points | Mean reprojection | Horizontal SRT RMS | Largest step / median |
+| ----------------- | ------------: | ----------------: | -----------------: | --------------------: |
+| Stronger baseline |       119,394 |          0.373 px |           21.891 m |                  42.7 |
+| Plus 444–756      |       120,978 |          0.375 px |           34.550 m |                  71.2 |
+| Plus 447–759      |       121,036 |          0.377 px |           20.802 m |                  37.9 |
+| Plus both         |       122,359 |          0.408 px |           72.431 m |                 192.1 |
+
+No graph meets the diagnostic limits of at most 5 m SRT RMS and a largest adjacent camera step
+at most ten times the median. The combined result is not additive because each graph change
+affects incremental registration and bundle adjustment. It does not prove that one edge is
+false and the other true. SRT informed the earlier filter and this path fit, so agreement with
+SRT would still not prove ground accuracy. Verify match identity against distinct stable
+landmarks or independent control, and verify native video intrinsics before accepting any
+six-pass geometry. Keep the frame-extraction and Cb raster holds. No public asset changed.
+
+The match visuals, pair reports, graph reconstruction scripts, three model binaries, and path
+reports are in the
+[SW2–SW3 match diagnostic archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-full-oblique-20260927/sw23-match-evidence.tar.zst).
+Its SHA-256 is `665d52b5b04efb67ad0777a6f9f9e6cb41f743600b0345ecfae5abd1115e0c4e`. Direct S3
+readback matched its 233,200,568-byte size and SHA-256. The earlier full-interval archives
+contain the frames and original match database.
