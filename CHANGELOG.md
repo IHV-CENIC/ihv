@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Screen December 16 H4 COG memory on masked source fixtures and launch a private, instrumented
+  full-grid retry with a bounded COG cache. Keep the public COG held until terminal validation.
 - Check all three August 4 sorted RGB sets against the retained ODM image list. All 1,954
   frames were selected; keep the southern Big 4 clip held for source or reconstruction review.
 - Recheck the separate-stage ODM local PVC probe against the live StorageClass and tenant RBAC.

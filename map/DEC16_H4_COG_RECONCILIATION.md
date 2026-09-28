@@ -148,3 +148,39 @@ The
 has SHA-256 `5a91674e627b00a18832fffd649de3d52b06040e7bf94a0646bec7a923d3ccdd`. Direct S3
 readback matched. It contains terminal Job and Pod state, full process log, S3 prefix listing,
 and the unchanged public object identity.
+
+## Bounded-cache private retry, September 28
+
+The failed Job set `GDAL_CACHEMAX=4096` MiB for both the mask scan and COG conversion. A local
+GDAL 3.13.3 loop applied the same four-band float32 COG options, internal mask, and average
+overviews to resized tiles from the reviewed native source block. It screened peak process RSS
+against 512 MiB. At 4,096 pixels with eight threads, the explicit 4,096 MiB cache reached
+659,161,088 bytes. The 128 MiB cache reached 447,430,656 bytes. At 16,384 pixels, those peaks
+were 3,172,220,928 and 465,813,504 bytes, respectively.
+
+The 128 MiB result retained three overviews and matched source base values and mask in three
+checked 512-pixel windows. A cluster probe showed that this GDAL build defaults its cache to 5%
+of its container memory limit. These tests implicate the explicit large cache as a contributor
+to memory growth. They cannot prove the full 307,060 × 599,500 conversion fits or identify the
+prior Job's exact peak allocation.
+
+The new private Job `map-h4-cog-bounded-cache-20260928` (UID
+`c8c466cb-9c4f-43e3-b291-cfaeb64a9822`) began on `exp-19-10.sdsc.optiputer.net` after source,
+script, empty trial prefixes, Job manifest, and diagnostic-path checks. It pins the
+70,120,178,619-byte source version `eV-FIsMxC.QgzwCZdIpOiEt3eW8DjBE` and keeps the mask scan's
+4,096 MiB cache. Only the COG command uses a 128 MiB cache. The process limit is 64 GiB. The
+Job keeps eight COG threads, average overviews, and the internal mask. A probe found
+3,983,643,664 KiB free on the node's XFS workspace.
+
+The Job samples cgroup current and peak memory every five seconds to a unique path on the
+shared diagnostic PVC so an OOM cannot erase the samples. Candidate output and checkpoints go
+to separate private trial paths. The public COG still has its prior size, ETag, and version,
+and no public replacement is authorized by this launch.
+
+The
+[bounded-cache preflight](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/dec16-h4-bounded-cache-20260928/preflight.tgz)
+is 1,564,353 bytes with SHA-256
+`d50c140144117dbd211d03b0ee5695f1cc9ff1f883d55778ab9974c914b363ef`. Exact S3 readback passed
+before the Job was resumed. The live Job contained the checked manifest fields; Kubernetes
+added only defaults and standard annotations. Its terminal result, memory samples, full TIFF
+validation, native coverage, and publication repair remain open.

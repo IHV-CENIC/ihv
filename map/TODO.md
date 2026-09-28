@@ -437,8 +437,12 @@
         - [x] Review the failed Job. Its mask scan reached the expected counts, but the 32 GiB
               process container was OOM-killed during COG creation. No output was uploaded. See
               `DEC16_H4_COG_RECONCILIATION.md`.
-        - [ ] Isolate or instrument COG memory use, then rerun with a checked resource plan.
-              Verify terminal TIFF bytes, internal mask, overviews, and native H4 coverage.
+        - [x] Isolate COG cache use on masked native-source fixtures, then launch the private
+              `map-h4-cog-bounded-cache-20260928` Job with a 64 GiB process limit, 128 MiB COG
+              cache, pinned source, checked node disk, and persistent memory samples.
+        - [ ] Review the bounded-cache Job's terminal state and memory samples. Verify TIFF
+              bytes, internal mask, overviews, S3 readback, and native H4 coverage before any
+              public replacement.
   - [ ] Verify its public COG, coverage, preview, STAC item, and source URI. Then repair the
         failed approval state and write a successful completion report. Preserve the current
         public object until a verified replacement is ready. The current 96 GB COG and STAC
