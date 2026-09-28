@@ -415,8 +415,8 @@
           passed source-byte, family, orientation, and RTK checks. See `ODM_QUALITY.md`.
     - [x] Save the July 24 Ca–Cc test output and logs. The Job passed. The old Pod left no
           failure log. See `ODM_QUALITY.md`.
-    - [ ] Check the July 24 Ca–Cc map. Two sampled Cb sites have no pixels. Check all three
-          block edges and bands. Keep the map private until it passes.
+    - [ ] Check the July 24 Ca–Cc map. Ten of 170 sampled Cb sites have no pixels. Check the 18
+          missing camera positions, full block edges, and bands. Keep the map private.
   - [ ] Keep July 24 F on its separate seam and terrain hold. Require new overlap evidence and
         a verified raster before retrying publication. See `JULY24_F_RECOVERY.md`.
   - [ ] Finish the corrected May 27 Big 2 two-source batch. Controller v5 submitted the source

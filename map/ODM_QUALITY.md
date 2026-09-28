@@ -339,6 +339,16 @@ sampled Cc sites. The full 20 m Cb grid had valid alpha at 39 of 41 sites. Empty
 were partial samples. Full boundary coverage, gap geometry, and band alignment remain open.
 Keep the output private until these checks pass.
 
+A
+[denser Cb review](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-cacc-diagnostic-20260927/cb-gap-review-20260928.tgz)
+has 67,886 bytes and SHA-256
+`c2ec9ac96cef705737ff409f3a317e89195e3c10345d063c6a0f9c7dc9b22e96`; S3 readback matched. A 10 m
+grid found valid alpha at 160 of 170 Cb sites (94.1%). ODM reconstructed 462 of 480 Green
+camera positions. Nine of the ten empty grid sites are closest to source positions among the 18
+it omitted. This links the gap to the omitted shots but does not prove why they were omitted or
+whether their recovery would fill the gap. Review their image matches and measure the native
+boundary mask before any repair or publication.
+
 Upload verifies remote bytes before local cleanup. Ordinary processor errors upload a separate
 checkpoint and fail the Job. OOM, eviction, deadlines, or node loss can prevent that upload.
 Explicit local retries download sources again. Existing CephFS executions keep their original
