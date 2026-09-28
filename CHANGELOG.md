@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Verify all 7,360 July 27 selected images after download with zero differences across three
+  sources; the isolated full ODM processor has started. Keep output and raster checks open.
 - Launch an isolated full July 27 Big 1–4 ODM replacement after fresh source, disk, and
   ConfigMap checks. Keep the public raster held until terminal output and native quality pass.
 - Close the July 27 connected-source OpenSfM trial after the Job's terminal upload check found

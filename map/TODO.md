@@ -181,8 +181,11 @@
       - [x] Recheck all 7,360 selected source names and sizes, the ConfigMap, local disk, and
             empty isolated prefixes. Launch the full ODM Job without catalog publication; see
             `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-      - [ ] Verify the selected-source transfer, processor exit, and terminal full S3 content
-            check. Keep the public quality hold during the trial.
+      - [x] Verify all three selected-source transfers. Their downloaded-content checks found
+            zero differences across 7,360 files, and the full processor started. See
+            `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+      - [ ] Verify full processor exit and terminal S3 upload content check. Keep the public
+            quality hold during the trial.
       - [ ] Review native raster row shape, band alignment, valid pixels, route boundaries, and
             stable landmarks before any public replacement.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without

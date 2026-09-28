@@ -424,7 +424,7 @@ catalog.
 The Job was unsuspended at 00:32:26 UTC on September 28. Pod
 `map-odm-july27-connected-full-20260927-26m79` (UID `ca042f8d-5cdd-4d7c-abf1-c55ede1695c6`)
 scheduled on the probed node, and its download container started at 00:33:00 UTC. Transfer,
-full processing, upload, and raster review remain open. Keep the public quality hold.
+full processing, upload, and raster review were open at launch. Keep the public quality hold.
 
 The
 [full replacement preflight](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-full-20260927/preflight.tgz)
@@ -435,6 +435,14 @@ prefix check, and the planned and suspended Job specifications. Its SHA-256 is
 contains the resumed Job and Pod snapshot; its SHA-256 is
 `0881bcb0711aa149c72d61d1036ad4cd79e463152b88a69fe0911c581cc8a208`. Exact S3 readback matched
 both archives.
+
+The download container completed at 00:38:51 UTC with exit code zero. Its three
+`rclone check --download` results found zero differences and 1,100, 3,675, and 2,585 matching
+files. A count in the process container also found 7,360 source files. The full ODM processor
+started at 00:38:52 UTC. This verifies input transfer, not its output or public quality. The
+[source transfer evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-full-20260927/source-transfer.tgz)
+contains the complete download log, Pod state, and file count. Its SHA-256 is
+`1960c7129827f00f2c9aa2dd6464de490c181b7caf69daad28fb8e5448777957`; exact S3 readback matched.
 
 ### `1158_001` suffix copy audit
 
