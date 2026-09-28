@@ -331,3 +331,28 @@ reports are in the
 Its SHA-256 is `665d52b5b04efb67ad0777a6f9f9e6cb41f743600b0345ecfae5abd1115e0c4e`. Direct S3
 readback matched its 233,200,568-byte size and SHA-256. The earlier full-interval archives
 contain the frames and original match database.
+
+## Selected-frame timing correction for the two 6 fps trials
+
+The 210–222 and 330–342 second trials linked SRT rows using the nominal 6 fps output grid.
+FFmpeg input and output frame checksums now identify each selected source presentation time.
+The selected frames occur 0.050–0.083 seconds after the nominal grid in the first window and
+0.063–0.075 seconds after it in the second. All 72 rerun frames in each window decode to the
+same pixels as the original trial frames. The corrected links differ from their nearest SRT
+rows by at most 0.0014 seconds.
+
+Reusing the same sparse models, the first fixed-camera pass fits the corrected SRT path at
+0.194 m horizontal RMS, compared with 0.219 m on the nominal grid. Its SRT path length changes
+from 82.61 m to 81.96 m. The independent second pass changes from 0.250 m to 0.253 m RMS and
+from 83.19 m to 82.47 m SRT path length. The first pass's free-focal model still fails, at
+20.917 m RMS after correction. These are SRT consistency checks, not ground accuracy. The
+original path numbers above remain as audit history and are superseded for these two windows.
+
+The later 108-frame revisit and 765-frame full oblique trials still need selected-source-PTS
+links and new pose-dependent path checks. This correction does not resolve their joint path
+failures or clear the Cb raster hold. The
+[selected-frame timing evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-selected-pts-20260927/evidence.tgz)
+contains both FFmpeg logs, decoded-frame hashes, old and corrected fit reports, scripts,
+manifests, and D SRT. It has 1,532,855 bytes and SHA-256
+`3564ab9aa4a695fa0ee76a24100a5c0f8ac053e24bd899b20d6593862c31193d`. Mounted S3 readback
+matched.

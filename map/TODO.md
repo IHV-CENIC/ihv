@@ -158,9 +158,12 @@
     - [ ] If the camera and full-route checks pass, run an isolated multi-pass RGB raster
           trial. Check native valid pixels, row geometry, and optical crop coverage before any
           public raster. Keep F TIFFs out of the native multispectral path.
-    - [ ] Audit other held video trials that linked SRT using requested seek times or an FFmpeg
-          fps grid, including May 29 Cb and July 13 B North. Recover selected source PTS and
-          recompute pose-dependent geometry before using those trial results for publication.
+    - [x] Correct selected source PTS and SRT path fits for May 29 Cb's two 72-frame, 6 fps
+          sparse trials. All rerun frames decode to the original pixels. See
+          `MAY29_CB_VIDEO_FOLLOWUP.md`.
+    - [ ] Correct selected source PTS for May 29 Cb's 108-frame revisit and 765-frame full
+          interval trials, and July 13 B North's video trials. Recompute pose-dependent
+          geometry before using those results for publication.
   - [x] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its sole S3 version was removed; the source, ODM output TIFF, and combined
         public COG remain. See `AUG11_DUPLICATE_PRODUCT_REVIEW.md`.

@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Correct May 29 Cb's two 6 fps sparse-trial SRT links using selected source-frame times.
+  Recompute their path fits; keep the full-interval and July 13 timing audits open.
 - Screen May 25 Big 3's third D video and reconstruct a bounded return-lane pair across the
   second and third files. Keep full-route geometry, calibration, and crop selection open.
 - Check same-day May 25 D-camera metadata. The 640 px video focal setting has conditional
