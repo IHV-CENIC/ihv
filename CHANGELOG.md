@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-09-28
+
+- Test both existing May 29 Cb SW2–SW3 roof pairs as separate graph edges. Each worsens the
+  full-route path; keep the Cb raster hold and isolate landmark matches for the next trial.
+
 ## 2026-09-27
 
 - Test four May 29 Cb cross-pass edges supported by a shared building roof. The six-pass model

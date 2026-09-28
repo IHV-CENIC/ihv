@@ -430,12 +430,45 @@ passes predicts SW3 at 20.15 m RMS. Its own path length agrees with SRT within a
 the remaining error concerns relative placement or orientation rather than a missing stretch of
 frames. The trial does not establish which assumption causes that error.
 
-Keep the Cb raster hold. Review the existing SW2–SW3 pair candidates at frames 444–756 and
-447–759 using selected-frame poses and distinct landmarks, then test a separate graph if their
-point identities hold. Their corrected aircraft separations are 5.13 m and 4.70 m. Also verify
-video intrinsics and independent ground control before any raster decision. The
+Keep the Cb raster hold. Also verify video intrinsics and independent ground control before any
+raster decision. The
 [roof graph evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-roof-graph-20260927/evidence.tgz)
 contains all eight match previews and pair checks, the roof-region test, an exact edge delta,
 the rebuilt sparse model, logs, and path reports. It has 80,663,786 bytes and SHA-256
 `8a0a32654b0fd67cd19c3fd9e8970502e26918f038e68970f55d29c04c2f6295`. Mounted S3 readback
+matched.
+
+## SW2–SW3 roof-edge sensitivity trials
+
+We then inspected the existing SW2–SW3 pairs at frames 444–756 and 447–759. The corrected
+selected-frame SRT aircraft separations are 5.13 m and 4.70 m. Each pair shows the same
+building roof. A manually selected roof region contains 27 verified correspondences with 24
+homography inliers for 444–756, and 26 with 25 inliers for 447–759. This establishes a shared
+visible roof in each pair; it does not validate every vine match or the video camera
+calibration.
+
+We copied the four-edge roof graph, added each SW2–SW3 edge alone, and rebuilt the same
+765-frame interval at the fixed 640 px focal setting:
+
+| Graph           | Registered frames | SRT horizontal RMS | Largest step / median | SW3 RMS |
+| --------------- | ----------------: | -----------------: | --------------------: | ------: |
+| Four roof edges |               765 |             6.43 m |                 3.75× | 13.43 m |
+| Plus 444–756    |               764 |            27.74 m |                53.22× | 19.87 m |
+| Plus 447–759    |               764 |            91.31 m |             2,458.50× | 94.48 m |
+
+Both added-edge models leave frame `00121.jpg` unregistered. The 444–756 trial has its largest
+camera step at frames 351–352; the 447–759 trial has its largest step across frames 120–122.
+These one-edge trials worsen the path and do not clear the 5 m SRT or 10× step limits. A shared
+roof alone is therefore insufficient to admit either entire COLMAP edge. The tests do not prove
+whether vine correspondences, fixed intrinsics, graph conditioning, or another assumption
+causes the instability. Keep both edges out of the candidate graph and retain the raster hold.
+Next, test landmark-only roof matches separately from vine matches, verify video intrinsics
+with independent evidence, and use independent ground control before any raster decision.
+
+The
+[SW2–SW3 edge evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-sw3-edges-20260927/evidence.tar.zst)
+contains the two match previews, roof-region check and script, exact SQLite pair delta, graph
+scripts, both rebuilt sparse models, logs, selected-frame path reports, and per-file hashes. It
+has 148,937,348 bytes and SHA-256
+`9bb6d49a426afd58dd3e468ec0c810725e7e20d3c04bb34b8a287ff9b44a4596`. Mounted S3 readback
 matched.

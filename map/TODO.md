@@ -171,9 +171,12 @@
     - [x] Check the eight new May 29 Cb pairs for distinct landmarks and test the four with a
           shared building roof in a separate full-path graph. Turn jumps improve, but the 6.43
           m SRT RMS still fails the 5 m limit. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
-    - [ ] Resolve May 29 Cb's remaining SW3 path mismatch. Review the 444–756 and 447–759
-          SW2–SW3 pairs with selected-frame poses and distinct landmarks; test a separate graph
-          only if their point identities hold. Keep the raster hold and camera/control checks.
+    - [x] Check May 29 Cb's 444–756 and 447–759 SW2–SW3 pairs with timed poses and roof
+          matches. Try each edge alone. Both make the full path worse. See
+          `MAY29_CB_VIDEO_FOLLOWUP.md`.
+    - [ ] Fix May 29 Cb's SW3 path. Test roof matches without vine matches. Check the video
+          camera settings and ground control, then test the full path again. Keep the Cb raster
+          held.
     - [ ] Correct selected source PTS for July 13 B North's video trials. Recompute
           pose-dependent geometry before using those results for publication.
   - [x] Review retention of the retired August 11 standalone COG after confirming no live
