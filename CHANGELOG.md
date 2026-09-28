@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Review all February 8 Cc selected-source RTK headers, add RGB and spectral source summaries
+  and visual reviews to the two live STAC items, and retain unverified absolute accuracy.
 - Deploy the sorted-ODM registration accuracy guard in the Dagster runtime and verify its
   behavior on the running daemon after an image-only rollout.
 - Add `unverified` absolute-accuracy status to both manually published February 8 Cc STAC items

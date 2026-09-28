@@ -128,9 +128,8 @@ records and refreshed their public STAC items. The live readback found that the 
 and STAC properties changed only by this field. Their raster assets and geometries remained the
 same. The registration path now sets this status for every sorted ODM product, including a
 manually authored report that omitted the field or asserted `verified`. The local registration
-suite has 22 passing tests. The two manual reports still lack source RTK summaries. Review
-their exact source selections before adding such summaries; this accuracy-status repair does
-not substitute for source-position evidence.
+suite has 22 passing tests. This accuracy-status repair did not substitute for source-position
+evidence, which was reviewed separately below.
 
 The
 [backfill evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/accuracy-backfill-evidence.tgz)
@@ -149,6 +148,45 @@ manual product with missing status and one asserting `verified` both produce `un
 has SHA-256 `1f66365207d79f19fc31e8bfc38733a0d8327cfe9516c196f5d54e167151efcb` and passed exact
 S3 readback for 21,229 bytes. A future automatic sorted-ODM product still needs public item
 verification in each modality.
+
+## February 8 Cc selected-source RTK review
+
+The manual Cc products use nadir families 0298–0696 of `DJI_202602081241_003`: 399 RGB JPGs and
+1,596 spectral TIFFs. A September 27 read-only scan checked each current S3 size, ETag, and
+first-65,536-byte SHA-256 against the retained selection audit. All 1,995 headers matched. The
+earlier ODM metadata trials hold full-file source hashes. This scan did not rehash every
+complete current S3 object.
+
+All selected images report `RtkFlag=50`, a fixed solution, and a known correction age. The 18
+RGB images in families 0399–0416 and their 72 spectral bands have ages above 10 seconds. The
+maximum is 46 seconds. These ages trigger a position review under the visual-publication
+policy. They do not establish measured ground error.
+
+The review checked camera centers for that interval and sampled the current public RGB and
+Green COGs around families 0399, 0405, 0413, and 0416. Vine rows remained continuous in the
+sampled views. The partial alpha near family 0413 followed the reviewed Cc boundary clip.
+Current RGB source frames 0405 and 0413 also matched the earlier trial's full-file SHA-256
+values. The review found no gross visual position conflict in these samples and approved visual
+use. Shared source GPS, sample views, and RTK flags cannot verify absolute placement. No
+surveyed checkpoints or approved absolute-accuracy threshold exist.
+
+An audited live catalog update added each modality's exact-source `source_rtk_summary` and a
+manifest-matched visual `position_review` to its existing processing metadata. The two dataset
+records and public STAC items matched the expected changes exactly. Their raster assets,
+geometries, and `absolute_accuracy_status=unverified` did not change. The next automatically
+published sorted-ODM RGB and spectral items still need a separate public summary check. Both
+items also returned HTTP 200 through the public map `/stac/` path. Their public records matched
+the internal post-update items, apart from origin-specific STAC links.
+
+The
+[source review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-cc-rtk-review-20260927/evidence.tgz)
+has 22,351,630 bytes and SHA-256
+`97fb732f497c6db82568fe12aebdaf8e727127612d867674af771e044f96842a`. The
+[catalog update evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-cc-rtk-review-20260927/registration-evidence.tgz)
+has 6,433 bytes and SHA-256 `af15cdb2b6f571725fbc392d819ffead7e5746d119ad414663b534a016a0a0e7`.
+Both archives passed exact S3 readback. The source archive includes per-image header results,
+review images, and the two public summary JSON files. The catalog archive includes the
+read-only precheck, update script, and internal and public STAC readbacks.
 
 ## Evidence
 

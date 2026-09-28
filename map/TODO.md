@@ -66,8 +66,9 @@
     - [x] Deploy the summary and review gate; verify the running Dagster code and synthetic RGB
           and multispectral summaries in the live daemon.
     - [ ] Verify the summary on the next admitted RGB and multispectral public STAC products.
-    - [ ] Review the exact source RTK evidence for the manually published February 8 Cc RGB and
-          spectral products, then add source summaries or keep an explicit review hold.
+    - [x] Review the exact source RTK evidence for the manually published February 8 Cc RGB and
+          spectral products. Add both source summaries and visual-use reviews to live STAC;
+          keep absolute accuracy unverified. See `ODM_RTK_GCP_AUDIT.md`.
     - [x] Check the standalone sorted-ODM registration path: it still calls generic catalog
           registration from its plan and does not bind the source summary.
     - [x] Close the standalone registration bypass. Require a verified uploaded source summary
