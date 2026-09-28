@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Refine the May 25 Big 3 two-pass camera model. A changed focal estimate leaves metres of
+  held-out path error, so independent calibration and wider route checks remain open.
 - Reconstruct two May 25 Big 3 D-video windows in one bounded sparse model. Shared points
   connect the passes, but SRT path residuals and unverified camera calibration keep the RGB
   raster trial on hold.

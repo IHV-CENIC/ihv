@@ -137,6 +137,9 @@
           All 72 sampled frames register in one model, but the first-pass fit predicts the
           second SRT path with 5.02 m horizontal RMS error. See
           `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
+    - [x] Check focal and radial sensitivity on the May 25 two-pass model. Refinement moves the
+          focal length from 640 to 567 px but leaves 4.48 m held-out pass error. The lens
+          remains independently uncalibrated. See `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
     - [ ] Verify May 25 Big 3 camera calibration and wider cross-pass route geometry. If they
           pass, select sharp crop-only D frames for an isolated multi-pass RGB raster trial.
           Check native valid pixels, row geometry, and optical crop coverage before any public

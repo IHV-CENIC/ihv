@@ -111,3 +111,21 @@ frame links, review scripts, and measured reports. The first-pass source frames 
 preflight archive above. The new archive has 172,489,170 bytes and SHA-256
 `3f6ed408eeb67bbc26f2b2f456ac89a6e262db4c83710b0e92565907fadd7c87`; mounted S3 readback
 matched.
+
+## September 27 camera-parameter sensitivity check
+
+COLMAP bundle adjustment refined the same 72-frame sparse model with focal length and radial
+distortion free. Its focal length moved from the fixed 640 px trial value to 567.22 px at 960 ×
+540 resolution; its radial term became −0.0101. Mean reprojection error changed from 0.306 px
+to 0.305 px. The combined SRT fit improved from 1.43 m to 1.32 m horizontal RMS, while a fit to
+the first pass still predicted the second with 4.48 m horizontal RMS error, down from 5.02 m.
+The adjustment does not resolve the path mismatch or independently calibrate the video lens.
+The source video's field of view and distortion correction remain unverified, and the sampled
+windows cover only a small part of Big 3.
+
+The
+[camera sensitivity evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may25-big3-focal-review-20260927/evidence.tgz)
+contains the refined model, camera values, COLMAP logs, and both path comparisons. It has
+25,258,120 bytes and SHA-256
+`f05b969684e8ef314cba72c9cbc338768c0deec7279ee042f0ce143e67e932e5`; mounted S3 readback
+matched. Keep independent camera and wider route checks open before a raster trial.
