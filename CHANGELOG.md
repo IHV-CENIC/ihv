@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Submit a fresh July 24 Ca–Cc metadata preflight because the old cache lacks current family
+  and RTK evidence; keep the processor diagnostic pending its terminal review.
 - Deploy the node-local ODM shared-log builder to the Dagster runtime and verify the running
   builder's one-volume, two-mount manifest.
 - Stream node-local ODM processor logs to the shared scratch claim so written output survives

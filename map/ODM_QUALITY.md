@@ -277,6 +277,17 @@ one-volume, two-mount manifest, and its source file SHA-256
 `c7b8cd8c77cc8442324e5797a8715dc798158d9429546277989d23792d5fe2ce` matched the committed file.
 A real processor failure has not yet exercised the shared log path.
 
+The earlier July 24 Ca–Cc metadata cache contains `images.json`, a source hash manifest, and an
+orientation review, but no RTK summary or input-family review. It cannot satisfy the current
+processor gate. The explicit low-resource preflight Job
+`map-odm-metadata-drone-multispectral-20260724-dji-2026-1ef422e6` was submitted from the
+current approval snapshot on September 28. Its source is the full 2,400-image
+`DJI_202607241118_012` set. The
+[submission evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-cacc-diagnostic-20260927/preflight-submission-evidence.tgz)
+has 5,737 bytes and SHA-256 `205673bbd504c0e083dd7999121c339ebfa9b5e0036067c50f71796b3606e456`;
+S3 readback matched. Check its terminal family, orientation, source-byte, and RTK evidence
+before admitting a diagnostic processor.
+
 Upload verifies remote bytes before local cleanup. Ordinary processor errors upload a separate
 checkpoint and fail the Job. OOM, eviction, deadlines, or node loss can prevent that upload.
 Explicit local retries download sources again. Existing CephFS executions keep their original
