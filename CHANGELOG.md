@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Close the July 27 connected-source OpenSfM trial after the Job's terminal upload check found
+  16,206 matching S3 files and zero differences. Keep the replacement raster and public quality
+  hold open.
 - Test each large turn edge in the May 29 Cb sparse graph. Removing the 121–122 edge loses one
   frame and worsens the path; removing the 351–352 edge splits the model. Keep full geometry
   and raster holds open.

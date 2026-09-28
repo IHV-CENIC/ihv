@@ -355,7 +355,7 @@ S3 readback. The download container started at 21:26:55 UTC. The
 [launch archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-opensfm-20260927/launch.tgz)
 has SHA-256 `ba77d26357659391b72d4641ac97ccacf4f47ed89f0872e23b48aa672e837d63` and passed exact
 S3 readback. This OpenSfM-only Job cannot replace a public raster. Its transfer, processor, and
-initial S3 object readback have completed. Its full upload check remains open.
+full upload check have completed. The terminal upload result is recorded below.
 
 ### Connected third-source geometry
 
@@ -378,14 +378,29 @@ GPS step. The held combined model put that camera step at 458.329 m. The new thr
 OpenSfM path does not repeat the held pose jump. It matches the stable isolated and two-source
 trials at this stage.
 
-These are source-GPS consistency checks, not independent ground control. The uploader was still
-active at the 23:36 UTC check. Keep the public quality hold until the full S3 check and a
-replacement raster pass row shape, band alignment, native boundary-pixel coverage, and stable
-landmark review. The
+These are source-GPS consistency checks, not independent ground control. Keep the public
+quality hold until a replacement raster passes row shape, band alignment, native boundary-pixel
+coverage, and stable landmark review. The
 [geometry evidence archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-opensfm-20260927/geometry-evidence.tgz)
 has SHA-256 `5458d33a269a0af328ad31925b113b9f826fc21cd4aade52b531691d79dd4f48`; exact S3
 readback passed. It contains the analysis, selected filenames, source identities, and live Job
 snapshot. The complete reconstruction remains at the versioned S3 key recorded in that archive.
+
+### Terminal trial upload
+
+The connected-source Job completed at 00:09:16 UTC on September 28. Its processor and upload
+container each exited zero. The uploader copied trial output except the downloaded input
+images, then ran a one-way `rclone check --download` on the same selection. The terminal log
+reports zero differences and 16,206 matching files. A separate direct S3 listing found 16,206
+objects totaling 125,110,571,603 bytes, and the uploaded `local-process.exit` is zero. This
+closes the isolated OpenSfM trial and its transfer check. It does not clear the raster quality
+hold or prove absolute ground accuracy.
+
+The
+[terminal upload evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-opensfm-20260927/terminal-upload-evidence.tgz)
+contains the Job and Pod terminal status, upload log, S3 count and bytes, and process exit
+readback. Its SHA-256 is `b45fb86eea0101c346869b834001f8811accafd67c7e46ce7fdc51aaaa912ad8`;
+exact S3 readback matched.
 
 ### `1158_001` suffix copy audit
 

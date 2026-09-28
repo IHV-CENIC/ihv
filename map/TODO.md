@@ -158,16 +158,17 @@
     - [x] Inspect the `1158_001` disconnected early match group and seven missing `1233_002`
           shots. The split follows two 838–867 m travel gaps; six omissions occur in both
           trials. Keep the causal question open.
-    - [/] Add the 220 connected `1158_001` five-image families to the stable two-source OpenSfM
-      input. Compare camera paths and cross-source links with both retained trials before
-      deciding whether the third-source interaction or a later ODM stage caused the fault.
+    - [x] Test all three current sources in one isolated OpenSfM run. The 220 connected
+          `1158_001` families join the stable two-source path without the held pose jumps. This
+          bounds the current OpenSfM result; a full replacement still needs raster review.
       - [x] Verify all three current source inventories, select 7,360 native images, and start
             the isolated OpenSfM Job on a node with checked local disk.
       - [x] Verify the processor's three-source reconstruction and compare its camera paths
             with both retained trials. The final model has one component and no held pose jump;
             keep the raster quality hold. See `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-      - [ ] Verify the terminal full S3 upload and its one-way content check before closing the
-            connected-source trial.
+      - [x] Verify terminal upload and its one-way downloaded-content check. The Job succeeded;
+            16,206 S3 files match with zero differences. See
+            `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
     - [x] Reconcile 119 suffix copies in `1158_001`; the connected-source trial excludes them.
       - [x] Match full hashes against S3 base objects and both Mac Studio mirrors; check live
             catalog references and retain the audit evidence.
