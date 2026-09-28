@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Screen May 25 Big 3's nadir D video and SRTs. A bounded RGB window has local overlap and
+  GPS-linked frames; keep the full raster held pending cross-pass geometry and crop review.
 - Verify May 27 Big 2's spectral-only metadata completion and record the live processor start.
   Keep raster and public checks open.
 - Submit the isolated July 24 Ca–Cc four-band ODM diagnostic to a private output prefix and

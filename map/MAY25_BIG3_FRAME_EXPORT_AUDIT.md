@@ -47,3 +47,35 @@ small reconstruction. Keep these TIFFs out of the native multispectral still-pho
 
 No catalog dataset or review-queue row matches this capture ID. No current Job for this capture
 was found. Keep the source files in place until a video processing decision is made.
+
+## September 27 D-camera RGB preflight
+
+A new read-only review checked all six source SRT files. Their frame sequences have no gaps,
+and their timestamps do not go backward or jump over one second. All 62,152 SRT rows report a
+gimbal pitch between −90.0° and −89.9°. The three D streams contain 31,059 RGB frames. The
+three F streams contain 31,093 false-color frames. Each local SRT copy matched the current S3
+object by size and SHA-256. The first D video has 3,761,302,926 bytes on both the Mac Studio
+and S3; its full bytes were not compared in this review.
+
+Samples at 30-second intervals across the three D videos show vineyard rows mixed with trees,
+pond, roads, and work areas. Aircraft centers lie inside the Big 3 UgCS route boundary for
+94.75% to 98.84% of each D stream. That route boundary includes non-crop views, so the count
+does not measure vineyard coverage or viewed-ground footprint. The sampled D frames support an
+RGB candidate, not native multispectral bands or a complete mosaic.
+
+A 12-second window at 240–252 seconds in the first D video supplied 36 RGB frames at 3 fps.
+SIFT matching at 960 × 540 pixels found at least 1,882 inliers in each of 35 adjacent pairs and
+at least 745 in each of 33 one-second pairs. The minimum homography overlap was 83.65% for
+adjacent pairs and 63.07% for one-second pairs. All 36 frames link to the nearest D SRT
+aircraft sample within 0.018 seconds. The SRT clock's UTC offset is unverified. These results
+support local overlap in one pass; they do not prove cross-pass point identity, camera
+calibration, ground position, or full Big 3 coverage.
+
+The
+[RGB preflight evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may25-big3-rgb-preflight-20260927/evidence.tgz)
+contains the six SRT files, extraction and review scripts, sample frames, contact sheets, pair
+measurements, and SRT links. It has 52,027,407 bytes and SHA-256
+`275467ad01e7b33b65595fc0abc7640ca086768d89e5371fa4e86e84da6fb314`. S3 readback matched. Keep
+the video processing hold. Next, test a second crop pass and a shared ground link before an
+isolated multi-pass raster trial. Use the D stream for RGB and keep the F TIFF export out of
+the native multispectral path.

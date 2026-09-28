@@ -95,7 +95,9 @@
         and terrain defect before replacing the held catalog product. Keep the two existing
         trials isolated. See `JULY24_F_RECOVERY.md`.
 
-- [ ] Finish sorting acceptance and its pending production work.
+<!-- working-on: Finish sorting acceptance and its pending production work. -->
+
+- [/] Finish sorting acceptance and its pending production work.
   - [x] Screen the 50 completed entries against live COG URLs, STAC items, and sampled valid
         pixels. See `SEPTEMBER_ACCEPTANCE_LIVE_SCREEN.md` and
         `MARCH3_GN_NATIVE_COVERAGE_HOLD.md`.
@@ -127,6 +129,14 @@
     - [ ] Check the March 3 repair and N-only positions against independent control. Revisit
           their visual scopes and the two retired standalone G COG objects after the position
           audit. Do not claim precise ground position from the current raster comparisons.
+    - [x] Screen May 25 Big 3's three D and three F videos. All six SRTs have continuous frame
+          sequences and nadir pitch. D-camera samples contain crop and non-crop views; one
+          36-frame RGB window has strong local overlap and SRT links. See
+          `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
+    - [ ] Test a second May 25 Big 3 crop pass for cross-pass point identity and camera
+          calibration. Link selected D frames to SRT, then run an isolated multi-pass RGB trial
+          only if geometry passes. Verify native valid pixels and optical crop coverage before
+          any public raster. Keep F TIFFs out of the native multispectral path.
   - [x] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its sole S3 version was removed; the source, ODM output TIFF, and combined
         public COG remain. See `AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
@@ -311,8 +321,6 @@
         public object until a verified replacement is ready. The current 96 GB COG and STAC
         item are live, but the COG lacks a validity mask and the recovery Job failed. See
         `DEC16_H4_COG_RECONCILIATION.md`.
-
-<!-- working-on: Finish processing and publication for the September 18 sorted assignments. -->
 
 - [/] Finish processing and publication for the September 18 sorted assignments.
   - [x] Review the nine failed entries against the terminal approval and retained Jobs. The
