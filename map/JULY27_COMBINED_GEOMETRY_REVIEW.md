@@ -585,6 +585,35 @@ has 484,957 bytes and SHA-256
 `cb7927396b1671396eeb5374784f01f0ed06e5ab6bd669e66496b8ff8190d83d`. Exact S3 readback matched.
 The full TIFF stays at its versioned S3 key.
 
+### Big 1–2 source bridge screen
+
+The reviewed July 27 mission inventory has four M3M source captures. The early 465-shot group
+in `1158_001` is closest to a later `1158_001` camera at 175.07 m, to `1233_002` at 179.23 m,
+to `1308_003` at 150.43 m, and to the H4 `1353_004` capture at 349.71 m. These are source
+camera-center distances, not image-footprint or ground-accuracy measurements. The held full
+OpenSfM run proposed 569 early-to-connected image pairs among 17,459 proposals, but none of its
+55,769 shared-track edges joins the early group to the connected group. Its graph has a
+465-shot early component and a separate 1,472-shot connected component.
+
+We downloaded six exact, versioned native Green frames and checked three of the closest
+cross-group pairs. A nearby early-group control pair had 1,312 ratio-test matches and 1,053
+RANSAC inliers. The cross-group pairs had seven, four, and four ratio-test matches, with only
+four fitted inliers each. Four points suffice to fit a homography, so those fits do not verify
+shared ground. Visual inspection likewise found no convincing common landmarks in these
+samples. This sample does not rule out every possible raw-frame link, but the complete saved
+match graph and the zero-overlap orthophotos give no verified bridge in the current same-day
+sources. Do not start another full ODM run on an assumed connection or splice the two rasters.
+
+The
+[source bridge review](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1158-early-full-20260928/source-bridge-review.tgz)
+has 4,173,047 bytes and SHA-256
+`17625428c1af9629563e4b6c871da50bb67b82e2ef9534c35933db7eeb89d797`. Exact S3 readback matched.
+It contains source identities, the saved match graph, selected-name lists, screen scripts,
+results, and sample images. The versioned native frames remain at their source keys. The next
+decision is whether independent position evidence can qualify a single July 27 product with
+separate valid regions or whether Big 1 and Big 2–4 must stay separate. A future capture would
+have a different capture date and cannot fill a July 27 same-day gap.
+
 ### `1158_001` suffix copy audit
 
 The 119 `.nvme-before-external-20260728T004241Z` objects total 1,190,043,648 bytes. Each S3

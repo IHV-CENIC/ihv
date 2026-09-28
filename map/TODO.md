@@ -274,9 +274,17 @@
           - [x] Check ODM exit and upload: 5,722 files match with zero differences. Count
                 native Big 1 pixels: all 121,702,348 are valid. A full overlap scan finds zero
                 shared valid pixels with the held Big 2–4 raster, so join checks cannot pass.
-      - [ ] Identify original images or a new capture that bridges the Big 1–2 raster gap.
-            Check source-frame overlap and reconstruction links without reopening the held
-            camera jump before testing another full-route candidate.
+      - [/] Resolve the Big 1–2 gap before testing another full-route candidate. Keep the held
+        camera jump out of any new reconstruction.
+        - [x] Screen existing July 27 source images and reconstruction links. Four same-day
+              captures provide no verified bridge: the held graph has 569 proposed
+              early-to-connected pairs but zero shared-track edges, and three closest native
+              pair samples have no reliable shared-ground matches. See
+              `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+        - [ ] Check both disjoint trial rasters against an independent position reference.
+              Decide whether one July 27 product with an interstitial no-data gap can meet the
+              route and quality contract, or keep Big 1 and Big 2–4 separate. A future capture
+              cannot fill a July 27 same-day gap.
       - [ ] Verify the next full-route candidate's native valid pixels across Big 1–4, row
             shape, band alignment, and stable landmarks before any public replacement.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without

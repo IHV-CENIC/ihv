@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Screen July 27 Big 1–2 source links. The held match graph has no early-to-later track edges;
+  closest native Green pairs do not verify shared ground. Keep the combined raster held.
 - Align the six July 3 Studio photo/MRK files with their S3 I copies. Remove six duplicate live
   S3 F keys after byte and version checks; retain the 15 F video and mission-log files.
 - Complete the isolated July 27 early Big 1 ODM trial. Every Big 1 boundary pixel is valid, but
