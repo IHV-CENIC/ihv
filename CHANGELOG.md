@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Verify the July 27 full replacement Job and its isolated upload. All 17,833 output files
+  passed the downloaded-content check; keep raster quality review open.
 - Rerun the July 13 B North held native-resolution trial with corrected frame poses and the
   same ODX settings. Valid pixels rise slightly, but edge tearing and lower-row warp remain.
 - Correct July 13 B North video trial links to selected source-frame times. Recheck the sparse

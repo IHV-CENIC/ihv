@@ -444,6 +444,23 @@ started at 00:38:52 UTC. This verifies input transfer, not its output or public 
 contains the complete download log, Pod state, and file count. Its SHA-256 is
 `1960c7129827f00f2c9aa2dd6464de490c181b7caf69daad28fb8e5448777957`; exact S3 readback matched.
 
+### Full replacement terminal upload
+
+On September 28, the full Job completed at 06:28:15 UTC. Its download, processor, and upload
+containers each exited with code zero. The upload container's downloaded-content check found
+17,833 matching files and zero differences. A fresh S3 listing found the same 17,833 objects,
+totaling 265,746,213,579 bytes, under the isolated trial prefix. A direct S3 HEAD confirms the
+11,404,083,570-byte `odm_orthophoto.tif` at version `tNULHebJGJYpDsYLkNlYZEwPP5GUogK`. This
+verifies terminal output transfer, not the raster's row shape, band alignment, valid pixels, or
+ground position. Keep the public quality hold.
+
+The
+[terminal upload evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-full-20260928/terminal-evidence.tgz)
+contains Job and Pod status, processor tail and upload logs, the S3 listing and orthophoto
+HEAD, and a checked summary. It has 181,786 bytes and SHA-256
+`13b85dc10739d4c6f5d53fb9ff3850a4de2ac73522472af9efc02b4878c0aa71`. Mounted S3 readback
+matched.
+
 ### `1158_001` suffix copy audit
 
 The 119 `.nvme-before-external-20260728T004241Z` objects total 1,190,043,648 bytes. Each S3

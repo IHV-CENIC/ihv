@@ -254,8 +254,9 @@
       - [x] Verify all three selected-source transfers. Their downloaded-content checks found
             zero differences across 7,360 files, and the full processor started. See
             `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-      - [ ] Verify full processor exit and terminal S3 upload content check. Keep the public
-            quality hold during the trial.
+      - [x] Verify full processor exit and terminal S3 upload content check. All containers
+            exited zero; 17,833 uploaded files passed the downloaded-content check. Keep the
+            public quality hold. See `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
       - [ ] Review native raster row shape, band alignment, valid pixels, route boundaries, and
             stable landmarks before any public replacement.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without
