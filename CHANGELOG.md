@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Reject the isolated July 27 full-route raster: native Big 1 coverage is zero. The two sampled
+  joins improve, but the public quality hold remains until a new candidate covers Big 1–4.
 - Verify the July 27 full replacement Job and its isolated upload. All 17,833 output files
   passed the downloaded-content check; keep raster quality review open.
 - Rerun the July 13 B North held native-resolution trial with corrected frame poses and the

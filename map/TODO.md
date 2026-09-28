@@ -257,8 +257,15 @@
       - [x] Verify full processor exit and terminal S3 upload content check. All containers
             exited zero; 17,833 uploaded files passed the downloaded-content check. Keep the
             public quality hold. See `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-      - [ ] Review native raster row shape, band alignment, valid pixels, route boundaries, and
-            stable landmarks before any public replacement.
+      - [x] Screen the isolated raster's native valid pixels and sampled row shape, bands, and
+            stable landmarks. Reject this candidate: Big 1 has zero valid native pixels,
+            although Big 2–4 are nearly full and the two sampled joins improve. See
+            `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+      - [ ] Restore Big 1 coverage in a separate candidate. Check the footprint of the early
+            465-shot `1158_001` group and include its valid source coverage without reopening
+            the held camera jump. Keep the current public hold.
+      - [ ] Verify the next full-route candidate's native valid pixels across Big 1–4, row
+            shape, band alignment, and stable landmarks before any public replacement.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without
         the historical controller overlay. The September batch is terminal with 50 completed,
         nine failed, and three excluded entries; do not restart v23 as a queue recovery. Verify

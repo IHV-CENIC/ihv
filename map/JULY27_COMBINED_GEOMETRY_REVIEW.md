@@ -461,6 +461,45 @@ HEAD, and a checked summary. It has 181,786 bytes and SHA-256
 `13b85dc10739d4c6f5d53fb9ff3850a4de2ac73522472af9efc02b4878c0aa71`. Mounted S3 readback
 matched.
 
+### Full replacement raster review
+
+We read the exact S3 TIFF on Mac Studio NVMe. It has five Float32 bands: Red, Green, NIR,
+RedEdge, and Alpha. Its EPSG:32610 grid has 38.28 mm pixels and measures 38,712 by 38,912
+pixels. We counted valid alpha pixels within each Big boundary on that native grid:
+
+| Route boundary | Native pixels inside | Valid pixels | Coverage |
+| -------------- | -------------------: | -----------: | -------: |
+| Big 1          |           95,841,999 |            0 |   0.000% |
+| Big 2          |          251,235,969 |  251,234,528 |  99.999% |
+| Big 3          |          129,572,031 |  129,572,031 | 100.000% |
+| Big 4          |          163,028,963 |  163,026,124 |  99.998% |
+
+The 1 m sample also found zero Big 1 coverage. The held public raster covered all of Big 1 at
+that scale. This trial cannot replace the full route. It used 220 `1158_001` shots. The held
+match graph kept those shots apart from the first 465 shots. The trial did not include that
+early group. Check its footprint to confirm why Big 1 is absent.
+
+We sampled two 120 m Red windows at the source joins on a fixed 0.2 m grid. The first join has
+continuous road and row shapes. The second shows a house, path, trees, and rows without the
+held raster's tears. SIFT found 80 of 115 August 11 matches at the first join and 277 of 311 at
+the second within 3 px of an affine model. Those matches span 79.7% and 73.4% of the two
+windows. At the second join, July 20, August 4, and August 17 gave 163, 547, and 233 matches.
+The held July 27 raster gave 17 matches in only 1.1% of that window. These matches test
+relative landmark shape. They do not measure ground accuracy.
+
+At the same two windows, Green, NIR, and RedEdge edges shift by at most 0.55 sample pixel (0.11
+m) from Red. The phase responses range from 0.416 to 0.862. This local screen does not clear
+the full raster's band alignment. The second join window has 94.1% valid alpha. Keep the public
+hold. Add Big 1 coverage, then check the next candidate's native coverage, rows, bands, and
+landmarks.
+
+The
+[raster review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-full-20260928/raster-review-evidence.tgz)
+has 19,580,609 bytes and SHA-256
+`d5b2475b2b3045943e3d3784ce4636ec524cf688f229164b6ec1ce516a65d7d4`; direct S3 readback matched.
+The archive has the source version, boundary and join inputs, pixel counts, images, band
+arrays, scripts, and match results. The full TIFF stays at its versioned S3 key.
+
 ### `1158_001` suffix copy audit
 
 The 119 `.nvme-before-external-20260728T004241Z` objects total 1,190,043,648 bytes. Each S3
