@@ -321,8 +321,23 @@ Its
 [submission evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-cacc-diagnostic-20260927/diagnostic-submission-evidence.tgz)
 has 31,365 bytes and SHA-256
 `2f7333f71491d93fc8d06400667f3817d83bdefb599ae15e45e018b3b8e6b601`; S3 readback matched. The
-Job was still downloading source images when this evidence was captured. Its processor result,
-retained log, and raster quality remain open.
+Job completed on September 28 at 05:07:51 UTC. Download, process, and upload containers all
+exited zero. Upload checked 5,892 matching files with no differences. The private output has
+5,892 objects and 129,588,082,478 bytes. Its four-band orthophoto is 14,305,209,528 bytes; the
+fifth band is alpha. The geometry guard passed, with one reconstructed component and 462 of 480
+camera positions reconstructed. The report gives a 0.552-pixel reprojection error. The old lost
+Pod has no retained cause evidence, so this successful run does not explain that failure.
+
+The
+[terminal evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-cacc-diagnostic-20260927/diagnostic-terminal-evidence-20260928.tgz)
+has 490,322 bytes and SHA-256
+`ed15ceebdeefd530634a23722c9bb04cc32d40d3783e6be2eba41205070bbe14`; S3 readback matched. It
+includes the Job, Pod, processor log, upload log, object listing, report statistics, and raster
+sample. An EPSG:32610 alpha check found valid pixels at 12 of 12 sampled Ca sites and 12 of 12
+sampled Cc sites. The full 20 m Cb grid had valid alpha at 39 of 41 sites. Empty sites were at
+(509471.739, 4256887.902) and (509511.739, 4256887.902) in UTM metres. The Ca and Cc checks
+were partial samples. Full boundary coverage, gap geometry, and band alignment remain open.
+Keep the output private until these checks pass.
 
 Upload verifies remote bytes before local cleanup. Ordinary processor errors upload a separate
 checkpoint and fail the Job. OOM, eviction, deadlines, or node loss can prevent that upload.
