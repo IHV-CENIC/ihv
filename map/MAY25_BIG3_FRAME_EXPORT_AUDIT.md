@@ -182,3 +182,34 @@ The
 contains the parsed tags, D SRT files, two comparison frames, and the calculation. It has
 2,679,452 bytes and SHA-256 `8c87dd5cb1a3be9d5fe933613ed0560cee250a7027e3b9f9751a487f6111f2a9`.
 Mounted S3 readback matched.
+
+## September 27 third D video and file-boundary trial
+
+A five-second sample from the third D video yielded 39 source frames across 2.47–192.49
+seconds. FFmpeg input and output checksums identified each selected source frame. Each frame
+links to its nearest D SRT row within 0.016 seconds. The contact sheet shows vineyard rows
+mixed with dirt road, trees, open ground, buildings, and pond. The late views contain much
+non-crop ground. This screen does not select sharp crop-only frames or establish full-route
+crop coverage.
+
+The full SRT revisit screen found a pair across the second and third D files: 360–372 seconds
+in the second video and 0–12 seconds in the third. Their aircraft centers are about 22–25 m
+apart with opposite yaw. A one-second sample supplied 12 frames from each file. All 24 frames
+registered in one fixed-camera sparse model at 960 × 540 pixels. The model has 18,535 points;
+9,610 have observations from both files. It has 122 verified cross-file image pairs, including
+114 with at least 50 matches. The selected source frames link to D SRT rows within 0.014
+seconds. A similarity fit using the second-file pass predicts the third-file SRT centers at
+1.00 m horizontal RMS; the reverse fit gives 0.92 m. A midpoint image pair had 105 homography
+inliers. Its plotted matches cluster mainly on repetitive vine rows, so that pair alone cannot
+rule out false row correspondences. The model and SRT path support a local file-boundary link.
+They do not verify lens calibration, independent ground accuracy, or a complete crop-only
+route.
+
+The
+[third-video evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may25-big3-third-d-20260927/evidence.tgz)
+contains the 39-frame contact and source-PTS links, both file-boundary source-frame windows,
+the sparse model and match database, review scripts, and route revisit screen. It has
+96,691,288 bytes and SHA-256
+`925cfe0750055cf5fd5f4fdc17681e2a373a088e50df007c2769c4515979b6b6`. Mounted S3 readback
+matched. Keep independent video intrinsics, full-route geometry, sharp crop-only selection, and
+the raster trial open.

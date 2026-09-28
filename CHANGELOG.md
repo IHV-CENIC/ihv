@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Screen May 25 Big 3's third D video and reconstruct a bounded return-lane pair across the
+  second and third files. Keep full-route geometry, calibration, and crop selection open.
 - Check same-day May 25 D-camera metadata. The 640 px video focal setting has conditional
   support from stills and SRT, but video crop and distortion remain unverified.
 - Correct May 25 Big 3 video frame-to-SRT timing from selected source PTS. Recheck the first

@@ -148,8 +148,13 @@
           Big 3 D SRT rows support a conditional 640 px focal estimate at trial width, but the
           Big 3 video crop and distortion remain unverified. See
           `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
-    - [ ] Verify May 25 Big 3 D-video intrinsics independently and screen the third D video and
-          full route for cross-pass geometry and sharp crop-only frames.
+    - [x] Screen May 25 Big 3's third D video and a return-lane pair across the second and
+          third D files. A 39-frame visual sample mixes crop and non-crop views. All 24
+          file-boundary trial frames register, with 9,610 shared sparse points. See
+          `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
+    - [ ] Verify May 25 Big 3 D-video intrinsics independently and screen full-route geometry.
+          Select sharp crop-only frames before a raster trial; the file-boundary model is
+          local.
     - [ ] If the camera and full-route checks pass, run an isolated multi-pass RGB raster
           trial. Check native valid pixels, row geometry, and optical crop coverage before any
           public raster. Keep F TIFFs out of the native multispectral path.
