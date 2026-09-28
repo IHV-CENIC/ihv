@@ -411,3 +411,31 @@ contains the old and corrected pair lists, optical and COLMAP results, two match
 scripts, selected frame times, source identity, and SRT. It has 1,690,887 bytes and SHA-256
 `fe838a33cc94138fbf22b72026039513a7df9d6b59b75641a9e140325255c982`. Mounted S3 readback
 matched.
+
+## Roof-anchored graph sensitivity trial
+
+We inspected verified COLMAP correspondences on all eight new strong pairs. Four SW1–SW2 pairs
+share a building roof. A manually selected roof region has 10–16 homography inliers in each
+pair. The four NE2–NE3 views mainly show repeated vine rows without a distinct stable landmark
+in the reviewed frames. The roof supports a bounded shared-scene trial; it does not certify
+every vine-point match.
+
+We added only the four roof-supported edges to a copy of the corrected strong graph and rebuilt
+the 765-frame model with the same fixed 640 px camera setting. It registered all 765 frames and
+120,141 sparse points, with 0.382 px mean reprojection error. The largest camera step fell from
+83.6 to 3.75 times the median, removing the abrupt turn jumps from the diagnostic path. The
+combined SRT fit improved from 39.56 m to 6.43 m horizontal RMS, but remains above the 5 m
+limit. The SW3 pass contributes 13.43 m RMS in the combined fit; fitting only the first three
+passes predicts SW3 at 20.15 m RMS. Its own path length agrees with SRT within about 0.4 m, so
+the remaining error concerns relative placement or orientation rather than a missing stretch of
+frames. The trial does not establish which assumption causes that error.
+
+Keep the Cb raster hold. Review the existing SW2–SW3 pair candidates at frames 444–756 and
+447–759 using selected-frame poses and distinct landmarks, then test a separate graph if their
+point identities hold. Their corrected aircraft separations are 5.13 m and 4.70 m. Also verify
+video intrinsics and independent ground control before any raster decision. The
+[roof graph evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-roof-graph-20260927/evidence.tgz)
+contains all eight match previews and pair checks, the roof-region test, an exact edge delta,
+the rebuilt sparse model, logs, and path reports. It has 80,663,786 bytes and SHA-256
+`8a0a32654b0fd67cd19c3fd9e8970502e26918f038e68970f55d29c04c2f6295`. Mounted S3 readback
+matched.

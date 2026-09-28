@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Test four May 29 Cb cross-pass edges supported by a shared building roof. The six-pass model
+  loses its turn jumps but still fails the SRT path limit, led by SW3 placement.
 - Repeat May 29 Cb's full revisit-pair screen with selected-frame poses. Eight new pairs have
   strong COLMAP matches beyond the old distance filter; keep their identity review open.
 - Correct May 29 Cb's 108-frame and 765-frame SRT links, then rebuild their pose-filtered

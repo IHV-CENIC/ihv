@@ -168,9 +168,12 @@
     - [x] Repeat May 29 Cb's full optical revisit-candidate search with selected-frame SRT
           poses. Eight new pairs have at least 75 COLMAP matches but fail the prior under-4 m
           pose filter. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
-    - [ ] Check those eight new May 29 Cb pairs against distinct stable landmarks. If they
-          support real shared points, test a separate full-path graph with the supported edges
-          and recheck both turn jumps before any raster trial.
+    - [x] Check the eight new May 29 Cb pairs for distinct landmarks and test the four with a
+          shared building roof in a separate full-path graph. Turn jumps improve, but the 6.43
+          m SRT RMS still fails the 5 m limit. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
+    - [ ] Resolve May 29 Cb's remaining SW3 path mismatch. Review the 444–756 and 447–759
+          SW2–SW3 pairs with selected-frame poses and distinct landmarks; test a separate graph
+          only if their point identities hold. Keep the raster hold and camera/control checks.
     - [ ] Correct selected source PTS for July 13 B North's video trials. Recompute
           pose-dependent geometry before using those results for publication.
   - [x] Review retention of the retired August 11 standalone COG after confirming no live
