@@ -293,10 +293,21 @@
         - [x] Count native valid pixels in Big 1–4. Coverage is 100%, 99.9994%, 100%, and
               99.9982%, respectively. Inspect four row windows and compare four road and
               building landmarks with August 11; see `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-        - [ ] Check full-route spectral alignment and position beyond the four sampled windows.
-              NIR and RedEdge shifts reach 0.209 m and 0.173 m in lower-confidence windows; the
-              August 11 comparison is relative visual evidence, not surveyed control. Keep the
-              public quality hold until these checks pass.
+        - [x] Screen spectral alignment and relative position on 105 route grid points beyond
+              the four sampled windows. Green has support at all points, RedEdge at 101, and
+              NIR at 83. July 27 to August 11 position has support at 101 points; see
+              `JULY27_COMBINED_GEOMETRY_REVIEW.md`. These screens do not clear the public hold.
+        - [ ] Resolve the 22 NIR and four RedEdge grid points without reliable band matches,
+              concentrated in Big 3 and Big 4. Inspect stable edges or obtain another
+              independent band check at the exact listed points. Recheck the earlier 100 m
+              `north_road` and `central_road` windows: their lower-confidence NIR and RedEdge
+              shifts reached 0.209 m and 0.173 m. The new 40 m grid does not resolve them.
+        - [ ] Resolve local position variation, especially western Big 4: the largest supported
+              July 27 to August 11 grid offset is 0.809 m. August 17 differs by about 1–3 m in
+              supported Big 2–4 windows and supplies no surveyed control. Check stable
+              landmarks across these dates and the four unsupported July 27 to August 11 grid
+              points listed in `JULY27_COMBINED_GEOMETRY_REVIEW.md`. Record any remaining
+              placement conflict before publication.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without
         the historical controller overlay. The September batch is terminal with 50 completed,
         nine failed, and three excluded entries; do not restart v23 as a queue recovery. Verify

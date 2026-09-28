@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Screen the private July 27 composite at 105 route points. Green matches throughout, but 22
+  NIR and four RedEdge points and local position variation need review; keep the public hold.
 - Build and verify a private July 27 disjoint COG from the exact Big 1 and Big 2–4 trial
   rasters. Native Big 1–4 coverage is at least 99.998%; keep the public hold for full-route
   spectral and position checks.

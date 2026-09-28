@@ -699,6 +699,65 @@ It contains source versions, the accepted and terminal Job state, transfer logs,
 metadata, the compositing recipe, native and sampled checks, and inspected row images. Keep the
 composite private until the remaining full-route spectral and position checks pass.
 
+### Full-route private composite screen
+
+We screened 105 centers on a fixed 100 m grid within the four route polygons: 26 in Big 1, 36
+in Big 2, 20 in Big 3, and 23 in Big 4. Every 100 m position window used the Red band on a 0.2
+m grid. SIFT matches counted as supported only with at least 30 inliers, an inlier fraction of
+0.55, a match hull covering 25% of the window, and at most 0.6 m of 95th-percentile translation
+residual. July 27 to August 11 had supported matches at 101 points. Median offset by block was
+0.256, 0.271, 0.278, and 0.367 m; the largest supported offset was 0.809 m in western Big 4.
+Four points lacked enough stable matches. These are relative comparisons between two
+orthomosaics, not measured ground-position errors.
+
+The four unsupported position points are Big 1 `(509250, 4256950)`, Big 3 `(508950, 4256850)`,
+and Big 4 `(508050, 4256350)` and `(508150, 4256450)`, in UTM zone 10N. These points and the
+western Big 4 offset need a stable-landmark check.
+
+The August 17 public COG supplied a second relative comparison, but not surveyed control. The
+same method supported 0/26 Big 1, 26/36 Big 2, 20/20 Big 3, and 19/23 Big 4 points. Median July
+27 to August 17 offsets at supported Big 2–4 points were 1.691, 2.265, and 1.902 m. Two western
+Big 4 structural windows also gave July 27 to August 11 phase offsets near 0.3–0.4 m, and July
+27 to August 17 offsets near 2 m. The three mosaics differ in position; this comparison cannot
+determine which one is correct. The local western Big 4 variation needs a stable-landmark
+review before replacement.
+
+For bands, each grid point used a 40 m window at 0.1 m per pixel. We compared Green, NIR, and
+RedEdge with Red using SIFT/RANSAC and a separate high-pass phase-correlation screen. A SIFT
+match required at least 12 inliers, 50% inliers, 15% inlier hull coverage, and at most 0.5 m of
+95th-percentile translation residual. Phase support required response at least 0.25 and an
+offset at most 0.25 m. These are screen rules for reliable correspondence, not approved
+publication tolerances.
+
+| Band    | Big 1 supported | Big 2 supported | Big 3 supported | Big 4 supported | Total |
+| ------- | --------------: | --------------: | --------------: | --------------: | ----: |
+| Green   |           26/26 |           36/36 |           20/20 |           23/23 |   105 |
+| NIR     |           25/26 |           34/36 |           12/20 |           12/23 |    83 |
+| RedEdge |           26/26 |           34/36 |           19/20 |           22/23 |   101 |
+
+"Supported" here means that at least one method found a coherent local match. The largest
+supported SIFT/phase offsets were 0.057/0.039 m for Green, 0.110/0.106 m for NIR, and
+0.091/0.116 m for RedEdge. One Big 4 Red-to-NIR SIFT fit appeared to shift 2.392 m, but its
+matched points had a 23.506 m 95th-percentile translation residual. We rejected that false
+association. The 22 NIR and four RedEdge points without support remain unqualified; most NIR
+gaps lie in Big 3 and Big 4. Their exact coordinates and raw responses are in the evidence.
+Inspected Red and NIR images at the rejected Big 4 point show similarly placed vine rows, but
+that visual check does not qualify the other weak windows. Keep the private composite
+unpublished until the band gaps and local position variation are reviewed.
+
+The earlier 100 m `north_road` window had a 0.209 m NIR shift with phase response 0.294. The
+`central_road` window had a 0.173 m RedEdge shift with response 0.397. Both came from the same
+private mosaic. The new grid uses different 40 m windows and a different high-pass screen, so
+its smaller supported maxima do not invalidate those observations. Recheck both exact windows
+with stable edges before accepting spectral alignment.
+
+The
+[full-route review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-fullroute-review-20260928/review-evidence.tgz)
+has 4,802,706 bytes and SHA-256
+`018e3b903399b1183caa5176a27903caee0a8613f4fe550d68d77cba8c56fc7e` at S3 version
+`Rm.j-H98mwnUQoKB892JIPF8lCyO6ky`. Exact S3 readback matched. It contains the grid, source
+versions, scripts, all point results, position plot, and selected comparison images.
+
 ### `1158_001` suffix copy audit
 
 The 119 `.nvme-before-external-20260728T004241Z` objects total 1,190,043,648 bytes. Each S3
