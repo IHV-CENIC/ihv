@@ -347,8 +347,13 @@
         until source quality and valid coverage pass; Big 1–3 are already public.
     - [x] Locate the southern edge gap and compare it with retained RGB shot centers and a
           nearby native frame. See `COMBINED_MISSION_RASTER_AUDIT.md`.
-    - [ ] Obtain source coverage for the southern strip or verify an alternate reconstruction;
-          repeat native valid-pixel and optical review before publication.
+    - [x] Check the live August 4 source selection. The three sorted sets have 691, 648, and
+          615 RGB frames; all 1,954 appear in the retained ODM image list. No other August 4
+          published raster or sorted set was found. See `COMBINED_MISSION_RASTER_AUDIT.md`.
+    - [ ] Find original same-day source coverage for the southern strip or verify an alternate
+          reconstruction from the selected frames. If neither can fill the gap, record the Big
+          4 view as unavailable for August 4. Repeat native valid-pixel and optical review
+          before any publication. Do not use the separate August 7 capture as August 4 source.
   - [ ] Complete the held July 27 combined product and its boundary views only after its
         geometry passes. Keep August 7 separate from August 4 and separate survey sessions
         distinct.

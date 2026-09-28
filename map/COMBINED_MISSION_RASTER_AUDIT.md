@@ -247,3 +247,21 @@ establish overlap, native valid pixels, or optical quality across the missing st
 unpublished. Obtain a complete source that covers the strip or demonstrate a verified alternate
 reconstruction, then repeat native valid-pixel and visual checks against the full boundary
 before attaching the clip.
+
+### August 4 source selection recheck
+
+On September 28, the live sorted August 4 prefixes held three sets: `1120_004` in Big 1+2,
+`1157_005` in Big 2+3, and `1242_006` in Big 3+4. They held 691, 648, and 615 RGB frames. The
+retained ODM `images.json` has 9,770 distinct image names, including 1,954 RGB frames. Every
+RGB name in the three sorted sets appears in that list. No sorted August 4 RGB frame was left
+out of this reconstruction. The live `images.json` version is
+`ufsaIcICd-ke8raHu4DTcU0kN7AkvlS`; the full COG still has the recorded ETag above at version
+`f3txY2i2l-MByVJS22ltLzE6s-a0As2`.
+
+The live sorted UGCS tree has no fourth August 4 set. The unsorted M3M top level has no folder
+named for August 4. The published UGCS tree has one August 4 group and no separate Big 4
+raster. The combined group's derivative tree has its one ODM output, with no alternate trial at
+that prefix. These checks do not rule out an original card or other backup, or a new
+reconstruction from the same photos. They do rule out an overlooked sorted RGB frame as the
+simple cause of this gap. The August 7 capture remains a separate survey session. Big 4 stays
+unpublished until a source or alternate raster passes native coverage and visual checks.

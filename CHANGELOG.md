@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Check all three August 4 sorted RGB sets against the retained ODM image list. All 1,954
+  frames were selected; keep the southern Big 4 clip held for source or reconstruction review.
 - Recheck the separate-stage ODM local PVC probe against the live StorageClass and tenant RBAC.
   An operator-provisioned NVMe PV or provisioner is still needed; track the cross-Pod proof.
 - Recheck the July 27 weak band windows and August 11 position points at exact coordinates.
