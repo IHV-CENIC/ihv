@@ -2,6 +2,9 @@
 
 ## 2026-09-28
 
+- Review the corrected May 27 Big 2 mosaic: 99.99979% native boundary pixels are valid, and
+  sampled rows and supported spectral matches pass. Keep catalog registration pending the
+  source-position review and deployment.
 - Fix the direct-ODM registration path type exposed by the May 27 Big 2 controller. Its
   processor and COG passed, but catalog registration remains held for quality review.
 - Review July 24 Ca–Cc's private processor result. All uploads match, but 10 of 170 sampled Cb

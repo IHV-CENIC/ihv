@@ -248,6 +248,36 @@ includes the four child Jobs, controller, logs, durable approval, and COG report
 registration handoff now converts the saved string to a `Path`; deploy and resume only after
 code validation, source RTK review, and raster quality checks.
 
+### Corrected Big 2 quality review on September 28
+
+The source manifest has SHA-256 values for all 3,716 selected TIFFs. They form 929 complete
+four-band families. A fresh S3 list has the same TIFF names and sizes. No current S3 byte
+hashes were recomputed. The paired RGB JPGs remain at source.
+
+All 3,716 TIFF headers report fixed RTK. Sixteen images in four families have correction ages
+above 10 seconds. The maximum age is 13.8 seconds. All four affected Green shots appear in the
+reconstruction. Their camera-to-source GPS error is 0.47–0.59 m horizontally. The maximum for
+all 924 reconstructed Green shots is 0.64 m. This is an internal check. Absolute accuracy
+remains unverified.
+
+The full alpha scan found 276,271,803 valid native pixels out of 276,272,387 inside the Big 2
+boundary (99.99979%). The 584 empty pixels occur in two blocks. Four landmark windows and three
+source-overlap windows have complete alpha coverage. Rows and stable structures in those
+windows show no clear tear against the June 1 product. Red and Green match within 0.02 m median
+in all seven windows. NIR and RedEdge match within 0.04 m median where enough features exist.
+Several crop-row windows lack enough matches to assess those bands. Native frames from one
+flagged family and mosaic areas near the flagged shots and source join were also viewed. The
+visual sample supports use of this mosaic. It cannot prove full-area quality or ground
+accuracy.
+
+The
+[quality evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/run/quality-evidence-20260928.tgz)
+contains the source list and manifest, RTK and geometry reports, pixel scan, window results,
+and visual contacts. It is 5,690,641 bytes. Its SHA-256 is
+`3891affddadb067baf139b14f81e56d9cb2b2b7323fe6d83c3150bdabfbbdf3b`. S3 readback matched. The
+visual position review and deployment remain before controller resume. The COG is still outside
+the catalog.
+
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create
 duplicate mosaics for those links. The narrow May Big 3 to Big 4 cross-boundary link still
