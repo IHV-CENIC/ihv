@@ -546,6 +546,14 @@ has SHA-256 `a2007203f780a13a6eb7fbbb72681af83ca628088a6c2220cad12d0a75df164d`. 
 has SHA-256 `5b8f87c425a28a708237f062894196d0ec4ac944779cf90a7a0e72105f5c794f`. Direct S3
 readback matched both archives.
 
+The download container exited zero at 09:12:47 UTC. Its `rclone check --download` found 2,325
+matching files and no differences. A count inside the processor container also found 2,325
+source files. The full ODM processor started at 09:12:49 UTC. Transfer is complete; processor
+exit, upload, and raster quality remain open. The
+[source transfer evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1158-early-full-20260928/source-transfer.tgz)
+has SHA-256 `cf11f768f6b7d7c7ad0119bd684bac1311acb14e355ba4bb3fd4d3d8ff109fa6`. Direct S3
+readback matched.
+
 ### `1158_001` suffix copy audit
 
 The 119 `.nvme-before-external-20260728T004241Z` objects total 1,190,043,648 bytes. Each S3

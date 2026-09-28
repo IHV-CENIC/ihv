@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Verify July 27 early Big 1 source transfer: all 2,325 selected files match. Full ODM
+  processing has started; keep its raster and public quality gates open.
 - Start an isolated full ODM trial for July 27's early Big 1 source after live S3, node disk,
   ConfigMap, and empty-output checks. Keep raster and public quality gates open.
 - Trace the July 27 Big 1 gap to the omitted early `1158_001` group. Of its 465 camera centers,
