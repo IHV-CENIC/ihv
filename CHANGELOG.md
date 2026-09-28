@@ -2,13 +2,13 @@
 
 ## 2026-09-27
 
-- Refine the May 25 Big 3 two-pass camera model. A changed focal estimate leaves metres of
-  held-out path error, so independent calibration and wider route checks remain open.
+- Correct May 25 Big 3 video frame-to-SRT timing from selected source PTS. Recheck the first
+  two-pass model and two more return lanes; keep camera, full-route, and raster reviews open.
+- Refine the May 25 Big 3 two-pass camera model. Independent calibration remains open.
 - Reconstruct two May 25 Big 3 D-video windows in one bounded sparse model. Shared points
-  connect the passes, but SRT path residuals and unverified camera calibration keep the RGB
-  raster trial on hold.
+  connect the passes; the later timing correction supersedes the original SRT path residuals.
 - Screen May 25 Big 3's nadir D video and SRTs. A bounded RGB window has local overlap and
-  GPS-linked frames; keep the full raster held pending cross-pass geometry and crop review.
+  GPS-linked frames; keep the full raster held pending full-route geometry and crop review.
 - Verify May 27 Big 2's spectral-only metadata completion and record the live processor start.
   Keep raster and public checks open.
 - Submit the isolated July 24 Ca–Cc four-band ODM diagnostic to a private output prefix and

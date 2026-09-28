@@ -134,16 +134,24 @@
           36-frame RGB window has strong local overlap and SRT links. See
           `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
     - [x] Test a second May 25 Big 3 D-camera pass with SRT links and a bounded sparse trial.
-          All 72 sampled frames register in one model, but the first-pass fit predicts the
-          second SRT path with 5.02 m horizontal RMS error. See
-          `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
+          All 72 sampled frames register in one model. After correcting the selected-frame
+          times, the first-pass fit predicts the second SRT path with 1.64 m horizontal RMS
+          error. See `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
     - [x] Check focal and radial sensitivity on the May 25 two-pass model. Refinement moves the
-          focal length from 640 to 567 px but leaves 4.48 m held-out pass error. The lens
-          remains independently uncalibrated. See `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
-    - [ ] Verify May 25 Big 3 camera calibration and wider cross-pass route geometry. If they
-          pass, select sharp crop-only D frames for an isolated multi-pass RGB raster trial.
-          Check native valid pixels, row geometry, and optical crop coverage before any public
-          raster. Keep F TIFFs out of the native multispectral path.
+          focal length from 640 to 567 px and leaves 1.25 m corrected held-out pass error. The
+          lens remains independently uncalibrated. See `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
+    - [x] Recover exact selected source PTS for the May 25 video frames and correct their SRT
+          links. Test two more return-lane pairs from separated route locations; both 24-frame
+          models register and have less than 0.8 m held-out SRT path error. See
+          `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
+    - [ ] Verify May 25 Big 3 D-video intrinsics independently and screen the third D video and
+          full route for cross-pass geometry and sharp crop-only frames.
+    - [ ] If the camera and full-route checks pass, run an isolated multi-pass RGB raster
+          trial. Check native valid pixels, row geometry, and optical crop coverage before any
+          public raster. Keep F TIFFs out of the native multispectral path.
+    - [ ] Audit other held video trials that linked SRT using requested seek times or an FFmpeg
+          fps grid, including May 29 Cb and July 13 B North. Recover selected source PTS and
+          recompute pose-dependent geometry before using those trial results for publication.
   - [x] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its sole S3 version was removed; the source, ODM output TIFF, and combined
         public COG remain. See `AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
