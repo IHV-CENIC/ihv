@@ -266,8 +266,12 @@
         - [x] Check the early group's MRK centers and saved five-image families. The omitted
               group has 452 of 465 centers inside Big 1 and 2,325 source images; see
               `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-        - [ ] Recheck the early source objects in live S3 and reconstruct them in an isolated
-              trial. Measure its native Big 1 pixels and the join to the stable Big 2–4 raster.
+        - [/] Test the early group in an isolated ODM trial. Measure Big 1 pixels and its join
+          to the Big 2–4 raster.
+          - [x] Check all 2,325 live S3 objects, empty output paths, node disk, and the
+                selected list. Start the Job; see `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+          - [ ] Check transfer, ODM exit, and upload. Then check native Big 1 pixels, rows,
+                bands, and landmarks at the Big 1–2 join.
       - [ ] Verify the next full-route candidate's native valid pixels across Big 1–4, row
             shape, band alignment, and stable landmarks before any public replacement.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without

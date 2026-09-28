@@ -522,6 +522,30 @@ has 1,097,719 bytes and SHA-256
 It contains the MRK record, boundary data, saved inventory, selected names, script, input
 hashes, and counts.
 
+### Isolated early Big 1 trial
+
+On September 28, a live S3 listing matched all 2,325 early source objects against the saved
+names, sizes, ETags, and modification times. They total 23,346,876,416 bytes. Their sorted
+filename list has SHA-256 `8683f0b2dc9b4edb2ff7b80c1cd6f1e5a1381505ea7adaacdd5d06068984af45`.
+The live ConfigMap has that same list. Both isolated output prefixes were empty. A node-local
+probe found XFS with 3,220,700,232 KiB free on `exp-19-09.sdsc.optiputer.net`.
+
+Job `map-odm-july27-1158-early-full-20260928` (UID `8e3e2e72-bd40-4390-aa0c-34ea9f6dc66d`)
+selects only indexes 0002–0466. It requests 32 CPU, 320 GiB memory, and 330 GiB local scratch.
+The Job uses the current full multispectral ODM settings, checks the downloaded source bytes,
+and writes only to its isolated trial or failure prefix. It cannot register a public raster.
+The server accepted the suspended Job and its live spec matched the planned scripts and
+resources. The Job resumed at 09:10:07 UTC. Pod `map-odm-july27-1158-early-full-20260928-2gdd9`
+started its download on the probed node at 09:10:58 UTC. Processing, upload, and Big 1 raster
+review remain open.
+
+The
+[trial preflight](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1158-early-full-20260928/preflight.tgz)
+has SHA-256 `a2007203f780a13a6eb7fbbb72681af83ca628088a6c2220cad12d0a75df164d`. The
+[launch readback](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1158-early-full-20260928/launch.tgz)
+has SHA-256 `5b8f87c425a28a708237f062894196d0ec4ac944779cf90a7a0e72105f5c794f`. Direct S3
+readback matched both archives.
+
 ### `1158_001` suffix copy audit
 
 The 119 `.nvme-before-external-20260728T004241Z` objects total 1,190,043,648 bytes. Each S3

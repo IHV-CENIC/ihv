@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Start an isolated full ODM trial for July 27's early Big 1 source after live S3, node disk,
+  ConfigMap, and empty-output checks. Keep raster and public quality gates open.
 - Trace the July 27 Big 1 gap to the omitted early `1158_001` group. Of its 465 camera centers,
   452 lie inside Big 1; all 2,325 source images were excluded from the connected trial.
 - Reject the isolated July 27 full-route raster: native Big 1 coverage is zero. The two sampled
