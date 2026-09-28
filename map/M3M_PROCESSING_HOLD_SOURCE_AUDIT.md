@@ -154,6 +154,32 @@ independent control or a capture with better overlap. Test a bounded quality mas
 row placement is verified, and remeasure native valid pixels. Keep the July 13 processing hold
 open and both trials unpublished.
 
+### Adjacent-pass geometry screen
+
+The 36-frame native-resolution trial follows a 93.47 m line with a maximum 0.067 m cross-line
+deviation in the linked SRT aircraft positions. Its travel bearing is about 186°, and the
+gimbal yaw is about 186° with a −45° pitch. All trial cameras therefore look roughly along the
+same flight line. This geometry gives no cross-track camera baseline within the trial. It is a
+reason to test other views, not proof of the cause of the torn raster.
+
+Two adjacent return intervals, 13–25 and 82–94 seconds, put aircraft positions about 11 m from
+that trial line and face roughly the opposite way. We sampled each interval at 3 fps and 960 ×
+540 pixels. For each trial frame, we tested up to five nearest return frames within 15 m after
+rotating the return view by 180°. Among 174 and 176 tested pairs, the strongest homographies
+have five and four inliers. The sampled views show vineyard rows, but neither interval supplies
+a reliable shared-point link to the trial. Aircraft distance does not measure optical overlap,
+and this screen does not rule out other video intervals.
+
+Keep both partial rasters unpublished. Find a return or crossing view with verified shared
+points, or obtain a capture with better cross-track overlap. Verify camera calibration and row
+placement against independent control before testing a quality mask and remeasuring native
+valid pixels. The
+[adjacent-pass evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july13-bnorth-video-scope-20260927/adjacent-pass-evidence.tgz)
+contains the 72 new frames, their hashes, SRT-linked match reports, scripts, and geometry
+report. Its SHA-256 is `da4c6c9dee211da94eebfac9f1bda5ea1a627a1b068737e41523df101ff5b516`.
+Direct S3 readback matched its 22,367,578-byte size and SHA-256. The earlier raster preflight
+archive holds the outbound frames and source SRT.
+
 ## July 30 transfer-fragment cleanup
 
 Two sorted July 30 sets each contained an exact Nextcloud `-chunking-...-4-0` transport

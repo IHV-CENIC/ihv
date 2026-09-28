@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Screen two adjacent return intervals against the July 13 B North video trial. Neither
+  supplies a reliable shared-point link; keep both partial rasters unpublished.
 - Inspect May 29 Cb turn matches and restore two SW2–SW3 links excluded by the SRT proximity
   filter. All resulting six-pass paths still fail the geometry gate; keep raster holds open.
 - Verify all 7,360 July 27 selected images after download with zero differences across three

@@ -135,6 +135,10 @@
     - [x] Test the same 36 frames at native resolution and compare with the July 24 B North
           reference. The raster still has edge tearing and lower texture warp; cross-date
           matching is inconclusive. Keep both trials unpublished.
+    - [x] Measure the 36-frame flight line and screen two adjacent return intervals for
+          cross-pass matches. The trial has no cross-track baseline; neither tested return
+          interval supplies a reliable shared-point link. See
+          `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
     - [ ] Resolve edge tearing and lower texture warp before any partial COG or public mosaic.
           Review camera calibration or a capture with better overlap; verify row placement
           against independent control, then remeasure native valid pixels after any quality
