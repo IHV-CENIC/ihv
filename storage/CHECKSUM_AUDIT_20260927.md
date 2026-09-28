@@ -45,3 +45,24 @@ Then run a targeted content comparison and check the next scheduled audit. The
 has SHA-256 `db9f191bc8750b43712845cdc25d124a201fb129e2ad179085aa805bf897a688`. Direct S3
 readback matched. It contains both full reports, the audit log and state, exact S3 identities,
 Studio location and content checks, and the review script.
+
+## July 3 path alignment
+
+On September 28, the nightly upload had finished, but the Studio media-tree lock was briefly
+held by its upload bisync. After that lock released, we verified the exact 21 local F filenames
+and six S3 I filenames. Fresh full SHA-256 reads matched every local F photo/MRK file to its S3
+I copy and to a duplicate F key recreated by the upload. We acquired the local media-tree lock
+and moved only those six local files into I. The 15 video and mission-log files stayed in F. We
+then acquired the shared S3 operation lock, checked all 27 current S3 object versions against
+the preflight, and deleted only the six duplicate live F keys. Their former versions remain in
+version history.
+
+Final live inventories match across Studio and S3: 15 F files and six I files. A fresh full
+SHA-256 read of the six Studio I files and six S3 I files matched all six recorded digests.
+This resolves the July 3 path mismatch; the next scheduled checksum audit remains a separate
+confirmation of the scheduled path. The
+[alignment evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july3-f-i-alignment-20260928/alignment-evidence.tgz)
+has 6,586 bytes and SHA-256 `5b4a718885cbbe9ac4df79471a59ec62c3e8b5ede3db106cc3a3e958e3c03f66`.
+Exact S3 readback matched. It contains the preflight and final inventories, hashes, guarded
+scripts, and local and S3 operation receipts. It also records the six old F versions and the
+current delete markers.

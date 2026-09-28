@@ -297,9 +297,11 @@
           `../storage/CHECKSUM_AUDIT_20260927.md`.
     - [x] Review the final failed state and sorted report: 242,886 matching files and six
           local-only F paths. The reviewed S3 split predates the audit.
-  - [ ] Align the six July 3 Studio photo and MRK files from F to I after the active nightly
-        upload releases its media-tree lock. Check hashes and S3 versions, keep the 15 videos
-        and sidecars in F, and clear any new F duplicate keys before a targeted content check.
+  - [x] Align the six July 3 Studio photo and MRK files from F to I under its media-tree lock.
+        Full hashes match S3 I, six duplicate live S3 F keys are cleared, and 15 video and
+        mission-log files remain in F. See `../storage/CHECKSUM_AUDIT_20260927.md`.
+  - [ ] Confirm the next scheduled checksum audit no longer reports the July 3 F/I path
+        mismatch. Keep this separate from the completed targeted content check.
   - [ ] Recompute the current sorted-set count and the 90% target after the holds and moves are
         resolved. Do not count an approved move as a completed move. See `SORTING.md`,
         `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`, and the orthomosaic task below.

@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Align the six July 3 Studio photo/MRK files with their S3 I copies. Remove six duplicate live
+  S3 F keys after byte and version checks; retain the 15 F video and mission-log files.
 - Complete the isolated July 27 early Big 1 ODM trial. Every Big 1 boundary pixel is valid, but
   it has no shared valid pixels with the held Big 2–4 raster; keep the public hold and
   investigate source coverage across the join.
