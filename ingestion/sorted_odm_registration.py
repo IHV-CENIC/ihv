@@ -198,6 +198,13 @@ def _derived_dataset_metadata(
             "storage_uri",
         )
     }
+    processing_metadata = metadata.get("processing_metadata")
+    if not isinstance(processing_metadata, Mapping):
+        processing_metadata = {}
+    metadata["processing_metadata"] = {
+        **processing_metadata,
+        "absolute_accuracy_status": "unverified",
+    }
     declared_prefix = _stripped_text(product.get("ihv_storage_prefix"))
     if is_s3_uri(product.get("storage_uri")):
         _, storage_key = parse_s3_uri(str(product["storage_uri"]))

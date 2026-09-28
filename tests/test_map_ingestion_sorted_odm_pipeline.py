@@ -280,6 +280,33 @@ def test_rgb_product_marks_absolute_accuracy_unverified_in_stac(tmp_path) -> Non
     )
 
 
+@pytest.mark.parametrize("accuracy_status", [None, "verified"])
+def test_manual_odm_product_is_unverified(tmp_path, accuracy_status) -> None:
+    """A manually authored product cannot omit or overstate public accuracy."""
+
+    metadata = _metadata_report()
+    source = metadata["set_validation"]["sets"][0]
+    report = build_sorted_odm_pipeline_report(
+        metadata, selected_set_id=source["relative_set_path"]
+    )
+    product = report["orthomosaic_products"][0]
+    if accuracy_status is None:
+        del product["processing_metadata"]["absolute_accuracy_status"]
+    else:
+        product["processing_metadata"]["absolute_accuracy_status"] = accuracy_status
+    store = CatalogStore.from_path(tmp_path / "catalog")
+
+    register_published_sorted_odm_products(report, store, public_asset_probe=lambda _uri: True)
+
+    derived = store.dataset_queries.load(product["dataset_id"])
+    assert (
+        dataset_to_stac_item(derived)["properties"]["ihv:processing_metadata"][
+            "absolute_accuracy_status"
+        ]
+        == "unverified"
+    )
+
+
 def _grouped_registration_report() -> dict[str, Any]:
     metadata = _metadata_report()
     source = metadata["set_validation"]["sets"][0]

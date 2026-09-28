@@ -52,7 +52,12 @@
         accuracy threshold before making any absolute accuracy claim.
   - [/] Mark new sorted-ODM STAC products' absolute accuracy as unverified in public metadata.
     - [x] Deploy the contract and verify the live builder for RGB and multispectral products.
-    - [ ] Verify the field on the first newly published public STAC item for each modality.
+    - [x] Repair the manually registered February 8 Cc RGB and spectral items. Their live
+          records and STAC items now state `unverified`; see `ODM_RTK_GCP_AUDIT.md`.
+    - [ ] Deploy the registration guard for manually authored reports and verify it in the
+          running Dagster image.
+    - [ ] Verify the field on the first automatically published sorted-ODM STAC item for each
+          modality.
   - [/] Add source RTK solution and correction-age summaries to future product metadata and
     verify them on both modalities. See `ODM_QUALITY.md`, `ODM_SHOT_COMPLETENESS_GATE.md`,
     `ODM_COG_COVERAGE_GATE.md`, `ODM_BAND_ALIGNMENT_REVIEW.md`, and `ODM_RTK_GCP_AUDIT.md`.
@@ -61,6 +66,8 @@
     - [x] Deploy the summary and review gate; verify the running Dagster code and synthetic RGB
           and multispectral summaries in the live daemon.
     - [ ] Verify the summary on the next admitted RGB and multispectral public STAC products.
+    - [ ] Review the exact source RTK evidence for the manually published February 8 Cc RGB and
+          spectral products, then add source summaries or keep an explicit review hold.
     - [x] Check the standalone sorted-ODM registration path: it still calls generic catalog
           registration from its plan and does not bind the source summary.
     - [x] Close the standalone registration bypass. Require a verified uploaded source summary

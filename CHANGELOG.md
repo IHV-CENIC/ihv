@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Add `unverified` absolute-accuracy status to both manually published February 8 Cc STAC items
+  and guard future manually authored sorted-ODM reports against missing status.
 - Screen two adjacent return intervals against the July 13 B North video trial. Neither
   supplies a reliable shared-point link; keep both partial rasters unpublished.
 - Inspect May 29 Cb turn matches and restore two SW2–SW3 links excluded by the SRT proximity

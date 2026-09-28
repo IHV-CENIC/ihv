@@ -115,6 +115,29 @@ changed. During the earlier image rollout, the first image check Job failed afte
 stayed in `Running`, though its container exited 0. A retry on another node passed. We do not
 know why the first Pod stayed in `Running`.
 
+## February 8 manual Cc accuracy metadata
+
+The separately reviewed February 8 Cc RGB and spectral products were manually registered after
+the sorted-ODM accuracy contract was added. A September 27 live catalog and pgSTAC readback
+found neither product had `absolute_accuracy_status` in its processing metadata. Neither
+product has surveyed checkpoints or an approved absolute-accuracy threshold. Both remain visual
+products with absolute accuracy unverified.
+
+An audited dataset update added `absolute_accuracy_status=unverified` to the two existing
+records and refreshed their public STAC items. The live readback found that the dataset records
+and STAC properties changed only by this field. Their raster assets and geometries remained the
+same. The registration path now sets this status for every sorted ODM product, including a
+manually authored report that omitted the field or asserted `verified`. The local registration
+suite has 22 passing tests; deployment of that guard is pending. The two manual reports still
+lack source RTK summaries. Review their exact source selections before adding such summaries;
+this accuracy-status repair does not substitute for source-position evidence.
+
+The
+[backfill evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/accuracy-backfill-evidence.tgz)
+contains the read-only precheck, audited update script, and live record and STAC readback. Its
+3,802-byte S3 object passed exact SHA-256 readback:
+`faa327423a6b3434cbf504535d71c7c5089970536ea8b7e31c48fb39dc4f596c`.
+
 ## Evidence
 
 The per-photo header JSON and a summary are archived at
