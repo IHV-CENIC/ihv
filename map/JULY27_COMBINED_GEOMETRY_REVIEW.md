@@ -614,6 +614,37 @@ decision is whether independent position evidence can qualify a single July 27 p
 separate valid regions or whether Big 1 and Big 2–4 must stay separate. A future capture would
 have a different capture date and cannot fill a July 27 same-day gap.
 
+### Disjoint product position screen
+
+The current Big 1 and Big 2 route polygons have no shared area. On a 1 m EPSG:32610 grid, their
+closest occupied pixel centers are 171.92 m apart. The two trial raster edges are about 27–37 m
+apart in the five sampled gap windows. Thus the observed no-data strip falls between the
+assigned Big 1 and Big 2 boundaries. The native checks above already found full Big 1 coverage
+in the early trial and nearly full Big 2–4 coverage in the connected trial. A single product
+with separate valid regions is therefore a testable option; these checks do not yet qualify a
+composite raster.
+
+We compared two 100 m road/building windows in each July 27 trial with the independent August
+11 public COG on the same 0.2 m grid. SIFT and RANSAC retained 1,113 and 132 matches in the
+early trial, and 840 and 535 in the connected trial. Their inlier hulls cover 78–94% of each
+window. The four median offsets against August 11 range from 0.06 to 0.30 m in magnitude; the
+largest difference between an early and connected window's offsets is 0.32 m. Visual inspection
+confirms the same roads and buildings. This supports sampled **relative visual placement**.
+August 11 is not surveyed control, vegetation changed between dates, and these four windows do
+not prove the full route has no warp.
+
+A four-band edge screen on those windows found Green offsets from Red of 0.002–0.060 m. NIR and
+RedEdge offsets reach 0.206 m and 0.173 m, respectively, in windows with phase responses near
+0.30–0.41. These local screens do not clear full-route spectral alignment. Keep the public
+hold. The next candidate should combine the two current raster pieces privately on one grid,
+preserve their alpha and the interstitial no-data area, then repeat native boundary, row, band,
+and landmark checks before any public replacement. The
+[position review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1158-early-full-20260928/disjoint-position-review.tgz)
+has 3,935,120 bytes and SHA-256
+`28313d921889dbfdd6e3257937ed88e697a5932e921ce9581babbb257c5dbd23`. Exact S3 readback matched.
+It contains the current source versions, grid and window scripts, counts, band shifts, and
+inspected match images.
+
 ### `1158_001` suffix copy audit
 
 The 119 `.nvme-before-external-20260728T004241Z` objects total 1,190,043,648 bytes. Each S3

@@ -281,10 +281,13 @@
               early-to-connected pairs but zero shared-track edges, and three closest native
               pair samples have no reliable shared-ground matches. See
               `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-        - [ ] Check both disjoint trial rasters against an independent position reference.
-              Decide whether one July 27 product with an interstitial no-data gap can meet the
-              route and quality contract, or keep Big 1 and Big 2–4 separate. A future capture
-              cannot fill a July 27 same-day gap.
+        - [x] Check both rasters against August 11. Four road and building windows differ by at
+              most 0.32 m in relative position. The Big 1 and Big 2 polygons are about 172 m
+              apart. Test one private product with two valid regions; see
+              `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+        - [ ] Make a private July 27 mosaic from the two exact trial rasters. Keep four
+              spectral bands, alpha, and no data between Big 1 and Big 2. Test boundary
+              coverage, rows, bands, and landmarks before public use.
       - [ ] Verify the next full-route candidate's native valid pixels across Big 1–4, row
             shape, band alignment, and stable landmarks before any public replacement.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without

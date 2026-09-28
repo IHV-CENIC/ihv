@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Compare both July 27 raster pieces with August 11 road and building landmarks. The sampled
+  visual offsets support a private disjoint composite test; keep public quality gates open.
 - Screen July 27 Big 1–2 source links. The held match graph has no early-to-later track edges;
   closest native Green pairs do not verify shared ground. Keep the combined raster held.
 - Align the six July 3 Studio photo/MRK files with their S3 I copies. Remove six duplicate live
