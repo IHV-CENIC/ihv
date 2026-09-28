@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Repeat May 29 Cb's full revisit-pair screen with selected-frame poses. Eight new pairs have
+  strong COLMAP matches beyond the old distance filter; keep their identity review open.
 - Correct May 29 Cb's 108-frame and 765-frame SRT links, then rebuild their pose-filtered
   sparse models. The local revisit fits, but the full six-pass path still fails its gates.
 - Correct May 29 Cb's two 6 fps sparse-trial SRT links using selected source-frame times.

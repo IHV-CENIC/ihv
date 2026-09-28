@@ -381,11 +381,33 @@ median step. Complete registration and 0.372 px mean reprojection error do not c
 raster hold.
 
 The earlier candidate-pair search used nominal SRT positions. It may have omitted pairs that
-would pass a search based on selected-frame poses. Repeat that optical candidate screen before
-another full-path model. Keep camera calibration, independent control, and crop coverage open.
-The
+would pass a search based on selected-frame poses. The next section records a corrected
+candidate screen. Keep camera calibration, independent control, and crop coverage open. The
 [full timing evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-full-selected-pts-20260927/evidence.tgz)
 contains source-PTS logs, per-frame links, preview checks, corrected path reports, edge
 membership, scripts, and both rebuilt sparse models. It has 106,814,129 bytes and SHA-256
 `e798bb050757115dfbbb60017b690f493baf42d23b3d2e1f0a3b3766c6471509`. Mounted S3 readback
 matched. The prior archives hold the unchanged trial frames and match databases.
+
+## Corrected full-interval revisit candidate screen
+
+Repeating the six-pass candidate search with selected-frame SRT poses yielded 2,855 pairs. It
+added 76 pairs and dropped 86 from the prior 2,865-pair screen. None of the dropped pairs had
+25 optical homography inliers. All 50 edges in the corrected strong match graph remain among
+the new candidates. The new SW2–SW3 candidate had no useful optical match.
+
+The 2,500-feature optical screen gave three new SW1–SW2 pairs 25–27 inliers. A COLMAP match
+check with its larger feature set found eight new pairs with at least 75 verified matches: four
+SW1–SW2 pairs with 335–373 and four NE2–NE3 pairs with 95–146. Their corrected SRT aircraft
+separations are 4.94–6.23 m. None passes the previous under-4 m filter. Sampled views share a
+building or vineyard layout, but plotted inliers cluster mainly on repeated vine rows. The
+distinct ground-point identities of the eight pairs remain unverified.
+
+Review those eight pairs against stable landmarks, then test any supported edge set in a
+separate full-path model. Keep the 39.56 m six-pass path failure, camera and ground-control
+checks, and Cb raster hold in place. The
+[corrected candidate evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-corrected-candidates-20260927/evidence.tgz)
+contains the old and corrected pair lists, optical and COLMAP results, two match previews,
+scripts, selected frame times, source identity, and SRT. It has 1,690,887 bytes and SHA-256
+`fe838a33cc94138fbf22b72026039513a7df9d6b59b75641a9e140325255c982`. Mounted S3 readback
+matched.

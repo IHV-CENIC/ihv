@@ -165,8 +165,12 @@
           selected source PTS. Rebuild both match graphs under corrected pose filters. The
           local revisit fits, but the full route still fails path gates. See
           `MAY29_CB_VIDEO_FOLLOWUP.md`.
-    - [ ] Repeat May 29 Cb's full optical revisit-candidate search with selected-frame SRT
-          poses. Check any newly admitted pairs before another six-pass path trial.
+    - [x] Repeat May 29 Cb's full optical revisit-candidate search with selected-frame SRT
+          poses. Eight new pairs have at least 75 COLMAP matches but fail the prior under-4 m
+          pose filter. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
+    - [ ] Check those eight new May 29 Cb pairs against distinct stable landmarks. If they
+          support real shared points, test a separate full-path graph with the supported edges
+          and recheck both turn jumps before any raster trial.
     - [ ] Correct selected source PTS for July 13 B North's video trials. Recompute
           pose-dependent geometry before using those results for publication.
   - [x] Review retention of the retired August 11 standalone COG after confirming no live
