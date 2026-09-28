@@ -748,8 +748,36 @@ unpublished until the band gaps and local position variation are reviewed.
 The earlier 100 m `north_road` window had a 0.209 m NIR shift with phase response 0.294. The
 `central_road` window had a 0.173 m RedEdge shift with response 0.397. Both came from the same
 private mosaic. The new grid uses different 40 m windows and a different high-pass screen, so
-its smaller supported maxima do not invalidate those observations. Recheck both exact windows
-with stable edges before accepting spectral alignment.
+its smaller supported maxima do not invalidate those observations. The exact-window recheck
+follows.
+
+The exact-coordinate recheck gave different results. At `north_road`, high-pass phase gave a
+0.056 m Red-to-NIR shift with response 0.476. SIFT found only two ratio matches and could not
+qualify it. At `central_road`, high-pass phase gave a 0.096 m Red-to-RedEdge shift with
+response 0.476. SIFT retained 63 inliers and a 0.005 m median shift. The original edge-only
+results are not a stable measure of the same local shift. The recheck does not show which image
+features should anchor these comparisons. At `central_road`, Red-to-NIR SIFT retained 19
+inliers at 0.031 m. Its 0.242 m phase result had a weak response of 0.214. Contact sheets for
+the 22 NIR and four RedEdge weak points show matching vine rows or roads. Different spectral
+edge patterns still prevent a reliable shift measure. The band task remains open.
+
+We rechecked the four July 27 to August 11 position windows that failed the broad SIFT screen.
+Full-window phase found offsets of 0.543, 0.336, and 0.319 m at the Big 1 and two Big 4 points.
+Responses were 0.797, 0.602, and 0.428. The Big 3 point covers a pond whose water appearance
+changed. Its full-window response was only 0.154. Four 15–30 m strips around the stable west
+road gave 0.203–0.291 m offsets with responses of 0.443–0.471. At the western Big 4 point where
+SIFT reported 0.809 m, phase reported 0.376 m with response 0.436. The six sampled Big 4 phase
+offsets were 0.319–0.392 m. SIFT values vary more. These samples support relative placement
+against August 11 at stable structures. They do not settle the August 17 discrepancy or provide
+surveyed position.
+
+The
+[targeted review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-targeted-review-20260928/review-evidence.tgz)
+has 7,830,963 bytes and SHA-256
+`c90fbde5dcc6a41868bde6ec3471dbb66a8b8ebc7464ed691304f6d302ef3950` at S3 version
+`N2brRPhaqbfgY36fgMa.IP1qXWliHjY`. Exact S3 readback matched. It contains the exact-window and
+selected-position results, scripts, and all weak-band contact sheets. Keep the private mosaic
+unpublished while the band and position tasks remain open.
 
 The
 [full-route review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-fullroute-review-20260928/review-evidence.tgz)

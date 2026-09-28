@@ -2,6 +2,9 @@
 
 ## 2026-09-28
 
+- Recheck the July 27 weak band windows and August 11 position points at exact coordinates.
+  Alternate matches improve relative position evidence but leave band and cross-date review
+  open; keep the private mosaic unpublished.
 - Screen the private July 27 composite at 105 route points. Green matches throughout, but 22
   NIR and four RedEdge points and local position variation need review; keep the public hold.
 - Build and verify a private July 27 disjoint COG from the exact Big 1 and Big 2–4 trial

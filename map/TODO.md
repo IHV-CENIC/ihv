@@ -299,15 +299,15 @@
               `JULY27_COMBINED_GEOMETRY_REVIEW.md`. These screens do not clear the public hold.
         - [ ] Resolve the 22 NIR and four RedEdge grid points without reliable band matches,
               concentrated in Big 3 and Big 4. Inspect stable edges or obtain another
-              independent band check at the exact listed points. Recheck the earlier 100 m
-              `north_road` and `central_road` windows: their lower-confidence NIR and RedEdge
-              shifts reached 0.209 m and 0.173 m. The new 40 m grid does not resolve them.
-        - [ ] Resolve local position variation, especially western Big 4: the largest supported
-              July 27 to August 11 grid offset is 0.809 m. August 17 differs by about 1–3 m in
-              supported Big 2–4 windows and supplies no surveyed control. Check stable
-              landmarks across these dates and the four unsupported July 27 to August 11 grid
-              points listed in `JULY27_COMBINED_GEOMETRY_REVIEW.md`. Record any remaining
-              placement conflict before publication.
+              independent band check at the exact listed points. Reconcile the earlier 100 m
+              `north_road` NIR and `central_road` RedEdge edge shifts with their conflicting
+              exact-window SIFT and high-pass results; see
+              `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+        - [ ] Resolve cross-date position variation before publication. Stable-road or phase
+              checks now support the four August 11 windows that lacked broad SIFT support, but
+              western Big 4's SIFT and phase offsets differ. August 17 differs from July 27 by
+              about 1–3 m in supported Big 2–4 windows and supplies no surveyed control. Check
+              stable landmarks across dates and record any remaining placement conflict.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without
         the historical controller overlay. The September batch is terminal with 50 completed,
         nine failed, and three excluded entries; do not restart v23 as a queue recovery. Verify
