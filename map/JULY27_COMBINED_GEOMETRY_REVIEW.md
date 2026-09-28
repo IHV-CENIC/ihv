@@ -549,10 +549,41 @@ readback matched both archives.
 The download container exited zero at 09:12:47 UTC. Its `rclone check --download` found 2,325
 matching files and no differences. A count inside the processor container also found 2,325
 source files. The full ODM processor started at 09:12:49 UTC. Transfer is complete; processor
-exit, upload, and raster quality remain open. The
+exit, upload, and raster quality were reviewed separately below. The
 [source transfer evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1158-early-full-20260928/source-transfer.tgz)
 has SHA-256 `cf11f768f6b7d7c7ad0119bd684bac1311acb14e355ba4bb3fd4d3d8ff109fa6`. Direct S3
 readback matched.
+
+The processor exited zero at 10:56:48 UTC and the Job completed at 11:17:44 UTC. The output
+`rclone check --download` found 5,722 matching files and zero differences. A fresh S3 listing
+found the same 5,722 objects, totaling 82,396,381,067 bytes. The raw orthophoto has
+2,850,983,042 bytes at version `3iwELl2R5vMRVJskRPDu92dMIyWm5vA`. The OpenSfM report has one
+component and reconstructed all 465 early shots; it reports source GPS and no GCP. These
+results verify this isolated run and its upload, not a full-route replacement. The
+[terminal evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1158-early-full-20260928/terminal-evidence.tgz)
+has 206,451 bytes and SHA-256
+`2b0100e89d0f69ffb80c6962c372457f95e9c97f6d56a42b18cf636d4de9ef76`. Exact S3 readback matched.
+
+The early orthophoto has five Float32 bands: Red, Green, NIR, RedEdge, and Alpha. Its
+EPSG:32610 grid has about 46.13 mm pixels and measures 21,081 by 15,194 pixels. On this native
+grid, all 121,702,348 pixels inside the exact Big 1 boundary have valid alpha. No boundary
+pixel falls outside the raster. This confirms that the omitted early source covers Big 1 in
+isolation.
+
+We aligned the held Big 2–4 trial's alpha to the early raster's native grid and scanned their
+entire shared geographic bounding rectangle. The early raster has 104,045,095 valid pixels in
+that rectangle and the held raster has 20,126,926, but they have **zero shared valid pixels**.
+Five sample windows containing pixels from both rasters show separated edges; their
+within-window nearest-edge distances range from 27.09 to 36.63 m. These samples do not
+establish the global minimum gap. The zero-overlap result prevents a same-ground landmark,
+row-continuity, or band alignment check at the Big 1–2 join. The isolated rasters cannot be
+spliced into an accepted replacement. Keep the public hold and seek original coverage or a
+verified bridge across that gap before another full-route candidate. Any bridge must also avoid
+the held camera pose jump. The
+[raster review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-1158-early-full-20260928/raster-review-evidence.tgz)
+has 484,957 bytes and SHA-256
+`cb7927396b1671396eeb5374784f01f0ed06e5ab6bd669e66496b8ff8190d83d`. Exact S3 readback matched.
+The full TIFF stays at its versioned S3 key.
 
 ### `1158_001` suffix copy audit
 

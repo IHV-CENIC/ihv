@@ -266,12 +266,17 @@
         - [x] Check the early group's MRK centers and saved five-image families. The omitted
               group has 452 of 465 centers inside Big 1 and 2,325 source images; see
               `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-        - [/] Test the early group in an isolated ODM trial. Measure Big 1 pixels and its join
-          to the Big 2–4 raster.
+        - [x] Test the early group in an isolated ODM trial. Measure Big 1 pixels and its join
+              to the Big 2–4 raster. Reject the splice: Big 1 has full native coverage, but the
+              two trials have no shared valid pixels; see `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
           - [x] Check all 2,325 live S3 objects, node disk, and output paths. Start the Job and
                 verify its 2,325 downloaded files; see `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-          - [ ] Check ODM exit, upload, native Big 1 pixels, and rows, bands, and landmarks at
-                the Big 1–2 join.
+          - [x] Check ODM exit and upload: 5,722 files match with zero differences. Count
+                native Big 1 pixels: all 121,702,348 are valid. A full overlap scan finds zero
+                shared valid pixels with the held Big 2–4 raster, so join checks cannot pass.
+      - [ ] Identify original images or a new capture that bridges the Big 1–2 raster gap.
+            Check source-frame overlap and reconstruction links without reopening the held
+            camera jump before testing another full-route candidate.
       - [ ] Verify the next full-route candidate's native valid pixels across Big 1–4, row
             shape, band alignment, and stable landmarks before any public replacement.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without

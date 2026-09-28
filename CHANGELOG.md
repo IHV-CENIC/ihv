@@ -2,6 +2,9 @@
 
 ## 2026-09-28
 
+- Complete the isolated July 27 early Big 1 ODM trial. Every Big 1 boundary pixel is valid, but
+  it has no shared valid pixels with the held Big 2–4 raster; keep the public hold and
+  investigate source coverage across the join.
 - Complete the corrected May 27 Big 2 two-source batch. Public STAC has one derived COG item
   linked to both physical sources; absolute accuracy remains unverified.
 - Register May 27 Big 2's two physical source folders after controller v8 found neither in the
