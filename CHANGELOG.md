@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Complete the corrected May 27 Big 2 two-source batch. Public STAC has one derived COG item
+  linked to both physical sources; absolute accuracy remains unverified.
 - Register May 27 Big 2's two physical source folders after controller v8 found neither in the
   catalog. Keep the virtual mission folder out of source records; retry derived registration.
 - Record the May 27 Big 2 visual position review against the selected source manifest. Its

@@ -314,7 +314,18 @@ live catalog. Public STAC search returned both exact source IDs and no mission a
 [registration evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/run/physical-source-registration-evidence-20260928.tgz)
 has 85,046 bytes and SHA-256
 `5dc18eb3d69cc081f853899d38d5b0f8e5dffbb9820a0a917b106e53d33c4b60`; S3 readback matched. A new
-controller run must still register and verify the derived mosaic.
+controller run was still needed to register the derived mosaic.
+
+Controller v9 completed with the same verified image. Its registration report names one derived
+item, `derived-odm-big-2-20260527-mission-2026-05-27-big-2-1338-1416`, and skips the virtual
+mission source row. Public STAC returns that item with lineage to the two physical source IDs.
+The `data` asset answered a 16-byte range request with HTTP 206. Its RTK source digest matches
+the reviewed manifest, and its absolute accuracy status is `unverified`. The approval is
+`completed` with no controller error. The
+[v9 terminal evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/run/v9-terminal-evidence-20260928.tgz)
+has 18,478 bytes and SHA-256
+`5ce771fc533a6d31e6bcc44cf3976d29cdb5a0a03c54f19e035bef3953bdb9cf`; S3 readback matched. The
+native-pixel and sampled visual limits above still apply.
 
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create
