@@ -262,3 +262,30 @@ in the
 Its SHA-256 is `7983284c3d124728db129a2de75a4e867b17959ee1f47fb993276d39448a49f3`. The sampled
 frames and SRT are in the earlier full interval screen archive. Direct S3 readback matched the
 archive size and SHA-256.
+
+## Turn-edge isolation
+
+The stronger revisit graph has one local 121–122 edge with 194 COLMAP verified inliers across
+the first large path jump. A copy of the graph with only this edge removed remained connected
+through other matches, but its model omitted frame 121. It registered 764 images and 124,304
+points, with 0.527 px mean reprojection error. Its horizontal SRT path error rose from 21.891
+to 91.450 m RMS. Its largest path step crossed frames 120–122 at 2,523.546 model units; SRT
+reports 2.582 m. Removing this edge did not repair the turn.
+
+At the second jump, the 351–352 local edge has 597 verified inliers. Removing only this edge
+from another copy of the stronger graph split the reconstruction into models with 538, 231, and
+34 registered images. No model spans all 765 frames. These counts include some of the same
+images across models, so they are not unique coverage. Low reprojection errors of 0.370, 0.656,
+and 0.338 px in the pieces do not establish a joined path.
+
+The frames show similar vineyard rows while the camera turns. Inlier count and connected match
+edges do not prove that every match identifies the same ground point. These trials did not
+identify a causal false match or validate the conditional 640 px video focal setting. Verify
+turn and cross-pass match identity, including the weak SW2–SW3 link, and use native calibration
+or independent ground control before another full-path acceptance test. Keep the Cb
+frame-extraction and raster holds. No source or published asset changed.
+
+The scripts, edge-filter reports, models, and camera-path checks are in the
+[turn-edge diagnostic archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may29-1411-full-oblique-20260927/turn-edge-evidence.tar.zst).
+Its SHA-256 is `1e360e7f68f704b1e2eb3998e76449c43fcb5e6ccd3a3e9a78cd04d8c00cc62e`. Direct S3
+readback matched its 151,470,519-byte size and SHA-256.

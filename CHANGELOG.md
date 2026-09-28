@@ -2,6 +2,9 @@
 
 ## 2026-09-27
 
+- Test each large turn edge in the May 29 Cb sparse graph. Removing the 121–122 edge loses one
+  frame and worsens the path; removing the 351–352 edge splits the model. Keep full geometry
+  and raster holds open.
 - Reconstruct the full May 29 Cb oblique video interval and test two match-graph filters. All
   765 frames register in two models, but their camera paths miss timed SRT by 91.593 m and
   21.891 m RMS. Keep the Cb raster hold and isolate two turn jumps next.

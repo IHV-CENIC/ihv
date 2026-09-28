@@ -244,9 +244,12 @@
           frames register, but the original camera path misses timed SRT by 91.593 m RMS.
           Stronger revisit selection reduces this to 21.891 m, still with large turn jumps. See
           `MAY29_CB_VIDEO_FOLLOWUP.md`.
-    - [ ] Isolate the 204–205 and 281–282 second turn links in the stronger revisit graph, then
-          verify a continuous six-pass camera path. Review the weak SW2–SW3 link before
-          accepting any full-interval geometry.
+    - [x] Isolate the 204–205 and 281–282 second turn links in separate copies of the stronger
+          revisit graph. Removing the first loses one frame and worsens path fit; removing the
+          second splits the model. See `MAY29_CB_VIDEO_FOLLOWUP.md`.
+    - [ ] Verify turn and cross-pass match identity, including the weak SW2–SW3 link. Use
+          camera calibration or independent control to establish a continuous six-pass path
+          before accepting full-interval geometry.
     - [x] Cross-check the 640 px trial focal setting against three same-day M3M D JPGs. Their
           24 mm equivalent lens supports it if video keeps the full horizontal view. Video crop
           and distortion remain unverified.
