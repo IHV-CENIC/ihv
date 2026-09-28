@@ -179,8 +179,9 @@
     - [ ] Fix May 29 Cb's SW3 path. Check the video camera settings and independent ground
           control, then estimate the roof-pair geometry again and test the full path. Keep the
           Cb raster held.
-    - [ ] Correct selected source PTS for July 13 B North's video trials. Recompute
-          pose-dependent geometry before using those results for publication.
+    - [x] Correct selected source PTS for July 13 B North's video trials. Recompute sparse path
+          and return-screen geometry; both held dense inputs still use old EXIF poses. See
+          `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
   - [x] Review retention of the retired August 11 standalone COG after confirming no live
         references. Its sole S3 version was removed; the source, ODM output TIFF, and combined
         public COG remain. See `AUG11_DUPLICATE_PRODUCT_REVIEW.md`.
@@ -199,6 +200,9 @@
           cross-pass matches. The trial has no cross-track baseline; neither tested return
           interval supplies a reliable shared-point link. See
           `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
+    - [ ] Regenerate the held July 13 36-frame inputs with selected-frame SRT poses and rerun
+          an isolated dense trial. Recheck raster shape and native valid pixels; keep the old
+          trial COGs unpublished.
     - [ ] Resolve edge tearing and lower texture warp before any partial COG or public mosaic.
           Review camera calibration or a capture with better overlap; verify row placement
           against independent control, then remeasure native valid pixels after any quality

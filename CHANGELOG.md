@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Correct July 13 B North video trial links to selected source-frame times. Recheck the sparse
+  path and nearby return pairs; hold old dense rasters until corrected input poses are tested.
 - Limit both May 29 Cb SW2–SW3 edges to verified roof matches and rebuild the path. Both trials
   still fail; keep the raster hold and camera/control checks open.
 - Test both existing May 29 Cb SW2–SW3 roof pairs as separate graph edges. Each worsens the

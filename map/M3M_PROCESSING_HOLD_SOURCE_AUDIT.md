@@ -49,7 +49,8 @@ the blocks. The front-camera SRT has 7,900 samples and agrees on the route. Both
 video durations within one second. The reported gimbal pitch stays between −45° and −44.9°; no
 sample is at or below −80°. Three extracted frames from each MP4 show vineyard footage. The
 down camera shows RGB; the front camera shows false color. The nearest SRT aircraft sample for
-each requested frame time is within 0.02 seconds. The extracted JPEGs do not contain GPS tags.
+each requested frame time is within 0.02 seconds. Those links used requested times, not the
+selected source-frame times checked below. The extracted JPEGs do not contain GPS tags.
 
 The live source and public STAC item `drone-rgb-video-20260713-mixed-dji-202607131232-005-0001`
 now hold both videos, both SRTs, and the reviewed aircraft path. The item has no single block
@@ -73,8 +74,9 @@ On September 27, an exact-version download of the D video matched the current S3
 `c02abe76b5a468f5f4b65af4ec16a0c6731b9e15199f61fb49498c7afc9a4826`. This is a hash of the
 current D video, not a comparison with the old unsorted copy. The trial extracted five
 12-second windows at 1 frame per second and two of those windows at 3 frames per second. All
-132 JPEGs have saved hashes. The recorded frame presentation times match the requested times;
-each nearest D SRT pose is within 0.05 seconds. The JPEGs themselves remain ungeotagged.
+132 JPEGs have saved hashes. Their post-filter presentation times match the requested times;
+the selected source-frame times differ as measured below. The original nearest D SRT links were
+within 0.05 seconds of the requested times. The JPEGs themselves remain ungeotagged.
 
 At 1 fps, the first and fifth windows have median adjacent-pair inlier counts of 4 and 0. The
 second and fourth windows each have a median of 17. This spacing is not reliable across the
@@ -85,11 +87,11 @@ coverage.
 
 An isolated COLMAP sparse trial on the second 3 fps window registered all 36 frames. It has
 6,501 sparse points and 0.348-pixel mean reprojection error. After a free scale and rotation
-fit, its camera path agrees with the linked SRT aircraft path at 0.278 m horizontal RMS. All
-sparse points fall below the median camera altitude, with a 9.73 m median separation. The path
-fit is a diagnostic on the same SRT data, not an independent accuracy check. The fitted focal
-length is 917 pixels from a 640-pixel prior, so camera calibration needs review before a dense
-or mapped product.
+fit, its camera path agrees with the nominal-time SRT aircraft path at 0.278 m horizontal RMS.
+All sparse points fall below the median camera altitude, with a 9.73 m median separation. The
+path fit is a diagnostic on the same SRT data, not an independent accuracy check. The fitted
+focal length is 917 pixels from a 640-pixel prior, so camera calibration needs review before a
+dense or mapped product.
 
 The
 [raster preflight evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july13-bnorth-video-scope-20260927/raster-preflight-evidence.tgz)
@@ -101,7 +103,7 @@ scripts, and COLMAP model. This preflight admitted only an isolated local dense 
 ### Held dense RGB trial
 
 An isolated local ODX 3.7.4 trial used 36 JPEG copies from the second 3 fps window. EXIF
-positions and altitudes match their nearest SRT aircraft samples. The derived
+positions and altitudes match the original nominal-time SRT links. The derived
 `DateTimeOriginal` tags use the SRT local clock without a verified UTC offset; they cannot
 support an absolute time claim. The trial used image digest
 `sha256:4df28671ca791e6867bfbf3fae2510268dbffe2112fce55958f0047b52dc9f6a` and kept its output
@@ -130,7 +132,7 @@ previews, logs, and native-pixel review.
 ### Native-resolution trial and independent-image comparison
 
 A second isolated trial used the same 36 D-video presentation times at the source's native
-1,920 × 1,080 resolution. Its EXIF positions and altitudes again came from the nearest SRT
+1,920 × 1,080 resolution. Its EXIF positions and altitudes again came from nominal-time SRT
 aircraft samples. The same ODX image and processing options reconstructed all 36 frames, with
 19,773 sparse points and 0.348-pixel mean reprojection error. Dense and 2.5D processing
 completed. Its held 1,138 × 3,602 RGBA COG in EPSG:32610 has SHA-256
@@ -179,6 +181,41 @@ contains the 72 new frames, their hashes, SRT-linked match reports, scripts, and
 report. Its SHA-256 is `da4c6c9dee211da94eebfac9f1bda5ea1a627a1b068737e41523df101ff5b516`.
 Direct S3 readback matched its 22,367,578-byte size and SHA-256. The earlier raster preflight
 archive holds the outbound frames and source SRT.
+
+### Selected source-frame timing correction
+
+On September 28, we reran FFmpeg with checksums before and after the frame-rate filter. All 132
+saved preflight frames and all 36 native-resolution frames matched the rerun post-filter pixel
+checksums in order. The 72 return-screen JPEGs matched the rerun files byte for byte. The
+pre-filter checksums identify the source frame selected for each saved image. All 240 saved
+frame records now have source PTS and revised nearest D SRT links.
+
+The five 1 fps windows selected frames 0.468–0.500 seconds after their requested times. The two
+3 fps preflight windows, native-resolution repeat, and two 3 fps return windows selected frames
+0.142–0.160 seconds later. Every frame moved to a different SRT row. The largest horizontal
+aircraft-position change is 4.25 m at 1 fps and 1.68 m at 3 fps. The SRT's local clock still
+has no independently verified UTC offset.
+
+Reusing the unchanged 36-frame sparse model with the selected-frame SRT poses changes its
+horizontal path-fit RMS from 0.278 m to 0.271 m. The outbound SRT path is 93.48 m, and its
+maximum deviation from the endpoint line is 0.121 m, versus 0.067 m under nominal links. The
+trial still lacks a cross-track baseline. The corrected return screens test 177 and 174 nearby
+pairs, versus 174 and 176 before correction. The strongest homographies still have only five
+and four inliers; no reliable cross-pass link emerged.
+
+Both held ODX input sets still contain the old nominal-time EXIF poses. Their existing COGs and
+valid-pixel counts measure those original trials, not a corrected dense reconstruction. A
+per-frame correction plan records the selected poses for both input sets. Regenerate the
+geotagged inputs and rerun a held dense trial before using its geometry or pixel counts for
+publication. Keep the July 13 processing hold; camera calibration, row placement, and
+independent control remain unverified.
+
+The
+[selected-frame timing evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july13-bnorth-selected-pts-20260928/evidence.tgz)
+contains the FFmpeg logs, source SRT, scripts, exact frame links, revised sparse and cross-pass
+reports, the dense input correction plan, and per-file hashes. It has 466,699 bytes and SHA-256
+`2cd54de01befc83619f4f42578e672bf96065cbdb88f59ddc8236e0bdafe3927`. Mounted S3 readback
+matched. The source video remains at its recorded location and has the hash listed above.
 
 ## July 30 transfer-fragment cleanup
 
