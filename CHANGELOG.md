@@ -2,6 +2,9 @@
 
 ## 2026-09-28
 
+- Review the first checksum audit's failed terminal state. Raw bytes match; six sorted local F
+  files match the reviewed S3 I copies by hash. Track local path alignment after nightly
+  upload.
 - Verify July 27 early Big 1 source transfer: all 2,325 selected files match. Full ODM
   processing has started; keep its raster and public quality gates open.
 - Start an isolated full ODM trial for July 27's early Big 1 source after live S3, node disk,

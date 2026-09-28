@@ -21,7 +21,27 @@ The raw comparison finished at 2026-09-27 09:52:39 Pacific time after 5h52m33s. 
 the audit state was still `running` while the sorted comparison proceeded. The growing
 `sorted.txt` contained only `=` lines at that check, but is not a terminal result.
 
-When the audit finishes, check its final state and `sorted.txt` under
-`~/Library/Logs/ihv/checksum-audit/20260927T110006Z/` on the Mac Studio. Check any differences
-against writes that occurred during the audit before repair. Keep the nightly upload state and
-alert separate.
+## Terminal review
+
+The audit ended at 2026-09-28 06:48:30 UTC with `status=failing` and exit code 1. The raw
+report has 488,806 matching lines and no differences. The sorted report has 242,886 matching
+lines and six local-only (`+`) lines. All six name the MRK and first five-image family of July
+3 `DJI_202607031255_005` under the Studio's F path. The full sorted report has SHA-256
+`6fa939584cd4d001629f989b19289dba4289fc7f9496b9e6ef7083b4bc3f862c`; the raw hash above still
+matches.
+
+The reviewed S3 partition moved those six objects to I before this audit began. Current S3 has
+six objects in I and the 15 video and mission-log objects in F. The Mac Studio external tree
+has all 21 objects under F and no I copy. Its NVMe sorted tree has no copy of this set. Each of
+the six external F files has the same SHA-256 as its current S3 I object. The failure is a
+durable path mismatch, not a lost file or changed content. The separate nightly upload was
+running at review time and held the media-tree lock. Move no files while it runs.
+
+After the upload releases its lock, align the six external files from F to I under the local
+media-tree lock. Recheck hashes and both S3 prefixes first. Remove any F keys recreated by the
+upload only after verifying the I objects. Keep all 15 video and mission-log files under F.
+Then run a targeted content comparison and check the next scheduled audit. The
+[terminal review archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/checksum-audit-20260927/terminal-review.tgz)
+has SHA-256 `db9f191bc8750b43712845cdc25d124a201fb129e2ad179085aa805bf897a688`. Direct S3
+readback matched. It contains both full reports, the audit log and state, exact S3 identities,
+Studio location and content checks, and the review script.
