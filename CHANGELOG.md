@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Deploy the sorted-ODM registration accuracy guard in the Dagster runtime and verify its
+  behavior on the running daemon after an image-only rollout.
 - Add `unverified` absolute-accuracy status to both manually published February 8 Cc STAC items
   and guard future manually authored sorted-ODM reports against missing status.
 - Screen two adjacent return intervals against the July 13 B North video trial. Neither

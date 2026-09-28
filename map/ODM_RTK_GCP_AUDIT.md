@@ -128,15 +128,27 @@ records and refreshed their public STAC items. The live readback found that the 
 and STAC properties changed only by this field. Their raster assets and geometries remained the
 same. The registration path now sets this status for every sorted ODM product, including a
 manually authored report that omitted the field or asserted `verified`. The local registration
-suite has 22 passing tests; deployment of that guard is pending. The two manual reports still
-lack source RTK summaries. Review their exact source selections before adding such summaries;
-this accuracy-status repair does not substitute for source-position evidence.
+suite has 22 passing tests. The two manual reports still lack source RTK summaries. Review
+their exact source selections before adding such summaries; this accuracy-status repair does
+not substitute for source-position evidence.
 
 The
 [backfill evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/accuracy-backfill-evidence.tgz)
 contains the read-only precheck, audited update script, and live record and STAC readback. Its
 3,802-byte S3 object passed exact SHA-256 readback:
 `faa327423a6b3434cbf504535d71c7c5089970536ea8b7e31c48fb39dc4f596c`.
+
+The checked runtime image
+`sha256:a0a11c596277a2254b9920c79afb1bf2337eb279f983e838563f774f7f63ff70` passed its build and
+isolated verification Jobs. A targeted rollout changed only the run launcher and two Deployment
+image references. Both Deployments became ready, the map health endpoint returned HTTP 200, and
+the running daemon's registration file matched the repository SHA-256
+`e5979f6887d057bac68013c51398fc36bf63495b79f1240296e37afbcd7f3ed2`. In that running image, a
+manual product with missing status and one asserting `verified` both produce `unverified`. The
+[deployment evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/feb8-nadir-admission-20260926/accuracy-guard-deployment-evidence.tgz)
+has SHA-256 `1f66365207d79f19fc31e8bfc38733a0d8327cfe9516c196f5d54e167151efcb` and passed exact
+S3 readback for 21,229 bytes. A future automatic sorted-ODM product still needs public item
+verification in each modality.
 
 ## Evidence
 

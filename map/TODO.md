@@ -54,7 +54,7 @@
     - [x] Deploy the contract and verify the live builder for RGB and multispectral products.
     - [x] Repair the manually registered February 8 Cc RGB and spectral items. Their live
           records and STAC items now state `unverified`; see `ODM_RTK_GCP_AUDIT.md`.
-    - [ ] Deploy the registration guard for manually authored reports and verify it in the
+    - [x] Deploy the registration guard for manually authored reports and verify it in the
           running Dagster image.
     - [ ] Verify the field on the first automatically published sorted-ODM STAC item for each
           modality.
