@@ -8,6 +8,7 @@ Existing CephFS Jobs retain their separate legacy state transitions.
 from __future__ import annotations
 
 import math
+import re
 import shlex
 from collections.abc import Mapping
 from typing import Any
@@ -21,6 +22,10 @@ from ingestion.direct_odm_rtk_summary import RTK_SUMMARY_NAME, SOURCE_MANIFEST_N
 from ingestion.direct_odm_batch_transfer_jobs import build_direct_odm_transfer_job
 from ingestion.kubernetes_job_identity import bounded_kubernetes_job_name
 from ingestion.kubernetes_rclone_container import rclone_config_script
+
+DIRECT_ODM_DIAGNOSTIC_ROOT = (
+    "IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/direct-odm-diagnostics"
+)
 
 
 def local_odm_job_name(dataset_id: str) -> str:
@@ -198,6 +203,32 @@ def build_local_odm_job(
     return job
 
 
+def build_local_odm_diagnostic_job(
+    entry: Mapping[str, Any], *, job_name: str, metadata_job_name: str
+) -> dict[str, Any]:
+    """Run a reviewed local source without publishing its output as a derivative."""
+
+    if entry.get("workspace_mode") != "node_local":
+        raise ValueError("isolated ODM diagnostics require a node-local entry")
+    if re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", job_name) is None:
+        raise ValueError("diagnostic Job name must be a Kubernetes-safe name")
+    job = build_local_odm_job(
+        entry,
+        batch_id="direct-odm-diagnostic",
+        job_name=job_name,
+        require_metadata=True,
+        metadata_job_name=metadata_job_name,
+    )
+    workdir = "/workspace/odm-" + identifier_slug(str(entry["dataset_id"]))
+    root = f"s3:ihv-cenic/{DIRECT_ODM_DIAGNOSTIC_ROOT}/{job_name}/"
+    job["spec"]["template"]["spec"]["containers"][0]["args"][0] = _upload_result_script(
+        workdir, root + "output/", root + "checkpoint/"
+    )
+    for labels in (job["metadata"]["labels"], job["spec"]["template"]["metadata"]["labels"]):
+        labels["ihv.cenic/diagnostic"] = "true"
+    return job
+
+
 def _local_process_script(command: str, workdir: str, guard: str, diagnostics_dir: str) -> str:
     """Stream ODM output to local and shared logs and retain its exit status."""
 
@@ -242,10 +273,20 @@ def _memory_gib(quantity: str) -> int:
 def _upload_script(workdir: str, prefix: str, job_name: str) -> str:
     """Verify canonical outputs or preserve a failed processor's checkpoint."""
 
-    source = shlex.quote(workdir)
     prefix = published_set_prefix(prefix)
-    output = shlex.quote(f"s3:ihv-cenic/{prefix}/derivatives/odm/")
-    checkpoint = shlex.quote(f"s3:ihv-cenic/{prefix}/derivatives/odm-checkpoints/{job_name}/")
+    return _upload_result_script(
+        workdir,
+        f"s3:ihv-cenic/{prefix}/derivatives/odm/",
+        f"s3:ihv-cenic/{prefix}/derivatives/odm-checkpoints/{job_name}/",
+    )
+
+
+def _upload_result_script(workdir: str, output: str, checkpoint: str) -> str:
+    """Verify one selected output destination and preserve ordinary failures."""
+
+    source = shlex.quote(workdir)
+    output = shlex.quote(output)
+    checkpoint = shlex.quote(checkpoint)
     config = "--config /config/rclone/rclone.conf"
     return (
         rclone_config_script()

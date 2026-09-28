@@ -8,8 +8,9 @@ The batch tick advances either replacement normally.
 
 from __future__ import annotations
 
-from copy import deepcopy
+import hashlib
 from collections.abc import Mapping
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +28,13 @@ from ingestion.direct_odm_metadata_job import (
     odm_metadata_job_name,
     odm_retry_metadata_job_name,
 )
-from ingestion.direct_odm_local_job import build_local_odm_job, build_local_odm_metadata_job
+from ingestion.direct_odm_local_job import (
+    DIRECT_ODM_DIAGNOSTIC_ROOT,
+    build_local_odm_diagnostic_job,
+    build_local_odm_job,
+    build_local_odm_metadata_job,
+)
+from ingestion.kubernetes_job_identity import bounded_kubernetes_job_name
 from common.json_helpers import load_json_object as _load_json_object
 from common.json_helpers import write_json_object_atomically as _write_json_object_atomically
 from common.time_helpers import utc_now_iso as _utc_now_iso
@@ -298,6 +305,83 @@ def retry_failed_direct_odm_entry(
     return {"dataset_id": dataset_id, "job_name": retry_name, "state": next_state}
 
 
+def diagnose_failed_local_odm_entry(
+    *,
+    approval_manifest_path: str | Path,
+    report_root: str | Path,
+    dataset_id: str,
+    retry_token: str,
+    reason: str,
+    batch_api: Any | None = None,
+    submitted_at: str | None = None,
+) -> dict[str, str]:
+    """Submit a private diagnostic Job without changing the failed approval entry."""
+
+    manifest_path = Path(approval_manifest_path)
+    manifest_bytes = manifest_path.read_bytes()
+    manifest = _load_json_object(manifest_path)
+    entry = _manifest_entry(manifest, dataset_id)
+    execution = dict(entry.get("execution") or {})
+    if execution.get("state") != "failed" or not execution.get("direct_odm_job_name"):
+        raise ValueError("diagnostic requires a failed direct ODM processor entry")
+    if entry.get("workspace_mode") != "node_local":
+        raise ValueError("diagnostic requires a node-local processor entry")
+    retry_token = retry_token.strip()
+    reason = reason.strip()
+    if not retry_token or not reason:
+        raise ValueError("diagnostic requires a retry token and reason")
+    if _retry_token_was_used(execution, retry_token):
+        raise ValueError("diagnostic token was already used by a processor retry")
+
+    client = batch_api or _kubernetes.batch_api()
+    previous_name = str(execution["direct_odm_job_name"])
+    previous_namespace = _kubernetes.job_namespace(execution, "direct_odm_job_namespace")
+    if _kubernetes.job_state(client, previous_name, namespace=previous_namespace) == "running":
+        raise ValueError("diagnostic requires a terminal direct ODM Job")
+    metadata_name = odm_retry_metadata_job_name(dataset_id, retry_token)
+    if _kubernetes.job_state(client, metadata_name, namespace=_DIRECT_ODM_JOB_NAMESPACE) != (
+        "succeeded"
+    ):
+        raise ValueError("diagnostic requires its matching successful metadata preflight")
+    name = bounded_kubernetes_job_name("map-odm-diagnostic", f"{dataset_id}-{retry_token}")
+    if _kubernetes.job_state(client, name, namespace=_DIRECT_ODM_JOB_NAMESPACE) != "missing":
+        raise ValueError(f"diagnostic Job already exists: {name}")
+
+    job = build_local_odm_diagnostic_job(entry, job_name=name, metadata_job_name=metadata_name)
+    output_uri = f"s3://ihv-cenic/{DIRECT_ODM_DIAGNOSTIC_ROOT}/{name}/"
+    at = submitted_at or _utc_now_iso(timespec="seconds")
+    timestamp = at.replace(":", "").replace("+00:00", "Z")
+    audit_path = (
+        Path(report_root)
+        / "direct-odm-batch"
+        / "diagnostic-audits"
+        / f"{timestamp}-{_slug_label(dataset_id)}-{_slug_label(retry_token)}.json"
+    )
+    audit = {
+        "at": at,
+        "approval_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+        "dataset_id": dataset_id,
+        "job_name": name,
+        "job_namespace": _DIRECT_ODM_JOB_NAMESPACE,
+        "manifest": str(manifest_path),
+        "metadata_job_name": metadata_name,
+        "operation": "isolated_local_odm_diagnostic",
+        "output_uri": output_uri,
+        "previous_job_name": previous_name,
+        "processing_file_count": entry.get("processing_file_count"),
+        "reason": reason,
+        "retry_token": retry_token,
+        "set_prefix": entry.get("set_prefix"),
+        "source_image_selection": entry.get("source_image_selection"),
+        "status": "planned",
+    }
+    _write_json_object_atomically(audit_path, audit)
+    _kubernetes.submit_job(client, job, {}, stage="direct_odm")
+    audit["status"] = "submitted"
+    _write_json_object_atomically(audit_path, audit)
+    return {"dataset_id": dataset_id, "job_name": name, "output_uri": output_uri}
+
+
 def _manifest_entry(manifest: Mapping[str, Any], dataset_id: str) -> dict[str, Any]:
     """Return exactly one mutable manifest candidate selected by durable dataset ID.
 
@@ -345,4 +429,8 @@ def _retry_token_was_used(execution: Mapping[str, Any], retry_token: str) -> boo
     )
 
 
-__all__ = ["preflight_failed_direct_odm_entry", "retry_failed_direct_odm_entry"]
+__all__ = [
+    "diagnose_failed_local_odm_entry",
+    "preflight_failed_direct_odm_entry",
+    "retry_failed_direct_odm_entry",
+]

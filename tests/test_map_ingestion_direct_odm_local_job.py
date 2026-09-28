@@ -14,6 +14,7 @@ from ingestion.direct_odm_local_job import (
     _local_process_script,
     _persist_local_metadata_script,
     _upload_script,
+    build_local_odm_diagnostic_job,
     build_local_odm_metadata_job,
     build_local_odm_job,
     local_retry_metadata_dir,
@@ -276,6 +277,56 @@ def test_upload_verifies_before_cleanup(tmp_path, processor_exit, check_exit, ex
     assert "--download" in lines[1]
     assert all("--exclude /images/**" in line for line in lines)
     assert ("odm-checkpoints" in lines[0]) == (processor_exit != 0)
+
+
+@pytest.mark.parametrize("processor_exit", [0, 7])
+def test_diagnostic_upload_stays_outside_public_derivatives(tmp_path, processor_exit):
+    """A diagnostic result uses its own private prefix and keeps the failure status."""
+    job = build_local_odm_diagnostic_job(
+        {**entry(), "workspace_mode": "node_local"},
+        job_name="map-odm-diagnostic-rgb-example",
+        metadata_job_name="map-odm-metadata-rgb-example",
+    )
+    pod = job["spec"]["template"]["spec"]
+    process = pod["initContainers"][1]
+    assert {"name": "diagnostics", "mountPath": "/odm-metadata", "readOnly": True} in process[
+        "volumeMounts"
+    ]
+    assert "map-odm-metadata-rgb-example" in process["args"][0]
+    assert job["metadata"]["labels"]["ihv.cenic/diagnostic"] == "true"
+
+    work = tmp_path / "odm-rgb-example"
+    (work / "odm_orthophoto").mkdir(parents=True)
+    (work / "odm_orthophoto/odm_orthophoto.tif").write_text("raster")
+    (work / "local-process.exit").write_text(str(processor_exit))
+    executable = tmp_path / "rclone"
+    executable.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n')
+    executable.chmod(0o755)
+    calls = tmp_path / "calls"
+    script = (
+        pod["containers"][0]["args"][0]
+        .replace("/workspace/odm-rgb-example", str(work))
+        .replace("/config/rclone", str(tmp_path / "config"))
+    )
+    result = subprocess.run(
+        ["/bin/sh", "-c", script],
+        env={
+            **os.environ,
+            "PATH": str(tmp_path) + ":" + os.environ["PATH"],
+            "AWS_S3_ENDPOINT": "https://example.invalid",
+            "CALLS": str(calls),
+        },
+        check=False,
+    )
+
+    assert result.returncode == processor_exit
+    assert work.exists() == (processor_exit != 0)
+    lines = calls.read_text().splitlines()
+    assert len(lines) == 2
+    assert all("s3:ihv-cenic/IHV_UPLOAD/_dagster_artifacts/" in line for line in lines)
+    assert all("IHV/PUBLISHED/" not in line for line in lines)
+    destination = "checkpoint/" if processor_exit else "output/"
+    assert all(destination in line for line in lines)
 
 
 def test_checkpoint_filter_keeps_nested_undistorted_images(tmp_path):

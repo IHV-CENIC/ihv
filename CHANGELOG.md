@@ -2,6 +2,10 @@
 
 ## 2026-09-27
 
+- Add a private node-local ODM diagnostic owner that requires matching metadata, preserves the
+  failed approval state, and keeps processor output outside public derivatives.
+- Review the July 24 Ca–Cc full-source metadata hold and verify the four-band preflight while
+  retaining the paired RGB files at source.
 - Submit a fresh July 24 Ca–Cc metadata preflight because the old cache lacks current family
   and RTK evidence; keep the processor diagnostic pending its terminal review.
 - Deploy the node-local ODM shared-log builder to the Dagster runtime and verify the running

@@ -328,8 +328,8 @@
     - [x] Stream node-local processor logs to the shared scratch claim and verify the live
           Dagster builder. The one-volume, two-mount layout passed on two nodes; see
           `ODM_QUALITY.md`.
-    - [/] Complete the current July 24 Ca–Cc metadata preflight. The new Job is active; verify
-      all source bytes, family and orientation reviews, and RTK summary before a processor run.
+    - [x] Complete the July 24 Ca–Cc four-band metadata preflight. The selected 1,920 TIFFs
+          passed source-byte, family, orientation, and RTK checks. See `ODM_QUALITY.md`.
     - [ ] Run an isolated July 24 Ca–Cc processor diagnostic outside the public derivative
           prefix. Retain its shared log and terminal evidence, then use an observed cause for
           any targeted retry. The old lost Pod has no cause evidence.

@@ -279,14 +279,37 @@ A real processor failure has not yet exercised the shared log path.
 
 The earlier July 24 Ca–Cc metadata cache contains `images.json`, a source hash manifest, and an
 orientation review, but no RTK summary or input-family review. It cannot satisfy the current
-processor gate. The explicit low-resource preflight Job
-`map-odm-metadata-drone-multispectral-20260724-dji-2026-1ef422e6` was submitted from the
-current approval snapshot on September 28. Its source is the full 2,400-image
-`DJI_202607241118_012` set. The
+processor gate. The new full-source preflight Job
+`map-odm-metadata-drone-multispectral-20260724-dji-2026-1ef422e6` parsed all 2,400 images from
+`DJI_202607241118_012`. The
 [submission evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-cacc-diagnostic-20260927/preflight-submission-evidence.tgz)
 has 5,737 bytes and SHA-256 `205673bbd504c0e083dd7999121c339ebfa9b5e0036067c50f71796b3606e456`;
-S3 readback matched. Check its terminal family, orientation, source-byte, and RTK evidence
-before admitting a diagnostic processor.
+S3 readback matched. The Job failed the current family gate: 480 complete four-band families,
+480 paired RGB JPGs, no incomplete families, and no non-nadir photos. The
+[failure evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-cacc-diagnostic-20260927/full-metadata-failure-evidence.tgz)
+has 333,616 bytes and SHA-256
+`ef7d8763e6b99873008fe05bc3874270c08246cdbb46ccb02374492e7f5235cf`. It contains the Job, Pod,
+logs, cache, source hashes, family and orientation reviews, and RTK summary. S3 readback
+matched.
+
+A reviewed
+[four-band approval copy](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-cacc-diagnostic-20260927/four-band-approval.json)
+(SHA-256 `816e074c1bf35cf08e5e644d5972b5542ed0fa9b50f1089f0861561448f1cfcf`) selects 1,920
+native spectral TIFFs through `m3m_four_band`. It retains the source dataset ID, full
+2,400-file count, and original folder. All 480 RGB JPGs stay at source for separate review.
+Preflight Job `map-odm-metadata-drone-multispectral-20260724-dji-2026-e21e299c` was submitted
+with that selection. Its
+[submission evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-cacc-diagnostic-20260927/four-band-submission-evidence.tgz)
+has 5,325 bytes and SHA-256 `1612196da3f5122ced6c3e63791669439e4378898ce14efed13e407280e78fb0`.
+S3 readback matched. The Job completed. Its cache and source manifest agree on 1,920 selected
+files in 480 complete four-band families. It reports no paired RGB input, incomplete family,
+unknown pitch, or non-nadir photo. All 1,920 headers report fixed RTK, with correction ages
+from 1.6 to 3.4 seconds. The cache and RTK SHA-256 values match the source manifest. The
+[terminal evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july24-cacc-diagnostic-20260927/four-band-terminal-evidence.tgz)
+has 270,252 bytes and SHA-256
+`601566dfc976f0539d1a6d83c818b0b5214c880a0d20529ff7cbf5d7f06c38c0`. S3 readback matched. This
+admits a private diagnostic processor for the selected inputs; it does not establish a useful
+raster or authorize public publication.
 
 Upload verifies remote bytes before local cleanup. Ordinary processor errors upload a separate
 checkpoint and fail the Job. OOM, eviction, deadlines, or node loss can prevent that upload.

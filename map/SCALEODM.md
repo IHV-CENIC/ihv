@@ -70,6 +70,25 @@ New node-local CPU processor manifests stream logs to the shared scratch claim a
 `local-process-logs/<job-name>/local-process.log`. Use that file to diagnose a failed Job whose
 Pod or local checkpoint is gone. A processor Job built before this change has no such log.
 
+When the previous Pod and checkpoint are gone, run a private diagnostic only after its matching
+metadata preflight succeeds. The diagnostic owner keeps the approval entry failed and sends
+processor output to
+`IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/direct-odm-diagnostics/` under its own Job
+name. It never writes to the source set's public derivative prefix.
+
+```bash
+PYTHONPATH=mcp/src ./.venv/bin/python -m ingestion.diagnose_direct_odm_batch \
+  --manifest <reviewed-approval-snapshot> \
+  --report-root <audit-directory> \
+  --dataset-id <failed-dataset-id> \
+  --retry-token <successful-metadata-preflight-token> \
+  --reason <diagnostic-purpose>
+```
+
+Review the terminal Job, its shared log, and its private output before choosing a retry. An
+ordinary processor failure uploads a private checkpoint; abrupt Pod loss can leave only the
+shared log. Keep the reviewed approval snapshot and submission audit with the result.
+
 After an operator establishes a concrete processor-only remedy, use the durable targeted retry
 owner. Do not clone a Job by hand. The retry owner requires the exact failed dataset, a unique
 retry token, and the observed cause. It creates a distinct Job and retains the logs from the
