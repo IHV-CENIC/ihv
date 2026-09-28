@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Launch an isolated full July 27 Big 1–4 ODM replacement after fresh source, disk, and
+  ConfigMap checks. Keep the public raster held until terminal output and native quality pass.
 - Close the July 27 connected-source OpenSfM trial after the Job's terminal upload check found
   16,206 matching S3 files and zero differences. Keep the replacement raster and public quality
   hold open.

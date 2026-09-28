@@ -402,6 +402,40 @@ contains the Job and Pod terminal status, upload log, S3 count and bytes, and pr
 readback. Its SHA-256 is `b45fb86eea0101c346869b834001f8811accafd67c7e46ce7fdc51aaaa912ad8`;
 exact S3 readback matched.
 
+### Full replacement launch
+
+A fresh S3 listing on September 27 found the same 7,360 selected image names and sizes as the
+completed OpenSfM trial: 1,100 from `1158_001`, 3,675 from `1233_002`, and 2,585 from
+`1308_003`, totaling 71,757,656,064 bytes. The three source folders have no remaining suffix
+copies. Available single-part MD5 hashes match the earlier ETags; most selected objects are
+multipart or have no MD5 in this listing. The new Job checks each downloaded source with
+`rclone check --download` before processing. The selected-file ConfigMap readback matches the
+reviewed lists.
+
+A fresh probe on `exp-19-09.sdsc.optiputer.net` found XFS with 3,306,339,320 KiB free. The
+isolated Job `map-odm-july27-connected-full-20260927` (UID
+`abfa9ddb-40ac-47b1-bba1-06e31d89c494`) has a guarded 900 GiB workspace, 32 CPUs, 320 GiB
+memory, and a 48-hour deadline. Its server-validated, suspended specification passed live
+readback. Both its trial and failure checkpoint prefixes were empty. The Job keeps the selected
+OpenSfM settings but proceeds through orthophoto output. Its upload requires a nonempty
+orthophoto and writes only to an isolated trial or failure prefix. It cannot change the public
+catalog.
+
+The Job was unsuspended at 00:32:26 UTC on September 28. Pod
+`map-odm-july27-connected-full-20260927-26m79` (UID `ca042f8d-5cdd-4d7c-abf1-c55ede1695c6`)
+scheduled on the probed node, and its download container started at 00:33:00 UTC. Transfer,
+full processing, upload, and raster review remain open. Keep the public quality hold.
+
+The
+[full replacement preflight](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-full-20260927/preflight.tgz)
+contains current source inventories, selected-file and ConfigMap comparisons, disk probe, empty
+prefix check, and the planned and suspended Job specifications. Its SHA-256 is
+`f42d0b167da39e3596b7ebeb3ca6f306c1e423d47e9abb4c610e625479efeecf`. The
+[launch archive](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-full-20260927/launch.tgz)
+contains the resumed Job and Pod snapshot; its SHA-256 is
+`0881bcb0711aa149c72d61d1036ad4cd79e463152b88a69fe0911c581cc8a208`. Exact S3 readback matched
+both archives.
+
 ### `1158_001` suffix copy audit
 
 The 119 `.nvme-before-external-20260728T004241Z` objects total 1,190,043,648 bytes. Each S3

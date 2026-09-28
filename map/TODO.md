@@ -175,9 +175,16 @@
       - [x] Restore canonical names on both Studio mirrors after per-file audit. Remove 119
             live S3 suffix keys. Verify hashes, inventories, catalog, and S3 versions; see
             `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-    - [ ] Reconstruct a full Big 1–4 replacement and check its raster at stable landmarks and
-          across all four route boundaries. Verify row shape, band alignment, and native valid
-          pixels before removing the public quality hold.
+    - [/] Reconstruct a full Big 1–4 replacement and check its raster at stable landmarks and
+      across all four route boundaries. Verify row shape, band alignment, and native valid
+      pixels before removing the public quality hold.
+      - [x] Recheck all 7,360 selected source names and sizes, the ConfigMap, local disk, and
+            empty isolated prefixes. Launch the full ODM Job without catalog publication; see
+            `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+      - [ ] Verify the selected-source transfer, processor exit, and terminal full S3 content
+            check. Keep the public quality hold during the trial.
+      - [ ] Review native raster row shape, band alignment, valid pixels, route boundaries, and
+            stable landmarks before any public replacement.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without
         the historical controller overlay. The September batch is terminal with 50 completed,
         nine failed, and three excluded entries; do not restart v23 as a queue recovery. Verify
