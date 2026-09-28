@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Register May 27 Big 2's two physical source folders after controller v8 found neither in the
+  catalog. Keep the virtual mission folder out of source records; retry derived registration.
 - Record the May 27 Big 2 visual position review against the selected source manifest. Its
   quality checks pass for visual use; absolute accuracy remains unverified.
 - Review the corrected May 27 Big 2 mosaic: 99.99979% native boundary pixels are valid, and

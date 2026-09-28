@@ -288,8 +288,33 @@ absolute accuracy unverified. The approval now has SHA-256
 passes the position-review hold check. The
 [review evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/run/position-review-evidence-20260928.tgz)
 has 6,332 bytes and SHA-256 `3e9aacae7651cf92a48ea399bae8ff488bc82b2fda0c0adaf22e1eb5c9795e04`;
-S3 readback matched. Registration still awaits the fixed runtime image and a new controller
-run.
+S3 readback matched. Registration still awaits a new controller run.
+
+### Physical source registration on September 28
+
+The fixed image build and isolated check passed. Controller v8 used image digest
+`e7ace8af96d0f1643dad19f80886cd3a73a07bd18289caaaecbfba53ae086fbc` and reached catalog
+registration. It stopped because the first physical Big 2 source prefix had zero catalog
+records. The planned report has only a virtual mission row. The registration guard correctly
+refused to use that row as a source alias. The durable approval remains at
+`awaiting_public_cog`.
+
+A fresh S3 list found 3,754 objects and 37,226,514,245 bytes in `1338_003`. It found 899
+objects and 8,885,208,270 bytes in `1416_004`. Each folder has its expected JPGs, four-band
+TIFFs, and four navigation sidecars. The
+[physical source report](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/run/physical-sources-20260928.json)
+uses these exact folder paths. Its capture times and camera tracks come from all 929 native
+Green headers. The tracks describe camera positions, not image footprints. The report has
+99,435 bytes and SHA-256 `ab69134221a9b516dc4f938702336316a8c4b93c6b5c180a578af231ac959017`; S3
+readback matched.
+
+An isolated local catalog check registered both physical source rows and then linked the Big 2
+mosaic to them. Job `may27-big2-physical-sources-20260928` registered the same two rows in the
+live catalog. Public STAC search returned both exact source IDs and no mission alias. The
+[registration evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/run/physical-source-registration-evidence-20260928.tgz)
+has 85,046 bytes and SHA-256
+`5dc18eb3d69cc081f853899d38d5b0f8e5dffbb9820a0a917b106e53d33c4b60`; S3 readback matched. A new
+controller run must still register and verify the derived mosaic.
 
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create

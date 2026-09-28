@@ -420,8 +420,8 @@
   - [ ] Keep July 24 F on its separate seam and terrain hold. Require new overlap evidence and
         a verified raster before retrying publication. See `JULY24_F_RECOVERY.md`.
   - [/] Finish the corrected May 27 Big 2 two-source batch. The 3,716-file processor and COG
-    Jobs passed. Controller v7 failed while it saved the plan before registration. See
-    `MISSION_CONTINUATION_REVIEW.md`.
+    Jobs passed. Controller v7 hit a plan-path error; v8 reached a missing physical source
+    record. See `MISSION_CONTINUATION_REVIEW.md`.
     - [x] Convert the saved plan path to a `Path` before its RTK update. Test the string path
           from the durable approval record.
     - [x] Review source hashes, RTK, full native Big 2 pixels, row shape, and band alignment.
@@ -430,8 +430,10 @@
           See `MISSION_CONTINUATION_REVIEW.md`.
     - [x] Record the visual position review for the four families with correction age above 10
           seconds. The review matches the source manifest. Absolute accuracy is unverified.
-    - [ ] Deploy the fix and resume the controller from `awaiting_public_cog` only after the
-          quality checks pass. Check its terminal state and registered product.
+    - [x] Register the two exact physical source folders. Check names, sizes, camera tracks,
+          and live STAC rows. Do not register the virtual mission folder as a source alias.
+    - [ ] Resume the controller from `awaiting_public_cog` with the verified fixed image. Check
+          its terminal state and the live derived product.
   - [ ] For video-only or insufficient-photo inputs, require verified frame extraction and GPS
         before an RGB mosaic. Keep capture-footprint estimates separate from raster coverage.
         Complete COG conversion, STAC registration, and public map checks before counting a set
