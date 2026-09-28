@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Recheck the separate-stage ODM local PVC probe against the live StorageClass and tenant RBAC.
+  An operator-provisioned NVMe PV or provisioner is still needed; track the cross-Pod proof.
 - Recheck the July 27 weak band windows and August 11 position points at exact coordinates.
   Alternate matches improve relative position evidence but leave band and cross-date review
   open; keep the private mosaic unpublished.

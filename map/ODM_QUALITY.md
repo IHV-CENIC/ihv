@@ -229,6 +229,24 @@ quality comparison requirements open.
 
 ## Local processing workspace
 
+### Separate-stage local PVC status
+
+The September 20 local PVC probe used `local-storage`. Its claim stayed `Pending`. The
+scheduler found no PV to bind on 266 nodes. We removed the probe after the failed check. On
+September 28, the class still had no provisioner. It waits for an existing PV. The cluster has
+12 other static local classes. This tenant cannot list their PVs to check free space or disk
+type.
+
+This tenant can create claims and Pods in `ihv-cenic`. It cannot create or list PVs or create a
+StorageClass. An operator must supply an NVMe-backed PV and claim, or a local provisioner. The
+operator must name the node and path, check free space, and define cleanup after upload. A
+local PV keeps the stage Pods on one node. It cannot move data to another node.
+
+When a claim binds, write known bytes with one Pod. Remove that Pod, then read the same bytes
+with a new Pod. Check the mount, NVMe disk, node, and claim state. Check an S3 upload before
+deleting the workspace. Then confirm that cleanup clears the local path. Until these checks
+pass, ODM uses the single-Pod `emptyDir` flow below.
+
 New direct-ODM approvals use one Pod with sequential download and processor init containers,
 then a final upload container. All stages share a disk-backed `emptyDir`. The storage request
 is ten times source bytes, with a 64 GiB minimum. CPU and memory follow the existing dataset

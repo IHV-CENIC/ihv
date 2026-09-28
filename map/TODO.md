@@ -313,9 +313,16 @@
         nine failed, and three excluded entries; do not restart v23 as a queue recovery. Verify
         nested and foreign media stay in their source folders and out of ODM scratch. See
         `README.md` and `ORIENTATION_SOURCE_AUDIT.md`.
-  - [ ] Provide a local PVC or provisioner for separate ODM stage Pods. Verify persistence
-        across Pods, NVMe backing, and cleanup after a checked upload. See the failed probe in
-        `tmp/odm-local-pvc-probe-20260920/`.
+  - [ ] Provide a local PVC or provisioner for separate ODM stage Pods. The September 20
+        `local-storage` probe had no matching PV. On September 28, this tenant could create
+        claims and Pods but could not create or list cluster-scoped PVs or create a
+        StorageClass. See `ODM_QUALITY.md` and `tmp/odm-local-pvc-probe-20260920/`.
+    - [ ] Obtain an operator-provisioned NVMe-backed local PV with a usable claim, or a
+          provisioner that can create those PVs. Confirm node affinity, capacity, and the
+          reclaim and cleanup policy before using it for ODM stages.
+    - [ ] Run separate writer and reader Pods on the claim. Verify byte persistence, the NVMe
+          mount, and cleanup only after a checked upload. Keep the current single-Pod workspace
+          until that proof passes.
   - [x] Verify the first scheduled checksum audit writes `checksum-audit-state.json` and the
         watchdog reports its own result without changing the nightly-upload alert. See
         `../storage/CHECKSUM_AUDIT_20260927.md`.
