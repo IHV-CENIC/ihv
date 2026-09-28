@@ -36,8 +36,6 @@
         clearing either integrity hold. Preserve the existing chunks and folders meanwhile. See
         `MARCH25_VIDEO_RECOVERY_AUDIT.md`.
 
-<!-- working-on: Validate the quality-focused ODM policy on new RGB and multispectral work. -->
-
 - [/] Validate the quality-focused ODM policy on new RGB and multispectral work.
   - [ ] Verify an admitted job uses the deployed dense, calibration, GSD, memory, time, shot,
         GPS-error, and boundary-pixel gates. Check both modalities before closing this task.
@@ -314,7 +312,9 @@
         item are live, but the COG lacks a validity mask and the recovery Job failed. See
         `DEC16_H4_COG_RECONCILIATION.md`.
 
-- [ ] Finish processing and publication for the September 18 sorted assignments.
+<!-- working-on: Finish processing and publication for the September 18 sorted assignments. -->
+
+- [/] Finish processing and publication for the September 18 sorted assignments.
   - [x] Review the nine failed entries against the terminal approval and retained Jobs. The
         saved batch has 50 complete entries and three separate exclusions. See
         `ORIENTATION_SOURCE_AUDIT.md`.
@@ -325,6 +325,8 @@
         and May 25 Big 1. Their all-image metadata preflights passed, but the old failed Jobs
         have no retained checkpoint objects at their configured paths. Persist processor logs
         and verify raster quality and live catalog items before completion.
+    - [/] Stream node-local processor logs to the shared scratch claim. Verify the live Dagster
+      builder before a new diagnostic run; the lost July 24 Ca–Cc Pod has no cause evidence.
   - [ ] Keep July 24 F on its separate seam and terrain hold. Require new overlap evidence and
         a verified raster before retrying publication. See `JULY24_F_RECOVERY.md`.
   - [ ] Finish the corrected May 27 Big 2 two-source batch. Controller v5 submitted the source

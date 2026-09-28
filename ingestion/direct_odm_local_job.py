@@ -1,7 +1,8 @@
 """Keep download, ODM, and verified publication on one node-local workspace.
 
 Sequential containers share a disk-backed emptyDir. The Pod reserves peak resources for
-its whole lifetime. Existing CephFS Jobs retain their separate legacy state transitions.
+its whole lifetime. Processor logs also reach the shared claim before local upload.
+Existing CephFS Jobs retain their separate legacy state transitions.
 """
 
 from __future__ import annotations
@@ -101,8 +102,8 @@ def build_local_odm_job(
     """Build ordered download, processing, and verified-upload containers.
 
     An ordinary processor exit passes control to the uploader, which preserves a separate
-    failure checkpoint and then fails the Job. OOM, eviction, or node loss can prevent
-    upload and require a fresh source download.
+    failure checkpoint and then fails the Job. A shared-claim log survives when OOM,
+    eviction, or node loss prevents that upload. A retry still needs a fresh source download.
     Successful publication is verified before the local workspace is removed.
     An optional ``local_workspace_gib`` integer can raise the default storage budget.
     An optional ``local_process_memory_gib`` integer can raise only the processor's
@@ -167,10 +168,12 @@ def build_local_odm_job(
             + command
         )
         process["volumeMounts"].append(
-            {"name": "metadata", "mountPath": "/odm-metadata", "readOnly": True}
+            {"name": "diagnostics", "mountPath": "/odm-metadata", "readOnly": True}
         )
     # The final transfer container must run even when ODM exits unsuccessfully.
-    process["args"][0] = _local_process_script(command, workdir, guard)
+    diagnostics_dir = "/odm-diagnostics/local-process-logs/" + name
+    process["args"][0] = _local_process_script(command, workdir, guard, diagnostics_dir)
+    process["volumeMounts"].append({"name": "diagnostics", "mountPath": "/odm-diagnostics"})
     prefix = str(entry["set_prefix"]).strip("/")
     if not prefix.startswith(("IHV/SORTED/", "IHV_UPLOAD/_unsorted/M3M/")):
         raise ValueError("local ODM publication requires an approved source prefix")
@@ -185,32 +188,37 @@ def build_local_odm_job(
     pod["volumes"] = [
         {"name": "workspace", "emptyDir": {"sizeLimit": storage}},
         *[v for v in transfer_pod["volumes"] if v["name"] != "workspace"],
+        {
+            "name": "diagnostics",
+            "persistentVolumeClaim": {"claimName": DIRECT_ODM_SCRATCH_CLAIM},
+        },
     ]
-    if require_metadata:
-        pod["volumes"].append(
-            {
-                "name": "metadata",
-                "persistentVolumeClaim": {
-                    "claimName": DIRECT_ODM_SCRATCH_CLAIM,
-                    "readOnly": True,
-                },
-            }
-        )
     job["metadata"]["name"] = name
     job["spec"]["activeDeadlineSeconds"] = 216000
     return job
 
 
-def _local_process_script(command: str, workdir: str, guard: str) -> str:
-    """Stream ODM output and retain its exit status for the upload stage."""
+def _local_process_script(command: str, workdir: str, guard: str, diagnostics_dir: str) -> str:
+    """Stream ODM output to local and shared logs and retain its exit status."""
 
     exit_path = shlex.quote(workdir + "/local-process.exit")
+    local_log = shlex.quote(workdir + "/local-process.log")
+    durable_log = shlex.quote(diagnostics_dir + "/local-process.log")
     return (
-        "set -eu\n"
-        + guard
-        + "set +e\n/bin/bash -c "
-        + shlex.quote(command)
-        + f" 2>&1 | tee {shlex.quote(workdir + '/local-process.log')}\n"
+        "set +e\n"
+        + f"mkdir -p -- {shlex.quote(diagnostics_dir)} 2>&1 | tee {local_log}\n"
+        + 'setup_statuses=("${PIPESTATUS[@]}")\n'
+        + "result=${setup_statuses[0]}\n"
+        + 'if [ "$result" -eq 0 ] && [ "${setup_statuses[1]}" -ne 0 ]; then\n'
+        + "  result=${setup_statuses[1]}\n"
+        + "fi\n"
+        + 'if [ "$result" -ne 0 ]; then\n'
+        + f"  printf '%s\\n' \"$result\" > {exit_path}\n"
+        + "  exit 0\n"
+        + "fi\n"
+        + "/bin/bash -c "
+        + shlex.quote("set -euo pipefail\n" + guard + command)
+        + f" 2>&1 | tee -a {local_log} {durable_log}\n"
         + 'statuses=("${PIPESTATUS[@]}")\n'
         + "result=${statuses[0]}\n"
         + 'if [ "$result" -eq 0 ] && [ "${statuses[1]}" -ne 0 ]; then\n'

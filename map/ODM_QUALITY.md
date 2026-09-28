@@ -248,6 +248,30 @@ bound when the processor exits between samples. More memory does not prove that 
 complete. The processor writes its output to both Pod logs and the workspace log. An ordinary
 processor failure retains its exit code for the checkpoint upload stage.
 
+New node-local processor Jobs also stream the same log to
+`/odm-diagnostics/local-process-logs/<job-name>/local-process.log` on the
+`map-direct-odm-scratch` claim. This small shared log survives a lost local workspace. It does
+not preserve the raster or make an interrupted upload complete.
+
+The small Kubernetes Job `map-local-odm-log-smoke-20260927` verified the mount and log path.
+Its writer had both the local workspace and shared claim. Its reader mounted only the shared
+claim, found the exact log text, and exited successfully. Both containers and the Job completed
+with exit code 0. This verifies cross-container persistence, not survival of a failed node. The
+[smoke evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/node-local-odm-log-20260927/evidence.tgz)
+has 4,257 bytes and SHA-256 `dabbb8788fddd35219e3d55c4b14a697fd7d4cbb7e270508e2b73a7ae024fa3d`.
+S3 readback matched. A second completed Job, `map-local-odm-one-pvc-two-mounts-20260927`,
+mounted the same claim read-only for metadata and writable for diagnostics in its writer, then
+read the shared log from its reader. Its
+[evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/node-local-odm-log-20260927/one-pvc-two-mounts-evidence.tgz)
+has 4,485 bytes and SHA-256 `aee04f9dcea2802fa3746c2876e19686de4e42a76bb1c63e2f70c5f988bb61f8`.
+S3 readback matched. The same one-volume layout also completed on `igrok-la.cenic.net`; its
+[evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/node-local-odm-log-20260927/one-pvc-igrok-evidence.tgz)
+has 4,508 bytes and SHA-256 `ffed31f0ea9bc55909533009270ab2840cecdae1b50c274f5bc2890a311f0fcc`.
+S3 readback matched. An earlier trial with two PVC volumes for the same claim stayed in
+`PodInitializing` on that node for more than three minutes and was deleted; its events did not
+identify a cause. The passing manifest uses one volume with two mounts. The Dagster runtime
+still needs this builder change before an admitted processor can use it.
+
 Upload verifies remote bytes before local cleanup. Ordinary processor errors upload a separate
 checkpoint and fail the Job. OOM, eviction, deadlines, or node loss can prevent that upload.
 Explicit local retries download sources again. Existing CephFS executions keep their original

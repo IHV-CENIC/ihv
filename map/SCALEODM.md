@@ -66,6 +66,10 @@ above. It pins `docker.io/opendronemap/odm:3.6.2` instead of using a floating `l
 preflights `gdalbuildvrt`, `gdal_translate`, and `gdalinfo` before it reserves time for a
 costly render. This detects toolchain drift before mesh rendering finishes.
 
+New node-local CPU processor manifests stream logs to the shared scratch claim at
+`local-process-logs/<job-name>/local-process.log`. Use that file to diagnose a failed Job whose
+Pod or local checkpoint is gone. A processor Job built before this change has no such log.
+
 After an operator establishes a concrete processor-only remedy, use the durable targeted retry
 owner. Do not clone a Job by hand. The retry owner requires the exact failed dataset, a unique
 retry token, and the observed cause. It creates a distinct Job and retains the logs from the

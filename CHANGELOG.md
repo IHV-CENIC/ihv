@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Stream node-local ODM processor logs to the shared scratch claim so written output survives
+  loss of the local workspace.
 - Review all February 8 Cc selected-source RTK headers, add RGB and spectral source summaries
   and visual reviews to the two live STAC items, and retain unverified absolute accuracy.
 - Deploy the sorted-ODM registration accuracy guard in the Dagster runtime and verify its
