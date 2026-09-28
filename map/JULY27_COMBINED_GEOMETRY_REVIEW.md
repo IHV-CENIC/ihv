@@ -500,6 +500,28 @@ has 19,580,609 bytes and SHA-256
 The archive has the source version, boundary and join inputs, pixel counts, images, band
 arrays, scripts, and match results. The full TIFF stays at its versioned S3 key.
 
+### Missing Big 1 source footprint
+
+The `1158_001` MRK has 685 indexed camera points. Index 1 is in Big 2. Indexes 2–466 form the
+early 465-shot group: 452 camera centers lie inside Big 1, and all 465 are within 30 m of its
+boundary. Indexes 467–685 form the late 219-shot group: all 219 centers lie inside Big 2, and
+the nearest is 172.5 m from Big 1. Index 1 is 483.6 m from Big 1. Thus the selected 220 shots
+do not fly over Big 1, while the omitted early group does.
+
+The saved September 27 source inventory has all five images for each early shot: 2,325 files
+and 23,346,876,416 bytes. None entered the connected trial. Its selection includes all five
+images for index 1 and each late shot. These checks tie the missing input group to the Big 1
+coverage gap. Camera positions do not prove that an early-group orthophoto will have valid
+pixels. Recheck live S3 objects before processing the group, then test its raster and any join
+with the stable Big 2–4 candidate.
+
+The
+[footprint evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july27-connected-full-20260928/early-footprint-evidence.tgz)
+has 1,097,719 bytes and SHA-256
+`367fe9aabb15186bc8cd99070fe915ce2b83e919f63d55ecec813d9eddc56708`. Direct S3 readback matched.
+It contains the MRK record, boundary data, saved inventory, selected names, script, input
+hashes, and counts.
+
 ### `1158_001` suffix copy audit
 
 The 119 `.nvme-before-external-20260728T004241Z` objects total 1,190,043,648 bytes. Each S3

@@ -261,9 +261,13 @@
             stable landmarks. Reject this candidate: Big 1 has zero valid native pixels,
             although Big 2–4 are nearly full and the two sampled joins improve. See
             `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
-      - [ ] Restore Big 1 coverage in a separate candidate. Check the footprint of the early
-            465-shot `1158_001` group and include its valid source coverage without reopening
-            the held camera jump. Keep the current public hold.
+      - [ ] Restore Big 1 coverage in a separate candidate using the early 465-shot `1158_001`
+            group without reopening the held camera jump. Keep the public hold.
+        - [x] Check the early group's MRK centers and saved five-image families. The omitted
+              group has 452 of 465 centers inside Big 1 and 2,325 source images; see
+              `JULY27_COMBINED_GEOMETRY_REVIEW.md`.
+        - [ ] Recheck the early source objects in live S3 and reconstruct them in an isolated
+              trial. Measure its native Big 1 pixels and the join to the stable Big 2–4 raster.
       - [ ] Verify the next full-route candidate's native valid pixels across Big 1–4, row
             shape, band alignment, and stable landmarks before any public replacement.
   - [ ] On the next approved acceptance batch, use the tested root-depth transfer owner without

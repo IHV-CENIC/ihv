@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Trace the July 27 Big 1 gap to the omitted early `1158_001` group. Of its 465 camera centers,
+  452 lie inside Big 1; all 2,325 source images were excluded from the connected trial.
 - Reject the isolated July 27 full-route raster: native Big 1 coverage is zero. The two sampled
   joins improve, but the public quality hold remains until a new candidate covers Big 1–4.
 - Verify the July 27 full replacement Job and its isolated upload. All 17,833 output files
