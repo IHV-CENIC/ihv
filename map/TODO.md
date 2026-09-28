@@ -386,7 +386,11 @@
         readback, and native H4 valid pixels.
         - [x] Launch the reviewed-range Job with pinned source, exact code, checked node disk,
               and empty trial prefixes.
-        - [ ] Verify its terminal COG and H4 boundary coverage before public replacement.
+        - [x] Review the failed Job. Its mask scan reached the expected counts, but the 32 GiB
+              process container was OOM-killed during COG creation. No output was uploaded. See
+              `DEC16_H4_COG_RECONCILIATION.md`.
+        - [ ] Isolate or instrument COG memory use, then rerun with a checked resource plan.
+              Verify terminal TIFF bytes, internal mask, overviews, and native H4 coverage.
   - [ ] Verify its public COG, coverage, preview, STAC item, and source URI. Then repair the
         failed approval state and write a successful completion report. Preserve the current
         public object until a verified replacement is ready. The current 96 GB COG and STAC

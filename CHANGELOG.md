@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Diagnose the December 16 H4 corrected COG trial's terminal failure: the mask scan passed,
+  then COG creation exceeded 32 GiB. No trial output was uploaded; keep the public hold.
 - Review the first checksum audit's failed terminal state. Raw bytes match; six sorted local F
   files match the reviewed S3 I copies by hash. Track local path alignment after nightly
   upload.

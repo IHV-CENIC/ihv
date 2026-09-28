@@ -126,3 +126,25 @@ has SHA-256 `58fa674dcf47ec3f49429a9ff1e6544ff41bc6ebed5f6187b10cea2fe4373fd9`. 
 S3 readback. The Job and script passed live readback before launch. The validator requires
 4,935 range anomalies in the reviewed block, none elsewhere, and 6,685,428,800 valid native
 cells. No result is claimed from the launch.
+
+## Corrected trial terminal failure
+
+The Job failed at 2026-09-28 06:28:24 UTC. Its source download exited zero. The process
+container had a 32 GiB memory limit and was OOM-killed with exit code 137 at 06:28:21 UTC. The
+upload container never started. Both the isolated trial and checkpoint S3 prefixes are empty.
+The public COG still has its prior 96,054,657,612-byte size, ETag, and version.
+
+The process log completed the native scan of all 184,082,470,000 cells. It found the expected
+4,935 reviewed range anomalies, no other range anomalies, and 6,685,428,800 valid cells. The
+last log output starts `gdal_translate -of COG` and stops after `0...10...` progress. The Pod
+status proves that the process exceeded its memory limit at that stage. It does not identify
+the allocation that grew. The full scan takes hours, so it is not a short test loop for a
+memory change. Isolate or instrument the COG stage before another full run. Keep the public COG
+and failed approval state until a replacement passes native mask, overview, and coverage
+checks.
+
+The
+[failure evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/dec16-h4-reviewed-range-20260927/failure-evidence.tgz)
+has SHA-256 `5a91674e627b00a18832fffd649de3d52b06040e7bf94a0646bec7a923d3ccdd`. Direct S3
+readback matched. It contains terminal Job and Pod state, full process log, S3 prefix listing,
+and the unchanged public object identity.
