@@ -2,6 +2,10 @@
 
 ## 2026-09-28
 
+- Fix the direct-ODM registration path type exposed by the May 27 Big 2 controller. Its
+  processor and COG passed, but catalog registration remains held for quality review.
+- Review July 24 Ca–Cc's private processor result. All uploads match, but 10 of 170 sampled Cb
+  sites have no pixels near omitted camera positions; keep the product private.
 - Diagnose the December 16 H4 corrected COG trial's terminal failure: the mask scan passed,
   then COG creation exceeded 32 GiB. No trial output was uploaded; keep the public hold.
 - Review the first checksum audit's failed terminal state. Raw bytes match; six sorted local F

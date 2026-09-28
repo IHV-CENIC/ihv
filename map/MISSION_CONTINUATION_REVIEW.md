@@ -229,6 +229,25 @@ has 20,755 bytes and SHA-256
 processor was active when the evidence was saved. Its source-byte check, orientation and RTK
 reports, raster, and public output still need review.
 
+On September 28, the spectral-only local ODM Job completed at 07:23:31 UTC. Its upload check
+found 11,294 matching files and no differences. The COG Job completed at 07:30:23 UTC. The
+7,171,775,940-byte public COG has four spectral bands and alpha. TiTiler verified its range
+read, band order, and overviews. The geometry report passed with one component and 924 of 929
+Green shots reconstructed. The sampled Big 2 coverage report passed at 99.99994%. These checks
+do not establish full native boundary coverage or optical and band quality.
+
+Controller v7 reached `awaiting_public_cog` but failed at 07:34:38 UTC. Its log shows
+`AttributeError: 'str' object has no attribute 'parent'` while it saved the plan with its RTK
+summary. The durable `report_paths.plan` field is a string, but the JSON writer requires a
+`Path`. Three consecutive controller ticks hit this error. The approval remains at
+`awaiting_public_cog`; no derived STAC registration is proved. The
+[terminal evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may27-big2-corrected-20260925/run/v7-terminal-evidence-20260928.tgz)
+has 576,717 bytes and SHA-256
+`a255607eee0e6172af95c43f9dd88a096c4e0b7f0a3466745565a1aecf6b5900`; S3 readback matched. It
+includes the four child Jobs, controller, logs, durable approval, and COG reports. The
+registration handoff now converts the saved string to a `Path`; deploy and resume only after
+code validation, source RTK review, and raster quality checks.
+
 The May `1502_006` → `1529_007` and June `1324_003` → `1353_004` links also pass the full
 review. Each already has one derived public STAC item with a full `data` mosaic. Do not create
 duplicate mosaics for those links. The narrow May Big 3 to Big 4 cross-boundary link still

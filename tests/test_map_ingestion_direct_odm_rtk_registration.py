@@ -1,5 +1,6 @@
 """RTK source-position publication gate regressions."""
 
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -63,7 +64,7 @@ def test_flagged_odm_product_waits_for_position_review(
     )
     execution = {
         "state": "awaiting_public_cog",
-        "report_paths": {"plan": tmp_path / "plan.json"},
+        "report_paths": {"plan": str(tmp_path / "plan.json")},
         "odm_metadata_orientation_version": ORIENTATION_PREFLIGHT_VERSION,
     }
     entry = {"dataset_id": "rgb-example"}
@@ -84,3 +85,6 @@ def test_flagged_odm_product_waits_for_position_review(
     assert result["state"] == "awaiting_public_cog"
     assert execution["reason"] == expected_reason
     assert execution["source_manifest_sha256"] == "a" * 64
+    assert json.loads((tmp_path / "plan.json").read_text()) == {
+        "orthomosaic_products": [product]
+    }

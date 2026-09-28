@@ -8,6 +8,7 @@ durable execution state only after exactly one orthomosaic is registered.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any, Protocol
 
 from ingestion.catalog_backends import catalog_store_from_settings as _catalog_store
@@ -121,7 +122,7 @@ def register_publication(
             transition.execution["state"] = "awaiting_public_cog"
             transition.execution["reason"] = "source_rtk_summary_unavailable"
             return transition.result()
-        _write_json_object_atomically(transition.execution["report_paths"]["plan"], plan)
+        _write_json_object_atomically(Path(transition.execution["report_paths"]["plan"]), plan)
         source_summary = plan["orthomosaic_products"][0]["processing_metadata"][
             "source_rtk_summary"
         ]
