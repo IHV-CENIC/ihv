@@ -2,6 +2,8 @@
 
 ## 2026-09-27
 
+- Check same-day May 25 D-camera metadata. The 640 px video focal setting has conditional
+  support from stills and SRT, but video crop and distortion remain unverified.
 - Correct May 25 Big 3 video frame-to-SRT timing from selected source PTS. Recheck the first
   two-pass model and two more return lanes; keep camera, full-route, and raster reviews open.
 - Refine the May 25 Big 3 two-pass camera model. Independent calibration remains open.

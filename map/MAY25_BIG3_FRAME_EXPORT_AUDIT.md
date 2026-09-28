@@ -160,3 +160,25 @@ comparisons. The archive has 128,568,080 bytes and SHA-256
 `745b41e6cbcc9321c33f29084b23312f85cbac9c7092018c6fdb48441462b163`. Mounted S3 readback
 matched. Keep the RGB raster trial held pending independent video intrinsics, a
 third-video/full-route screen, and crop-only input selection.
+
+## September 27 same-day camera metadata check
+
+Two D JPGs from the May 25 Big 2 set report an M3M camera, 12.3 mm focal length, 24 mm
+full-frame equivalent, no digital zoom, and 1,920 × 1,080 pixels. All 31,059 rows in the three
+Big 3 D SRT files report a 24.00 focal value and 1.00 digital zoom. The Big 3 D video is also
+1,920 × 1,080 pixels. If its horizontal view matches the JPGs, the 24 mm equivalent gives
+`960 × 24 / 36 = 640` px at the trial width. This supports the fixed trial setting as a
+conditional estimate.
+
+The checked video tags give no focal length or digital zoom, and do not specify its crop or
+distortion correction. A Big 2 JPG and a nearby Big 2 video frame show the same area from
+changing camera poses, so they do not prove equal fields of view. The 567 px COLMAP
+self-calibration is also not an independent lens measurement. Keep the intrinsics task open
+until the video crop and distortion are verified against a suitable calibration source or
+independent control.
+
+The
+[camera metadata evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/may25-big3-camera-metadata-20260927/evidence.tgz)
+contains the parsed tags, D SRT files, two comparison frames, and the calculation. It has
+2,679,452 bytes and SHA-256 `8c87dd5cb1a3be9d5fe933613ed0560cee250a7027e3b9f9751a487f6111f2a9`.
+Mounted S3 readback matched.

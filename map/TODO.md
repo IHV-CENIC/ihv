@@ -144,6 +144,10 @@
           links. Test two more return-lane pairs from separated route locations; both 24-frame
           models register and have less than 0.8 m held-out SRT path error. See
           `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
+    - [x] Check same-day D-camera still and video metadata for May 25. Two Big 2 JPGs and all
+          Big 3 D SRT rows support a conditional 640 px focal estimate at trial width, but the
+          Big 3 video crop and distortion remain unverified. See
+          `MAY25_BIG3_FRAME_EXPORT_AUDIT.md`.
     - [ ] Verify May 25 Big 3 D-video intrinsics independently and screen the third D video and
           full route for cross-pass geometry and sharp crop-only frames.
     - [ ] If the camera and full-route checks pass, run an isolated multi-pass RGB raster
