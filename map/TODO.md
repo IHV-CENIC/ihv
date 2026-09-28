@@ -200,13 +200,15 @@
           cross-pass matches. The trial has no cross-track baseline; neither tested return
           interval supplies a reliable shared-point link. See
           `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
-    - [ ] Regenerate the held July 13 36-frame inputs with selected-frame SRT poses and rerun
-          an isolated dense trial. Recheck raster shape and native valid pixels; keep the old
-          trial COGs unpublished.
+    - [x] Regenerate the held July 13 36-frame inputs with selected-frame SRT poses and rerun
+          an isolated dense trial. The matched-settings raster has 2,911,963 valid B North
+          pixels but still has torn margins and lower-row warp. Keep all trial COGs
+          unpublished. See `M3M_PROCESSING_HOLD_SOURCE_AUDIT.md`.
     - [ ] Resolve edge tearing and lower texture warp before any partial COG or public mosaic.
-          Review camera calibration or a capture with better overlap; verify row placement
-          against independent control, then remeasure native valid pixels after any quality
-          mask. Keep absolute accuracy unverified without surveyed checkpoints.
+          Corrected source-frame poses did not clear the defects. Review camera calibration or
+          a capture with better overlap; verify row placement against independent control, then
+          remeasure native valid pixels after any quality mask. Keep absolute accuracy
+          unverified without surveyed checkpoints.
   - [/] Diagnose the held July 27 Big 1–4 mosaic's cross-source pose jumps. The isolated
     `1308_003` trial reconstructed all 71 Green shots, but the full combined product remains
     held. Verify a complete replacement before restoring its public raster asset. See

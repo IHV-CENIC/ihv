@@ -2,6 +2,8 @@
 
 ## 2026-09-28
 
+- Rerun the July 13 B North held native-resolution trial with corrected frame poses and the
+  same ODX settings. Valid pixels rise slightly, but edge tearing and lower-row warp remain.
 - Correct July 13 B North video trial links to selected source-frame times. Recheck the sparse
   path and nearby return pairs; hold old dense rasters until corrected input poses are tested.
 - Limit both May 29 Cb SW2–SW3 edges to verified roof matches and rebuild the path. Both trials

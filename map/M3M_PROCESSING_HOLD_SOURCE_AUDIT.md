@@ -203,12 +203,11 @@ trial still lacks a cross-track baseline. The corrected return screens test 177 
 pairs, versus 174 and 176 before correction. The strongest homographies still have only five
 and four inliers; no reliable cross-pass link emerged.
 
-Both held ODX input sets still contain the old nominal-time EXIF poses. Their existing COGs and
+Both September 27 ODX input sets retain the old nominal-time EXIF poses. Their COGs and
 valid-pixel counts measure those original trials, not a corrected dense reconstruction. A
-per-frame correction plan records the selected poses for both input sets. Regenerate the
-geotagged inputs and rerun a held dense trial before using its geometry or pixel counts for
-publication. Keep the July 13 processing hold; camera calibration, row placement, and
-independent control remain unverified.
+per-frame correction plan records selected poses for both input sets. The next section records
+a separate trial on corrected native-resolution inputs. The original COGs remain unpublished;
+camera calibration, row placement, and independent control remain unverified.
 
 The
 [selected-frame timing evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july13-bnorth-selected-pts-20260928/evidence.tgz)
@@ -216,6 +215,37 @@ contains the FFmpeg logs, source SRT, scripts, exact frame links, revised sparse
 reports, the dense input correction plan, and per-file hashes. It has 466,699 bytes and SHA-256
 `2cd54de01befc83619f4f42578e672bf96065cbdb88f59ddc8236e0bdafe3927`. Mounted S3 readback
 matched. The source video remains at its recorded location and has the hash listed above.
+
+### Held dense trial with corrected SRT poses
+
+We copied the same 36 native-resolution source frames into a new private ODX dataset and set
+their EXIF GPS, altitude, and local time from the selected-frame SRT rows. All source-frame
+hashes match the earlier native trial. ODX 3.7.4 used the same image digest and processing
+options, including a 0 m crop; only the dataset name and path differ. An initial corrected run
+used ODX's default 3 m crop, so its raster is retained only as a diagnostic and is not the
+matched-settings comparison.
+
+The matched-settings trial reconstructed all 36 frames and 19,570 sparse points, with 0.345 px
+mean reprojection error. Its held 1,236 × 3,608 RGBA orthophoto has SHA-256
+`d87144d0d4c527009f2fa1758699b69b2b1357345ed4d7b710e37ae63a5ce9b5`. At its native EPSG:32610
+grid, 2,911,963 valid pixels lie inside B North and none outside. This is 2,618.87 m², or 9.14%
+of the block area. The original nominal-pose trial had 2,883,603 valid B North pixels and
+2,595.24 m². The corrected trial adds 28,360 valid pixels and 23.63 m², but its raster grid
+differs. That count change is not proof of better optical quality or placement.
+
+The corrected preview still shows torn margins and warped lower-row texture. Central vine rows
+are recognizable, but camera calibration and row placement against independent control remain
+unverified. Keep this partial raster unpublished. Review camera calibration or obtain a capture
+with better cross-track overlap before testing a quality mask; then remeasure native valid
+pixels.
+
+The
+[corrected-pose trial evidence](s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/july13-bnorth-corrected-poses-20260928/evidence.tgz)
+contains the 36 geotagged inputs, manifest, ODX logs and options, orthophoto, point cloud,
+mesh, previews, native-pixel audit, crop diagnostic, and matched-settings comparison. It has
+114,472,227 bytes and SHA-256
+`adc82d0b657ab799ddd9f29f1b0922492aa0e19ee103368f6684fa765b8f7ce7`. Mounted S3 readback
+matched.
 
 ## July 30 transfer-fragment cleanup
 
